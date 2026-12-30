@@ -162,6 +162,7 @@ export const parseRecordAdoption = parser<Args<typeof C.recordAdoption>>({
   act: "any",
   cites: "any",
   from: "any",
+  takes: "any",
   detail: "any",
   reason: "text",
 });
@@ -171,6 +172,7 @@ export const parseRecordImposition = parser<Args<typeof C.recordImposition>>({
   norm: "text",
   body: "text",
   by: "any",
+  takes: "any",
   cites: "any",
   reason: "text",
 });

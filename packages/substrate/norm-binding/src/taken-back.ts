@@ -32,8 +32,9 @@ export const takenBackBy: typeof C.takenBackBy = (time, dimensions) => (ctx, eve
   return found;
 };
 
-/** That an event was taken back, and the first day on which it may have been; `null` where that may be any. */
-export type Undoing = C.TakenBack & { readonly from: string | null };
+/** That an event was taken back, and the first day on which it may have been; `null` where that may be any. `next` is the
+ *  norm's next version, where the later event enacted that: it then tells what became of this one. */
+export type Undoing = C.BindingTurnsOn["reversals"][number] & { readonly from: string | null };
 
 /** What the record says reversed or amended any of these events, but by one that was canceled. How much of what was decided
  *  one takes back, and from when, isn't said by that, so none ends anything for certain. */
@@ -48,7 +49,7 @@ export function takenBack(state: BindingState, ctx: CallContext, events: Iterabl
     const by = eventOf(time, ctx, one.event);
     if (!by.ok || by.value.status === "canceled") return [];
     const when = state.whenOf(ctx, one.event);
-    return [{ ...one, from: when === null ? null : dayBand(when).earliest }];
+    return [{ ...one, next: null, from: when === null ? null : dayBand(when).earliest }];
   });
 }
 
@@ -64,19 +65,24 @@ function enactedAt(state: BindingState, ctx: CallContext, id: NormId | null): re
     ...(enactment !== null && "event" in enactment ? [enactment.event] : []),
   ];
 }
-/** The same of a norm: what took back the vote that enacted it or at which it starts. One that enacted its next version is
- *  none: what that did, and from when, that version tells. */
+/** The same of a norm: what took back the vote that enacted it or at which it starts, with its next version beside one that
+ *  enacted that. */
 export function enactmentTakenBack(state: BindingState, ctx: CallContext, norm: NormId): readonly Undoing[] {
   const events = enactedAt(state, ctx, norm);
   if (events.length === 0) return [];
-  const byNext = enactedAt(state, ctx, state.norm(ctx, norm)?.supersededBy ?? null);
-  return takenBack(state, ctx, events).filter(({ event }) => !byNext.includes(event));
+  const next = state.norm(ctx, norm)?.supersededBy ?? null;
+  const byNext = enactedAt(state, ctx, next);
+  return takenBack(state, ctx, events).map((one) => (byNext.includes(one.event) ? { ...one, next } : one));
 }
 
 /** Whether any of these is a sign on a day. The letter that says that one event took another back tells of it by itself:
- *  where the later event counts for nothing, no day is known from which it may have. */
+ *  where the later event counts for nothing, no day is known from which it may have. One that enacted the norm's next
+ *  version is none, since what it did, and from when, that version tells; but where that counts for nothing, nothing does. */
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 export const isUndone = (all: readonly Undoing[], date: string, without: ReadonlySet<string>): boolean =>
   all.some(
-    ({ relation, event, from }) => !without.has(relation) && (from === null || without.has(event) || date >= from),
+    ({ relation, event, next, from }) =>
+      !without.has(relation) &&
+      (next === null || without.has(next)) &&
+      (from === null || without.has(event) || date >= from),
   );

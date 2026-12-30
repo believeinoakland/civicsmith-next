@@ -25,6 +25,7 @@ import { type BundleType, declareBundleType } from "@civicsmith/kernel-record";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import {
   declareWorkKind,
+  freeWordsOf,
   openProposalsShape,
   parseOpenProposalsAsked,
   parseProposed,
@@ -340,6 +341,15 @@ export const FILINGS_WORK: typeof C.FILINGS_WORK = must(
   declareWorkKind<C.FilingsAsk, C.FilingsProposal>("sentences_to_point_out", proposeForFilings, false),
   "the kind of work",
 );
+/** Where a machine's own words stand in what it proposes: a sentence is held to the text, and what it reads as to a closed
+ *  list. */
+// canon:3c03sk — Proposal
+export const FILINGS_FREE_WORDS: typeof C.FILINGS_FREE_WORDS = freeWordsOf<C.FilingsProposal>({
+  text: null,
+  "sentences.*.sentence": null,
+  "sentences.*.for": null,
+  "sentences.*.why": "beside",
+});
 export const askForFilings: typeof C.askForFilings = act("ask_for_filings", PARSE.askForFilings, "reversible");
 
 export const expungeFromFilings: typeof C.expungeFromFilings = act(

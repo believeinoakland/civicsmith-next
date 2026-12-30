@@ -30,6 +30,7 @@ async function adopts(w: World, body: string, code: Norm, from: string, end: str
   const act = await norm(w, { issuer: { entity: body }, citation: citation ?? `Resolution of ${doc}`, period }, doc);
   const { edition } = code.detail as { edition: string };
   const adopted = await wrote(w, recordAdoption, {
+    takes: { whole: true },
     ...{ norm: code.id, body: null, act: { norm: act.id }, cites: whole(doc), from: { date: from } },
     detail: { edition, localAmendments: [], mode: "by_reference" },
     reason: "The board adopted it.",
@@ -54,7 +55,7 @@ export const Cases = casesObject({
         return read.answer === "edition" ? read.edition : [read.why, read.adoptions];
       };
       const binding = (body: string, its: Norm, date: string) => {
-        const read = value(binds(w.bindings, w.ctx.ann, { norm: its.id, body: body as never, date }));
+        const read = value(binds(w.bindings, w.ctx.ann, { path: null, norm: its.id, body: body as never, date }));
         return read.answer === "undetermined" ? read.why : read.answer;
       };
 

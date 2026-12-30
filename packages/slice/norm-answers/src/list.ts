@@ -344,7 +344,7 @@ function standingOver(state: State, within: CallContext | null, rule: Judged, da
 function displacing(state: State, within: CallContext | null, rule: Judged, date: string) {
   const { project, office } = rule;
   return standingOver(state, within, rule, date).flatMap(({ by, isUnsure }) => {
-    const { reads } = bindsOn(state, within, { project, norm: by.norm, office }, date);
+    const { reads } = bindsOn(state, within, { project, norm: by.norm, portion: by.path, office }, date);
     if (reads === "no") return [];
     return [{ by, is: isUnsure || reads === "not_known" ? ("unsure" as const) : ("on" as const) }];
   });
@@ -606,7 +606,7 @@ function saysHere(
 export function boundOn(
   state: State,
   within: CallContext | null,
-  { project, norm, office }: Pick<Pair, "project" | "norm" | "office">,
+  { project, norm, portion, office }: Rule,
   date: string,
 ): BindingRead | null {
   const leads = turnsOnHeld(state, norm, office);
@@ -638,7 +638,9 @@ export function boundOn(
     leads.value.flatMap(({ lines }) => lines.map((line) => [line, lineSeenHeld(state, line as LineId)] as const)),
   );
   const events = new Set([
-    ...leads.value.flatMap((lead) => lead.events as readonly string[]),
+    ...leads.value.flatMap(
+      (lead) => [...lead.events, ...lead.reversals.map(({ event }) => event)] as readonly string[],
+    ),
     ...[...seen.values()].flatMap((by) => by?.events ?? []),
   ]);
   const without = new Set<string>([
@@ -649,9 +651,11 @@ export function boundOn(
     ...leads.value.flatMap(({ facts, reversals }) => [
       ...facts.filter(({ document }) => !counts([document])).map(({ fact }) => fact),
       ...reversals.filter(({ documents }) => !counts(documents)).map(({ relation }) => relation),
+      // Where the version that the later vote enacted doesn't count here, nothing here tells what that vote left of this one.
+      ...reversals.flatMap(({ next }) => (next === null || counts(documentsOf(state, next)) ? [] : [next])),
     ]),
   ]);
-  const read = boundHeld(state, { norm, body: office, date }, without);
+  const read = boundHeld(state, { norm, path: portion as PortionPath | null, body: office, date }, without);
   if (!read.ok || read.value.answer !== "benchmark") return read.ok ? read.value : null;
   // That nothing binds it is told only where no norm that was left out for how it stood may.
   const mayBind = read.value.restsOn.some((one) => !("outside" in one || "benchmark" in one || "kindDefault" in one));

@@ -2,6 +2,7 @@
 // of it, an adoption, a binding norm that incorporates it, a held law's imposition, its reliance on it, or as a part of a
 // body that issued or adopted it (`src/from-above.ts`), each only while the version is itself in force; otherwise a
 // benchmark where the body is recorded as outside it or a member declared it one, and else undetermined. And whom a norm binds, as its read lists it.
+import type { PortionPath } from "@civicsmith/found-passages";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
@@ -38,15 +39,19 @@ import { calendarDate, json, text, textOrNull } from "./shapes.ts";
 import { adoptionEvents, adoptionStart, standing } from "./standing.ts";
 import { BindingState, isDecision } from "./state.ts";
 import { CHANGE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
+import { factReaches, heldPerhaps, relationReaches } from "./taken.ts";
 import { enactmentTakenBack, takenBack } from "./taken-back.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
-/** A norm that leads to the one asked about, or that one: whether its own version was in force on the date; its own
+/** A norm that leads to the one asked about by a portion of it, or that one: whether its own version was in force on the
+ *  date; its own
  *  grounds, in the order they were recorded, up to the first by which it binds; the standing relations by which others
- *  incorporate it, not read where it binds by itself, each with whether the section that does still held; and, once worked out, in which round it was found to bind or to
+ *  incorporate it, or so much of it as that portion, not read where it binds by itself, each with whether it still did;
+ *  and, once worked out, in which round it was found to bind or to
  *  be undetermined (the first being 0). */
 type Lead = {
+  readonly norm: NormId;
   readonly own: InForceAnswer["answer"];
   readonly grounds: readonly Ground[];
   readonly incorporated: readonly TakenIn[];
@@ -54,8 +59,18 @@ type Lead = {
   undetermined: { readonly round: number; readonly why: C.BindingUndetermined } | null;
 };
 
-/** A relation by which a norm is taken in, and whether the section that takes it in held on the day. */
-type TakenIn = { readonly relation: Relation; readonly says: Says };
+/** A norm at a portion of it, or whole for `null`; and what a lead is found by, which tells both. */
+type At = { readonly norm: NormId; readonly path: PortionPath | null };
+const keyOf = ({ norm, path }: At): string => `${norm} ${path ?? ""}`;
+
+/** A relation by which a norm is taken in: the portion of the other that takes it in, by its lead; whether it takes in the
+ *  portion asked about and that one held on the day; and why, where that can't be told, or whether that other binds. */
+type TakenIn = {
+  readonly relation: Relation;
+  readonly from: string;
+  readonly says: Says;
+  readonly why: C.BindingUndetermined;
+};
 
 /** What one answer is about: the norm; whether a body is the one asked about, and none of those that count for nothing;
  *  and the rest that `src/from-above.ts` asks of. */
@@ -65,28 +80,34 @@ type Ask = AskedOf & {
 };
 
 /** The grounds on which a norm binds the body by itself, in the order of `BindingBasis`: the body's issue of it, its
- *  adoptions, the impositions by laws the call sees, its reliances; and then what holds for it as a part of others. */
+ *  adoptions, the impositions by laws the call sees, its reliances; and then what holds for it as a part of others. An
+ *  adoption or an imposition that says nothing of the portion asked about is none. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 function* groundsOf(state: BindingState, ctx: CallContext, norm: Norm, ask: Ask): Iterable<Ground> {
-  const { isBody, force, without } = ask;
+  const { isBody, force, without, path } = ask;
   if ("entity" in norm.issuer && isBody(norm.issuer.entity))
     yield { basis: { issued: true }, holds: true, unsure: null };
   const counted = (kind: "adoption" | "imposition" | "reliance") =>
     standing(state, ctx, kind, norm.id, isBody).filter((row) => !without.has(text(row.id)));
   for (const row of counted("adoption")) {
-    if (!isCounted(row, without)) continue;
-    const { started, unsure } = holdsOn(state, ctx, row, ask);
+    const reach = isCounted(row, without) ? factReaches(state, row, norm, path) : "gone";
+    if (reach === "gone") continue;
+    const held = holdsOn(state, ctx, row, ask);
+    const { started, unsure } = reach === "holds" ? held : heldPerhaps(held);
     yield { basis: { adoption: text(row.id) as C.BindingFactId }, holds: started, unsure };
   }
   for (const row of counted("imposition")) {
+    const reach = factReaches(state, row, norm, path);
+    if (reach === "gone") continue;
     const says = force.says(imposedBy(row), false);
+    const isUnsure = says === "holds" && reach === "not_known";
     yield {
       basis: { imposition: text(row.id) as C.BindingFactId },
-      holds: says === "holds",
-      unsure: says === "not_known" ? "in_force_undetermined" : null,
+      holds: says === "holds" && !isUnsure,
+      unsure: isUnsure ? "portion_undetermined" : says === "not_known" ? "in_force_undetermined" : null,
     };
   }
   for (const row of counted("reliance")) {
@@ -119,13 +140,34 @@ function incorporating(state: BindingState, ctx: CallContext, norm: NormId): rea
   );
 }
 
-/** Gathers the norm asked about and every norm that leads to it by standing incorporations, each once, one too whose
- *  section that takes the other in had ended, as an adoption that ended is named. */
-function gathered(state: BindingState, ctx: CallContext, ask: Ask): ReadonlyMap<NormId, Lead> {
-  const leads = new Map<NormId, Lead>();
-  const waiting = [ask.norm];
-  for (let id = waiting.pop(); id !== undefined; id = waiting.pop()) {
-    if (leads.has(id)) continue;
+/** The norms that take one in, or so much of it as the portion asked about, each at the portion that the relation names, and
+ *  whole where it names none: that a held portion's passage covers the one cited doesn't show that it is by that portion,
+ *  since the next may begin in the same passage. */
+const takingIn = (state: BindingState, ctx: CallContext, norm: Norm, ask: Ask) =>
+  incorporating(state, ctx, norm.id).flatMap((relation): readonly (TakenIn & { readonly at: At })[] => {
+    const reach = relationReaches(state, relation, norm, ask.path);
+    if (reach === "gone") return [];
+    const said = takesIn(relation);
+    const at = { norm: said.norm, path: said.path };
+    const section = ask.force.says(said, false);
+    const isPerhaps = section === "holds" && reach === "not_known";
+    return [
+      {
+        ...{ relation, at, from: keyOf(at), says: isPerhaps ? "not_known" : section },
+        why: isPerhaps ? "portion_undetermined" : "adoption_undetermined",
+      },
+    ];
+  });
+
+/** Gathers the norm asked about and every norm that leads to it by standing incorporations, each once for each portion of it
+ *  that does, one too whose section that takes the other in had ended, as an adoption that ended is named. */
+function gathered(state: BindingState, ctx: CallContext, asked: Ask): ReadonlyMap<string, Lead> {
+  const leads = new Map<string, Lead>();
+  const waiting: At[] = [asked];
+  for (let at = waiting.pop(); at !== undefined; at = waiting.pop()) {
+    if (leads.has(keyOf(at))) continue;
+    const { norm: id, path } = at;
+    const ask = { ...asked, norm: id, path };
     const norm = state.norm(ctx, id);
     if (norm === null) throw new TypeError("norm-binding: a norm a seen relation runs from is not seen");
     const own = ask.force.version(id);
@@ -136,18 +178,15 @@ function gathered(state: BindingState, ctx: CallContext, ask: Ask): ReadonlyMap<
       bound = ground.holds && own === "in_force";
       if (bound) break;
     }
-    const incorporated = (bound ? [] : incorporating(state, ctx, id)).map((relation) => ({
-      relation,
-      says: ask.force.says(takesIn(relation), false),
-    }));
-    leads.set(id, { own, grounds, incorporated, binds: bound ? 0 : null, undetermined: null });
-    waiting.push(...incorporated.map(({ relation }) => relation.from.norm));
+    const incorporated = bound ? [] : takingIn(state, ctx, norm, ask);
+    leads.set(keyOf(at), { norm: id, own, grounds, incorporated, binds: bound ? 0 : null, undetermined: null });
+    waiting.push(...incorporated.map((one) => one.at));
   }
   return leads;
 }
 
 /** Runs a round over every norm until one changes nothing, each round reading only what the rounds before it found. */
-function carried(leads: ReadonlyMap<NormId, Lead>, found: (lead: Lead, round: number) => boolean): void {
+function carried(leads: ReadonlyMap<string, Lead>, found: (lead: Lead, round: number) => boolean): void {
   for (let round = 1, more = true; more; round += 1) {
     more = false;
     for (const lead of leads.values()) if (found(lead, round)) more = true;
@@ -158,11 +197,11 @@ function carried(leads: ReadonlyMap<NormId, Lead>, found: (lead: Lead, round: nu
  *  carried along the incorporations. So the order in which they are read decides nothing, a circle by itself makes none
  *  of its norms bind and leaves none undetermined, and each norm counts on every way that leads from it. A norm out of
  *  force on the date binds by nothing, whatever else can't be told. An incorporation carries it only while the section
- *  that makes it held; where that can't be told, no more than a doubt. */
+ *  that makes it held, and as far as it takes in what is asked; where either can't be told, no more than a doubt. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
-function workedOut(leads: ReadonlyMap<NormId, Lead>): void {
-  const from = ({ relation }: TakenIn) => leads.get(relation.from.norm);
+function workedOut(leads: ReadonlyMap<string, Lead>): void {
+  const from = (one: TakenIn) => leads.get(one.from);
   const boundBefore = (one: TakenIn, round: number) => {
     const at = from(one)?.binds ?? null;
     return one.says === "holds" && at !== null && at < round;
@@ -187,27 +226,29 @@ function workedOut(leads: ReadonlyMap<NormId, Lead>): void {
     const mayCarry = (one: TakenIn): boolean =>
       one.says !== "gone" &&
       ((from(one)?.undetermined?.round ?? round) < round || (one.says === "not_known" && from(one)?.binds != null));
-    if (!lead.incorporated.some(mayCarry)) return false;
-    lead.undetermined = { round, why: "adoption_undetermined" };
+    const carrying = lead.incorporated.find(mayCarry);
+    if (carrying === undefined) return false;
+    lead.undetermined = { round, why: carrying.why };
     return true;
   });
 }
 
 /** What the norm's answer rests on: its own grounds, and the incorporations, up to the one by which it binds, which is
  *  a norm that was found to bind before it, and so never one that binds by this norm alone. Each norm carries its own
- *  basis where it is first named, reading from the beginning, and `null` where it is named again. */
+ *  basis where it is first named for a portion of it, reading from the beginning, and `null` where it is named for that one
+ *  again: by another it may bind on other grounds. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-function basisOf(leads: ReadonlyMap<NormId, Lead>, asked: NormId): readonly C.BindingBasis[] {
-  const named = new Set<NormId>([asked]);
-  const basis = (norm: NormId): readonly C.BindingBasis[] => {
-    const lead = leads.get(norm);
+function basisOf(leads: ReadonlyMap<string, Lead>, asked: string): readonly C.BindingBasis[] {
+  const named = new Set([asked]);
+  const basis = (at: string): readonly C.BindingBasis[] => {
+    const lead = leads.get(at);
     if (lead === undefined) throw new TypeError("norm-binding: a norm named was not gathered");
     const restsOn = lead.grounds.map((one) => one.basis);
-    for (const { relation, says } of lead.binds === 0 ? [] : lead.incorporated) {
-      const from = relation.from.norm;
+    for (const { relation, from, says } of lead.binds === 0 ? [] : lead.incorporated) {
+      const { norm } = relation.from;
       const first = !named.has(from);
       named.add(from);
-      restsOn.push({ incorporatedBy: { relation: relation.id, norm: from, restsOn: first ? basis(from) : null } });
+      restsOn.push({ incorporatedBy: { relation: relation.id, norm, restsOn: first ? basis(from) : null } });
       const bound = leads.get(from)?.binds ?? null;
       if (says === "holds" && lead.binds !== null && bound !== null && bound < lead.binds) break;
     }
@@ -216,7 +257,7 @@ function basisOf(leads: ReadonlyMap<NormId, Lead>, asked: NormId): readonly C.Bi
   return basis(asked);
 }
 
-/** Whether the norm binds the body on the date. */
+/** Whether the norm, or the portion of it, binds the body on the date. */
 // canon:0b5p2p — Whether a norm binds a body on a date is computed from the record, never stored and never taken from a proposal
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
@@ -226,7 +267,12 @@ function basisOf(leads: ReadonlyMap<NormId, Lead>, asked: NormId): readonly C.Bi
 function bindsOf(
   state: BindingState,
   ctx: CallContext,
-  given: { readonly norm: string; readonly body: string; readonly date: string },
+  given: {
+    readonly norm: string;
+    readonly path: PortionPath | null;
+    readonly body: string;
+    readonly date: string;
+  },
   without: ReadonlySet<string> = new Set(),
 ): Outcome<C.BindingRead, NormUnknown | EntityUnknown | DateMalformed> {
   const norm = state.norm(ctx, given.norm);
@@ -234,14 +280,23 @@ function bindsOf(
   const body = state.body(ctx, given.body);
   if (body === null) return refuse("entity_unknown");
   if (!calendarDate(given.date)) return refuse("date_malformed");
-  const asking = askedOf(state, ctx, body, given.date, without);
+  const { path } = given;
+  const asking = askedOf(state, ctx, { body, path, date: given.date }, without);
   const isBody = (one: string): boolean => !without.has(one) && asking.isAsked(one);
   const leads = gathered(state, ctx, { ...asking, norm: norm.id, isBody });
   workedOut(leads);
-  const restsOn = basisOf(leads, norm.id);
-  const asked = leads.get(norm.id);
+  const its = keyOf({ norm: norm.id, path });
+  const restsOn = basisOf(leads, its);
+  const asked = leads.get(its);
   const isOf = { isBody, isAbove: (one: string) => !without.has(one) && asking.walk().above.has(asking.readAs(one)) };
-  const ofBody = bindingRemoved(state, ctx, norm.id, [...leads.keys()], isOf, without);
+  const ofBody = bindingRemoved(
+    state,
+    ctx,
+    norm.id,
+    [...new Set([...leads.values()].map((one) => one.norm))],
+    isOf,
+    without,
+  );
   const answered = (answer: C.Binding) => {
     const ofLines = namesLines(answer.restsOn) ? asking.walk().removed : [];
     return accept({ ...answer, removed: oneEach([...ofBody, ...ofLines, ...asking.force.removed()]) });
@@ -277,8 +332,7 @@ function bindsOf(
 function askedOf(
   state: BindingState,
   ctx: CallContext,
-  body: EntityId,
-  date: string,
+  { body, path, date }: { readonly body: EntityId; readonly path: PortionPath | null; readonly date: string },
   without: ReadonlySet<string>,
 ): AskedOf {
   const read = new Map<string, EntityId>();
@@ -289,6 +343,7 @@ function askedOf(
   };
   let walk: Walked | null = null;
   return {
+    path,
     readAs,
     isAsked: (one) => one === body || readAs(one) === readAs(body),
     walk: () => {
@@ -313,7 +368,7 @@ const namesLines = (restsOn: readonly C.BindingBasis[]): boolean =>
 export function binds(
   bindings: C.NormBindings,
   ctx: CallContext,
-  ask: { readonly norm: NormId; readonly body: C.Adoption["body"]; readonly date: string },
+  ask: Parameters<typeof C.binds>[2],
 ): Outcome<C.BindingRead, NormUnknown | EntityUnknown | DateMalformed> {
   return bindsOf(BindingState.of(bindings).serve(), ctx, ask);
 }
@@ -328,7 +383,7 @@ export async function bindsAtRun(
 ): Answer<C.BindingRead, ArgumentsMalformed | NormUnknown | EntityUnknown | DateMalformed> {
   const args = parseBindsAt(given);
   if (!args.ok) return args;
-  return bindsOf(state, ctx, args.value);
+  return bindsOf(state, ctx, { ...args.value, path: null });
 }
 
 /** A norm, and then every one that leads to it by standing incorporations the call sees, however far, each once. */
@@ -430,7 +485,7 @@ export function bindingTurnsOn(
       ...takenBack(state, ctx, adoptions.flatMap(adoptionEvents)),
       ...[id, ...laws].flatMap((one) => enactmentTakenBack(state, ctx, one)),
     ];
-    const reversals = [...new Map(undone.map((one) => [one.relation, one])).values()];
+    const reversals = [...new Map(undone.map((one) => [`${one.relation} ${one.next ?? ""}`, one])).values()];
     const saying = [...impositions.map(imposedBy), ...acts, ...incorporating(state, ctx, id).map(takesIn)];
     const provisions = [
       ...new Map(
@@ -458,11 +513,11 @@ export function bindingTurnsOn(
       events: [
         ...new Set([
           ...[...adoptions, ...others].flatMap(adoptionEvents),
-          ...reversals.map(({ event }) => event),
+          ...reversals.flatMap(({ event, next }) => (next === null ? [event] : [])),
           ...reliances.map((row) => text(row.decision) as EventId),
         ]),
       ],
-      reversals: reversals.map(({ relation, event, documents }) => ({ relation, event, documents })),
+      reversals: reversals.map(({ relation, event, documents, next }) => ({ relation, event, documents, next })),
     });
   }
   return accept(found);
@@ -623,7 +678,7 @@ export const adoptionsFor: typeof C.adoptionsFor = (bindings, ctx, ask) => {
   const body = state.body(ctx, ask.body);
   if (body === null) return refuse("entity_unknown");
   if (!calendarDate(ask.date)) return refuse("date_malformed");
-  const asked = askedOf(state, ctx, body, ask.date, new Set());
+  const asked = askedOf(state, ctx, { body, path: null, date: ask.date }, new Set());
   const own = standing(state, ctx, "adoption", norm.id, asked.isAsked).map((row) => ({ row, through: null }));
   return accept(
     [...own, ...adoptionsAbove(state, ctx, norm, asked)].flatMap(({ row, through }) => {

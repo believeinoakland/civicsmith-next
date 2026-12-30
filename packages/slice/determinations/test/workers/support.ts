@@ -105,7 +105,14 @@ export async function imposes(w: World, its: { readonly norm: string }, office: 
     detail: null,
   } as never);
   const by = { norm: id, path: null };
-  await w.done("ann", recordImposition, { norm: its.norm, body: office, by, cites, reason: "The Act says so." });
+  await w.done("ann", recordImposition, {
+    takes: { whole: true },
+    norm: its.norm,
+    body: office,
+    by,
+    cites,
+    reason: "The Act says so.",
+  });
 }
 /** A policy whose text is a document of the team's, in force over the days given, of a league of ports or of the office
  *  given; limited to a project where one is named, and with a text in further documents too where they are. A standard is
@@ -167,6 +174,7 @@ export async function adopts(
 ) {
   const by = await norm(w, "Resolution 7", undefined, office);
   const { id } = await w.done("ann", recordAdoption, {
+    takes: { whole: true },
     norm: its.norm,
     body: null,
     act: { norm: by.norm },

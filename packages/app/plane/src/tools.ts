@@ -18,7 +18,14 @@ import { besideText, readText, unreadOf } from "@civicsmith/intake-text";
 import { FLAG_FREE_WORDS, flagForRedaction } from "@civicsmith/intake-withholding";
 import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { correspondence } from "@civicsmith/slice-action";
-import { actions, clocks, openActionProposals, proposeForAction, readAction } from "@civicsmith/slice-action-dates";
+import {
+  ACTION_FREE_WORDS,
+  actions,
+  clocks,
+  openActionProposals,
+  proposeForAction,
+  readAction,
+} from "@civicsmith/slice-action-dates";
 import { openStatementProposals, proposeStatements, readLens } from "@civicsmith/slice-bias";
 import { openDraftings, proposeDrafting, readDraft } from "@civicsmith/slice-case-drafts";
 import { openSuggestedVersions, readVersion, suggestVersion, versionsOf } from "@civicsmith/slice-citing";
@@ -32,6 +39,7 @@ import {
 } from "@civicsmith/slice-contradiction-acts";
 import { openTheories, proposeTheory } from "@civicsmith/slice-counsel-packets";
 import {
+  COMPARISON_FREE_WORDS,
   comparisonFrom,
   determinations,
   openComparisons,
@@ -39,7 +47,7 @@ import {
   readDetermination,
 } from "@civicsmith/slice-determinations";
 import { openSuggestedResponses, suggestResponse } from "@civicsmith/slice-docket-inbox";
-import { openFilingsProposals, proposeForFilings, readOutgoing } from "@civicsmith/slice-filings";
+import { FILINGS_FREE_WORDS, openFilingsProposals, proposeForFilings, readOutgoing } from "@civicsmith/slice-filings";
 import { findInThis, search } from "@civicsmith/slice-find";
 import { openFollowProposals, proposeFollow } from "@civicsmith/slice-following";
 import { guidesInForce, openGuideProposals, procedureGuides, proposeGuide } from "@civicsmith/slice-guides";
@@ -387,7 +395,8 @@ function isAlike(held: Json, sent: Json): boolean {
     const isEmpty = Object.keys(sent).length === 0 && Object.keys(held).length === 0;
     return isEmpty || (both.length > 0 && both.every((name) => isAlike(held[name] as Json, sent[name] as Json)));
   }
-  return held === sent;
+  // Where an AI may say nothing, its owner may hold that as none.
+  return held === sent || [held, sent].every((one) => one === null || one === "");
 }
 
 /** What a comparison is of, as its owner answers one: a row that diverges reads otherwise there against a benchmark; a
@@ -395,16 +404,24 @@ function isAlike(held: Json, sent: Json): boolean {
  *  `isAlike` compares any words. */
 // canon:rq3rct — Measuring conduct against a norm
 const compared = (comparison: Json): Json => ({
-  ...{ event: at(comparison, "event"), office: at(comparison, "office"), unanswered: listAt(comparison, "unanswered") },
+  ...{
+    event: at(comparison, "event"),
+    office: at(comparison, "office"),
+    unanswered: saidIn(listAt(comparison, "unanswered")),
+  },
   norms: listAt(comparison, "norms").map((one) => ({
     ...{ norm: at(one, "norm"), portion: at(one, "portion") },
     rows: listAt(one, "rows").map((row) => ({
       ...{ requires: at(row, "requires"), did: at(row, "did") },
       reading: at(row, "reading") === "below_benchmark" ? "diverges" : at(row, "reading"),
-      ...(at(row, "note") === null && at(comparison, "withheld") === true ? {} : { note: at(row, "note") }),
+      ...(at(row, "note") === null && at(comparison, "withheld") === true
+        ? {}
+        : { note: textAt(row, "note", "words") === "" ? null : at(row, "note") }),
     })),
   })),
 });
+/** Those of the texts that say something. */
+const saidIn = (texts: readonly Json[]): readonly Json[] => texts.filter((one) => one !== "");
 
 /** What of something proposed in analysis tells that it is the same: of a table's place in a file its headings go by how
  *  many they are, and the sheet, as that of a finding of lint, is left out, since each is held without a telephone number
@@ -702,15 +719,25 @@ const PROPOSALS: readonly Proposal[] = [
       worded: `${AS_TASK} Say so too what is due on a date: "Send the letter." ${AS_REASON} ${AS_NAMED}`,
     },
   ],
-  [proposeComparison, "propose_comparison", listed(openComparisons, undefined, compared), { ofProject: forProject }],
+  [
+    proposeComparison,
+    "propose_comparison",
+    listed(openComparisons, undefined, compared),
+    { ofProject: forProject, free: COMPARISON_FREE_WORDS },
+  ],
   [
     proposeDrafting,
     "propose_account",
     listed(openDraftings, (drafting) => ({ project: at(drafting, "project") })),
     { ofProject: forProject },
   ],
-  [proposeForAction, "propose_for_action", listed(openActionProposals)],
-  [proposeForFilings, "propose_for_filing", listed(openFilingsProposals), { repeats: ["sentence"] }],
+  [proposeForAction, "propose_for_action", listed(openActionProposals), { free: ACTION_FREE_WORDS }],
+  [
+    proposeForFilings,
+    "propose_for_filing",
+    listed(openFilingsProposals),
+    { repeats: ["sentence"], free: FILINGS_FREE_WORDS },
+  ],
   [proposeTheory, "propose_for_filing", listed(openTheories), { ofProject: forProject }],
   [proposeStanding, "propose_standing", listed(openStandingProposals), { ofProject: forProject, worded: AS_REASON }],
   [proposeFollow, "propose_standing", listed(openFollowProposals), { ofProject: forProject, worded: AS_REASON }],

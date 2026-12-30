@@ -167,11 +167,17 @@ export const Cases = casesObject({
       const resolution = await norm(w, { issuer: { entity: city } }, actDoc);
       const adopting = { norm: code.id, body: null, act: { norm: resolution.id }, cites: whole(actDoc), detail: null };
       const from = { date: "2025-01-01" };
-      await wrote(w, recordAdoption, { ...adopting, from, reason: "Adopted." });
+      await wrote(w, recordAdoption, { takes: { whole: true }, ...adopting, from, reason: "Adopted." });
       // Bo doesn't see the event at which this one starts, and so not that the city adopted it.
       const hidden = await norm(w, { kind: "standard", citation: "MHS 102", detail: {} });
       const closed = { event: (await hiddenEvent(w)).id };
-      await wrote(w, recordAdoption, { ...adopting, norm: hidden.id, from: closed, reason: "Adopted." });
+      await wrote(w, recordAdoption, {
+        takes: { whole: true },
+        ...adopting,
+        norm: hidden.id,
+        from: closed,
+        reason: "Adopted.",
+      });
       const listed = async (id: string) => {
         const whom = value(await act(w, whomItBinds, { norm: id }));
         return [ids(whom.reliances), ids(whom.outside)];

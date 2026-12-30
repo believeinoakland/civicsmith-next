@@ -17,6 +17,7 @@ import {
   type Norm,
   namedDetail,
   portionOf,
+  type Relation,
   type Target,
 } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
@@ -178,20 +179,30 @@ export function judgeForce(_ctx: CallContext, judged: ForceJudged): Judged {
   return held(null);
 }
 
-/** An incorporation's detail: the edition incorporated, which must be the incorporated standard's own. */
+/** An incorporation's detail: the edition incorporated, which must be the incorporated standard's own, and whether the law
+ *  takes in the whole of it, unchanged, which is never taken for granted. */
 // canon:qbpx3e — Incorporation is a referential relation from a law to a standard carrying the edition, and one with no edition is refused
 export function judgeIncorporation(
   _ctx: CallContext,
   judged: { readonly to: { readonly detail: JsonValue }; readonly detail: JsonValue },
 ): Judged {
   if (judged.detail === null) return refused("incorporation_without_edition");
-  const given = fields(judged.detail, ["edition"]);
+  const given = fields(judged.detail, ["edition", "whole"]);
   if (given === null) return refused("detail_malformed");
   const edition = editionOf(given.edition);
   if (edition === null) return refused("incorporation_without_edition");
   if (!isObject(judged.to.detail) || judged.to.detail.edition !== edition) return refused("edition_mismatched");
-  return held({ edition });
+  if (typeof given.whole !== "boolean") return refused("detail_malformed");
+  return held({ edition, whole: given.whole });
 }
+
+/** Whether a relation by which a law takes in a standard, and that names no part of it, says that it takes in the whole. */
+export const takesWhole = ({ detail }: Relation): boolean => isObject(detail) && detail.whole === true;
+
+/** Whether an adoption's detail names local amendments, by which some clauses hold otherwise than the edition has them. */
+// canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
+export const isAmended = (detail: JsonValue): boolean =>
+  isObject(detail) && Array.isArray(detail.localAmendments) && detail.localAmendments.length > 0;
 
 /** Whether an event given as the adopting act is a contract's signing. */
 // canon:kxdy96 — A contract's signing is not an adopting act, and a contract's commitment to a standard never puts it in force for the body

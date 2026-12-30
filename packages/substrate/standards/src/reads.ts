@@ -260,7 +260,7 @@ export function editionAtOf(
   const removed: RemovedNote[] = [];
   for (const edition of editions) {
     // The core judges the body as it judges every binding read: known, and of a kind that can adopt.
-    const bound = binds(state.bindings, ctx, { norm: edition.norm.id, body: ask.body, date: ask.date });
+    const bound = binds(state.bindings, ctx, { path: null, norm: edition.norm.id, body: ask.body, date: ask.date });
     if (!bound.ok) {
       if (bound.code === "norm_unknown") throw new TypeError("standards: an edition just read is unknown to the core");
       return refuse(bound.code);

@@ -5,12 +5,14 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { type RecordHold, registerCheck, registerFocusReader } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { DETERMINATIONS_TYPES, onlyByItsActs } from "./bundles.ts";
 import * as comparing from "./comparing.ts";
 import { consumer } from "./consumer.ts";
 import * as judging from "./determining.ts";
 import { expungeFromDeterminations, PARSE_EXPUNGING, runExpunge } from "./expunging.ts";
+import { forgetComparisonWords } from "./free-words.ts";
 import { producer } from "./items.ts";
 import { determinations, PARSE_LISTING, runDeterminations } from "./listing.ts";
 import { PARSE_READING, readDetermination, runReadDetermination } from "./reading.ts";
@@ -45,6 +47,7 @@ export const startDeterminations: typeof C.startDeterminations = (start) => {
     ...toldToRecord(state, start.record).map((register) => ["kernel/record", register] as const),
     ["kernel/scheduler", () => registerConsumer(start.scheduler, consumer(state))],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
+    ["kernel/work", () => registerWordsForgetter(start.work, forgetComparisonWords(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();

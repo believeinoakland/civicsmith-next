@@ -6,6 +6,7 @@ import {
   act,
   askedHere,
   called,
+  explained,
   field,
   fold,
   form,
@@ -66,7 +67,7 @@ const TELLS = {
 /** Why a proposed date would be due, and the day it states or is counted from. */
 function basisSaid(basis: Of<"clock">["basis"]): View {
   if (basis.basis === "dependency")
-    return together(said("screen.due-date.by-dependency"), called(": "), written(basis.why));
+    return together(said("screen.due-date.by-dependency"), called(": "), explained(basis.why));
   if (basis.basis === "other_side")
     return together(said(codeWord("action-dates", "other_side")), called(": "), dayTold(basis.date as never));
   if (basis.basis === "window") return together(said(TELLS.window), called(": "), dayTold(basis.date as never));
@@ -99,12 +100,12 @@ function whole(view: ActionView, action: Action, given: Proposal["proposal"]): V
         ...action.laws
           .filter(({ law }) => !given.laws.some((one) => "law" in one && one.law === String(law)))
           .map(({ citation }) => paragraph(wordsOf(citation), space, said("screen.action.law-goes"))),
-        written(given.why),
+        explained(given.why),
       );
     case "tier":
-      return together(tierSaid(given.tier), written(given.why));
+      return together(tierSaid(given.tier), explained(given.why));
     case "seeks":
-      return together(list(given.seeks.map((one) => soughtSaid(view, one))), written(given.why));
+      return together(list(given.seeks.map((one) => soughtSaid(view, one))), explained(given.why));
     case "clock": {
       const law = action.laws.find((one) => String(one.law) === given.law);
       return together(

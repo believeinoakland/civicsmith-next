@@ -46,7 +46,9 @@ async function harbour(s: Parameters<typeof world>[0]) {
 }
 
 const told = (w: World, { id }: Norm, body: string, date: string, without: readonly string[] = []) => {
-  const answer = value(bindsWithout(w.bindings, w.ctx.ann, { norm: id, body: body as never, date }, new Set(without)));
+  const answer = value(
+    bindsWithout(w.bindings, w.ctx.ann, { path: null, norm: id, body: body as never, date }, new Set(without)),
+  );
   return answer.answer === "undetermined" ? answer.why : answer.answer;
 };
 
@@ -62,7 +64,14 @@ export const Cases = casesObject({
         const law = await made("statute", citation, STANDS);
         const its = await code(`Imposed by ${citation}`);
         const by = { norm: law.norm.id, path: null };
-        await wrote(w, recordImposition, { norm: its.id, body: board, by, cites: whole(law.doc), reason });
+        await wrote(w, recordImposition, {
+          takes: { whole: true },
+          norm: its.id,
+          body: board,
+          by,
+          cites: whole(law.doc),
+          reason,
+        });
         return { law: law.norm, its };
       };
       const answers = (its: Norm) => [days.first, days.last].map((date) => told(w, its, board, date));
@@ -108,7 +117,16 @@ export const Cases = casesObject({
         const doc = captured(w);
         const vote = await attestedEvent(w, doc, from, "vote", [board]);
         const at = { event: vote.id };
-        const adopting = { norm: its.id, body: board, act: at, cites: whole(doc), from: at, detail: null, reason };
+        const adopting = {
+          takes: { whole: true },
+          norm: its.id,
+          body: board,
+          act: at,
+          cites: whole(doc),
+          from: at,
+          detail: null,
+          reason,
+        };
         return { vote, adoption: await wrote(w, recordAdoption, adopting) };
       };
       await adopts(first, "2020-01-01");
@@ -143,7 +161,7 @@ export const Cases = casesObject({
       const law = await made("statute", "Harbour Act s. 4", STANDS, statute);
       const imposed = await code("MHS 9");
       const imposing = { norm: imposed.id, body: board, by: { norm: law.norm.id, path: null }, cites: whole(law.doc) };
-      await wrote(w, recordImposition, { ...imposing, reason });
+      await wrote(w, recordImposition, { takes: { whole: true }, ...imposing, reason });
       const later = await event(w, days.last, "vote");
       for (const one of [vote, statute]) await undoes(later.id, enactedBy(one));
       for (const one of [policy.norm, imposed]) {
@@ -158,9 +176,13 @@ export const Cases = casesObject({
       const [first, second] = [await by("2009-12-03"), await by("2023-12-01")];
       const old = await made("policy", "HSO 5/21", STANDS, { ...its, ...first });
       const next = { ...its, ...second, supersedes: old.norm.id };
-      await made("policy", "HSO 5/24", ["2024-03-01", "2030-12-31"], next);
+      const { norm: newer } = await made("policy", "HSO 5/24", ["2024-03-01", "2030-12-31"], next);
       await undoes(enactedBy(second), enactedBy(first));
       assert.deepEqual(answers(old.norm), ["binds", "binds"]);
+      const [turning] = value(bindingTurnsOn(w.bindings, w.ctx.ann, old.norm.id, (body) => body === board, []));
+      assert.deepEqual([turning?.events, turning?.reversals.map((one) => one.next)], [[], [newer.id]]);
+      const open = "in_force_undetermined";
+      assert.deepEqual(answers(old.norm, [newer.id]), [open, open], "that version counts for nothing");
     },
 
   // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
@@ -173,7 +195,7 @@ export const Cases = casesObject({
       const vote = await attestedEvent(w, doc, "2020-01-01", "vote", [board]);
       const at = { event: vote.id };
       const adopting = { norm: its.id, body: board, act: at, cites: whole(doc), from: at, detail: null, reason };
-      const { id } = await wrote(w, recordAdoption, adopting);
+      const { id } = await wrote(w, recordAdoption, { takes: { whole: true }, ...adopting });
       const outside = { body: board, of: { norm: its.id }, cites: whole(doc), from: null, to: null, reason };
       await wrote(w, recordOutside, outside);
       const answers = [[], [vote.id], [id]].map((without) => told(w, its, board, "2024-01-01", without));

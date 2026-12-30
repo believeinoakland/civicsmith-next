@@ -52,7 +52,8 @@
 // settled, something moved, and all begins anew, at most as often as for a source that moved. Then the part
 // `determinations` is unread, and the case waits.
 //
-// Whether a standard that a leg names binds the body is told by the same: read by what counts in the project, and told
+// Whether a standard that a leg names, or the portion of it that the leg is on, binds the body is told by the same: read by
+// what counts in the project, and told
 // only where what may go leads to the same. Its papers are judged in the rounds. Where the finding's determinations are of
 // that office alone, and what may go gives the day of each act (`acted` of `DeterminationsForCases`), it is read on every
 // day on which it may turn for one of these acts, and told as of them alone: where it isn't the same on each, or can't be

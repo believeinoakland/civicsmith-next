@@ -47,7 +47,7 @@ function part(w: World, name: string, from: EntityId, of: EntityId, ends = true)
   w.parts.push({ from, line: { line: name as Id<string>, of, valid: { valid } as never, shownOn: null } });
 }
 const read = (w: World, { id }: Norm, body: EntityId, date = DAY, without: Ids = []) =>
-  value(bindsWithout(w.bindings, w.ctx.ann, { norm: id, body, date }, new Set(without)));
+  value(bindsWithout(w.bindings, w.ctx.ann, { path: null, norm: id, body, date }, new Set(without)));
 /** The answer in short: the reason where it is undetermined, and what each ground named is. */
 const told = (...of: Parameters<typeof read>) => {
   const answer = read(...of);
@@ -75,7 +75,7 @@ async function city(s: Parameters<typeof world>[0]) {
   const adopts = async (code: Norm, body: EntityId, date: string) => {
     const act = await made("ordinance", `Resolution on ${code.citation}`, { entity: body });
     const adopting = { norm: code.id, body: null, act: { norm: act.id }, cites: whole(doc), from: { date } };
-    return wrote(w, recordAdoption, { ...adopting, detail: null, reason });
+    return wrote(w, recordAdoption, { takes: { whole: true }, ...adopting, detail: null, reason });
   };
   const outside = (body: EntityId, over: object = {}, cites = whole(doc)) =>
     wrote(w, recordOutside, {
@@ -103,11 +103,18 @@ export const Cases = casesObject({
       const adoption = await adopts(code, town, "2022-01-01");
       const statute = await made("statute", "Harbour Act s. 4", other);
       const by = { norm: statute.id, path: null };
-      await wrote(w, recordImposition, { norm: imposed.id, body: town, by, cites: whole(doc), reason });
+      await wrote(w, recordImposition, {
+        takes: { whole: true },
+        norm: imposed.id,
+        body: town,
+        by,
+        cites: whole(doc),
+        reason,
+      });
       part(w, "L1", port, town);
       part(w, "L2", division, port);
       const above = { body: town, lines: ["L1"] };
-      assert.deepEqual(value(binds(w.bindings, w.ctx.ann, { norm: policy.id, body: port, date: DAY })), {
+      assert.deepEqual(value(binds(w.bindings, w.ctx.ann, { path: null, norm: policy.id, body: port, date: DAY })), {
         answer: "binds",
         restsOn: [{ partOf: { ...above, by: { issued: true } } }],
         removed: [],
@@ -308,13 +315,21 @@ export const Cases = casesObject({
       const [charter, letter] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
       const act = await attestedEvent(w, letter, "2021-01-01", "vote", [town]);
       const adopting = { norm: code.id, body: town, act: { event: act.id }, cites: whole(letter) };
-      await wrote(w, recordAdoption, { ...adopting, from: { date: "2021-01-01" }, detail: null, reason });
+      await wrote(w, recordAdoption, {
+        takes: { whole: true },
+        ...adopting,
+        from: { date: "2021-01-01" },
+        detail: null,
+        reason,
+      });
       await outside(board, {}, whole(charter));
       assert.deepEqual(told(w, code, board), ["benchmark", "outside"]);
       const removed = () =>
         [w.ctx.ann, w.ctx.bo].map((ctx) =>
           [policy, code].map(({ id }) =>
-            value(binds(w.bindings, ctx, { norm: id, body: board, date: DAY })).removed.map(({ document }) => document),
+            value(binds(w.bindings, ctx, { path: null, norm: id, body: board, date: DAY })).removed.map(
+              ({ document }) => document,
+            ),
           ),
         );
       await expunged(w, charter, { ground: "unlawful_to_hold" });

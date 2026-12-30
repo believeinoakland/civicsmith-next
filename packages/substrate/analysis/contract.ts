@@ -570,7 +570,8 @@ export type Results = {
 
 /** Whether a target was met, for a calculation of kind target: where the target binds the body measured, met, not met
  *  or undetermined; where it is a benchmark, only the comparison, labeled "not binding on" the body; where its binding
- *  is undetermined, the comparison with the norms core's reason. It is seen only by who sees each document by which the
+ *  is undetermined, the comparison with the norms core's reason. Nothing shows in which portion of the norm the target
+ *  stands, so by one of which only a part was taken in that is undetermined. It is seen only by who sees each document by which the
  *  body is bound, or isn't, or by which that can't be told: a reliance's, a line's, and one of an office as outside. Whether the measure's definition differs from the
  *  target's own is said beside it, never judged equal. */
 // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark

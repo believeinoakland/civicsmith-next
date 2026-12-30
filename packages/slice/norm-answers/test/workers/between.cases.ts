@@ -162,6 +162,7 @@ export const Cases = casesObject({
       assert.deepEqual(stood(w, of).inForce, { reads: "yes" });
       const event = await eventOn(w, document, "2019-05-01");
       await w.done("ann", recordAdoption, {
+        takes: { whole: true },
         ...{ norm, body: of.office, act: { event }, from: { date: "2026-05-01" }, detail: null, cites, reason },
       });
       assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "act_undated" });

@@ -1,5 +1,6 @@
 // Whether a norm binds a body, as a case may tell it where a leg names the norm: by what counts in the case's project,
 // and by what of that may go. It is read as the standing of a rule is, so that a leg and a rule never say two things.
+import type { PortionPath } from "@civicsmith/found-passages";
 import { textsHeld } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { openToAll, thingsSeen } from "@civicsmith/slice-project-stances";
@@ -53,8 +54,9 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
       ...lines.filter((line) => isLost(ofLine(line)?.documents ?? null)),
       ...lines.flatMap((line) => ofLine(line)?.events ?? []).filter((event) => isLost(ofEvent(event))),
       ...laws.filter((law) => isLost(ofNorm(law))),
-      ...events.filter((event) => isLost(ofEvent(event))),
+      ...[...events, ...reversals.map(({ event }) => event)].filter((event) => isLost(ofEvent(event))),
       ...reversals.filter(({ documents }) => isLost(documents)).map(({ relation }) => relation),
+      ...reversals.flatMap(({ next }) => (next !== null && isLost(ofNorm(next)) ? [next] : [])),
       ...(isLost(ofNorm(norm)) ? [norm] : []),
     ]),
   );
@@ -103,7 +105,7 @@ export type Bound = {
   readonly by: readonly BindingBasis[];
 };
 const UNTOLD: Bound = { answer: "undetermined", by: [] };
-/** How a norm binds a body by what counts in the project and may go: over the acts given, on every day on which that may
+/** How a norm, or the portion of it that a leg is on, binds a body by what counts in the project and may go: over the acts given, on every day on which that may
  *  turn for one of them (`daysToAsk`), or on one day. `undetermined` where two days differ, and where all that counts
  *  leads to anything else; and `null` where it can't be read. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
@@ -111,7 +113,7 @@ const UNTOLD: Bound = { answer: "undetermined", by: [] };
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export function boundOver(
   making: Making,
-  ask: Ask,
+  ask: Ask & { readonly path: PortionPath | null },
   leads: readonly BindingTurnsOn[],
   on: { readonly acts: readonly Span[] } | { readonly day: string },
 ): Bound | null {

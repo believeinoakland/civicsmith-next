@@ -44,7 +44,8 @@
 //
 // Rule: by which section, and until when. A law imposes a norm, a norm takes another in, and a held norm adopts one, by
 // the section that says so: the portion named, or, where none is, each portion held whose passage covers the one cited,
-// the innermost; and where none does, by the whole, so that whatever was done to any part of it since bears. What a law
+// the innermost, or each of two entered with one passage, though one lies within the other, and where these stand
+// differently that isn't known; and where none does, by the whole, so that whatever was done to any part of it since bears. What a law
 // imposes or a norm takes in holds by its section while that is in force, and not once it was repealed, though the law
 // stands; once it was amended, displaced, or followed by a later version, or where that can't be told otherwise, neither
 // can whether it holds: the new text may say the same still.
@@ -61,6 +62,20 @@
 // or `adoption_undetermined` of the last), but where that event enacted its next version, by which it is then told.
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+//
+// Rule: how much is taken in. An adoption, an imposition and a relation by which a norm is taken in each say how much of it
+// they take in, unchanged (`PartTaken`), and whether the norm binds is asked of a portion of it, or of the whole. One that
+// takes in the whole reaches every portion. One that takes in a part reaches that part and what lies within it, and says
+// nothing of what is apart from it, by `portionRelation` of `found/passages`. Whether it reaches the rest can't be told
+// (`portion_undetermined`): what holds that part, among it the whole; what the numbering doesn't settle; and all else than
+// the very portion where the part is named by what more than one section may have, as "(a)", "paragraph 2" or "B". No more can it
+// where the record says that a part was taken in and not which, or says nothing of how much, which is never read as the
+// whole; nor of any portion where an adoption changes some of the clauses. What a body issued binds it whole, and so does a
+// policy that it relied on. A norm that takes another in is itself asked at the portion that is recorded to do so, or whole
+// where none is: a body that took on one chapter of a law isn't bound by what another chapter takes in.
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+// canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
 //
 // Rule: which reason. Where it can't be told whether a norm binds, `why` is that of the first ground which leaves it so:
 // the norm's own first, in the order of `BindingBasis`, and then a norm that incorporates it, whose own reason would
@@ -171,6 +186,7 @@ import type {
   PortionUnknown,
   ProposalId,
   ProvisionForce,
+  Relation,
   RelationEndsRefused,
   RelationKindUnregistered,
   RelationSelf,
@@ -224,6 +240,7 @@ import {
 import { bindingsChangedAfter as bindingsChangedAfterImpl } from "./src/feed.ts";
 import { NORM_BINDING_READINGS as NORM_BINDING_READINGSImpl } from "./src/readings.ts";
 import { bindingResting as bindingRestingImpl } from "./src/resting.ts";
+import { partTaken as partTakenImpl } from "./src/shapes.ts";
 import {
   registerCommitmentsReader as registerCommitmentsReaderImpl,
   registerEditionsReader as registerEditionsReaderImpl,
@@ -397,21 +414,39 @@ export const registerCommitmentsReader: (
   reader: CommitmentsReader,
 ) => Outcome<true, SlotClosed> = registerCommitmentsReaderImpl;
 
-/** Tells at once, of two norms that one body adopted, whether they are editions of the same, from what their kind's layer
- *  holds in their details. */
-export type EditionsReader = (one: Norm, other: Norm) => boolean;
+/** Tells at once what the layer of a kind of norm holds in its details: `areEditions`, of two norms that one body adopted,
+ *  whether they are editions of the same; `takesWhole`, of a relation by which a norm is taken in and that names no portion
+ *  of it, whether it takes in the whole; and `isAmended`, of an adoption's detail, whether some clauses hold for the body
+ *  otherwise than the norm has them. */
+// canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
+// canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
+export type EditionsReader = {
+  readonly areEditions: (one: Norm, other: Norm) => boolean;
+  readonly takesWhole: (relation: Relation) => boolean;
+  readonly isAmended: (detail: JsonValue) => boolean;
+};
 
-/** Takes the handle and the reader, and registers it; there is one, filled by `startStandards` of `substrate/standards`
- *  with a comparison of designations. Until it is filled, only versions of one instrument, and norms of which one
- *  supersedes the other, are taken for editions of the same. */
+/** Takes the handle and the reader, and registers it; there is one, filled by `startStandards` of `substrate/standards`.
+ *  Until it is filled, only versions of one instrument, and norms of which one supersedes the other, are taken for editions
+ *  of the same, and no relation is known to take in the whole of a norm. */
 // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
 export const registerEditionsReader: (bindings: NormBindings, reader: EditionsReader) => Outcome<true, SlotClosed> =
   registerEditionsReaderImpl;
 
 // ---- whether a norm binds a body ----
 
+/** How much of a norm a law imposes, a body adopted or another norm takes in, as it stands there: the whole of it, with
+ *  nothing left out or changed; or a part, by its path, or `null` where it isn't recorded which. What is more than one part
+ *  is recorded as several (rule: how much is taken in). */
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+export type PartTaken = { readonly whole: true } | { readonly whole: false; readonly path: PortionPath | null };
+
+/** Takes a value from outside, and answers it as how much of a norm was taken in, or `null` where it doesn't say so. */
+export const partTaken: (value: unknown) => PartTaken | null = partTakenImpl;
+
 /** A body's adoption of a norm: its id, the body (the adopting act's issuer when the act is a norm), the adopting act
- *  (a held norm or a dated event), the passage of the act that states it, when it starts (a date or an event), its
+ *  (a held norm or a dated event), the passage of the act that states it, when it starts (a date or an event), how much of
+ *  the norm it takes in (as not recorded, of one from before that was asked), its
  *  kind's detail (a standard's edition, local amendments and mode), the member, the instant, the reason, the proposal
  *  it takes up (`null` too to a viewer who may not see that proposal), and its withdrawal or `null`. */
 // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
@@ -423,6 +458,7 @@ export type Adoption = {
   readonly act: { readonly norm: NormId } | { readonly event: EventId };
   readonly cites: CitedPassage;
   readonly from: { readonly date: string } | { readonly event: EventId };
+  readonly takes: PartTaken;
   readonly detail: JsonValue;
   readonly proposal: ProposalId | null;
   readonly by: Actor;
@@ -436,14 +472,14 @@ export type Adoption = {
  *  its passage is not part of the act: of a norm's held text, or of a document an event's attestations cite. */
 export type AdoptingActRefused = "adopting_act_refused";
 
-/** What `recordAdoption` takes in its fields of type `unknown`: the adopting act, its passage and the start, a date
- *  being a plain day (`YYYY-MM-DD`). As the type after it, it only names what is taken: each act still judges what it
+/** What `recordAdoption` takes in its fields of type `unknown`: the adopting act, its passage, how much of the norm it takes
+ *  in, a part being one that the norm holds, and the start, a date being a plain day (`YYYY-MM-DD`). As the type after it, it only names what is taken: each act still judges what it
  *  is given. */
-export type AdoptionGiven = Pick<Adoption, "act" | "cites" | "from">;
+export type AdoptionGiven = Pick<Adoption, "act" | "cites" | "from" | "takes">;
 
 /** Takes a norm, the adopting body (required when the act is an event; read from the act's issuer when it is a
- *  norm, and refused where it is given and isn't that one (rule: one body)), the adopting act, its passage, the start,
- *  the kind's detail and a reason, and records the adoption, as the caller's act. */
+ *  norm, and refused where it is given and isn't that one (rule: one body)), the adopting act, its passage, the start, how much
+ *  of the norm it takes in, the kind's detail and a reason, and records the adoption, as the caller's act. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
 // canon:nxfm3b — An adoption cites the passage of the adopting act that states it, and the adopting body is that act's issuer
@@ -454,6 +490,7 @@ export const recordAdoption: Op<
     readonly act: unknown;
     readonly cites: unknown;
     readonly from: unknown;
+    readonly takes: unknown;
     readonly detail: JsonValue;
     readonly reason: string;
   },
@@ -465,6 +502,7 @@ export const recordAdoption: Op<
   | NormUnknown
   | EntityUnknown
   | EventUnknown
+  | PortionUnknown
   | PassageUnknown
   | CitationRefused
   | AdoptingActRefused
@@ -473,8 +511,8 @@ export const recordAdoption: Op<
   "authored"
 > = recordAdoptionImpl;
 
-/** A held law's imposition of a norm on a named body: its id, the norm, the body, the imposing law and portion, the
- *  passage that says so, the member, the instant, the reason, and its withdrawal or `null`. It binds from the imposing
+/** A held law's imposition of a norm on a named body: its id, the norm, the body, the imposing law and portion, how
+ *  much of the norm it imposes (as not recorded, of one from before that was asked), the passage that says so, the member, the instant, the reason, and its withdrawal or `null`. It binds from the imposing
  *  law's own in-force date, while the section that says so stands (rule: by which section, and until when). */
 // canon:btmf2m — Imposition
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
@@ -483,6 +521,7 @@ export type Imposition = {
   readonly norm: NormId;
   readonly body: EntityId;
   readonly by: { readonly norm: NormId; readonly path: PortionPath | null };
+  readonly takes: PartTaken;
   readonly cites: CitedPassage;
   readonly author: Actor;
   readonly at: Instant;
@@ -494,11 +533,11 @@ export type Imposition = {
 /** The imposing norm is not of a kind that imposes, or its text is not held. */
 export type NotAnImposer = "not_an_imposer";
 
-/** What `recordImposition` takes in its fields of type `unknown`: the imposing law with the portion, or `null`, and the
- *  passage. */
-export type ImpositionGiven = Pick<Imposition, "by" | "cites">;
+/** What `recordImposition` takes in its fields of type `unknown`: the imposing law with the portion, or `null`, how much
+ *  of the norm it imposes, a part being one that the norm holds, and the passage. */
+export type ImpositionGiven = Pick<Imposition, "by" | "takes" | "cites">;
 
-/** Takes a norm, a body, the imposing law and portion, the passage that says so (within the law's held text, and
+/** Takes a norm, a body, the imposing law and portion, how much of the norm it imposes, the passage that says so (within the law's held text, and
  *  within the portion's passage where a portion is named) and a reason, and records the imposition, as the caller's
  *  act. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
@@ -507,6 +546,7 @@ export const recordImposition: Op<
     readonly norm: string;
     readonly body: string;
     readonly by: unknown;
+    readonly takes: unknown;
     readonly cites: unknown;
     readonly reason: string;
   },
@@ -674,9 +714,10 @@ export const declareBenchmark: Op<
  *  benchmark declaration, or, as `kindDefault`, that nothing recorded puts it in force, whatever its kind. An incorporating norm carries, as
  *  `restsOn`, what its own answer for the body on the date rests on: its issue, adoptions, impositions, reliances,
  *  incorporations, what it is part of and what cuts that; and never a benchmark or `kindDefault`, by which nothing incorporated comes to bind, so that it
- *  may be empty. It carries that where the answer, read from its beginning, first names it; named again, as where two
- *  ways or a circle lead to it, it carries `null`, and so does the norm asked about, whose basis is the answer's own.
- *  So an answer names no relation twice. Nothing the call may not see is named, at any depth (the head's rule). */
+ *  may be empty. It carries that where the answer, read from its beginning, first names it for the portion of it that does so; named
+ *  again for that one, as where two ways or a circle lead to it, it carries `null`, and so does the norm asked about, for the
+ *  portion asked about, whose basis is the answer's own. An adoption, an imposition or a relation that says nothing of the
+ *  portion asked about is not named. Nothing the call may not see is named, at any depth (the head's rule). */
 export type BindingBasis =
   | { readonly issued: true }
   | { readonly adoption: BindingFactId }
@@ -704,11 +745,16 @@ export type BindingBasis =
  *  kind, as where it had ended by then, or an adoption had, or starts later, which `restsOn` still names; a date or an
  *  adoption needed to decide is undetermined, as where that one may have ended (`adoption_undetermined`), a day among them on which an office may be outside the norm or not; it can't be told whether the body was then part of one that issued or adopted it
  *  (`part_undetermined`), or of an office that is outside it, which `restsOn` names with the lines; or it can't be told whether the norm was in force on the
- *  date. */
+ *  date; or whether what was taken in reaches the portion asked about (`portion_undetermined`; rule: how much is taken in). */
 // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
 export type BindingUndetermined =
-  "not_recorded" | "date_undetermined" | "adoption_undetermined" | "part_undetermined" | "in_force_undetermined";
+  | "not_recorded"
+  | "date_undetermined"
+  | "adoption_undetermined"
+  | "part_undetermined"
+  | "in_force_undetermined"
+  | "portion_undetermined";
 
 /** Whether a norm binds a body on a date: binds, benchmark ("not binding on" the body) or undetermined, each naming
  *  what it rests on. A benchmark rests on a record that the office is outside, by which the norm doesn't bind it
@@ -732,7 +778,7 @@ export type Binding =
  *  either, by which one may have ended; or what recorded the office, or a body it is part of, as outside; or, where the answer names a body above
  *  or a line, any line at the bodies gone through (`PartsReader`), was read in a letter a passage of which was removed
  *  since, or in a document that was, and the day. Of the first three it is told till a later one of that same norm for
- *  the body, which the call may see, stands; of an adoption above, till a later one above does; of an office as outside, till a later such record does. That one is outside all of
+ *  the body, which the call may see and which takes in the whole or that same part, as it stands, stands; of an adoption above, till a later one above does; of an office as outside, till a later such record does. That one is outside all of
  *  a body which didn't issue the norm bears on it by that body's adoption: that either went is told to nobody from whom the
  *  other is hidden. Since it is asked of
  *  a body, what went as confidential is told only to whoever could see the document that was removed too. And that
@@ -744,8 +790,9 @@ export type Binding =
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type BindingRead = Binding & { readonly removed: readonly RemovedNote[] };
 
-/** Takes the handle, the call's context, a norm, a body and a calendar date, and answers whether the norm binds the
- *  body on that date; writes nothing. From the day an adoption is stated to start, it is undetermined while the event
+/** Takes the handle, the call's context, a norm, the portion of it that something is judged by, or `null` for the whole, a
+ *  body and a calendar date, and answers whether that binds the body on that date (rule: how much is taken in); writes
+ *  nothing. A path that the norm doesn't hold is asked as any other. From the day an adoption is stated to start, it is undetermined while the event
  *  that adopts has no date the call may read, or is put off and its new day not known, or canceled. Where the norm
  *  itself was not in force on the date, nothing puts it in force for the body, and nothing left undetermined beside
  *  that is needed to decide. Each norm that leads to this one by incorporations is worked out once in an answer,
@@ -760,10 +807,15 @@ export type BindingRead = Binding & { readonly removed: readonly RemovedNote[] }
 export const binds: (
   bindings: NormBindings,
   ctx: CallContext,
-  ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string },
+  ask: {
+    readonly norm: NormId;
+    readonly path: PortionPath | null;
+    readonly body: EntityId;
+    readonly date: string;
+  },
 ) => Outcome<BindingRead, NormUnknown | EntityUnknown | DateMalformed> = bindsImpl;
 
-/** Takes a norm, a body and a date, and answers whether the norm binds the body then, as `binds` does. */
+/** Takes a norm, a body and a date, and answers whether the norm, asked whole, binds the body then, as `binds` does. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 export const bindsAt: Op<
   { readonly norm: string; readonly body: string; readonly date: string },
@@ -889,9 +941,11 @@ export type BindingFact = {
  *  each relation that takes the norm in, the portion by which it does (rule: by which section), `null` where none held is
  *  known to, so that what was done to any part of that norm bears: ask of it `asRule`; `events`, each at which such an
  *  adoption starts or by which it was made, that is the decision of such a reliance, or by which one of `reversals` was
- *  done; and `reversals`, each relation by which a later event reversed or amended one by which such an adoption was made
- *  or starts, or by which the norm or one of `laws` was enacted. How a norm, a law, a line or an event stands is their owners' to tell, and nothing of it is said here. A day
- *  may tell of what others may not see: none is ever kept or shown, nor how many there are. */
+ *  done that has no `next`; and `reversals`, each relation by which a later event reversed or amended one by which such an
+ *  adoption was made or starts, or by which the norm or one of `laws` was enacted, with that one's `next` version where the
+ *  later event enacted it: a sign only for whoever leaves that version out. How a norm, a law, a line or an event stands is
+ *  their owners' to tell, and nothing of it is said here. What takes in another part than the one judged is among these too.
+ *  A day may tell of what others may not see: none is ever kept or shown, nor how many there are. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export type BindingTurnsOn = {
   readonly norm: NormId;
@@ -901,7 +955,7 @@ export type BindingTurnsOn = {
   readonly laws: readonly NormId[];
   readonly provisions: readonly { readonly norm: NormId; readonly path: PortionPath | null }[];
   readonly events: readonly EventId[];
-  readonly reversals: readonly TakenBack[];
+  readonly reversals: readonly (TakenBack & { readonly next: NormId | null })[];
 };
 
 /** Takes the handle and the call's context, and answers at once each standing record that an office is outside all of a
@@ -967,7 +1021,7 @@ export const bodiesBound: (
 
 /** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption,
  *  an imposition or a reliance; what records one as outside, a line, or one of `reversals`, each then as though it were not
- *  recorded; an event, which then gives no day; a law or a norm that leads to the one asked about, which then says nothing;
+ *  recorded; the `next` version of one, which then tells nothing of what that reversal did; an event, which then gives no day; a law or a norm that leads to the one asked about, which then says nothing;
  *  or a body, with all that was issued by it or recorded for it under that id. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
  *  learns whether something that stood unmoved bound the body all the while.
  *  A letter that isn't left out still tells what it does of an event or an act that is, and only when is not known: so by
@@ -978,7 +1032,12 @@ export const bodiesBound: (
 export const bindsWithout: (
   bindings: NormBindings,
   ctx: CallContext,
-  ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string },
+  ask: {
+    readonly norm: NormId;
+    readonly path: PortionPath | null;
+    readonly body: EntityId;
+    readonly date: string;
+  },
   without: ReadonlySet<string>,
 ) => Outcome<BindingRead, NormUnknown | EntityUnknown | DateMalformed> = bindsWithoutImpl;
 
@@ -1136,10 +1195,10 @@ export type TextUnnamed = "text_unnamed";
  *  refused as adopted, before anything their act changed. A proposer's stated reason never serves as the member's.
  *
  *  * What `declaration` carries, by what is proposed. A norm: the fields of `declareNorm` that the proposal leaves
- *  open, among them `held` where it names no text, and `corrects`, which no proposal says. An adoption: `from`, when it began, always, and refused
- *  `arguments_malformed` without it; `body` where an event is the adopting act; and `detail`, a standard's edition and
+ *  open, among them `held` where it names no text, and `corrects`, which no proposal says. An adoption: `from`, when it began, and `takes`, how much of the
+ *  norm, always, and refused `arguments_malformed` without them; `body` where an event is the adopting act; and `detail`, a standard's edition and
  *  how it was taken in. A force or a relation: `detail`, as who holds a discretion, in place of what was proposed. An
- *  imposition: nothing. */
+ *  imposition: `takes`, always, and refused so too. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 // canon:yqgj9c — The declaring or adopting member states in their own words why the team holds its government to the norm
 export const acceptNormsProposal: Op<

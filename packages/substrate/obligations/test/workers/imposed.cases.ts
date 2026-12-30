@@ -45,6 +45,7 @@ export const Cases = casesObject({
       const act = await inForceNorm(w, { citation: "Orders Act s. 3", kind: "statute" });
       await portion(w, act, "7");
       await wrote(w, recordImposition, {
+        takes: { whole: true },
         ...{ norm: order.id, body: library, by: { norm: act.id, path: null }, cites: textOf(act) },
         reason: "Its section 7 binds the library to the order.",
       });

@@ -59,9 +59,15 @@ async function harbour(s: Parameters<typeof world>[0]) {
   const w = await world(s, {
     before: (bindings) =>
       value(
-        registerEditionsReader(bindings, (one, other) => {
-          const [own, its] = [one, other].map(({ detail }) => (detail as { designation?: string } | null)?.designation);
-          return own !== undefined && own === its;
+        registerEditionsReader(bindings, {
+          areEditions: (one, other) => {
+            const [own, its] = [one, other].map(
+              ({ detail }) => (detail as { designation?: string } | null)?.designation,
+            );
+            return own !== undefined && own === its;
+          },
+          takesWhole: () => true,
+          isAmended: () => false,
         }),
       ),
   });
@@ -103,9 +109,11 @@ async function harbour(s: Parameters<typeof world>[0]) {
         ...{ cites, effective: null, detail: { edition: "2018" }, reason, proposal: null },
       }),
     ).id;
-  const holds = async (its: Made, sections: readonly (readonly [string, number])[]) => {
-    for (const [path, at] of sections)
-      await wrote(w, holdPortion, { norm: its.norm.id, path, passage: page(its.doc, at), requires: [] });
+  const holds = async (its: Made, sections: readonly (readonly [string, number | null])[]) => {
+    for (const [path, at] of sections) {
+      const passage = at === null ? whole(its.doc) : page(its.doc, at);
+      await wrote(w, holdPortion, { norm: its.norm.id, path, passage, requires: [] });
+    }
   };
   const adopted = (
     its: Norm,
@@ -113,7 +121,7 @@ async function harbour(s: Parameters<typeof world>[0]) {
     cites: CitedPassage,
     body: string | null = null,
     from: Effective = { date: "2020-01-01" },
-  ) => wrote(w, recordAdoption, { norm: its.id, body, act, cites, from, detail: null, reason });
+  ) => wrote(w, recordAdoption, { takes: { whole: true }, norm: its.id, body, act, cites, from, detail: null, reason });
   /** The board adopts by an act of its own, in force from 2019 to the day given. */
   const byAct = async (its: Norm, end: string | null = null, over: object = {}) => {
     const act = await made("ordinance", "2019-01-01", end, { issuer: { entity: board }, ...over });
@@ -134,7 +142,7 @@ async function harbour(s: Parameters<typeof world>[0]) {
 }
 
 const read = (w: World, { id }: Norm, body: EntityId, date: string, without: Ids = [], ctx = w.ctx.ann) =>
-  value(bindsWithout(w.bindings, ctx, { norm: id, body, date }, new Set(without)));
+  value(bindsWithout(w.bindings, ctx, { path: null, norm: id, body, date }, new Set(without)));
 /** The answer in a word: the reason where it is undetermined. */
 const told = (...of: Parameters<typeof read>) => {
   const answer = read(...of);
@@ -169,16 +177,27 @@ export const Cases = casesObject({
         await holds(law, sections);
         const its = await code(`imposed by ${law.norm.citation}`);
         const cites = at === null ? whole(law.doc) : page(law.doc, at);
-        await wrote(w, recordImposition, { norm: its.id, body: board, by: { norm: law.norm.id, path }, cites, reason });
+        await wrote(w, recordImposition, {
+          takes: { whole: true },
+          norm: its.id,
+          body: board,
+          by: { norm: law.norm.id, path },
+          cites,
+          reason,
+        });
         return { law: law.norm, its };
       };
       const [five, nested] = [
         [["5", 4]],
         [
-          ["5", 4],
+          ["5", null],
           ["5(a)", 4],
           ["5(b)", 5],
         ],
+      ] as const;
+      const alike = [
+        ["5", 4],
+        ["5(a)", 4],
       ] as const;
       const twice = [
         ["5", 4],
@@ -199,6 +218,9 @@ export const Cases = casesObject({
         ["beside the item cited", nested, 4, null, [["repeals", "5(b)"]], BINDS],
         ["the item cited", nested, 4, null, [["repeals", "5(a)"]], NOTHING],
         ["what holds the item cited", nested, 4, null, [["repeals", "5"]], NOTHING],
+        ["the item, entered with the passage of what holds it", alike, 4, null, [["repeals", "5(a)"]], FORCE],
+        ["what holds it, entered with its passage", alike, 4, null, [["repeals", "5"]], NOTHING],
+        ["two entered with one passage, of which nothing changed", alike, 4, null, [], BINDS],
         ["one of two that hold the page", twice, 4, null, [["repeals", "6"]], FORCE],
         [
           "both that hold the page",
@@ -383,7 +405,7 @@ export const Cases = casesObject({
       const later = await event(w, DAY, "vote");
       const { id: relation } = await reversed(vote, later);
       const { own } = turnsOf(w, its, board);
-      assert.deepEqual(own.reversals, [{ relation, event: later.id, documents: [] }]);
+      assert.deepEqual(own.reversals, [{ relation, event: later.id, documents: [], next: null }]);
       assert.deepEqual([...own.events].sort(), [vote.id, later.id].sort());
       for (const day of [EVE, DAY]) assert.ok(own.days.includes(day), day);
       assert.equal(told(w, its, board, DAY, [relation]), BINDS, "what says so counts for nothing");
@@ -530,7 +552,7 @@ export const Cases = casesObject({
       assert.deepEqual(answers(), before);
       const seen = answers(w.ctx.ann).map((one) => (one.answer === "undetermined" ? one.why : one.answer));
       assert.deepEqual(seen, [NOTHING, ADOPTION, ADOPTION]);
-      const at = { norm: replaced.id, body: board, date: LATE };
+      const at = { path: null, norm: replaced.id, body: board, date: LATE };
       assert.equal(value(binds(w.bindings, w.ctx.bo, at)).answer, BINDS);
     },
 });

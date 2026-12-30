@@ -4,7 +4,7 @@
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import type { HeldProposal, NormRead, NormsProposal } from "@civicsmith/substrate-norm-binding";
+import type { HeldProposal, NormRead, NormsProposal, PartTaken } from "@civicsmith/substrate-norm-binding";
 import type { Norm, Relation } from "@civicsmith/substrate-norms";
 import {
   type Ask,
@@ -637,10 +637,33 @@ const withdrawing = (fact: string): View => act(OPS.withdrawNormFact, asWithdraw
 
 /** The kind of link by which a law takes a standard in. */
 const TAKES_IN = "law_incorporates";
+/** How much of a rule was taken in, in words. */
+const takesSaid = (takes: PartTaken): View =>
+  said(
+    takes.whole
+      ? "screen.standard.takes-all"
+      : takes.path === null
+        ? "screen.standard.takes-unknown"
+        : { key: "screen.standard.takes-only", values: { path: takes.path } },
+  );
+/** How much of a standard a law takes in: the provision that the link runs to, else the whole only where its detail says so. */
+const takenBy = ({ to, detail }: Pick<Relation, "to" | "detail">): PartTaken =>
+  to.path === null && typeof detail === "object" && detail !== null && "whole" in detail && detail.whole === true
+    ? { whole: true }
+    : { whole: false, path: to.path };
+/** Who has to follow it then, by how much of it that is. */
+const boundBy = (takes: PartTaken): View =>
+  said(
+    takes.whole
+      ? "screen.standard.taken-in-binds"
+      : takes.path === null
+        ? "screen.standard.taken-in-untold"
+        : "screen.standard.taken-in-binds-part",
+  );
 /** Whom it binds, by what, and for whom it is a benchmark alone; what contracts commit to it stands apart. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
-function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, names }: Told): View {
+function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownThrough }, names }: Told): View {
   const { memory, readings } = view;
   const cited = atTimes(readings.cited) as Reading<Bundled> | undefined;
   const { adoptions, impositions, benchmarks, commitments } = whom;
@@ -672,6 +695,7 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
           more.edition === undefined
             ? null
             : said({ key: "screen.standard.edition-is", values: { edition: more.edition } }),
+          takesSaid(is.takes),
           mode === null ? null : said(mode),
           "date" in is.from
             ? together(said("screen.standard.from"), gapless, dateShown(is.from.date))
@@ -693,7 +717,7 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
           called(" · "),
           inLine(normIn(cited, is.by.norm), provision(is.by.path)),
         ),
-        passageNamed(names, placed(is.cites, is.placeUndetermined)),
+        inLine(takesSaid(is.takes), passageNamed(names, placed(is.cites, is.placeUndetermined))),
         is.author,
         is.at,
         is.reason,
@@ -739,7 +763,7 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
           words: together(said("screen.standard.issued-by"), gapless, entityNamed(names, issued)),
           beneath: said("screen.standard.issued-binds"),
         }),
-    ...(links?.is === "read" ? takenIn : []).map(({ id, from }) =>
+    ...(links?.is === "read" ? takenIn : []).map(({ id, from, to, detail }) =>
       row({
         key: `taken-in ${id}`,
         mark: withIcon("standard"),
@@ -751,7 +775,7 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
             provision(from.path),
           ),
         ),
-        beneath: said("screen.standard.taken-in-binds"),
+        beneath: [takesSaid(takenBy({ to, detail })), boundBy(takenBy({ to, detail }))],
       }),
     ),
   ].filter((one) => one !== null);
@@ -815,8 +839,8 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
       norm.held.state === "text"
         ? fold(`through-${made.through}`, "screen.standard.record-through", stillInForce(view, norm.id))
         : null,
-      fold(`adopt-${made.adopt}`, "screen.standard.record-adoption", adopted(view, norm)),
-      fold(`impose-${made.impose}`, "screen.standard.record-imposition", imposed(view, norm.id)),
+      fold(`adopt-${made.adopt}`, "screen.standard.record-adoption", adopted(view, norm, portions)),
+      fold(`impose-${made.impose}`, "screen.standard.record-imposition", imposed(view, norm.id, portions)),
       fold(`benchmark-${made.benchmark}`, "screen.standard.record-benchmark", benchmark(view, norm.id)),
     ),
   );
@@ -840,7 +864,7 @@ const REPLACED = {
 } as const;
 
 /** How it stands to other rules, each named by its citation, and the versions of it. */
-function relationsOn(view: StandardView, { given: { norm } }: Told): View {
+function relationsOn(view: StandardView, { given: { norm, portions } }: Told): View {
   const { readings, memory, remember } = view;
   const cited = atTimes(readings.cited) as Reading<Bundled> | undefined;
   const [temporal, referential] = [atTimes(readings.temporal), atTimes(readings.referential)];
@@ -928,7 +952,7 @@ function relationsOn(view: StandardView, { given: { norm } }: Told): View {
         [temporal, referential].every((one) => one?.is === "read" && one.value.given.items.length === 0)
         ? note("screen.standard.relations-none")
         : null,
-      fold(`relate-${memory.made.relate}`, "screen.standard.relate", related(view, norm)),
+      fold(`relate-${memory.made.relate}`, "screen.standard.relate", related(view, norm, portions)),
     ),
   );
 }
@@ -976,8 +1000,13 @@ function proposalSaid({ proposal, placeUndetermined }: HeldProposal, more: Bundl
     );
   }
   if ("relation" in proposal) {
-    const { kind, from, to, cites, effective } = proposal.relation.write;
-    return inLine(linkSaid(kind, rule(from), rule(to)), effectiveSaid(effective, names), passage(cites));
+    const { kind, from, to, cites, effective, detail } = proposal.relation.write;
+    return inLine(
+      linkSaid(kind, rule(from), rule(to)),
+      kind === TAKES_IN ? takesSaid(takenBy({ to, detail })) : null,
+      effectiveSaid(effective, names),
+      passage(cites),
+    );
   }
   if ("adoption" in proposal) {
     const { norm, act: by, cites } = proposal.adoption;
@@ -1083,7 +1112,7 @@ function proposedOn(view: StandardView): ViewPart {
                   ? null
                   : norm !== null
                     ? section("screen.standard.adopt-proposed", takingUp(view, id, norm))
-                    : "adoption" in proposal || "force" in proposal
+                    : !("norm" in proposal || "relation" in proposal)
                       ? section(
                           "screen.standard.adopt-proposed",
                           takingUpOpen(

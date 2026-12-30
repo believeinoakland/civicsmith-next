@@ -188,7 +188,8 @@ const spansOf = (making: Making, { offices, acted }: Acts): readonly Span[] | nu
   if (offices.length !== 1 || acted === null || acted.length === 0) return null;
   return acted.flatMap(({ shownBy }) => shownBy).filter((one) => !making.mayGo(one)).length > 0 ? null : acted;
 };
-/** Whether a standard binds the body measured against it. The body is the office whose act the case's determinations on
+/** Whether a standard, or the portion of it that the leg is on, binds the body measured against it: a part of it may be all
+ *  that was taken in. The body is the office whose act the case's determinations on
  *  this finding are of, where they name one alone; the one of them that the question is about, where they name several; and
  *  where there is none, the one the question is about, if that is one alone. Nothing else in the record says which one a
  *  leg measures. It is asked on the days of those acts where they are of this one office and what may go gives them, and
@@ -200,7 +201,7 @@ const spansOf = (making: Making, { offices, acted }: Acts): readonly Span[] | nu
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function bindingStated(
   making: Making,
-  norm: Of<"standard">["norm"],
+  { norm, portion }: Pick<Of<"standard">, "norm" | "portion">,
   at: At,
   acts: Acts,
 ): StandardBinding | null {
@@ -220,7 +221,7 @@ export function bindingStated(
   if (body === undefined || bodies.length > 1)
     return { answer: "undetermined", ...(isSeveral ? BODIES_SEVERAL : BODY_UNTOLD) };
   const day = dayOf(making);
-  const ask = { norm, body: body.id };
+  const ask = { norm, path: portion, body: body.id };
   const bound = binds(given.bindings, making.ctx, { ...ask, date: day });
   const leads = turnsOn(making.state, ask);
   const pin = leads === null ? null : measuredPin(making.state, making.project, norm, body.id, leads);

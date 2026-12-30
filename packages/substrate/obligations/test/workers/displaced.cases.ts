@@ -189,6 +189,7 @@ export const Cases = casesObject({
 
       const resolution = await norm(w, { kind: "policy", citation: "Resolution 5", issuer: { entity: library } }, true);
       await wrote(w, recordAdoption, {
+        takes: { whole: true },
         ...{ norm: orders[1].id, body: null, act: { norm: resolution.id }, cites: textOf(resolution) },
         ...{ from: { date: "2025-01-01" }, detail: null, reason: "Adopted by resolution." },
       });
@@ -216,6 +217,7 @@ export const Cases = casesObject({
       await outside(w, by, library, captured(w));
       const act = await law(w, "Orders Act s. 1", [], { kind: "statute" }, ["2026-03-10", "2026-03-16"]);
       await wrote(w, recordImposition, {
+        takes: { whole: true },
         ...{ norm: by.id, body: library, by: { norm: act.id, path: null }, cites: textOf(act) },
         reason: "The Act binds the library to the order.",
       });

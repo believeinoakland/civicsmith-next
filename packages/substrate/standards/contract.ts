@@ -66,7 +66,8 @@ export type RegistrationRefused = "registration_refused";
  *  kind `standard` (whether it binds a body that nothing recorded puts it in force for is undetermined; never imposing; never restrictable; its text
  *  kept inside the team when its access is reading room or paywalled), the role `incorporates` from a statute,
  *  regulation or ordinance to a standard, and its detail validators (below); fills the slot `registerEditionsReader` of
- *  `substrate/norm-binding` with the comparison of two standards' designations; provides every op below; and returns the
+ *  `substrate/norm-binding` with the comparison of two standards' designations, whether an incorporation is of the
+ *  whole, and whether an adoption names local amendments; provides every op below; and returns the
  *  handle, or refuses. Called once, at startup, after `startNormBinding` and before `openNorms`. */
 // canon:pcme27 — A standard that binds no body here is still held, as a benchmark
 // canon:thhz5q — Standards keep team-wide sight
@@ -111,6 +112,7 @@ export type StandardDetail = {
 };
 
 /** A detail is not an object of its fields, or names a field beyond them (a force's detail, which is none, included);
+ *  an incorporation's doesn't say whether it is of the whole;
  *  or an adoption's local amendments are not a list of at most `AMENDMENTS_MAX`. */
 export type DetailMalformed = "detail_malformed";
 /** A designation is missing, blank or past `DESIGNATION_MAX`. */
@@ -168,7 +170,8 @@ export const AMENDMENTS_MAX: 200 = AMENDMENTS_MAXImpl;
 
 /** An adoption's detail, which the core holds as its one value: the edition adopted, its local amendments (portions
  *  of the adopting act that amend the adopted edition, each once, in the order first given) and the mode. Given to
- *  `recordAdoption` as its detail. */
+ *  `recordAdoption` as its detail. Which clauses an amendment changes isn't said, so by an adoption that names one it can't be
+ *  told of any whether it binds the body as it stands. */
 // canon:4w31cw — An adoption records who adopted which edition, by what act, from when, with which local amendments, and in which mode
 // canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
 // canon:7z5tac — Adoption, of a standard
@@ -180,9 +183,12 @@ export type AdoptionDetail = {
 
 // ---- incorporation ----
 
-/** Takes the incorporating law and its portion (or `null`), the standard, the edition incorporated, the passage of the
- *  law that makes it and the member's reason, and records `law_incorporates` through the core, as the caller's act.
- *  A standard a binding norm incorporates binds the body (the core's `binds`). */
+/** Takes the incorporating law and its portion (or `null`), the standard, the edition incorporated, how much of it the law
+ *  takes in (`PartTaken`, a part being one that the standard holds), the passage of the law that makes it and the member's
+ *  reason, and records `law_incorporates` through the core, as the caller's act: to the part named, or to the standard, its
+ *  detail the edition and, as `whole`, whether the law takes in the whole. Of a relation that names a part, that part is
+ *  meant whatever its detail says. What a binding norm so incorporates of a standard binds the body, and no more of it
+ *  (`binds` of `substrate/norm-binding`). */
 // canon:7b2ck1 — Incorporation, of a standard
 // canon:qbpx3e — Incorporation is a referential relation from a law to a standard carrying the edition, and one with no edition is refused
 // canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
@@ -191,6 +197,7 @@ export const incorporate: Op<
     readonly law: { readonly norm: string; readonly path: string | null };
     readonly standard: string;
     readonly edition: string;
+    readonly takes: unknown;
     readonly cites: unknown;
     readonly reason: string;
   },
@@ -281,7 +288,8 @@ export type EditionRead = EditionInForce & { readonly removed: readonly RemovedN
 
 /** Takes a standard's designation or one of its editions' norms (one of the two, never both), a body and a date, and
  *  answers which edition was in force for that body then, from the adoptions, by the body and by each it is part of
- *  (`adoptionsFor` of `substrate/norm-binding`), of every edition held under that designation; writes nothing. An office that was corrected and the one read in its place are one body (the rule of
+ *  (`adoptionsFor` of `substrate/norm-binding`), of every edition held under that designation, one adopted in part
+ *  among them; writes nothing. An office that was corrected and the one read in its place are one body (the rule of
  *  that name in `substrate/norm-binding`'s contract), so an adoption by either is. An adoption whose act, or an edition, is a
  *  norm the call may not see is neither read, named nor counted (the core's `NormUnknown`). */
 // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag

@@ -13,6 +13,7 @@ import {
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import {
   declareWorkKind,
+  freeWordsOf,
   openProposalsShape,
   type ProposalHeld,
   type Proposed,
@@ -368,3 +369,49 @@ export const ACTION_WORK: typeof C.ACTION_WORK = must(
   ),
   "the kind of work",
 );
+
+/** Where a machine's own words stand in what it proposes: a law's citation and what a date is of are what is proposed, and
+ *  so are why a date comes before another and how its time is named there, which stand in no proposal without that; why,
+ *  and a note on a claim, stand beside it. Every other text is an id or a key that is looked up, a day or a word of a closed list (`judged`). */
+// canon:3c03sk — Proposal
+export const ACTION_FREE_WORDS: typeof C.ACTION_FREE_WORDS = freeWordsOf<C.ActionProposal>({
+  "laws.*.citation": "whole",
+  says: "whole",
+  "basis.why": "whole",
+  why: "beside",
+  "claims.*.note": "beside",
+  "basis.anchor.at": null,
+  "basis.anchor.at.precision": null,
+  "basis.anchor.at.value": null,
+  "basis.anchor.at.zone": null,
+  "basis.anchor.event": null,
+  "basis.basis": null,
+  "basis.cites": null,
+  "basis.date": null,
+  "basis.date.precision": null,
+  "basis.date.value": null,
+  "basis.date.zone": null,
+  "basis.lead.closures": "whole",
+  "basis.lead.count": null,
+  "basis.lead.units": "whole",
+  "basis.office": null,
+  "basis.office.venue": null,
+  "basis.precedes": null,
+  "basis.rule": null,
+  "basis.said": null,
+  "basis.statedBy": null,
+  "claims.*.bearing": null,
+  "claims.*.claim": null,
+  "laws.*.law": null,
+  "laws.*.level": null,
+  "laws.*.norm": null,
+  "seeks.*.of": null,
+  "seeks.*.progression": null,
+  "seeks.*.stage": null,
+  action: null,
+  entry: null,
+  law: null,
+  owedBy: null,
+  propose: null,
+  tier: null,
+});

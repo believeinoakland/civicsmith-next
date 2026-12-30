@@ -389,6 +389,7 @@ export const Cases = casesObject({
     assert.deepEqual([before.norms[0]?.binds?.answer, before.withheld], ["undetermined", false]);
     const resolution = await norm(w, "Resolution 9", undefined, office, DUES);
     const { id: adopted } = await w.done("ann", recordAdoption, {
+      takes: { whole: true },
       norm: open.norm,
       body: null,
       act: { norm: resolution.norm },

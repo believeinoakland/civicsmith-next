@@ -37,6 +37,7 @@ export const Cases = casesObject({
       };
       const adopting = await act("The Board keeps the pier code.", "2019-06-01");
       await w.done("ann", recordAdoption, {
+        takes: { whole: true },
         ...{ norm, body: null, act: { norm: adopting.id }, from: { date: "2019-06-01" }, detail: null },
         ...{ cites: { document: adopting.held, extent: paragraph(0) }, reason: "It says so." },
       } as never);

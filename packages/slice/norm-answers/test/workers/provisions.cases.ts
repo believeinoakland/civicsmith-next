@@ -99,7 +99,14 @@ export const Cases = casesObject({
         kind: "statute",
       });
       await holds(w, law, "4", document);
-      const imposing = { norm, body: act.office, by: { norm: law, path: null }, cites: first(document), reason };
+      const imposing = {
+        takes: { whole: true },
+        norm,
+        body: act.office,
+        by: { norm: law, path: null },
+        cites: first(document),
+        reason,
+      };
       await w.done("ann", recordImposition, imposing);
       const { document: paper } = await bring(w, "The harbour rules are not for the city.");
       const outside = { body: act.office, of: { norm }, cites: first(paper), from: null, to: null, reason };
@@ -135,6 +142,7 @@ export const Cases = casesObject({
         ...{ kind: "ordinance", issuer: { entity: act.office } },
       });
       await w.done("ann", recordAdoption, {
+        takes: { whole: true },
         ...{ norm: adopted, body: null, act: { norm: by }, from: { date: "2019-05-01" }, detail: null, reason },
         cites: first(text),
       });
@@ -157,6 +165,7 @@ export const Cases = casesObject({
         kind: "statute",
       });
       const imposing = {
+        takes: { whole: true },
         norm: imposed,
         body: act.office,
         by: { norm: law, path: null },
