@@ -2,27 +2,14 @@
 // agreement a signature waits for.
 import assert from "node:assert/strict";
 import { readCaseDocument } from "@civicsmith/slice-case-document";
-import { chooseCredit, sayHowTheyKnow } from "@civicsmith/slice-case-evidence";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, member, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
+import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
-import {
-  check,
-  draftReady,
-  filesOf,
-  type Id,
-  MINUTES,
-  pause,
-  prepare,
-  publish,
-  readBack,
-  ready,
-  write,
-} from "./support.ts";
+import { draftReady, filesOf, type Id, MINUTES, pause, prepare, publish, readBack, ready, write } from "./support.ts";
 import { preparationOf, slotsOf, world } from "./world.ts";
 
 const project = TIPS as Id<string>;
@@ -197,7 +184,8 @@ export const Cases = casesObject({
   "an owner who may not see all of a case can't agree to it and can object, and who that is only one who sees it is told":
     async (state, env) => {
       const w = world(state, env);
-      const { document } = await bring(w, MINUTES, { limitedTo: [MINE] });
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      // Its question is of a hidden project of the one who prepares it, which bo has not joined.
       const question = await opened(w, "Was the lease put to a vote?", { project: MINE });
       await cited(w, question, { document, place: paragraph(0) });
       await accepted(w, question, "The lease was approved without a vote");
@@ -205,18 +193,6 @@ export const Cases = casesObject({
       await concludedFor(w, TIPS, question);
       await w.settle();
       const draft = await draftReady(w, question, document);
-      // What a member was given asks how whoever gave it knows, and how the member is named for it.
-      for (const want of (await check(w, draft)).wants)
-        if (want.want === "how_they_know")
-          await w.done("ann", sayHowTheyKnow, {
-            ...{ project: TIPS, draft, material: want.material, knows: { notSafeToSay: true } },
-          });
-        else if (want.want === "credit" && typeof want.for === "object" && "attested" in want.for)
-          await w.done("ann", chooseCredit, {
-            on: { project: TIPS, draft, for: { attested: want.for.attested } },
-            ...{ credit: { level: "team" }, reason: "It is the team's." },
-          });
-      await w.pass(SECOND);
       await pause();
       const { preparation } = await prepare(w, draft);
       ownersIn(w).add("bo");
