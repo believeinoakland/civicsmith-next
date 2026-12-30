@@ -175,9 +175,12 @@ function adoptionJudged(
   const from = a.from;
   const takes = partTaken(a.takes);
   if (cites === null || takes === null || !isObject(act) || !isObject(from)) return refuse("arguments_malformed");
-  const actIsNorm = keysAre(act, ["norm"]) && typeof act.norm === "string";
+  const actIsNorm = (keysAre(act, ["norm"]) || keysAre(act, ["norm", "path"])) && typeof act.norm === "string";
   const actIsEvent = keysAre(act, ["event"]) && typeof act.event === "string";
   if (!actIsNorm && !actIsEvent) return refuse("arguments_malformed");
+  // The section that adopts, where one is named: absent, or `null`, where none is.
+  const section = (act.path ?? null) === null ? null : parsePortionPath(act.path);
+  if (section !== null && !section.ok) return refuse("arguments_malformed");
   const fromDate = keysAre(from, ["date"]);
   if (!fromDate && !(keysAre(from, ["event"]) && typeof from.event === "string")) return refuse("arguments_malformed");
   if (fromDate && !calendarDate(from.date)) return refuse("date_malformed");
@@ -194,6 +197,9 @@ function adoptionJudged(
     const adopting = state.norm(ctx, act.norm);
     if (adopting === null || adopting.held.state !== "text" || !within(cites, adopting.held.text))
       return refuse("adopting_act_refused");
+    const provision = section === null ? null : portionOf(state.given.norms, ctx, adopting.id, section.path);
+    if (provision !== null && !provision.ok) return refuse("portion_unknown");
+    if (provision !== null && !within(cites, [provision.value.passage])) return refuse("adopting_act_refused");
     const { issuer } = adopting;
     if (!("entity" in issuer) || state.body(ctx, issuer.entity) === null) return refuse("entity_unknown");
     if (a.body !== null && !state.isBody(a.body)(issuer.entity)) return refuse("adopting_act_refused");
@@ -220,7 +226,10 @@ function adoptionJudged(
   const detail = judgeAdoptionDetail(state.given.norms, ctx, { norm, act: judgedAct, detail: a.detail });
   if (!detail.ok) return detail;
   const start = fromDate ? { date: from.date as string } : { event: from.event as EventId };
-  const heldAct = "norm" in judgedAct ? { norm: judgedAct.norm } : { event: judgedAct.event };
+  const heldAct =
+    "norm" in judgedAct
+      ? { norm: judgedAct.norm, ...(section !== null && { path: section.path }) }
+      : { event: judgedAct.event };
   const actNorm = "norm" in judgedAct ? judgedAct.norm : null;
   return accept({
     cites: [cites],

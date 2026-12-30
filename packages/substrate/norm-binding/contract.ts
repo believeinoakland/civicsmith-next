@@ -45,11 +45,13 @@
 // Rule: by which section, and until when. A law imposes a norm, a norm takes another in, and a held norm adopts one, by
 // the section that says so: the portion named, or, where none is, each portion held whose passage covers the one cited,
 // the innermost, or each of two entered with one passage, though one lies within the other, and where these stand
-// differently that isn't known; and where none does, by the whole, so that whatever was done to any part of it since bears. What a law
-// imposes or a norm takes in holds by its section while that is in force, and not once it was repealed, though the law
-// stands; once it was amended, displaced, or followed by a later version, or where that can't be told otherwise, neither
-// can whether it holds: the new text may say the same still.
-// An adoption ends with the act that made it: from the day on which that norm, or the section of it that adopts, was
+// differently that isn't known; and where none does, by the whole, so that whatever was done to any part of it since
+// bears. What a law imposes or a norm takes in holds by its section while that is in force, and not once it was repealed,
+// though the law stands; once it was amended, displaced, or followed by a later version, or where that can't be told otherwise, neither
+// can whether it holds: the new text may say the same still. Where the fact or the relation names no portion, one that
+// nobody entered may stand in the passage cited too, and be what says so: that each found by the passage is over then
+// leaves it open, of an adoption as well, and only the end of the whole norm ends it.
+// An adoption ends with the act that made it: from the day on which that norm, or the section named that adopts, was
 // repealed, or after its last day; what was done before is held to what was adopted. It can't be told whether it still
 // holds (`adoption_undetermined`) from the first day on which its act may have ended, or been amended, moved, displaced or
 // followed by a later version; nor from that on which the same body may have begun another edition by a later adoption
@@ -179,6 +181,7 @@ import type {
   Norms,
   NormUnknown,
   NotAMember,
+  Override,
   PassageUnknown,
   PeriodInverted,
   PlaceUndetermined,
@@ -445,7 +448,7 @@ export type PartTaken = { readonly whole: true } | { readonly whole: false; read
 export const partTaken: (value: unknown) => PartTaken | null = partTakenImpl;
 
 /** A body's adoption of a norm: its id, the body (the adopting act's issuer when the act is a norm), the adopting act
- *  (a held norm or a dated event), the passage of the act that states it, when it starts (a date or an event), how much of
+ *  (a held norm, with the portion of it that adopts where one was named, or a dated event), the passage of the act that states it, when it starts (a date or an event), how much of
  *  the norm it takes in (as not recorded, of one from before that was asked), its
  *  kind's detail (a standard's edition, local amendments and mode), the member, the instant, the reason, the proposal
  *  it takes up (`null` too to a viewer who may not see that proposal), and its withdrawal or `null`. */
@@ -455,7 +458,7 @@ export type Adoption = {
   readonly id: BindingFactId;
   readonly norm: NormId;
   readonly body: EntityId;
-  readonly act: { readonly norm: NormId } | { readonly event: EventId };
+  readonly act: { readonly norm: NormId; readonly path?: PortionPath | null } | { readonly event: EventId };
   readonly cites: CitedPassage;
   readonly from: { readonly date: string } | { readonly event: EventId };
   readonly takes: PartTaken;
@@ -469,7 +472,8 @@ export type Adoption = {
 };
 
 /** The adopting act is neither a held norm nor an event the record holds with a date, neither put off nor canceled, or
- *  its passage is not part of the act: of a norm's held text, or of a document an event's attestations cite. */
+ *  its passage is not part of the act: of a norm's held text, or of the portion of it that is named, or of a document an
+ *  event's attestations cite. */
 export type AdoptingActRefused = "adopting_act_refused";
 
 /** What `recordAdoption` takes in its fields of type `unknown`: the adopting act, its passage, how much of the norm it takes
@@ -938,7 +942,7 @@ export type BindingFact = {
  *  between two of them the answer turns by none of these, and what an adoption
  *  begun meanwhile makes of it shows on the later (`daysToAsk`); `laws`, each that imposes it so, and each act by which an
  *  adoption named was made, on whose own force that rests; `provisions`, of each imposition, each adoption by a norm and
- *  each relation that takes the norm in, the portion by which it does (rule: by which section), `null` where none held is
+ *  each relation that takes the norm in, the portion by which it does, or may (rule: by which section), `null` where none held is
  *  known to, so that what was done to any part of that norm bears: ask of it `asRule`; `events`, each at which such an
  *  adoption starts or by which it was made, that is the decision of such a reliance, or by which one of `reversals` was
  *  done that has no `next`; and `reversals`, each relation by which a later event reversed or amended one by which such an
@@ -1295,7 +1299,8 @@ export const proposals: Op<
 // ---- reads ----
 
 /** A norm as `readNorm` answers it: the norm, its portions, its provisions' forces (withdrawn ones included, each
- *  marked), whom it binds, and the days through which it was recorded as known in force (the latest day first,
+ *  marked), the standing overrides of its portions that the call may see, the first recorded first, whether or not one
+ *  displaces anything today, whom it binds, and the days through which it was recorded as known in force (the latest day first,
  *  withdrawn ones included, each marked; one whose source the caller may not see, or lies in a text kept from them, is
  *  left out). */
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
@@ -1303,6 +1308,7 @@ export type NormRead = {
   readonly norm: Norm;
   readonly portions: readonly HeldPortion[];
   readonly forces: readonly ProvisionForce[];
+  readonly overrides: readonly Override[];
   readonly whom: WhomItBinds;
   readonly knownThrough: readonly KnownThrough[];
 };
