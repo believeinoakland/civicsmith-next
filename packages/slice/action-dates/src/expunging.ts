@@ -146,11 +146,16 @@ function removeIn(
     const gone = expunge(tx, PROPOSED, { proposal: String(proposal), action }, ground, ctx.caller, hold);
     if (!gone.ok) throw new TypeError(`action-dates: an expunging was refused (${gone.code})`);
   }
-  // One line for each date that lost words, by which its readers are told; what was only proposed was of none, and one line
-  // tells of all that members proposed, and one of each that a machine did, told by what its run had read and was over.
+  // One line for each date that lost words, by which its readers are told; one for each proposal of a machine's, told by
+  // what its run had read and was over, which no other line tells of; and where neither went, one for all that members
+  // proposed.
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   const ofDates = from.filter((one) => one.clock !== null);
-  const told = new Map((ofDates.length > 0 ? ofDates : from).map((one) => [one.clock ?? one.proposal, one]));
+  const told = new Map(
+    from
+      .filter((one) => one.clock !== null || one.proposal !== null || ofDates.length === 0)
+      .map((one) => [one.clock ?? one.proposal, one]),
+  );
   const lines = [...told.values()].map((of) => {
     const act = did(state, tx, ctx, { action, ...of }, { did: "expunged", wrote: SLOTS.reason });
     put(tx, action, act, SLOTS.reason, { words: reason, drafted: null });

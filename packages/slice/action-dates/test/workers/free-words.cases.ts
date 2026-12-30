@@ -16,7 +16,7 @@ import {
   setActionProposalAside,
 } from "../../contract.ts";
 import { forgets, runsOf } from "./runs.ts";
-import { changed, datesOf, day, opened, shown, words, world } from "./world.ts";
+import { changed, datesOf, day, opened, shown, stated, words, world } from "./world.ts";
 
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const ASKED = { request: null, after: null, limit: 50 };
@@ -164,7 +164,8 @@ export const Cases = casesObject({
       const law = String((await shown(w, action)).laws[0]?.law);
       const AI = aiIn(TIPS);
       const aside = await sent(w, AI, tier(action, "The minutes speak of a fine."));
-      await sent(w, AI, { action, propose: "laws", laws: [{ law }], why: "It sets the fine." });
+      const ofLaw = (why: string) => ({ action, propose: "laws", laws: [{ law }], why }) as const;
+      await sent(w, AI, ofLaw("It sets the fine."));
       runsOf(w).seesAll = (caller) => caller === "ann";
       await w.done("bo", setActionProposalAside, { proposal: aside, reason: "No fine was set." });
       const removes = (who: Who, what: { readonly proposal: string } | { readonly proposalsOfGone: string }) =>
@@ -178,6 +179,39 @@ export const Cases = casesObject({
       assert.equal(await removes("bo", gone), "nothing_there");
       assert.deepEqual([await removes("ann", gone), await removes("ann", gone)], ["accepted", "nothing_there"]);
       assert.deepEqual(w.keeps(ACTION_DATES_PACKAGE, "It sets the fine."), []);
+      // One that says nothing answers him as one whose words are kept from him.
+      const again = String((await shown(w, action)).laws[0]?.law);
+      await sent(w, AI, { ...ofLaw(""), laws: [{ law: again }] });
+      await changed(w, action, { set: "laws", laws: [city("P.E.B.L. § 23")] });
+      assert.deepEqual([await removes("bo", gone), await removes("ann", gone)], ["nothing_there", "accepted"]);
+    },
+
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "an AI's words removed together with a date's have a line of their own, and their id is then no place in a list":
+    async (state, env) => {
+      const w = world(state, env);
+      const action = await opened(w, (await oneOfEach(w)).office);
+      const AI = aiIn(TIPS);
+      const { says } = await stated(w, action, { says: words("Ask about the pier") });
+      const own = await sent(w, "ann", tier(action, "The clerk said so."));
+      const aside = await sent(w, AI, tier(action, "The minutes speak of a fine."));
+      const dated = await sent(w, AI, date(action, "Ask about the fine"));
+      runsOf(w).seesAll = (caller) => caller === "ann";
+      await w.done("bo", setActionProposalAside, { proposal: aside, reason: "No fine was set." });
+      const what = [{ act: says.act }, { proposal: aside }, { proposal: dated }];
+      const reason = "It names the fine.";
+      assert.equal(await w.refused("ann", expungeFromAction, { what, ground: UNLAWFUL, reason }), "accepted");
+      const went = async (who: Who) =>
+        (await w.done(who, actionHistory, { action, after: null, limit: 50 })).items
+          .filter(({ did }) => did === "expunged")
+          .map(({ on, wrote }) => `${on === null ? "proposed" : "a date"}: ${wrote?.words ?? null}`)
+          .sort();
+      assert.deepEqual(await went("ann"), [`a date: ${reason}`, `proposed: ${reason}`, `proposed: ${reason}`]);
+      assert.deepEqual(await went("bo"), [`a date: ${reason}`, "proposed: null"]);
+      // One he was never told of is no place to go on from, gone or not.
+      assert.deepEqual(await told(w, "bo", { after: dated }), [[own, "The clerk said so."]]);
+      assert.deepEqual(await told(w, "ann", { after: dated }), []);
     },
 
   // canon:2fvj3r — Expunging

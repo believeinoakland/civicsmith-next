@@ -39,7 +39,7 @@ import type * as C from "../contract.ts";
 import { namedIn } from "./basis.ts";
 import { ACTION_FREE_WORDS, ACTION_WORK, type CodesOf } from "./declare.ts";
 import { Eyes, isToldOf } from "./eyes.ts";
-import { audienceOf } from "./gone.ts";
+import { audienceOf, readingAll, wentTo } from "./gone.ts";
 import { actionWhole } from "./page.ts";
 import { actRefused, isSession, runIn, type State } from "./state.ts";
 import { CLOCK, PROPOSAL, PROPOSED, TAKEN } from "./tables.ts";
@@ -192,20 +192,22 @@ function* namedBy(proposal: C.ActionProposal): Generator<Seeing> {
   }
 }
 /** Every proposal for an action whose words are held, open, set aside or taken up since, that names something since gone,
- *  so that not even whoever sees the whole record is told of it, and of which the call may see all the rest and is told
- *  every word. What is hidden from the call alone is no such thing, nor what a machine's words hide from it. */
+ *  so that not even whoever sees the whole record is told of it, and of which the call may see all the rest and be told
+ *  whatever words it holds. What is hidden from the call alone is no such thing. A machine's that says nothing is judged
+ *  as one that does, or that it went would tell the two apart. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function proposalsOfGone(eyes: Eyes, action: string) {
   const { state, ctx } = eyes;
   const whole = new Eyes(state, state.given.whole());
-  const telling = tellingTo(state, ctx);
+  const readsAll = readingAll(state, ctx);
   return state
     .rows(
       sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.action = ${action} ORDER BY p.n`,
     )
     .filter((row) => {
-      if (!isAllTold(telling(row), heldIn(row))) return false;
+      if (!readsAll(row)) return false;
       const unseen = [...namedBy(jsonOf<C.ActionProposal>(row.content))].filter((isSeenBy) => !isSeenBy(eyes));
       return unseen.length > 0 && unseen.every((isSeenBy) => !isSeenBy(whole));
     })
@@ -288,11 +290,6 @@ export function saysWords({ proposal, aside }: Held): boolean {
   const said = asJson(proposal);
   return withoutFreeWords(ACTION_FREE_WORDS, said) !== said || (aside?.reason ?? "") !== "";
 }
-/** Whether a call is told every word that is held of a proposal. */
-const isAllTold = (told: Held | null, held: Held): boolean =>
-  told !== null &&
-  canonicalJson(asJson(told.proposal)) === canonicalJson(asJson(withoutSilent(held.proposal))) &&
-  (told.aside?.reason ?? null) === (held.aside?.reason ?? null);
 
 /** One that is to be decided on, open or set aside, whose words are held: as the call is told it, `null` where it may not
  *  be; and what it says as it is held. */
@@ -322,14 +319,17 @@ export async function openRun(
 ) {
   const eyes = new Eyes(state, ctx);
   const told = tellingTo(state, ctx);
-  // One taken up while it was open has no words left here, which could be kept from the call.
+  // One taken up while it was open has no words left here, which could be kept from the call; one whose words were removed
+  // is a place to go on from only for whoever may know that they were.
+  const isPlace = (row: Row): boolean =>
+    row.content !== null ? told(row) !== null : row.state === "taken" ? isToldOf(ctx, row) : wentTo(state, ctx)(row);
   const [from] = (
     after === null
       ? []
       : state.rows(
           sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${after}`,
         )
-  ).filter((row) => (row.content === null ? isToldOf(ctx, row) : told(row) !== null));
+  ).filter(isPlace);
   const held = state
     .rows(
       sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE iif(${aside ? 1 : 0}, p.aside IS NOT NULL, p.state = 'held') AND p.n > ${Number(from?.n ?? 0)} ORDER BY p.n`,

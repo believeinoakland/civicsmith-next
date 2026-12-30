@@ -1,13 +1,13 @@
 // Who may know that the words of a proposal are held no more, and that somebody removed them: whoever would be told them,
 // and whoever did it. To any other it would tell that something was hidden.
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, tombstonesFor } from "@civicsmith/kernel-store";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import { type MadeBy, proposalsTold, type SetAside } from "@civicsmith/kernel-work";
 import { ACTION_FREE_WORDS } from "./declare.ts";
 import { isToldOf } from "./eyes.ts";
 import type { State } from "./state.ts";
-import { PROPOSED } from "./tables.ts";
-import { jsonOf, must, textOf } from "./values.ts";
+import { DEED } from "./tables.ts";
+import { jsonOf, textOf } from "./values.ts";
 
 /** What says who is to be told that a proposal's words went, by its row while they stand: the project of the machine's run,
  *  whether a machine made it, and who wrote why it was set aside, `null` where nobody did. */
@@ -18,9 +18,10 @@ export const audienceOf = (row: Row) => ({
 });
 export type Audience = ReturnType<typeof audienceOf>;
 const ANY_WORDS = { proposal: { why: "any" } };
-/** What tells, by its row, whether a call would be told all the words of a proposal if they stood still. */
+/** What tells, by its row, whether a call may be told whatever words a proposal holds, or held: all of a member's, and a
+ *  machine's by all that its run had read. It goes by no word itself, so that it is answered alike of one with none. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-function readingAll(state: State, ctx: CallContext): (row: Row) => boolean {
+export function readingAll(state: State, ctx: CallContext): (row: Row) => boolean {
   const told = proposalsTold(state.given.work, ctx, ACTION_FREE_WORDS);
   return (row) => {
     const made = { by: String(row.by_actor), machine: Number(row.machine) === 1, at: row.at as MadeBy["at"] };
@@ -28,15 +29,19 @@ function readingAll(state: State, ctx: CallContext): (row: Row) => boolean {
   };
 }
 /** What tells, by its row, whether a call may know that the words of a proposal are held no more: as it would be told them,
- *  or removed them itself. For any other they are as words that it isn't told. */
+ *  or named it and removed them. For any other they are as words that it isn't told, as they are for whoever removed them
+ *  along with something else that they named, which told them of none. */
 export function wentTo(state: State, ctx: CallContext): (row: Row) => boolean {
   const readsAll = readingAll(state, ctx);
   return (row) => {
     if (!isToldOf(ctx, row)) return false;
     if (readsAll(row)) return true;
-    const key = { proposal: String(row.proposal) };
-    const { tombstones } = must(tombstonesFor(state.given.store, PROPOSED, key, 0, 1000), "what was removed of one");
-    return tombstones.some(({ by }) => by === ctx.caller);
+    const [action, proposal] = [String(row.action), String(row.proposal)];
+    return (
+      state.rows(
+        sql`SELECT 1 FROM ${DEED} WHERE action = ${action} AND proposal = ${proposal} AND by_actor = ${ctx.caller} LIMIT 1`,
+      ).length > 0
+    );
   };
 }
 /** What tells how a call is told of a line of the history, by its row and that of the proposal it names: `whole`; `act`,

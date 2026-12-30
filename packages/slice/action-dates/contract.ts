@@ -1008,12 +1008,13 @@ export const setActionProposalAside: Op<
  *  leaving a tombstone, in an approved text's file that prints them too (`registerWordsCopied` of `slice/action`),
  *  which goes first. With an entry goes whatever was proposed about it, open, set aside or taken up. Of what was proposed
  *  and names something since gone (rule: how a proposal stands) nobody is shown an id, so `proposalsOfGone` takes an action
- *  and names all of that at once. One that also names what is hidden from the caller, or of which they aren't told every
- *  word, stays, untold, for somebody who may see that; and where none goes there is nothing there, so that it is left
- *  out where the act is repeated. A proposal of which the caller is told no word, neither its own nor why it was set aside, is as one not
- *  there, whether none stands there or it is kept from them; and so it stays for them once its words are gone. That
- *  something was sent or came, and when, stays. A document goes by its own package's act, and
- *  pressure recorded outside any action, or a hold's words, by `expungeFromHolds` of `slice/litigation-holds`.
+ *  and names all of that at once. One that also names what is hidden from the caller, or a machine's whose run had read
+ *  what they may not see, whether it says anything or not, stays, untold, for somebody who may see that; and where none
+ *  goes there is nothing there, so that it is left out where the act is repeated. A proposal of which the caller is told
+ *  no word, neither its own nor why it was set aside, is as one not there, whether none stands there or it is kept from
+ *  them; and so it stays for them once its words are gone. That something was sent or came, and when, stays. A document
+ *  goes by its own package's act, and pressure recorded outside any action, or a hold's words, by `expungeFromHolds` of
+ *  `slice/litigation-holds`.
  *
  *  While a litigation hold reaches the action, or that can't be told, the confidential ground waits, and the other
  *  three go on. What is named of several actions goes action by action, each in one commit, and every hold is asked
