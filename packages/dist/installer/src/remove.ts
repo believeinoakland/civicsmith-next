@@ -225,7 +225,7 @@ async function shut(by: ByLeave, { account, name }: Of, { marks, begun }: There[
   const { permission, reach } = by;
   const main = marks.find(({ part }) => part === "main");
   const isBegun = begun?.known === true;
-  if (!isBegun && (main === undefined || main.finished === null)) return null;
+  // Each request closes it anew: a copy that nothing says was closed may be one whose plan can't be read, or was lost.
   const scripts = (program: ProgramName): string => at`/accounts/${account}/workers/scripts/${nameOf(name, program)}`;
   for (const { part } of marks) {
     if (part !== "main" && part !== "keyholder") continue;
@@ -331,7 +331,7 @@ export async function remove(
   const before = namesIn(own.value);
   if (before.length === 0) {
     await giveUpLock(permission, reach, account, holder);
-    return answer({ ok: true, value: { gone: [], left: [] } });
+    return answer({ ok: true, value: { gone: [], left: [], stays: [] } });
   }
   const hasMarkedAlone = before.length === own.value.workers.length;
   const kept =
@@ -347,5 +347,6 @@ export async function remove(
     );
   if (now?.ok === false) return answer(refusalOf(now, null, true));
   if (left?.length === 0) await giveUpLock(permission, reach, account, holder);
-  return answer({ ok: true, value: { gone, left: left ?? [] } });
+  const stays = own.value.there.gateways === null ? own.value.gateways : [];
+  return answer({ ok: true, value: { gone, left: left ?? [], stays } });
 }
