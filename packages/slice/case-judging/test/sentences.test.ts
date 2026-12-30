@@ -160,6 +160,7 @@ test("a figure is the same amount however either side writes it, and an amount o
     ["It cost more than $2 million.", "$2,013,455"],
     ["It cost nearly $4 million.", "$3,987,654"],
     ["About 25% of it was waived.", "24.6%"],
+    ["Less than 1% of it was waived.", "0.4%"],
     ["It cost half a million dollars.", "$500,000"],
     ["That was common in the 1990s.", "nothing"],
   ];
@@ -295,6 +296,9 @@ test("a name is found where it stands, in its parts where a sentence joins two, 
   ];
   for (const [text, held] of found) assert.equal(missing(text, [held]), null, text);
   const absent: [string, string, string][] = [
+    // Common words are nobody's name, nor what one is short for.
+    ["He paid Banks.", "The bank was paid", "Banks"],
+    ["He paid Walter Allen Smith.", "It was paid", "Walter Allen Smith"],
     ["He saw Mr. Roe there.", "He saw Mr. Doe", "Roe"],
     ["The payee: Smith.", "A payee", "Smith"],
     ["Smith's firm won.", "A firm", "Smith"],
