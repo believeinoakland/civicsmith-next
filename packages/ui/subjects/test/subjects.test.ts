@@ -1154,7 +1154,10 @@ test("a day that a body states and the team's own are neither of them said to be
     met: null,
     match: null,
     evidence: [],
-    derivation: { sourceInForce: { source: "norm", answer: { answer: "in_force" } }, level: "meaning" },
+    derivation: {
+      sourceInForce: { source: "norm", answer: { answer: "in_force", reason: { knownThrough: "NRF-1" } } },
+      level: "meaning",
+    },
   };
   const duty = {
     passagesRemoved: [],
