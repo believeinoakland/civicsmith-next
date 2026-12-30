@@ -109,6 +109,7 @@ export const project: Screen<Reads, Memory> = {
           screenAddress(AT.dashboard, { subject: projectOf(view.address) }),
           said("screen.project-dashboard.glance"),
         ),
+        link(screenAddress(AT.aside, { subject: projectOf(view.address) }), said("screen.project-aside.title")),
       ),
       begunFrom(view),
       bringing(view),

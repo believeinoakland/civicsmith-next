@@ -27,6 +27,7 @@ import {
   removeRow,
   rowsBetween,
   rowsMeeting,
+  rowsMovedAfter,
   settleFile,
 } from "../../contract.ts";
 import { ADA, BEN, CID, countsOf, csv, did, filesOf, NONE, rowNamed, told, written } from "./support.ts";
@@ -283,7 +284,7 @@ export const Cases = casesObject({
     },
 
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
-  "a removed row comes in by no key or column its register has since, and its removal is told once": async (
+  "a removed row comes in by no key or column its register has since, and its removal is told once by each id": async (
     state,
     env,
   ) => {
@@ -292,6 +293,7 @@ export const Cases = casesObject({
     const first = await reads(w, read, csv(ADA, BEN), { on: "2024-02-01", year: 2024 });
     const second = await reads(w, read, csv("Ada Lane,200.00,F-1"), { on: "2025-02-01", year: 2025 });
     // The first file's row goes to the other year, so that two ids name one row.
+    const { row: was } = await rowNamed(w, first, "Ada Lane");
     const file = (await filesOf(w, read)).find(({ sha256 }) => sha256 === first.file.from.sha256);
     const said = { covers: second.file.data.covers, date: null, standing: null };
     await w.done("ann", settleFile, { file: String(file?.file), said, reason: null });
@@ -299,7 +301,11 @@ export const Cases = casesObject({
     const { row } = await rowNamed(w, first, "Ada Lane");
     await w.done("ann", removeRow, { row, ground: UNLAWFUL, reason: REASON });
     await w.settle();
-    assert.equal(told(w).filter((one) => one === "removed").length, 1);
+    const { moved } = rowsMovedAfter(registersOf(w), null, 100);
+    assert.deepEqual(
+      moved.flatMap((one) => (one.did === "removed" ? [one.row] : [])),
+      [row, was],
+    );
 
     // Known by its name and its amount now, with a column more, and without the number it was known by.
     const [name, amount] = COLUMNS as [(typeof COLUMNS)[0], (typeof COLUMNS)[0]];
