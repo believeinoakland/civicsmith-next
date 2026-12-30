@@ -6,9 +6,10 @@ import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture"
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { bindingTurnsOn, bindsWithout, bodiesAbove } from "@civicsmith/substrate-norm-binding";
+import { adoptionsOf, bindingTurnsOn, bindsWithout, bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import {
   inForce,
+  inForceTurns,
   knownThroughOf,
   type NormId,
   normDocuments,
@@ -46,6 +47,10 @@ export const documentsHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("documents", norm), () => normDocuments(state.given.norms, state.given.whole(), norm));
 export const boundsHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("bounds", norm), () => relationsAt(state.given.norms, state.given.whole(), norm, "temporal"));
+export const relatedHeld = (state: State, norm: NormId) =>
+  onceHeld(state, named("related", norm), () =>
+    relationsAt(state.given.norms, state.given.whole(), norm, "referential"),
+  );
 export const knownHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("known through", norm), () => knownThroughOf(state.given.norms, state.given.whole(), norm));
 
@@ -53,6 +58,12 @@ type OnDay = { readonly norm: NormId; readonly path: PortionPath | null; readonl
 export const forceHeld = (state: State, { norm, path, date }: OnDay) =>
   onceHeld(state, named("in force", [norm, path, date]), () =>
     inForce(state.given.norms, state.given.whole(), { norm, path, date }),
+  );
+/** The days on which it may turn whether a norm, or a portion of it, was in force or overridden: asked for within a call
+ *  alone, and never kept or told. */
+export const forceTurnsHeld = (state: State, norm: NormId, path: PortionPath | null) =>
+  onceHeld(state, named("in force turns", [norm, path]), () =>
+    inForceTurns(state.given.norms, state.given.whole(), { norm, path }),
   );
 export const versionHeld = (state: State, { norm, date }: Pick<OnDay, "norm" | "date">) =>
   onceHeld(state, named("version in force", [norm, date]), () =>
@@ -83,6 +94,8 @@ export const turnsOnHeld = (state: State, norm: NormId, office: EntityId) =>
       aboveHeld(state, office),
     ),
   );
+export const adoptionsHeld = (state: State, norm: NormId) =>
+  onceHeld(state, named("adoptions", norm), () => adoptionsOf(state.given.bindings, state.given.whole(), norm));
 export const boundHeld = (
   state: State,
   of: { readonly norm: NormId; readonly body: EntityId; readonly date: string },

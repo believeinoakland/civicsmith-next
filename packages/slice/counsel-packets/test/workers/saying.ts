@@ -35,7 +35,7 @@ export const acting = async (
   const { office, ...more } = over;
   const { action } = await w.done("ann", createAction, {
     ...{ project: TIPS, name: wrote("The lease"), asks: null, to: { is: "office", office }, rests: [] },
-    ...{ claimsBreach: false, override: null, replyOwed: null, follows: null, forStep: null },
+    ...{ replyOwed: null, follows: null, forStep: null },
     ...more,
   });
   return action.action as Id<"ACTN">;

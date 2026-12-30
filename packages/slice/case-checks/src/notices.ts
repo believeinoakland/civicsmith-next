@@ -1,11 +1,13 @@
 // What an owner is shown before they prepare and before they sign, one function for each. None of it refuses the case.
 
 import type { Id } from "@civicsmith/kernel-grammar";
+import { call } from "@civicsmith/kernel-ops";
 import { debtOf } from "@civicsmith/slice-bias";
 import type { CaseNotice, OnlyAReader, RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
+import { openDraftings } from "@civicsmith/slice-case-drafts";
 import { type CaseDay, dayOf, type Travels } from "@civicsmith/slice-case-facts";
-import { recordsNamed } from "@civicsmith/slice-case-judging";
+import { recordsNamed, wordsToCheck } from "@civicsmith/slice-case-judging";
 import { MARKED_MAX, tensionsOn } from "@civicsmith/slice-contradiction";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { weeksToOpen } from "@civicsmith/slice-network";
@@ -14,10 +16,12 @@ import { editionAsSigned, removedFrom, whereStands } from "@civicsmith/slice-pub
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import type { Composition } from "./compose.ts";
 import type { Stated } from "./making.ts";
+import { accountsOf, observedOf } from "./observed.ts";
 import { smallNames } from "./persons.ts";
 import { outcomesOf } from "./slots.ts";
 import { acknowledgedAct } from "./standing.ts";
 import { NOWHERE } from "./texts.ts";
+import { calledIn } from "./told-as.ts";
 import { orElse } from "./values.ts";
 
 type Of<N extends CaseNotice["notice"]> = Extract<CaseNotice, { readonly notice: N }>;
@@ -29,7 +33,29 @@ export type Noticing = {
   readonly document: CaseDocument;
   readonly now: Composition;
   readonly stances: ReadonlyMap<string, StanceRead | null>;
+  /** The open flags on the account, `null` where they can't be read. */
+  readonly flags: readonly Flag[] | null;
 };
+type Flag = Pick<Of<"flag_open">, "sentence" | "says" | "machine">;
+/** The open flags on the account of a case's draft, as it stands there, which must be waited for. */
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+export async function flagsOf({ making }: Composition): Promise<Noticing["flags"]> {
+  const { ctx, project, asked } = making;
+  const { draft, parts } = asked.draft;
+  const page = (after: string | null) =>
+    call(making.state.given.ops, ctx, openDraftings, { project, request: null, after, limit: 200 });
+  const flags: Flag[] = [];
+  for (let after: string | null = null; ; ) {
+    const read = await page(after);
+    if (!read.ok) return null;
+    for (const { proposal, machine } of read.value)
+      if (proposal.is === "flags" && proposal.draft === draft && proposal.over === parts.account.stamp)
+        flags.push(...proposal.flags.map(({ sentence, why }) => ({ sentence, says: why, machine })));
+    const last = read.value.at(-1);
+    if (read.value.length < 200 || last === undefined) return flags;
+    after = last.id;
+  }
+}
 /** The stances the notices go by, which must be waited for. */
 export async function stancesOf({ making, pins }: Composition): Promise<Noticing["stances"]> {
   const stances = new Map<string, StanceRead | null>();
@@ -189,7 +215,7 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   person_facts: ({ document: { people, personFacts = [] } }) => [
     {
       facts: personFacts.map(({ fact }) => fact),
-      beside: people.flatMap(({ name, beside }) => (beside === undefined ? [] : [name])),
+      beside: people.flatMap((one) => (one.beside === undefined ? [] : [calledIn(one)])),
     },
   ],
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -235,7 +261,30 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
     ),
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   name_in_small_letters: ({ document, now: { making } }) =>
-    smallNames(making.state, making.ctx, document).map(({ name, at }) => ({ ...NOWHERE, ...at, name })),
+    smallNames(
+      making.state,
+      making.ctx,
+      document,
+      making.telling,
+      accountsOf(making.state, making.ctx, observedOf(document)),
+    ).map(({ name, at }) => ({ ...NOWHERE, ...at, name })),
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  words_to_check: (noticing) => {
+    const { document } = noticing;
+    const seen = new Set<string>(seenOf(noticing).map(({ question }) => question));
+    const isSeen = (key: string): boolean =>
+      document.chain.some((one) => one.key === key && seen.has(one.inquiry as string));
+    return wordsToCheck(document).flatMap(({ is, says }) => {
+      if (is === "title") return [{ ...NOWHERE, says }];
+      if ("claim" in is) return isSeen(is.claim) ? [{ ...NOWHERE, finding: is.claim, says }] : [];
+      return [{ ...NOWHERE, ...is, says }];
+    });
+  },
+  // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+  flag_open: ({ flags }) => {
+    if (flags === null) throw new Error("the flags can't be read");
+    return flags.map((flag) => ({ ...NOWHERE, part: "account", ...flag }));
+  },
   left_out: (noticing) =>
     stated(noticing).flatMap(({ material, leftOut }) => leftOut.map((what) => ({ document: material, what }))),
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
@@ -327,6 +376,7 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   outcome_left_out: ({ now: { pins, ofRules } }) => [
     ...pins.leftOut.ended.map((carried) => ({ carried, why: "over" }) as const),
     ...(ofRules?.unbroken ?? []).map((carried) => ({ carried, why: "breach_not_stated" }) as const),
+    ...(ofRules?.unshown ?? []).map((carried) => ({ carried, why: "not_carried" }) as const),
   ],
   // What a slot couldn't read is wanted already (`readable`), so nothing of the rules is told then.
   // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
@@ -339,7 +389,11 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   rule_not_given: ({ now: { ofRules } }) =>
     (ofRules?.notGiven ?? []).map(({ why, ...rule }) => ({ ...ruleOf(rule), why })),
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-  left_out_others: ({ now: { ofRules } }) => (ofRules?.leftOut?.others === true ? [{}] : []),
+  evidence_left_out: ({ now: { left } }) => left?.told ?? [],
+  // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+  support_left_out: ({ now: { left } }) => left?.support ?? [],
+  left_out_others: ({ now: { ofRules, left } }) =>
+    (left?.stated?.others ?? ofRules?.leftOut?.others) === true ? [{}] : [],
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
   left_out_against: ({ now: { ofRules } }) =>
     (ofRules?.against ?? []).map(({ named, part, ...rule }) => ({ ...ruleOf(rule), named, part })),
@@ -430,6 +484,8 @@ const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> =
   method_note: "calculations",
   calculation_inputs_moved: "calculations",
   name_in_small_letters: "people",
+  words_to_check: "chain",
+  flag_open: "chain",
   person_facts: "people",
   bar_not_set: "bar",
   timeline_left_out: "timeline",

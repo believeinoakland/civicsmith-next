@@ -2,6 +2,7 @@
 // is shown by something, and says no more than the norm, the breach or the evidence allows.
 
 import { coversPart, type NotReadCode, type Told } from "@civicsmith/found-rule-questions";
+import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import {
   type CaseDetermination,
   type CaseDocument,
@@ -11,11 +12,12 @@ import {
   cureStands,
   fellShort,
   type JudgedRef,
+  type LeftOutThing,
   type SaidAndShown,
   type ShownBy,
   statesNotFollowed,
 } from "@civicsmith/slice-case-document";
-import { type AcceptedWork, thingsUnnamed, type WhyUntold } from "@civicsmith/slice-case-facts";
+import { type AcceptedWork, type CaseLeg, thingsUnnamed, type WhyUntold } from "@civicsmith/slice-case-facts";
 import { hasOutcome } from "./of-rules.ts";
 import { blank, plain } from "./stated.ts";
 
@@ -24,7 +26,8 @@ type Resolves = (cite: Cite) => boolean;
 const same = (one: string, other: string): boolean => plain(one).toLowerCase() === plain(other).toLowerCase();
 
 const isCarried = (one: ShownBy): one is Extract<ShownBy, { readonly to: unknown }> => !("notCarried" in one);
-/** Whether something is shown at all, and by nothing the case names and does not have. */
+/** Whether something is shown at all, if only by what the case does not carry, and by nothing it names and does not
+ *  have. */
 const isShown = (by: readonly ShownBy[], resolves: Resolves): boolean =>
   by.length > 0 && by.every((one) => !isCarried(one) || resolves(one));
 const isStated = ({ says, shownBy }: SaidAndShown, resolves: Resolves): boolean =>
@@ -107,24 +110,80 @@ function isRuleTold(rule: CaseRule, resolves: Resolves): boolean {
 }
 
 /** Each determination, by its place, that something left out is said to point the other way than, though it states no
- *  rule as followed or not followed, the first where something is said to be so and none does; and each of which that is said by a rule that it states itself, twice of one rule,
+ *  rule as followed or not followed; and each of which that is said by a rule that it states itself, twice of one rule,
  *  or with the rule left blank. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-function wronglyLeftOut({ determinations, rulesLeftOut }: CaseDocument): readonly number[] {
-  const named = rulesLeftOut?.named ?? [];
+function wronglyLeftOut({ determinations, leftOut }: CaseDocument): readonly number[] {
+  const named = leftOut?.rules ?? [];
   const again = repeated(named.map(({ at, norm, portion }) => JSON.stringify([at, norm, portion])));
   const isPointed = (at: number): boolean =>
     determinations[at]?.rules?.some((one) => hasOutcome(one) && /^(?:not_)?followed$/.test(one.worked.states.is)) ===
     true;
-  const isOfNone = rulesLeftOut?.others === true && ![...determinations.keys()].some(isPointed);
-  const wrong = named.flatMap(({ at, norm, title, citedAs, portion, part }, place) => {
+  return named.flatMap(({ at, norm, title, citedAs, portion, part }, place) => {
     const rules = determinations[at]?.rules ?? [];
     const isStatedHere = rules.some((one) => one.norm === norm && one.portion === portion);
     const ofPart = part === null ? [] : [part.speaksOf, ...part.notLookedAt];
     const isNamed = ![title, citedAs, ...(portion === null ? [] : [portion]), ...ofPart].some(blank);
     return isPointed(at) && !isStatedHere && isNamed && !again.has(place) ? [] : [at];
   });
-  return isOfNone ? [0, ...wrong] : wrong;
+}
+
+const sameJson = (one: unknown, other: unknown): boolean =>
+  canonicalJson(one as JsonValue) === canonicalJson(other as JsonValue);
+const isBlankThing = (thing: LeftOutThing): boolean =>
+  thing.is === "rule"
+    ? [thing.title, thing.citedAs, ...(thing.portion === null ? [] : [thing.portion])].some(blank)
+    : blank(thing.is === "document" ? thing.title : thing.address);
+/** Whether a leg rests on the very thing that is said to be left out: of a document on the same place or on all of it, or,
+ *  where all of it is said to be left out, on any place in it that is cited against the finding. A place cited as support
+ *  leaves unsaid what the rest of the document says against it. */
+function isRestedOn(thing: LeftOutThing, leg: CaseLeg): boolean {
+  const { target } = leg;
+  switch (thing.is) {
+    case "rule":
+      return target.kind === "standard" && target.norm === thing.norm && target.portion === thing.portion;
+    case "published_finding":
+      return (
+        target.kind === "published_case" &&
+        target.case === thing.case &&
+        target.edition === thing.edition &&
+        target.finding === thing.finding
+      );
+    case "document": {
+      if (!("passages" in leg)) return false;
+      const { passages, version, role } = leg;
+      if (passages.length === 0) return version !== "undetermined" && version.capture === thing.sha256;
+      const { place } = thing;
+      return passages.some(
+        ({ capture, extent }) =>
+          capture === thing.sha256 &&
+          (extent.kind === "document" || (place === null ? role === "cuts_against" : sameJson(extent, place))),
+      );
+    }
+  }
+}
+/** Each finding of which something is wrongly said to be left out or set aside, by its key, or `null` where the case has
+ *  none by that key: it isn't of the case, it rests on the thing itself, it is said twice, or something is blank or names
+ *  nothing. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export function inconsistentLeftOut({ chain, leftOut }: CaseDocument): readonly { readonly finding: string | null }[] {
+  if (leftOut === undefined) return [];
+  const legs = new Map(chain.map((one) => [one.key, one.legs]));
+  const again = repeated(leftOut.evidence.map((one) => canonicalJson(one as unknown as JsonValue)));
+  const of = (finding: string) => ({ finding: legs.has(finding) ? finding : null });
+  return [
+    ...leftOut.evidence.flatMap(({ finding, thing }, place) => {
+      const its = legs.get(finding);
+      const isSound =
+        its?.every((leg) => !isRestedOn(thing, leg)) === true && !isBlankThing(thing) && !again.has(place);
+      return isSound ? [] : [of(finding)];
+    }),
+    ...leftOut.suggestions.flatMap(({ finding, claim, things, reason }) => {
+      const words = [claim, reason, ...things.map(({ says }) => says)].filter((one) => one !== null);
+      const isSound = legs.has(finding) && things.length > 0 && !things.some(({ thing }) => isBlankThing(thing));
+      return isSound && !words.some(blank) ? [] : [of(finding)];
+    }),
+  ];
 }
 
 // canon:zx7qjw — A determination rests on published, held or accepted findings
@@ -210,10 +269,10 @@ export const overstatedDeterminations = ({ determinations }: CaseDocument): read
 
 // ---- outcomes ----
 
-/** Whether all that shows something is the team's own acts. */
+/** Whether all that the case carries to show something is the team's own acts. */
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
 const isOwnActsAlone = (by: readonly ShownBy[]): boolean =>
-  by.every((one) => isCarried(one) && (one.to === "action" || (one.to === "timeline" && one.lane === "we_did")));
+  by.filter(isCarried).every((one) => one.to === "action" || (one.to === "timeline" && one.lane === "we_did"));
 
 function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves): boolean {
   const judged = ({ determination, norm }: JudgedRef) => {
@@ -231,7 +290,8 @@ function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves)
           : { isBreach: by.outcome === "noncompliant", isKept: by.outcome === "compliant", ...by };
     return one === null ? null : { ...one, office: made.act.office, part: stated?.part ?? null };
   };
-  if (blank(one.says) || !isShown(one.shownBy, resolves)) return false;
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  if (blank(one.says) || !isShown(one.shownBy, resolves) || !one.shownBy.some(isCarried)) return false;
   if (one.is === "success") return !isOwnActsAlone(one.shownBy);
   // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
   const breach = judged(one.breach);
@@ -272,6 +332,8 @@ export function unsupportedOutcomes(doc: CaseDocument, resolves: Resolves): read
 export type Worded = SaidAndShown & {
   readonly at: { readonly determination: number } | { readonly outcome: number };
   readonly names: readonly string[];
+  /** Whether what the case doesn't carry may bear them out too: only of a rule, of which that is said there. */
+  readonly beyond: boolean;
 };
 
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
@@ -284,20 +346,26 @@ export function wordedIn({ determinations, outcomes }: CaseDocument): readonly W
     ...determinations.flatMap(({ norms, rules = [], cause, effect = null }, determination) =>
       [
         ...rules.flatMap(({ rows, title, citedAs }) =>
-          rows.flatMap(({ did }) => (did === null ? [] : [{ one: did, beside: [title, citedAs] }])),
+          rows.flatMap(({ did }) => (did === null ? [] : [{ one: did, beside: [title, citedAs], beyond: true }])),
         ),
-        ...(effect === null ? [] : [{ one: effect, beside: [] }]),
+        ...(effect === null ? [] : [{ one: effect, beside: [], beyond: false }]),
         ...norms.flatMap(({ asked, done, title, citedAs }) =>
-          [asked, ...(done === null ? [] : [done])].map((one) => ({ one, beside: [title, citedAs] })),
+          [asked, ...(done === null ? [] : [done])].map((one) => ({ one, beside: [title, citedAs], beyond: true })),
         ),
-        ...(cause === "not_established" ? [] : [{ one: cause, beside: [] }]),
-      ].map(({ one, beside }) => ({ ...one, at: { determination }, names: [...namesOf(determination), ...beside] })),
+        ...(cause === "not_established" ? [] : [{ one: cause, beside: [], beyond: false }]),
+      ].map(({ one, beside, beyond }) => ({
+        ...one,
+        at: { determination },
+        names: [...namesOf(determination), ...beside],
+        beyond,
+      })),
     ),
     ...outcomes.map((one, outcome) => ({
       says: one.says,
       shownBy: one.shownBy,
       at: { outcome },
       names: breachesOf(one).flatMap(({ determination }) => namesOf(determination)),
+      beyond: false,
     })),
   ];
 }

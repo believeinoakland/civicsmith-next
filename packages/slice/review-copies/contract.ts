@@ -38,10 +38,10 @@
 //
 // | Of | Is shown | Is not |
 // |---|---|---|
-// | the draft's words | what a case states of itself and what it leaves out, with its title, area, related work and whom it is addressed to, and what it says of a thing it discloses, though that stands within the evidence, as they now stand | a telephone number or a street address in them, told by its form, unless a member wrote it among the draft's `offices` (`DraftWords`): `COVER_MARK` stands in its place. A sentence that cites what may not be shown now, a finding that rests on such a thing included, or of which that can't be told (`DraftComposer.mayShow`): `COVER_MARK` stands for the whole of it |
+// | the draft's words | what a case states of itself and what it leaves out, with its title, area, related work and whom it is addressed to, and what it says of a thing it discloses, though that stands within the evidence, as they now stand | a telephone number or a street address in them, told by its form, unless a member wrote it among the draft's `offices` (`DraftWords`): `COVER_MARK` stands in its place, as for the name of whom it tells of by title alone. A sentence that cites what may not be shown now, a finding that rests on such a thing included, or of which that can't be told (`DraftComposer.mayShow`): `COVER_MARK` stands for the whole of it |
 // | the evidence | what the member who last changed or drew the draft could see, and of that what a published case might state | all of it, once any of it may be shown so no longer (`DraftComposer.stands`): a document removed, taken out of use or limited to other projects; words it quotes covered since, read otherwise since, or found since to have been read only in part; a source who withdrew |
 // | a finding that member could not see | its role | anything else of it |
-// | names | the persons the case names; members as the case would credit them; a source as the public may be told of them; to the reader, their own | a source who may not be named, who is said to be withheld; and who wrote or drew the copy, made the link, reads, comments or acknowledged |
+// | names | the persons the case names, by their title alone where its owners chose that; members as the case would credit them; a source as the public may be told of them; to the reader, their own | a source who may not be named, who is said to be withheld; and who wrote or drew the copy, made the link, reads, comments or acknowledged |
 // | what is missing | what any reader may be told | the rest, of which it says that there is more, and no number |
 // | what was said | by a link, that reader's own comments once recorded, and that their acknowledgment was | everything else, which is said to be left out whether or not there is any |
 //
@@ -96,10 +96,10 @@ import type {
   Cite,
   DisclosedContradiction,
   FindingRole,
+  LeftOutOfCase,
   MachineDraft,
   PersonFact,
   RelatedWork,
-  RulesLeftOut,
   StatementKind,
 } from "@civicsmith/slice-case-document";
 import type {
@@ -113,6 +113,7 @@ import type {
   DraftMoved,
   DraftPart,
   DraftParts,
+  DraftPerson,
   DraftPublished,
   DraftSeen,
   DraftStands,
@@ -369,7 +370,8 @@ export type CopyMaterial = Material extends infer One
 
 /** The evidence of a case as a publication would state it, but for what a contradiction or a withheld source may still
  *  lack, and the parts that could not be composed, each `null` and named in `undrawn`, since some may be `null` in a case
- *  too. `rulesLeftOut` is no part of its own: it is there only where `determinations` is drawn and something was left out;
+ *  too. `leftOut` is no part of its own: it is there only where something was left out, and its `rules` only where
+ *  `determinations` is drawn;
  *  nor is `personFacts`, which goes with `people`, and is there only where the draft calls such a fact material. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type CopyEvidence = {
@@ -383,7 +385,7 @@ export type CopyEvidence = {
     > | null;
   } & {
     // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-    readonly rulesLeftOut?: AsData<RulesLeftOut> | null;
+    readonly leftOut?: AsData<LeftOutOfCase> | null;
     // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
     readonly personFacts?: AsData<readonly PersonFact[]> | null;
   };
@@ -441,15 +443,16 @@ export const COVER_MARK: "▮▮▮" = COVER_MARKImpl;
  *  which sentence of it, or which entry of its list, from 0, and which text of that, by its name in `DraftWords`
  *  (`entry` is `null` in a part that is no list), or `null` for a part that is one text; and why. `contact`: a
  *  telephone number or a street address stands there, told by its form and not among the draft's `offices`, and it
- *  alone is covered. `not_shown`: the sentence cites something that may not be shown now, or of which that can't be
- *  told, and no more is said. The last covers the text whole. A member rewords it, takes the cite out, or writes
- *  `offices`. */
+ *  alone is covered. `name_inside`: the name of somebody whom the draft tells of by title alone stands there, or one word
+ *  of it by itself with a capital, which may be another's; and it alone is covered, or a telephone number too. `not_shown`: the sentence cites something that may not be shown now, or of which
+ *  that can't be told, or which names stay inside can't be, and no more is said. The last covers the text whole. A member
+ *  rewords it, takes the cite out, or writes `offices`. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:fef1ad — The outside reviewer
 export type WordsCovered = {
   readonly part: DraftPart;
   readonly place: { readonly sentence: number } | { readonly entry: number | null; readonly field: string } | null;
-  readonly why: "contact" | "not_shown";
+  readonly why: "contact" | "name_inside" | "not_shown";
 };
 
 /** Takes a team's view and a draft's `offices`, and returns what takes a text and returns each telephone number and street
@@ -1152,7 +1155,10 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
  *    judges, and answers for each whether what it names, and what that rests on, may be shown now to a reader
  *    outside: a finding or a leg by all it rests on. What was removed, destroyed or taken out of use, limited to
  *    projects this one is not among, or is of a source who withdrew, may not. So a sentence that may repeat it is
- *    covered. It asks no caller and waits for nothing. `false` where it cannot tell, and so is a throw. */
+ *    covered. It asks no caller and waits for nothing. `false` where it cannot tell, and so is a throw.
+ *  - `names` takes the persons a draft tells of, and returns every name, the record's others too, of those whom it tells
+ *    of by title alone, by which the draft's words are covered. The evidence that `compose` gives has none of them in
+ *    what the case says itself, nor in a member's signed account. It asks no caller; where it throws, no reader outside is shown the draft's words. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:fef1ad — The outside reviewer
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -1160,12 +1166,14 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export type DraftComposer = {
   readonly compose: (ctx: CallContext, draft: DraftWhole) => Promise<Outcome<Composed, ComposeRefused>>;
   readonly stands: (rests: JsonValue) => boolean;
   readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly gone: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly mayShow: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
+  readonly names: (people: readonly Pick<DraftPerson, "name" | "told">[]) => readonly string[];
 };
 
 /** A composer is already registered. */

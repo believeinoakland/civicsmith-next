@@ -241,8 +241,9 @@ const answersOf = (view: MatterView, making: Making, rule: RuleMade): Reading<No
 };
 const shownNow = (view: MatterView, making: Making, rule: RuleMade): Now | null =>
   valueIn(answersOf(view, making, rule) ?? undefined);
-/** Why the program refuses a rule for this act, as the record shows it: it wasn't in force that day, or another overrode
- *  the part that is meant. */
+/** Why a rule may not be set beside this act, as the record shows it: it wasn't in force that day, or another overrode the
+ *  part that is meant. The norm's own answer doesn't tell whether that one binds the office, on which it turns, so the
+ *  program tells of that once it is asked. */
 const notThen = (now: Now | null): Phrase | null =>
   now?.inForce?.answer === "not_in_force"
     ? "screen.matter.not-in-force-then"
@@ -498,7 +499,7 @@ const bare = ({ document, address }: Picked) => ({ document, address });
 function ruleGiven(view: MatterView, making: Making, rule: RuleMade, from: Given): Asked["norms"][number] | Missing {
   const { norm, portion, rows } = rule;
   if (portion === null && hasParts(view, making, norm)) return missing("screen.matter.part-needed");
-  if (notThen(shownNow(view, making, rule)) !== null) return missing("screen.matter.not-then-needed");
+  if (shownNow(view, making, rule)?.inForce?.answer === "not_in_force") return missing("screen.matter.not-then-needed");
   const all = rows.map((one): Asked["norms"][number]["rows"][number] | Missing => {
     if (one.requires === null) return missing("screen.matter.asks-needed");
     if (

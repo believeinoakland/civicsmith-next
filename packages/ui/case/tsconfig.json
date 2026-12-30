@@ -44,6 +44,9 @@
       "path": "../../slice/action-keeping"
     },
     {
+      "path": "../../slice/assistant"
+    },
+    {
       "path": "../../slice/basis"
     },
     {

@@ -85,6 +85,20 @@ function theirStake(says: Work["says"]): Printed {
     ? [word("screen.letter.their-stake"), ...told]
     : [word(matterStake === "stake_untold" ? "screen.letter.no-stake-read" : "screen.letter.their-no-stake")];
 }
+/** Another team's work: whose it is, which case and edition, when this team accepted it, whether it is shown to be
+ *  theirs, and what they say they have at stake. The page of an action says it as a letter does. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+export const theirWork = (
+  work: Pick<Work, "team" | "shown" | "says"> & Record<"case" | "edition" | "acceptedAt", unknown>,
+): Printed => [
+  { name: `${work.team},` },
+  word({ key: "screen.letter.edition", values: { case: String(work.case), edition: Number(work.edition) } }),
+  word("screen.letter.accepted"),
+  { at: String(work.acceptedAt) },
+  { name: "·" },
+  ...shownTheirs(work.shown),
+  ...theirStake(work.says),
+];
 /** What a text says of what it rests on, in the words a reader outside the team meets. */
 // canon:tytt9b — Everything prepared from an action resting on held findings says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
@@ -93,16 +107,7 @@ function disclosed(what: Disclosed): Printed {
     return [word("screen.letter.unpublished"), { at: String(what.checkedAt) }];
   const { work } = what;
   if (work === null) return [word("screen.letter.another-team-gone")];
-  return [
-    word("screen.letter.another-team"),
-    { name: `${work.team},` },
-    word({ key: "screen.letter.edition", values: { case: String(work.case), edition: Number(work.edition) } }),
-    word("screen.letter.accepted"),
-    { at: String(work.acceptedAt) },
-    { name: "·" },
-    ...shownTheirs(work.shown),
-    ...theirStake(work.says),
-  ];
+  return [word("screen.letter.another-team"), ...theirWork(work)];
 }
 
 /** One line printed with a text, in its order. */

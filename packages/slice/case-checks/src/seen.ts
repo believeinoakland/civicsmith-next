@@ -7,7 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { observationsNamed } from "@civicsmith/slice-content";
-import { questionOf } from "@civicsmith/slice-inquiry";
+import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
 import { normOf } from "@civicsmith/substrate-norms";
 import { limitedTo, seenOrGone } from "@civicsmith/substrate-time";
@@ -93,6 +93,10 @@ export function basesOf({ given }: State, ctx: CallContext, question: string): r
 export const versionHeld = (state: State, ctx: CallContext, question: string, version: string): Sha256Hex | null =>
   basesOf(state, ctx, question)?.find((one) => one.version === version)?.digest ?? null;
 
+/** Each finding whose claim a case states, at the version pinned; `null` of a case that this program can't read. */
+export const claimsOf: typeof C.claimsOf = (kept) =>
+  pinsOf(kept)?.findings.map(({ question, version }) => ({ question: question as QuestionId, version })) ?? null;
+
 /** What the packages that fill the slots say of one act, determination or outcome; no where the slot is empty. `had`, what
  *  a prepared case has of its rules, or `null` for a cite, of which all that it rests on is asked. */
 export const slotSees = (
@@ -124,7 +128,7 @@ export function seenOfCase(checking: C.Checking, ctx: CallContext, kept: C.CaseP
   const state = State.of(checking);
   const { given } = state;
   const pins = pinsOf(kept);
-  if (pins === null) return { findings: [], unseen: true };
+  if (pins === null) return { findings: [], beneath: [], unseen: true };
   const seen = new Set(
     pins.findings.flatMap(({ question }) => (questionOf(given.inquiries, ctx, question).ok ? [question] : [])),
   );
@@ -150,7 +154,10 @@ export function seenOfCase(checking: C.Checking, ctx: CallContext, kept: C.CaseP
   const findings = pins.findings.flatMap(({ question, role }) =>
     role !== null && seen.has(question) ? [question as C.CaseMoved["findings"][number]] : [],
   );
-  return { findings, unseen };
+  const beneath = pins.findings.flatMap(({ question, role, version }) =>
+    role === null && seen.has(question) ? [{ finding: question as QuestionId, version }] : [],
+  );
+  return { findings, beneath, unseen };
 }
 
 /** Whether a prepared case states one of these documents, has one behind what it states, or rests on one that it doesn't

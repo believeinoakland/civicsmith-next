@@ -20,6 +20,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import type { MemberKey } from "@civicsmith/ui-signing";
+import { type Against, askAgainst, isDocument } from "./against-seen.ts";
 import type { Beside } from "./case-seen.ts";
 import * as onCase from "./case-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
@@ -43,6 +44,8 @@ export type Thought = Beside<Thoughts, Beside<readonly Judged[], Thoughts>>;
 
 /** Beside what the parts of Case read (`Reads` of `case-seen.ts`), whose sections stand here too. */
 export type Reads = onCase.Reads & {
+  /** What an AI suggested against the claims of the case, as far as this owner may see it; nothing for anybody else. */
+  readonly against?: Against;
   readonly roster: Answer<"keyRoster">;
   readonly people: Answer<"participants">;
   /** The project's prepared cases; and of the latest one of this draft, its text with what its owner is shown, and what
@@ -104,7 +107,7 @@ const THOUGHTS = 50;
 export const takesPart = ({ position }: Answer<"ownProjects">[number]): boolean =>
   position === "joined" || position === "owner";
 /** The latest prepared case of a draft, whatever came of it. */
-const latestOf = ({ items }: Answer<"preparedCases">, draft: string | null): Prepared | null =>
+export const latestOf = ({ items }: Answer<"preparedCases">, draft: string | null): Prepared | null =>
   items.find((one) => one.draft === draft) ?? null;
 export const isMine = (one: { readonly by: string }, me: { readonly member: string } | null): boolean =>
   one.by === me?.member;
@@ -113,6 +116,13 @@ export const isMine = (one: { readonly by: string }, me: { readonly member: stri
  *  `case-seen.ts` have them; none of its observations, which no document's read answers. */
 const documentsIn = (checked: Checked): readonly string[] =>
   documentsNamed(checked).filter((one) => !onCase.isObservation(one));
+/** One left out that has no name in the case, and is a document: it is called as the team has it. */
+const isLeftUnnamed = (
+  one: Checked["notices"][number],
+): one is Extract<Checked["notices"][number], { readonly notice: "evidence_left_out" | "support_left_out" }> =>
+  (one.notice === "evidence_left_out" || one.notice === "support_left_out") &&
+  one.thing === null &&
+  isDocument(String(one.of));
 const documentsNamed = (checked: Checked): readonly string[] => [
   ...onCase.wantedOf(checked),
   ...checked.documents.map(({ document }: DocumentShown) => document as string),
@@ -123,7 +133,9 @@ const documentsNamed = (checked: Checked): readonly string[] => [
         ? (one.documents as readonly string[])
         : one.notice === "judge_by_reading" && "document" in one.what
           ? [one.what.document as string]
-          : [],
+          : isLeftUnnamed(one)
+            ? [String(one.of)]
+            : [],
   ),
   ...documentsNoticed(checked.notices),
 ];
@@ -222,6 +234,7 @@ export function asks(address: Address, memory: Memory, me: { readonly member: st
     ...(lens !== undefined && { lens }),
     ...(ruled !== undefined && { ruled }),
     ...(draft !== null && {
+      against: askAgainst(project, draft),
       signAsked: refreshed(look(OPS.askedToSign, { project, draft })),
       check: each<Checked, Answer<"readCandidate"> | Answer<"heldDocument">>(
         look(OPS.checkCase, { project, draft, opens: memory.opens ?? "closed" }),

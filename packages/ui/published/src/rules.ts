@@ -20,7 +20,7 @@ import type {
   CaseRule,
   DeterminedOn,
   JudgedRef,
-  RulesLeftOut,
+  LeftOutOfCase,
 } from "@civicsmith/slice-case-document";
 import { type OutcomeTold, type QuestionAsked, thingsUnnamed } from "@civicsmith/slice-case-facts";
 import type { ListCorrected } from "@civicsmith/slice-public-read";
@@ -60,7 +60,7 @@ export type Shown = JudgedRef & { readonly times: number };
 export type Stated = {
   readonly facts: Cited & {
     readonly determinations?: Facts["determinations"] | null;
-    readonly rulesLeftOut?: RulesLeftOut | null;
+    readonly leftOut?: LeftOutOfCase | null;
   };
   readonly corrected: readonly ListCorrected[];
   readonly gone: ReadonlySet<string>;
@@ -99,7 +99,7 @@ const unnamed = ({ facts }: Stated, sha256: string): ViewPart => {
 };
 
 /** A place in a document, from the fields its address is made of, each counted as the signed text counts it. */
-function placeIn(extent: Extent): Fill {
+export function placeIn(extent: Extent): Fill {
   const page = (index: number): Fill => ({ key: "screen.published.place-page", values: { number: index + 1 } });
   const area = (rect: readonly [number, number, number, number] | undefined): readonly Fill[] =>
     rect === undefined
@@ -568,8 +568,8 @@ function causeAndEffect(facts: Cited, { rules = [], cause, effect = null }: Case
 /** What Civicsmith states of an act that the case's owners left out though it points the other way, by each rule. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-const leftOutOfAct = ({ rulesLeftOut }: Stated["facts"], act: number): readonly View[] =>
-  (rulesLeftOut?.named ?? [])
+const leftOutOfAct = ({ leftOut }: Stated["facts"], act: number): readonly View[] =>
+  (leftOut?.rules ?? [])
     .filter(({ at }) => at === act)
     .map(({ title, citedAs, portion, part }) =>
       together(
@@ -584,12 +584,12 @@ const leftOutOfAct = ({ rulesLeftOut }: Stated["facts"], act: number): readonly 
         layout("small", partSaid(part)),
       ),
     );
-/** The same among what the case leaves out, each beneath its act; and that something more was, where no more is told. */
+/** The same among what the case leaves out (`left-out.ts`), each beneath its act. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export function rulesLeftOutOf(facts: Stated["facts"]): ViewPart {
-  const { rulesLeftOut, determinations } = facts;
-  if (rulesLeftOut == null) return null;
-  const acts = [...new Set(rulesLeftOut.named.map(({ at }) => at))];
+  const { leftOut, determinations } = facts;
+  if (leftOut == null) return null;
+  const acts = [...new Set(leftOut.rules.map(({ at }) => at))];
   return together(
     ...acts.map((at) => {
       const act = determinations?.[at]?.act;
@@ -605,7 +605,6 @@ export function rulesLeftOutOf(facts: Stated["facts"]): ViewPart {
         ...leftOutOfAct(facts, at),
       );
     }),
-    rulesLeftOut.others ? paragraph(said("screen.published.rule-left_out_others")) : null,
   );
 }
 

@@ -38,7 +38,9 @@ export const theCase: AnyScreen = defineScreen(theCaseImpl);
 export const reviewCopy: AnyScreen = defineScreen(reviewCopyImpl);
 
 /** Publishing one edition, at `/app/publish/<project>/<draft>`; without a draft, the project's open drafts to choose from.
- *  It tells first what would refuse the case, writing nothing: a hunch not cleared before all else. Then an owner looks
+ *  It tells first what would refuse the case, writing nothing: a hunch not cleared before all else. Then an owner
+ *  decides on what an AI suggested against the case's claims, as far as they may see it, by connecting it, setting it
+ *  aside or saying whether another answer speaks against the claim; nobody else is told of that. Then they look
  *  over what becomes permanent, each finding beside the bar, what the case states of rules, each with what they are warned
  *  of and a way to take it out, what is left out, whom it names, each photo with what is
  *  covered in it, what is disclosed, each document with what confirms it, what is told of a source, the declared bias,

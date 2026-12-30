@@ -4,11 +4,11 @@
 import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { releaseClaim, sql } from "@civicsmith/kernel-store";
-import { heldStateOf } from "@civicsmith/slice-case-preparation";
+import { heldStateOf, type OwnersLooks } from "@civicsmith/slice-case-preparation";
 import { claim } from "./acts.ts";
 import { dropFiles, isDropped } from "./carrying.ts";
 import { follow, tryLater } from "./following.ts";
-import { asItIs, owe, type Reason, type Signing, settled, standsOf, stop, whyOver } from "./signings.ts";
+import { asItIs, looksAt, owe, type Reason, type Signing, settled, standsOf, stop, whyOver } from "./signings.ts";
 import { ITSELF, type State } from "./state.ts";
 import { OWING } from "./tables.ts";
 import { accept, must } from "./values.ts";
@@ -29,17 +29,18 @@ function owed(state: State): readonly Owed[] {
   );
 }
 /** Why a signing that is still `publishing` is to be stopped now, or `null`. */
-function reasonToStop(state: State, signing: Signing, until: Instant): Reason | null {
+function reasonToStop(state: State, signing: Signing, until: Instant, looks: OwnersLooks | null): Reason | null {
   const held = heldStateOf(state.given.preparing, signing.project, signing.preparation);
   if (held?.is === "void") return { why: "not_held", changed: held.why, failed: [] };
-  return whyOver(state, signing, until);
+  return whyOver(state, signing, until, looks);
 }
-/** From when a signing is to be looked at: at once where it is to be stopped, and at the end of its hours at the latest. */
+/** From when a signing is to be looked at: at once where it is to be stopped, and at the end of its hours at the latest.
+ *  Nothing can be waited for here, so what an owner has still to decide on is found as it is looked at, within the hour. */
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 function wakeOf(state: State, { signing, again }: Owed, now: Instant): Instant {
   const stands = standsOf(state, signing);
   if (stands.is !== "publishing") return again;
-  if (reasonToStop(state, signing, stands.until) !== null) return now;
+  if (reasonToStop(state, signing, stands.until, null) !== null) return now;
   return compareInstants(again, stands.until) < 0 ? again : stands.until;
 }
 // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
@@ -49,9 +50,10 @@ function wanted(state: State, now: Instant): Instant | null {
 }
 
 async function tend(state: State, signing: Signing): Promise<void> {
+  const looks = await looksAt(state, signing.project);
   const stands = standsOf(state, signing);
   if (stands.is === "publishing") {
-    const reason = reasonToStop(state, signing, stands.until);
+    const reason = reasonToStop(state, signing, stands.until, looks);
     if (reason !== null) stop(state, signing, reason, null);
     else {
       // It waits for its signer: its check is asked about again within the hour.

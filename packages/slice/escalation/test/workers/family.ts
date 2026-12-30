@@ -139,6 +139,7 @@ const preparingOf = starter("slice-case-preparation", (w) => {
       ...{ caseDrafts: draftsOf(w), copies: {} as never, publication: publicationOf(w) },
       ...{ contribute: authority.contribute, position: authority.position, activeMember: authority.activeMember },
       ...{ everyProject: authority.everyProject, owners: authority.owners, demandKinds: w.demandKinds },
+      ...{ citing: citingOf(w), away: ((member: string) => ({ away: member })) as never },
       ...{ clock: w.clock, randomness: w.randomness },
     }),
   );

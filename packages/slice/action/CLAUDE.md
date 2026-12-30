@@ -29,7 +29,7 @@ What members do with an action, which `slice/action-keeping` keeps. **Starting a
 
 The rules a change must keep are in the head of the contract, by name: who may act; how an act is written; what an act within another package's transaction does; what a refusal tells. Beyond them:
 
-1. Recording what happened is never refused for what it was. The gate is on what an action claims, at its start, at a change, and where a filing is approved (`slice/filings`).
+1. Recording what happened is never refused for what it was. The gate is on what an action carries, at its start, at a change, and where a filing is approved (`slice/filings`).
 2. An entry is only added to. One recorded wrongly is taken back, and counts for nothing.
 3. It knows neither the dates nor the holds, but by `registerLawCites`. Until that answers, a law on the list reads as cited and is not taken off.
 
@@ -43,7 +43,7 @@ The rules a change must keep are in the head of the contract, by name: who may a
 | How an action stands, where it may move, what it discloses, what an entry answers, who is told | `slice/action-keeping`; nothing here works it out again                                                                                    |
 | What an action states when it starts: every refusal of it, and what would be kept              | `judged` (`src/stated.ts`), for `judgeStated`, `createAction` and `createFor`                                                              |
 | Which of Civicsmith's statements an action may carry, and what each gives                      | `statesOf` (`src/basis.ts`), by `statementOf` with `mayStandOutside`, for the start and the change `states`                                |
-| May a claim that a norm was broken stand                                                       | `claimRefused` over `isCarried` (`src/basis.ts`), for the start and each change that can break it                                          |
+| To whom an action that tells of a breach may be                                                | `officeNeeded` (`src/basis.ts`), for the start and each change that can break it                                                           |
 | What a change comes to                                                                         | `changed`, `changedFor` (`src/changing.ts`), by `writeChange` and `writeReasoned`, in whoever's transaction it is made                     |
 | Whether what is named is of its place's kind                                                   | `TAKES` (`src/addressees.ts`)                                                                                                              |
 | Which kinds there are now                                                                      | `kindKeys` (`src/kinds.ts`); what is said of one, `kindNow` of `slice/action-keeping`; what is offered of one for an office, `kindOffered` |
@@ -70,7 +70,7 @@ A reply taken back is withdrawn from the step whatever the table says of it: a s
 
 **A list restated** (`copied`, `partners`, `seeks`, `rests`, `states`, the norm of a law) keeps what the action names that the member may not see: they were told only that something is withheld, and dropping it would be nobody's act. What is unseen is told by what each names (`unseen`, `src/changing.ts`), so that something of which only a part is withheld is theirs to take off. A partner's role, and a law's citation, stay as they stand by a `null` to `writeAction`, their words removed for good or not; a member names such a law by its key.
 
-So does a list of statements; and one that the member is shown without its outcome stays as it stands where they name it. An act by somebody from whom anything of the action is withheld is refused, or not, by nothing that turns on that: where that is what a statement gave, such a one keeps it with an office whatever it gave, and is never told that a claim is carried no more (`unclaimable`).
+So does a list of statements; and one that the member is shown without its outcome stays as it stands where they name it. An act by somebody from whom anything of the action is withheld is refused, or not, by nothing that turns on that: where that is what a statement gave, such a one keeps it with an office whatever it gave (`needsOffice`).
 
 **Which acts wrote an entry's words** is told by the action's history (`actsOn`, `src/removing.ts`), since an entry shows quoted words with no act, and a mark that was replaced not at all.
 

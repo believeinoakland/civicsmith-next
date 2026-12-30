@@ -1307,8 +1307,8 @@ export type WorkbookCheck = {
 export type MoneyFactsGiven = { readonly withdrawn: number; readonly transfers: boolean };
 
 /** What is stated of any calculation: its question, terms and period; its kind, `null` where the record holds none; its
- *  inputs and method version; whether it agreed when the case was prepared; and, where it did not, the publisher's
- *  disclosure. */
+ *  inputs and method version; whether it agreed when the case was prepared, without which no case is published; and what
+ *  the publisher says of a workbook that didn't come to the same as a whole, or wasn't recomputed, `null` for nothing. */
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 export type AnyCalculation = {
   readonly calculation: Id<"CALC">;

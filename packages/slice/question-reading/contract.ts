@@ -165,6 +165,7 @@ import { QUESTION_READING_READINGS as QUESTION_READING_READINGSImpl } from "./sr
 import {
   basesHeld as basesHeldImpl,
   citedReader as citedReaderImpl,
+  evidenceOn as evidenceOnImpl,
   restingReader as restingReaderImpl,
 } from "./src/resting.ts";
 import { legRead as legReadImpl } from "./src/show.ts";
@@ -1178,6 +1179,31 @@ export const basesHeld: (
   after: string | null,
   limit: number,
 ) => Outcome<InquiryPage<BasisHeld>, QuestionUnknown | PositionMalformed> = basesHeldImpl;
+
+/** One leg that a question holds or once held, and where: in its live basis (`basis`); in a version, whatever a member
+ *  made of that since (`version`); withdrawn from the live basis and not put back (`withdrawn`); or a hunch taken out of
+ *  it because the claim holds without it (`held_without`). `version`, `claim` and `state` are a version's, and `null` of
+ *  the other three; the leg, with what it names, its role, whether it is a hunch and when it was cited or last changed;
+ *  `went`, when it was taken out, `null` in the first two; and whether the call may see what it names. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export type EvidenceHeld = Pick<BasisHeld["legs"][number], "leg" | "target" | "role" | "hunch" | "at" | "seen"> & {
+  readonly from: "basis" | "version" | "withdrawn" | "held_without";
+  readonly version: string | null;
+  readonly claim: string | null;
+  readonly state: "considering" | "accepted" | "rejected" | null;
+  readonly went: Instant | null;
+};
+/** Takes the handle, the call's context and a question, and returns every leg that somebody ever connected to it and
+ *  that is still kept, in the order of `EvidenceHeld`, or refuses: for `slice/case-checks`, which tells the owners what
+ *  the record holds against a claim of a case and the case leaves out. One thing may be in several of them. A version
+ *  expunged is gone with its legs. Every leg is there, and whoever answers a caller from this leaves out each one not
+ *  `seen`. What an AI suggested and nobody took up is no evidence, and `slice/citing` has it. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export const evidenceOn: (
+  reading: QuestionReading,
+  ctx: CallContext,
+  question: Id<string>,
+) => Outcome<readonly EvidenceHeld[], QuestionUnknown> = evidenceOnImpl;
 
 /** What a reading of a finding's strength is asked for: the question, and its version, `null` for the live basis; the
  *  version each question beneath is read at, where the asker's own choice differs from the question's own conclusion,

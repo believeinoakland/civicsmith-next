@@ -838,18 +838,19 @@ test("a rule of which no outcome is stated says why by its fixed word, and one h
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 test("what was left out though it points the other way stands beneath its act and among what the case leaves out", () => {
   const { norm, title, citedAs, portion } = NAMED;
-  const drawnBy = (rulesLeftOut: object) =>
-    page(paged(bare({ determinations: [acted([ruled()])], rulesLeftOut }))).keys.filter((key) =>
+  const NOTHING = { rules: [], evidence: [], suggestions: [], others: false, othersAside: false };
+  const drawnBy = (left: object) =>
+    page(paged(bare({ determinations: [acted([ruled()])], leftOut: { ...NOTHING, ...left } }))).keys.filter((key) =>
       /left_out_|rule-(?:part|whole)/.test(key),
     );
   const against = "screen.published.rule-left_out_against";
   const others = "screen.published.rule-left_out_others";
   const whole = "screen.published.rule-whole";
-  assert.deepEqual(drawnBy({ named: [{ at: 0, norm, title, citedAs, portion, part: null }], others: false }), [
+  assert.deepEqual(drawnBy({ rules: [{ at: 0, norm, title, citedAs, portion, part: null }] }), [
     ...[against, whole],
     ...[against, whole],
   ]);
-  assert.deepEqual(drawnBy({ named: [], others: true }), [others]);
+  assert.deepEqual(drawnBy({ others: true }), [others]);
 });
 
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule

@@ -127,4 +127,7 @@ export const composerOf = (composing: Composing): DraftComposer => ({
     // An exclusion and the edition before are never asked of a composer, which could tell neither.
     return cites.map((cite) => cite.to !== "exclusion" && cite.to !== "previous_edition" && !isAmong(barred, cite));
   },
+  // The record holds one of them by another name too.
+  names: (people) =>
+    people.flatMap(({ name, told }) => (told.is === "by_title" && name === "Tom Davis" ? [name, "Thomas Davis"] : [])),
 });

@@ -1,4 +1,4 @@
-// What the cases do with actions: one that claims a breach, its letters, replies, silences and dates; and how an
+// What the cases do with actions: one that rests on a breach, its letters, replies, silences and dates; and how an
 // escalation is moved along by them.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type Transaction, transact } from "@civicsmith/kernel-store";
@@ -29,7 +29,7 @@ import { keptOf } from "./family.ts";
 export const day = (text: string) => ({ value: text, precision: "day", zone: "America/Halifax" }) as const;
 const SILENT = {
   ...{ asks: null, copied: [], partners: [], contact: null, press: null, confidential: false, stake: null },
-  ...{ laws: [], claimsBreach: true, override: null, tier: "undetermined", seeks: [], replyOwed: true },
+  ...{ laws: [], tier: "undetermined", seeks: [], replyOwed: true },
 } as const;
 
 type Answer = { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly code: string };
@@ -45,7 +45,7 @@ async function acting<R extends Answer>(w: World, who: Who, work: (tx: Transacti
   ) as R;
 }
 type Opening = Partial<ActionSays> & { readonly project?: Id<string> | null; readonly kind?: string };
-/** A member starts an action to the office that acted, claiming its breach, but for what a case says otherwise. */
+/** A member starts an action to the office that acted, resting on its breach, but for what a case says otherwise. */
 export async function started(
   w: World,
   { office, determination }: Pick<Breach, "office" | "determination">,

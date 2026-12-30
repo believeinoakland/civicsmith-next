@@ -23,12 +23,14 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { readers } from "./case-left-out.ts";
+import { besideIt, readers } from "./case-left-out.ts";
 import { mending } from "./case-mending.ts";
+import { toldSaid } from "./case-people.ts";
 import { searched, timeline } from "./case-record.ts";
 import { type Draft, findingHere, isObservation } from "./case-seen.ts";
 import { statedAs } from "./case-statements.ts";
 import { writtenBy } from "./case-writing.ts";
+import { leftOutTold } from "./ceremony-left-out.ts";
 import {
   type CeremonyView,
   checkedIn,
@@ -44,6 +46,7 @@ import {
   at,
   biasOf,
   byAndWhen,
+  factsIn,
   isOwner,
   joined,
   line,
@@ -135,6 +138,8 @@ const words = (all: readonly DraftSentence[]): View =>
 // canon:tngehn — The publishing ceremony, from a concluded finding to a published edition
 export function leaves(view: CeremonyView, draft: Draft): View {
   const held = draft.parts.left_out.words;
+  // Once the case is prepared, by the very text that would be signed.
+  const text = wholeIn(view)?.text ?? null;
   return section(
     codeWord("case-document", "left_out"),
     layout(
@@ -158,6 +163,8 @@ export function leaves(view: CeremonyView, draft: Draft): View {
           ),
       readers(view, draft),
       toCase(view),
+      text === null ? besideIt(view) : besideIt(view, factsIn(text)),
+      leftOutTold(view),
     ),
     { means: "screen.case.left-out-means" },
   );
@@ -179,12 +186,13 @@ export function named(view: CeremonyView, draft: Draft): View {
           : null
         : layout(
             "sheet",
-            ...all.map(({ key, name, basis, beside }) =>
+            ...all.map(({ key, name, told, basis, beside }) =>
               row({
                 key,
                 mark: withIcon("subject"),
                 words: strong(called(name)),
                 beneath: line(
+                  toldSaid(told),
                   said(codeWord("case-document", basis)),
                   beside === null ? null : sentences(said("screen.case.person-beside-is"), written(beside)),
                 ),

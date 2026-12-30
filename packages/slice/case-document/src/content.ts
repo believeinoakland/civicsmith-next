@@ -68,6 +68,8 @@ import type {
   DraftablePart,
   EditionSection,
   JudgedRef,
+  LeftOutOfCase,
+  LeftOutThing,
   NormJudged,
   PreviousEdition,
   SaidAndShown,
@@ -80,7 +82,7 @@ import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from ".
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
-import { againstBlocks, leftOutItem, partLine, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
+import { againstBlocks, calledBy, leftOutItem, partLine, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
 import type { Say } from "./words.ts";
 
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
@@ -482,18 +484,42 @@ function leftOut(teller: Teller): readonly Block[] {
     heading(say("label.exclusions")),
     ...orEmpty(say, [
       ...listed(doc.exclusions.map(({ what, why }) => say("label.excluded", { what, why }))),
-      ...rulesLeftOut(teller),
+      ...notInIt(teller),
     ]),
   ];
 }
 
-/** What Civicsmith states of the acts of the case that its owners left out though it points the other way, each beneath its
- *  act; and that something more was, where no more can be told of it. */
+/** A thing that a case names and doesn't carry. */
+function thingWords(say: Say, thing: LeftOutThing): string {
+  if (thing.is === "rule") return calledBy(say, thing);
+  if (thing.is === "published_finding")
+    return say("left_out.published", { case: thing.case, edition: thing.edition, address: thing.address });
+  return thing.place === null ? thing.title : `${thing.title}, ${placeWords(say, thing.place)}`;
+}
+/** One suggestion against a finding that was set aside: whose, what it claims, what it names and the reason given. */
+// canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+const asideItem = (say: Say, { finding, by, claim, things, reason }: LeftOutOfCase["suggestions"][number]): Item =>
+  item(say(`left_out.by_${by}`, { finding }), [
+    list([
+      ...(claim === null ? [] : [say("left_out.claims", { claim })]),
+      ...things.map(({ thing, says }) =>
+        says === null ? thingWords(say, thing) : say("left_out.says", { thing: thingWords(say, thing), says }),
+      ),
+      reason === null ? say("left_out.no_reason") : say("left_out.reason", { reason }),
+    ]),
+  ]);
+/** What points the other way and isn't in the case: the evidence against each finding; what Civicsmith states of the acts
+ *  of the case, each beneath its act; that something more was left out, where no more can be told of it; and apart from
+ *  these, never as evidence, each suggestion that was set aside. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-function rulesLeftOut({ doc, inOneLine: say }: Teller): readonly Block[] {
-  const { named = [], others = false } = doc.rulesLeftOut ?? {};
+function notInIt({ doc, inOneLine: say }: Teller): readonly Block[] {
+  if (doc.leftOut === undefined) return [];
+  const { rules: named, evidence, suggestions, others, othersAside } = doc.leftOut;
   const acts = [...new Set(named.map(({ at }) => at))];
   return [
+    ...listed(
+      evidence.map(({ finding, thing }) => say("left_out.evidence", { finding, thing: thingWords(say, thing) })),
+    ),
     ...listed(
       acts.map((at) => {
         const act = doc.determinations[at]?.act;
@@ -509,6 +535,8 @@ function rulesLeftOut({ doc, inOneLine: say }: Teller): readonly Block[] {
       }),
     ),
     ...(others ? [paragraph(say("rule.left_out_others"))] : []),
+    ...listed(suggestions.map((one) => asideItem(say, one))),
+    ...(othersAside ? [paragraph(say("left_out.others_aside"))] : []),
   ];
 }
 
@@ -1127,7 +1155,7 @@ function determinations(teller: Teller): readonly Block[] {
           ...norms.map((norm) => normLines(teller, norm)),
           ...(rules ?? []).map((rule) => ruleItem(ruleTeller(teller), rule)),
           ...causeAndEffect(teller, one),
-          ...(doc.rulesLeftOut?.named ?? []).filter((left) => left.at === place).map((left) => leftOutItem(say, left)),
+          ...(doc.leftOut?.rules ?? []).filter((left) => left.at === place).map((left) => leftOutItem(say, left)),
           say(rules === undefined ? "determination.made_by" : "determination.set_by", who),
         ]),
       ];
@@ -1587,12 +1615,18 @@ function materials(teller: Teller): readonly Block[] {
 
 /** What a calculation counts, over what period, and what is said of the money facts it was given. */
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
-export function termsWords(say: Say, { terms, period }: CaseCalculation): readonly string[] {
-  const { counts, population, definition, measuresOn, figures } = terms;
+const termsWords = (say: Say, one: CaseCalculation): readonly string[] => {
+  const { counts, population, definition } = one.terms;
   return [
     say("label.calculation_counts", { counts }),
     ...(population === null ? [] : [say("label.calculation_population", { population })]),
     ...(definition === null ? [] : [say("label.calculation_definition", { definition })]),
+    ...chosenIn(say, one),
+  ];
+};
+/** What was chosen of a calculation, in fixed words: its period, the date it measures and which figures. */
+export function chosenIn(say: Say, { terms: { measuresOn, figures }, period }: CaseCalculation): readonly string[] {
+  return [
     say("label.calculation_period", { when: whenWords(say, period) }),
     ...(measuresOn === null ? [] : [say("label.calculation_measures_on", { when: whenWords(say, measuresOn) })]),
     ...(figures === undefined ? [] : chosenWords(say, figures)),
@@ -2104,14 +2138,14 @@ function people(teller: Teller): readonly Block[] {
   const facts = doc.personFacts ?? [];
   return [
     ...listed(
-      doc.people.map(({ name, basis, beside, cites }) => {
+      doc.people.map(({ name, title, basis, beside, cites }) => {
         const under = [
           ...(cites.length === 0 ? [] : [teller.cites(cites)]),
           // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
           ...(beside === undefined ? [] : [say("label.person_beside", { why: beside })]),
         ];
         return item(
-          say("label.person", { name, basis: say(`person.${basis}`) }),
+          say("label.person", { name: [name, title].filter(Boolean).join(", "), basis: say(`person.${basis}`) }),
           under.length === 0 ? [] : [list(under)],
         );
       }),

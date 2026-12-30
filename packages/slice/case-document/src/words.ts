@@ -382,6 +382,16 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.left_out_against":
     "Left out of this case by its owners, though it points the other way: what Civicsmith states of this act by {cited_as}.",
   "rule.left_out_others": "Something that points the other way was left out of this case.",
+  "left_out.evidence":
+    "Against finding {finding}: {thing}. Somebody on the team once connected it to this question as evidence against the finding. This case doesn't set it against the finding.",
+  "left_out.by_ai": "An AI suggested this against finding {finding}, and the team set it aside:",
+  "left_out.by_member": "A member of the team suggested this against finding {finding}, and the team set it aside:",
+  "left_out.claims": "It claims: {claim}",
+  "left_out.says": "{thing}. The suggestion says of it: {says}",
+  "left_out.reason": "The reason given for setting it aside: {reason}",
+  "left_out.no_reason": "No reason was given for setting it aside.",
+  "left_out.published": "A finding of the published case {case}, edition {edition}: {address}",
+  "left_out.others_aside": "Something suggested against a claim of this case was set aside.",
   "rule.requires": "The rule says: {requires}",
   "rule.question": "Asked: {asks}",
   "rule.quote": "From the rule's words: {quoted}",
@@ -917,7 +927,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.thinking_withheld_limited_material":
     "Something here is withheld, because it draws on material that only some projects may see.",
   "label.comment": "{credit}, at {at}: {text}",
-  "label.related": "{team}: {title}, at {address}",
+  "label.related": "{team}: {title}, at {address}. The team names it; nobody checked it for this case.",
   "label.cite_action": "outward act {item}",
   "label.cite_timeline": "item {item} of the timeline, {lane}",
   "label.cite_level": "what was searched: {level}",
