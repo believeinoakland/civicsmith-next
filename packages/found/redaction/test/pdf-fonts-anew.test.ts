@@ -33,8 +33,9 @@ const toUnicode = (word: string, bytes: number): Body => {
       `${used.length} beginbfchar ${lines.join(" ")} endbfchar`,
   };
 };
-/** A font's name, with letters before it reckoned from its own, or with none where many are used. */
-const called = (word: string): string => (word === "Zo" ? "ZZZZZZ+Zed" : "Zed");
+/** A font's name, with letters before it reckoned from its own (as "CMTI" they are no name of a font that leans), or with
+ *  none where many are used. */
+const called = (word: string): string => (word === "Zo" ? "CMTIZZ+Zed" : "Zed");
 /** What a program tells of a font by the largest and smallest of the letters used. */
 const descriptor = (word: string, program: string): string => {
   const most = Math.max(...[...usedOf(word)].map(at));
@@ -235,10 +236,16 @@ test("a font written anew is the same whatever was covered, and its letters stil
 });
 
 test("which encoding a font rests on, and that it named more letters beside it, says nothing", async () => {
-  const [one, other] = await Promise.all(
+  const [one, other, third] = await Promise.all(
     [
       ["Zo", "<</Type /Encoding /BaseEncoding /MacRomanEncoding /Differences [90 /Z 111 /o]>>"] as const,
       ["dig", "/WinAnsiEncoding"] as const,
+      [
+        "fix",
+        `<</Differences [${usedOf("fix")
+          .map((c) => `${at(c)} /${c === " " ? "space" : c}`)
+          .join(" ")}]>>`,
+      ] as const,
     ].map(async ([word, encoding]) => {
       const file = pages([{ content: line(133, 700, word) + line(100, 600, LEFT) }], {
         90:
@@ -252,6 +259,7 @@ test("which encoding a font rests on, and that it named more letters beside it, 
   );
   assert.equal(holds(one!.bytes), holds(other!.bytes));
   assert.deepEqual(one!.bytes, other!.bytes);
+  assert.equal(holds(one!.bytes), holds(third!.bytes));
 });
 
 test("a letter that was a program's first, by the code nought, says so no longer", async () => {

@@ -181,13 +181,14 @@ export type LeftOut =
  * letters were set apart by more than a seventh of their height; by chance, what stands by it just as words of a sentence would: a line that begins as others
  * do though a block beside it was as wide as it, or a column blank on the words' own row that on the rows around it stands
  * off, to a sixteenth of a letter's height, by a blank between words, or a hundredth of a point in where a line stands that a
- * program reached by rounded steps over the words; what an area drawn by hand leaves in sight beside it; and in which of
- * the file's fonts the words stood, so that one with a letter that the font of the rest hadn't may be known from one
- * without, or what else the program that made the file wrote otherwise on account of such a letter. Else the page says
- * nothing of how many letters went, where each stood or how far they reached. Nor do the fonts by themselves
- * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
- * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths and
- * heights that a program fits to a cell or a box, a column's filter, and where a removed cell's link leads.
+ * program reached by rounded steps over the words; and what an area drawn by hand leaves in sight beside it. Nor, of the
+ * file's fonts: which of them the words stood in, since a font written anew can be told from one left as it was. A program
+ * may take a letter that one font lacks from another, or write a font in another way because of one letter, so that words
+ * with such a letter may be known from words without. Else the page says nothing of how many letters went, where each stood
+ * or how far they reached. Nor does what stands in a font tell which letters went, or in which order they first came; nor
+ * a PNG's rows, by how they are written, what they showed; nor an office file, by its runs, the marks of its spelling
+ * checker and of languages, the widths and heights that a program fits to a cell or a box, a column's filter, and where a
+ * removed cell's link leads.
  */
 export interface Redacted {
   readonly ok: true;

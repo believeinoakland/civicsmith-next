@@ -81,8 +81,8 @@ test("nothing that fonts share, or are named by, tells of the letters that went"
   for (const [how, file] of Object.entries(ways)) {
     const [one, other] = [copied(await redactFile(file("Zoe"), [WORD])), copied(await redactFile(file("Joe"), [WORD]))];
     assert.equal(holds(one.bytes), holds(other.bytes), how);
-    // The letters that stay keep their names.
-    if (how.startsWith("a list")) assert.match(holds(one.bytes), /\/BRABRA\+Bold[\s\S]*97 \/a 98 \/b 114 \/r\]/);
+    // The letters that stay keep their names, which are Windows' own.
+    if (how.startsWith("a list")) assert.match(holds(one.bytes), /\/BRABRA\+Bold \/Encoding \/WinAnsiEncoding /);
   }
 });
 

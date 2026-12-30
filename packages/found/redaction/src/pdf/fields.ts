@@ -11,7 +11,7 @@ import type { LeftOuts } from "../words.ts";
 import { carriedFont } from "./carried.ts";
 import type { Walk } from "./content.ts";
 import type { Left } from "./font-cut.ts";
-import { hasSerifs } from "./font-table.ts";
+import { hasSerifs, ownName } from "./font-table.ts";
 import {
   copyOf,
   type Dict,
@@ -254,7 +254,7 @@ export class Fields {
   private plainFor(old: PdfValue, within: readonly Entries[], isDingbats: boolean): readonly [string, PdfValue] {
     const { g } = this;
     const d = g.dict(old)!;
-    const base = g.name(d.BaseFont) ?? "";
+    const base = ownName(g.name(d.BaseFont) ?? "");
     const bold = /bold/i.test(base) ? "Bold" : "";
     // Its flags aren't asked: some programs tell by the letters used whether all are as wide, or have serifs.
     const nearest = (): string =>

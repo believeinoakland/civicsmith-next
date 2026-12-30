@@ -67,11 +67,13 @@ const either: Rule = (was, made, key) => made[key] ?? was;
 /** What stands before a plus in a font's name. A program may reckon the six letters there from those that the font had, and
  *  others put something else there. */
 const TAG = /^[^+]+\+(?=.)/;
+/** A font's name without that, by which it is judged how the font looks. */
+export const ownName = (said: string): string => said.replace(TAG, "");
 /** A font's own name, with the letters by which one that carries some glyphs alone is known, or none. Whether it had such
  *  tells too: some programs give them only where few of a font's letters are used. */
 const calledBy = (was: PdfValue | undefined, tag: string): PdfValue | undefined => {
   const said = nameOf(was);
-  return said === null ? undefined : name(tag + said.replace(TAG, ""));
+  return said === null ? undefined : name(tag + ownName(said));
 };
 
 const SIMPLE: Table = {
@@ -258,7 +260,8 @@ interface Called {
 // Without its program a reader shows the letters in a font of its own ("for a reader"), so that each must have its name.
 // A font that isn't carried, or that keeps its program, is asked for its glyphs by the names "as they were".
 // Which base an encoding rests on, and whether it lists any name beside that, may have been chosen by the letters used: so it
-// is Windows' wherever that says the same of the letters left, and lists only what the base doesn't say.
+// is Windows' wherever that says the same of the letters left, and lists only what the base doesn't say. Where none was
+// stated a program that is carried may have one of its own, so that each code left must have been listed.
 function encodingOf(one: LeftFont, how: "by letters" | "for a reader" | "as they were"): Called {
   const { g, font, codes, to, isRenumbered } = one;
   const was = g.get(font.dict.Encoding);
@@ -269,8 +272,9 @@ function encodingOf(one: LeftFont, how: "by letters" | "for a reader" | "as they
   const met = new Map<string, number>();
   if (!isStated && how !== "for a reader") return { value: undefined, names };
   const stated = isRenumbered || how === "for a reader" ? null : (nameOf(was) ?? g.name(g.dict(was)?.BaseEncoding));
-  const isAsWindows = codes.every((code) => own.has(code) || font.named(code) === placed(WINDOWS, code));
-  const base = stated === MACINTOSH && isAsWindows ? WINDOWS : stated;
+  const canBeWindows = stated === MACINTOSH || (stated === null && !isRenumbered && how !== "for a reader");
+  const isAsWindows = (code: number): boolean => stated !== null && font.named(code) === placed(WINDOWS, code);
+  const base = canBeWindows && codes.every((code) => own.has(code) || isAsWindows(code)) ? WINDOWS : stated;
   for (const code of codes) {
     const isBase = !own.has(code) && !isRenumbered && how !== "for a reader";
     const letters = isBase ? font.named(code) : font.told(code).letters;
@@ -326,18 +330,16 @@ function widthsOf({ g, font: { dict: was }, codes, to }: LeftFont): Dict {
 /** What a program without a word of its own for it is taken to reach, in thousandths of an em; no letter goes past it. */
 const LINE = [800, -200] as const;
 const WIDEST = [-1000, -1000, 3000, 2000] as const;
-/** Whether a font's letters have serifs, lean, or are as written by hand, by its name alone. What the file says of it may be
- *  reckoned from the letters used, as from how wide an "I" is beside a full stop, or from where a colon stands. */
+/** Whether a font's letters have serifs, lean, or are as written by hand, by its own name alone. What the file says of it
+ *  may be reckoned from the letters used, as from how wide an "I" is beside a full stop, or from where a colon stands. */
 export const hasSerifs = (base: string): boolean =>
   /times|georgia|garamond|cambria|palat|bookman|century(?!.?gothic)|schoolbook|baskerville|caslon|minion|nimbusrom|termes|pagella|charter|utopia|constantia|didot|bodoni/i.test(
     base,
   ) ||
-  /^(?:[A-Z]{6}\+)?(?:cm(?:r|b|ti|sl|csc)|sf(?:rm|bx|ti|sl)|lmroman)/i.test(base) ||
+  /^(?:cm(?:r|b|ti|sl|csc)|sf(?:rm|bx|ti|sl)|lmroman)/i.test(base) ||
   (/serif/i.test(base) && !/sans/i.test(base));
 const isLeaning = (base: string): boolean =>
-  /italic|oblique|slanted/i.test(base) ||
-  /It$/.test(base) ||
-  /^(?:[A-Z]{6}\+)?(?:cm(?:ti|sl|bxti|mi)|sf(?:ti|sl))/i.test(base);
+  /italic|oblique|slanted/i.test(base) || /It$/.test(base) || /^(?:cm(?:ti|sl|bxti|mi)|sf(?:ti|sl))/i.test(base);
 const isByHand = (base: string): boolean => /script|brush|handwrit/i.test(base);
 
 function descriptorOf(
@@ -353,11 +355,11 @@ function descriptorOf(
   const widths = new Set(codes.map((code) => font.told(code).width));
   const isEven = codes.length > 1 && widths.size === 1;
   const [ascent, descent] = of.reach?.line ?? LINE;
-  const base = g.name(was.FontName) ?? "";
+  const base = ownName(g.name(was.FontName) ?? "");
   const isItalic = isLeaning(base);
   const looks = (hasSerifs(base) ? 2 : 0) | (isByHand(base) ? 8 : 0) | (isItalic ? 64 : 0);
   const made = {
-    ...(base === "" ? {} : { FontName: calledBy(name(base), of.program ? tag : "") }),
+    ...(base === "" ? {} : { FontName: name((of.program ? tag : "") + base) }),
     Flags: (isEven ? 1 : 0) | (of.isOfLetters ? 32 : 4) | looks,
     ItalicAngle: isItalic ? -12 : 0,
     FontBBox: list([...(of.reach?.box ?? WIDEST)]),

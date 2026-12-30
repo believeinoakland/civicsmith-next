@@ -286,6 +286,7 @@ function writeTrueType(tables: ReadonlyMap<string, Uint8Array>): Uint8Array {
     ...bytes16(names.length, 16 * search, Math.log2(search), 16 * (names.length - search)),
   ];
   let at = 12 + 16 * names.length;
+  let adjusted = 0;
   const total = names.reduce((n, t) => n + Math.ceil(tables.get(t)!.length / 4) * 4, at);
   const out = new Uint8Array(total);
   for (const t of names) {
@@ -294,9 +295,14 @@ function writeTrueType(tables: ReadonlyMap<string, Uint8Array>): Uint8Array {
     let sum = 0;
     for (let i = 0; i < d.length; i += 4) sum = (sum + u32(out, at + i)) >>> 0;
     head.push(...[...t].map((c) => c.charCodeAt(0)), ...bytes32(sum), ...bytes32(at), ...bytes32(d.length));
+    if (t === "head") adjusted = at + 8;
     at += Math.ceil(d.length / 4) * 4;
   }
   out.set(head);
+  // What the whole adds up to is stated in it last, as what it lacks of a number that the format has.
+  let whole = 0;
+  for (let i = 0; i < total; i += 4) whole = (whole + u32(out, i)) >>> 0;
+  out.set(bytes32(0xb1b0afba - whole), adjusted);
   return out;
 }
 
