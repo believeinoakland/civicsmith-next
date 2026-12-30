@@ -214,6 +214,7 @@ const askInForce = (norm: string, path: string, date: string): Ask<NonNullable<R
     ]),
     ...askHeld([
       ...("eventUndated" in reason ? [reason.eventUndated] : []),
+      ...("takenBackBy" in reason ? [reason.takenBackBy] : []),
       ...("covered" in reason
         ? [reason.covered.start, reason.covered.end].flatMap((bound) => ("event" in bound ? [bound.event] : []))
         : []),
@@ -552,6 +553,8 @@ function whyInForce(
       return said(reason.boundNotStated === "start" ? "screen.standard.start-untold" : "screen.standard.end-untold");
     if ("eventUndated" in reason)
       return inLine(said("screen.standard.event-undated"), eventNamed(names, reason.eventUndated));
+    if ("takenBackBy" in reason)
+      return inLine(said("screen.standard.taken-back"), eventNamed(names, reason.takenBackBy));
     if ("movedBy" in reason) {
       const temporal = atTimes(readings.temporal);
       const came = temporal?.is === "read" ? temporal.value : null;

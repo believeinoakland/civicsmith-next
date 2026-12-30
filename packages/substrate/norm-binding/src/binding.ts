@@ -21,6 +21,7 @@ import {
   type Relation,
   relationsAt,
   roleKinds,
+  takenBack,
 } from "@civicsmith/substrate-norms";
 import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -40,7 +41,6 @@ import { adoptionEvents, adoptionStart, standing } from "./standing.ts";
 import { BindingState, isDecision } from "./state.ts";
 import { CHANGE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
 import { factReaches, heldPerhaps, relationReaches } from "./taken.ts";
-import { enactmentTakenBack, takenBack } from "./taken-back.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -482,8 +482,8 @@ export function bindingTurnsOn(
     ];
     // What took back a vote by which one of the adoptions, or the norm, a law or an act itself, was made.
     const undone = [
-      ...takenBack(state, ctx, adoptions.flatMap(adoptionEvents)),
-      ...[id, ...laws].flatMap((one) => enactmentTakenBack(state, ctx, one)),
+      ...takenBack(state.given.norms, ctx, adoptions.flatMap(adoptionEvents)),
+      ...[id, ...laws].flatMap((one) => takenBack(state.given.norms, ctx, one)),
     ];
     const reversals = [...new Map(undone.map((one) => [`${one.relation} ${one.next ?? ""}`, one])).values()];
     const saying = [...impositions.map(imposedBy), ...acts, ...incorporating(state, ctx, id).map(takesIn)];

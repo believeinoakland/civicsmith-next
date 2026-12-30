@@ -342,7 +342,8 @@ export const answerSaid = ({ answer, reason }: Pick<InForceAnswer, "answer" | "r
     ? undetermined(said(whyUntold(reason)))
     : said(codeWord("norms.in-force-answer.answer", answer));
 /** Why it can't be told whether it was in force: that it began or ended is stated nowhere, that it was moved to another
- *  place in the code or changed in part, that another rule may have taken its place, or something else. */
+ *  place in the code or changed in part, that another rule may have taken its place, that what enacted it was taken back,
+ *  or something else. */
 export const whyUntold = (reason: InForceAnswer["reason"]): Phrase =>
   "boundNotStated" in reason
     ? reason.boundNotStated === "start"
@@ -354,4 +355,6 @@ export const whyUntold = (reason: InForceAnswer["reason"]): Phrase =>
         ? "screen.due-date.source-changed-in-part"
         : "overriddenBy" in reason
           ? "screen.due-date.source-displaced"
-          : "screen.due-date.force-untold";
+          : "takenBackBy" in reason
+            ? "screen.due-date.source-taken-back"
+            : "screen.due-date.force-untold";

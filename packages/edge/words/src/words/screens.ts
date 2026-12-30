@@ -9311,6 +9311,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.source-moved": {
     en: "because by then the rule was, or may have been, renumbered or moved to another place in the code. Its own page says where it went. No page can change yet what is recorded here to rest on it there.",
   },
+  "screen.due-date.source-taken-back": {
+    en: "because by then the decision that enacted the rule was reversed or amended by a later one, or may have been, so it isn't known whether the rule still stood",
+  },
   "screen.due-date.started-by": { en: "What started it" },
   "screen.due-date.starts-received": { en: "Received by the office on" },
   "screen.due-date.starts-sent": { en: "Sent on" },
@@ -10598,6 +10601,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.start-untold": { en: "because its source doesn't say when it began" },
   "screen.standard.supersedes": { en: "The entry it replaces" },
   "screen.standard.supersedes-help": { en: "Only where this one corrects or follows an entry your team holds." },
+  "screen.standard.taken-back": {
+    en: "because by then the decision that enacted it was reversed or amended by a later one, or may have been, so it isn't known whether it still stood. If the later decision enacted a new version of the rule, enter that version.",
+  },
   "screen.standard.taken-in": { en: "Taken in by" },
   "screen.standard.taken-in-binds": {
     en: "Whoever that law binds has to follow this too, while that law is in force.",

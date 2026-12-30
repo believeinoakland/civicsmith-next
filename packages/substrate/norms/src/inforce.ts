@@ -1,6 +1,7 @@
 // What was in force on a date: each version read against its stated period, the events that bound it, the adopted
 // temporal relations that end it or move it to another place, the captures its start rests on, a member's known-
-// through record, a codifier's current-through date and the overrides of a portion; and an instrument's versions read
+// through record, a codifier's current-through date, whether the vote that enacted it was taken back and the overrides of
+// a portion; and an instrument's versions read
 // together, two that both cover the date answered undetermined, naming both. Writes nothing. Dates are compared as
 // local days, each bound in its own zone; an imprecise bound is read as its band of days and never guessed.
 import type { DateTime } from "@civicsmith/found-civil-time";
@@ -29,13 +30,14 @@ import {
   successorOf,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
-import { type Asked, reaching, reachOf, WHOLE } from "./portions.ts";
+import { type Asked, alike, reaching, reachOf, WHOLE } from "./portions.ts";
 import { overrideFrom, relationSeen } from "./relations.ts";
 import { type Bearing, withRemoved } from "./removed.ts";
 import { retrievalsBetween } from "./retrieval.ts";
 import { addDays, calendarDate, canonical, dayBand, json, text, textOrNull } from "./shapes.ts";
 import { type Asker, madeAt, NO_SIGHT, NormsState } from "./state.ts";
 import { KNOWN, NORM, OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
+import { enactmentTakenBack, undoneOn } from "./taken-back.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -328,8 +330,11 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
   const past = pastThrough(state, ctx, row, date);
   if (answer.answer === "in_force" && past !== null && laterVersions(state, ctx, row, past).length === 0)
     answer = decided("undetermined", { pastCurrentThrough: past }, null);
-  // What was done to a part of it, or to something it may be part of, is asked last: no end by it is firm.
   if (answer.answer !== "in_force") return answer;
+  // What a later vote that took back the one by which it was enacted left of it isn't told by any of these.
+  const undone = undoneOn(state, ctx, row, asked, date);
+  if (undone !== null) return decided("undetermined", { takenBackBy: undone.event }, null);
+  // What was done to a part of it, or to something it may be part of, is asked last: no end by it is firm.
   const changed = ending.doubts.find((one) => isPast(one, date));
   if (changed !== undefined) return decided("undetermined", { partChanged: changed.id as C.FactId }, null);
   const undatedChange = ending.doubts.find((one) => "undated" in one);
@@ -433,6 +438,7 @@ function endedAt(
   if (ending.doubts.some((one) => isPast(one, date))) return "not_known";
   if ([...ending.relations, ...ending.doubts].some((one) => undatedMayHaveCome(state, ctx, one, date)))
     return "not_known";
+  if (undoneOn(state, ctx, row, asked, date) !== null) return "not_known";
   const isDisplaced = [...overridesOn(state, ctx, row, asked, date)].some(
     ({ own, ends }) => own !== "not_in_force" && !ends.some(({ ended }) => ended === "yes"),
   );
@@ -450,7 +456,9 @@ function endedOf(state: NormsState, ctx: CallContext, row: Row, asked: Asked, da
 }
 /** What is asked of a correction: the portion where it holds that; else its whole, by which something is judged. */
 const askedOfCorrection = (state: NormsState, ctx: CallContext, row: Row, asked: Asked): Asked =>
-  asked.path === null || holdsPortion(state, ctx, row, asked.path) ? asked : { path: null, asRule: true };
+  asked.path === null || holdsPortion(state, ctx, row, asked.path)
+    ? asked
+    : { path: null, asRule: true, ...alike(asked) };
 
 /** One version's own answer on a date, with the known-through records and the later versions it rests on. */
 export function versionInForce(
@@ -464,7 +472,7 @@ export function versionInForce(
   if (row === null) return refuse("norm_unknown");
   const { path = null, asRule = false } = ask;
   if (path !== null && !holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
-  const asked = { path, asRule };
+  const asked = { path, asRule, ...alike(ask) };
   const answer = versionAt(state, ctx, row, asked, ask.date);
   const isKnown = "knownThrough" in answer.reason;
   const past = answer.answer === "in_force" ? pastThrough(state, ctx, row, ask.date) : null;
@@ -487,8 +495,8 @@ export type HeldOver = "in" | "out" | "undetermined";
 
 /** The days on which `boundedAt`'s answer for a version, or a portion of it, may change: where its start's band begins
  *  and ends, the same of its captures, the first day of a norm that acts on it at an event with no day, and the day after each last day its end, a relation, any known-through record or
- *  a current-through date leaves it. Every known-through record counts, not the latest alone: whoever leaves one out
- *  falls back on an earlier. */
+ *  a current-through date leaves it; and the first on which a later vote may have taken back the one that enacted it. Every
+ *  known-through record counts, not the latest alone: whoever leaves one out falls back on an earlier. */
 function turns(state: NormsState, ctx: CallContext, row: Row, asked: Asked): readonly string[] {
   const start = readBound(state, ctx, periodSeen(state, ctx, row).start);
   const { stated: end, relations, doubts } = endingOf(state, ctx, row, asked);
@@ -497,6 +505,7 @@ function turns(state: NormsState, ctx: CallContext, row: Row, asked: Asked): rea
     ...("days" in start ? [start.days.earliest, start.days.latest] : []),
     captured?.through ?? null,
     ...[...relations, ...doubts].flatMap((one) => ("undated" in one ? startOfActing(state, ctx, one) : [])),
+    ...enactmentTakenBack(state, ctx, row).map(({ from }) => from),
   ];
   const lasts = [
     captured?.after ?? null,
@@ -629,7 +638,7 @@ function* overridesOn(
   date: string,
 ): Iterable<Omit<C.OverrideHeld, "override"> & { readonly row: Row }> {
   for (const { row, by, event, isAll } of overridesSeen(state, ctx, norm, asked)) {
-    const { answer } = boundedAt(state, ctx, by, byPortion(row), date);
+    const { answer } = boundedAt(state, ctx, by, { ...byPortion(row), ...alike(asked) }, date);
     const own = answer === "in_force" && !isAll ? "undetermined" : answer;
     const ends =
       event === null
@@ -663,14 +672,14 @@ function overriddenAt(
   return unsure;
 }
 
-export const overridesAt: typeof C.overridesAt = (norms, ctx, { norm, path, date }) => {
+export const overridesAt: typeof C.overridesAt = (norms, ctx, { norm, path, date, ...counting }) => {
   const state = NormsState.of(norms).serve();
   if (!calendarDate(date)) return refuse("date_malformed");
   const row = state.normRow(ctx, norm);
   if (row === null) return refuse("norm_unknown");
   if (path !== null && !holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
   return accept(
-    [...overridesOn(state, ctx, row, { path, asRule: true }, date)].map(({ row: held, ...on }) => ({
+    [...overridesOn(state, ctx, row, { path, asRule: true, ...alike(counting) }, date)].map(({ row: held, ...on }) => ({
       override: overrideFrom(state, ctx, held),
       ...on,
     })),
@@ -705,12 +714,13 @@ const answersAt = (
 ): readonly VersionAnswer[] =>
   rows.map((row) => {
     const holds = holding.includes(row);
-    return { id: text(row.id) as C.NormId, answer: versionAt(state, ctx, row, holds ? asked : WHOLE, date), holds };
+    const its = holds ? asked : { ...WHOLE, ...alike(asked) };
+    return { id: text(row.id) as C.NormId, answer: versionAt(state, ctx, row, its, date), holds };
   });
 
-/** Whether an answer is undetermined by what another law did to the version, or to a part of it. */
+/** Whether an answer is undetermined by what another law, or a later vote, did to the version, or to a part of it. */
 const isByAct = (reason: C.InForceReason): boolean =>
-  "movedBy" in reason || "partChanged" in reason || "overriddenBy" in reason;
+  "movedBy" in reason || "partChanged" in reason || "overriddenBy" in reason || "takenBackBy" in reason;
 
 /** The one answer of an instrument's competing versions on a date, from each one's own. A version in force that holds
  *  no such portion doesn't decide of it: the portion may stand there unrecorded. `asked` is the version asked of, where
@@ -724,7 +734,7 @@ function amongVersions(answers: readonly VersionAnswer[], asked: string | null =
   const unsure = answers.filter((one) => one.answer.answer === "undetermined");
   const [one] = covering;
   if (covering.length === 1 && unsure.length === 0 && one?.holds) return one.answer;
-  // A law that was moved, changed in part or overridden says so, though earlier versions of it are held, or nobody would
+  // A law that was moved, changed in part, taken back or overridden says so, though earlier versions of it are held, or nobody would
   // learn by what. Asked of another version, the answer names the one that was, since the relation alone doesn't.
   const [open] = unsure;
   if (covering.length === 0 && unsure.length === 1 && open?.id === asked && isByAct(open.answer.reason))

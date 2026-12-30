@@ -117,7 +117,6 @@
 
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { DimensionsReader, RelationshipId } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
@@ -198,6 +197,7 @@ import type {
   RestrictionRefused,
   SlotClosed,
   SupersessionRefused,
+  TakenBack,
   TextMalformed,
   TextNotHeld,
   Withdrawal,
@@ -249,7 +249,6 @@ import {
   registerEditionsReader as registerEditionsReaderImpl,
   startNormBinding as startNormBindingImpl,
 } from "./src/start.ts";
-import { takenBackBy as takenBackByImpl } from "./src/taken-back.ts";
 
 // ---- ids ----
 
@@ -304,25 +303,8 @@ export type PartsReader = (
   body: EntityId,
 ) => { readonly lines: readonly PartLine[]; readonly removed: readonly RemovedNote[] };
 
-/** That a later event reversed or amended another: the standing relation that says so, the later event, and the documents
- *  that the relation's own attestation cites, none for a member's testimony, by which whoever counts by documents tells
- *  whether it counts. */
-// canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
-export type TakenBack = {
-  readonly relation: RelationshipId;
-  readonly event: EventId;
-  readonly documents: readonly Id<string>[];
-};
-/** Takes a call's context and an event, and answers at once each such relation to it that the call may see. */
-export type TakenBackReader = (ctx: CallContext, event: EventId) => readonly TakenBack[];
-
-/** Takes time's handle and the dimensions' reader, and answers that reader over them, for the composition root. */
-export const takenBackBy: (time: Time, dimensions: DimensionsReader) => TakenBackReader = takenBackByImpl;
-
 /** What this package is given at startup: its store handle; its holds on ops, the record and work (bound with
- *  `NORMS_WORK_KIND`); the handles of norms, entities and time; `takenBackBy`, what
- *  tells the events that took one back, made by the function of that name; `partsOf`, the reader of
- *  what a body is part of; `readAs`, which answers at once the body to read in a body's place, itself for one never
+ *  `NORMS_WORK_KIND`); the handles of norms, entities and time; `partsOf`, the reader of what a body is part of; `readAs`, which answers at once the body to read in a body's place, itself for one never
  *  corrected (rule: one body), bound by the composition root to `officeReadAs` of `substrate/organisations`; and the
  *  clock. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
@@ -334,7 +316,6 @@ export type NormBindingStart = {
   readonly norms: Norms;
   readonly entities: Entities;
   readonly time: Time;
-  readonly takenBackBy: TakenBackReader;
   readonly partsOf: PartsReader;
   readonly readAs: (body: EntityId) => EntityId;
   readonly clock: Clock;

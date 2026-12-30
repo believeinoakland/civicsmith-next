@@ -16,7 +16,6 @@ import type * as C from "../contract.ts";
 import { must } from "./outcome.ts";
 import { within } from "./shapes.ts";
 import type { BindingState } from "./state.ts";
-import { enactmentTakenBack, isUndone } from "./taken-back.ts";
 
 /** Where a norm says something of another: the norm, the portion that a fact or a relation names, or `null`, and the
  *  passage that it cites. */
@@ -72,8 +71,8 @@ function saysBy({ answer: { answer, reason }, ended }: VersionInForce, isAct: bo
 
 /** How the norms that one answer turns on stood on its day, each asked once: a version by itself; and what one says of
  *  another. A norm that counts for nothing was not in force and says nothing. What a norm says by a portion that only its
- *  passage tells is surely over with the whole norm alone. Of one whose enactment a later vote took
- *  back, neither is known from that vote on, though nothing else says that it ended. */
+ *  passage tells is surely over with the whole norm alone. That a later vote took back the one by which a norm was enacted
+ *  is its owner's to judge, by what doesn't count here (`uncounted`). */
 export type Force = {
   readonly version: (norm: NormId) => InForceAnswer["answer"];
   readonly says: (said: Said, isAct: boolean) => Says;
@@ -85,22 +84,13 @@ export function forceOn(state: BindingState, ctx: CallContext, date: string, wit
   const asked = new Map<string, VersionInForce>();
   const read = (key: string, ask: Omit<Parameters<typeof versionInForce>[2], "date">): VersionInForce => {
     const known =
-      asked.get(key) ?? must(versionInForce(state.given.norms, ctx, { ...ask, date }), "a version's in-force answer");
+      asked.get(key) ??
+      must(versionInForce(state.given.norms, ctx, { ...ask, date, uncounted: without }), "a version's in-force answer");
     asked.set(key, known);
     return known;
   };
-  const undone = new Map<NormId, boolean>();
-  const isTakenBack = (norm: NormId): boolean => {
-    const known = undone.get(norm) ?? isUndone(enactmentTakenBack(state, ctx, norm), date, without);
-    undone.set(norm, known);
-    return known;
-  };
   return {
-    version: (norm) => {
-      if (without.has(norm)) return "not_in_force";
-      const { answer } = read(norm, { norm }).answer;
-      return answer === "in_force" && isTakenBack(norm) ? "undetermined" : answer;
-    },
+    version: (norm) => (without.has(norm) ? "not_in_force" : read(norm, { norm }).answer.answer),
     says: (said, isAct) => {
       if (without.has(said.norm)) return "gone";
       const found = provisionsOf(state, ctx, said);
@@ -112,7 +102,7 @@ export function forceOn(state: BindingState, ctx: CallContext, date: string, wit
       const isNamed = found.every(({ path }) => path === said.path);
       if (first === "gone" && !isNamed)
         return saysBy(read(said.norm, { norm: said.norm }), isAct) === "gone" ? "gone" : "not_known";
-      return first === "holds" && isTakenBack(said.norm) ? "not_known" : first;
+      return first;
     },
     removed: () => [...asked.values()].flatMap(({ answer }) => answer.removed ?? []),
   };

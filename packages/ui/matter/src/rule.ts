@@ -101,6 +101,7 @@ function forceOf(things: Things, { norm, portion, inForce }: Rule): View {
         portion === null ? null : said("screen.standard.moved-provision"),
       );
     if ("partChanged" in reason) return line(said("screen.standard.part-changed"), said("screen.standard.part-text"));
+    if ("takenBackBy" in reason) return said("screen.standard.taken-back");
     if ("versionsCover" in reason)
       return together(said("screen.standard.versions-cover"), space, names(reason.versionsCover));
     if ("noVersionDecides" in reason)
