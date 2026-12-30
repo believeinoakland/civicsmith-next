@@ -2380,10 +2380,11 @@ test("each adoption, imposition and benchmark is listed and can be withdrawn, an
         id: "NBF-1",
         act: { norm: "STD-2" },
         from: { date: "2023-01-01" },
+        takes: { whole: true },
         detail: { edition: "2023", mode: "by_reference" },
       },
     ],
-    impositions: [{ ...by, id: "NBF-2", by: { norm: "STD-3", path: null }, author: "ana" }],
+    impositions: [{ ...by, id: "NBF-2", by: { norm: "STD-3", path: null }, takes: { whole: true }, author: "ana" }],
     benchmarks: [
       { ...by, id: "NBF-3" },
       { ...by, id: "NBF-4", withdrawn: { by: "ana", at: "", reason: "" } },
@@ -2505,6 +2506,7 @@ test("nothing is said to bind nobody that a body made, that a law takes in, or w
     to: { norm: "STD-1", path: null },
     cites: PASSAGE,
     effective: null,
+    detail: { edition: "2023", whole: true },
     grade: { scale: "connection", letter: "B" },
     by: "ana",
     at: "2026-10-05T10:00:00.000Z",
@@ -2583,7 +2585,7 @@ test("a proposed adoption or discretion asks for what its op needs and the propo
     }).act(OPS.acceptNormsProposal);
   const given = (typed: string, picked: string | null = null) => ({
     typed: () => typed,
-    chosen: () => picked,
+    chosen: (name: string) => (name.includes("takes") ? "whole" : picked),
     reason: "why",
   });
   const adoption = (by: object) => ({ adoption: { norm: "STD-1", act: by, cites: PASSAGE, why: "" } });
@@ -2592,6 +2594,7 @@ test("a proposed adoption or discretion asks for what its op needs and the propo
   assert.deepEqual((byRule?.args(given("2024-07-01")) as { declaration: object }).declaration, {
     body: null,
     from: { date: "2024-07-01" },
+    takes: { whole: true },
     detail: null,
   });
   const vote = adoption({ event: "EVT-1" });
@@ -2602,6 +2605,7 @@ test("a proposed adoption or discretion asks for what its op needs and the propo
   assert.deepEqual((byVote?.args(given("", "by_reference")) as { declaration: object }).declaration, {
     body: "ENT-2",
     from: { event: "EVT-1" },
+    takes: { whole: true },
     detail: { edition: "2021", localAmendments: [], mode: "by_reference" },
   });
   const left = { force: { norm: "STD-1", path: "3", force: "discretionary", cites: PASSAGE, why: "" } };

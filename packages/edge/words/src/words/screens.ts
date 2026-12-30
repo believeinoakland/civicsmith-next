@@ -10299,10 +10299,10 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.standard.benchmark-for": { en: "Benchmark, not binding on" },
   "screen.standard.binds-parts": {
-    en: "It also binds the departments and offices of a body that made or adopted it, but not one recorded as outside it.",
+    en: "What a body made or adopted of it binds its departments and offices too, but not one recorded as outside it.",
   },
   "screen.standard.binds-parts-adopted": {
-    en: "It also binds the departments and offices of a body that adopted it, but not one recorded as outside it.",
+    en: "What a body adopted of it binds its departments and offices too, but not one recorded as outside it.",
   },
   "screen.standard.body": { en: "The body" },
   "screen.standard.body-help": { en: "The office or public body it is about." },
@@ -10531,9 +10531,25 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.taken-in-binds": {
     en: "Whoever that law binds has to follow this too, while that law is in force.",
   },
+  "screen.standard.taken-in-binds-part": {
+    en: "Whoever that law binds has to follow that provision too, while that law is in force. By that law, nothing says that they have to follow the rest.",
+  },
   "screen.standard.taken-in-unread": {
     en: "Whether a law takes it in could not be read just now, so it can't be told whether anybody else is bound.",
   },
+  "screen.standard.taken-in-untold": {
+    en: "So it can't be told by that law whether anybody has to follow any one provision of it.",
+  },
+  "screen.standard.takes-adopted": { en: "How much of it was adopted?" },
+  "screen.standard.takes-all": { en: "the whole of it" },
+  "screen.standard.takes-help": { en: "Where it was more than one provision, record each by itself." },
+  "screen.standard.takes-law": { en: "How much of it does that law make binding?" },
+  "screen.standard.takes-needed": { en: "Say how much of it." },
+  "screen.standard.takes-only": { en: "only provision {path}" },
+  "screen.standard.takes-provision": { en: "Only provision {path}, as it stands" },
+  "screen.standard.takes-unknown": { en: "how much of it isn't recorded" },
+  "screen.standard.takes-untold": { en: "Something else, or it can't be told how much" },
+  "screen.standard.takes-whole": { en: "The whole of it, with nothing left out or changed" },
   "screen.standard.text": { en: "The passage that holds its text" },
   "screen.standard.text-not-held": { en: "because your team doesn't hold its text" },
   "screen.standard.that-version": { en: "The version that was in force" },
