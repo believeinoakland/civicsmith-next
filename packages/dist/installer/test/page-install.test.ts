@@ -109,6 +109,10 @@ test("a founder installs, one tab alone working, and a permission that ends is a
   const once = there(finished?.once);
   assert.ok(![...kept.values(), ...left].join().includes(once.password), "the password is kept nowhere");
 
+  // The tab that was barred still stands at the work, which has ended since.
+  await second.work();
+  assert.deepEqual([second.state.kept.at, second.state.finished], ["done", null], "and has no second password drawn");
+
   const later = tab();
   await later.begin(() => {}, null);
   assert.deepEqual([later.state.kept.at, later.state.finished], ["done", null], "and is not shown again");

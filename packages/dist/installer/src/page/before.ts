@@ -34,8 +34,9 @@ const questions = (): View =>
 
 /** What is needed, and whether there is an account. */
 // canon:98qqtz — Get ready: a plain guide, one numbered step each, with a button to the exact provider page
-export const ask = (flow: Flow): ViewPart => [
+export const ask = (flow: Flow, { askedFor }: State): ViewPart => [
   heading(own("purpose"), own("heading"), says("ask.says")),
+  askedFor === null ? null : layout("box", says(NOTICES[askedFor])),
   section(own("ask.need"), list([says("ask.need-account"), says("ask.need-time"), says("ask.need-no-ai")])),
   section(own("ask.question"), [
     line("ask.what"),
@@ -118,7 +119,7 @@ export function choices(
   remember: (some: Partial<Typed>) => void,
 ): ViewPart {
   const head = [
-    heading(own("purpose"), own("choices.heading"), says("choices.says")),
+    heading(own("purpose"), own("choices.heading"), says(kept.isBegun ? "choices.says-begun" : "choices.says")),
     left === null ? null : layout("note", says(left.givenBack ? "left" : "left-unsaid")),
   ];
   if (offered === null) return head;
@@ -195,9 +196,15 @@ export function choices(
           field({
             name: "forCopy",
             label: own("choices.copy-label"),
-            takes: { any: [{ value: "yes", words: says("choices.copy-yes") }] },
+            takes: {
+              one: [
+                { value: "no", words: says("choices.copy-no") },
+                { value: "yes", words: says("choices.copy-yes") },
+              ],
+            },
             choices: "plain",
-            held: kept.forCopy ? ["yes"] : [],
+            // At once, since the places are asked for or not by it.
+            atOnce: { stands: isForCopy ? "yes" : "no", choose: (value) => remember({ isForCopy: value === "yes" }) },
           }),
         ),
       ),
@@ -214,7 +221,7 @@ export function choices(
               name,
               profiles: given.ticked("profiles"),
               aiPrograms: given.ticked("aiPrograms"),
-              forCopy: given.ticked("forCopy").includes("yes"),
+              forCopy: isForCopy,
             });
           },
           { tone: "primary" },
@@ -241,15 +248,20 @@ const NOTICES: Readonly<Record<Exclude<AskedFor, null>, Own>> = {
   declined: "allow.declined",
   failed: "allow.failed",
   ended: "allow.ended",
+  over: "allow.over",
   again: "allow.again",
 };
+
+/** Of work that was begun it isn't said that nothing was created. */
+const noticeOf = (askedFor: Exclude<AskedFor, null>, isBegun: boolean): Own =>
+  isBegun && (askedFor === "declined" || askedFor === "failed") ? `allow.${askedFor}-begun` : NOTICES[askedFor];
 
 /** What Cloudflare will ask, a line for each permission, and which may be declined. */
 // canon:dcq61x — The installer works under a scoped, short-lived permission the founder grants on the provider's own page, and keeps nothing
 // canon:k9xjjb — Who controls the copy is told as practical steps
 export const allow = (flow: Flow, { askedFor, kept }: State): ViewPart => [
   heading(own("purpose"), own("allow.heading"), says("allow.says")),
-  askedFor === null ? null : layout("box", says(NOTICES[askedFor])),
+  askedFor === null ? null : layout("box", says(noticeOf(askedFor, kept.isBegun))),
   section(own("allow.asks"), [
     list(
       PERMISSIONS.map(({ why }) =>
@@ -264,6 +276,6 @@ export const allow = (flow: Flow, { askedFor, kept }: State): ViewPart => [
   layout(
     "acts",
     button("allow.go", "allow.go-means", () => flow.asksPermission(), { tone: "primary" }),
-    kept.isBegun ? null : back(flow, "choices"),
+    kept.isBegun ? (kept.address === null ? null : back(flow, "done")) : back(flow, "choices"),
   ),
 ];

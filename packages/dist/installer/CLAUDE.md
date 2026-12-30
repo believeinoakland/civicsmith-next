@@ -61,7 +61,7 @@ Six rules its code must keep.
 | `page/{before,account,working}.ts`, `page/parts.ts` | What each page shows; its words are `screen.install.*` of `edge/words`                       |
 
 - What `page/` imports goes to a browser: no value of `dist/bundler`, which would bring its whole program (types alone).
-- One tab alone does the work (`ONE_TAB` of `page/flow.ts`), and a removal has to ask for the same lock. No password is kept, nor anything else of `Finished` but the address.
+- One tab alone does the work (`ONE_TAB` of `page/flow.ts`), and a removal has to ask for the same lock. No password is kept, nor anything else of `Finished` but the address and whether nothing failed.
 - The permission's text is a private field of `Permission`, and only `toCookie` gives it out. Nothing in this package writes to `console`.
 - A name goes into an address by `at` alone, which makes it one step of the path.
 - Nothing is taken for a copy's by its name: ask `marksOf`, or for what carries no mark, `check/name.ts`.

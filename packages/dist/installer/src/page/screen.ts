@@ -1,6 +1,6 @@
 // The one screen of an install, which draws the page the founder is at.
 
-import { layout, loading, type Screen, together, type ViewPart } from "@civicsmith/ui-shell";
+import { heading, layout, loading, type Screen, together, type ViewPart } from "@civicsmith/ui-shell";
 import type { PermissionMissed } from "../../contract.ts";
 import { accounts, check, held } from "./account.ts";
 import { allow, ask, choices, guide, NOTHING_TYPED, sure, type Typed } from "./before.ts";
@@ -10,13 +10,14 @@ import { done, work } from "./working.ts";
 
 type Memory = { readonly state: State; readonly typed: Typed };
 
-/** The pages that need what the installer offers, or say themselves what came to nothing. */
+/** The pages that say themselves what came to nothing. They go on by themselves, so none is drawn before what the
+ *  installer offers is known. */
 const SAY_THEMSELVES: ReadonlySet<State["kept"]["at"]> = new Set(["accounts", "held", "check", "work"]);
 
 function pageOf(flow: Flow, { state, typed }: Memory, remember: (some: Partial<Typed>) => void): ViewPart {
   switch (state.kept.at) {
     case "ask":
-      return ask(flow);
+      return ask(flow, state);
     case "guide":
       return guide(flow, state);
     case "choices":
@@ -55,11 +56,13 @@ export const installing = (flow: Flow, missed: PermissionMissed | null): Screen<
   draw: ({ memory, remember }) => {
     const { state, typed } = memory;
     const { kept, offered, fault } = state;
-    const says = SAY_THEMSELVES.has(kept.at) ? null : faultSaid(fault);
-    const again = button("stop.go-on", "accounts.again-means", () => flow.readOffers(), { tone: "primary" });
+    const isOwn = SAY_THEMSELVES.has(kept.at);
+    const again = button("stop.go-on", "unreached-means", () => flow.enters(), { tone: "primary" });
     return together(
-      pageOf(flow, memory, (some) => remember({ typed: { ...typed, ...some } })),
-      says,
+      isOwn && offered === null
+        ? heading(own("purpose"), own("heading"))
+        : pageOf(flow, memory, (some) => remember({ typed: { ...typed, ...some } })),
+      isOwn && offered !== null ? null : faultSaid(fault, kept.isBegun),
       offered !== null ? null : fault === null ? loading : layout("acts", again),
     );
   },

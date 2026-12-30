@@ -41,13 +41,16 @@ function stepSaid(step: StepName, told: readonly StepTold[], next: StepName, isS
   const [here, at] = [STEPS.indexOf(next), STEPS.indexOf(step)];
   const isNow = here === at;
   const isAlready = mine.length > 0 && mine.every(({ is }) => is === "already");
+  const isLeftOut = mine.length > 0 && mine.every(({ is }) => is === "without");
   const [word, as]: readonly [Own, "good" | "faint" | "plain"] =
     at < here
-      ? [isAlready ? "work.already" : "work.done", "good"]
+      ? isLeftOut
+        ? ["work.left-out", "plain"]
+        : [isAlready ? "work.already" : "work.done", "good"]
       : isNow && !isStopped
         ? ["work.now", "plain"]
         : ["work.ahead", "faint"];
-  const left = mine.flatMap((one) => (one.is === "without" && one.of !== null ? [{ of: one.of, why: one.why }] : []));
+  const left = mine.flatMap((one) => (one.is === "without" ? [{ of: one.of, why: one.why }] : []));
   const working = isNow ? mine.find((one) => one.is === "working") : undefined;
   return row({
     key: step,
@@ -57,7 +60,10 @@ function stepSaid(step: StepName, told: readonly StepTold[], next: StepName, isS
       working?.is === "working"
         ? says("work.waited", { minutes: minutes(working.progress.seconds), most: minutes(working.progress.most) })
         : null,
-      ...left.map(({ of, why }) => lines(says("work.left-out"), strong(partSaid(of)), says(`why.${why}`))),
+      ...left.map(({ of, why }) =>
+        // Where all of the step was left out, its mark says so.
+        lines(isLeftOut ? null : says("work.left-out"), of === null ? null : strong(partSaid(of)), says(`why.${why}`)),
+      ),
     ],
   });
 }
@@ -98,7 +104,7 @@ export function work(flow: Flow, { kept, steps, next, isResumed, isSlow, barred,
   return [
     head,
     isResumed ? layout("note", says("work.resumed")) : null,
-    fault === null ? null : section(own("stop.heading"), [faultSaid(fault), waysOn(flow, fault)]),
+    fault === null ? null : section(own("stop.heading"), [faultSaid(fault, kept.isBegun), waysOn(flow, fault)]),
     layout("sheet", ...STEPS.map((step) => stepSaid(step, steps, next, fault !== null))),
     isSlow ? layout("note", says("work.slow")) : null,
   ];
@@ -138,12 +144,14 @@ const checksSaid = ({ release, logging }: Finished): View =>
 export function done(flow: Flow, { kept, finished }: State): ViewPart {
   if (finished === null)
     return [
-      heading(own("purpose"), own("was.heading"), says("was.says")),
+      heading(own("purpose"), own(kept.isWhole ? "was.heading" : "done.title-part"), says("was.says")),
+      kept.isWhole ? null : line("done.says-part"),
       layout("note", identifier(kept.address ?? "")),
       layout(
         "acts",
         button("was.open", "done.go-claimed-means", () => flow.opens(kept.address ?? ""), { tone: "primary" }),
         button("was.lost", "was.lost-means", () => flow.again()),
+        kept.isWhole ? null : button("done.again", "done.again-means", () => flow.again()),
         button("was.other", "over-means", () => flow.startsOver(), { tone: "quiet" }),
       ),
     ];

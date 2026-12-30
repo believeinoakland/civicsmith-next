@@ -52,7 +52,7 @@ export const back = (flow: Flow, at: Parameters<Flow["goes"]>[0], step?: number)
 const REQUEST: Readonly<Record<RequestCode, Own>> = {
   request_malformed: "malformed",
   origin_refused: "origin",
-  release_refused: "release-refused",
+  release_refused: "stop.release_refused",
   // Never said here: it brings the founder to the page where the permission is asked.
   permission_needed: "allow.ended",
 };
@@ -62,9 +62,9 @@ const TELLS: Partial<Readonly<Record<StopCode, "said" | "name">>> = {
   ...{ name_taken: "name", read_back_differs: "name", parts_lag: "name", still_there: "name" },
 };
 
-/** Says what came to nothing, and whether anything was made. */
+/** Says what came to nothing, and whether anything was made: by what was asked, or before it (`isBegun`). */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-export function faultSaid(fault: Fault | null): ViewPart {
+export function faultSaid(fault: Fault | null, isBegun = false): ViewPart {
   if (fault === null) return null;
   if (fault === "unreached") return turnedAway(says("unreached"));
   if (!("step" in fault)) return turnedAway(says(REQUEST[fault.code]));
@@ -83,6 +83,6 @@ export function faultSaid(fault: Fault | null): ViewPart {
     tells === "name" && detail !== null ? paragraph(identifier(detail)) : null,
     // What Cloudflare said is another's, and shown as text alone.
     tells === "said" && detail !== null ? layout("note", lines(says("cloudflare-said"), written(detail))) : null,
-    layout("note", says(made ? "stop.made" : "nothing-made")),
+    layout("note", says(made || isBegun ? "stop.made" : "nothing-made")),
   );
 }

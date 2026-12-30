@@ -31,15 +31,17 @@ export type Kept = {
   readonly isBegun: boolean;
   /** Where the copy is reached, once it was handed over. */
   readonly address: string | null;
+  /** Whether nothing failed that it should have. */
+  readonly isWhole: boolean;
 };
 
 export const NOTHING_KEPT: Kept = Object.freeze({
   ...{ at: "ask", step: 1, name: "", near: null, profiles: [], aiPrograms: [], forCopy: false },
-  ...{ account: null, isAsked: false, isBegun: false, address: null },
+  ...{ account: null, isAsked: false, isBegun: false, address: null, isWhole: false },
 });
 
 const KEY = "civicsmith-install";
-type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+type Store = Pick<Storage, "getItem" | "setItem">;
 
 const textsIn = (value: unknown): readonly string[] => listIn(value).filter((one) => typeof one === "string");
 const accountIn = (value: unknown): Account | null => {
@@ -75,13 +77,14 @@ export function readKept(store: Store): Kept {
     isAsked: kept["isAsked"] === true,
     isBegun: kept["isBegun"] === true,
     address: textIn(kept["address"]),
+    isWhole: kept["isWhole"] === true,
   };
 }
 
 export function writeKept(store: Store, kept: Kept): void {
   try {
-    if (kept === NOTHING_KEPT) store.removeItem(KEY);
-    else store.setItem(KEY, JSON.stringify(kept));
+    // One who starts over has that written too: another tab else takes it for a browser that keeps nothing.
+    store.setItem(KEY, JSON.stringify(kept));
   } catch {
     // As above.
   }
@@ -101,7 +104,12 @@ export const planOf = (kept: Kept): PlanSent => ({
 export const goingOnWith = (kept: Kept, plan: Extract<Plan, { readonly do: "install" }>): Kept => ({
   ...kept,
   ...{ name: plan.name, profiles: plan.profiles, aiPrograms: plan.aiPrograms, forCopy: plan.forCopy },
-  ...{ near: plan.place !== null && "near" in plan.place ? plan.place.near : null, isBegun: true, at: "work" },
+  ...{
+    near: plan.place !== null && "near" in plan.place ? plan.place.near : null,
+    isBegun: true,
+    at: "work",
+    address: null,
+  },
 });
 
 /** Leaves out what is no longer offered, as after the installer was given a newer release. */

@@ -18,9 +18,7 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.nothing-made": { en: "Nothing was created or changed by this." },
   "screen.install.cloudflare-said": { en: "Cloudflare said:" },
   "screen.install.unreached": { en: "The installer didn't answer. Check that you are online, then try again." },
-  "screen.install.release-refused": {
-    en: "This installer holds a release that it can't confirm is Civicsmith's own, so it won't install it. Nothing was created. Come back later.",
-  },
+  "screen.install.unreached-means": { en: "Asks the installer again. Nothing is created by asking." },
   "screen.install.malformed": {
     en: "The installer couldn't use these choices, perhaps because it was updated since you made them. Look at them again. Nothing was changed.",
   },
@@ -35,7 +33,6 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.left-unsaid": {
     en: "This browser has let go of the permission. Cloudflare didn't confirm that it took it back; it ends by itself within a short time.",
   },
-  "screen.install.over": { en: "Start over" },
   "screen.install.over-means": { en: "Forgets what you chose in this browser. Nothing in your account changes." },
 
   // A: what is needed, and whether there is an account.
@@ -132,7 +129,9 @@ export const INSTALL_SCREEN_WORDS = {
   // B: the choices.
   "screen.install.choices.heading": { en: "Your choices" },
   "screen.install.choices.says": { en: "Nothing is created yet. You can change any of this until you install." },
-  "screen.install.choices.loading": { en: "Reading what this installer can install." },
+  "screen.install.choices.says-begun": {
+    en: "Setting up was already begun by these choices. To go on with it, leave them as they are. By another short name you begin a second Civicsmith, and what was made for the first stays in your account.",
+  },
   "screen.install.choices.name": { en: "Your team's short name" },
   "screen.install.choices.name-says": {
     en: "Your team has two names. Its name is what people read: you choose it later, and can change it. Its short name, chosen here, is in its web addresses and beside every signature, and can never change.",
@@ -193,6 +192,7 @@ export const INSTALL_SCREEN_WORDS = {
     en: "Only if your team already has a copy of its Civicsmith, saved as a file. The new one is then left empty, and you put the copy into it after you claim it.",
   },
   "screen.install.choices.copy-label": { en: "What will this Civicsmith begin with?" },
+  "screen.install.choices.copy-no": { en: "A new record of our team's" },
   "screen.install.choices.copy-yes": { en: "Leave it empty, for our team's copy" },
   "screen.install.choices.go-on": { en: "Go on" },
   "screen.install.choices.go-on-means": { en: "Shows your short name once more. Nothing is created." },
@@ -244,11 +244,20 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.allow.failed": {
     en: "The permission didn't arrive. That happens when it takes over 15 minutes, or when Cloudflare's page was opened in another browser. Nothing was created. Try again.",
   },
+  "screen.install.allow.declined-begun": {
+    en: "Permission was not given, so nothing more was done. What was already made stays in your account. You can ask again.",
+  },
+  "screen.install.allow.failed-begun": {
+    en: "The permission didn't arrive. That happens when it takes over 15 minutes, or when Cloudflare's page was opened in another browser. What was already made stays in your account. Try again.",
+  },
+  "screen.install.allow.over": {
+    en: "The installer has no permission now: each lasts only a short time. Cloudflare needs you to approve again. Nothing was created.",
+  },
   "screen.install.allow.ended": {
     en: "The permission has ended, as it does after a short time. Cloudflare needs you to approve again. Then the work goes on from where it was: nothing already done is done again.",
   },
   "screen.install.allow.again": {
-    en: "The installer gave its permission back when it finished, so Cloudflare asks you again.",
+    en: "The installer let go of its permission when it finished, so Cloudflare asks you again.",
   },
 
   // D: which account.
@@ -264,6 +273,8 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.accounts.none": {
     en: "Cloudflare showed no account that this sign-in may use. Sign in with the account your team opened, and choose Allow again.",
   },
+  "screen.install.accounts.other": { en: "Choose another account" },
+  "screen.install.accounts.other-means": { en: "Shows your accounts again. Nothing you chose is lost." },
   "screen.install.accounts.looking": { en: "Looking at your Cloudflare account." },
   "screen.install.accounts.again": { en: "Look again" },
   "screen.install.accounts.again-means": { en: "Reads your accounts again. Nothing is created." },
@@ -375,8 +386,8 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.check.alone-not": {
     en: "Somebody else is installing in this account, or stopped less than ten minutes ago. Check again after that.",
   },
-  "screen.install.check.alone-foreign": {
-    en: "A program in the account has the name that the installer uses to keep two installs apart. Ask whoever looks after the account whether it may go. It is called:",
+  "screen.install.check.foreign": {
+    en: "A program in the account has a name that the installer needs for itself while it works. Ask whoever looks after the account whether it may go. It is called:",
   },
   "screen.install.check.left": {
     en: "The installer tried something and couldn't take it away again. You may delete it at Cloudflare. It is called: {name}",
@@ -564,7 +575,7 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.done.go-means": { en: "Opens it, with the one-time password already filled in." },
   "screen.install.done.go-claimed-means": { en: "Opens it, where you sign in." },
   "screen.install.done.given-back": {
-    en: "The installer has given its permission back and keeps nothing of your team's.",
+    en: "The installer has let go of its permission and keeps nothing of your team's.",
   },
   "screen.install.was.heading": { en: "Your team's Civicsmith was set up" },
   "screen.install.was.says": { en: "The one-time password was shown once, and isn't kept anywhere." },

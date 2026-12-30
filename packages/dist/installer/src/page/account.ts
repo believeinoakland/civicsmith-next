@@ -37,8 +37,9 @@ const leaves = (flow: Flow): View => button("leave", "leave-means", () => flow.l
 
 export function accounts(flow: Flow, { looked, fault }: State): ViewPart {
   const again = button("accounts.again", "accounts.again-means", () => flow.look(), { tone: "primary" });
-  const head_says = looked === null ? says("accounts.looking") : says("accounts.says");
-  const head = heading(own("purpose"), own("accounts.heading"), head_says);
+  const isOneOfSeveral = looked !== null && looked.accounts.length > 1;
+  const saysOf = looked === null ? says("accounts.looking") : isOneOfSeveral ? says("accounts.says") : null;
+  const head = heading(own("purpose"), own("accounts.heading"), saysOf);
   if (fault !== null) return [head, faultSaid(fault), layout("acts", again, leaves(flow))];
   if (looked === null) return [head, loading];
   if (looked.accounts.length === 0) return [head, line("accounts.none"), layout("acts", again, back(flow, "allow"))];
@@ -50,19 +51,28 @@ export function accounts(flow: Flow, { looked, fault }: State): ViewPart {
         row({
           key: account.id,
           words: strong(called(account.name)),
-          ...(copies === null
-            ? { says: says("accounts.hidden") }
-            : {
-                end: button("accounts.use", "accounts.use-means", () => flow.uses(account), {
-                  ...{ tone: "primary", key: account.id, values: { name: account.name } },
-                }),
-              }),
+          // The button stands beneath: an account's name is often long, as an email address is, and is in it again.
+          says:
+            copies === null
+              ? says("accounts.hidden")
+              : layout(
+                  "acts",
+                  button("accounts.use", "accounts.use-means", () => flow.uses(account), {
+                    ...{ tone: "primary", key: account.id, values: { name: account.name } },
+                  }),
+                ),
         }),
       ),
     ),
     layout("acts", again, leaves(flow)),
   ];
 }
+
+/** The way to another account, where the sign-in reaches several. */
+const others = (flow: Flow, { looked }: State): ViewPart =>
+  looked !== null && looked.accounts.length > 1
+    ? button("accounts.other", "accounts.other-means", () => flow.goes("accounts"), { tone: "quiet" })
+    : null;
 
 // ---- what it holds already ----
 
@@ -101,9 +111,9 @@ function copySaid(flow: Flow, copy: Copy): View {
 
 // canon:j1cn7z — An account that already holds a Civicsmith is a supported install situation
 // canon:3xrp5p — What the founder is told and offered when the account already holds a copy
-export const held = (flow: Flow, { fault }: State): ViewPart => [
+export const held = (flow: Flow, state: State): ViewPart => [
   heading(own("purpose"), own("held.heading"), says("held.says")),
-  faultSaid(fault),
+  faultSaid(state.fault),
   layout("stack", ...flow.copies.map((copy) => copySaid(flow, copy))),
   layout("note", says("held.ask-first")),
   section(own("held.alongside"), [
@@ -111,6 +121,7 @@ export const held = (flow: Flow, { fault }: State): ViewPart => [
     layout(
       "acts",
       button("held.alongside", "held.alongside-means", () => flow.alongside()),
+      others(flow, state),
       leaves(flow),
     ),
   ]),
@@ -128,6 +139,9 @@ const isLimit = (what: string | null): what is LimitName => what !== null && Obj
 const reasonOf = (what: string | null): PermissionReason | null =>
   PERMISSIONS.find(({ why }) => why === what)?.why ?? null;
 
+/** What is said of a program that has a name of the installer's own. */
+const foreign = (name: string): View => lines(says("check.foreign"), identifier(name));
+
 /** What a line that isn't ready says. */
 function notReady({ check, what }: CheckLine): ViewPart {
   if (check === "room") return says(isLimit(what) ? ROOM[what] : "check.room-workers");
@@ -136,7 +150,7 @@ function notReady({ check, what }: CheckLine): ViewPart {
     return lines(says("check.sign_in-not"), why === null ? null : says(`allow.${why}`));
   }
   if (check === "name" && what !== null) return lines(says("check.name-taken"), identifier(what));
-  if (check === "alone" && what !== null) return lines(says("check.alone-foreign"), identifier(what));
+  if (check === "alone" && what !== null) return foreign(what);
   return lines(says(`check.${check}-not`), check === "parts" && what !== null ? identifier(what) : null);
 }
 
@@ -209,7 +223,11 @@ function lineSaid(flow: Flow, state: State, one: CheckLine): View {
     end: tag(own(word), { as }),
     says: layout(
       "stack",
-      isNot ? notReady(one) : says(is === "ready" ? `check.${check}-ready` : "check.unknown-says"),
+      isNot
+        ? notReady(one)
+        : check === "plan" && what !== null
+          ? foreign(what)
+          : says(is === "ready" ? `check.${check}-ready` : "check.unknown-says"),
       isNot && at !== null ? layout("acts", linkBeside(at, says("check.open"), { as: "button" })) : null,
       isNot ? mendOf(flow, state, one) : null,
     ),
@@ -281,6 +299,7 @@ export function check(flow: Flow, state: State): ViewPart {
         ? checks("check.press", "primary")
         : checks("check.again", checked.ready ? undefined : "primary"),
       back(flow, "choices"),
+      others(flow, state),
       leaves(flow),
     ),
   ];

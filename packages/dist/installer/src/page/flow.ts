@@ -14,13 +14,14 @@ import type {
   StepName,
   StepTold,
 } from "../../contract.ts";
+import { INSTALLER_PATHS } from "../paths.ts";
 import type { Asks, Came, Fault } from "./asks.ts";
 import { goingOnWith, type Kept, NOTHING_KEPT, offeredOf, type Page, planOf, readKept, writeKept } from "./kept.ts";
 
 /** What the flow uses of the browser. */
 export type FlowReach = {
   readonly asks: Asks;
-  readonly store: Pick<Storage, "getItem" | "setItem" | "removeItem">;
+  readonly store: Pick<Storage, "getItem" | "setItem">;
   /** The locks that all tabs of a browser share, or `null` in a browser that has none. */
   readonly locks: Pick<LockManager, "request"> | null;
   readonly wait: (ms: number) => Promise<void>;
@@ -31,9 +32,9 @@ export type FlowReach = {
 };
 
 /** Why the page of the permission is before the founder: they are sent there for the first time (`null`); they didn't
- *  allow it, or it didn't arrive; it ended as the work went on; or it is asked again, for what is missing or a new
- *  password. */
-export type AskedFor = PermissionMissed | "ended" | "again" | null;
+ *  allow it, or it didn't arrive; it ended as the work went on (`ended`) or before any (`over`); or it is asked again,
+ *  for what is missing or a new password. */
+export type AskedFor = PermissionMissed | "ended" | "over" | "again" | null;
 
 export type State = {
   readonly kept: Kept;
@@ -83,6 +84,10 @@ export class Flow {
   #shows: (state: State) => void = () => {};
   /** Whether this tab works now. */
   #isAtWork = false;
+  /** Whether "Install now" was pressed here and nothing has been made since, as far as the installer told. */
+  #isFresh = false;
+  /** Whether the page was opened by Cloudflare's way back, with a permission. */
+  #isBack = false;
 
   constructor(reach: FlowReach) {
     this.#reach = reach;
@@ -108,16 +113,23 @@ export class Flow {
   async begin(shows: (state: State) => void, missed: PermissionMissed | null): Promise<void> {
     this.#shows = shows;
     this.#set({ kept: readKept(this.#reach.store) });
-    if (missed !== null) this.#keep({ at: "allow", isAsked: false }, { askedFor: missed });
-    await this.readOffers();
-    const { at, isAsked } = this.#state.kept;
-    if (this.#state.offered === null) return;
-    if (at === "work") return this.work();
-    if ((at === "allow" && isAsked) || at === "accounts" || at === "held" || at === "check") await this.look();
+    const { isAsked } = this.#state.kept;
+    this.#isBack = isAsked && missed === null;
+    // Another site can send a browser here with those words too: only one that was sent to Cloudflare is moved by them.
+    if (missed !== null && !isAsked) this.#set({ askedFor: missed });
+    else if (missed !== null) this.#keep({ at: "allow", isAsked: false }, { askedFor: missed });
+    await this.enters();
   }
 
-  /** Asks what the installer can install. */
-  async readOffers(): Promise<void> {
+  /** Asks what the installer can install, and goes on from the page the founder was at. */
+  async enters(): Promise<void> {
+    await this.#readOffers();
+    if (this.#state.offered === null) return;
+    const { at } = this.#state.kept;
+    if (at === "work") return this.work();
+    if ((at === "allow" && this.#isBack) || at === "accounts" || at === "held" || at === "check") await this.look();
+  }
+  async #readOffers(): Promise<void> {
     this.#set({ fault: null });
     const came = await this.#reach.asks<Offered>("offers");
     if (came?.ok !== true) return this.#failed(came);
@@ -131,7 +143,7 @@ export class Flow {
   #failed(came: Extract<Came<never>, { readonly ok: false }> | null): void {
     if (came?.code === "permission_needed") {
       const isWork = this.#state.kept.isBegun;
-      return this.#keep({ at: "allow", isAsked: false }, { askedFor: isWork ? "ended" : null, fault: null });
+      return this.#keep({ at: "allow", isAsked: false }, { askedFor: isWork ? "ended" : "over", fault: null });
     }
     this.#set({ fault: came ?? "unreached" });
   }
@@ -160,8 +172,11 @@ export class Flow {
   /** Reads what the permission shows, and goes on with the one account there is, or lets the founder choose. */
   async look(): Promise<void> {
     const { kept } = this.#state;
-    if (kept.isBegun && kept.account !== null) return this.work();
-    this.#keep({ at: "accounts" }, { fault: null, looked: null });
+    if (kept.isBegun && kept.account !== null) {
+      this.#keep({ at: "work", isAsked: false });
+      return this.work();
+    }
+    this.#keep({ at: "accounts", isAsked: false }, { fault: null, looked: null });
     const came = await this.#reach.asks<Looked>("look");
     if (came?.ok !== true) return this.#failed(came);
     this.#set({ looked: came.value });
@@ -217,14 +232,17 @@ export class Flow {
   // ---- the work ----
 
   install(): Promise<void> {
-    this.#keep({ isBegun: true, address: null }, { steps: [], next: "check", finished: null });
+    this.#isFresh = true;
+    this.#keep({ at: "work", isBegun: true, address: null }, { steps: [], next: "check", finished: null });
     return this.work();
   }
 
-  /** Has the work done, a step for each request, in this tab alone. */
+  /** Has the work done, a step for each request, in this tab alone. Whoever sends the founder here has written down that
+   *  they are at the work: written here, before the lock is had, it would hide that another tab has ended it, and the copy
+   *  would be handed over a second time. */
   async work(): Promise<void> {
     if (this.#isAtWork) return;
-    this.#keep({ at: "work" }, { fault: null, barred: null, isSlow: false, askedFor: null });
+    this.#set({ fault: null, barred: null, isSlow: false, askedFor: null });
     const { locks } = this.#reach;
     if (locks === null) return this.#set({ barred: "old_browser" });
     this.#isAtWork = true;
@@ -235,6 +253,7 @@ export class Flow {
         const kept = readKept(this.#reach.store);
         if (kept !== NOTHING_KEPT) this.#set({ kept });
         if (this.#state.kept.at !== "work") return;
+        this.#keep({ isBegun: true });
         await this.#carriesOn();
       });
     } finally {
@@ -255,18 +274,21 @@ export class Flow {
       if ("finished" in came.value) return this.#ends(came.value.finished);
       const { told, resumed, next } = came.value;
       const { steps, isResumed } = this.#state;
+      if (told.step !== "check" || resumed) this.#isFresh = false;
       this.#set({ steps: withStep(steps, told), next, isResumed: isResumed || resumed, isSlow: false });
       if (told.is === "working") await this.#reach.wait(STEP_WAITED);
     }
   }
   #stopped(came: Extract<Came<never>, { readonly ok: false }> | null): void {
     // Work that made nothing isn't begun: whoever comes back chooses and checks as before.
-    const isNothing = came !== null && "made" in came && !came.made && came.code !== "cloudflare_away";
+    const isRefused = came !== null && "made" in came && !came.made && came.code !== "cloudflare_away";
+    const isNothing = this.#isFresh && isRefused;
     this.#keep({ isBegun: !isNothing }, { isSlow: false });
     this.#failed(came);
   }
   #ends(finished: Finished): void {
-    this.#keep({ at: "done", address: finished.address, isAsked: false }, { finished, isSlow: false });
+    const { address, whole: isWhole } = finished;
+    this.#keep({ at: "done", address, isWhole, isAsked: false }, { finished, isSlow: false });
   }
 
   // ---- afterwards ----
@@ -285,8 +307,10 @@ export class Flow {
     if (came?.ok !== true) return this.#failed(came);
     this.#keep({ at: "choices", isAsked: false, account: null }, { left: came.value, looked: null, checked: null });
   }
+  /** Forgets what was chosen, and opens the page anew, since what was typed stands in it. */
   startsOver(): void {
     const { offered } = this.#state;
     this.#set({ ...BEGINNING, offered });
+    this.#reach.leaves(INSTALLER_PATHS.install);
   }
 }

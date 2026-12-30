@@ -41,6 +41,11 @@ export async function startInstaller(browser: Browser): Promise<Interface> {
     },
   });
   const missed = missedIn(window);
+  // A page that a browser kept whole as the founder went on, and shows again as they go back, would show the one-time
+  // password a second time: it is read anew.
+  window.addEventListener("pageshow", ({ persisted }) => {
+    if (persisted) window.location.reload();
+  });
   // Every sentence here is among those that a page is brought once it asks.
   await bringWords();
   return startInterface(browser, {
