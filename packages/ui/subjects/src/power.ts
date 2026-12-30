@@ -70,7 +70,7 @@ import {
 } from "./power-page.ts";
 import { asking, askProposed, proposedOn, shownIn } from "./power-proposed.ts";
 import { actSaid } from "./power-said.ts";
-import { provision, recordedBy } from "./standard-page.ts";
+import { provision, recordedBy, ruleNamed } from "./standard-page.ts";
 import { eventSaid } from "./timeline-page.ts";
 
 /** What gives the power: the rule by its citation, or whatever else it was entered from. */
@@ -101,13 +101,17 @@ function givenBy({ given: { fields }, names, beside }: PowerRead): View {
 function head(view: PowerView, read: PowerRead): View {
   const { given, names } = read;
   const { fields, withdrawn, inForce, adoption } = given;
+  const [, other] = read.beside;
   return together(
     removedSaid(given.passagesRemoved, view.liking.language),
     facts([
       ["screen.power.whose", entityNamed(names, fields.obligor)],
       ["screen.power.given-by", givenBy(read)],
       ["screen.due-date.part-named", written(adoption.clause)],
-      ["screen.power.today", forceSaid(inForce)],
+      [
+        "screen.power.today",
+        forceSaid(inForce, (norm) => (other?.is === "read" ? ruleNamed(norm, other.value.norm.citation) : null)),
+      ],
       ...(withdrawn === null
         ? []
         : ([

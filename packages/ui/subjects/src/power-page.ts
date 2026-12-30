@@ -43,6 +43,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { TablesRead } from "./calculation-tables.ts";
 import { chooseSource, type Looking, NOWHERE, type Source } from "./choosing.ts";
+import { displacedBy } from "./due-working.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
@@ -151,9 +152,10 @@ export const askPower = (obligation: string, now: () => number): Ask<PowerRead> 
       entities: [obligor],
       documents: "cites" in source ? [source.cites].flat().map(({ document }) => document) : [],
     }),
-    ({ fields }) => {
+    // The rule first, and then the one that displaced it, or may have.
+    ({ fields, inForce }) => {
       const rule = ruleOf(fields);
-      return rule === null ? [] : [askNorm(rule)];
+      return rule === null ? [] : [rule, ...displacedBy(inForce)].map(askNorm);
     },
   );
 /** The uses that stand linked. One that a member said is none is told apart, and nothing is asked of it. */

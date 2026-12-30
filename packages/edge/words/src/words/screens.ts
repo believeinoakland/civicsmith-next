@@ -9264,6 +9264,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.one-hour": { en: "1 hour" },
   "screen.due-date.one-month": { en: "1 month" },
   "screen.due-date.one-year": { en: "1 year" },
+  "screen.due-date.other-rule": { en: "The other rule:" },
   "screen.due-date.outside": { en: "Outside the limits" },
   "screen.due-date.outside-match": { en: "A member had matched something to it:" },
   "screen.due-date.outside-says": {

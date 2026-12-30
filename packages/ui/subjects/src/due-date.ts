@@ -80,6 +80,7 @@ import {
   type DueTold,
   daysSaid,
   dayTold,
+  displacedBy,
   dueInLine,
   endedSaid,
   forceSaid,
@@ -127,6 +128,7 @@ import {
   type StatusesRead,
   statusSaid,
 } from "./response-statuses.ts";
+import { otherRule } from "./standard-page.ts";
 
 /** Whose a day is that a document states: the law's or an order's, the body's own, a report's or a contract's. */
 type Stated = "law" | "body" | "report" | "contract";
@@ -373,9 +375,13 @@ function restsOnWhat(view: DueView, { given: duty, names }: Named<Obligation>): 
 /** Beside a time that is late, that it isn't known whether what the duty rests on was in force on the day that counts,
  *  with why; nothing where that is known, or where the time is not late. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-const doubtBeside = ({ state: at, derivation: { sourceInForce } }: Occurrence): View | null =>
+const doubtBeside = ({ state: at, derivation: { sourceInForce }, cited }: Shown): View | null =>
   (at === "overdue" || at === "met_late") && "answer" in sourceInForce && sourceInForce.answer.answer === "undetermined"
-    ? inLine(said("screen.due-date.force-beside"), said(whyUntold(sourceInForce.answer.reason)))
+    ? inLine(
+        said("screen.due-date.force-beside"),
+        said(whyUntold(sourceInForce.answer.reason)),
+        ...displacedBy(sourceInForce).map((norm) => otherRule(cited, norm)),
+      )
     : null;
 
 /** The law or order that states the day of a duty resting on something else, and whether it was in force on that day. */
@@ -452,7 +458,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
         facts([
           ["screen.due-date.rests-on", restsOnWhat(view, duty)],
           ["screen.due-date.part-named", written(given.adoption.clause)],
-          ["screen.due-date.in-force", forceSaid(one.derivation.sourceInForce)],
+          ["screen.due-date.in-force", forceSaid(derivation.sourceInForce, (norm) => otherRule(one.cited, norm))],
           [
             "screen.due-date.started-by",
             together(
@@ -478,7 +484,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
 
 /** A time it falls due, or an act outside its limits, with what the amounts behind it are called, and the event matched to
  *  the one shown alone. */
-type WithLabels = { readonly [K in "labels" | "matched"]: Times[K] | undefined };
+type WithLabels = { readonly [K in "labels" | "matched" | "cited"]: Times[K] | undefined };
 type Shown = Occurrence & WithLabels;
 /** The times a duty falls due, those past and those to come, each once; and what of them could not be read. */
 function timesOf({ readings }: DueView): Reading<{
@@ -500,7 +506,9 @@ function timesOf({ readings }: DueView): Reading<{
   const once = <T extends { readonly key: string }>(every: readonly T[]): readonly T[] =>
     every.filter(({ key }, nth) => every.findIndex((one) => one.key === key) === nth);
   const labeled = <T>(of: (times: Times) => readonly T[]): readonly (T & WithLabels)[] =>
-    both.flatMap((times) => of(times).map((one) => ({ ...one, labels: times.labels, matched: times.matched })));
+    both.flatMap((times) =>
+      of(times).map((one) => ({ ...one, labels: times.labels, matched: times.matched, cited: times.cited })),
+    );
   return {
     is: "read",
     value: {

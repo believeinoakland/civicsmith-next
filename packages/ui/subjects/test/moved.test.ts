@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { keysIn, type Reading, type ScreenView } from "@civicsmith/ui-shell";
-import { whyUntold } from "../src/due-working.ts";
+import { forceSaid, whyUntold } from "../src/due-working.ts";
 import { standard } from "../src/standard.ts";
-import { BEGUN, type Memory, type Reads } from "../src/standard-page.ts";
+import { BEGUN, type Memory, otherRule, type Reads } from "../src/standard-page.ts";
 
 const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
 const NAMES = {
@@ -85,4 +85,20 @@ test("a rule changed in part by the day names the part, and what settles it; a d
   assert.equal(whyUntold({ partChanged: "NRF-1" as never }), "screen.due-date.source-changed-in-part");
   const by = { norm: "STD-2" as never, path: "1" as never };
   assert.equal(whyUntold({ overriddenBy: by }), "screen.due-date.source-displaced");
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+test("the rule that may have displaced another is named where it was read, and else nothing more is said", () => {
+  const by = { norm: "STD-2" as never, path: "1" as never };
+  const answer = { answer: "undetermined", reason: { overriddenBy: by }, version: null } as const;
+  const said = (rule: Reading<never>) =>
+    keysIn(
+      forceSaid({ source: "norm", answer }, (norm) =>
+        otherRule({ is: "read", value: { more: { "STD-2": rule } } }, norm),
+      ),
+    );
+  const unread = said({ is: "waiting" });
+  assert.ok(!unread.includes("screen.due-date.other-rule") && unread.includes("screen.due-date.source-displaced"));
+  assert.deepEqual(said(yes(law("STD-2", "HSO 4/21"))), [...unread, "screen.due-date.other-rule"]);
 });

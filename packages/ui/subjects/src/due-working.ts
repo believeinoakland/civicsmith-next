@@ -22,7 +22,7 @@ import {
   type ViewPart,
   written,
 } from "@civicsmith/ui-shell";
-import { dateShown, gapless, wordFor } from "./parts.ts";
+import { dateShown, gapless, inLine, wordFor } from "./parts.ts";
 
 export type DueTold = AsJson<DueDate>;
 type Settled = Extract<DueTold, { readonly due: unknown }>;
@@ -325,9 +325,18 @@ export const dueInLine = (told: DueTold): View =>
         ? undetermined(becauseOf(told.why))
         : undetermined(said("screen.due-date.not-read"));
 
-/** Whether what a duty or a power rests on was in force on the day it was asked of. */
-export const forceSaid = (read: InForceRead): View =>
-  "answer" in read ? answerSaid(read.answer) : said(codeWord("obligations", read.heldAs));
+/** The rule that displaced another, or may have, as an answer names it. */
+export const displacedBy = (read: InForceRead): readonly string[] =>
+  "answer" in read && "overriddenBy" in read.answer.reason ? [read.answer.reason.overriddenBy.norm] : [];
+/** That rule by name, where it was read. */
+type OtherRule = (norm: string) => ViewPart;
+
+/** Whether what a duty or a power rests on was in force on the day it was asked of; and the rule that took its place, or
+ *  may have. */
+export const forceSaid = (read: InForceRead, named: OtherRule): View =>
+  "answer" in read
+    ? inLine(answerSaid(read.answer), ...displacedBy(read).map(named))
+    : said(codeWord("obligations", read.heldAs));
 export const answerSaid = ({ answer, reason }: Pick<InForceAnswer, "answer" | "reason">): View =>
   answer === "undetermined"
     ? undetermined(said(whyUntold(reason)))

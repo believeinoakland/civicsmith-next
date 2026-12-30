@@ -4,6 +4,7 @@
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { MoneyFactId } from "@civicsmith/substrate-money";
+import type { Norm } from "@civicsmith/substrate-norms";
 import type {
   ConditionLimit,
   ConditionUndetermined,
@@ -43,7 +44,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { chooseSource, type Looking, lookForSource, NOWHERE, type Source } from "./choosing.ts";
-import { dayTold } from "./due-working.ts";
+import { dayTold, displacedBy } from "./due-working.ts";
 import { choicesOf, KINDS, PHASES, STAGES } from "./money-forms.ts";
 import { amountOf, type FactLabels, type Known, LABELS_MOST, sourceSaid, unread } from "./money-page.ts";
 import { figureNamed } from "./money-states.ts";
@@ -51,6 +52,7 @@ import { OPS } from "./ops.ts";
 import {
   askEvent,
   atTimes,
+  bundled,
   type EventHeld,
   gapless,
   inLine,
@@ -62,6 +64,7 @@ import {
   timelineOf,
   utcDay,
 } from "./parts.ts";
+import { type Bundled, citations } from "./standard-page.ts";
 
 /** The two limits that a condition may have. */
 const ENDS = ["from", "upTo"] as const;
@@ -118,11 +121,12 @@ export const askLimits = ({ isLimiting, limitSource }: LimitsMemory): object =>
         }),
       );
 
-/** The times a duty falls due, with what the amounts are called by which each lies within its limits or doesn't; and, of
- *  the one that is shown alone, the event matched to it. */
+/** The times a duty falls due, with what the amounts are called by which each lies within its limits or doesn't; of the
+ *  one that is shown alone, the event matched to it; and each rule that displaced what the duty rests on, or may have. */
 export type Times = Occurrences & {
   readonly labels?: Reading<FactLabels>;
   readonly matched?: Reading<EventHeld>;
+  readonly cited?: Reading<Bundled>;
 };
 export const askTimes = (
   args: {
@@ -140,25 +144,28 @@ export const askTimes = (
       ...outside.flatMap(({ heldAgainst }) => heldAgainst),
     ]),
   ];
-  type Beside = { readonly labels: FactLabels } | { readonly matched: EventHeld };
+  type Beside = { readonly labels: FactLabels } | { readonly matched: EventHeld } | Norm;
   return taken(
-    each(look(OPS.occurrencesOf, args), (times): readonly Ask<Beside>[] => {
+    bundled<Occurrences, Readonly<Record<string, Beside>>>(look(OPS.occurrencesOf, args), (times) => {
       const ids = amounts(times);
-      const one = [...times.occurrences, ...times.undated].find(({ key }) => key === shown);
+      const all = [...times.occurrences, ...times.undated];
+      const one = all.find(({ key }) => key === shown);
       const event = one?.match?.event ?? one?.matchTakenBack?.match.event ?? null;
-      return [
-        ...(ids.length === 0
-          ? []
-          : [taken(look(OPS.factLabelsOf, { ids: ids.slice(0, LABELS_MOST) }), (labels) => ({ labels }))]),
-        ...(event === null ? [] : [taken(askEvent(event, 0), (matched) => ({ matched }))]),
-      ];
+      return {
+        ...(ids.length > 0 && {
+          labels: taken(look(OPS.factLabelsOf, { ids: ids.slice(0, LABELS_MOST) }), (labels): Beside => ({ labels })),
+        }),
+        ...(event !== null && { matched: taken(askEvent(event, 0), (matched): Beside => ({ matched })) }),
+        ...citations(all.flatMap(({ derivation }) => displacedBy(derivation.sourceInForce))),
+      };
     }),
-    ({ given, each: came }) => {
-      const [labels, matched] = amounts(given).length === 0 ? [undefined, came[0]] : came;
+    ({ given, more }) => {
+      const { labels, matched } = more;
       return {
         ...given,
         ...(labels !== undefined && { labels: only(labels, (one) => ("labels" in one ? one.labels : null)) }),
         ...(matched !== undefined && { matched: only(matched, (one) => ("matched" in one ? one.matched : null)) }),
+        cited: { is: "read", value: { more } },
       };
     },
   );
