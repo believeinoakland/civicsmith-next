@@ -39,6 +39,7 @@ What goes through states, and which one place answers each fact, stand at the he
 | `src/acting.ts`         | The wrap of every act on a plan, `actOn`: judged, waited for, judged again in the transaction, written, told to the record                                  |
 | `src/surface.ts`        | The plan as `kernel/record` holds it: its type, its opening (`beginPlan`) and moves (`move`), and the document a search reads                               |
 | `src/expunge.ts`        | Removing for good, and the feed of what went on under a hold                                                                                                |
+| `src/forgetting.ts`     | Removing an AI's words beside an option, once something their run had read went                                                                             |
 | `src/matters.ts`        | A matter: judged as a member names it, live, borne out, what is offered for it, and as it is read                                                           |
 | `src/done.ts`           | What was done about a matter and where it stands by that, now and at first                                                                                  |
 | `src/changing.ts`       | Opening a plan and changing one thing about it, and the key by which a project plans a matter once                                                          |

@@ -15,8 +15,8 @@
 // everything it names (`optionSeen`, and the owner of each thing in `from`); and where a published case alone lets the
 // call in, only if `tellsOfSource` of `slice/project-stances`, asked of the proposal by its id, answers that it would
 // tell of none. One of which the call may not see that is unknown to every act and left out of every list, which then says
-// that something is withheld, and not how many. An AI's words are told besides only as the next rule says. What a reply came to is told to the member who recorded it, and of a plan
-// while they see it.
+// that something is withheld, and not how many. An AI's words are told besides only as the next rule says. What a reply
+// came to is told to the member who recorded it, and of a plan while they see it.
 //
 // Rule: what is told of an AI's words. What an AI proposes for a plan is its own words (`OPTION_FREE_WORDS`), which may
 // draw on all that its run had read. So a call that may not see all of that is told of no such proposal at all: it is in
@@ -210,8 +210,8 @@ export type PlanRepliesStart = {
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
-/** Takes what this package is given; registers its producer of items and what forgets an AI's words; provides every op below; and returns the handle,
- *  or refuses. Called once by the composition root, at startup, after `startPlans`. It registers nothing with the
+/** Takes what this package is given; registers its producer of items and what forgets an AI's words; provides every op
+ *  below; and returns the handle, or refuses. Called once by the composition root, at startup, after `startPlans`. It registers nothing with the
  *  scheduler.
  *
  *  Every op that looks admits a member's session and the assistant. Every authored op admits the session of a member
@@ -315,8 +315,8 @@ export const startedByReply: Op<
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export const OPTION_FREE_WORDS: FreeWords = OPTION_FREE_WORDSImpl;
 /** Takes an option proposed for an open plan and holds it apart, labeled the machine's where the assistant sent it,
- *  with its run. The assistant may say nothing in `why`. It is no option until a member adopts it, and nothing here drafts a letter. Admitted to the session of
- *  a member who may act on the plan, and to the assistant. */
+ *  with its run. The assistant may say nothing in `why`. It is no option until a member adopts it, and nothing here drafts
+ *  a letter. Admitted to the session of a member who may act on the plan, and to the assistant. */
 // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:px4gjz — In a planning run the assistant drafts no letter
@@ -331,8 +331,8 @@ export const proposeOption: Op<
  *  the run it came from, `null` for a member's, with the versions of the instructions it was told, `null` where they
  *  could not be read; whether it is the machine's; what became of it, `null` while nobody has decided; and of one set
  *  aside, adopted since or not, `aside`, by whom, when and why, and once it was adopted `taken`, by whom and when. The
- *  reason is `null` too once the words were expunged, here or with the option, and to a call that isn't told it (rule:
- *  what is told of an AI's words), as a text of nothing in `why` is. The assistant is told neither act. */
+ *  reason is `null` too once the words were expunged, here or with the option, and to a call that isn't told it; and
+ *  `why` may be a text of nothing (rule: what is told of an AI's words). The assistant is told neither act. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:ar4tyb — The machine's disclosure stays on a suggestion and the option adopted from it, never on the actions or filings that follow
@@ -352,8 +352,8 @@ export type OptionProposed = {
  *  and answers every proposal of it, none cut off, in the order sent, which for a run is strongest first and is the
  *  only sign of strength. One that names something the call may not see is left out, and `withheld` says that one
  *  of the plan's is, whichever run is asked for; one that it isn't told of for an AI's words is left out with nothing
- *  said. With them, every run that proposed for the plan something the call is told of, the latest first, so that no
- *  earlier one's proposals are lost to view. */
+ *  said. With them, every run that proposed for the plan something the call is told of, the latest first, so
+ *  that no earlier one's proposals are lost to view. */
 // canon:yk45f5 — The planning run lists every option it proposes, with no cut-off
 // canon:ne30sk — Relevance is published as an order, never as a score
 export const optionProposals: Op<
