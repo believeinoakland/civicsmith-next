@@ -1,0 +1,13 @@
+An override by a norm that doesn't bind whoever owes takes the duty away from them all the same. Read in the code on 30 December 2026; nothing was run. It was part (2) of the flaw notice on `occurrencesOf` (`nyrzdebv5`), whose part (1) is mended by claude/sm-b17-obligations; it holds of every read of an occurrence, of `powersOf` and of `bindingReader`, and stands on this item so that the other can close.
+
+What goes wrong: `inForceOn` (`src/held.ts`) hands on what `inForce` of `substrate/norms` answers of a portion, which applies every standing override to everybody. `holdsBy` (`src/force.ts`) makes "overridden" a no, and there is no occurrence. Nobody asks whether the overriding norm binds the body or office that owes.
+
+Example: a city policy is displaced by an order of the police department. The library's duty under that policy is gone too, though the order says nothing to the library.
+
+What it breaks: `q8750j` with `m2h4y2`, and `8ghvb1`.
+
+What to do, once `claude/ui-action` is on main (it brings the document of each fact of a binding, its days, and that a norm of a body binds its departments; without these the mend would tell some what others can't see, or bring back duties with a false doubt):
+- An override displaces a duty only where its norm `binds` the obligor on the day. One whose norm is a `benchmark` by an `outside` record counts as none. A `benchmark` by a member's declaration alone, an undetermined answer and a refusal leave it not known: the duty stands with the doubt beside it. All overrides are asked, not the first.
+- It is asked in `inForceOn` alone, with the obligor of the version that stood. "Without them" needs an optional `without` in `InForceAsk` of `substrate/norms`, in one change with `nh6e832yy`.
+- `limitsBehind` and `forceBehind` name what the binding turned on, and over several days the days of the binding are asked too.
+- `whyUntold` of `ui/subjects` names the other rule.

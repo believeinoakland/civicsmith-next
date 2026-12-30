@@ -26,3 +26,4 @@
 - calendar + analysis papers READY (paper-*-read.md govern); BUILDER of both going on claude/sm-b17-sight; raises 2 notices (dueDate part 9; LegCondition staleAt). NEXT SLOT: n10tadk81 + n0dxbgh4n (1261 step 4), ask Port first whether it has those packages; then readers
 - Port: n10tadk81, n0dxbgh4n are OURS; in slice/docket-inbox keep off src/stated.ts (joint changes ~10 lines). Port #35 closes; Port #36 (started by Bob) tells when the joint is on main
 - Port #36 = session_012hdw2RmZueQtGHr6jm3b8v. Port's JOINT = PR 1304, ci running (06:04). When it is on main: 1252 opens, then 1254; norm-binding part of n98e54kzd; obligations part 2 (1272); our joint takes main in
+- field BUILT (dd8aa6b3c, 0d637c431, f80e237e0); NEW READER going -> read-field.md. Second needless run told to Arch
