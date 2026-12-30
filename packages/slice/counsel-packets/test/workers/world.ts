@@ -20,6 +20,7 @@ export const packetsOf = starter("slice-counsel-packets", (w) => {
   const packets = value(
     startCounselPackets({
       ...{ store: own.store, ops: own.ops, record: own.record(COUNSEL_PACKETS_TYPES), work: workOf(w) },
+      scheduler: own.scheduler,
       ...{ filings: filingsOf(w), actions: actionsOf(w), holds: holdsOf(w), determinations: determinationsOf(w) },
       ...{ stances: stancesOf(w), inquiries: inquiriesOf(w), reading: questionReadingOf(w) },
       ...{ publication: publicationOf(w), contents: contentsOf(w), norms: normsOf(w), time: timeOf(w) },

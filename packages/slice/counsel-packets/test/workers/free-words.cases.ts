@@ -3,7 +3,7 @@
 // all that the run had read; Ann does.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, TIPS, type Who } from "@civicsmith/world";
+import { at, DAY, TIPS, type Who } from "@civicsmith/world";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
@@ -181,4 +181,41 @@ export const Cases = casesObject({
       await w.done("ann", expungeFromPackets, removing);
       assert.deepEqual(keeps(...said), []);
     },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "an AI's words that a hold elsewhere kept, once a member's were expunged, go by themselves after it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const question = await opened(w, "Was the lease published?");
+    const said = ["The quagga writ.", "The zanzibar writ."] as const;
+    const removing = async (says: string) => {
+      const theories = [theory("Their own writ.", { proposal: await proposed(w, AI, question, says) })];
+      const { why } = await assembled(w, { project: TIPS, about: [{ question }], theories });
+      return { what: [{ act: why.act }], ...CONFIDENTIAL };
+    };
+    const [first, second] = [await removing(said[0]), await removing(said[1])];
+    const kept = () => said.map((words) => w.keeps(COUNSEL_PACKETS_PACKAGE, words).length > 0);
+    const placersTold = () =>
+      packetsExpungedUnderHold(packetsOf(w), null, 9).removed.map((one) => [one.over, one.ground, one.by, one.hold]);
+    const later = async () => {
+      w.clock.advance(2 * DAY);
+      await w.settle();
+    };
+
+    // A hold on neither packet.
+    w.here.hold = question;
+    for (const one of [first, second]) await w.done("ann", expungeFromPackets, one);
+    await later();
+    assert.deepEqual([kept(), placersTold()], [[true, true], []]);
+    // On another ground it goes at once, and whoever placed the hold is told.
+    await w.done("ann", expungeFromPackets, { ...second, ground: { ground: "unlawful_to_hold" } });
+    const told = [[null, "unlawful_to_hold", "ann", "in_place"]];
+    assert.deepEqual([kept(), placersTold()], [[true, false], told]);
+    w.here.hold = false;
+    await later();
+    assert.deepEqual([kept(), placersTold()], [[false, false], told]);
+  },
 });

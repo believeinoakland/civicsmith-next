@@ -2,11 +2,13 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerFocusReader } from "@civicsmith/kernel-record";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { assembleRun } from "./assemble.ts";
 import * as D from "./declare.ts";
 import { forgetTheoryWords } from "./forgetting.ts";
+import { leavingConsumer } from "./leaving.ts";
 import { expungeRun } from "./remove.ts";
 import { exportRun, packetsRun, readRun } from "./show.ts";
 import { State } from "./state.ts";
@@ -25,6 +27,8 @@ export const startCounselPackets: typeof C.startCounselPackets = (start) => {
 
   const forgets = registerWordsForgetter(start.work, forgetTheoryWords(state));
   if (!forgets.ok) return refuse("registration_refused", { package: "kernel/work", packageCode: forgets.code });
+  const consumes = registerConsumer(start.scheduler, leavingConsumer(state));
+  if (!consumes.ok) return refuse("registration_refused", { package: "kernel/scheduler", packageCode: consumes.code });
 
   /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
   const provide = <A, T extends JsonValue, K extends string, N extends Nature>(

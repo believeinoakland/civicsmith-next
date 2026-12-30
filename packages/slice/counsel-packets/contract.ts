@@ -39,8 +39,8 @@
 // Rule: whose words. What a member wrote, why the packet was made, counsel's name, a statement, a theory, a briefing,
 // is kept by the act that assembled that version, and is expunged with it, and so is what a proposal said that one of its
 // theories was taken from; but where any of that is still an AI's own words, all of it waits while a hold on confidential
-// material stands anywhere in the team, told to nobody from then on, and goes when the act is done again. It then reads `null`, and never as none given. That there was a packet, its versions, by whom
-// and when, stay.
+// material stands anywhere in the team, told to nobody from then on, and goes by itself within a day after. It then reads
+// `null`, and never as none given. That there was a packet, its versions, by whom and when, stay.
 //
 // Rule: words that accuse. The reason, a theory, its remedy and a briefing in the member's own words or by a template of
 // the team's own, what the action declares of its stake, what a blank of a template's
@@ -109,6 +109,7 @@ import type {
 } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -246,8 +247,8 @@ export const COUNSEL_PACKETS_TYPES: readonly BundleType[] = COUNSEL_PACKETS_TYPE
 /** This package's handle, given by the composition root to the packages that depend on it. */
 export type CounselPackets = Branded<object, "CounselPackets">;
 
-/** What this package is given at startup: its store handle; its holds on ops, the record, and work, bound with
- *  `THEORIES_WORK`; the handles it reads by; the active profiles read as one; authority's readers of who may contribute
+/** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler, and work, bound
+ *  with `THEORIES_WORK`; the handles it reads by; the active profiles read as one; authority's readers of who may contribute
  *  and of which project is a counsel matter; the kinds of lawful demand; the context of the scheduler's own calls,
  *  which sees every project, for what is so and is shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -255,6 +256,7 @@ export type CounselPacketsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly record: RecordHold;
+  readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
   readonly filings: Filings;
   readonly actions: Actions;
@@ -279,7 +281,9 @@ export type CounselPacketsStart = {
 
 /** Takes what this package is given; registers with the record its type and the project each packet names as the reader
  *  of its focus; provides every op below; and returns the handle, or refuses. Called once by the composition root, at
- *  startup, after `startFilings`. It registers nothing with the scheduler, and raises no item.
+ *  startup, after `startFilings`. It registers one consumer with the scheduler, `counsel-packets-left`, which removes
+ *  what an expunging left (`expungeFromPackets`) at once, or where a hold kept it a day after, and wants no wake with
+ *  nothing left; and raises no item.
  *
  *  A packet's bundle has an edge only to what is of its own project or open to the team, since the record would tell of
  *  any other to whoever sees the packet's project; the rest it pins by rows, of which `packetsResting` tells.
@@ -680,7 +684,10 @@ export const setTheoryAside: Op<
  *  While a litigation hold reaches the packet, by its action, an entry of it or its project, or that can't be told,
  *  the confidential ground waits, and the other three go on; for one of neither, and so for a proposal that no packet took
  *  and for an AI's own words in any, it waits while any hold stands in the team. Of a version's act a member's words go all
- *  the same then, and a proposal that one of its theories was taken from stays, told to nobody, where any of it is still an AI's own, until the act is done again; the answer is the same. What is named of several goes one by one, each in one commit, and every hold is asked before anything goes.
+ *  the same then, and a proposal that one of its theories was taken from stays, told to nobody, where any of it is still
+ *  an AI's own, until the consumer finds no hold any more, within a day after; the answer is the same. On the other
+ *  three it goes at once, and whoever placed any hold in the team is told of it. What is named of several goes one by
+ *  one, each in one commit, and every hold is asked before anything goes.
  *  What is gone already is passed over, so the act is repeated after an interruption. Its reason can't be cut later:
  *  one that begins with a web address is `text_malformed`. It asks for the member's password. Rung: terminal, and
  *  never undone. */

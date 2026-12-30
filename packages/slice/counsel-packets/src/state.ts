@@ -15,6 +15,7 @@
 // | what Civicsmith states of a norm, or why nothing | `statesOf` (`stated.ts`), by `statementOutside` of `slice/filings` |
 // | to whom a proposed theory is told, and which words of one taken are still the AI's | `theoryTold` and `isMembers` (`theories.ts`) |
 // | whose a proposal is to remove: its project's, or the packet's that took it | `targetOf` (`remove.ts`) |
+// | which of an AI's words an expunging left behind | `leftBehind` (`leaving.ts`), by the words and the removals |
 // | what a member wrote, and whether it is gone | `WORDS`, by the act; read as `writtenAt` (`show.ts`) has it |
 // | how a packet read when a member looked, for an act over it (`seen`) | `State.readAs` |
 // | who proposed a theory first, and whether the machine did | the proposal while it is open; then `THEORY` |

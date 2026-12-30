@@ -87,9 +87,15 @@ export const COUNSEL_PACKETS_PACKAGE: PackageDeclaration<MeaningScope> = Object.
   tables: TABLES,
   idKinds: Object.freeze([PACKET_ID]),
   dependsOn: Object.freeze(
-    ["kernel-store", "kernel-ops", "kernel-record", "kernel-work", "slice-question-reading", "substrate-time"].map(
-      nameOf,
-    ),
+    [
+      "kernel-store",
+      "kernel-ops",
+      "kernel-record",
+      "kernel-scheduler",
+      "kernel-work",
+      "slice-question-reading",
+      "substrate-time",
+    ].map(nameOf),
   ),
 }) as PackageDeclaration<MeaningScope>;
 

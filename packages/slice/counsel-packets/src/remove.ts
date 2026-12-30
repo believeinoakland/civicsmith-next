@@ -2,6 +2,7 @@
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, Op } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import { arm } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
   askHold,
@@ -144,27 +145,44 @@ async function removeOne(
   if (!removed.ok || !("act" in asked)) {
     return removed.ok && removed.value === "taken" ? removeOne(state, ctx, asked, ground, reason) : removed;
   }
-  return removeAis(state, ctx, target, ground, reason);
+  const left = takenBy(state, target.what).filter(({ proposal }) => saidBy(state, proposal) !== null);
+  if (left.length === 0) return accept("done");
+  try {
+    return await removeAis(state, left, { ctx, project: target.project, ground, reason, by: ctx.caller });
+  } finally {
+    // What a hold or a stop leaves is the consumer's.
+    await arm(state.given.scheduler);
+  }
 }
+/** When a hold last kept an AI's own words that an act left (`leaving.ts`). */
+export const TRIED = "left behind tried";
+/** The expunging that left an AI's words: of which project its packet is, its ground, reason and member; and the call, or
+ *  `null` for the consumer's own. */
+type Leaving = {
+  readonly ctx: CallContext | null;
+  readonly project: Id<string> | null;
+  readonly ground: ExpungeGround;
+  readonly reason: string;
+  readonly by: Actor;
+};
 /** Removes what is left of the proposals that an act's theories were taken from: the AI's own words, each by the hold's
- *  answer for the whole team. While a hold keeps them they stay, told to nobody (`isWaiting`), and the act done again takes
- *  them: nothing repeats it by itself. */
+ *  answer for the whole team. While a hold keeps them they stay, told to nobody (`isWaiting`), until the act is done again
+ *  or the consumer finds no hold. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-async function removeAis(
+export async function removeAis(
   state: State,
-  ctx: CallContext,
-  { what: act, packet, project }: Target,
-  ground: ExpungeGround,
-  reason: string,
+  left: readonly HeldProposal[],
+  { ctx, project, ground, reason, by }: Leaving,
 ): Promise<Outcome<"done", ExpungeRefused, OffendingItems>> {
   const over = { form: "whole" } as const;
-  for (const { proposal: what } of takenBy(state, act)) {
-    if (saidBy(state, what) === null) continue;
+  for (const { proposal: what, packet } of left) {
     const target: Target = { asked: { proposal: what }, what, packet, project, over };
     const removed = await askHold(state.given.store, over, (hold) =>
-      stopped(ground, hold.stands) === null
-        ? state.transact(ctx, (tx) => removeWords(state, tx, target, ground, reason, ctx.caller, hold))
-        : accept("done" as const),
+      state.transact(ctx, (tx) => {
+        if (stopped(ground, hold.stands) === null) return removeWords(state, tx, target, ground, reason, by, hold);
+        keep(tx, TRIED, state.instant());
+        return accept("done" as const);
+      }),
     );
     if (!removed.ok) return removed;
   }
