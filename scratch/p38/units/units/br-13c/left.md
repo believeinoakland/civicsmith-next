@@ -1,14 +1,14 @@
 # Left of 13 part C (item 1158, `1g7jyk`), claude/br-13c, worktree /home/user/br-13c
-All is written. It stands on claude/br-14b at 9a9f12489 (its last tests' mends and main 7ab286675 are in). NO test was run, `once` neither. Nobody but the writer has read it.
+All is written, read once whole by another (Port #38's reader; findings.md) and pushed at 8e516f701c. Main a9aa73985 is in. NO test was run, `once` neither; the type check passes for these packages and all above them. The reader's three commits nobody else has read.
 
 ## The ONE list of runs, lowest first
-For each: its changed file by `pnpm -w once`, then its one `pnpm check`. After br-14b is on main, and after main is taken in.
+For each: its changed file by `pnpm -w once`, then its one `pnpm check`. br-14b is on main; units 6c and 15 come on top first.
 1. slice/case-words (no new file)
 2. slice/case-document: test/open-words.test.ts
-3. slice/case-judging: test/open-words.test.ts
+3. slice/case-judging: test/open-words.test.ts (the reader added three lines)
 4. tool/case-checker (specification alone; no new file)
-5. slice/case-drafts: test/open-words.test.ts (workers)
-6. slice/review-copies: test/open-words.test.ts (workers)
+5. slice/case-drafts: test/open-words.test.ts (workers; the reader changed one value)
+6. slice/review-copies: test/open-words.test.ts (workers; the reader added a case)
 7. slice/case-check-forms (contract alone)
 8. slice/case-checks: test/cut-open.test.ts, test/open-words.test.ts (workers)
 9. edge/words
@@ -28,4 +28,5 @@ Whoever else the record finds changed (slice/case-preparation, slice/case-signin
 - What shows a statement isn't printed in the review copy as ui/case shows it, nor in its file, as for a row; the published page and the signed text have it.
 - Sentences of the account may rest on what is said here, by a cite of the determination, as they may on a row.
 - The pages were drawn with plain buttons and fields (draw.ts, shots/), wide and on a phone; the real interface wasn't run.
-- Two readings of mine that a reader should look at first: 2 and 6 of body.md.
+- Readings 2 and 6 of body.md were looked at: see findings.md. Neither was changed.
+- A sentence of the account that cites a determination may be borne out by the team's statement on open words alone, and a reader may take it for Civicsmith's. It was so of a row already.
