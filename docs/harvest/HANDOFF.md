@@ -36,7 +36,7 @@ The action screens; the half of item [1157](rulings/1157.md) in the case; notice
 
 Notices units 11, 12a and 10 part 4: a case states no more than its evidence bears; what an AI suggested against it is decided on before signing, and the case says what it leaves out; a person is told of by name, title or both. It holds `claude/br-held-to-evidence`, `claude/br-12a` and `claude/br-names`. Folder `units/br-joint-36/`. Read to the end at `53c6e2629a`. The lander's mends since, up to `711b7fc797`, were read and are sound, but for the two wanted in `findings-lander.md`.
 
-**LAST STATE of joint 36** (05:46 UTC, `50390c7536`): the six commits of unit 11 are in, and no branch it is made of has a commit that it lacks. **Every pass on it from before is void.** A new reader has the joined result (`findings-joined.md`). Then the whole list of `left.md`, from `slice/case-document` up; `runs/run-br-joint-36-run.mjs` ran it. `edge/words`, `ui/` and the packages it names last wait for the joint on `main`.
+**LAST STATE of joint 36** (05:58 UTC, `07ed0618df`): whole, and read as joined (`findings-joined.md`); no branch it is made of has a commit that it lacks. **Every pass on it from before is void.** Left: (1) somebody new reads `07ed0618df`, which put the checker's specification right, and checks what that reader couldn't: decision 7 of part 2, reading 6 of part 3, decisions 14 to 16 of `body.md`, and the changed cases above `slice/case-checks`; (2) take in the joint, or `main` once it is there; (3) the whole list of `left.md`, from `slice/case-document` up, which `runs/run-br-joint-36-run.mjs` ran.
 
 - **When it merges,** close the 55 of `ids.txt`. It is prose: hand over the ids alone, **not `natt9wj3h`,** which stays open. Close with it these 22, met by its code (`units/notices/sorted-35.md` says where): `n0d3vm2jy` `n1qwbcdry` `n4v8pdg3n` `n650sb7k2` `n72aegsxs` `n7ph0q3zt` `n9dkg80dg` `n9hvjxp3x` `n9qkjtdmk` `n9zfxmerb` `nbg32f7qk` `nc60mx8fw` `nfa9pdvg8` `nh1tqc6a0` `nhcqk4net` `nhewtg4q9` `nkskg9gkg` `nqsmhc4sx` `nt8vtrs63` `ntmp672nq` `ntw2wh33p` `nzwb5adn8`.
 
@@ -50,7 +50,7 @@ Left: once the joint is on `main`, take `main` in. It conflicts now in eight fil
 
 Folder `units/br-every-day/`. Read, but for the reader's own commit `feecc82310`. No run.
 
-1. It lands **after** Port B's low joint (`claude/sm-b16-joint-low`), whose part for this, `9b2bcfc1e7` of `claude/sm-b16-norm-days`, is final by Port B's word (05:01 UTC). Take that in; `docs`, `edge/words` and `ui/projects` conflict with `main` too.
+1. Port B's low joint, pull request 1298, is on `main` since 05:52 UTC, with its part for this. Take `main` in; `docs`, `edge/words` and `ui/projects` conflict with `main` too.
 2. Use `portionRelation` of `found/passages` in both filters: `slice/success-records` `src/rests.ts` and `slice/determinations`. `left.md`, "Waits for Port B", names each place.
 3. A last reading, of that and of `feecc82310`; then the runs.
 4. It closes `nhqchj493`, and **not `n98e54kzd`,** though `ids.txt` has both: that stays open until `substrate/norm-binding` gives its days, which Port B #17 builds once the joint is on `main`. Tell Port B when it has landed.
@@ -73,7 +73,7 @@ Then **part 3,** the pages (`ui/case`, `ui/published`), and two blind readers on
 
 ### Small, once the joint and Port B's low joint are on `main`
 
-**`nzaxfgg19`:** `isTurned` (`slice/case-checks` `src/measured.ts`). It asks `officesReadAlikeSince` (Port B's `claude/sm-b16-offices`, in its low joint) of the body and each above it, with `pins.officeAct` and no filter by `from`; and an office of `from` that was parted, and stays so, counts too: `from.some((one) => readings(one).length > 1)`. The whole form: `runs/todo-p35.md`, 03:46 and 03:50.
+**`nzaxfgg19`:** `isTurned` (`slice/case-checks` `src/measured.ts`). It asks `officesReadAlikeSince` (on `main` with 1298) of the body and each above it, with `pins.officeAct` and no filter by `from`; and an office of `from` that was parted, and stays so, counts too: `from.some((one) => readings(one).length > 1)`. The whole form: `runs/todo-p35.md`, 03:46 and 03:50.
 
 **Never merged:** `claude/br-people-lists`, `claude/br-people-2b`. The order of merges is Arch's.
 
@@ -138,7 +138,7 @@ It covers all but the case, its AI steps by a stand-in; the case is walked when 
 
 | Agreed | |
 |---|---|
-| **Who lands first** | The joint before Port B's 1252 and 1254; its low joint before our 1268. The low joint is pull request 1298, which Port B #17 lands itself: it isn't ours to merge |
+| **Who lands first** | The joint before Port B's 1252 and 1254; its low joint, 1298, is on `main` |
 | **Tell Port B** | when the joint and 1268 (its 1266 needs our filter) are on `main` |
 | **We owe its package `ui/question`,** or it builds them | "Plan what to do", the link to `/app/action-plan/<question>` (`port/owed/ui-plans.md`, on `claude/ui-wizards`); and who else said that another answer does or doesn't speak against a claim (`VersionListed`; `port/owed/br-12a.md`, on `claude/br-joint-36`) |
 
