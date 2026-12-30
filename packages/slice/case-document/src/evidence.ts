@@ -377,10 +377,18 @@ function reading(document: CaseDocument) {
     const known = ofFindings.get(finding);
     if (known !== undefined) return known;
     const strength = strengths.get(finding.key);
-    const captures = new Set(finding.legs.flatMap((leg) => capturesOf(lists, leg)));
+    // Many legs may rest on one calculation, whose texts and documents are gathered once.
+    const calculated = new Set<string>();
+    const legs = finding.legs.filter(({ target }) => {
+      if (target.kind !== "calculation") return true;
+      const isFirst = !calculated.has(target.calculation);
+      calculated.add(target.calculation);
+      return isFirst;
+    });
+    const captures = new Set(legs.flatMap((leg) => capturesOf(lists, leg)));
     const made: Evidence = {
       texts: [
-        ...finding.legs.flatMap(legTexts),
+        ...legs.flatMap(legTexts),
         ...[...captures].flatMap((capture) => {
           const material = lists.materials.get(capture);
           return material === undefined ? [] : aboutTexts(material);
@@ -636,7 +644,7 @@ function reading(document: CaseDocument) {
       ...[...norms, ...rules].flatMap(({ title, citedAs }) => [title, citedAs]),
     ]),
   ];
-  return { of, names, lists, chain, isShownElsewhere, findingShown, definedBy };
+  return { of, names, lists, isShownElsewhere, findingShown, legTexts, definedBy };
 }
 
 /** Whether every longer word of a title begins with a capital, so that no name in it can be told from another word. */
@@ -647,13 +655,23 @@ const isInCapitals = (title: string): boolean =>
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:kz6rn4 — The disclosure is stated and attributed
 export function textsHeld(document: CaseDocument): readonly TextHeld[] {
-  const { of, names, lists, chain, isShownElsewhere, findingShown, definedBy } = reading(document);
+  const { of, names, lists, isShownElsewhere, findingShown, legTexts, definedBy } = reading(document);
   const { title, findings, exclusions, contradictions, calculations } = document;
   const holds = (cite: Cite): readonly string[] => of(cite)?.texts ?? [];
   const ofFinding = (key: string): readonly string[] => holds({ to: "finding", finding: key });
   const relied = findings.filter(({ role }) => role === "relied_on").flatMap(({ key }) => ofFinding(key));
   const whole = [
     ...document.chain.flatMap(({ key }) => ofFinding(key)),
+    ...document.materials.flatMap(({ sha256 }) => holds({ to: "material", material: sha256 })),
+    ...calculations.flatMap(({ calculation }) => holds({ to: "calculation", calculation })),
+  ];
+  // What the case holds beside its claims, none of which shows a name for itself or for another.
+  const shown = [
+    ...document.chain.flatMap(({ legs }) =>
+      legs.flatMap((leg) =>
+        leg.target.kind === "calculation" || leg.target.kind === "inquiry" || "passages" in leg ? [] : legTexts(leg),
+      ),
+    ),
     ...document.materials.flatMap(({ sha256 }) => holds({ to: "material", material: sha256 })),
     ...calculations.flatMap(({ calculation }) => holds({ to: "calculation", calculation })),
   ];
@@ -666,9 +684,12 @@ export function textsHeld(document: CaseDocument): readonly TextHeld[] {
         is: { claim: finding.key },
         text: finding.claim,
         texts: findingShown(finding).texts,
-        mayShow: finding.legs.flatMap(({ target }) =>
-          target.kind === "calculation" ? definedBy(target.calculation) : [],
-        ),
+        mayName: shown,
+        mayShow: [
+          ...new Set(
+            finding.legs.flatMap(({ target }) => (target.kind === "calculation" ? definedBy(target.calculation) : [])),
+          ),
+        ],
         onlyTold: isShownElsewhere(finding) ? "all" : "none",
       }),
     ),

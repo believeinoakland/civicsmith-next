@@ -1032,7 +1032,8 @@ export type HeldText =
   | { readonly contradiction: number }
   | { readonly calculation: Id<"CALC"> };
 /** One of them: `texts` show it, and it may use `names` besides. What only `mayShow` holds, and a name that only `mayName`
- *  does, is told to the owner and refused by nothing, as is all (`onlyTold`) of a text of what the case doesn't hold. */
+ *  does, is told to the owner and refused by nothing, as is all (`onlyTold`) of a text of what the case doesn't hold. No
+ *  claim is among a claim's `mayName`: it would show its own names. */
 export type TextHeld = {
   readonly is: HeldText;
   readonly text: string;
