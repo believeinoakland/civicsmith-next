@@ -65,6 +65,26 @@ export function dueBits(told: DueTold): Printed {
 type Named = (document: string) => string;
 
 type Disclosed = Extract<FaceLine, { readonly line: "discloses" }>["what"];
+type Work = NonNullable<Extract<Disclosed, { readonly discloses: "another_team" }>["work"]>;
+/** Whether the edition is shown to be that team's, which whatever rests on it says. */
+// canon:bdshj6 — A package from another team proves integrity, not authorship
+const shownTheirs = (shown: Work["shown"]): Printed =>
+  shown === "publisher_unread" || shown === "publisher_other_team"
+    ? [word("screen.letter.not-shown-theirs"), word(codeWord("import-keeping", shown)), { name: "." }]
+    : [word(codeWord("import-keeping", shown))];
+/** What that team says it has at stake, of itself and in this matter: its words, that they were removed, that it says it
+ *  has none, or that this was not found. */
+function theirStake(says: Work["says"]): Printed {
+  if (says === null) return [word("screen.letter.no-stake-read")];
+  const { identity, matterStake } = says;
+  const all = ["expungedBy" in identity ? identity : identity.stake, matterStake];
+  const told = all.flatMap((one): Bit[] =>
+    one === null || typeof one === "string" ? [] : [{ theirs: "expungedBy" in one ? null : one.says }],
+  );
+  return told.length > 0
+    ? [word("screen.letter.their-stake"), ...told]
+    : [word(matterStake === "stake_untold" ? "screen.letter.no-stake-read" : "screen.letter.their-no-stake")];
+}
 /** What a text says of what it rests on, in the words a reader outside the team meets. */
 // canon:tytt9b — Everything prepared from an action resting on held findings says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
@@ -73,18 +93,15 @@ function disclosed(what: Disclosed): Printed {
     return [word("screen.letter.unpublished"), { at: String(what.checkedAt) }];
   const { work } = what;
   if (work === null) return [word("screen.letter.another-team-gone")];
-  const says = work.says;
-  const identity = says === null || !("team" in says.identity) ? null : says.identity;
-  const stakes = [identity?.stake ?? null, says?.matterStake ?? null].flatMap((one) =>
-    one !== null && typeof one === "object" && "says" in one ? [{ theirs: String(one.says) }] : [],
-  );
   return [
     word("screen.letter.another-team"),
     { name: String(work.team) },
     word({ key: "screen.letter.edition", values: { edition: Number(work.edition) } }),
     word("screen.letter.accepted"),
     { at: String(work.acceptedAt) },
-    ...(stakes.length === 0 ? [word("screen.letter.no-stake-read")] : [word("screen.letter.their-stake"), ...stakes]),
+    { name: "·" },
+    ...shownTheirs(work.shown),
+    ...theirStake(work.says),
   ];
 }
 

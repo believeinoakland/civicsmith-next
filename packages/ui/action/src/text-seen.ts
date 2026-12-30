@@ -189,6 +189,7 @@ function askShown(action: string, text: string, { version, comparing, askedWork 
       [
         ...one.exhibits.map(({ piece }) => String(piece.document)),
         ...one.passageElsewhere.map(String),
+        ...one.statements.flatMap(({ from }) => from.map(String)),
         ...one.signatories.flatMap(({ held }) =>
           "document" in held && held.document !== null ? [String(held.document)] : [],
         ),

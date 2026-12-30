@@ -53,7 +53,7 @@ import {
 } from "./parts.ts";
 import { statingTier } from "./started.ts";
 import { templateShown } from "./templates.ts";
-import { blankFilled, blankSaid, exhibitsShown, needsReview, noticesShown } from "./text-parts.ts";
+import { blankFilled, blankSaid, exhibitsShown, fillIn, needsReview, noticesShown } from "./text-parts.ts";
 import {
   type Audience,
   type Before,
@@ -83,12 +83,15 @@ const ownFill = (blank: Blank): string | null =>
 
 // ---- the fields ----
 
-/** A field for each blank: open ones first; one that the record fills shows its value, and may be written otherwise. */
+/** A field for each blank: open ones first; one that the record fills shows its value, and may be written otherwise. For
+ *  Civicsmith's statements there is none, since nobody writes them or changes a word of them. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 function fillingBlanks(view: TextView, text: Text | null, blanks: readonly Blank[]): View | null {
   if (blanks.length === 0) return null;
   const isOpen = (one: Blank): boolean => one.value === null || ownFill(one) !== null;
-  const fieldOf = (one: Blank): View => {
+  const fieldOf = (one: Blank): View | null => {
+    if (one.name === "statement") return null;
     const own = ownFill(one);
     return field({
       name: `blank-${one.name}-${fieldKey(text)}`,
@@ -216,14 +219,14 @@ function statesGiven(
   // A passage that the member writes otherwise is told by how what the record gives read to them.
   const all = text === null ? (before?.blanks ?? []) : [...text.blanks, ...missingFrom(text.blanks, before)];
   const held = blanksIn(from.plain, all);
-  const fills: Partial<Record<Name, string>> = {};
-  let filled = from.plain;
+  const fills: Partial<Record<Exclude<Name, "statement">, string>> = {};
+  const values = new Map<string, string | null>();
   for (const one of held) {
-    const fill = given === null ? ownFill(one) : typed(`blank-${one.name}`) || null;
-    if (fill !== null) fills[one.name] = fill;
-    const now = before?.blanks.find(({ name }) => name === one.name) ?? one;
-    filled = filled.replaceAll(`{{${one.name}}}`, (open) => fill ?? now.value ?? open);
+    const fill = one.name === "statement" ? null : given === null ? ownFill(one) : typed(`blank-${one.name}`) || null;
+    if (fill !== null && one.name !== "statement") fills[one.name] = fill;
+    values.set(one.name, fill ?? (before?.blanks.find(({ name }) => name === one.name) ?? one).value);
   }
+  const filled = fillIn(from.plain, (name) => values.get(name));
   const actBefore = all.find(({ name }) => name === "act")?.value ?? null;
   const isPassageStated = fills.act !== undefined && (text === null || fills.act !== actBefore);
   if (isPassageStated && before === null) return missing("screen.send.still-reading");
@@ -517,6 +520,14 @@ const marksOf = (points: Before["points"], words: string): readonly Mark[] =>
     .filter(({ says }, nth, all) => all.findIndex((one) => one.says === says) === nth)
     .map(({ says, cites }) => ({ sentence: says, as: "fact", cites: cites.map(citeAsked), resolved: null }));
 
+/** The words that an account begins with: each point as the record has it. Of Civicsmith's statements it has the blank, once,
+ *  where the action carries any, since the team's own words never say what those do. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+const accountOf = ({ points, blanks }: Before): string => {
+  const carries = blanks.some(({ name, value }) => name === "statement" && value !== null && value !== "");
+  const says = points.map((one) => (one.point !== "statement" ? one.says : carries ? "{{statement}}" : null));
+  return [...new Set(says)].filter((one) => one !== null).join("\n\n");
+};
 /** The points of an account, each by what it is, as the record has it, with its grade. */
 const pointsShown = (points: Before["points"]): View =>
   layout(
@@ -583,7 +594,7 @@ function beginning(view: TextView, action: Action, given: Before): View {
             takes: "lines",
             ownWords: true,
             ...(from === "record" && {
-              starts: given.points.map(({ says }) => says).join("\n\n"),
+              starts: accountOf(given),
               draft: said("screen.send.drafted-record"),
             }),
           }),

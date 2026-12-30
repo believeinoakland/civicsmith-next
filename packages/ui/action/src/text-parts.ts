@@ -9,6 +9,7 @@ import {
   grade,
   layout,
   list,
+  moment,
   type Phrase,
   paragraph,
   type Reading,
@@ -59,11 +60,8 @@ export const documentWords =
   };
 
 /** Words of several paragraphs, as a letter has them. */
-export const prose = (words: string): readonly View[] =>
-  words
-    .split("\n")
-    .filter((one) => one.trim() !== "")
-    .map((one) => paragraph(written(one)));
+export const prose = (words: string): readonly View[] => paragraphs(words).map((one) => paragraph(written(one)));
+const paragraphs = (words: string): readonly string[] => words.split("\n").filter((one) => one.trim() !== "");
 
 // ---- what a text is for ----
 
@@ -113,9 +111,15 @@ export function noticesShown(notices: Text["notices"], { action }: Pick<Action, 
 
 // ---- blanks ----
 
-const kebab = (name: string): string => name.replaceAll("_", "-");
+type Kebab<S extends string> = S extends `${infer A}_${infer B}` ? `${A}-${Kebab<B>}` : S;
 /** What a blank is of. */
-export const blankSaid = (name: Blank["name"]): Phrase => `screen.send.blank-${kebab(name)}` as Phrase;
+export const blankSaid = <N extends Blank["name"]>(name: N) =>
+  `screen.send.blank-${name.replaceAll("_", "-") as Kebab<N>}` as const;
+/** Words with their blanks filled, each by what `by` gives for it and as it stands where that is nothing. A blank within
+ *  what fills one is never filled, as the program fills none. */
+// canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
+export const fillIn = (words: string, by: (name: string) => string | null | undefined): string =>
+  words.replace(/\{\{(\w+)\}\}/g, (open, name: string) => by(name) ?? open);
 /** What a source of a blank is, by the kind its id tells. */
 const SOURCES: Readonly<Record<string, readonly [kind: string, word: Phrase]>> = {
   ACTN: ["action", "screen.find.kind-action"],
@@ -139,8 +143,15 @@ export function blankIn(around: Around, blank: Blank): View {
       ? gap("withheld")
       : blank.why === "undetermined"
         ? undetermined(said("screen.send.blank-untold"))
-        : said(codeWord("filings", blank.why));
+        : "at" in blank && blank.at !== null
+          ? together(said(codeWord("filings", blank.why)), space, moment(blank.at))
+          : said(codeWord("filings", blank.why));
   const { from } = blank;
+  // Civicsmith's statements are its own words, and there may be none of them on the action.
+  if (blank.name === "statement")
+    return blank.value === ""
+      ? said("screen.send.statement-none")
+      : together(...paragraphs(blank.value).map((one) => paragraph(called(one))));
   const source =
     typeof from === "string"
       ? said(codeWord("filings.blank-filled.from", from))

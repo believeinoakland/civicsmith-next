@@ -19,12 +19,13 @@ import {
   said,
   strong,
   tag,
+  thing,
   together,
   turnedAway,
   type View,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { isUnread, note, small, valueOf } from "./parts.ts";
+import { isUnread, joined, note, small, valueOf } from "./parts.ts";
 
 type Judged = Answer<"readDetermination">["determination"];
 type Rule = Judged["norms"][number];
@@ -116,11 +117,12 @@ export function carriedSaid(
 }
 
 type Placed = Answer<"readOutgoing">["text"]["statements"][number];
-/** One of Civicsmith's statements as a letter has it, and how it stands; beside it, where that is otherwise, what Civicsmith
+/** One of Civicsmith's statements as a letter has it, how it stands, and what it was worked out from; beside it, where that is otherwise, what Civicsmith
  *  states now, of a letter that was sent too; and the case that states it. */
 // canon:eaw7h9 — Where Civicsmith's statement in a letter already sent has changed since, the letter's page shows both, and nobody has to write again
-export function placedSaid(one: Placed): View {
-  const { says, stands, now, statedBy, withheld } = one;
+export function placedSaid(one: Placed, documents: (id: string) => View): View {
+  const { determination, says, stands, now, statedBy, from, withheld } = one;
+  const name = said("screen.start-action.a-determination");
   return layout(
     "stack",
     layout("box", strong(said("screen.matter.states")), says === null ? expunged : paragraph(called(says))),
@@ -133,7 +135,14 @@ export function placedSaid(one: Placed): View {
             ? together(said("screen.send.stated-by-team"), called(" "), called(statedBy.accepted.team))
             : said("screen.send.stated-by-own"),
         ),
-    withheld ? gap("withheld") : null,
+    withheld
+      ? gap("withheld")
+      : small(
+          joined([
+            thing({ kind: "determination", id: String(determination), name, card: [name] }),
+            ...from.map((id) => documents(String(id))),
+          ]),
+        ),
   );
 }
 

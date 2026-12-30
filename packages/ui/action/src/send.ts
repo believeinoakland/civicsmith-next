@@ -63,7 +63,9 @@ import { approvals, approving, signing } from "./text-approve.ts";
 import {
   adviceFirst,
   blanksShown,
+  documentHere,
   exhibitsShown,
+  fillIn,
   linesShown,
   needsReview,
   noticesShown,
@@ -172,12 +174,7 @@ function versions(view: TextView, text: Text): View | null {
 
 /** A text's words as they would be read, each blank with its value, and as it stands in the words where it has none. */
 const filledWords = ({ words, blanks }: Text): string | null =>
-  words.words === null
-    ? null
-    : blanks.reduce(
-        (all, { name, value }) => (value === null ? all : all.replaceAll(`{{${name}}}`, () => value)),
-        words.words,
-      );
+  words.words === null ? null : fillIn(words.words, (name) => blanks.find((one) => one.name === name)?.value);
 
 /** Who wrote the version, and what it began as; that nobody has approved it, where that is so. */
 function writtenBy(text: Text): View {
@@ -256,7 +253,10 @@ export function oneText(view: TextView, action: Action, text: Text, own: OwnLett
           ? null
           : subsection(
               "screen.start-action.states",
-              together(note(said("screen.send.states-means")), ...text.statements.map(placedSaid)),
+              together(
+                note(said("screen.send.states-means")),
+                ...text.statements.map((one) => placedSaid(one, (id) => documentHere(view, id))),
+              ),
             ),
         !mayChange || !isLatest ? null : changingText(view, action, text),
         !mayChange || !isLatest ? null : keepingVersion(view, text),

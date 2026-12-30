@@ -771,10 +771,12 @@ export const ACTION_SCREEN_WORDS = {
   "screen.letter.no-stake": { en: "This team has declared nothing that it has at stake." },
   "screen.letter.no-stake-read": { en: "What that team has at stake was not found." },
   "screen.letter.no-team": { en: "a team whose name is not recorded" },
+  "screen.letter.not-shown-theirs": { en: "It is not shown that this is that team's work," },
   "screen.letter.or": { en: "or" },
   "screen.letter.stake": { en: "What this team has at stake:" },
   "screen.letter.stake-here": { en: "What it has at stake in this matter:" },
   "screen.letter.stamped-text": { en: "The exact text that the fingerprint is of:" },
+  "screen.letter.their-no-stake": { en: "That team has declared nothing that it has at stake." },
   "screen.letter.their-stake": { en: "What that team has at stake:" },
   "screen.letter.unpublished": {
     en: "Rests on findings checked for publication and not published yet. They were checked on",
@@ -851,6 +853,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.blank-reference": { en: "What it is about, such as a request's number or an agenda item" },
   "screen.send.blank-remedy": { en: "What would put it right" },
   "screen.send.blank-signer": { en: "Who signs it, and as what" },
+  "screen.send.blank-statement": { en: "What Civicsmith states of the rules" },
   "screen.send.blank-team": { en: "Your team's name" },
   "screen.send.blank-today": { en: "The day it is prepared" },
   "screen.send.blank-untold": { en: "because your team's record doesn't settle it" },
@@ -1729,6 +1732,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.accuses-untold": { en: "Whether its words say that somebody broke a rule can't be told:" },
   "screen.send.states-means": {
     en: "These paragraphs are Civicsmith's own words. They stand whole or not at all, and nobody on your team can change them.",
+  },
+  "screen.send.statement-none": {
+    en: "Nothing stands here, since the action carries none of Civicsmith's statements.",
   },
   "screen.send.states-now": { en: "What Civicsmith states now" },
   "screen.send.stated-by-own": { en: "A case of your team's states it too." },

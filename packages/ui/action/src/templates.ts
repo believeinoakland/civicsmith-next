@@ -94,7 +94,7 @@ function reviewSaid({ by, asLawyer, found, looked, whole, says, recordedBy, at }
 export function templateShown(versions: readonly Version[], version: number): View {
   const one = versions.find((some) => some.version === version);
   if (one === undefined) return small(said("screen.send.version-gone"));
-  const { words, notes, by, from, contributors, reviews, at, sources, approvedBy } = one;
+  const { template, words, notes, by, from, contributors, reviews, at, sources, approvedBy } = one;
   return layout(
     "stack",
     proseOf(words),
@@ -115,7 +115,11 @@ export function templateShown(versions: readonly Version[], version: number): Vi
           space,
           "withheld" in from
             ? gap("withheld")
-            : said("text" in from ? "screen.send.made-from-letter" : "screen.send.made-from-template"),
+            : "text" in from
+              ? said("screen.send.made-from-letter")
+              : from.template === template
+                ? said({ key: "screen.send.version-n", values: { version: from.version } })
+                : said("screen.send.made-from-template"),
         ),
     notes === null ? null : fold(`notes-${version}`, codeWord("filing-templates", "notes"), proseOf(notes)),
     sources.length === 0
@@ -455,6 +459,7 @@ export function library(view: TextView, action: Action, may: boolean): View {
                           one.origin === "team" ? codeWord("filing-templates", "team") : "screen.send.starter-short",
                         ),
                         said(codeWord("filing-templates", one.use)),
+                        one.purpose === null ? null : said(codeWord("filing-templates", one.purpose)),
                         one.needsReview ? said("screen.send.needs-review-short") : null,
                         one.retired === null
                           ? one.latest === null
