@@ -69,7 +69,9 @@ export const Cases = casesObject({
       const determination = await its.determined("noncompliant", award);
       const given = caseOf(w, its.found);
       given.chosen.rules = rulesOf(w, determination);
-      assert.deepEqual((await given.read())?.acts, [{ determination, from: [document], fits: null }]);
+      assert.deepEqual((await given.read())?.acts, [
+        { determination, from: [document], zone: "America/Halifax", fits: null },
+      ]);
       await given.moved();
       await event(w, day("2024-07-01"), [pier]);
       assert.equal(await given.moved(), false, "what the case says it concerned tells another of its day apart");

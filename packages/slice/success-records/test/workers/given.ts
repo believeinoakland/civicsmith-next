@@ -125,10 +125,11 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     settleIn(call, project);
     await rested();
     const made = await slot.read(call, project, ofCall(call), stated);
-    toldActs = (made?.determinations ?? []).map(({ determination, act }) => ({
-      ...{ determination, told: act.named },
-      fitted: made?.acts.some((one) => one.determination === determination && one.fits !== null) === true,
-    }));
+    toldActs = (made?.determinations ?? []).flatMap(({ determination, act }) =>
+      (made?.acts ?? [])
+        .filter((one) => one.determination === determination)
+        .map(({ zone, fits }) => ({ determination, told: act.named, zone, fitted: fits !== null })),
+    );
     return made;
   };
   /** Whose acts these are, and on which findings: the same determinations as `read` states. */

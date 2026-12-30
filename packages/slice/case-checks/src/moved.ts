@@ -414,10 +414,11 @@ function slotsMoved(
     ...pins.carried.map((carried) => ({ carried })),
   ];
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
-  const acts = (document.determinations ?? []).map(({ determination, act }) => ({
-    ...{ determination, told: act.named },
-    fitted: pins.fitted.includes(determination),
-  }));
+  const acts = (document.determinations ?? []).flatMap(({ determination, act }) =>
+    pins.actsBy
+      .filter((one) => one.determination === determination)
+      .map(({ zone, fitted }) => ({ determination, told: act.named, zone, fitted })),
+  );
   const told = (was: string | null, moved: (after: string | null) => C.SlotMoved, onMove: () => void) => {
     const one = slotMoved(() => moved(was));
     if (one === null || was === null) looking.untold = true;

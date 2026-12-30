@@ -79,4 +79,8 @@ test("what is told of an act fits another that holds all of it, and none that la
   );
   assert.equal(fitsToo(inLarger(null), { ...other, within: null }), false);
   assert.equal(fitsToo({ ...bare, rows: no("41-203", "legistar") }, other), false);
+  // Told as "a person", which no company is.
+  const toPerson = { ...bare, parties: [{ name: null, numbers: [] }] };
+  assert.equal(fitsToo(toPerson, other), false);
+  assert.equal(fitsToo(toPerson, { ...other, parties: [...other.parties, ...toPerson.parties] }), true);
 });

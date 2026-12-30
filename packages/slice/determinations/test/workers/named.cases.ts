@@ -15,8 +15,8 @@ import { DUES, TIPS, value, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { type ActTold, actNamed } from "../../contract.ts";
-import { day, entity } from "./support.ts";
+import { type ActTold, actHeld, actNamed } from "../../contract.ts";
+import { day, entity, ZONE } from "./support.ts";
 import { determinationsOf, world } from "./world.ts";
 
 const ON = "2041-05-03";
@@ -26,13 +26,14 @@ type Held = {
   readonly concerns?: readonly string[];
   readonly within?: string | null;
 };
-/** An event that a paper of its own states, and that paper. */
+/** An event that a paper of its own states, on a day or at a minute, and that paper. */
 async function stated(w: World, words: string, { kind = "award", on = ON, concerns = [], within = null }: Held = {}) {
   const { document } = await bring(w, words);
   const passage = { document, extent: paragraph(0) };
+  const value = on.includes("T") ? { value: on, precision: "minute", zone: ZONE } : day(on);
   const held = await w.done("ann", holdEventFound, {
     ...{ kind, status: "scheduled", passage, directness: "direct", where: null, concerns, within },
-    date: { passage, kind: "meeting", value: day(on), method: "read" },
+    date: { passage, kind: "meeting", value, method: "read" },
   } as never);
   return { event: held.id, by: held.attestations[0]?.id ?? "", document: document as Id<string> };
 }
@@ -127,13 +128,27 @@ export const Cases = casesObject({
       ];
       const award = await stated(w, "Jo was awarded the kiosk.", { concerns: [office, jo], within: first.event });
       await takes(w, award, jo, "recipient");
+      const acme = await entity(w, "institution", "Acme Paving");
+      const sold = await stated(w, "Acme was awarded a stand.", { concerns: [acme], within: first.event });
+      await takes(w, sold, acme, "recipient");
       const one = told(w, office, award.event);
+      assert.deepEqual(one.alike, [], "a company is no person");
       assert.equal(one.what, `An award of ${ON} to a person, concerning a person, at a meeting of the same day`);
       assert.equal(one.named.settles, false);
       assert.ok(!JSON.stringify(one).includes("Jo Marsh") && !JSON.stringify(one).includes(jo));
       await merged(w, award, await stated(w, "The kiosk went at the hearing.", { within: other.event }));
       const two = told(w, office, award.event);
       assert.deepEqual([two.named.within, two.lacks.includes("within"), two.named.settles], [null, true, false]);
+      // Of an act that its papers put at two, the words for one at either may mean it too.
+      const inspected = await stated(w, "The clerk looked round.", { kind: "inspection" });
+      const [atFirst, atOther, atThird] = [
+        await stated(w, "The stall was awarded.", { within: first.event }),
+        await stated(w, "The booth was awarded.", { within: other.event }),
+        await stated(w, "The cart was awarded.", { within: inspected.event }),
+      ];
+      const alike = (its: Stated) => [...told(w, office, its.event).alike].sort();
+      assert.deepEqual(alike(atFirst), [award.event, sold.event].sort());
+      assert.deepEqual([alike(atOther), alike(atThird)], [[award.event], []]);
 
       // A name that says a rule was broken is no name to give, and leaves nothing of the thing to tell.
       const accused = await entity(w, "contract", "The lease that violated the charter");
@@ -196,5 +211,25 @@ export const Cases = casesObject({
       assert.deepEqual([short.alike, short.named.settles], [[evening.event], false]);
       const inDues = actNamed(determinationsOf(w), { ...event, project: DUES }, null, when, () => false);
       assert.deepEqual(inDues.alike, [evening.event, secret.event].sort());
+    },
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  // canon:exh7c2 — Every world date-time is held with its precision and its zone
+  "another act near midnight is found by the day of the zone in which the act is told, though the team is in another":
+    async (state, env) => {
+      const w = world(state, env);
+      const office = (await entity(w, "office", "City Council")) as Id<string>;
+      const [mine, other] = [
+        await stated(w, "One award at night.", { on: "2041-06-10T02:30" }),
+        await stated(w, "Another that night.", { on: "2041-06-10T02:45" }),
+      ];
+      const act = { project: TIPS, event: mine.event, office };
+      const zone = "America/Los_Angeles";
+      const its = actNamed(determinationsOf(w), act, { zone, days: null }, null, () => true);
+      assert.deepEqual([its.named.days, its.alike], [{ first: "2041-06-09", last: "2041-06-09" }, [other.event]]);
+      const { fitsAnother } = actHeld(determinationsOf(w), act, ZONE);
+      assert.deepEqual(
+        [zone, ZONE].map((by) => fitsAnother(its.named, by)),
+        [true, false],
+      );
     },
 });

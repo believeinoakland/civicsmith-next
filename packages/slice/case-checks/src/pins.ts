@@ -57,7 +57,7 @@ export type Grounds = {
 };
 export type Pins = {
   /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do; 4 since
-   *  `heldBack`, `judgedAlone`, `givenAlone`, `rules`, `named`, `rowed`, `namedTexts` and `fitted` do. */
+   *  `heldBack`, `judgedAlone`, `givenAlone`, `rules`, `named`, `rowed`, `namedTexts` and `actsBy` do. */
   readonly form: 4;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
@@ -170,9 +170,14 @@ export type Pins = {
   readonly namedTexts: Sha256Hex | null;
   /** Those of the determinations it states with their cause, whose words may be removed. */
   readonly causes: readonly string[];
-  /** Those of them of whose act what the case tells fitted another act too. */
+  /** Of each determination stated, the zone in which the case tells its act's days, and whether what it tells of the act
+   *  fitted another too. */
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
-  readonly fitted: readonly string[];
+  readonly actsBy: readonly {
+    readonly determination: string;
+    readonly zone: string | null;
+    readonly fitted: boolean;
+  }[];
   readonly carried: readonly string[];
   /** What the case leaves out, which its owners alone are told (`CaseNotice`): how many events of its timeline; the
    *  searches that its sentences cite and that would give words of a text not known to be free (`looksNamed`); the

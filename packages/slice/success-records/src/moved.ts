@@ -119,7 +119,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   const actGiven = (determination: string, within: Id<string>, act: Parameters<typeof actNow>[2]) => {
     const { named, fitsAnother } = actNow(state, within, act);
     const its = of.acts.find((one) => one.determination === determination);
-    if (its !== undefined && fitsAnother(its.told) !== its.fitted) isActOther = true;
+    if (its !== undefined && fitsAnother(its.told, its.zone) !== its.fitted) isActOther = true;
     return named;
   };
   // One of another act changes nothing by being made; one of the same act may have to be named as left out.

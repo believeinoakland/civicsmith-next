@@ -90,8 +90,11 @@ function daysStated(state: State, all: readonly StatedOf[], can: Pick<CarriedInC
 }
 
 export type ActTold = Pick<CaseDetermination["act"], "what" | "named" | "when" | "actedBy">;
-/** What the team is told of an act beside what a case says of it (`ActTold` of `slice/determinations`). */
-export type ActApart = Pick<ReturnType<typeof actNamed>, "lacks" | "from" | "alike" | "mayBeMore">;
+/** What the team is told of an act beside what a case says of it (`ActTold` of `slice/determinations`), and the zone in
+ *  which its days were told. */
+export type ActApart = Pick<ReturnType<typeof actNamed>, "lacks" | "from" | "alike" | "mayBeMore"> & {
+  readonly zone: string | null;
+};
 /** What a case may say of the act of a determination. `goes` says of a document whether it may go for any rule of it;
  *  `stated` has its norms. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
@@ -115,7 +118,7 @@ export function actTold(
       UNTOLD,
       () => false,
     );
-    return { told: { what, named, when: null, actedBy: [] }, apart };
+    return { told: { what, named, when: null, actedBy: [] }, apart: { ...apart, zone: null } };
   }
   const papers = byDocuments(state, project, event);
   /** What a passage gives is told only where the words stand in what travels as they were read: of a word that is
@@ -158,6 +161,8 @@ export function actTold(
     const read = entityOf(state.given.entities, state.given.whole(), entity);
     return read.ok ? [read.value.label] : [];
   });
+  // Of days that differ none is told; the larger event goes by its day where the team is.
+  const by = dated !== "several" ? dated : zone === undefined ? null : { zone, days: null };
   const {
     what,
     named: details,
@@ -165,12 +170,14 @@ export function actTold(
   } = actNamed(
     given.determinations,
     { project, event: event.id, office: act.office },
-    // Of days that differ none is told; the larger event goes by its day where the team is.
-    dated !== "several" ? dated : zone === undefined ? null : { zone, days: null },
+    by,
     { kind: isKindTold ? event.kind : null, when },
     mayGo,
   );
-  return { told: { what, named: details, when, actedBy: [...new Set(labels)] }, apart };
+  return {
+    told: { what, named: details, when, actedBy: [...new Set(labels)] },
+    apart: { ...apart, zone: by?.zone ?? null },
+  };
 }
 
 /** The pieces that show the act of a determination, of those the record holds: those named for it; else those laid

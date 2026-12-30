@@ -125,6 +125,10 @@ function runsOf(name: string): readonly string[] {
   return [...new Set(runs.map((run) => run.join(" ")))].slice(0, RUNS);
 }
 
+/** For whom an act is told: the `team`, where people are named; whoever is `outside` it; or as it is `held`, to see whether
+ *  what was told of another fits it: all of it, but a person as one, since that is what is told of them. */
+type As = "team" | "outside" | "held";
+
 /** One entity as it is told: by its name, unless that accuses somebody or, outside the team, names a person whom the
  *  registry knows; and each number that it was read in a passage to
  *  have, by the profile and the form that it is written in. A person outside the team by neither; and what would be left
@@ -137,12 +141,12 @@ class Naming {
   readonly #state: State;
   readonly #ctx: CallContext;
   readonly #goes: Goes;
-  readonly #isInside: boolean;
-  constructor(state: State, ctx: CallContext, goes: Goes, isInside: boolean) {
+  readonly #as: As;
+  constructor(state: State, ctx: CallContext, goes: Goes, as: As) {
     this.#state = state;
     this.#ctx = ctx;
     this.#goes = goes;
-    this.#isInside = isInside;
+    this.#as = as;
   }
   entity(id: string): Entity | null {
     const read = entityOf(this.#state.given.entities, this.#ctx, id);
@@ -150,13 +154,13 @@ class Naming {
   }
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   thing(held: Entity): readonly ThingNamed[] {
-    if (held.kind === "person" && !this.#isInside) {
+    if (held.kind === "person" && this.#as !== "team") {
       this.isCut = true;
       return [{ name: null, numbers: [] }];
     }
     const place = this.#state.given.jurisdiction();
     const isUntold =
-      (accusingWords(held.label, place) ?? []).length > 0 || (!this.#isInside && this.#namesPerson(held));
+      (accusingWords(held.label, place) ?? []).length > 0 || (this.#as === "outside" && this.#namesPerson(held));
     if (isUntold) this.isCut = true;
     const numbers = this.numbers(held);
     return isUntold && numbers.length === 0 ? [] : [{ name: isUntold ? null : held.label, numbers }];
@@ -212,8 +216,9 @@ const kindCalled = (kind: Event["kind"]): ActKind => kind;
 const daysOf = (when: Told["when"], dated: ActDated | null): ActDated["days"] =>
   dated?.days ?? (when === null ? null : daysGiven(when, dated?.zone ?? when.zone));
 
-/** An act by what may be told of it (rule: which act it is). `isInside` for a place within the team, where people are
- *  named, and the data gives the days as the record holds them; `told` for a kind and a when that the caller judged. */
+/** An act by what may be told of it (rule: which act it is). Told outside the team, the data
+ *  gives a day only where the words do, and else the days as the record holds them; `told` for a kind and a when that the
+ *  caller judged. */
 export function detailsTold(
   state: State,
   ctx: CallContext,
@@ -221,16 +226,16 @@ export function detailsTold(
   dated: ActDated | null,
   told: Told | null,
   goes: Goes,
-  isInside: boolean,
+  as: As,
 ): Details {
   const { time } = state.given;
-  const naming = new Naming(state, ctx, goes, isInside);
+  const naming = new Naming(state, ctx, goes, as);
   const its = naming.entity(of.office);
   const office = its === null ? { name: null, numbers: [] } : { name: its.label, numbers: naming.numbers(its) };
   const event = of.event === null ? null : eventListed(time, ctx, idOf(of.event));
   // That a number of the office isn't told holds nothing back of the act.
   naming.isCut = false;
-  if (event === null) return finished(office, null, NONE, dated, naming, isInside);
+  if (event === null) return finished(office, null, NONE, dated, naming, as);
   const showing = new Showing(state, ctx, event, goes);
   const { kind, when } = told ?? showing.told();
   const details = eventDetails(time, ctx, event.id) ?? { concerns: [], within: [] };
@@ -263,7 +268,7 @@ export function detailsTold(
   }
   const larger = largerTold(state, ctx, details.within, showing, naming, goes);
   const act = { concerned, parties, larger, rows: naming.rows(event) };
-  return finished(office, act, { kind, when }, dated, naming, isInside);
+  return finished(office, act, { kind, when }, dated, naming, as);
 }
 /** The larger event as it may be told, with its when. */
 type Larger = Told & Pick<ActNamed, "rows">;
@@ -301,7 +306,7 @@ function finished(
   { kind, when }: Told,
   dated: ActDated | null,
   naming: Naming,
-  isInside: boolean,
+  as: As,
 ): Details {
   const { concerned, parties, larger, rows } = act ?? { concerned: [], parties: [], larger: null, rows: [] };
   /** The act by days that are told so. A larger event is told by its day in the zone of the act's. */
@@ -331,11 +336,21 @@ function finished(
   const could = { ...told, rows: [], settles: true };
   const settles = !isShort && !naming.isCut && isSameAct(could, could);
   return {
-    ...{ named: { ...(isInside ? by(daysOf) : told), settles }, what: actCalled({ ...told, settles }), lacks },
+    ...{ named: { ...(as === "outside" ? told : by(daysOf)), settles }, what: actCalled({ ...told, settles }), lacks },
     from: [...new Set(naming.from)].sort(),
   };
 }
 
+/** The days between which another act of those told is looked for: the record counts them in the team's zone, in which an
+ *  evening elsewhere may be the day before or after; where the act is told in no zone, another's may be any. */
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+function daysLooked(state: State, { first, last }: NonNullable<ActNamed["days"]>, zone: string | null) {
+  const { time_zone } = state.given.jurisdiction().view as { readonly time_zone?: { readonly value?: unknown } | null };
+  const by = zone !== null && zone === time_zone?.value ? 0 : 1;
+  const beside = (day: string, days: number) =>
+    new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  return { from: beside(first, -by), to: beside(last, by) };
+}
 /** The other acts that a project sees and that hold all that is told of one, the first of them; and whether more may be. */
 function alikeTo(
   state: State,
@@ -349,12 +364,13 @@ function alikeTo(
   const ctx = inProject(state, project);
   const { kind, days } = named;
   const kinds = kind === null ? null : ([kind] as Event["kind"][]);
-  const isOfOffice = days === null || kinds === null;
-  const key = JSON.stringify(["acts of", project, kind, days, isOfOffice ? of.office : null]);
+  const window = days && daysLooked(state, days, zone);
+  const isOfOffice = window === null || kinds === null;
+  const key = JSON.stringify(["acts of", project, kind, window, isOfOffice ? of.office : null]);
   const found = onceInCall(ops, within, key, () => {
     const read = isOfOffice
-      ? eventsConcerning(time, ctx, of.office, kinds, LOOKED, days && { from: days.first, to: days.last })
-      : eventsOfDays(time, ctx, kinds, { from: days.first, to: days.last }, LOOKED);
+      ? eventsConcerning(time, ctx, of.office, kinds, LOOKED, window)
+      : eventsOfDays(time, ctx, kinds, window, LOOKED);
     return read.ok ? read.value : { events: [], truncated: true };
   });
   const isOurs = isOffice(state, of.office);
@@ -367,19 +383,29 @@ function alikeTo(
     return did.length > 0 && !did.some(({ entity }) => isOurs(entity));
   };
   const own = of.event === null ? null : (eventListed(time, ctx, idOf(of.event))?.id ?? null);
+  // Counted in the zone of the act told, in which an evening may be another day than where it was written.
+  const on = zone === null ? null : { zone, days: null };
+  /** An act as it is within each larger event that its papers give, since what is told may mean any of them. */
+  const withinEach = (held: ActNamed, event: EventId): readonly ActNamed[] =>
+    (eventDetails(time, ctx, event)?.within ?? []).flatMap(({ what }) => {
+      const its = eventListed(time, ctx, what);
+      if (its === null) return [];
+      const rows = new Naming(state, ctx, () => true, "held").rows(its);
+      return [{ ...held, within: { kind: kindCalled(its.kind), days: daysOf(dateGiven(its), on), rows } }];
+    });
   const alike = found.events.filter((one) => {
     if (one.id === own || isTheirs(one)) return false;
-    const held = detailsTold(
+    const { named: held } = detailsTold(
       state,
       ctx,
       { ...of, event: one.id },
-      // Counted in the zone of the act told, in which an evening may be another day than where it was written.
-      zone === null ? null : { zone, days: null },
+      on,
       { kind: one.kind, when: dateGiven(one) },
       () => true,
-      true,
+      "held",
     );
-    return fitsToo(named, held.named);
+    if (named.within === null || !fitsToo({ ...named, within: null }, held)) return fitsToo(named, held);
+    return withinEach(held, one.id).some((its) => fitsToo(named, its));
   });
   return { alike: alike.slice(0, ALIKE).map(({ id }) => id), isMore: found.truncated || alike.length > ALIKE };
 }
@@ -387,7 +413,7 @@ function alikeTo(
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 export const actNamed: typeof C.actNamed = (handle, { project, ...of }, dated, told, goes, within) => {
   const state = State.of(handle);
-  const details = detailsTold(state, inProject(state, project), of, dated, told, goes, false);
+  const details = detailsTold(state, inProject(state, project), of, dated, told, goes, "outside");
   const { alike, isMore } = alikeTo(state, project, of, details.named, dated?.zone ?? null, within ?? null);
   const settles = details.named.settles && alike.length === 0 && !isMore;
   return { ...details, named: { ...details.named, settles }, alike, mayBeMore: isMore };
@@ -397,11 +423,11 @@ export const actNamed: typeof C.actNamed = (handle, { project, ...of }, dated, t
 export const actHeld: typeof C.actHeld = (handle, { project, ...of }, zone, within) => {
   const state = State.of(handle);
   const dated = zone === null ? null : { zone, days: null };
-  const { named } = detailsTold(state, inProject(state, project), of, dated, null, () => true, false);
+  const { named } = detailsTold(state, inProject(state, project), of, dated, null, () => true, "outside");
   return {
     named,
-    fitsAnother: (told) => {
-      const { alike, isMore } = alikeTo(state, project, of, told, zone, within ?? null);
+    fitsAnother: (told, by) => {
+      const { alike, isMore } = alikeTo(state, project, of, told, by, within ?? null);
       return alike.length > 0 || isMore;
     },
   };

@@ -192,15 +192,16 @@ export const Cases = casesObject({
       // An outcome of an act that what is said of it doesn't tell from another holds the case; without one it is only told.
       const alike = ["EVT-another" as Id<string>];
       const fits = { determination: DETERMINED as Id<string>, lacks: ["number"] as const, alike, mayBeMore: false };
-      const acts = [{ determination: DETERMINED as Id<string>, from: [], fits }];
+      const acts = [{ determination: DETERMINED as Id<string>, from: [], zone: "America/Halifax", fits }];
       const toldApart = async (its: typeof determinations) => {
         slots.determined = { ...NOTHING_DETERMINED, determinations: its, acts };
         const now = await compose(asNew(w));
         const { notices, ready } = await judged(w, now);
         // canon:4v8k5m — A held check is void as soon as anything it covered changes
-        // Whether it moved is asked by what the case told of the act, and that it fitted another already.
+        // Whether it moved is asked by what the case told of the act, in which zone, and that it fitted another already.
         C.whatMoved(checksOf(w), kept(now), null);
-        const told = its.map(({ determination, act }) => ({ determination, told: act.named, fitted: true }));
+        const [zone, fitted] = ["America/Halifax", true];
+        const told = its.map(({ determination, act }) => ({ determination, told: act.named, zone, fitted }));
         assert.deepEqual(slots.acts, told);
         return [wants(now).includes("act_told_apart"), ready, notices.some((one) => one.notice === "act_fits_another")];
       };

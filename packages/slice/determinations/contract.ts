@@ -553,7 +553,8 @@ export const actNamed: (
 ) => ActTold = acting.actNamed;
 /** Takes the handle, an act as `actNamed` takes it, and the zone of its days, and returns `named`, all that the record
  *  gives of it in its project, whatever of that may be told and whichever other acts there are; and `fitsAnother`, whether
- *  what was told of it fits another act there, or not all could be looked through. By these a prepared case is void where
+ *  what was told of it fits another act there, or not all could be looked through, by the days of the zone in which it was
+ *  told (`null` for none), which is that of its outcome and may be another. By these a prepared case is void where
  *  what it says of an act has changed. Internal, as `actNamed` is. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
@@ -562,7 +563,8 @@ export const actHeld: (
   act: Parameters<typeof actNamed>[1],
   zone: string | null,
   within?: CallContext,
-) => { readonly named: ActNamed; readonly fitsAnother: (told: ActNamed) => boolean } = acting.actHeld;
+) => { readonly named: ActNamed; readonly fitsAnother: (told: ActNamed, zone: string | null) => boolean } =
+  acting.actHeld;
 
 /** What a determination is called for one norm. Of `asked_nothing`, `no_measure` and a norm of which none is stated, none
  *  of the three is true. */

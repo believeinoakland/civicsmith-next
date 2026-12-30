@@ -1164,7 +1164,8 @@ export const setBeside: (first: Worked, second: Worked) => Beside = setBesideImp
 /** A number that somebody gives a thing or an act and publishes: `scheme` says whose numbers they are, by the profile, the
  *  space and the form ("profile/space/form") or by the register, never by an id of a team's own copy. */
 export type Numbered = { readonly scheme: string; readonly value: string };
-/** An office, a thing or a party as it is told: its name, `null` where that isn't told, and its published numbers. */
+/** An office, a thing or a party as it is told: its name, `null` where that isn't told, and its published numbers. One
+ *  that an act concerned or that took part in it, told by neither, is a person. */
 export type ThingNamed = { readonly name: string | null; readonly numbers: readonly Numbered[] };
 /** The details of an act, and what each lacks: `number`, that something it concerned is told without a published one. */
 export type ActDetail = "kind" | "day" | "concerned" | "number" | "party" | "within";
@@ -1193,8 +1194,8 @@ export type ActNamed = {
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 export const isSameAct: (first: ActNamed, second: ActNamed) => boolean = isSameActImpl;
 /** Takes an act as it is told, and another as the record holds it, and returns whether all that is told of the one is
- *  held of the other, so that a reader couldn't tell which is meant. The office is not compared: whoever holds the record
- *  knows whether the other act may be of it. */
+ *  held of the other, so that a reader couldn't tell which is meant. A person told as one fits only another held so. The
+ *  office is not compared: whoever holds the record knows whether the other act may be of it. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 export const fitsToo: (told: ActNamed, held: ActNamed) => boolean = fitsTooImpl;
 
