@@ -1,19 +1,21 @@
 diff --git a/packages/found/civil-time/contract.ts b/packages/found/civil-time/contract.ts
-index 8668952f8..20b36f378 100644
+index 8668952f8..548c82c2f 100644
 --- a/packages/found/civil-time/contract.ts
 +++ b/packages/found/civil-time/contract.ts
-@@ -342,6 +342,10 @@ export type NoteCode =
+@@ -342,6 +342,12 @@ export type NoteCode =
    | "anchor_twice"
    /** Whether the extension counts from the last day before or after its roll is open, so both readings are kept. */
    | "extension_start_open"
-+  /** The last of one's own days (`OwnDays`) is a closed one, or may be, since the closed days aren't known; and whether the
-+   *  text lets it move to the next open one isn't known, so both days are kept (`from`, `to`: the earliest and the
-+   *  latest). Where the closed days aren't known, `to` is the next day but weekends, and it may be later still. */
-+  | "last_day_open"
++  /** The last of one's own days (`OwnDays`) is a closed one, and whether the text lets it move to the next open one isn't
++   *  known, so both days are kept (`from`, `to`). */
++  | "last_day_closed"
++  /** The last of one's own days is `from`, and the closed days aren't known: were it one, and did the text let it move, it
++   *  would be due on the next open day, `to` or any later one. */
++  | "last_day_unknown"
    /** The rule's text changes while the time runs (`from`), and which text governs is open, so both readings are kept. */
    | "rule_amended_open"
    /** The venue's cutoff or receipt rule moves the day of receipt (`from`, `to`), and whether it holds for the office
-@@ -586,18 +590,20 @@ export interface RuleQuery {
+@@ -586,18 +592,20 @@ export interface RuleQuery {
  /** A due date's basis kind. */
  export type BasisKind = "rule" | "commitment" | "dependency" | "window";
  
@@ -39,7 +41,7 @@ index 8668952f8..20b36f378 100644
   */
  // canon:f1g411 — Every due date carries its basis kind from the start
  // canon:fgdedr — Only a rule may be called a deadline the law sets
-@@ -619,11 +625,31 @@ export type Lead =
+@@ -619,11 +627,33 @@ export type Lead =
        readonly closures?: string;
      };
  
@@ -66,14 +68,16 @@ index 8668952f8..20b36f378 100644
 - * before the event it must precede, with why. That the citation is of a law, an order, a report or a contract is the
 - * caller's to know.
 + * before the event it must precede, with why; or so many days after a date, as one of these four itself says, the day
-+ * counted from never being one of them. Where the last of these days, every day counted, is a closed one, or it isn't
-+ * known whether it is, nothing here knows whether the text lets it move, so the due date is uncertain between that day and
-+ * the next open one (`last_day_open`). Business days whose closed days aren't known are undetermined, as a rule's are.
++ * counted from never being one of them. Nothing here knows whether the text lets a last day that is closed move.
++ * So where, every day counted, it is a closed one, the due date is uncertain between that day and the next open one
++ * (`last_day_closed`); and where the closed days aren't known, between that day and a later one that has no end, an open
++ * interval of EDTF (`last_day_unknown`), so that nothing is told as overdue by it. Business days whose closed days aren't
++ * known are undetermined, as a rule's are.
 + * That the citation is of a law, an order, a report or a contract is the caller's to know.
   */
  // canon:f1g411 — Every due date carries its basis kind from the start
  export type DueQuery =
-@@ -636,6 +662,8 @@ export type DueQuery =
+@@ -636,6 +666,8 @@ export type DueQuery =
        readonly date: When;
        readonly citation: JsonValue;
      }
@@ -82,15 +86,15 @@ index 8668952f8..20b36f378 100644
    | { readonly basis: "window"; readonly date: When }
    | {
        readonly basis: "dependency";
-@@ -665,11 +693,22 @@ export interface DependencyTrace extends RuleTrace {
+@@ -665,11 +697,22 @@ export interface DependencyTrace extends RuleTrace {
    readonly why: JsonValue;
  }
  
 -/** A due date with what sets it (`DueSetBy`). One of the kind `rule` was counted by a rule where it has no `statedBy`,
 - *  and else is the day that a law or an order states, with the trace of a stated date. */
 +/** How one's own number of days was counted (`OwnDays`): as a rule's, with whose it is; its `rule` is `null`, its
-+ *  `citation` the passage that says how many, and its `roll` empty, since the note `last_day_open` tells of a last day
-+ *  that may move. */
++ *  `citation` the passage that says how many, and its `roll` empty, since a note (`last_day_closed`, `last_day_unknown`)
++ *  tells of a last day that may move. */
 +export interface OwnDaysTrace extends RuleTrace {
 +  readonly basisKind: "rule" | "commitment";
 +  readonly statedBy: "law" | "report" | "contract" | "body";
@@ -108,8 +112,18 @@ index 8668952f8..20b36f378 100644
    | { readonly due: Due; readonly basisKind: "dependency"; readonly lawSet: false; readonly trace: DependencyTrace }
    | ((Undetermined | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported">) & DueSetBy);
  
+@@ -991,7 +1034,8 @@ export const due: (query: DueQuery) => DueAnswer = dueImpl;
+ /**
+  * Whether a due date has passed at the caller's instant, on that instant's local day in the due's zone. For an
+  * uncertain due, the team's side reads the earliest candidate and the body's only the latest; between them it is
+- * possibly overdue. Answered bare, since the due it reads already carries its trace; a caller that stores it records
++ * possibly overdue. Where the latest has no end, it is undetermined once the earliest has passed, and not overdue before
++ * that. Answered bare, since the due it reads already carries its trace; a caller that stores it records
+  * `runtimeVersions()` beside it.
+  */
+ // canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 diff --git a/packages/substrate/calendar/contract.ts b/packages/substrate/calendar/contract.ts
-index 9ede80845..e4c89b83f 100644
+index 9ede80845..363b817e3 100644
 --- a/packages/substrate/calendar/contract.ts
 +++ b/packages/substrate/calendar/contract.ts
 @@ -26,6 +26,7 @@ import type {
@@ -129,14 +143,15 @@ index 9ede80845..e4c89b83f 100644
  
  /** A source of live deadlines: takes the call's context, and answers the live deadlines its owner holds that the call
   *  may see, or refuses with its owner's code. */
-@@ -889,6 +890,22 @@ export type DueAsk =
+@@ -889,6 +890,23 @@ export type DueAsk =
    | { readonly basis: "window"; readonly date: When }
    | { readonly basis: "dependency"; readonly precedes: EventId; readonly lead: Lead; readonly why: string };
  
 +/** What a due date is counted from where a law or an order, the body itself, a report or a contract says in its own text
 + *  how many days after another it is due (`OwnDays` of `found/civil-time`): the day counted from, that text's passage, and
 + *  the office on whose calendar it is counted, as a rule is, `null` for the jurisdiction's own. Whose it is, is the
-+ *  asker's word, as in `DueAsk`. An owner of duties alone asks this: `proposeDeadline` takes none. */
++ *  asker's word, as in `DueAsk`, and where the day is an event's, whether that was put off or canceled is the asker's to
++ *  judge first. An owner of duties alone asks this: `proposeDeadline` takes none. */
 +// canon:f1g411 — Every due date carries its basis kind from the start
 +// canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 +export type OwnDaysAsk = {
@@ -152,18 +167,18 @@ index 9ede80845..e4c89b83f 100644
  /** No rule of that key is in the jurisdiction's deadlines. */
  export type RuleUnknown = "rule_unknown";
  
-@@ -915,7 +932,9 @@ export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] }
+@@ -915,7 +933,9 @@ export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] }
   *  the governing calendar (the office's, found through the governing lines, or the venue's, with its hours), with each
   *  local fact's confirmation read from calendar's own record, and answers the due date with its basis kind, its trace
   *  and whether law sets it (only a rule does), or undetermined with why. A day stated is answered as it is, with whose
 - *  it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. Counted from an event,
 + *  it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. One's own number of days
-+ *  (`OwnDaysAsk`) is counted on the governing calendar, for no level, and may be uncertain by a last day that is closed
-+ *  (`last_day_open`). Counted from an event,
++ *  (`OwnDaysAsk`) is counted on the governing calendar, for no level, and may be uncertain by a last day that is closed,
++ *  or may be (`last_day_closed`, `last_day_unknown`). Counted from an event,
   *  or before one, it goes by that event's status as the call may see it: nothing is owed for one canceled, and for one
   *  put off the date is undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known
   *  (`Event.putOff` of `substrate/time`). An office is one of the active profiles' by the entry it was made from
-@@ -937,7 +956,7 @@ export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] }
+@@ -937,7 +957,7 @@ export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] }
  export const dueDate: (
    calendar: Calendar,
    ctx: CallContext,
@@ -173,7 +188,7 @@ index 9ede80845..e4c89b83f 100644
  
  /** The due date as an op for members and the assistant: proposed from a rule and the anchor named, or from any other
 diff --git a/packages/substrate/obligation-forms/contract.ts b/packages/substrate/obligation-forms/contract.ts
-index f7f8e0544..facbd5fda 100644
+index f7f8e0544..f4ee15104 100644
 --- a/packages/substrate/obligation-forms/contract.ts
 +++ b/packages/substrate/obligation-forms/contract.ts
 @@ -12,13 +12,13 @@
@@ -254,8 +269,8 @@ index f7f8e0544..facbd5fda 100644
 + *  made; and who took it back, when and why. It takes back the match that this member saw govern. For whoever may see what
 + *  that match names, it counts no more, nor does one that it had corrected, so that no match governs until a later one, and
 + *  measured evidence counts again. Whoever may not see it is told nothing of either act: what governed for them governs
-+ *  still, and what was recorded for them stays as it was. A match that the member who took it back couldn't see stands for
-+ *  whoever can. */
++ *  still, and the change of state that the taking back makes is recorded as resting on that match, so that they are told
++ *  only of what changes after it. A match that the member who took it back couldn't see stands for whoever can. */
 +// canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 +// canon:m3nb22 — A count is a disclosure
 +export type MatchTakenBack = {
@@ -309,7 +324,7 @@ index f7f8e0544..facbd5fda 100644
 +export const dueAsked: (fields: ObligationFields, trigger: OccurrenceTrigger) => DueAsk | OwnDaysAsk | null =
 +  dueAskedImpl;
 diff --git a/packages/substrate/obligations/contract.ts b/packages/substrate/obligations/contract.ts
-index d20e66bf8..48d844655 100644
+index d20e66bf8..f8bae53be 100644
 --- a/packages/substrate/obligations/contract.ts
 +++ b/packages/substrate/obligations/contract.ts
 @@ -69,6 +69,7 @@ import type {
@@ -362,9 +377,9 @@ index d20e66bf8..48d844655 100644
 - *  it refuses it: one not found while something went unread is `occurrence_unread`, and what went unread is
 - *  `occurrenceAt`'s to say. Only a member matches; the machine proposes no match. */
 + *  match governs, the earlier kept. With none of the three it takes back the one that the caller sees govern, answers
-+ *  `MatchTakenBack`, and is `nothing_matched` where they see none, whatever others see. The occurrence is found as `occurrenceAt` finds it at the
-+ *  present, and refused as it refuses it: one not found while something went unread is `occurrence_unread`, and what went
-+ *  unread is `occurrenceAt`'s to say. Only a member matches; the machine proposes no match. */
++ *  `MatchTakenBack`, and is `nothing_matched` where they see none, whatever others see. The occurrence is found as
++ *  `occurrenceAt` finds it at the present, and refused as it refuses it: one not found while something went unread is
++ *  `occurrence_unread`, and what went unread is `occurrenceAt`'s to say. Only a member matches; the machine proposes no match. */
  // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
  // canon:y4pe10 — From a clause to a question
  export const matchOccurrence: Op<
