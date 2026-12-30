@@ -1,0 +1,6 @@
+# Account (br-cells, 1226)
+Design: design.md. Built as designed.
+- found/redaction: src/find.ts (cells named by characters; a row's stretch parted among its cells, Word's cells by their paragraphs), src/cells.ts (what a cut cell says; which cells can be cut; both formats), src/office.ts (chars taken on a cell; proof cell by cell), src/text.ts (fields cut and quoted again), src/words.ts (withoutStretches), contract.ts (chars, `whole_cells`, FoundPlace).
+- told on: edge/words, slice/case-facts, slice/case-document. slice/renditions and slice/case-checks: no source changed. The copy's text is read from the copy's file; showsRows counts a mark for each piece a row left out, which is now what a cut line has, and answers no, as before, where a cell went whole.
+- Tests: find.test (separated values over cells, a Word row of cells with two paragraphs), text.test (cut in quotes, touching stretches, whole beside part, refusals), office.test (xlsx and ods: words cut, a number and a formula whole and told).
+- Checked: found/redaction passes (pnpm check; its first run failed one new test, whose pattern matched the fixture's own 'Elm Street' note; the test was mended). biome and package-keys clean.
