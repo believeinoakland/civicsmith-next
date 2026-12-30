@@ -98,7 +98,7 @@ const ELSEWHERE = {
     "withdrawal_waiting",
     "person_without_basis",
     "acceptance_lapsed",
-    "statement_repeated",
+    "statement_unconfirmed",
     "copy_outdated",
     "home_details_unchecked",
     "home_detail_told",

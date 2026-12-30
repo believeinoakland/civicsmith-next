@@ -67,7 +67,7 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     capture_grade_differs: "A document's grade, worked out again, is not the one the case gives.",
     acceptance_incomplete: "Another team's work is used, and it isn't said on what it was accepted.",
     left_out_inconsistent:
-      "What the case says was left out or set aside doesn't fit its own findings: one of them isn't in the case, or rests on that very thing.",
+      "What the case says was left out or set aside doesn't fit the rest of it: a finding isn't in the case or rests on that very thing, an event stands in the timeline too, or nothing shows that a duty's law ended.",
     determination_unsupported: "A determination rests on nothing the case shows.",
     determination_overstated: "A determination says more than its findings show.",
     outcome_unsupported: "An outcome is told with nothing that shows it.",
@@ -103,7 +103,8 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     person_without_basis:
       "A person is named with no reason that allows it, or is told of by title and named all the same; or one title is said of two people who share a name.",
     acceptance_lapsed: "Another team's work is no longer accepted.",
-    statement_repeated: "A statement is the same as in the edition before, word for word.",
+    statement_unconfirmed:
+      "What was left out, or what the declared bias means here, was written before the last edition came out, and nobody confirmed it for this one.",
     copy_outdated:
       "A copy with something covered or cleaned is not the newest, or the case gives away the fingerprint of its original.",
     home_details_unchecked:

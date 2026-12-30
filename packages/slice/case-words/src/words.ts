@@ -391,6 +391,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "left_out.reason": "The reason given for setting it aside: {reason}",
   "left_out.no_reason": "No reason was given for setting it aside.",
   "left_out.published": "A finding of the published case {case}, edition {edition}: {address}",
+  "left_out.event": "Left out of the timeline by its owners, though it bears on a claim of this case: {when}: {what}",
+  "left_out.end":
+    "Leg {leg} of finding {finding} rests on a duty whose law or order ended. What shows that isn't in this case: {thing}.",
   "left_out.others_aside": "Something suggested against a claim of this case was set aside.",
   "rule.requires": "The rule says: {requires}",
   "rule.question": "Asked: {asks}",
@@ -676,6 +679,10 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.asserted": "Asserted by {by}: {says}",
   "label.owed": "Owed by {by} to {to}",
   "label.due": "Due: {due}",
+  "label.due_ended": "The law or the order behind it ended on {day}, before this fell due, so it was no longer owed.",
+  "label.due_ended_latest":
+    "The law or the order behind it ended on {day} at the latest, before this fell due, so it was no longer owed.",
+  "label.ended_shown": "That it ended is shown by: {documents}",
   "label.due_none": "No day is given on which it was due: none could be determined, or it never fell due.",
   "label.held_in": "Held in: {documents}",
   "label.portion": "The portion relied on: {portion}",

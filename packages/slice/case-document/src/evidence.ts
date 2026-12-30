@@ -460,7 +460,7 @@ function reading(document: CaseDocument) {
         duty,
         owedBy,
         ...(owedTo === null ? [] : [owedTo]),
-        due === null ? dueWords(say, due) : whenWords(say, due),
+        due === null ? dueWords(say, leg.occurrence) : whenWords(say, due),
       ];
     }
     if ("connection" in leg) {

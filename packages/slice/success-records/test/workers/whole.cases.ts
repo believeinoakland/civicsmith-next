@@ -245,7 +245,7 @@ export const Cases = casesObject({
       await limit(w, own[0] as string, [TIPS]);
       assert.deepEqual(await compose(), {
         ...before,
-        leftOut: { rules: [], evidence: [], suggestions: [], others: true, othersAside: false },
+        leftOut: { rules: [], evidence: [], suggestions: [], events: [], ends: [], others: true, othersAside: false },
       });
       assert.deepEqual((await copy()).copy.evidence, null, "it rested on what may be told no more");
 

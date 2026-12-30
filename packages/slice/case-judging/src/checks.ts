@@ -802,7 +802,9 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       // A leg that can name no capture still names its document.
       if ("version" in leg && captures.length === 0) return documents.has(leg.target.document) ? [] : [at(one)];
       if (("standard" in leg || "occurrence" in leg || "connection" in leg) && captures.length === 0) return [at(one)];
-      return captures
+      // canon:xpbt1b — What would fall due after its source ended is no longer owed
+      const shown = "occurrence" in leg ? (leg.occurrence.ended?.shownIn ?? []) : [];
+      return [...new Set([...captures, ...shown])]
         .filter((capture) => {
           const material = lists.materials.get(capture);
           // A capture listed as another document's is not the document the leg says it rests on.
@@ -1023,7 +1025,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...doc.calculations.flatMap((one) =>
         named(one).map(({ material }) => ({ material, calculation: one.calculation }) as Place),
       ),
-      ...named(doc.timeline.theyDid),
+      ...named([...doc.timeline.theyDid, ...(doc.leftOut?.events ?? [])]),
       ...named(doc.contradictions.flatMap(({ sides }) => sides.filter((side) => "says" in side))),
       ...reading.documentsOf(() => true).filter(({ material }) => kept.has(material as Material["sha256"])),
     ];
@@ -1404,7 +1406,7 @@ const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
   withdrawal_waiting: true,
   person_without_basis: true,
   acceptance_lapsed: true,
-  statement_repeated: true,
+  statement_unconfirmed: true,
   copy_outdated: true,
   home_details_unchecked: true,
   home_detail_told: true,

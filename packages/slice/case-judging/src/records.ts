@@ -79,16 +79,19 @@ export function recordsNamed(document: CaseDocument): readonly RecordNamed[] {
     ]),
     ...determinations.flatMap(ofDetermination),
     ...(leftOut?.rules ?? []).map(({ norm }): Named => [norm, "standard"]),
-    ...[...(leftOut?.evidence ?? []), ...(leftOut?.suggestions ?? []).flatMap(({ things }) => things)].flatMap(
-      ({ thing }): readonly Named[] =>
-        thing.is === "rule"
-          ? [[thing.norm, "standard"]]
-          : thing.is === "published_finding"
-            ? [
-                [thing.case, "case"],
-                [thing.finding, "question"],
-              ]
-            : [],
+    ...[
+      ...(leftOut?.evidence ?? []),
+      ...(leftOut?.ends ?? []),
+      ...(leftOut?.suggestions ?? []).flatMap(({ things }) => things),
+    ].flatMap(({ thing }): readonly Named[] =>
+      thing.is === "rule"
+        ? [[thing.norm, "standard"]]
+        : thing.is === "published_finding"
+          ? [
+              [thing.case, "case"],
+              [thing.finding, "question"],
+            ]
+          : [],
     ),
     ...outcomes.flatMap(ofOutcome),
     ...(previous?.findings ?? []).map(({ inquiry }): Named => [inquiry, "question"]),

@@ -69,7 +69,15 @@ const LEFT_OUT = {
   others: true,
 };
 /** How the case says it, beside what else it may say was left out. */
-const SAID_OF_IT = { rules: LEFT_OUT.named, evidence: [], suggestions: [], others: true, othersAside: false };
+const SAID_OF_IT = {
+  rules: LEFT_OUT.named,
+  evidence: [],
+  suggestions: [],
+  events: [],
+  ends: [],
+  others: true,
+  othersAside: false,
+};
 const WITH_LEFT_OUT = { leftOut: LEFT_OUT, against: [{ ...LEFT, named: true, part }] };
 
 export const Cases = casesObject({

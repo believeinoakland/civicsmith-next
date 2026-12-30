@@ -26,7 +26,7 @@ export const CHECKED: typeof C.CHECKED = Object.freeze({
     ["evidence", "acknowledged", "now"],
   ),
   acceptance_lapsed: line([], ["acceptance_lapsed"], ["imports"]),
-  statement_repeated: line([], ["edition_overtaken"], ["published"]),
+  statement_unconfirmed: line([], ["edition_overtaken"], ["published"]),
   copy_outdated: line([], ["copy_lapsed"], ["pinned"]),
   home_details_unchecked: line(["home_details_check", "cover"], ["copy_lapsed"], ["evidence"]),
   private_list_told: line([], ["check_fails"], ["pinned"]),

@@ -254,10 +254,15 @@ export type LeftOutThing =
  *  and that no leg of the finding rests on; a document as a whole though one cites a place in it as support.
  *  `suggestions`: each made against a finding that the team set aside, never told as evidence, nor who set it aside:
  *  whether an AI or a member made it, its claim, `null` where it makes no other than the finding's, the things it names,
- *  each with what it says of that or `null`, and the reason given or `null`. `others`: that something more, of the first
- *  two, was left out that can't be told of, and which of them isn't said; `othersAside`: that a suggestion more was set
- *  aside. A document or a suggestion whose title or words have a word of the name of somebody told of by
- *  title alone can't be told of. */
+ *  each with what it says of that or `null`, and the reason given or `null`. `events`: each event that its owners left out
+ *  of the timeline though it bears on a claim, whichever way, as the timeline would tell it, its source always a document or
+ *  observation of the case. `ends`: what shows that the law or order behind a duty ended (`CitedOccurrence.ended`), where
+ *  that isn't in the case, by the finding and the place of the leg on that duty. `others`: that something more, a rule,
+ *  evidence or such an end, was left out that can't be told of, and which of them isn't said; `othersAside`: that a
+ *  suggestion more was set aside. A document or a suggestion whose title or words have a word of the name of somebody told
+ *  of by title alone can't be told of. */
+// canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
 export type LeftOutOfCase = {
@@ -270,6 +275,10 @@ export type LeftOutOfCase = {
     readonly things: readonly { readonly thing: LeftOutThing; readonly says: string | null }[];
     readonly reason: string | null;
   }[];
+  readonly events: readonly (Pick<TimelineItem, "when" | "what"> & {
+    readonly source: Exclude<TimelineItem["source"], "team_record">;
+  })[];
+  readonly ends: readonly { readonly finding: string; readonly leg: number; readonly thing: LeftOutThing }[];
   readonly others: boolean;
   readonly othersAside: boolean;
 };

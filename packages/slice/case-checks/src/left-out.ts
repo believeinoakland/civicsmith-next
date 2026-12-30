@@ -530,7 +530,7 @@ export async function leftOutStated(
   const rules = ofRules?.named ?? [];
   const isAny = rules.length + evidence.length + suggestions.length > 0 || others || othersAside;
   return {
-    stated: isAny ? { rules, evidence: byKey(evidence), suggestions, others, othersAside } : null,
+    stated: isAny ? { rules, evidence: byKey(evidence), suggestions, events: [], ends: [], others, othersAside } : null,
     contradicted: [...contradicted],
     told: byKey(told),
     support: byKey(supported),

@@ -219,7 +219,10 @@ test("what was left out though it points the other way stands beneath its act an
     const read = readCaseDocument(text);
     return { document, text, read };
   };
-  const nothing = { rules: [], evidence: [], suggestions: [], others: false, othersAside: false };
+  const nothing = {
+    ...{ rules: [], evidence: [], suggestions: [], events: [], ends: [] },
+    ...{ others: false, othersAside: false },
+  };
   const { document, text, read } = drawn({ ...nothing, rules: [against], others: true });
   if (!read.ok) assert.fail(`refused with ${read.code} at ${read.at}`);
   assert.deepEqual(read.value, document);
@@ -260,6 +263,8 @@ test("evidence against a finding that isn't in the case is told as such, and a s
       },
       { finding: "1", by: "member", claim: null, things: [{ thing: memo, says: null }], reason: null },
     ],
+    events: [],
+    ends: [],
     others: false,
     othersAside: true,
   } as unknown as NonNullable<CaseDocument["leftOut"]>;

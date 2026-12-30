@@ -517,7 +517,7 @@ export const CHECKED: EachOnce<{
     ["evidence", "acknowledged", "now"]
   >;
   readonly acceptance_lapsed: CheckedLine<[], ["acceptance_lapsed"], ["imports"]>;
-  readonly statement_repeated: CheckedLine<[], ["edition_overtaken"], ["published"]>;
+  readonly statement_unconfirmed: CheckedLine<[], ["edition_overtaken"], ["published"]>;
   readonly copy_outdated: CheckedLine<[], ["copy_lapsed"], ["pinned"]>;
   readonly home_details_unchecked: CheckedLine<["home_details_check", "cover"], ["copy_lapsed"], ["evidence"]>;
   readonly private_list_told: CheckedLine<[], ["check_fails"], ["pinned"]>;

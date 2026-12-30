@@ -1,20 +1,14 @@
 // One function for each check that needs the record, and for what the published record would refuse. A case composed
 // just now says what the record holds, so of it a check finds what no composing can put right; one prepared before is
 // held against what the record gives now (`Composition`). None waits: what waits is asked before (`judge.ts`).
-import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, compareInstants, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { CommentId } from "@civicsmith/slice-case-drafts";
 import type { evidenceStill } from "@civicsmith/slice-case-evidence";
 import { type RecordCheck, recordsNamed, wordOfOne } from "@civicsmith/slice-case-judging";
 import type { EntryRef } from "@civicsmith/slice-public-docket";
-import {
-  type EditionRefusal,
-  editionAsSigned,
-  editionsOf,
-  editionsOfFinding,
-  ruleFiles,
-} from "@civicsmith/slice-publication";
+import { type EditionRefusal, editionsOf, editionsOfFinding, ruleFiles } from "@civicsmith/slice-publication";
 import { type EvidencePart, type GrantId, saidExpunged } from "@civicsmith/slice-review-copies";
 import { tiesMark } from "@civicsmith/substrate-organisations";
 import { findingKey } from "./chain.ts";
@@ -86,7 +80,10 @@ function othersDiffer({ document, now, kept }: Judging): boolean {
   const { rules: __, ...is } = now.document.leftOut ?? NOTHING_OUT;
   return !same(rest, is);
 }
-const NOTHING_OUT = { rules: [], evidence: [], suggestions: [], others: false, othersAside: false } as const;
+const NOTHING_OUT = {
+  ...{ rules: [], evidence: [], suggestions: [], events: [], ends: [] },
+  ...{ others: false, othersAside: false },
+} as const;
 
 type Leg = CaseDocument["chain"][number]["legs"][number];
 /** Of a case prepared before, each leg that states something otherwise than the record gives it now. */
@@ -125,7 +122,6 @@ function derivedMoved(judging: Judging, kept: Pins): readonly Found[] {
     return isSame ? [] : [{ finding: findingKey(one.question), leg: one.leg }];
   });
 }
-const wordsOf = (sentences: CaseDocument["account"]): string => sentences.map(({ text }) => text.trim()).join("\n");
 const publicAlready = (state: State, question: string): boolean =>
   editionsOfFinding(state.given.publication, question as Id<"INQ">, null, null, 1).items.length > 0;
 
@@ -177,7 +173,6 @@ type OfText = Pick<Judging, "state" | "ctx" | "project" | "document"> & {
  *  stands empty. */
 const TEXT_GOES_BY: Readonly<Record<keyof typeof OF_THE_TEXT, readonly EvidencePart[]>> = {
   person_without_basis: ["people"],
-  statement_repeated: ["previous"],
   unpublished_reference: ["findings", "chain", "materials", "calculations"],
 };
 const ofText = (check: keyof typeof OF_THE_TEXT, judging: Judging): readonly Found[] =>
@@ -202,16 +197,6 @@ export const OF_THE_TEXT = {
       ...namedWithoutBasis(state, ctx, document, telling, accounts).map(({ name, at }) => ({ ...at, name })),
       ...accounts.flatMap(({ stated, words }) => (words === null ? [{ material: stated, isUnmade: true }] : [])),
     ];
-  },
-  statement_repeated: ({ state, document }) => {
-    const { previous, case: of, statements } = document;
-    if (previous === null) return [];
-    const last = editionAsSigned(state.given.publication, { case: of, edition: previous.edition });
-    if (!last.ok) return [];
-    return (["left_out", "acknowledgment"] as const).flatMap((part) => {
-      const words = wordsOf(statements[part]);
-      return words !== "" && words === wordsOf(last.value.document.statements[part]) ? [{ part }] : [];
-    });
   },
   unpublished_reference: ({ state, document }) => {
     const here = new Set<string>([
@@ -321,7 +306,18 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     ...judging.now.making.unaccepted.map(({ question, leg }) => ({ finding: findingKey(question), leg })),
     ...legsDiffering(judging, (leg) => ("accepted" in leg ? { ...leg.accepted, accepted: null } : null)),
   ],
-  statement_repeated: (judging) => ofText("statement_repeated", judging),
+  // Of a case prepared before, an edition that came between is told by itself (`edition_misstated`).
+  // canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
+  // canon:r61a2m — The acknowledgment is given anew for each edition, and may say the same as the last
+  statement_unconfirmed: ({ state, now, kept }) => {
+    const { stands, parts } = now.making.asked.draft;
+    const last = stands.as === "new_case" ? undefined : editionsOf(state.given.publication, stands.case).at(-1);
+    if (kept !== null || last === undefined) return [];
+    return (["left_out", "acknowledgment"] as const).flatMap((part) => {
+      const { words, at } = parts[part];
+      return words !== null && at !== null && compareInstants(at, last.publishedAt) < 0 ? [{ part }] : [];
+    });
+  },
   copy_outdated: (judging) => lapsed(judging, "copy_changed"),
   home_details_unchecked: (judging) => lapsed(judging, "cover_changed"),
   home_detail_told: ({ tells }) => tells,

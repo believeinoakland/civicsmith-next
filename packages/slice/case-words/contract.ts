@@ -165,6 +165,9 @@ export type FixedLabel =
   | "due"
   // canon:xpbt1b — What would fall due after its source ended is no longer owed
   | "due_none"
+  | "due_ended"
+  | "due_ended_latest"
+  | "ended_shown"
   | "edition_before"
   | "every_body"
   | "excluded"
@@ -499,6 +502,9 @@ export type FixedWordKey =
   | "left_out.no_reason"
   | "left_out.published"
   | "left_out.others_aside"
+  // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+  | "left_out.event"
+  | "left_out.end"
   | `rule.reads.${QuestionRead["reads"]}`
   | `rule.through.${Exclude<ReadThrough, "whole">}`
   | `rule.left_out.${LeftOutTold["why"]}`

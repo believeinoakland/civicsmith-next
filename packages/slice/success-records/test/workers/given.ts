@@ -161,6 +161,8 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
               rules: leftOut.named,
               evidence: [],
               suggestions: [],
+              events: [],
+              ends: [],
               others: leftOut.others,
               othersAside: false,
             },

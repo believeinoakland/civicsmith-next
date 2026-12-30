@@ -39,6 +39,7 @@ import {
   type CaseMoment,
   type ChainFinding,
   type CitedEdition,
+  type CitedOccurrence,
   type Credit,
   type CustodyHopByDay,
   type FigureLeftOutWhy,
@@ -153,11 +154,14 @@ export const appliedWords = (say: Say, { statement, effect }: AppliedStatement):
 export const whenWords = (say: Say, when: DateTime | null): string =>
   when === null ? say("label.undetermined") : say("label.when_in_zone", { when: when.value, zone: when.zone });
 
-/** When a duty is due, before that day and after it; of one that has no day, both reasons there may be, since the case
- *  doesn't state which. */
+/** When a duty is due, before that day and after it; of one whose law or order ended first, that it did and on what day;
+ *  and of any other that has no day, both reasons there may be, since the case doesn't state which. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
-export const dueWords = (say: Say, due: DateTime | null): string =>
-  due === null ? say("label.due_none") : say("label.due", { due: whenWords(say, due) });
+export function dueWords(say: Say, { due, ended }: Pick<CitedOccurrence, "due" | "ended">): string {
+  if (ended !== undefined)
+    return say(ended.exact ? "label.due_ended" : "label.due_ended_latest", { day: ended.lastDay });
+  return due === null ? say("label.due_none") : say("label.due", { due: whenWords(say, due) });
+}
 
 /** One amount with the unit or the currency it is in, as a reader and a sentence write it. */
 function amountWords(signed: string, { unit, currency }: Figure): string {
@@ -508,12 +512,14 @@ const asideItem = (say: Say, { finding, by, claim, things, reason }: LeftOutOfCa
     ]),
   ]);
 /** What points the other way and isn't in the case: the evidence against each finding; what Civicsmith states of the acts
- *  of the case, each beneath its act; that something more was left out, where no more can be told of it; and apart from
- *  these, never as evidence, each suggestion that was set aside. */
+ *  of the case, each beneath its act; what shows that a duty's law ended; that something more was left out, where no more
+ *  can be told of it; and apart from these, each event left out of the timeline, whichever way it points, and, never as
+ *  evidence, each suggestion that was set aside. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-function notInIt({ doc, inOneLine: say }: Teller): readonly Block[] {
+function notInIt(teller: Teller): readonly Block[] {
+  const { doc, inOneLine: say } = teller;
   if (doc.leftOut === undefined) return [];
-  const { rules: named, evidence, suggestions, others, othersAside } = doc.leftOut;
+  const { rules: named, evidence, suggestions, events, ends, others, othersAside } = doc.leftOut;
   const acts = [...new Set(named.map(({ at }) => at))];
   return [
     ...listed(
@@ -533,7 +539,19 @@ function notInIt({ doc, inOneLine: say }: Teller): readonly Block[] {
         );
       }),
     ),
+    ...listed(
+      ends.map(({ finding, leg, thing }) =>
+        say("left_out.end", { finding, leg: leg + 1, thing: thingWords(say, thing) }),
+      ),
+    ),
     ...(others ? [paragraph(say("rule.left_out_others"))] : []),
+    ...listed(
+      events.map(({ when, what, source }) =>
+        item(say("left_out.event", { when: whenWords(say, when), what }), [
+          list([say("label.item_source", { source: teller.document(source.material) })]),
+        ]),
+      ),
+    ),
     ...listed(suggestions.map((one) => asideItem(say, one))),
     ...(othersAside ? [paragraph(say("left_out.others_aside"))] : []),
   ];
@@ -707,6 +725,7 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
   }
   if ("occurrence" in leg) {
     const { occurrence, target } = leg;
+    const shown = occurrence.ended?.shownIn ?? [];
     return {
       target: say("label.on_occurrence", {
         occurrence: target.occurrence,
@@ -716,7 +735,8 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
       under: [
         list([
           say("label.owed", { by: occurrence.owedBy, to: occurrence.owedTo ?? say("label.not_stated") }),
-          dueWords(say, occurrence.due),
+          dueWords(say, occurrence),
+          ...(shown.length === 0 ? [] : [say("label.ended_shown", { documents: teller.documents(shown) })]),
           heldIn(occurrence.heldIn),
         ]),
       ],
