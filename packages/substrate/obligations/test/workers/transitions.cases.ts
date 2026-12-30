@@ -52,6 +52,7 @@ import {
   payment,
   RULE,
   refusedWith,
+  staleWhen,
   value,
   type World,
   world,
@@ -597,7 +598,11 @@ export const Cases = casesObject({
       feed.items.map((t) => t.obligation),
       [respond],
     );
-    assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.bo, null, 500)).items, []);
+    assert.deepEqual(
+      value(overdueNoticed(w.obligations, w.ctx.bo, null, 500)).items.map((t) => [t.obligation, t.cause]),
+      [[pay, "due_passed"]],
+      "to Bo it is overdue, and he is told so as anybody is",
+    );
     assert.deepEqual(
       value(liveDeadlines(w.obligations)(w.ctx.ann)).map((one) => one.deadline),
       [(await all(w, { obligation: respond }))[0]?.occurrence],
@@ -703,6 +708,122 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+  "each is told what a duty comes to by the matches that they see, once, and nothing of another's: a match hidden, opened, taken back or over one they see":
+    async (s) => {
+      const w = await world(s);
+      at(w, "2026-03-01T16:00:00Z");
+      const [clerk, n] = [await entity(w), await norm(w)];
+      const duties = {
+        opened: await declared(w, fields(clerk, n)),
+        backBefore: await declared(w, fields(clerk, n)),
+        backAsItPasses: await declared(w, fields(clerk, n)),
+        backAfter: await declared(w, fields(clerk, n)),
+        overSeen: await declared(w, fields(clerk, n)),
+        overTakenBack: await declared(w, fields(clerk, n)),
+        dated: await declared(w, fields(clerk, n)),
+      };
+      type Name = keyof typeof duties;
+      const hidden = async () => ({ datedFact: await hiddenFact(w, "2026-02-25"), passage: null });
+      const inConfidence = async () =>
+        (
+          await wrote(w, holdEvent, {
+            ...{ kind: "communication", status: "scheduled", attestation: await hidden() },
+            ...{ where: null, concerns: [], within: null },
+          })
+        ).id;
+      const [letter, other] = [await inConfidence(), await inConfidence()];
+      const open = (await event(w, "communication", "2026-02-26")).id;
+      // In time by a document of Ann's project alone, and late by what all see.
+      const late = (await event(w, "communication", "2026-03-03")).id;
+      const { attestations } = await wrote(w, attest, { event: late, attestation: await hidden() });
+      const attestation = attestations.find(({ by }) => "datedFact" in by)?.id;
+      await wrote(w, chooseGoverning, { event: late, attestation, reason: "It tells the day." });
+
+      const short: Record<string, string> = { pending: "p", met: "m", met_late: "l", overdue: "o" };
+      const told = async (name: Name, ctx = w.ctx.ann) => {
+        const changes = await all(w, { obligation: duties[name] }, ctx);
+        const isLive = value(liveDeadlines(w.obligations)(ctx)).some((one) => one.deadline === changes[0]?.occurrence);
+        const { items } = value(overdueNoticed(w.obligations, ctx, null, 500));
+        const noticed = items.filter((one) => one.obligation === duties[name]).length;
+        return `${changes.map((one) => short[one.state]).join("")} ${isLive ? "live" : "over"} ${noticed}`;
+      };
+      const after = async (now: string) => {
+        at(w, now);
+        await firePass(w);
+        const both: Record<string, string[]> = {};
+        for (const name of Object.keys(duties) as Name[]) both[name] = [await told(name), await told(name, w.ctx.bo)];
+        return both;
+      };
+      const matching = async (name: Name, matched: string | null, ctx = w.ctx.ann) => {
+        const occurrence = (await all(w, { obligation: duties[name] }))[0]?.occurrence;
+        const call = { obligation: duties[name], occurrence, event: matched, exception: null, payment: null };
+        await wrote(w, matchOccurrence, { ...call, reason: "As I read it." }, ctx);
+      };
+
+      const pending = ["p live 0", "p live 0"];
+      assert.deepEqual(await after("2026-03-01T16:00:00Z"), {
+        ...{ opened: pending, backBefore: pending, backAsItPasses: pending, backAfter: pending },
+        ...{ overSeen: pending, overTakenBack: pending, dated: pending },
+      });
+      await matching("opened", other);
+      for (const name of ["backBefore", "backAsItPasses", "backAfter"] as const) await matching(name, letter);
+      for (const name of ["overSeen", "overTakenBack"] as const) await matching(name, open);
+      const before = await after("2026-03-01T17:00:00Z");
+      const [hers, both] = [
+        ["pm over 0", "p live 0"],
+        ["pm over 0", "pm over 0"],
+      ];
+      const matched = { opened: hers, backBefore: hers, backAsItPasses: hers, backAfter: hers };
+      assert.deepEqual(before, { ...matched, overSeen: both, overTakenBack: both, dated: pending });
+
+      await matching("backBefore", null);
+      for (const name of ["overSeen", "overTakenBack"] as const) await matching(name, letter);
+      assert.deepEqual(await after("2026-03-01T18:00:00Z"), { ...before, backBefore: ["pmp live 0", "p live 0"] });
+
+      // The day passes, and one is taken back before the pass that finds it so.
+      at(w, "2026-03-04T16:00:00Z");
+      await matching("backAsItPasses", null);
+      const [apart, passed] = [["pm over 0", "po live 1"], "po live 1"];
+      const due = { opened: apart, backBefore: ["pmpo live 1", passed], backAsItPasses: apart, backAfter: apart };
+      const asDue = { ...due, overSeen: both, overTakenBack: both, dated: [passed, passed] };
+      assert.deepEqual(await after("2026-03-04T16:00:00Z"), asDue);
+      const taken = ["pmo live 1", passed];
+      const second = await after("2026-03-04T16:00:01Z");
+      assert.deepEqual(second, { ...asDue, backAsItPasses: taken }, "told a second later, not to be of one instant");
+
+      const testimony = { basis: "I have it too.", date: "2026-02-25" };
+      await wrote(w, attest, { event: other, attestation: { testimony } });
+      await matching("backAfter", null);
+      await matching("overSeen", null, w.ctx.bo);
+      await matching("overTakenBack", null);
+      await matching("dated", late);
+      const last = {
+        ...{ opened: ["pm over 0", "pom over 1"], backBefore: ["pmpo live 1", passed] },
+        ...{ backAsItPasses: taken, backAfter: taken },
+        ...{ overSeen: ["pm over 0", "pmo live 1"], overTakenBack: ["pmo live 1", "pm over 0"] },
+        dated: ["pom over 1", "pol over 1"],
+      };
+      assert.deepEqual(await after("2026-03-04T17:00:00Z"), last);
+      const causes = async (name: Name, ctx = w.ctx.ann) =>
+        (await all(w, { obligation: duties[name] }, ctx)).flatMap((one) => (one.state === "overdue" ? one.cause : []));
+      const [change, day_] = [["source_changed"], ["due_passed"]];
+      assert.deepEqual(
+        [await causes("backBefore"), await causes("backAsItPasses"), await causes("backAfter")],
+        [day_, change, change],
+      );
+      assert.deepEqual([await causes("backAsItPasses", w.ctx.bo), await causes("overSeen", w.ctx.bo)], [day_, change]);
+
+      // While the days of the letter are worked out again it reads as if nobody saw it, and nothing is recorded by that.
+      const putBack = staleWhen(s, letter);
+      await after("2026-03-04T18:00:00Z");
+      putBack();
+      assert.deepEqual(await after("2026-03-04T19:00:00Z"), last);
+    },
+
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   "a change recorded because the matching event was put off is answered only to a call that may see it said so": async (
@@ -776,6 +897,7 @@ export const Cases = casesObject({
         when: day("2026-02-20") as never,
         grade: { scale: "capture", letter: "B" } as never,
         current: true,
+        meets: true,
       };
       w.fakes.evidence = new Map([[key, [measured]]]);
       w.fakes.withheldFrom.add("bo");

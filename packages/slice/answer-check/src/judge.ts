@@ -5,7 +5,7 @@ import type { AccusingFinder, AnswerSentence, SentenceRests, SentenceWithheld } 
 import { spelledIn } from "./addresses.ts";
 import { borne, type How } from "./borne.ts";
 import { presumedIn, rulesAsked, statedIn } from "./clauses.ts";
-import { type Numbered, numbersIn } from "./figures.ts";
+import { isAmong, type Numbered, numbersIn } from "./figures.ts";
 import { asWritten, blank, blanked, formed, NAMED, plainly, QUOTED, sentencesOf, wordsOf } from "./form.ts";
 import { listsFor, type WordLists } from "./lists/index.ts";
 import { isNameAlone, isNameCut, isNameRead, isOnlyName } from "./names.ts";
@@ -69,7 +69,7 @@ function numberFails(found: Numbered, asking: Asking, back: boolean): SentenceWi
   const borne = (ground: Ground, keys: readonly string[]): boolean => {
     if (found.is === "figure") return keys.every((key) => ground.keys.has(key));
     const [key = ""] = keys;
-    if (found.is !== "contact" || !/^c:\d+ /u.test(key)) return ground.keys.has(key);
+    if (found.is !== "contact" || !/^c:\d+ /u.test(key)) return isAmong(ground.keys, found);
     return ground.keys.has(key) || ground.texts.some((text) => text.includes(key.slice(2)));
   };
   const ground = found.is === "figure" ? figures : numbers;

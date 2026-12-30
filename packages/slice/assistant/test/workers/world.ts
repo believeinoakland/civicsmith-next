@@ -569,6 +569,8 @@ export const assistantOf = starter("slice-assistant", (w) => {
     /** What each op answers at the door, by its name, once the gate has let it through. */
     door: new Map<string, (args: Json) => Json | { readonly ok: false; readonly code: string }>(),
     live: true,
+    /** What packages gave to remove the words an AI proposed to them. */
+    forgetters: [] as ReturnType<AssistantStart["wordsForgetters"]>[number][],
     /** Which accounts explore a question. */
     explorers: new Map<string, readonly ExploringAccount[]>(),
   };
@@ -647,6 +649,7 @@ export const assistantOf = starter("slice-assistant", (w) => {
       now.handedFor.push(project);
       return !now.keptBack.has(request);
     },
+    wordsForgetters: () => now.forgetters,
     clock: w.clock,
     randomness: w.randomness,
   };

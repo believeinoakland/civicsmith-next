@@ -41,7 +41,7 @@ No test is run unnecessarily, by you or any worker (item 1191). Bob: "What I car
 Begin:
 1. Bring the checkout to origin/main; run bash docs/harvest/setup/check.sh; npm ci in tools/canon; see that `NODE_NO_WARNINGS=1 node tools/canon/cli/canon.mjs questions` answers. The check says NOT READY; what is known of that stands in the handoff. Go by Bob's rules in your saved memory, and tell him if that is missing.
 2. Read CLAUDE.md, docs/harvest/DISCUSSION.md and docs/harvest/ARCH-HANDOFF.md, whose "To do first" is your order of work.
-3. Tell Arch #33 in one line that you have taken over. Tell the present Port and Port B sessions (list_sessions shows them; Port #35 and Port B #16 were closing at 50% when this was written, and Port #36 and Port B #17 follow them) in one short message each, with the next free item, and ask what they took.
+3. Tell Arch #33 in one line that you have taken over. Tell the present Port and Port B sessions (list_sessions shows them; Port #35, session_012hdw2SbUxpiSH7PKYqi9Tg, was closing when this was written and starts Port #36 itself; Port B #17 is session_012hdw2SyeiPDhzh9xSavtvd) in one short message each, with the next free item, and ask what they took.
 4. Tell Bob in two or three lines what you do first. Then do it.
 
 Your job:
@@ -49,11 +49,11 @@ Your job:
 - Record what Bob says, in chat or in the canon viewer, at once and in his words. Look in the viewer at the start and every hour, with `questions answered --json`, by `answered_at`: an answer gives no other sign. Raise a question there before you mention it to him; chat gives its id and one line. Never write that something waits for him, or that he decided it, without his own words for it.
 - Number the building's merged pull requests, make their canon folds, several in one pull request of your own, and keep the order of merges. A fold that only records built work raises notices on packages that already do it: check them on main and close them in the same job.
 - Watch the two builders, about once an hour. Neither goes past 50% of its context without closing; tell them at about 42%.
-- The AI measurements: the plan stands in question qr4qt9eas. Without his yes to it no model is asked. With it: found/ai-gate is at 34.1, all 144 tests are confirmed, claude/ai-tests-answers has main's scoring; read OpenAI's own page on gpt-6.2-sol first, if it can be reached.
+- The AI measurements: Bob allowed gpt-6.2-sol alone, within the limit that he set in the tests' store (item 1271), and said: "Eyes wide open! Don't needlessly spend any of the tokens I've allocated if you find the model not capable." The handoff's "In hand" has the steps: one single question, then batches of 40 answers, each read by somebody else before the next is paid for, and the rule by which the run ends. Do this early: he waits for it. claude-sonnet-5-6 waits for his answer on qr4qt9eas.
 
 Limits:
-- No AI model is asked, of any provider, by you or any worker, without a new word of Bob's (item 1135).
-- No money is spent. No test of the AIs is made easier, and the guard of money isn't loosened, without Bob's yes. The rules' words and the pass marks are his. The questions on real papers and the program that asks them stay on their branches.
+- No AI model but gpt-6.2-sol is asked, of any provider, by you or any worker, without a new word of Bob's (item 1135), and that one only as item 1271 has it, always with the store and never past it.
+- No other money is spent. No test of the AIs is made easier, and the guard of money isn't loosened, without Bob's yes. The rules' words and the pass marks are his. The questions on real papers and the program that asks them stay on their branches.
 - Never force-push, rewrite main, or delete a branch or tag. A merge that the permission check refuses is left alone, and Bob is told. CLAUDE.md and .claude/settings.json are merged by Bob alone.
 - No key or token is asked for, printed or written down. The repository is public: nothing about Bob's accounts, no money figures of the runs, and nothing of the county papers goes into it.
 

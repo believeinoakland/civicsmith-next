@@ -3362,6 +3362,9 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../../slice/looks
@@ -3797,6 +3800,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../ops
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../store
     devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*
@@ -20067,6 +20073,9 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../packages/kernel/store
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../packages/kernel/work
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../../packages/slice/looks

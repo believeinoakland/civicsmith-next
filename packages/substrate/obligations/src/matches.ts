@@ -21,6 +21,10 @@ function matchOf(row: Row): Match {
   };
 }
 
+/** The matches that rows of one occurrence hold, those corrected or taken back among them. */
+export const matchesOf = (rows: readonly Row[]): readonly Match[] =>
+  rows.filter((row) => row.taken_back === null).map(matchOf);
+
 /** What an occurrence's matches come to for a call. */
 export type Governing = {
   readonly match: Match | null;

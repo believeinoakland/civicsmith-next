@@ -107,7 +107,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", redactDocument, unchanged), "copy_unchanged");
     assert.equal((await told(w, "ann", document)).refused, null);
     const copy = await made(w, "ann", document);
-    assert.deepEqual(copy.told, { leftOut: ["file_details"], unsought: [], stillShown: [], unread: [] });
+    assert.deepEqual(copy.told, { leftOut: ["file_details"], unsought: [], stillShown: [], unread: [], followed: [0] });
     assert.deepEqual(await told(w, "ann", document), { candidates: [], redactions: [copy], refused: null });
   },
 

@@ -61,7 +61,7 @@ export const Cases = casesObject({
     assert.deepEqual(open.evidenceOf, [{ obligation, occurrence }]);
     assert.deepEqual((await looked(w, readCalculation, { calculation: open.id })).evidenceOf, open.evidenceOf);
     const source = occurrenceEvidence(w.analysis);
-    const ask = { obligation, version: 1, occurrence, trigger: {} as never, due: {} as never } as never;
+    const ask = { obligation, version: 1, occurrence, trigger: {} as never, due: {} as never, rule: null } as never;
     assert.deepEqual(value(source(w.ctx.ann, ask)).evidence, []);
     await wrote(w, acceptCalculation, { calculation: open.id, reason: "It is so." });
     await wrote(w, acceptCalculation, { calculation: hidden.id, reason: "It is so." });
@@ -70,7 +70,13 @@ export const Cases = casesObject({
       [open.id, hidden.id],
     );
     assert.deepEqual(value(source(w.ctx.bo, ask)).evidence, [
-      { calculation: open.id, when: day("2026-02-20"), grade: { scale: "capture", letter: "C" }, current: true },
+      {
+        calculation: open.id,
+        when: day("2026-02-20"),
+        grade: { scale: "capture", letter: "C" },
+        current: true,
+        meets: null,
+      },
     ]);
   },
 

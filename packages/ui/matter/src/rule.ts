@@ -72,7 +72,7 @@ type Missing = Undetermined["missing"][number];
  *  withheld says so. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
-function forceOf(things: Things, inForce: Rule["inForce"]): View {
+function forceOf(things: Things, { norm, portion, inForce }: Rule): View {
   if (inForce === null) return gap("withheld");
   const { answer, reason } = inForce;
   const names = (ids: readonly unknown[]): View => joined(ids.map((id) => normNamed(things, String(id))));
@@ -94,6 +94,12 @@ function forceOf(things: Things, inForce: Rule["inForce"]): View {
     if ("boundNotStated" in reason)
       return said(reason.boundNotStated === "start" ? "screen.standard.start-untold" : "screen.standard.end-untold");
     if ("eventUndated" in reason) return said("screen.standard.event-undated");
+    if ("movedBy" in reason)
+      return line(
+        together(said("screen.standard.moved-elsewhere"), space, names([norm])),
+        said("screen.standard.moved-text"),
+        portion === null ? null : said("screen.standard.moved-provision"),
+      );
     if ("versionsCover" in reason)
       return together(said("screen.standard.versions-cover"), space, names(reason.versionsCover));
     if ("noVersionDecides" in reason)
@@ -474,7 +480,7 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, mayAct: boo
         : fold(`words ${ruleKey(one)}`, "screen.matter.its-words", words),
       rowsShown(view, things, one),
       facts([
-        ["screen.matter.in-force-then", forceOf(things, inForce)],
+        ["screen.matter.in-force-then", forceOf(things, one)],
         ["screen.matter.whom-it-binds", bindsOf(things, String(one.norm), binds)],
       ]),
       wentFrom(view, [...(inForce?.removed ?? []), ...(binds?.removed ?? [])]),

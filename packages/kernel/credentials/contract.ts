@@ -250,21 +250,19 @@ export const startCredentials: (
 // ---- a member away ----
 
 /** Takes a member, and makes the credential under which the system looks for them while they are away, as when it asks
- *  their standing question again, or checks a case they signed before it is published at the time they set: given to
- *  ops' `admitPackageCaller`, it gives a context said to be `away`, which carries that member's sight as it stands
- *  then, only reads and reaches no op. It answers for any handle: one no member holds, or whose member is deactivated,
- *  is refused when the context is asked for, by the code of whoever produces sight. It opens no session, is no use of
- *  one, and is made anew for each look. Whoever holds this looks for a member only at what that member asked for, or
- *  to go on with what they signed; but `intake/source-parts` looks for every active member at what they may see of a
- *  source, asked or not, while a complete copy of the team's record is made, to lock it for them alone or to tell them
- *  alone that it isn't locked; `slice/case-preparation` looks for each owner of a project whether something suggested
- *  against a claim of a prepared case waits for their decision, of which others learn only that their agreement is
- *  awaited; and the composition root looks for the member behind a sweep, whether the team already
- *  holds a more final document of what a link of its run names, and for a member who has a request for work, or is to be
- *  given one, whether they may see all it names. What is found is told to that member alone, but that a
- *  signed case was not published, and by which check, which its project's owners are told too, and such a document,
- *  which whoever reads the sweep is told, and which is only ever one that the whole team may see; and that a request for
- *  work isn't with that member, or can't be given to them, with no reason. */
+ *  their standing question again: given to ops' `admitPackageCaller`, it gives a context said to be `away`, which
+ *  carries that member's sight as it stands then, only reads and reaches no op. It answers for any handle: one no
+ *  member holds, or whose member is deactivated, is refused when the context is asked for, by the code of whoever
+ *  produces sight. It opens no session, is no use of one, and is made anew for each look. Whoever holds this looks for
+ *  a member only at what that member asked for; but `intake/source-parts` looks for every active member at what they
+ *  may see of a source, asked or not, while a complete copy of the team's record is made, to lock it for them alone or
+ *  to tell them alone that it isn't locked; `slice/case-preparation` looks for each owner of a project whether something
+ *  suggested against a claim of a prepared case waits for their decision, of which others learn only that their
+ *  agreement is awaited; and the composition root looks for the member behind a sweep, whether the team already holds
+ *  a more final document of what a link of its run names, and for a member who has a request for work, or is to be
+ *  given one, whether they may see all it names. What is found is told to that member alone, but such a document, which
+ *  whoever reads the sweep is told, and which is only ever one that the whole team may see; and that a request for work
+ *  isn't with that member, or can't be given to them, with no reason. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
@@ -273,10 +271,9 @@ export type AwayCredentials = (member: Actor) => AwayCredential;
 
 /** Takes credentials' hold, and returns what makes the credential of a member away, for the composition root to give
  *  the package that keeps standing questions, `slice/case-preparation`, which keeps prepared cases and what their owners
- *  agreed to, the one that publishes signed cases, and `intake/source-parts`, which locks each member's part of a team's
- *  copy, and no other; the root itself uses it to answer `heldLater` of
- *  `intake/gathering` for the member behind a sweep, and `mayBeAsked` of `ui/feed` for a member a request for work is
- *  with. */
+ *  agreed to, and `intake/source-parts`, which locks each member's part of a team's copy, and no other; the root itself
+ *  uses it to answer `heldLater` of `intake/gathering` for the member behind a sweep, and `mayBeAsked` of `ui/feed` for
+ *  a member a request for work is with. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 export const awayCredentials: (root: CredentialsRoot) => AwayCredentials = awayCredentialsImpl;
 
@@ -997,7 +994,7 @@ export type QuestionsUnready = "questions_unready";
  *  for its principal. A project must be one the caller has joined; a credential minted for the team opens none over a
  *  project, which answers as absent. A run over the record needs nothing but its credential. Admitted to a member's
  *  session, never to the assistant: a run starts at a member's act, but for exploring's (`ExploringRuns`). */
-// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:388sqf — A run's context kind must match the item it names
 export const openRun: Op<
@@ -1049,7 +1046,7 @@ export type ExploringFor = { readonly member: Actor } | { readonly team: true; r
  *  for nor the one whose switching exploring on it rests on; and a question that member, or for the team every member,
  *  could not see is absent, as is a project's id and what is no id at all. Whether exploring is on, by whose act, and within
  *  what limit is its holder's to judge before each one. It opens a run over no project and none over the record. */
-// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
 // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
@@ -1063,7 +1060,7 @@ export type ExploringRuns = {
 
 /** Takes credentials' hold, and returns what opens exploring's runs. The composition root gives it to the package that
  *  runs the assistant and to no other; no op opens a run without a member's session. */
-// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 export const exploringRuns: (root: CredentialsRoot) => ExploringRuns = exploringRunsImpl;
 
 /** Takes credentials' hold and the name an act was done under, and returns what the one run of that AI credential is

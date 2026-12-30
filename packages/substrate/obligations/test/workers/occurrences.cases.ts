@@ -402,6 +402,7 @@ export const Cases = casesObject({
       when: day(when) as never,
       grade: { scale: "capture", letter: "B" } as never,
       current,
+      meets: true,
     });
     w.fakes.evidence = new Map([
       [k1, [evidence("2026-02-20", true)]],

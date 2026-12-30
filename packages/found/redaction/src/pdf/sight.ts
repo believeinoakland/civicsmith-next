@@ -417,7 +417,8 @@ export class Sight {
     return by === "no" || one === "no" ? "no" : by === "unsure" ? by : one;
   }
 
-  private layerOf(v: PdfValue | undefined): Shows {
+  /** Whether a layer is shown, by what the file says of it. */
+  layerOf(v: PdfValue | undefined): Shows {
     const { g } = this;
     const d = g.dict(v);
     if (!d) return "yes";

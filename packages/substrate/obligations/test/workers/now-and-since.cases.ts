@@ -183,7 +183,15 @@ export const Cases = casesObject({
     w.fakes.evidence = new Map(
       met.map((one) => [
         one.key,
-        [{ calculation: "CALC-1" as Id<string>, when: one.trigger.when, grade: "A" as never, current: true }],
+        [
+          {
+            calculation: "CALC-1" as Id<string>,
+            when: one.trigger.when,
+            grade: "A" as never,
+            current: true,
+            meets: true,
+          },
+        ],
       ]),
     );
     const first = value(await overdueNow(w.obligations, w.ctx.ann, { obligation: id, after: null, limit: 1 }));

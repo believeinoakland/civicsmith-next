@@ -42,7 +42,7 @@ const NONE: Found = { trigger: null, resting: null, unread: [] };
  *  day is being worked out again cannot be read until it is, and says so. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8ghvb1 — Undetermined is a first-class answer
-function ofEvent(state: ObligationsState, ctx: CallContext, held: Held, ref: string): Found {
+export function ofEvent(state: ObligationsState, ctx: CallContext, held: Held, ref: string): Found {
   const fields = fieldsOf(held);
   const given = fields.trigger;
   if (!isOwed(fields)) return NONE;

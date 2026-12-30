@@ -16,7 +16,7 @@ import { carryOn } from "./owed.ts";
 import { aiMayHave, readingsOf, restsOf } from "./read.ts";
 import { barred, mayBeAttended, type Run, runAt, runKept } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
-import { ANSWER, WORK } from "./tables.ts";
+import { ANSWER, RUN, WORK } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 import { allWordsOf, askedOf, askedSince, dropWords, putWords, typedIn, wordsOf } from "./words.ts";
 
@@ -48,6 +48,8 @@ export async function enters(state: State, held: Held, step: string | null, asks
   if (asksAi && (await lostSome(state, ctx, held, run))) return null;
   state.transact(ctx, (tx) => {
     runIn(tx, sql`UPDATE ${WORK} SET heard = ${state.instant()} WHERE n = ${run.n} AND stretch = ${held.segment}`);
+    // It is told by the run's own context alone, and here first: whatever it proposes goes out after this.
+    runIn(tx, sql`UPDATE ${RUN} SET caller = ${ctx.caller} WHERE n = ${run.n} AND caller IS NULL`);
     return accept(true);
   });
   return { ctx, run };
