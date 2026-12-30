@@ -5,7 +5,7 @@
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import { APART_MAX, projectsIn, readingAmong, setsOf } from "@civicsmith/substrate-obligation-forms";
-import { calculationRow } from "./inputs.ts";
+import { calculationRow, THRESHOLD_NAME } from "./inputs.ts";
 import type { ReadOtherwise } from "./judged.ts";
 import { limitsUnder, within } from "./limits.ts";
 import { readOtherwise } from "./otherwise.ts";
@@ -91,6 +91,10 @@ export function areAllConcerned(
 /** A mark that a pass makes: the first input that its reading reads otherwise, and whom it concerns. */
 export type Marking = { readonly input: string; readonly reading: Concerned };
 
+/** Whether what reads otherwise is whether the target's norm stands for the body, and not a figure. A duty that was met is
+ *  told otherwise by the one than by the other, so neither goes by a mark of the other. */
+const isOfLimit = ({ input }: { readonly input: string }): boolean => input === THRESHOLD_NAME;
+
 /** What a pass makes of a calculation whose figures were judged or that has a target, which is read with them, given those of its marks that stand and say whom they
  *  concern: which of these stand on, that is those of which everybody whom they concern reads the figures otherwise still,
  *  who is in no project but the mark's among them, so that none stands on by what only another's paper does; and a new one
@@ -107,7 +111,7 @@ export type Marking = { readonly input: string; readonly reading: Concerned };
 // canon:m3nb22 — A count is a disclosure
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
-export function figuresMarked<Mark extends { readonly reading: Concerned }>(
+export function figuresMarked<Mark extends { readonly input: string; readonly reading: Concerned }>(
   state: AnalysisState,
   whole: CallContext,
   row: Row,
@@ -154,7 +158,7 @@ export function figuresMarked<Mark extends { readonly reading: Concerned }>(
 
   const answerOf = (set: readonly string[]) => {
     const one = readBy(set);
-    return one === null ? "unseen" : one.otherwise !== null;
+    return one === null ? "unseen" : one.otherwise === null ? "as made" : isOfLimit(one.otherwise);
   };
   const all = [...new Set([...named, ...limits.flat().sort()])];
   if (readBy(all) === null) return alone();
@@ -163,13 +167,13 @@ export function figuresMarked<Mark extends { readonly reading: Concerned }>(
     const one = readBy(set);
     return one === null ? [] : [{ set, ...one }];
   });
-  const stay = standing.filter(({ reading }) => {
+  const stay = standing.filter((mark) => {
+    const { reading } = mark;
+    const isSame = ({ otherwise }: Judged) => otherwise !== null && isOfLimit(otherwise) === isOfLimit(mark);
     // Past `APART_MAX` projects it may be none of the readings.
     const own = readBy(reading.set);
-    if (own === null || own.otherwise === null || !isConcerned(state, own.ctx, reading)) return false;
-    return (
-      isJointNow(reading) && readings.every((one) => one.otherwise !== null || !isConcerned(state, one.ctx, reading))
-    );
+    if (own === null || !isSame(own) || !isConcerned(state, own.ctx, reading)) return false;
+    return isJointNow(reading) && readings.every((one) => isSame(one) || !isConcerned(state, one.ctx, reading));
   });
   const joint = jointOf(among).map(([, limit]) => limit);
   const made: Marking[] = [];

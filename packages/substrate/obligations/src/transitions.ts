@@ -259,7 +259,9 @@ const dueKey = ({ trigger, resting }: Given, lines: readonly LineBy[] | null): s
 
 /** By which calculations an occurrence is told otherwise to some: one that who is in no project doesn't see (`measuredIn`),
  *  and each thing by which one is stale to some and not to all (the same, `by`), of those that count for anybody or that a
- *  change recorded before rests on. Any other is to each reading as it is to the whole record. */
+ *  change recorded before rests on. Any other is to each reading as it is to the whole record. A thing that leaves only
+ *  whether the duty's rule stands not known (`meets` of a staling) takes from its readings that the duty was met, and not
+ *  the calculation: it is then undetermined to them, and never overdue by that. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:m3nb22 — A count is a disclosure
 function entriesOf({ evidenceHeld: evidence, outsiders }: Derived, recorded: readonly Row[]) {
@@ -267,28 +269,31 @@ function entriesOf({ evidenceHeld: evidence, outsiders }: Derived, recorded: rea
     measuredIn(one.source, one.calculation);
   const rested = new Set(recorded.flatMap((row) => json<Rests>(row.rests).evidence ?? []).map((one) => named(one)));
   const open = new Set(outsiders.map(named));
-  const [limited, staling] = [new Set<string>(), new Map<string, readonly string[]>()];
+  type Staling = NonNullable<Measured["stalings"]>[number];
+  const isDoubt = (one: Staling) => one.meets !== undefined;
+  const [limited, staling] = [new Set<string>(), new Map<string, readonly Staling[]>()];
+  const keyOf = (one: Measured, { by }: Staling) => (by === null ? [] : [measuredIn(one.source, one.calculation, by)]);
   for (const one of evidence) {
     const standing = (one.stalings ?? []).filter(({ stands }) => stands);
-    const isBySight = standing.length > 0 && !standing.some(({ by }) => by === null);
+    const isBySight = standing.length > 0 && !standing.some((by) => by.by === null && !isDoubt(by));
     const mayCount = one.when !== null && one.meets !== false && (one.current || isBySight);
     if (!open.has(named(one)) && (mayCount || rested.has(named(one)))) limited.add(named(one));
-    if (mayCount && isBySight)
-      staling.set(
-        named(one),
-        standing.flatMap(({ by }) => (by === null ? [] : [measuredIn(one.source, one.calculation, by)])),
-      );
+    if (mayCount && isBySight) staling.set(named(one), standing);
   }
   const all = new Set(evidence.map(named));
   const sees = (key: string, set: readonly string[]) => all.has(key) && (!limited.has(key) || set.includes(key));
   return {
-    keys: [...limited, ...[...staling.values()].flat()],
+    keys: [...limited, ...evidence.flatMap((one) => (staling.get(named(one)) ?? []).flatMap((by) => keyOf(one, by)))],
     /** The evidence of a derivation as a reading has it. */
     of: ({ evidenceHeld }: Derived, set: readonly string[]): readonly Measured[] =>
       evidenceHeld.flatMap((one) => {
-        const by = staling.get(named(one));
-        const current = by === undefined ? one.current : !by.some((key) => set.includes(key));
-        return sees(named(one), set) ? [{ ...one, current }] : [];
+        if (!sees(named(one), set)) return [];
+        const all = staling.get(named(one));
+        if (all === undefined) return [one];
+        const its = all.filter((by) => by.by === null || keyOf(one, by).some((key) => set.includes(key)));
+        const said = all.find(isDoubt)?.meets;
+        const meets = its.some(isDoubt) ? null : said === undefined ? one.meets : said;
+        return [{ ...one, current: its.every(isDoubt), meets }];
       }),
     /** Whether a reading sees the calculation that a change rests on, stale to it or not. */
     isSeen: (one: Rests["evidence"], set: readonly string[]): boolean => one === null || sees(named(one), set),

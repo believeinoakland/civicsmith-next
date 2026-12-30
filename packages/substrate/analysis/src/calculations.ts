@@ -881,14 +881,17 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
     const evidence: MeasuredEvidence[] = [];
     for (const { id } of ask.occurrence === null ? [] : rows) {
       const row = calculationRow(state, ctx, text(id));
-      if (row === null) continue;
+      if (row === null || ask.occurrence === null) continue;
+      const meets = meetsRule(row, ask.rule);
+      // One by which the rule wasn't met leaves the duty as without it, and a doubt about the rule takes nothing from that.
+      const isDoubted = meets !== false && isLimitAlone(state, ctx, text(row.id));
       evidence.push({
         calculation: text(row.id) as Id<string>,
         when: json<Terms>(row.terms).measuresOn,
         grade: gradeSeen(state, ctx, row).grade,
-        current: statusSeen(state, ctx, row) !== "stale",
-        meets: ask.occurrence === null ? null : meetsRule(row, ask.rule),
-        ...stalingsTold(state, ctx, text(row.id)),
+        current: isDoubted || statusSeen(state, ctx, row) !== "stale",
+        meets: isDoubted ? null : meets,
+        ...stalingsTold(state, ctx, text(row.id), meets),
       });
     }
     return accept({ evidence, removed: calculationsRemoved(state, ctx, rows) });
@@ -947,6 +950,24 @@ function causeSeen(state: AnalysisState, ctx: CallContext, by: string): boolean 
   return row !== undefined && judgedOtherwise(state, ctx, row) !== null;
 }
 
+/** Whether a cause is the mark that it reads otherwise whether a target's norm stands for the body, and no figure does. */
+const isOfLimit = (state: AnalysisState, by: Cause["by"]): boolean =>
+  by?.startsWith(JUDGED) === true &&
+  state
+    .rows(sql`SELECT input FROM ${STALED} WHERE id = ${by.slice(JUDGED.length)}`)
+    .some(({ input }) => input === THRESHOLD_NAME);
+
+/** Whether a calculation is stale to the call by such marks alone, its own or those of a calculation that it takes as an
+ *  input. What it measured stands, so it isn't left out for a duty, and says no more that its rule was met. */
+// canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isLimitAlone(state: AnalysisState, ctx: CallContext, calculation: string): boolean {
+  const standing = stalingsOf(state, calculation).filter(
+    ({ by, lapsed }) => lapsed === null && (by === null || causeSeen(state, ctx, by)),
+  );
+  return standing.length > 0 && standing.every(({ by }) => isOfLimit(state, by));
+}
+
 /** The consumer that marks a calculation stale, once for each cause, where an input's fingerprint is no longer what it
  *  was computed over (a money fact corrected or withdrawn, a table superseded, a new visit recorded, an input
  *  calculation stale) or the input can no longer be read, and a workbook where a standing binding's source is
@@ -1002,7 +1023,7 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
                 state,
                 ctx,
                 row,
-                own.flatMap(({ seq, reading }) => (reading === null ? [] : [{ seq, reading }])),
+                own.flatMap(({ seq, input, reading }) => (reading === null ? [] : [{ seq, input, reading }])),
               );
         read += Math.max(figures.read - 1, 0);
         const stay = new Set(figures.stay.map(({ seq }) => seq));
@@ -1133,9 +1154,16 @@ const stalingsOf = (state: AnalysisState, calculation: string): readonly Staling
  *  call is left out, so that nothing says that it is stale to somebody else. The scheduler's own call with every project in
  *  sight alone is told each, held to anybody or not, since a paper that only some see may undo one for these; and as `null`
  *  one that holds for everybody: with every project in sight and with none. Where that its figures are read otherwise is
- *  marked for several readings, each by itself, and these are all, one more `null` says so. */
+ *  marked for several readings, each by itself, and these are all, one more `null` says so; and so apart from these where it
+ *  is whether its target's norm stands (`isOfLimit`), which goes with what the calculation said of the duty (`meets`), but
+ *  for one by which the duty's rule wasn't met: this counts for nothing, stale by whatever. */
 // canon:m3nb22 — A count is a disclosure
-function stalingsTold(state: AnalysisState, ctx: CallContext, calculation: string): Pick<MeasuredEvidence, "stalings"> {
+function stalingsTold(
+  state: AnalysisState,
+  ctx: CallContext,
+  calculation: string,
+  meets: boolean | null,
+): Pick<MeasuredEvidence, "stalings"> {
   const told = new Map<Cause["by"], boolean>();
   const isWhole = ctx.class === "scheduler" && ctx.sight.projects === "all";
   const outside: CallContext = { ...ctx, sight: { ...ctx.sight, projects: [] } };
@@ -1143,10 +1171,19 @@ function stalingsTold(state: AnalysisState, ctx: CallContext, calculation: strin
   for (const { by, lapsed } of stalingsOf(state, calculation))
     if (by === null || isWhole || holds(by)) told.set(by, lapsed === null);
   const isForAll = (by: string | null) => isWhole && by !== null && holds(by) && holds(by, outside);
-  const stalings = [...told].map(([by, stands]) => ({ by: isForAll(by) ? null : by, stands }));
-  if (isWhole && !stalings.some((one) => one.by === null && one.stands)) {
-    const marks = [...told].flatMap(([by, stands]) => (stands && by !== null ? (concernedBy(state, by) ?? []) : []));
-    if (marks.length > 0 && areAllConcerned(state, ctx, calculation, marks)) stalings.push({ by: null, stands: true });
+  const said = meets === false ? undefined : { meets };
+  const limits = new Set(said === undefined ? [] : [...told.keys()].filter((by) => isOfLimit(state, by)));
+  const stalings: NonNullable<MeasuredEvidence["stalings"]>[number][] = [...told].map(([by, stands]) => ({
+    ...{ by: isForAll(by) ? null : by, stands },
+    ...(limits.has(by) ? said : {}),
+  }));
+  for (const isLimit of isWhole ? [false, true] : []) {
+    if (stalings.some((one) => one.by === null && one.stands && "meets" in one === isLimit)) continue;
+    const marks = [...told].flatMap(([by, stands]) =>
+      stands && by !== null && limits.has(by) === isLimit ? (concernedBy(state, by) ?? []) : [],
+    );
+    if (marks.length > 0 && areAllConcerned(state, ctx, calculation, marks))
+      stalings.push({ by: null, stands: true, ...(isLimit ? said : {}) });
   }
   return stalings.length === 0 ? {} : { stalings };
 }
