@@ -2110,6 +2110,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1246** [A copy of any letter the team sent is no source's words, and a leg on a duty with limits counts by its amounts too](rulings/1246.md). 30 December, a session, under Bob's delegation
 - **1255** [Two screen packages first, then the open notices from the bottom up, then a first internal walk without the case; the AI measurements go on apart](rulings/1255.md). 30 December, Bob
 - **1259** [The three AI models reviewed so far aren't capable of any stage of the assistant; more capable ones are reviewed next](rulings/1259.md). 30 December, Bob
+- **1260** [The test `hard_history` tells the AI that quotation marks are only for a page's own words](rulings/1260.md). 30 December, Bob
 
 ### Leaning, not yet firm
 
