@@ -1,5 +1,10 @@
-Built whole: paper-field.md with the ten points of paper-field-read.md, and read.md finding 4. Nothing is left of either.
-For a reader, hardest first:
-1. src/pdf/fields.ts `isLacking` and `withFont`: can two originals be parted by which font a field gets?
-2. src/pdf/font-cut.ts `alsoCut`, which isn't in the paper: fonts that share a program with a cut one are cut too, and refuse the copy where they can't be.
-3. A check box's or radio button's sign whose font went refuses the copy, as point 2 and 5 say. With `NeedAppearances` and an embedded ZapfDingbats (some PDF/A forms) every such form is refused. A plain ZapfDingbats, which every reader carries, would show it as well; not built, since the reading says that nothing is put in its place.
+To run (the last reader, once, after all mends):
+- pnpm check packages/found/redaction   (pdf.test.ts and pdf-lines.test.ts have not run since the fonts are written anew. The four old
+  cases of pdf.test.ts that were changed were read through against the code by the reader of the fonts, and hold; pdf-fonts-anew,
+  pdf-fields and pdf-shared-fonts passed by themselves after the reader's mends and count)
+- app/plane and slice/renditions run in ci. edge/words passed before; no code of a contract changed since.
+
+A real leak was found and mended by that reader (read-fonts.md), so its mends are to be read once more: `git show` of its commit.
+
+Recommended as a unit of its own, not built: a simple Type 1C font (FontFile3) written anew in place of being left out
+(read-fonts.md, B1). Until then such fonts are shown in a reader's own font, or refuse the copy.

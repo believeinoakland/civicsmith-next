@@ -46,3 +46,12 @@
 - binding BUILDER going (claude/sm-b17-binding on top of why-rest) for n98e54kzd's norm-binding part
 - THEN one worker on norms+obligations: 1266 step 2 (nh6e832yy) + 1272 (n6hv17szk): both need substrate/norms/contract.ts (99,989 bytes: shorten first)
 - 1305 MERGED, notices closed (06:4x); Arch + Port told
+- sight SECOND reader: one list limitsUnder (71d09a9db), 3 faults; THIRD reader going (rests-table.md, read-3.md)
+- fonts written anew by one table (8ad9582bd, 49225df1f); NEW READER going (read-fonts.md; also asks what is refused needlessly). COUNT avoidable runs: 9 (pdf-fonts-anew)
+- binding BUILT (claude/sm-b17-binding on why-rest), READER going (read-1.md). Raised ntzp06hcb. n7jzz2hrq closes with it; n98e54kzd once Port's claude/br-every-day is on main too. COUNT: 10 (force-days)
+- why-rest SECOND reader: 2 leaks mended (50b7a0ab7), raised n8qqnrppr (extent ref); THIRD reader going (words-table.md, read-3.md). For Arch at the merge: pr.md ruling 11 (a reason of setting aside stays its writer's to see) changes what 1298 built
+- binding read SOUND (ba0ac5015, a contract comment); lands after why-rest. npv72r13j + ntzp06hcb: asked Arch. WORKER of 1266 step 2 + 1272 going on claude/sm-b17-portions (on top of binding)
+- 1275 (adoption's end) + 1276 (repealed imposing section): BEFORE THE WALK; b17-ends/arch.md. Next free 1277. NEXT SLOT: a DRAWER of both -> b17-ends/paper.md, then blind reader, then builder (after portions)
+- fonts reader: 2 leaks mended (90e4452af); LAST READER going (read-fonts-2.md), who raises a notice on refused Type 1/1C fonts (I let it stand: safe, told to the member). Then the 1275/1276 drawer
+- sight THIRD reader: one leak (506d39de0); FOURTH reader going (read-4.md), runs suites if nothing found
+- Arch #34 (06:45): begin nothing new beyond 1261, 1272-1276 and what runs; at 42% of context start the handover, close by 50%. So n10tadk81, n0dxbgh4n, n9405thrp, office-acts/obligations shares go to #18 unless there is room (they are 1261: allowed)

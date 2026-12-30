@@ -4,19 +4,24 @@
 
 - A field's value, a list's choices, a button's caption and a note without a drawing are drawn by the reader's own program, in the font they name. A covered copy had cut that font down, or left it out, so they lost letters, and nobody was told. Now they stay whole: where their font was cut, or isn't in the copy, and doesn't show every letter of them by what is left, they are given a font that every reader carries, as near to theirs as those are. The copy says so (`fonts`).
 - Their letters are **not** counted among those that the font still shows, nor drawn by us from it, as the notice proposed: a font mostly holds only the letters its file used, so whether it could show "Zebra" would tell whether the covered name had a Z. What decides is the value and what is left on the pages, so two originals that differ in the covered words alone give the same copy. A case holds it.
-- A value in letters or signs that no such font surely shows (Greek; a check box's sign whose font went) refuses the copy (`font_tells`), but not where nobody sees the field. The sentence a member reads says that cause too: "The letters the file brings along would tell what was covered, or a form's field or a note can't be shown without them."
-- A font that shares its program or its map with one that was cut is cut too. It was left whole where nothing was covered in it, and so still held the letters that went in the other.
-- Of what else tells the letters that went, found by the second reader and mended, each with a case of two originals that differ in the covered word alone:
-  - Fonts that share the list of their letters' names or widths, as pdfTeX writes one for all fonts of an encoding: the font that lost nothing still named the letters that went in the other. It keeps there only its own. One that shares a cut font's glyphs, widths by glyph or map to glyphs is cut with it.
-  - The six letters before a cut font's name are written anew: some programs reckon them from the letters that the font had, so a guess at the covered word could be tried by them.
-  - A covered field or note was not counted in its fonts: a letter shown only there stayed in the font. Now it counts as any covered text, also where a program draws it.
-  - A composite font's own map from codes to glyphs is cut to the codes left; the copy is refused where that map rests on another, or where a cut font set from top to bottom states heights by letter.
+- A value in letters or signs that no such font surely shows (Greek; a sign of a font that isn't ZapfDingbats) refuses the copy (`font_tells`), but not where nobody sees the field. The sentence a member reads says that cause too: "The letters the file brings along would tell what was covered, or a form's field or a note can't be shown without them."
+- **What a cut font may still say is one rule now, in place of patches** (`src/pdf/font-table.ts`). A font from which letters were taken is written anew from tables that list every entry that may stand in it: in the font, the one within it, what describes it, and its program. Each is either fixed by the font's design or reckoned from the letters left; what isn't listed is dropped, and where a needed entry can't be made so the copy is refused. Nothing there is told which letters went. It closes what readers had found one by one (shared lists of names and widths, the six letters before a name, maps, boxes, code ranges) and what nobody had named yet:
+  - a letter's number, or its glyph's, where a program gives those in the letters' order: it told how many of the used letters stood before it. Codes and glyphs are numbered anew wherever a code isn't its letter's own, no longer only where they came in order;
+  - glyph names that are numbers, the usual width, the heights, weight, slant and flags that some programs reckon from the letters used (whether a font has serifs or leans is told by its name now, also for the plain font of a field), the parts that a compact program's glyphs call, its texts and its fonts, and a drawn font's list of pictures;
+  - which glyph a code shows where a program's maps differ, which hung on the covered letters;
+  - a font left whole because every covered letter stood elsewhere, which said just that.
+- Every font that shares a part with a cut one is under the same rule, and the parts go from the file, whatever else names them: a form's font that no page shows keeps no such list. A Type 1 font that lost nothing and shares only lists keeps its program: of the fonts of a page written by pdfTeX, only the one that lost letters is shown in a font of the reader's.
+- Letters left stay readable and can be copied. Two kinds of compact fonts that refused the copy are now cut: those whose glyphs have names, and those in an OpenType wrapping.
+- A covered field or note counts in its fonts as any covered text, also where a program draws it.
+- A check box or radio button whose sign font, ZapfDingbats by name, was cut or left out gets the ZapfDingbats that every reader carries, and the copy says so (`fonts`). In any other font of signs it refuses the copy as before.
 - A font written where it is used, whose every letter was covered, is left out and no longer refuses the copy.
 - A caption or a value in Wingdings and its like counts as signs: it refuses the copy instead of showing letters in their place.
 - The notice's other part, the sentence on cells of other workbooks, already says XLSX alone.
 - After a `Q` within a text, where the format has none, the copy states where the pen stands, since programs differ on whether it goes back.
 
-One old case of `test/pdf.test.ts` names another font for its form: its field now rightly gets a plain one in the font that was cut.
+Refused now where it wasn't, since a font left whole would say that every covered letter stands elsewhere: a font that can't be cut. Most often that is a simple font of the older kinds (Type 1, Type 1C), whose program isn't written anew but left out for a font of the reader's, when it still shows a letter that such a font has no plain name for: "Th" as one glyph, a hyphen named by its Unicode number, Greek, a letter of Central Europe. Rarely: a font drawn by contents whose glyphs show text, or don't say how large they are and reach past a line; a font of a predefined code map, which on `main` lost its widths in silence.
+
+Old cases of `test/pdf.test.ts` brought up to date: one names another font for its form, since its field now rightly gets a plain one; three look for a letter in the one map that a cut program now has, by Unicode or by the new code; the compact font's glyphs state their own widths.
 
 ### found/formats-pdf: what `Q` gives back (nq48rw1h9)
 
@@ -31,4 +36,4 @@ One old case of `test/pdf.test.ts` names another font for its form: its field no
 
 Tests: `test/saved-state.test.ts` and `test/written-fonts.test.ts` (new, each by itself), then the packages formats-pdf, reading and redaction once each. The other users of the reader run in ci.
 
-For `found/redaction`: `test/pdf-fields.test.ts` and `test/pdf-shared-fonts.test.ts` (new, each by itself first), then the packages redaction and edge/words once each. `app/plane` and `slice/renditions`, which use `redactFile`, run in ci: none of their files has a form or a note drawn by a program.
+For `found/redaction`: `test/pdf-fonts-anew.test.ts` (six kinds of font, each about two words of other letters and number: the copies are the same byte for byte), `test/pdf-fields.test.ts` and `test/pdf-shared-fonts.test.ts` (all new, each by itself first), then the package redaction once, and edge/words. `app/plane` and `slice/renditions`, which use `redactFile`, run in ci: none of their files has a form or a note drawn by a program.

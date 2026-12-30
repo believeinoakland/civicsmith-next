@@ -17,17 +17,18 @@ The lower half of `nsb2171rz`, and `nxec5g4wx`.
 - **Marks from before** say for nobody whom they concern. The first pass makes them anew. Whoever's day was wrong keeps it for that run, and whoever was never told of it isn't told now, though the calculation reads as stale to them wherever it is shown. To tell everybody anew would break "told once" for all the others.
 - A check of a calculation (`slice/case-checks`) is found void once more where a mark is made anew, since `standingMark` moves with each mark, whoever it is for. Its contract says so.
 - Whoever is in more than four of the projects, and not in all, may be told late, and never a hidden thing.
-- Where who sees a calculation can't be told by projects at all, only whoever is in every project that limits something of it is told by the pass. The feed and its label then say nothing to the others, though a case still carries it as stale to whoever reads it so. Nothing known comes to this: every document and hidden project by which a calculation is seen is asked.
+- **A calculation over a frozen set that names something of which nothing tells whom it is limited to** (an identity claim, a person fact, a participant of an event, a fact about a norm, a row of a slice): where not everybody sees that thing, the pass tells nobody that the figures read otherwise. The feed and the label then go on saying nothing, for as long as it is so, though a case carries the calculation as stale to whoever reads it so. Such an id moves no figure itself, and where everybody sees it nothing changes. Better silent than told to somebody by what they may not see.
+- That a calculation is stale to everybody who sees it is asked of who sees it at that moment, and not said where that can't be told, or where more than four projects make it doubtful; then each is told by their own marks alone.
 - Until the pass, up to an hour, a case already carries the calculation as stale to whoever reads it so (`calculationForCase`), as before.
 
 ## How
 
-- `substrate/analysis`: `src/read-apart.ts` (new), the column `reading` of `staled`, `judgedOtherwise` answers the papers too. A line that a payment concerns may be limited: that is asked by `lineSeenBy`, which `AnalysisStart` already has.
+- `substrate/analysis`: `src/read-apart.ts` (new), whom a mark concerns; `src/limits.ts` (new), the one list of what a calculation rests on, with whom each is limited to, where the types require a row for every kind of id of the packages beneath: its tables, sets, draws and calculations, its payments with every other state of them, whatever says how settled one is, the policy it is set against, and the obligations of a set as they stand now; the column `reading` of `staled`, `judgedOtherwise` answers the papers too. A line that a payment concerns may be limited: that is asked by `lineSeenBy`, which `AnalysisStart` already has.
 - `substrate/datasets`: `papersOfTable`, the documents and the hidden projects by which readers of a table may be told apart.
 - `substrate/obligation-forms`: `setsOf`, `projectsIn`, `readingAmong`, `APART_MAX`, moved from `substrate/obligations` as they were.
 - `substrate/calendar`: `governingOffice` climbs level by level, `governingLines`.
 
-New cases: `calendar/test/governing-lines.test.ts` (3), `analysis/test/stale-for.test.ts` (11, the last with a duty that comes overdue to each on their day).
+New cases: `calendar/test/governing-lines.test.ts` (3), `analysis/test/stale-for.test.ts` (15, the last with a duty that comes overdue to each on their day).
 
 ## For the canon
 

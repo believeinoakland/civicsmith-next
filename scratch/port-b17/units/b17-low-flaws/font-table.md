@@ -11,7 +11,7 @@ lists (Encoding, Widths, map), since its program holds its own letters alone, al
 
 | Entry | How | Before this change |
 |---|---|---|
-| **Order and numbers of codes** | left: by letter, then width, then where first left on the pages. Numbered anew wherever a code isn't its letter's own (known encoding, a language's collection, the letter's Unicode number) | only where the codes, the covered ones among them, came in rising order: TOLD (a rank among the letters used, which subsetters give, stood) |
+| **Order and numbers of codes** | left: by letter, then width, then where first left on the pages. Numbered anew wherever a code isn't its letter's own (known encoding, a language's collection, the letter's Unicode number), the code 0 too; a blank at 32 stays | only where the codes, the covered ones among them, came in rising order: TOLD (a rank among the letters used, which subsetters give, stood) |
 | **Simple font** Type, Subtype | whole (Type1 where the program is dropped) | same |
 | BaseFont | whole; the six letters by the font's number | same |
 | Name | drop | stood |
@@ -33,9 +33,10 @@ lists (Encoding, Widths, map), since its program holds its own letters alone, al
 | W | left, every code | same |
 | DW2, W2 | drop; refused where set from top to bottom and stated otherwise than usual | DW2 stood |
 | CIDToGIDMap | left | left only where numbered anew |
-| **Descriptor** Type, FontFamily, FontStretch, FontWeight, ItalicAngle, Lang, Style | whole | same |
+| **Descriptor** Type, FontFamily, FontStretch, FontWeight, Lang, Style | whole | same |
 | FontName | as BaseFont | same |
-| Flags | serif, script, italic, forced bold: whole; fixed pitch, symbolic: left; all/small capitals: drop | stood: TOLD (reckoned from the glyphs used by some programs) |
+| ItalicAngle | const, by whether the name says italic | whole: TOLD (Ghostscript reckons it from where ":" stands over ".") |
+| Flags | script, forced bold: whole; serif, italic: by the name (Ghostscript tells serifs by the widths of "I" and "."); fixed pitch, symbolic: left; all/small capitals: drop | stood: TOLD (reckoned from the glyphs used by some programs) |
 | FontBBox | left, from the new program; without one, const | stood: TOLD |
 | Ascent, Descent | the program's own line measures; without them const | stood: TOLD (Ghostscript reckons them from the glyphs used) |
 | CapHeight, StemV | const (StemV by whether the name says bold) | stood: TOLD |
