@@ -10,7 +10,7 @@ const LIST = [
   ["slice/publication"],
   ["slice/question-reading", "reads"],
   ["slice/case-drafts", "inside", "letting-out", "writing", "case-drafts"],
-  ["tool/case-checker", "calculations"],
+  ["tool/case-checker", "calculations", "check"],
   ["slice/docket"],
   ["slice/review-copies", "word-alone", "copies"],
   ["slice/case-evidence", "reach-amounts", "hidden-limit"],
@@ -26,7 +26,7 @@ const LIST = [
   ["ui/published", "left-out", "published"],
 ];
 const FIRST = [
-  ["slice/case-document", "rules", "evidence"], ["slice/case-judging", "checks", "sentences", "rules", "told-by-title"], ["tool/case-checker", "calculations"],
+  ["slice/case-document", "rules", "evidence"], ["slice/case-judging", "checks", "sentences", "rules", "told-by-title"], ["tool/case-checker", "calculations", "check"],
 ];
 const file = `${out}/state.json`, done = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
 const log = (s) => appendFileSync(`${out}/progress.txt`, `${new Date().toISOString().slice(11, 19)} ${s}\n`);

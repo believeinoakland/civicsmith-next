@@ -163,3 +163,9 @@ For Arch to fold: `xpbt1b` and `78563s` (the case says it), `wg1gr8` and `yqwgxt
 8. **A rule left out is held to the names kept inside, as documents were** (an order of a court may be called by a person): evidence, a suggestion's things, an end, and the rules of `leftOut.rules`; then `others`. `left_out_against` tells `named: false` of such a rule.
 9. `judge_by_reading` lists each event named as left out, of a case with an unnamed source.
 10. `statement_unconfirmed` is judged of a case just composed, by part 1; its case is test/confirmed.
+
+## 14. What part 3 built otherwise (30 December, its writer; over the sections above)
+
+1. The ceremony shows the owners the events as Case does, without the buttons, and no row of `timeline_events`; `duty_ended` stands by whether the case shows the end (left.md).
+2. The sentences of an end and of an event are cut at their last colon, so that the thing, the day and the event stand in their own faces after it; the words are those of slice/case-words.
+3. `timeline_events` names an event left out by the id that the draft holds.

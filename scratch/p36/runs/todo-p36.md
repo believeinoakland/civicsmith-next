@@ -5,3 +5,12 @@
 - 06:14 JOINED: ui-wizards bf36c2f36 (merge ab0ebe140), br-claim-out 1c8b070a6. STARTED: blind reader of both.
 - 06:19 JOINT 36 at 3687a9aff: merge 29630e607 and 3687a9aff (nzaxfgg19) read by Port #36, sound. RUNS STARTED (step E, S/p19/units/br-joint-36/runs-2). ids-final.txt 78.
 - 06:20 1268 WRITTEN 589720121 (2aedd7f31 unread, merges). STARTED: blind reader. Runs after 1304 is on main.
+- 06:24 1304 ON MAIN 8d38fa494, all its notices closed; Arch, Port B told; six readings told to Bob. ui-wizards read, clean. br-claim-out 1a1c8179b read (28e46ebfb, 1a1c8179b to be read by me). STARTED: joint 37 (claude/br-joint-37 = br-claim-out + br-every-day + main), ONE pull request for 1262 1263 1268 1270; stops before runs.
+- 06:24 28e46ebfb and 1a1c8179b read by Port #36: sound. 1270 is READ TO THE END.
+- 06:29 JOINT 37 BUILT f2cb48f76 (clean merges), waits for 1268's reader, then runs.
+- 06:29 STARTED: the installer's design on paper (S/p19/units/installer/design.md).
+- 06:30 1268 second reading: two serious mends in slice/norm-answers (c067453ff, f32a96138). STARTED: third reader of that package. Then joint 37 takes it in and runs.
+- 06:32 12b WRITTEN WHOLE aae9d17b7. STARTED: blind reader 1 (parts 1, 2a). Then reader 2 (2b and 3).
+- 06:35 PORT B 1305 ON MAIN (1252, 1254). Comments 'a frozen table of acts' alone in determinations, case-checks, filings: also events a member picked (ofActs): mend when next opened. norm-binding's days being built.
+- 06:38 INSTALLER ON PAPER (units/installer/design.md: 9 units, 6a beside 2; section 4 = owed by others, probe's credential with another kernel change). QUESTION FOR BOB qjgj4ejj1 (who makes the keyholder's lasting key; recommend 2). STARTED: naabq7n28 (claude/br-record-team), then the installer's unit 1 (claude/br-installer).
+- 06:41 12b reader 1 done (c00ce599f a word of the FORMAT: tell Arch; 0f6276634). STARTED: reader 2.

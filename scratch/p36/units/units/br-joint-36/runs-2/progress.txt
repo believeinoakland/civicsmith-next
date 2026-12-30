@@ -8,3 +8,22 @@
 06:19:54 slice/case-document begins
 06:22:57 slice/case-document check passed
 06:22:57 slice/case-judging begins
+06:26:01 slice/case-judging check passed
+06:26:01 slice/publication begins
+06:26:01 tool/case-checker begins
+06:30:29 slice/publication check passed
+06:30:29 slice/question-reading begins
+06:30:54 slice/question-reading once reads passed
+06:33:26 tool/case-checker check FAILED 1
+06:35:18 slice/question-reading check passed
+06:35:18 stopped
+06:36:04 tool/case-checker once check FAILED 1
+06:40:50 tool/case-checker once check passed
+06:40:50 slice/case-drafts begins
+06:40:50 tool/case-checker begins
+06:41:03 slice/case-drafts once inside passed
+06:41:16 slice/case-drafts once letting-out passed
+06:41:44 tool/case-checker check passed
+06:41:44 slice/docket begins
+06:42:13 slice/case-drafts once writing passed
+06:43:40 slice/case-drafts once case-drafts passed
