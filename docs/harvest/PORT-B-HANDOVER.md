@@ -33,7 +33,11 @@ How, by Arch #33 (30 December):
 
 **C. After the first internal walk (item 1255):** the rest of like cases and of what a government is held to, in the order of [`like-cases.md`](../engineering/slices/port/owed/like-cases.md) and [`held-to.md`](../engineering/slices/port/owed/held-to.md): duties step 4 (`nk11dd1v5`), the count in a project (9b, `slice/policy-use`: `b13-papers/unit-9b.md`, which lacks `g8fs3a`'s new sentence; notices `nd557aecj`, `nscbtw8kt`), rules asked of the assistant (`nn913fa1k`: `b15-assist-acts/read.md` says which of its nine kinds are worth building), 10a, 10b, 6, 11, 12, 13. Until unit 6 no figure over a table of acts goes into a case, a determination or a filing.
 
-**The notices** were sorted on 30 December, about 01:10 UTC (`notices`: `sorted.md`, `work.md`, `verified.md`); sort only what came since. Of 204 on our packages, 72 wait for Arch, Port or a design; those with work stand above. **Nobody's yet,** after the installer, a design first: AIs that read poor pages (items 1120, 1122), the proposed determination (1125, 1127, 1158).
+**The notices** were sorted on 30 December, about 01:10 UTC (`notices`: `sorted.md`, `work.md`, `verified.md`); sort only what came since. **What waits, by Arch #33's decisions of 30 December,** and is no part of "done" for the first walk:
+- `na7yv3akp` (`dist/ai-list`) and `n6xr883vv` (`dist/ai-scorer`): for the AIs that Civicsmith itself lists, the published result must count what a reader cleared and show how many. After the walk, Port B's.
+- Protocols, `nnmmqe64a` (`slice/ai-catalog`) and `n7hc53vkf` (`fleet/agent`): with the AI measurements, once a model is shown to need words of its own. Something unbuilt, not a fault on main, so "a flaw never stays so" doesn't hold for these two.
+- AIs that read poor pages (18 notices; items 1120, 1122) and the proposed determination (6; items 1125, 1127, 1158): after the walk, a design first; Arch says who draws it.
+- `nswf8t7dg` (`slice/import-keeping`): with the case's walk, since the owners must see the other team's answers before they sign (`bcw5xd`).
 
 **Port #34** (`session_012hdw2SVp9dCjskWunwVqj8`) has the main chain. Merges are agreed with it by a message, and told as each lands. `ui/subjects` is ours for unit 5 and the duties by Port #33's word. For the project's list, three reads of Port's don't tell what was set aside yet: `openDraftings`, `openActionProposals`, `openComparisons`; each is one row in `ui/projects` (`src/aside-kinds.ts`) once they do.
 
