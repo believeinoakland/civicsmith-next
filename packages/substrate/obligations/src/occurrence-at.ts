@@ -23,7 +23,15 @@ import type {
 import { forceReader } from "./force.ts";
 import { fieldsOf, type Held, seenHeld } from "./held.ts";
 import { itemOf, itemTrigger, triggerNamed } from "./named.ts";
-import { afterWithdrawal, deriveOccurrence, type EventRests, instantOf, notOwedOf, outsideOf } from "./occurrences.ts";
+import {
+  afterWithdrawal,
+  deriveOccurrence,
+  type EventRests,
+  instantOf,
+  notOwedOf,
+  outsideOf,
+  traced,
+} from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -100,7 +108,9 @@ function derivedOf(
   const force = forceReader(state, ctx, fields);
   const { id, version, withdrawn_at } = held.row;
   const withdrawnAt = textOrNull(withdrawn_at);
-  return deriveOccurrence(state, ctx, text(id), Number(version), fields, trigger, asOf, force, resting, withdrawnAt);
+  const by = [state, ctx, text(id), Number(version), fields, trigger, asOf, force, resting, withdrawnAt] as const;
+  const one = deriveOccurrence(...by);
+  return { ...one, occurrence: traced(state, ctx, text(id), one.occurrence) };
 }
 
 /** Takes an obligation, an occurrence's key and the instant, and answers the occurrence with what it rests on. */

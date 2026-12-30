@@ -50,6 +50,7 @@ export const WITHHOLDING_PACKAGE: PackageDeclaration<CorpusScope> = Object.freez
       "kernel-record",
       "kernel-scheduler",
       "kernel-store",
+      "kernel-work",
       "intake-captured-files",
       "intake-capture",
       "intake-gathering",

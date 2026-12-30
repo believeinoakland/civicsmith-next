@@ -35,6 +35,7 @@ export const AT = {
   project: ["app", "project", ":subject"],
   dashboard: ["app", "project-dashboard", ":subject"],
   objective: ["app", "objective", ":subject"],
+  aside: ["app", "project-aside", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 /** The address of `ui/find`'s screen that searches the record (its contract states it). */
 export const FIND = "/app/find";

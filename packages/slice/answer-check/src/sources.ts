@@ -2,7 +2,7 @@
 // a document of any length only the few that could say a thing are read closely.
 
 import { type Cell, type ReadCell, readCells } from "./cells.ts";
-import { plainly, wordsOf } from "./form.ts";
+import { asWritten, plainly, type Stretch, wordsOf } from "./form.ts";
 import type { WordLists } from "./lists/index.ts";
 import { type Parsed, parsed } from "./parsed.ts";
 
@@ -14,6 +14,8 @@ export type Source = {
   /** It may state a cause: a source does, or a finding that is concluded. */
   readonly states: boolean;
   readonly text: string;
+  /** Where its sentence stands in what was read. */
+  readonly at: Stretch;
   /** What of the sentence was quoted, where not all of it was: only its words count, but what turns them counts too. */
   readonly inside: { readonly from: number; readonly to: number } | null;
   /** What stands about it and may take it back, without which nobody may be told it: until then it is `supposed`. */
@@ -39,7 +41,7 @@ export class Sources {
     // What a source says twice it says no more truly.
     const once = new Map<string, Source>();
     for (const one of all) {
-      const key = `${one.by} ${one.supposed} ${one.states} ${one.inside?.from} ${one.inside?.to} ${one.unless.map(({ words }) => words)} ${one.text}`;
+      const key = `${one.by} ${one.supposed} ${one.states} ${one.inside?.from} ${one.inside?.to} ${one.unless.map(({ words }) => words)} ${asWritten(one.at.of, one.at.from, one.at.to)}`;
       if (!once.has(key)) once.set(key, one);
     }
     this.all = [...once.values()];

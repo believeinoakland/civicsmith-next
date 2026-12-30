@@ -99,6 +99,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { holding, takeCopy } from "@civicsmith/workers-test/copies";
@@ -378,6 +379,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
   );
 
   const catalog = createItemCatalog();
+  const work = createWork(randomness);
   const gathering = value(
     startGathering({
       ...holds(GATHERING_PACKAGE),
@@ -422,6 +424,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
     startWithholding({
       ...holds(WITHHOLDING_PACKAGE),
       items: value(bindItemPackage(catalog, WITHHOLDING_PACKAGE.name, WITHHOLDING_ITEMS)),
+      work: value(bindWorkPackage(work, WITHHOLDING_PACKAGE.name, [])),
       provenance,
       attesting,
       looks,
@@ -508,6 +511,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
     (await done(who, finishUpload, { upload: await uploaded(who, words, over) })).document;
   return {
     withholding,
+    work,
     letters,
     attesting,
     provenance,

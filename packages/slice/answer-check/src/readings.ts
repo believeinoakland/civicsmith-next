@@ -4,7 +4,7 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { ReadInRun, SentenceRests } from "../contract.ts";
 import { type Cell, cellsOf, startsAnew } from "./cells.ts";
 import { keysInWords, keysOf } from "./figures.ts";
-import { asWritten, type Formed, formed, sentencesOf, wordSet } from "./form.ts";
+import { asWritten, type Formed, formed, type Stretch, sentencesOf, textOf, wholeOf, wordSet } from "./form.ts";
 import { LISTS } from "./lists/index.ts";
 import { type Beside, type Source, Sources } from "./sources.ts";
 import { placeIn } from "./standing.ts";
@@ -171,16 +171,13 @@ function saidBy(thing: JsonValue): readonly HeldText[] {
 /** A draw is recorded with its method (`draw` of `found/calc`). */
 const drawn = (thing: JsonValue): boolean => holds(thing, (text) => /^bio-draw\/\d+$/u.test(text));
 
-const lower = (text: Formed): string => text.text.toLowerCase();
-
-type Stretch = { readonly from: number; readonly to: number };
-type Sentence = Stretch & { readonly isQuoted: boolean; readonly unless: readonly Beside[] };
+type Sentence = Omit<Stretch, "of"> & { readonly isQuoted: boolean; readonly unless: readonly Beside[] };
 /** The sentences of a text that was read. One that begins within quotation marks opened before it is somebody else's,
  *  whom that one names, so the text doesn't say it; and one that the next speaks of, or that stands under a heading such
  *  as "Rumors", is told only with that. */
 function sentencesIn(of: Formed): readonly Sentence[] {
   const { text, source, from: at } = of;
-  const quoted: Stretch[] = [];
+  const quoted: Omit<Stretch, "of">[] = [];
   for (const m of text.matchAll(/(?<![\p{L}\p{N}.,!?])"([^"]*)"/gu)) {
     const stretch = { from: m.index, to: m.index + m[0].length };
     // A mark that its own paragraph doesn't close is taken for none.
@@ -208,23 +205,25 @@ function sentencesIn(of: Formed): readonly Sentence[] {
 }
 /** How long a line may be and still be the heading of what is below it. */
 const HEADING_LENGTH = 80;
+/** Who says a sentence, and how. */
+type Telling = Omit<Source, "text" | "at" | "inside">;
 /** A sentence as one that may be told: what the member said is theirs, whatever stands about it. */
-function toldAs(how: Omit<Source, "text" | "inside">, { isQuoted, unless }: Sentence): Omit<Source, "text" | "inside"> {
+function toldAs(how: Telling, { isQuoted, unless }: Sentence): Telling {
   const waits = how.supposed || isQuoted || how.by === "member" ? [] : [...how.unless, ...unless];
   return { ...how, supposed: how.supposed || isQuoted || waits.length > 0, unless: waits };
 }
-const eachSentence = (
-  of: Formed,
-  how: Omit<Source, "text" | "inside">,
-  sentences: readonly Sentence[] = sentencesIn(of),
-): Source[] => sentences.map((one) => ({ ...toldAs(how, one), text: of.text.slice(one.from, one.to), inside: null }));
+const eachSentence = (of: Formed, how: Telling, sentences: readonly Sentence[] = sentencesIn(of)): Source[] =>
+  sentences.map((one) => {
+    const at = { of, from: one.from, to: one.to };
+    return { ...toldAs(how, one), text: textOf(at), at, inside: null };
+  });
 
-export function groundOf(texts: readonly Formed[], values: readonly JsonValue[]): Ground {
+export function groundOf(texts: readonly Stretch[], values: readonly JsonValue[]): Ground {
   const keys = new Set<string>();
-  for (const text of texts) for (const key of keysInWords(text.source)) keys.add(key);
+  for (const text of texts) for (const key of keysInWords(text)) keys.add(key);
   for (const value of values) for (const key of keysOf(value)) keys.add(key);
-  const all = [...texts, ...values.flatMap(textsOf).map(formed)];
-  return { texts: all.map(lower), words: wordSet(all.map((text) => text.text)), keys };
+  const all = [...texts.map(textOf), ...values.flatMap(textsOf).map((text) => formed(text).text)];
+  return { texts: all.map((text) => text.toLowerCase()), words: wordSet(all), keys };
 }
 
 export function joined(grounds: readonly Ground[]): Ground {
@@ -317,7 +316,7 @@ export class Reading {
 
   get ground(): Ground {
     this.#ground ??= groundOf(
-      this.parts.map((part) => part.words),
+      this.parts.map((part) => wholeOf(part.words)),
       [this.read.answered],
     );
     return this.#ground;
@@ -352,7 +351,7 @@ export class Readings {
   constructor(read: readonly ReadInRun[], asked: readonly string[]) {
     this.all = read.map((one) => new Reading(one));
     const said = asked.map(formed);
-    this.asked = groundOf(said, []);
+    this.asked = groundOf(said.map(wholeOf), []);
     this.said = new Sources(said.flatMap((of) => eachSentence(of, MEMBER)));
   }
 
@@ -362,7 +361,7 @@ export class Readings {
   }
 
   /** The sentences that a quote is taken from, where it stands in its document, or `null` where it doesn't. */
-  quoted(document: string, address: string, quote: string): { readonly words: string; readonly of: Source[] } | null {
+  quoted(document: string, address: string, quote: string): { readonly at: Stretch; readonly of: Source[] } | null {
     const sought = formed(quote).text.trim();
     for (const { parts } of this.all) {
       for (const part of parts) {
@@ -375,9 +374,10 @@ export class Readings {
           .map((one) => ({
             ...toldAs(DOCUMENT, one),
             text: part.words.text.slice(one.from, one.to),
+            at: { of: part.words, from: one.from, to: one.to },
             inside: { from: Math.max(0, at - one.from), to: Math.min(one.to, end) - one.from },
           }));
-        return { words: asWritten(part.words, at, end), of };
+        return { at: { of: part.words, from: at, to: end }, of };
       }
     }
     return null;
@@ -403,7 +403,7 @@ export class Readings {
       of.length === 0
         ? null
         : {
-            ground: groundOf(texts, things),
+            ground: groundOf(texts.map(wholeOf), things),
             held: [...texts, ...things.flatMap(textsOf).map(formed)],
             sources: new Sources(
               sources,
@@ -424,18 +424,21 @@ export class Readings {
     | { readonly ok: false; readonly missing: SentenceRests } {
     const kept: SentenceRests[] = [];
     const quotes: Formed[] = [];
+    const taken: Stretch[] = [];
     const around: Source[] = [];
-    const places: Formed[] = [];
+    const places: Stretch[] = [];
     const things: HeldThing[] = [];
     const looks: { readonly level: string; readonly found: boolean }[] = [];
     for (const rest of rests) {
       if (rest.on === "words") {
         const found = this.quoted(rest.document, rest.address, rest.quote);
         if (found === null) return { ok: false, missing: rest };
-        kept.push({ ...rest, quote: found.words });
-        quotes.push(formed(found.words));
+        const words = asWritten(found.at.of, found.at.from, found.at.to);
+        kept.push({ ...rest, quote: words });
+        quotes.push(formed(words));
+        taken.push(found.at);
         for (const source of found.of) around.push(source);
-        places.push(formed(rest.address));
+        places.push(wholeOf(formed(rest.address)));
       } else if (rest.on === "held") {
         const thing = this.held(rest.id);
         if (thing === null) return { ok: false, missing: rest };
@@ -455,9 +458,9 @@ export class Readings {
       ok: true,
       rests: kept,
       rested: {
-        ground: joined([...(quotes.length > 0 ? [groundOf(quotes, [])] : []), ...grounds]),
+        ground: joined([...(quotes.length > 0 ? [groundOf(taken, [])] : []), ...grounds]),
         context: joined([
-          ...(quotes.length > 0 ? [groundOf([...places, ...around.map(({ text }) => formed(text))], [])] : []),
+          ...(quotes.length > 0 ? [groundOf([...places, ...around.map(({ at }) => at)], [])] : []),
           ...grounds,
         ]),
         quotes,

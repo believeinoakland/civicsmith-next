@@ -376,7 +376,13 @@ export const Cases = casesObject({
       for (let n = 0; n < 501; n++) await event(w, "communication", null, [clerk]);
       const read = () => looked(w, arisingIn, { matters: [{ document: report }], asOf: "2026-03-09T16:00:00Z" });
       const [first] = (await read()).obligations;
-      const measured = { calculation: "CALC-2026-0001", when: day("2026-03-01"), grade: null, current: true };
+      const measured = {
+        calculation: "CALC-2026-0001",
+        when: day("2026-03-01"),
+        grade: null,
+        current: true,
+        meets: true,
+      };
       w.fakes.evidence = new Map((first?.occurrences ?? []).map((one) => [one.key, [measured as never]]));
       const { obligations } = await read();
       assert.deepEqual(

@@ -4,6 +4,7 @@ import type * as review from "@civicsmith/intake-review";
 import type * as text from "@civicsmith/intake-text";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
+import type * as assistant from "@civicsmith/slice-assistant";
 import type * as citing from "@civicsmith/slice-citing";
 import type * as content from "@civicsmith/slice-content";
 import type * as contradiction from "@civicsmith/slice-contradiction";
@@ -24,7 +25,10 @@ import type * as ties from "@civicsmith/substrate-ties";
 import type * as feed from "@civicsmith/ui-feed";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
-type Owned = Pick<typeof review, "answerSuggestion" | "heldDocument" | "heldSuggestions" | "restoreDocuments"> &
+type Owned = Pick<
+  typeof review,
+  "answerSuggestion" | "dismissedSuggestions" | "heldDocument" | "heldSuggestions" | "restoreDocuments"
+> &
   Pick<typeof text, "readText"> &
   Pick<typeof authority, "projectStanding"> &
   Pick<typeof instance, "courtNotice" | "toldOfCourt"> &
@@ -58,6 +62,7 @@ type Owned = Pick<typeof review, "answerSuggestion" | "heldDocument" | "heldSugg
     | "withdrawLeg"
     | "writeVersion"
   > &
+  Pick<typeof assistant, "finds"> &
   Pick<typeof content, "contentOfDocument" | "newerCopiesOf" | "readContent" | "readObservation"> &
   Pick<typeof contradiction, "marksOn"> &
   Pick<typeof finding, "search"> &
@@ -149,10 +154,12 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   contentOfDocument: opRef("content_of_document"),
   courtNotice: opRef("court_notice"),
   declineStep: opRef("decline_step"),
+  dismissedSuggestions: opRef("dismissed_suggestions"),
   divideQuestion: opRef("divide_question"),
   drawingsOf: opRef("drawings_of"),
   endStep: opRef("end_step"),
   expungeFromQuestion: opRef("expunge_from_question"),
+  finds: opRef("finds"),
   groupLegs: opRef("group_legs"),
   heldDocument: opRef("held_document"),
   heldSuggestions: opRef("held_suggestions"),

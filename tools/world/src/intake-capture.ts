@@ -8,7 +8,7 @@ import {
   putUploadPart,
 } from "@civicsmith/intake-gathering";
 import { newerDocuments } from "@civicsmith/intake-review";
-import { limitToProjects } from "@civicsmith/intake-withholding";
+import { limitToProjects, WITHHOLDING_PACKAGE } from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { registerNewerDocumentsReader } from "@civicsmith/kernel-passages";
 import { linksTo } from "@civicsmith/substrate-ties";
@@ -30,6 +30,7 @@ export const captureFamilyOf = starter("intake-capture", (w) => {
     holds: (of) => w.holds(of),
     recordOf: (of, types) => w.holds(of).record(types),
     itemsOf: (of, kinds) => w.holds(of).items(kinds),
+    work: w.holds(WITHHOLDING_PACKAGE).work([]),
     derivedOf: (of) => w.files("derived", of.name),
     captured: w.files("captured"),
     provenance: provenanceOf(w),
