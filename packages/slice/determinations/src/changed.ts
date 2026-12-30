@@ -9,11 +9,11 @@ import { type BindingPosition, bindingChangesSeen } from "@civicsmith/substrate-
 import { type NormsPosition, normChangesSeen } from "@civicsmith/substrate-norms";
 import { eventMovesSeen } from "@civicsmith/substrate-time";
 import { heardOf, hearsLine as hearsLineOf, type Upward, upwardOf } from "./above.ts";
-import { bodiesOf, readSince, unsteadyBodies } from "./bodies.ts";
+import { bodiesOf, isAnySince, readSince, turnedAbove, unsteadyBodies } from "./bodies.ts";
 import type { Eyes } from "./eyes.ts";
 import type { NormChanges } from "./forms.ts";
 import { goneFacts, isNews } from "./gone.ts";
-import { type Ground, type Grounds, groundsOf, openTo } from "./grounds.ts";
+import { type Ground, type Grounds, groundsOf, holdersOf, openTo } from "./grounds.ts";
 import { type DeterminationKept, type NormKept, type Pinned, stoodOf } from "./kept.ts";
 import { carried, type Entry, EVER, type Feed, known, lastOf, type Mark, type Since, since } from "./moves.ts";
 import { eventNow, isOffice, normKey, officeNow, sameNorm } from "./spelling.ts";
@@ -25,7 +25,7 @@ import { readAs } from "./values.ts";
  *  part of a body was recorded, withdrawn or shown on another day is told by no feed: it is about the line, and has no
  *  place. That the office came to be read
  *  as another, or a body that the norm was recorded for did, is told by no feed: its place is that of the act, and of
- *  such a body it is about the norm with it. */
+ *  such a body it is about the norm with it, and with the body above the office that the two were compared for. */
 type Change = Entry & { readonly feed: ChangeFeed };
 const FEEDS = ["norms", "incorporations", "bindings", "benchmarks", "dates"] as const satisfies readonly Feed[];
 type ChangeFeed = (typeof FEEDS)[number] | "offices" | "bodies" | "gone" | "lines";
@@ -77,7 +77,10 @@ function turning(
     benchmarks: isLead,
     dates: (thing) => events.has(thing),
     offices: () => true,
-    bodies: (thing) => leads.has(thing.split(" ")[0] ?? ""),
+    bodies: (thing) => {
+      const [lead = "", , body] = thing.split(" ");
+      return leads.has(lead) && (body === undefined || upward.lines.some(({ to }) => to === body));
+    },
     gone: (thing) => facts.has(thing),
     lines: (thing) => lines.has(thing),
   };
@@ -182,8 +185,10 @@ function heard(
     ...among(["lines"]).filter(({ thing }) => hearsLine(thing)),
     ...among(["offices"]),
     ...among(["bodies"]).filter(({ thing }) => {
-      const [norm = "", body = ""] = thing.split(" ");
-      return bodiesOf(state, ctx, norm).some((one) => one.body === body);
+      const [norm = "", body = "", above] = thing.split(" ");
+      return above === undefined
+        ? bodiesOf(state, ctx, norm).some((one) => one.body === body)
+        : holdersOf(state, ctx, norm).includes(body);
     }),
   ];
 }
@@ -232,13 +237,24 @@ function bearing(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<number, reado
     ];
     const gone = goneOf(state, kept, pin.grounds);
     const isSameUpward = canonicalJson(pin.grounds.upward) === canonicalJson(upward);
-    if (isStill && isSameUpward && left.length === 0 && read.length === 0 && gone.length === 0) continue;
+    // A body above, or the one that made the norm, may have been corrected to the other.
+    const isRead = pin.grounds.upward.lines.length > 0 && isAnySince(state, pin.offices.act);
+    if (isStill && isSameUpward && !isRead && left.length === 0 && read.length === 0 && gone.length === 0) continue;
     const now = groundsOf(state, ctx, norm, kept.office);
     const then = opened(pin.grounds, norm.norm, open);
     const by = joined(now, then);
     const turns = turning(state, kept, by, pin.gone);
     const lines = isSameUpward && isStill ? [] : linesMoved(pin.grounds.upward, then, now);
-    const found = [...turns.find(feeds), ...read, ...lines, ...gone.filter(turns.has)].map((change) => ({
+    const above = new Set(isRead ? then.upward.lines.map(({ to }) => to) : []);
+    const turned = turnedAbove(state, isRead ? holdersOf(state, ctx, norm.norm) : [], above, pin.offices.act).flatMap(
+      (one) =>
+        one.acts.map(
+          (act): Change => ({
+            ...{ feed: "bodies", thing: `${norm.norm} ${one.body} ${one.above}`, position: act, at: "" },
+          }),
+        ),
+    );
+    const found = [...turns.find(feeds), ...read, ...turned, ...lines, ...gone.filter(turns.has)].map((change) => ({
       change,
       by,
     }));

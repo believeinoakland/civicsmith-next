@@ -54,6 +54,26 @@ const on = (way: Way, what: Partial<Omit<Ground, keyof Way>>): Ground => ({
 });
 /** The kinds of norm that hold for no part of a body because that body issued them. */
 const NOT_CARRIED: readonly string[] = ["standard", "court", "agency"];
+/** The bodies by which a norm holds for their parts, as a call sees them: whoever issued it, or adopted it, or did so with
+ *  one that incorporates it. */
+// canon:nyrt0k — A policy holds for the whole of the body that issued it, its departments included
+// canon:kbbgga — A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
+export function holdersOf(state: State, ctx: CallContext, norm: string): readonly string[] {
+  const { norms, bindings } = state.given;
+  const holders = new Set<string>();
+  const leading = new Set([norm as NormId]);
+  // Those found on the way are gone through too: a set gives what is added to it while it is read.
+  for (const id of leading) {
+    const its = normOf(norms, ctx, id);
+    if (!its.ok) continue;
+    const { kind, issuer } = its.value;
+    if ("entity" in issuer && !NOT_CARRIED.includes(kind)) holders.add(issuer.entity);
+    const adopted = kind === "court" || kind === "agency" ? null : adoptionsOf(bindings, ctx, id);
+    for (const { adoption } of adopted?.ok ? adopted.value : []) holders.add(adoption.body);
+    for (const { from } of incorporationsOf(state, id, ctx)) leading.add(from.norm);
+  }
+  return [...holders];
+}
 /** An override is listed by its owner whether or not it displaces the portion on the day asked. */
 const ANY_DAY = "2000-01-01";
 

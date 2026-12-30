@@ -252,10 +252,10 @@ export const Cases = casesObject({
       const city = await entity(w, "body", "Port Ellery");
       const theirs = await norm(w, "LP 303", undefined, city);
       const id = await determined(w, { event: act, office, findings: [asked], norms: [{ ...theirs }] });
-      const line = async (limits: object = {}) => {
-        const { document } = await bring(w, `Offices of the city: the board. ${JSON.stringify(limits)}`, limits);
+      const line = async (limits: object = {}, to = city) => {
+        const { document } = await bring(w, `Offices of ${to}: the board. ${JSON.stringify(limits)}`, limits);
         const its = await w.done("ann", recordLine, {
-          ...{ kind: "part_of", from: office, to: city, role: null, capacity: null, title: null },
+          ...{ kind: "part_of", from: office, to, role: null, capacity: null, title: null },
           valid: { valid: { from: "2010-01-01", to: "2030-12-31", precision: "day", zone: "America/Halifax" } },
           basis: { passage: { document, extent: paragraph(0) } },
         } as never);
@@ -295,6 +295,18 @@ export const Cases = casesObject({
       assert.deepEqual(await marked(other), [false, false]);
       await w.done("ann", withdrawBinding, { fact: outside.id, reason: "It was read wrong." });
       assert.deepEqual(await marked(other), [true, false]);
+      // By a line that bo can't see alone, he is told neither that it leads to the body that made the policy, once that one is
+      // read as the body it goes to, nor that it was withdrawn.
+      const [county, shire] = [await entity(w, "office", "Port County"), await entity(w, "office", "The County")];
+      const ruled = await norm(w, "LP 505", undefined, shire);
+      const third = await determined(w, { event: act, office, findings: [asked], norms: [{ ...ruled }] });
+      const alone = await line({ limitedTo: [DUES] }, county);
+      assert.deepEqual(await marked(third), [false, false]);
+      await w.done("ann", correctOffice, { office: shire, to: county });
+      assert.equal((await held(w, third)).norms[0]?.binds?.answer, "binds");
+      assert.deepEqual(await marked(third), [true, false]);
+      await w.done("ann", withdrawLine, { line: alone, reason: "It was read wrong." });
+      assert.deepEqual(await marked(third), [true, false]);
     },
 
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
