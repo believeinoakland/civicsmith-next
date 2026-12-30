@@ -1,7 +1,13 @@
 // Whether what an obligation rests on was displaced, for whoever owes it: an override counts only by a norm that binds
 // them on the day. And what it turns on whether such a norm does.
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type BindingRead, bindingTurnsOn, binds, bodiesAbove } from "@civicsmith/substrate-norm-binding";
+import {
+  type BindingRead,
+  type BindingTurnsOn,
+  bindingTurnsOn,
+  binds,
+  bodiesAbove,
+} from "@civicsmith/substrate-norm-binding";
 import { type InForceAnswer, type InForceAsk, inForce, type NormId } from "@civicsmith/substrate-norms";
 import { lineSeenBy } from "@civicsmith/substrate-organisations";
 import type { ObligationFields } from "../contract.ts";
@@ -66,8 +72,9 @@ export function answerFor(
 }
 
 /** What it turns on, as the call sees it, whether a norm binds whoever owes, on any day: the documents of the facts and of
- *  the lines; the events; the norms that lead to it, itself first, and the laws that impose one, whose own force counts; and
- *  the days on which it may turn, which are never kept or shown. */
+ *  the lines; the events; the norms that lead to it, itself first, and the laws that impose one or by which one was
+ *  adopted, whose own force counts; the portions by which these do so, `null` for one of which any part counts; and the
+ *  days on which it may turn, which are never kept or shown. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function bindingBehind(
   state: ObligationsState,
@@ -78,6 +85,7 @@ export function bindingBehind(
   readonly documents: readonly string[];
   readonly events: readonly string[];
   readonly norms: readonly NormId[];
+  readonly provisions: BindingTurnsOn["provisions"];
   readonly days: readonly string[];
 } {
   const ids = entityIds(state, ctx, obligor);
@@ -92,6 +100,7 @@ export function bindingBehind(
     ],
     events: [...turns.flatMap(({ events }) => events), ...lines.flatMap(({ events }) => events)],
     norms: [...new Set([norm, ...turns.flatMap((one) => [one.norm, ...one.laws])])],
+    provisions: turns.flatMap(({ provisions }) => provisions),
     days: turns.flatMap(({ days }) => days),
   };
 }

@@ -204,6 +204,13 @@ export function limitsBehind(
     for (const document of binding.documents) named.add(document);
     for (const event of binding.events) events.add(event);
     for (const id of binding.norms) follow(id, false);
+    // What displaces the section by which a law imposes it, or an act adopted it, tells of that too.
+    for (const { norm: said, path: at } of binding.provisions) {
+      const over = overridesAt(state.norms, whole, { norm: said, path: at, date: "2000-01-01" });
+      if (!over.ok) continue;
+      take(over.value);
+      for (const { override } of over.value) follow(override.by.norm, false);
+    }
   }
   for (const id of events) {
     const event = eventOf(state.time, whole, id);
