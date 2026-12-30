@@ -629,8 +629,10 @@ export type FollowWordsExpunged = { readonly expunged: true; readonly remains: F
  *
  *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
  *  stands, or it cannot be told, the confidential ground is refused: a hold on the follow, or on the project of a
- *  proposal, and any hold in the team for what belongs to no project, a follow for the team at large among it. The
- *  other grounds proceed, the tombstone saying that a hold stood; a lawful demand only of a kind an active profile
+ *  proposal, and any hold in the team for what belongs to no project, a follow for the team at large among it, and for an
+ *  AI's own words that no member made theirs, with why such a proposal was set aside. Where the caller isn't told all of
+ *  that, or it lies beneath a follow with something else that goes, it stays by itself, and nothing says so. The other
+ *  grounds proceed, the tombstone saying that a hold stood; a lawful demand only of a kind an active profile
  *  lists. Admitted to a member's session. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

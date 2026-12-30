@@ -188,4 +188,42 @@ export const Cases = casesObject({
       assert.deepEqual(await forgotten("unlawful_to_hold"), { ok: true, value: false });
       assert.equal(followWordsExpungedUnderHold(w.following, null, 10).expunged.length, 1);
     },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "an AI's own words that a member removes as confidential are kept while a hold stands anywhere in the team, and a member's go":
+    async (state, env) => {
+      const { w, council } = await begun(state, env);
+      const open = await sent(w, AI, SECRET);
+      const [kept, gone] = [
+        await sent(w, AI, council("Zanzibar asked.")),
+        await sent(w, AI, council("Zanzibar again.")),
+      ];
+      const own = await sent(w, "ann", council("The clerk asked."));
+      for (const proposal of [kept, gone]) await w.done("bo", declineFollow, { proposal, reason: "It came late." });
+      w.here.blind.add("bo");
+      const removes = (who: Who, proposal: WorkProposalId) =>
+        w.refused(who, expungeFollowWords, { item: { proposal }, ground: { ground: "confidential" } });
+      const stands = (...says: readonly string[]) => says.map((one) => w.keeps(FOLLOWING_PACKAGE, one).length > 0);
+
+      w.here.hold = "elsewhere";
+      assert.equal(await removes("ann", open), "hold_in_place");
+      assert.equal(await removes("ann", own), "accepted");
+      assert.equal(await removes("bo", kept), "accepted");
+      w.here.hold = false;
+      assert.equal(await removes("bo", gone), "accepted");
+      assert.deepEqual(stands("late", "clerk", "Zanzibar asked.", "again"), [false, false, true, false]);
+      // Bo finds the same of both, and Ann reads the words that a hold kept.
+      assert.deepEqual(await told(w, "bo", true), [
+        [gone, "", null, null],
+        [kept, "", null, null],
+      ]);
+      assert.deepEqual(await told(w, "ann", true), [
+        [gone, "", null, null],
+        [kept, "Zanzibar asked.", null, null],
+      ]);
+      for (const proposal of [kept, gone]) assert.equal(await removes("bo", proposal), "nothing_to_expunge");
+      assert.equal(await removes("ann", kept), "accepted");
+      assert.deepEqual(stands("Zanzibar asked."), [false]);
+    },
 });

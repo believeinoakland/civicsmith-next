@@ -35,11 +35,33 @@ export const FOLLOW_FREE_WORDS: typeof C.FOLLOW_FREE_WORDS = freeWordsOf<C.Follo
 
 /** What tells each proposal of one answer to a call that may see what it names: `null` where it is an AI's own words and
  *  the call may not see all that these rest on, and to it there is none; else without why, and without why another member
- *  set it aside, where the call may not see all of that. */
+ *  set it aside, where the call may not see all of that. One that has lost what it would have followed is there for nobody. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function tellingTo(state: State, ctx: CallContext): (held: HeldProposal) => HeldProposal | null {
   const tells = proposalsTold(state.given.work, ctx, FOLLOW_FREE_WORDS);
-  return (held) => tells(held, held, held.how);
+  return (held) => (isBare(held.proposal) ? null : tells(held, held, held.how));
+}
+/** Whether a word of what would be followed went, as a member's own does where a hold keeps the AI's beside it: none that is
+ *  proposed is a text of nothing. */
+const isBare = ({ subject }: C.FollowProposal): boolean => JSON.stringify(subject).includes('""');
+const ANY_WORDS = { proposal: { why: "any" } };
+/** Whether a call may be told whatever words a proposal holds. */
+export const readsAllOf = (state: State, ctx: CallContext, held: HeldProposal): boolean =>
+  proposalsTold(state.given.work, ctx, FOLLOW_FREE_WORDS)(held, ANY_WORDS) === ANY_WORDS;
+/** Whether it holds words that rest on what an AI's run had read: its own that no member made theirs, or why it was set
+ *  aside. */
+export const isResting = (held: HeldProposal): boolean => held.machine && leftOf(held) !== held;
+/** Such words alone: without those that a member made theirs, nor why it was set aside where that goes too; `null` where
+ *  none is left. */
+export function restOf(held: HeldProposal, isReasonGone: boolean): HeldProposal | null {
+  const { aside, how, proposal } = held;
+  const at = (beside: readonly string[]) => ({ whole: [], beside });
+  const every = [...FOLLOW_FREE_WORDS.whole, ...FOLLOW_FREE_WORDS.beside];
+  const made = how as Uptake<C.FollowProposal> | null;
+  const theirs = made === null ? [] : every.filter((one) => withoutFreeWords(at([one]), proposal, made) === proposal);
+  const left = withoutFreeWords(at(theirs), proposal) ?? proposal;
+  const rest = { ...held, proposal: left, aside: aside === null || !isReasonGone ? aside : { ...aside, reason: null } };
+  return isWordTold(rest) ? rest : null;
 }
 /** Whether any word stands in a proposal as it is told: what the proposer wrote, or why it was set aside. */
 export const isWordTold = ({ aside, proposal }: HeldProposal): boolean =>

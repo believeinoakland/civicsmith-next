@@ -19,7 +19,7 @@ import {
 import type { WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { recordOf } from "./bundle.ts";
-import { isToldToAll, isWordTold, leftOf, tellingTo } from "./free-words.ts";
+import { isResting, isToldToAll, isWordTold, leftOf, readsAllOf, restOf, tellingTo } from "./free-words.ts";
 import { type HeldProposal, heldIn, proposalSeen } from "./proposals.ts";
 import { actRefused, enter, type KeptFollow, runIn, State, seenBy } from "./state.ts";
 import { DECIDED, OPEN, REASON, UNDER_HOLD } from "./tables.ts";
@@ -95,13 +95,53 @@ function followGone(of: Expunging, kept: KeptFollow) {
   // An AI's words that the caller isn't told go along with the follow's own, and are never all that there is to take.
   const beneath = state.rows(sql`SELECT * FROM ${DECIDED} WHERE bundle = ${id}`).map((row) => heldIn(row, false));
   if (!isAny && !isAnyTold(state, ctx, beneath)) return refuse("nothing_to_expunge");
-  const from = rowsGone(of, DECIDED, { bundle: id });
-  if (!from.ok) return from;
+  // What an AI wrote beneath of its own goes by itself (`restGone`), what a member made theirs of it here.
+  let isTaken = isAny;
+  for (const held of beneath) {
+    const rest = isResting(held) ? restOf(held, false) : null;
+    if (rest !== null && isSame(rest, held)) continue;
+    const from = replaced(of, held, rest);
+    if (!from.ok) return from;
+    isTaken = true;
+  }
   // To whoever was told no word of what went, a line of it would tell that some had stood there.
   if (isAny || beneath.some(isToldToAll)) enter(state, tx, id, "words_expunged", ctx.caller, { ground: ground.ground });
-  noteHold(of, project, heldBy(kept));
-  return accept({ expunged: true as const, remains: null });
+  if (isTaken) noteHold(of, project, heldBy(kept));
+  const left = beneath.filter(isResting).map((held) => ({ id: held.id, isWhole: readsAllOf(state, ctx, held) }));
+  return accept({ isTaken, left, remains: null });
 }
+const isSame = (one: HeldProposal, other: HeldProposal): boolean =>
+  JSON.stringify([one.proposal, one.aside]) === JSON.stringify([other.proposal, other.aside]);
+/** Takes a proposal's row, and puts it back with what is left of it, or not at all for `null`. */
+function replaced(of: Removing, { id, isOpen }: HeldProposal, left: HeldProposal | null) {
+  const table = isOpen ? OPEN : DECIDED;
+  const [row] = runIn(of.tx, sql`SELECT * FROM ${table} WHERE proposal = ${id}`);
+  const gone = rowsGone(of, table, { proposal: id });
+  if (gone.ok && left !== null && row !== undefined) putBack(of.tx, row, left);
+  return gone;
+}
+/** What is left of proposals to go by the hold's answer for the whole team, since it rests on what an AI's run had read:
+ *  the row whole where the member may be told all of it, and else the words alone. Whoever isn't told them then finds the
+ *  same whether they went or a hold keeps them. */
+type Left = { readonly id: string; readonly isWhole: boolean };
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+const restGone = (state: State, by: Actor, ground: ExpungeGround, all: readonly Left[]) =>
+  askHold(state.given.store, { form: "whole" }, (hold) =>
+    state.transact(null, (tx) => {
+      const of: Removing = { state, tx, by, ground, hold };
+      let isAny = false;
+      for (const { id, isWhole } of all) {
+        const [row] = state.rows(sql`SELECT * FROM ${DECIDED} WHERE proposal = ${id}`);
+        const held = row === undefined ? null : heldIn(row, false);
+        if (held === null || !isResting(held)) continue;
+        const gone = replaced(of, held, isWhole ? null : leftOf(held));
+        if (!gone.ok) return gone;
+        isAny = true;
+      }
+      if (isAny) noteHold(of, null, null);
+      return accept(true);
+    }),
+  );
 /** Whether the call is told any word of what a follow was taken up from. */
 const isAnyTold = (state: State, ctx: CallContext, beneath: readonly HeldProposal[]): boolean => {
   const tells = tellingTo(state, ctx);
@@ -110,13 +150,26 @@ const isAnyTold = (state: State, ctx: CallContext, beneath: readonly HeldProposa
     return told !== null && isWordTold(told);
   });
 };
-function proposalGone(of: Expunging, { id, isOpen, over, followed, proposal: { project } }: HeldProposal) {
+function proposalGone(of: Expunging, held: HeldProposal) {
+  const { id, isOpen, over, followed } = held;
+  const { project } = held.proposal;
+  const run = isAsRun(of.state, of.ctx, held);
+  if (run === "beneath") {
+    const done = replaced(of, held, restOf(held, held.aside?.by === of.ctx.caller));
+    if (!done.ok) return done;
+    noteHold(of, project, over);
+    return accept({ isTaken: true, left: [{ id, isWhole: false }], remains: followed });
+  }
   const done = rowsGone(of, isOpen ? OPEN : DECIDED, { proposal: id });
   if (!done.ok) return done;
   if (!done.value) return refuse("nothing_to_expunge");
-  noteHold(of, project, over);
-  return accept({ expunged: true as const, remains: followed });
+  if (run === "told") noteHold(of, null, null);
+  else noteHold(of, project, over);
+  return accept({ isTaken: true, left: [], remains: followed });
 }
+/** Whether an AI's own words stand in a proposal, and the call may be told them all, or some lie beneath what it is told. */
+const isAsRun = (state: State, ctx: CallContext, held: HeldProposal): "told" | "beneath" | null =>
+  !isResting(held) ? null : readsAllOf(state, ctx, held) ? "told" : "beneath";
 
 /** What the call names, as it stands now, with what the hold is asked of: a follow, or what else its rows go with;
  *  `null` where any hold in the team covers it. */
@@ -127,7 +180,8 @@ function wordsAt(state: State, ctx: CallContext, item: C.FollowWordsItem) {
     const seen = proposalSeen(state, ctx, item.proposal);
     if (seen === null || !isWordTold(seen.told)) return refuse("nothing_to_expunge");
     const { held } = seen;
-    return accept({ over: held.over, gone: (of: Expunging) => proposalGone(of, held) });
+    const over = isAsRun(state, ctx, held) === "told" ? null : held.over;
+    return accept({ over, gone: (of: Expunging) => proposalGone(of, held) });
   }
   const kept = seenBy(state, ctx, item.follow);
   if (kept === null) return refuse("follow_unknown");
@@ -160,7 +214,13 @@ export async function expungeRun(
           return now.value.gone({ state, tx, ctx, by: ctx.caller, ground, hold });
         }),
     );
-    if (done.ok) return done;
+    if (done.ok) {
+      const { isTaken, left, remains } = done.value;
+      const rest = left.length === 0 ? done : await restGone(state, ctx.caller, ground, left);
+      // Where something went, that an AI's own words stay is said to nobody; the caller was told of them where nothing did.
+      if (!rest.ok && !isTaken) return rest;
+      return accept({ expunged: true as const, remains });
+    }
     const { code } = done;
     if (code !== "asked_of_another") return { ...done, code };
   }
@@ -183,7 +243,7 @@ function putBack(tx: Transaction, row: Row, { aside, isOpen, proposal, taken }: 
   const before = taken === null || aside === null ? null : JSON.stringify(aside);
   runIn(
     tx,
-    sql`INSERT INTO ${DECIDED} (n, proposal, request, project, proposed, by_actor, machine, at, decided_by, decided_at, uptake, theirs, reason, followed, bundle, aside) VALUES (${n}, ${row.proposal ?? null}, ${request}, ${project}, ${proposed}, ${by_actor}, ${machine}, ${at}, ${decided_by}, ${decided_at}, ${uptake}, ${theirs}, NULL, ${followed}, ${bundle}, ${before})`,
+    sql`INSERT INTO ${DECIDED} (n, proposal, request, project, proposed, by_actor, machine, at, decided_by, decided_at, uptake, theirs, reason, followed, bundle, aside) VALUES (${n}, ${row.proposal ?? null}, ${request}, ${project}, ${proposed}, ${by_actor}, ${machine}, ${at}, ${decided_by}, ${decided_at}, ${uptake}, ${theirs}, ${taken === null ? (aside?.reason ?? null) : null}, ${followed}, ${bundle}, ${before})`,
   );
 }
 /** Removes for good the words of an AI's of all that one run proposed from an instant on, but for what a member made
