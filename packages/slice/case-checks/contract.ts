@@ -200,6 +200,7 @@ import type { Renditions } from "@civicsmith/slice-renditions";
 import type { Composed, DemandKindReader, DraftWhole, ReviewCopies } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
+import type { LikeCases } from "@civicsmith/substrate-like-cases";
 import type { Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
@@ -295,6 +296,7 @@ export type CaseChecksStart = {
   readonly time: Time;
   readonly money: Money;
   readonly analysis: Analysis;
+  readonly likeCases: LikeCases;
   readonly norms: Norms;
   readonly bindings: NormBindings;
   readonly standards: Standards;
