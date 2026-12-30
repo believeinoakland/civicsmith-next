@@ -1,4 +1,5 @@
-// What the assistant proposes, held apart from the guides and labeled until a member takes it up or sets it aside.
+// What the assistant proposes, held apart from the guides and labeled until a member takes it up or sets it aside;
+// one set aside may be taken up later.
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
@@ -7,10 +8,11 @@ import {
   judgeUptake,
   newProposalId,
   type OpenProposal,
-  type OpenProposalsAsked,
   type OwnWordsRequired,
   type ProposalSetAside,
+  type ProposalsAsked,
   type Proposed,
+  type SetAside,
   type SettingAside,
   type WorkProposalId,
   type WorkRequestId,
@@ -80,23 +82,37 @@ export async function proposeGuideRun(
   });
 }
 
-// ---- the open ones ----
+// ---- the open ones, and those set aside ----
 
 /** How many proposals are read from storage at a time. */
 const BATCH = 25;
 
-function* open(
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+const asideOf = (row: Row): Pick<OpenProposal<GuideProposal>, "aside" | "taken"> => ({
+  aside: {
+    by: String(row.aside_by) as SetAside["by"],
+    at: String(row.aside_at) as Instant,
+    reason: textOrNull(row.reason),
+  },
+  ...(row.uptake === null
+    ? {}
+    : { taken: { by: String(row.taken_by) as SetAside["by"], at: String(row.taken_at) as Instant } }),
+});
+
+function* listed(
   state: GuidesState,
   ctx: CallContext,
-  request: string | null,
+  { request, aside = false, about = null }: ProposalsAsked,
   after: number,
 ): Generator<Listed<OpenProposal<GuideProposal>>> {
   for (let from = after; ; ) {
     const rows = state.rows(
-      sql`SELECT p.*, x.body FROM ${PROPOSAL} AS p JOIN ${PROPOSAL_TEXT} AS x ON x.proposal = p.id WHERE p.uptake IS NULL AND p.aside_by IS NULL AND p.seq > ${from} AND (${request} IS NULL OR p.request = ${request}) ORDER BY p.seq LIMIT ${BATCH}`,
+      sql`SELECT p.*, x.body, r.reason FROM ${PROPOSAL} AS p JOIN ${PROPOSAL_TEXT} AS x ON x.proposal = p.id LEFT JOIN ${ASIDE_REASON} AS r ON r.proposal = p.id WHERE iif(${aside ? 1 : 0}, p.aside_by IS NOT NULL, p.uptake IS NULL AND p.aside_by IS NULL) AND p.seq > ${from} AND (${request} IS NULL OR p.request = ${request}) ORDER BY p.seq LIMIT ${BATCH}`,
     );
     for (const row of rows) {
-      if (!seen(ctx, row)) continue;
+      if (!seen(ctx, row) || (about !== null && !about.includes(String(row.project)))) continue;
       const id = String(row.id) as WorkProposalId;
       const held = String(row.body);
       yield {
@@ -108,6 +124,7 @@ function* open(
           by: String(row.proposer) as CallContext["caller"],
           machine: Number(row.machine) === 1,
           at: String(row.made_at) as Instant,
+          ...(aside ? asideOf(row) : {}),
         }),
       };
     }
@@ -121,20 +138,21 @@ function* open(
 export async function openGuideProposalsRun(
   state: GuidesState,
   ctx: CallContext,
-  { request, after, limit }: OpenProposalsAsked,
+  asked: ProposalsAsked,
 ): Promise<Outcome<Page<OpenProposal<GuideProposal>>, PositionMalformed>> {
+  const { after, limit } = asked;
   const from = after === null ? null : proposalRow(state, ctx, after);
   if (after !== null && from === null) return refuse("position_malformed");
-  return accept(pageOf(open(state, ctx, request, from === null ? 0 : Number(from.seq)), limit));
+  return accept(pageOf(listed(state, ctx, asked, from === null ? 0 : Number(from.seq)), limit));
 }
 
 // ---- deciding one ----
 
-/** A proposal still to be decided that the call may see, or `null`; one whose text is expunged is decided no more. */
-function undecided(state: GuidesState, ctx: CallContext, id: string): GuideProposal | null {
+/** A proposal that the call may see and take up, set aside or not, or `null`; one whose text is expunged is decided no
+ *  more. */
+function untaken(state: GuidesState, ctx: CallContext, id: string): GuideProposal | null {
   const row = proposalRow(state, ctx, id);
-  if (row === null || row.uptake !== null || row.aside_by !== null || row.body === null) return null;
-  return json<GuideProposal>(row.body);
+  return row === null || row.uptake !== null || row.body === null ? null : json<GuideProposal>(row.body);
 }
 
 /** What an acceptance would write: what was proposed, or the member's own content; `null` for content of no such type. */
@@ -150,7 +168,7 @@ export function* acceptRefusals(
   args: Acceptance<GuideProposal>,
 ): Refusals<AcceptCode> {
   yield* mayContribute(state, ctx);
-  const held = undecided(state, ctx, args.proposal);
+  const held = untaken(state, ctx, args.proposal);
   if (held === null) return yield "proposal_unknown";
   const content = taken(held, args);
   if (content === null) return yield "arguments_malformed";
@@ -176,9 +194,9 @@ export const acceptGuideProposalRun = (
   state.act<Guide, AcceptCode>(ctx.caller, (tx) => {
     const refused = first(acceptRefusals(state, ctx, args));
     if (refused !== null) return refuse(refused);
-    const held = undecided(state, ctx, args.proposal);
+    const held = untaken(state, ctx, args.proposal);
     const content = held === null ? null : taken(held, args);
-    if (content === null) throw new TypeError("guides: a proposal judged open was not read");
+    if (content === null) throw new TypeError("guides: a proposal judged untaken was not read");
     const { uptake } = args.taken;
     const began = { proposal: args.proposal, uptake };
     const guide = hold(state, tx, ctx, content.body, { origin: "member" }, content.basedOn, began);
@@ -191,7 +209,8 @@ export const acceptGuideProposalRun = (
 
 export function* setAsideRefusals(state: GuidesState, ctx: CallContext, { proposal }: SettingAside) {
   yield* mayContribute(state, ctx);
-  if (undecided(state, ctx, proposal) === null) yield "proposal_unknown" as const;
+  if (untaken(state, ctx, proposal) === null || proposalRow(state, ctx, proposal)?.aside_by !== null)
+    yield "proposal_unknown" as const;
 }
 
 type SetAsideCode = CodeOf<ReturnType<typeof setAsideRefusals>>;

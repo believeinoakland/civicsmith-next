@@ -53,9 +53,9 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   RouteAbsent,
   SettingAside,
@@ -656,24 +656,27 @@ export const proposeStanding: Op<
   "propose"
 > = proposeStandingImpl;
 
-/** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, newest first,
- *  to a call that sees the project and the document each names. Admitted to a member's session and to the assistant. */
+/** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, or with
+ *  `aside` those set aside, newest first, to a call that sees the project and the document each names; by `about`, those
+ *  alone for projects named. Admitted to a member's session and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openStandingProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   OperationsPage<OpenProposal<StandingProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openStandingProposalsImpl;
 
-/** No proposal of that id waits to be decided, or the call may not see all it names; they answer alike. */
+/** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, or the call may not see
+ *  all it names; they answer alike. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** What is taken up names another project than the proposal's, or one where the proposal names none. It says nothing of
  *  whether that project is held. */
 export type OtherProject = "other_project";
 
-/** Takes the acceptance of a proposal and does what it proposes as the member's own act, as `watchDocument` or
+/** Takes the acceptance of a proposal, set aside or not, and does what it proposes as the member's own act, as `watchDocument` or
  *  `plantRequest` of `slice/operations`, or `draftSweep`, would, answering the act: the uptake is kept in its history
  *  (`ActEntry` of `slice/standing-acts`) and, where the act was made or set going by it, told with it (`from`).
  *  Admitted as they are. The act is `null` where the project's watch of the address stood already and the caller may
@@ -704,7 +707,8 @@ export const acceptStanding: Op<
   "authored"
 > = acceptStandingImpl;
 
-/** Takes a proposal and a reason, or `null`, and sets the proposal aside for good, the act kept. Admitted to a session
+/** Takes a proposal and a reason, or `null`, and sets the proposal aside: it is no longer open, and it is
+ *  kept apart with who set it aside, when and why, until a member takes it up. Admitted to a session
  *  of a member who holds contribute and, where it is for a project, has joined it, as taking it up asks. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:9vkpjy — Every act on a project checks the actor's own position

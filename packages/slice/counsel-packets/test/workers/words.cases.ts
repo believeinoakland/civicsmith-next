@@ -53,7 +53,7 @@ export const Cases = casesObject({
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-  "a theory proposed waits for a member, and is taken into one packet or set aside, for good": async (state, env) => {
+  "a theory proposed waits for a member, and is taken into one packet, set aside before or not": async (state, env) => {
     const w = world(state, env);
     const question = await opened(w, "Was the lease published?");
     const about = [{ question }];
@@ -78,7 +78,7 @@ export const Cases = casesObject({
     assert.deepEqual(await listed("cy"), []);
     assert.equal(await w.refused("cy", setTheoryAside, { proposal: one, reason: null }), "proposal_unknown");
 
-    // open, set aside: aside, and nothing moves it.
+    // open, set aside: aside, apart from the open ones, until a packet takes it.
     await w.done("ann", setTheoryAside, { proposal: two, reason: "It was tried before." });
     assert.equal(await w.refused("ann", setTheoryAside, { proposal: two, reason: null }), "proposal_unknown");
     const naming = (proposal: string, says: string) => ({
@@ -86,10 +86,23 @@ export const Cases = casesObject({
       about,
       theories: [theory(says, { proposal })],
     });
+    const apart = async (who: Who, about: readonly string[] | null = null) =>
+      (await w.done(who, openTheories, { ...EVERY, aside: true, about })).map((one) => [
+        one.id,
+        one.aside?.by,
+        one.aside?.reason,
+        one.taken?.by,
+      ]);
+    const ofTwo = [two, "ann", "It was tried before."];
+    assert.deepEqual([await listed("bo"), await apart("bo")], [[one, third], [[...ofTwo, undefined]]]);
+    assert.deepEqual([await apart("cy"), await apart("cy", [TIPS, question])], [[], []]);
+    assert.deepEqual([(await apart("bo", [question])).length, await apart("bo", [DUES])], [1, []]);
+    await w.done("bo", assemblePacket, asking(naming(two, "A claim in contract.")));
     assert.equal(
       await w.refused("ann", assemblePacket, asking(naming(two, "A claim in contract."))),
       "proposal_unknown",
     );
+    assert.deepEqual([await listed("ann"), await apart("ann")], [[one, third], [[...ofTwo, "bo"]]]);
     // open, taken: taken, and named again by its packet alone.
     const first = await assembled(w, naming(one, "A writ."));
     assert.deepEqual(

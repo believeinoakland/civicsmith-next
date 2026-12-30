@@ -56,9 +56,9 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   RouteAbsent,
   SettingAside,
@@ -753,7 +753,7 @@ export const policyVersions: Op<
 // ---- proposals ----
 
 /** A follow as proposed: all that `followSubject` takes, and why. It is open until a member takes it up or sets it
- *  aside, and is open again after neither; expunged in any of the three it is gone for good. */
+ *  aside, and one set aside may be taken up later; neither puts it back among the open, and expunged in any of the three it is gone for good. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 export type FollowProposal = {
@@ -803,24 +803,27 @@ export const proposeFollow: Op<
   "propose"
 > = proposeFollowImpl;
 
-/** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, newest first,
- *  to a call that sees the project and the standard each names. Admitted to a member's session and to the assistant. */
+/** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, or with
+ *  `aside` those set aside, newest first, to a call that sees the project and the standard each names; by `about`, those
+ *  alone for projects named. Admitted to a member's session and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openFollowProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   FollowingPage<OpenProposal<FollowProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openFollowProposalsImpl;
 
-/** No proposal of that id waits to be decided, or the call may not see all it names; they answer alike. */
+/** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, or the call may not see
+ *  all it names; they answer alike. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** What is taken up names another project than the proposal's, or one where the proposal names none. It says nothing of
  *  whether that project is held. */
 export type OtherProject = "other_project";
 
-/** Takes the acceptance of a proposal and follows what it proposes as the member's own act, as `followSubject` would;
+/** Takes the acceptance of a proposal, set aside or not, and follows what it proposes as the member's own act, as `followSubject` would;
  *  the uptake is kept in the follow's history and, where the follow was made or set going by it, told with it. Admitted
  *  as `followSubject` is.
  *
@@ -844,7 +847,8 @@ export const acceptFollow: Op<
   "authored"
 > = acceptFollowImpl;
 
-/** Takes a proposal and a reason, or `null`, and sets the proposal aside for good, the act kept. Admitted to a session
+/** Takes a proposal and a reason, or `null`, and sets the proposal aside: it is no longer open, and it is
+ *  kept apart with who set it aside, when and why, until a member takes it up. Admitted to a session
  *  of a member who holds contribute and, where it is for a project, has joined it. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:9vkpjy — Every act on a project checks the actor's own position

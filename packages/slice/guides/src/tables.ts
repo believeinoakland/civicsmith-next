@@ -116,8 +116,8 @@ export const REVIEW_WORDS = table(
 );
 
 /** Each proposal, apart from the guides: by whom, in which run and over which project, if any; and how it was
- *  decided: its uptake, by whom and when, with the guide it became; or who set it aside and when. A purge of the
- *  project takes its proposals with it. */
+ *  decided: its uptake, by whom and when, with the guide it became; or who set it aside and when; or both, of one taken
+ *  up after it was set aside. A purge of the project takes its proposals with it. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",

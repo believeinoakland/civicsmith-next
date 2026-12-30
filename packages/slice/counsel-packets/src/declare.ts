@@ -24,7 +24,7 @@ import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@c
 import {
   declareWorkKind,
   openProposalsShape,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -182,7 +182,7 @@ export const PARSE = {
     const proposal = theory(sent.value.proposal);
     return proposal.ok ? accept({ request: sent.value.request, proposal: proposal.value }) : proposal;
   },
-  openTheories: parseOpenProposalsAsked,
+  openTheories: parseProposalsAsked,
   setTheoryAside: parseSettingAside,
   expungeFromPackets: parser<ArgsOf<typeof C.expungeFromPackets>>(
     record({ what: listOf(either(record({ act: text }), record({ proposal: text }))), ground, reason: text }),
@@ -251,9 +251,7 @@ export const openTheories: typeof C.openTheories = look("open_theories", PARSE.o
   purpose: "Lists the theories proposed for a lawyer's briefing that no member has decided on yet.",
   args: openProposalsShape,
 });
-export const setTheoryAside: typeof C.setTheoryAside = act("set_theory_aside", PARSE.setTheoryAside, "terminal", {
-  asksPassword: false,
-});
+export const setTheoryAside: typeof C.setTheoryAside = act("set_theory_aside", PARSE.setTheoryAside, "reversible");
 export const expungeFromPackets: typeof C.expungeFromPackets = act(
   "expunge_from_packets",
   PARSE.expungeFromPackets,

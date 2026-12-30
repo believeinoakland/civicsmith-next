@@ -6,9 +6,9 @@ import {
   askForWork,
   newProposalId,
   type OpenProposal,
-  type OpenProposalsAsked,
   type ProposalHeld,
   type ProposalSetAside,
+  type ProposalsAsked,
   type Proposed,
   type SettingAside,
   type WorkProposalId,
@@ -44,7 +44,8 @@ export function areOffered({ a, b }: CandidateToActOn, named: readonly Respect[]
   const wrong = named.filter((respect, i) => !offered.includes(respect) || named.indexOf(respect) !== i);
   return named.length === 0 || wrong.length > 0 ? refuseRespects("respect_unknown", wrong) : accept(true);
 }
-/** The respects a member named, each with the recommendation it is taken from, or why they cannot stand. */
+/** The respects a member named, each with the recommendation it is taken from, set aside or not, or why they cannot
+ *  stand. */
 // canon:k5fkfs — Accepting a recommendation is an attributed act that names the proposal accepted
 export function respectsRead<R extends { readonly respect: Respect; readonly accepted: string | null }>(
   one: CandidateToActOn,
@@ -58,12 +59,11 @@ export function respectsRead<R extends { readonly respect: Respect; readonly acc
     asked.map(({ respect }) => respect),
   );
   if (!offered.ok) return offered;
-  const isOpen = ({ respect, accepted }: R): boolean =>
+  const untaken = [...one.recommended, ...one.setAside.filter(({ taken }) => taken === undefined)];
+  const isOffered = ({ respect, accepted }: R): boolean =>
     accepted === null ||
-    one.recommended.some(
-      (held) => held.proposal === accepted && held.respects.some((each) => each.respect === respect),
-    );
-  const absent = asked.filter((each) => !isOpen(each)).map(({ respect }) => respect);
+    untaken.some((held) => held.proposal === accepted && held.respects.some((each) => each.respect === respect));
+  const absent = asked.filter((each) => !isOffered(each)).map(({ respect }) => respect);
   if (absent.length > 0) return refuseRespects("recommendation_unknown", absent);
   return accept(asked.map((each) => ({ ...each, accepted: each.accepted as WorkProposalId | null })));
 }
@@ -151,7 +151,7 @@ function isMachinesOpen({ given }: ActsState, ctx: CallContext, proposal: WorkPr
 export const openRun = async (
   state: ActsState,
   ctx: CallContext,
-  asked: OpenProposalsAsked,
+  asked: ProposalsAsked,
 ): Answer<readonly OpenProposal<C.RecommendationProposal>[], never> =>
   accept(recommendationsOpen(state.given.acting, ctx, asked));
 

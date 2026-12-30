@@ -163,6 +163,36 @@ export const Cases = casesObject({
       assert.deepEqual((await w.history(candidate, "bo")).length, 1);
     },
 
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:m3nb22 — A count is a disclosure
+  "a recommendation set aside may still be taken, and that a hidden project had set it aside is told there alone":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { one, other } = await w.apart();
+      const candidate = await w.flag(one.side, other.side);
+      const aside = (await w.recommend(candidate, "scope", "As her rent is.", "hidden")) as never;
+      const reason = "My landlord says otherwise.";
+      const set = value(
+        await w.act(candidate, { did: "recommendation_set_aside", recommendation: aside, words: reason }),
+      );
+      const respects = [{ respect: "scope", accepted: aside, shownBy: [] }] as const;
+      value(await w.act(candidate, { did: "said_to_differ", words: null, respects, said: { a: null, b: null } }));
+      await w.done("ann", C.expungeFromCandidate, expunge(candidate, [{ act: set.act }], "It is hers."));
+      const [own, theirs] = [await answered(w, candidate, "ann"), await answered(w, candidate, "bo")];
+      assert.deepEqual(
+        own.shown.setAside.map((held) => [held.proposal, held.aside.by, held.aside.reason, held.taken?.by]),
+        [[aside, "ann", null, "ann"]],
+      );
+      assert.deepEqual([own.open, own.shown.recommended, theirs.shown.setAside], [[], [], []]);
+      assert.deepEqual(
+        [own, theirs].map(({ history }) => history.map((each) => each.did)),
+        [
+          ["expunged", "said_to_differ", "recommendation_set_aside", "raised"],
+          ["said_to_differ", "raised"],
+        ],
+      );
+    },
+
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:m3nb22 — A count is a disclosure
   "the same words expunged from acts not all may see are told gone to each who saw them, and why only of those named":
