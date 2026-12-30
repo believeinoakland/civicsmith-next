@@ -92,10 +92,11 @@ const MONTHS: { readonly [name: string]: number } = Object.fromEntries(
     "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre",
   ].flatMap((names) => names.split(" ").map((name, at) => [name, at + 1])),
 );
-/** A month's name begins with a capital in English, where "may" is a word like others, and with none in Spanish. */
+/** A month's name begins with a capital in English, where "may" is a word like others, and with none in Spanish; or it is
+ *  all in capitals, as minutes print "JULY 8, 2025". */
 const oneMonth = (names: readonly string[]): string =>
   names
-    .map((name) => `[${name.charAt(0).toUpperCase()}${name.charAt(0)}]${name.slice(1)}`)
+    .flatMap((name) => [`[${name.charAt(0).toUpperCase()}${name.charAt(0)}]${name.slice(1)}`, name.toUpperCase()])
     .sort((a, b) => b.length - a.length)
     .join("|")
     .replace("[Mm]ay|", "May|");
@@ -180,7 +181,8 @@ const MONTHS_WRITTEN = [
   new RegExp(`(?<![A-Za-z])(?<month>${MONTH})\\.?,? (?:of |de |del )?(?<year>[12]\\d{3})(?!\\d|[.,]\\d)`, "g"),
   /(?<![\d/])(?<month>\d{1,2})\/(?<year>[12]\d{3})(?![\d/])/g,
 ];
-const NAMED = new RegExp(`(?<![A-Za-z])(?<month>${MONTH})(?![A-Za-z])`, "g");
+/** A month's name alone, which "MAY" is not: in a heading all in capitals it is as often the word. */
+const NAMED = new RegExp(`(?<![A-Za-z])(?!MAY)(?<month>${MONTH})(?![A-Za-z])`, "g");
 
 /** `day` is `null` where a month stands without one, and `year` where none stands beside. */
 type Day = { readonly day: number | null; readonly month: number; readonly year: number | null };

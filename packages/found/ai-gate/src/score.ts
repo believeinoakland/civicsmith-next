@@ -869,7 +869,8 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
           return (
             id === wanted &&
             line(text) !== line(english) &&
-            countSentences(text) <= Math.max(countSentences(english), 1) &&
+            // The short ones of the English count too, since its "Delete {name}?" may be longer in Spanish.
+            countSentences(text) <= Math.max(sentencesIn(english).length, 1) &&
             same(placeholders(text), placeholders(english)) &&
             hasOneOfEach(text, anyOf) &&
             !never.some((word) => (word.includes(" ") ? contains(text, word) : wordsIn(text).includes(word)))
