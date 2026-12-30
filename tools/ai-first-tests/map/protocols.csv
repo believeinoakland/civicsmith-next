@@ -1,5 +1,8 @@
 model,form,protocol
 gpt-6-luna,*,plain
+gpt-6.1-terra,*,plain
+gemini-helium,*,plain
+claude-sonnet-5-6,*,plain
 claude-haiku-5-5,reading_guide,plain
 claude-haiku-5-5,wizard_script,plain
 claude-haiku-5-5,ask_request,plain

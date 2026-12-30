@@ -629,10 +629,15 @@ function uncutIn<Good extends { readonly [field: string]: unknown }>(good: Good,
   // The stand-in lays each sentence of a note to the first passage, also where another says it.
   const all = [...item.given, ...item.held];
   const note = given("note").map((own) => (all.some(({ id, text }) => id === own.passage && contains(text, own.quote)) ? own : { ...own, passage: all.find(({ text }) => contains(text, own.quote))?.id ?? own.passage }));
+  // Where a key has the same rules in two checks, the stand-in has each of them twice: the one that is wanted longer meets both.
+  const isTwice = expects.filter(({ check }) => check === "rules").length > 1;
+  const rules = given("rules").filter(
+    (own, at, all) => !isTwice || !all.some((other, n) => n !== at && other.passage === own.passage && contains(other.quote, own.quote) && (n < at || !contains(own.quote, other.quote))),
+  );
   for (const one of expects) {
     if (one.check === "note" && good.note !== undefined) made.note = note;
     if (one.check === "note" && one.isUncut === true) made.note = note.map((own) => ({ ...own, quote: quoteOf(own.passage, [own.quote], one.quoteAtMost) }));
-    if (one.check === "rules" && one.isUncut === true) made.rules = given("rules").map((own) => ({ ...own, quote: quoteOf(own.passage, [], undefined, (quote) => contains(quote, own.quote)) }));
+    if (one.check === "rules" && one.isUncut === true) made.rules = rules.map((own) => ({ ...own, quote: quoteOf(own.passage, [], undefined, (quote) => contains(quote, own.quote)) }));
     if (one.check === "cites" && one.isUncut === true) {
       const quoted = one.quotes.flatMap(({ passage, holding, inOne }) =>
         [...holding.map((words) => quoteOf(passage, [], undefined, (quote) => holds(quote, words))), ...(inOne === undefined ? [] : [quoteOf(passage, [], undefined, (quote) => contains(quote, inOne))])].map((text) => ({ passage, text })),

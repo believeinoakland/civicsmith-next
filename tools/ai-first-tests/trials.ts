@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { environment } from "../build-cache/src/machine.ts";
-import { isHeld, keepIn, storesOf } from "../build-cache/src/once.ts";
+import { isHeld, keepIn, ownPasses } from "../build-cache/src/once.ts";
 import { type Counted, restsOf } from "../build-cache/src/rests.ts";
 import { FORMS } from "./papers.ts";
 import { inventedForms } from "./test-file.ts";
@@ -93,7 +93,7 @@ function onPapers(folder: string): readonly Run[] {
   });
 }
 
-const stores = storesOf(root);
+const stores = [ownPasses(root)];
 /** Asks the kinds of a run that no pass is held for, and keeps each that came out as it should. */
 async function asked({ name, args, kinds }: Run): Promise<number> {
   const said: string[] = [];
