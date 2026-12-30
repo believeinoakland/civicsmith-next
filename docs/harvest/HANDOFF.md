@@ -43,7 +43,7 @@ Once it is on `main`, a project with several active owners can publish nothing u
 
 | Branch | Read, and unread | What is left |
 |---|---|---|
-| **`claude/br-held-to-evidence`,** `2de8dbbbf9`, on `br-joint-35`: notices **unit 11** whole, what a case states is held to its evidence, with the three of `23w6jr` | Read twice. `13e2c421e0`, the second reader's mends, are with a third since 02:06 UTC | `units/br-11x/left.md`: `main` in, one check of each of its 15 packages, its own pull request after the joint. Closes the 23 of its `ids.txt` |
+| **`claude/br-held-to-evidence`,** `2de8dbbbf9`, on `br-joint-35`: notices **unit 11** whole, what a case states is held to its evidence, with the three of `23w6jr` | Read twice. The second reader's mends are `551fb87f96` to `2de8dbbbf9`; the largest, `13e2c421e0`, is with a third reader since 02:06 UTC | `units/br-11x/left.md`: `main` in, one check of each of its 15 packages, its own pull request after the joint. Closes the 23 of its `ids.txt` |
 | **`claude/br-12a`,** `5a5903b567`, on the one above: notices **unit 12a.** Written: the signing waits for the owners' decisions, and `slice/case-checks` and `slice/case-check-forms` name what a case leaves out | `694a155905` and `5a5903b567` are with a reader since 02:04 UTC | The pages, "B3" in the notes: `ui/case`, `ui/published`, the review file (`units/br-12a/left.md`). 8b isn't in it yet, and meets it in `slice/case-checks`. **None of it lands before the page on which an owner decides:** a case could else not be signed |
 | **`claude/br-names`,** `cd1c389a6b`, on `br-joint-35` and `main`: notices **unit 10, part 4** (told by a name, a title or both), and `npghdpn5m` | Begun at 01:55 UTC. The branch holds no commit of its own yet | `units/br-10-4/design.md`: what still asks something, notice by notice, and how it is built |
 
@@ -73,7 +73,7 @@ No case is published from a copy of the program, and no review link to a case wi
 
 ## What is left, in order
 
-**Bob has decided the order: item 1255,** as Arch #33 passed it on, 30 December, 02:05 UTC: "Use the new order", typed to Arch in chat. Its page comes to `main` with pull request 1290; read it there, `rulings/1255.md`: it governs over this section.
+**Bob has decided the order: item [1255](rulings/1255.md),** typed to Arch #33 in chat on 30 December, about 02:04 UTC: "Use the new order". Read its page: it governs over this section.
 
 The numbers 6 to 12 with a letter name units of the rebuild, and "notices unit" those of the plan for the open notices, `units/notices/plan-32.md`, each with its page `unit-<n>.md`: two different lists.
 
@@ -125,7 +125,7 @@ The walk covers all but the case, after `ui/action`, `ui/wizards`, the lower lay
 
 **No new feature before that walk.** What is in hand at both builders is finished: items 1157, 1240, 1247 to 1254, notices units 11 and 12a. The **proposed determination** (items [1125](rulings/1125.md), [1127](rulings/1127.md), [1158](rulings/1158.md)) and **poor pages and tables read by AIs** (items [1120](rulings/1120.md), [1122](rulings/1122.md)) wait; each is planned first, and no AI is asked.
 
-**Before the trial installation** (item [954](rulings/954.md)): [like cases](../engineering/slices/port/owed/like-cases.md), and [what a government is held to](../engineering/slices/port/owed/held-to.md), both Port B's ([`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md)); but for what is in hand, they wait until after that walk too (1255). **Then:** the trial installation and its walks (454, 457); the full development release (457); real AIs (459).
+**Before the trial installation** (item [954](rulings/954.md)): [like cases](../engineering/slices/port/owed/like-cases.md), and [what a government is held to](../engineering/slices/port/owed/held-to.md), both Port B's ([`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md)); but for what is in hand, they wait until after that walk too. **Then:** the trial installation and its walks (454, 457); the full development release (457); real AIs (459).
 
 **Not ours:** Port B's `slice/counsel-packets`, `slice/plans`, `slice/plan-replies`, `slice/assistant`, `ui/ai`, `slice/use-counts`, `substrate/norm-binding`, `substrate/office-acts`, `substrate/datasets`, `ui/subjects`, `kernel/work` with what item [1229](rulings/1229.md) changes, and every `claude/sm-b*`; the tests of AI models (Arch's).
 
