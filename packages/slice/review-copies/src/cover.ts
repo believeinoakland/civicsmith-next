@@ -134,7 +134,8 @@ export function coverOf(state: CopiesState, held: DraftHeld): Cover {
   const finder = contactFinder(state.given.jurisdiction().view);
   const contactsIn = (text: string): readonly Stretch[] => outside(finder.in(text), text, offices.words ?? []);
   const inside = insideOf(state, held);
-  const namesIn = nameFinder(inside ?? []);
+  const given = (held.parts.people.words ?? []).flatMap(({ name, told }) => (told.is === "by_title" ? [] : [name]));
+  const namesIn = nameFinder(inside ?? [], given);
   const states = (text: string): string => {
     if (inside === null) return COVER_MARK;
     let [shown, at] = ["", 0];
