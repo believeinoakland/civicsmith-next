@@ -134,8 +134,9 @@ const isBlankThing = (thing: LeftOutThing): boolean =>
   thing.is === "rule"
     ? [thing.title, thing.citedAs, ...(thing.portion === null ? [] : [thing.portion])].some(blank)
     : blank(thing.is === "document" ? thing.title : thing.address);
-/** Whether a leg rests on the very thing that is said to be left out: of a document on the same place, or on all of it
- *  where one of the two is the whole. */
+/** Whether a leg rests on the very thing that is said to be left out: of a document on the same place or on all of it, or,
+ *  where all of it is said to be left out, on any place in it that is cited against the finding. A place cited as support
+ *  leaves unsaid what the rest of the document says against it. */
 function isRestedOn(thing: LeftOutThing, leg: CaseLeg): boolean {
   const { target } = leg;
   switch (thing.is) {
@@ -150,11 +151,13 @@ function isRestedOn(thing: LeftOutThing, leg: CaseLeg): boolean {
       );
     case "document": {
       if (!("passages" in leg)) return false;
-      const { passages, version } = leg;
+      const { passages, version, role } = leg;
       if (passages.length === 0) return version !== "undetermined" && version.capture === thing.sha256;
       const { place } = thing;
       return passages.some(
-        ({ capture, extent }) => capture === thing.sha256 && (place === null || sameJson(extent, place)),
+        ({ capture, extent }) =>
+          capture === thing.sha256 &&
+          (extent.kind === "document" || (place === null ? role === "cuts_against" : sameJson(extent, place))),
       );
     }
   }

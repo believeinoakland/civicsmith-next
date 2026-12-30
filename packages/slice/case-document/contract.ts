@@ -298,7 +298,7 @@ export type LeftOutThing =
     };
 /** What points the other way than a case and isn't in it, stated by Civicsmith as long as it stays out. `rules`: as
  *  `RulesLeftOut` has them. `evidence`: each thing that a member once connected as cutting against a finding, by its key,
- *  and that no leg of the finding rests on. `suggestions`: each that was made against a finding and that the team set
+ *  and that no leg of the finding rests on; a document as a whole though one cites a place in it as support. `suggestions`: each that was made against a finding and that the team set
  *  aside, never told as evidence, nor who set it aside: whether an AI or a member made it, its claim, `null` where it
  *  makes no other than the finding's, the things it names, each with what it says of that or `null`, and the reason given or `null`. `others`:
  *  that something more, of the first two, was left out that can't be told of, and which of them isn't said;

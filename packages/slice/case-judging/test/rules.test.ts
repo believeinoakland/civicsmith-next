@@ -630,13 +630,20 @@ test("the checks of the document judge a determination by its rules as by its no
   for (const over of [
     { evidence: [evidence, evidence] },
     { evidence: [{ finding, thing: its }] },
-    { evidence: [{ finding, thing: { ...its, place: null } }] },
     { evidence: [{ finding, thing: { ...memo, title: " " } }] },
     { suggestions: [{ ...aside, things: [] }] },
     { suggestions: [{ ...aside, reason: " " }] },
   ])
     holds(against(over), "left_out_inconsistent", { finding });
   holds(against({ evidence: [{ ...evidence, finding: "none" }] }), "left_out_inconsistent", { finding: null });
+  // All of a document may be left out though a place in it is cited as support, and not where that is cited against.
+  const whole = against({ evidence: [{ finding, thing: { ...its, place: null } }] });
+  const cited = (role: "supports" | "cuts_against") => ({
+    ...whole,
+    chain: whole.chain.map((one) => ({ ...one, legs: one.legs.map((each) => ({ ...each, role })) })),
+  });
+  assert.deepEqual(faultsOf(cited("supports"), "left_out_inconsistent"), []);
+  holds(cited("cuts_against"), "left_out_inconsistent", { finding });
 
   const ofContract = { determination: 0, material: SHAS.contract };
   const papers = (over: object) => ruled([STATED], {}, { contract: over });

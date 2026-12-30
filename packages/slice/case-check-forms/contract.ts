@@ -400,7 +400,8 @@ export type MovedCause =
   | "determination_changed"
   /** What the project's own sight holds against a claim of the case is other than it was: something was connected as
    *  cutting against it, a suggestion against it came, was taken up, connected or set aside, an owner said that another
-   *  answer speaks against it or no longer does, or any of it was expunged. */
+   *  answer speaks against it or no longer does, or any of it was expunged; or something that the case names only as left
+   *  out, or whose words a suggestion set aside may quote, went, was limited to projects or was deleted for cause. */
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   | "left_out_changed"
   | "edition_overtaken"
@@ -423,7 +424,8 @@ export type MovedCause =
  *    origin, and a connection or an occurrence that a leg rests on.
  *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
  *    change: a stake, the counsel mark, a withdrawal that waits, what the published record would refuse
- *    (`foreseeEdition` of `slice/publication`), whether the lists and calendars it names are still shipped (`ruleFiles`
+ *    (`foreseeEdition` of `slice/publication`), what the project itself sees held or suggested against the case's claims,
+ *    whether the lists and calendars it names are still shipped (`ruleFiles`
  *    there), whether a document that only shows how a rule stood was limited to projects, whether a comment's words or a reader's name were expunged
  *    (`saidExpunged` of `slice/review-copies`), whether whoever prepared the case is an owner still and may see what it
  *    states, and the basis and cites of each person it names (`draftHeld` of `slice/case-drafts`). Of a thing not open
@@ -527,7 +529,11 @@ export const CHECKED: EachOnce<{
     ["determination_changed"],
     ["determinations", "file_use", "removals", "now"]
   >;
-  readonly left_out_misstated: CheckedLine<[], ["left_out_changed"], ["now"]>;
+  readonly left_out_misstated: CheckedLine<
+    [],
+    ["left_out_changed"],
+    ["sources", "file_use", "removals", "norms", "now"]
+  >;
   readonly conclusion_contradicted: CheckedLine<[], ["conflict_moved", "left_out_changed"], ["conflicts", "now"]>;
   readonly outcome_misstated: CheckedLine<[], ["determination_changed"], ["determinations"]>;
   readonly determination_overstated: CheckedLine<[], ["determination_changed"], ["determinations", "now"]>;

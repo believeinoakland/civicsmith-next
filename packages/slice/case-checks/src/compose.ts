@@ -385,6 +385,8 @@ async function composedOn(
     carried: slots.carried,
     leftOut: { ...making.rests.leftOut, ...slots.leftOut },
     against: left?.marks ?? null,
+    out: left?.out ?? [],
+    said: left?.said ?? [],
   };
   const pins: Pins = { ...all, namedTexts: orElse(() => textsOfNamed(state, all), null) };
   const value: C.CaseComposed = {

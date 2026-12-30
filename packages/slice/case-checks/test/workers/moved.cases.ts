@@ -79,7 +79,7 @@ const place = (w: World) => w.here.projects.get(TIPS) ?? assert.fail("no project
 
 /** What brings each cause about. Another team's work taken back, which a package beneath would have to bring, and an input
  *  of a calculation that reads otherwise are not here; a row of a register has a case of its own, and what is held
- *  against a claim, which only a look with a context asks, stands in `left-out.cases.ts`. */
+ *  against a claim stands in `left-out.cases.ts`. */
 const BRINGS: Readonly<
   Record<
     Exclude<MovedCause, "acceptance_lapsed" | "register_changed" | "calculation_changed" | "left_out_changed">,

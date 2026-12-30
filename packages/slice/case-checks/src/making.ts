@@ -134,8 +134,8 @@ export class Making {
     texts: null,
     leftOut: { events: 0, looks: [] },
   };
-  /** The other side of each conflict not resolved, and not explained either, that a finding of the case stands in. */
-  readonly standing: { readonly finding: string; readonly other: SideShown["side"] }[] = [];
+  /** The other side of each conflict not resolved that a finding of the case stands in, one only explained among them. */
+  readonly standing: { readonly finding: string; readonly other: SideShown }[] = [];
   /** The documents the case states, put here with each: the address it was served from, where the case may tell it. */
   readonly held = new Map<string, Held>();
   /** What an owner may acknowledge of the case, whether or not one has, by `thingKey`. */

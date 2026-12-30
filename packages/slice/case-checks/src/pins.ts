@@ -8,7 +8,7 @@ import type { LegTarget } from "@civicsmith/slice-basis";
 import type { ConflictStated, RuleOf, Waiting } from "@civicsmith/slice-case-check-forms";
 import type * as C from "../contract.ts";
 import type { Heads } from "./feeds.ts";
-import type { AgainstMark } from "./left-out.ts";
+import type { AgainstMark, SaidMark } from "./left-out.ts";
 import { asJson, isObject } from "./values.ts";
 
 /** Who may see a thing: whoever has joined a project of each of these lists, so everybody where there is none. */
@@ -93,6 +93,10 @@ export type Pins = {
   /** How what the project holds against each of its claims stood, `null` where that couldn't be told (`left-out.ts`). */
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   readonly against: readonly AgainstMark[] | null;
+  /** The documents and rules that it names, or whose words it may give, only as left out or set aside: none was limited by
+   *  a member; and each suggestion set aside whose words it gives, with a mark of them. */
+  readonly out: readonly string[];
+  readonly said: readonly SaidMark[];
   readonly sides: readonly SideHeld[];
   /** The conflicts that bear on the case, each with its finding, by which acknowledgment the case states it, what it
    *  says of it, whether the other side is out of the owner's sight, and whether more may stand in a side than was read. */

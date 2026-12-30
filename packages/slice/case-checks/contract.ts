@@ -550,11 +550,14 @@ export type CaseMoved = {
  *  at once, asking no caller and waiting for nothing, what moved since. Of the evidence it asks `evidenceStill` of
  *  `slice/case-evidence`, with no context, beside the feeds: what that tells of a source is `source_lapsed`; of a
  *  copy, or of what is covered or left out, `copy_lapsed`; of the rest the cause of the same name. It asks
- *  `foreseeEdition` for the preparer, by `FORESEEN_VOIDS` of `slice/case-check-forms`. A list or a profile it names that is
+ *  `foreseeEdition` for the preparer, by `FORESEEN_VOIDS` of `slice/case-check-forms`; and, in the sight of the project
+ *  itself, what is held and was suggested against the claims of the case (`left_out_changed`). Where the words of a
+ *  suggestion that the case gives can't be found any more it is `expunged` too, though that may be as somebody connected
+ *  it since. A list or a profile it names that is
  *  shipped no more (`ruleFiles`) is `determination_changed`.
  *
  *  An entry of a feed that names something the case states is a cause, without comparing whether it reads the same
- *  again. Five don't say so much:
+ *  again. Six don't say so much:
  *  - *Who gave a document may be told otherwise* (`sources`), after the position of the mark: a cause where the case
  *    shows or withholds its source; of any other document it is `untold`.
  *  - *A conflict changed:* a cause where the case states it, or where it is a duty not resolved or one held irreconcilable
@@ -569,6 +572,8 @@ export type CaseMoved = {
  *    while the case names a rule as left out; and `determination_changed` where it was itself
  *    removed, is out of use, was limited to projects or was deleted for cause from what is public since; `expunged` with it where it was removed and the case gives
  *    words of it, as a rule's own.
+ *  - *A document or a rule that the case names only as left out,* or that a suggestion whose words it gives may quote:
+ *    `left_out_changed` and `expunged` where it was removed, and `untold` of anything else a feed says of it.
  *  - *A determination* that waits for a held case to be published is no change (`DeterminationsForCases`).
  *
  *  What moved so is settled by `judgeCase` in the preparer's own session: once that finds the case whole, what an answer

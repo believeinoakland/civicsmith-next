@@ -414,7 +414,21 @@ export const Cases = casesObject({
       slots.determined = { ...NOTHING_DETERMINED, determinations: [its] };
       const made = await composed(w, next, asNew(w), "ann", choosing([CHOSEN], worded(another)));
       const { faults } = await judged(w, made);
-      assert.ok(faults.some(({ check, determination }) => check === "determination_misstated" && determination === 0));
+      const outdated = faults.filter(
+        ({ check, determination }) => check === "determination_misstated" && determination === 0,
+      );
+      assert.deepEqual(
+        outdated.map(({ about }) => about),
+        outdated.map(() => ({ determination: DETERMINED, norm: null, portion: null })),
+      );
+      assert.ok(outdated.length > 0);
+      // One at a rule names that too, by itself.
+      assert.ok(
+        faults.some(
+          ({ about }) =>
+            about !== null && about.determination === DETERMINED && about.norm === RULE && about.portion === null,
+        ),
+      );
       assert.deepEqual(C.whatMoved(checksOf(w), kept(made), null).causes, ["determination_changed"]);
     },
 });

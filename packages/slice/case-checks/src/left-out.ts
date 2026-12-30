@@ -3,10 +3,11 @@
 // project itself (`ownSight`), so that it comes out alike whoever asks, and of what isn't open to all the project not even
 // a word is said. What may not be named stands behind one sentence for evidence and one for suggestions.
 
+import { type Extent, extentRelation } from "@civicsmith/found-passages";
 import { heldDocument } from "@civicsmith/intake-review";
 import { canonicalJson, type Id, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
-import type { LegTarget } from "@civicsmith/slice-basis";
+import type { LegRole, LegTarget } from "@civicsmith/slice-basis";
 import type { CaseNotice } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument, LeftOutOfCase, LeftOutThing, RulesLeftOut } from "@civicsmith/slice-case-document";
 import { cannotCarry, type MaterialHere, materialBehind, materialOf } from "@civicsmith/slice-case-evidence";
@@ -14,8 +15,10 @@ import type { CaseLeg } from "@civicsmith/slice-case-facts";
 import { checkCaseDocument, checkStated } from "@civicsmith/slice-case-judging";
 import { type SuggestionsAgainst, suggestionsAgainst, type WholeSuggestion } from "@civicsmith/slice-citing";
 import { contentNamed } from "@civicsmith/slice-content";
+import type { SideShown } from "@civicsmith/slice-contradiction";
 import { unlawfulOver } from "@civicsmith/slice-public-docket";
 import { type EvidenceHeld, evidenceOn } from "@civicsmith/slice-question-reading";
+import { factOf } from "@civicsmith/substrate-money";
 import { normOf } from "@civicsmith/substrate-norms";
 import type { ChainMade } from "./chain.ts";
 import { addressOf } from "./legs.ts";
@@ -25,13 +28,18 @@ import { namedWithoutBasis } from "./persons.ts";
 import { addressGiven } from "./quoted.ts";
 import type { State } from "./state.ts";
 import { statedParts } from "./stated.ts";
+import { accessOf, tellsUnfree } from "./unfree.ts";
 import { asJson } from "./values.ts";
 
-/** The sight of a project itself: what is limited to nobody, or to this project, and nothing that an administrator or a
- *  member of others sees besides. */
+/** The sight of a project itself, which is no caller's: what is limited to nobody, or to this project, and nothing that
+ *  whoever asks sees besides, as an administrator or by a place of theirs in another project. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export const ownSight = (ctx: CallContext, project: Id<string>): CallContext =>
-  ({ ...ctx, sight: { projects: [project], skeleton: [], administers: false } }) as unknown as CallContext;
+const ownSight = ({ given }: State, project: Id<string>): CallContext =>
+  ({
+    ...given.whole(),
+    class: "interface",
+    sight: { projects: [project], skeleton: [], administers: false },
+  }) as unknown as CallContext;
 
 type Claim = { readonly question: string; readonly version: string };
 /** What stands against a claim, by the leg or the suggestion that brought it: a leg names a thing whole, of a suggestion
@@ -91,35 +99,54 @@ const marksOf = (state: State, project: string, all: readonly Against[]): readon
       canonicalJson(asJson(["against", claim.question, byKey(legs.map(({ target }) => target)).toSorted(inOrder)])),
     ),
   }));
-export const againstMarks = (
+export const againstMarks = (state: State, project: Id<string>, claims: readonly Claim[]): readonly AgainstMark[] =>
+  marksOf(state, project, againstEach(state, ownSight(state, project), project, claims));
+
+/** A suggestion whose words a case gives, and a mark of them, under the project's secret. */
+export type SaidMark = { readonly id: string; readonly as: Sha256Hex | null };
+const saidMark = (state: State, project: string, { id, claim, legs, aside }: WholeSuggestion): SaidMark => ({
+  id,
+  as: state.under(
+    project,
+    canonicalJson(asJson(["said", id, claim, legs.map(({ note }) => note), aside?.reason ?? null])),
+  ),
+});
+/** Whether the words of each suggestion that a case gives are held still. One that was connected since is told of no
+ *  more, as one expunged is, so of either they count as gone. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export function saidHeld(
   state: State,
-  ctx: CallContext,
   project: Id<string>,
-  claims: readonly Claim[],
-): readonly AgainstMark[] => marksOf(state, project, againstEach(state, ownSight(ctx, project), project, claims));
+  { findings, said }: { readonly findings: readonly Claim[]; readonly said: readonly SaidMark[] },
+): boolean {
+  if (said.length === 0) return true;
+  const all = suggestionsAgainst(state.given.citing, ownSight(state, project), project, findings);
+  const held = all.flatMap(({ suggestions, takenUp }) => [...suggestions, ...takenUp]);
+  const marks = new Set(held.filter(({ cut }) => !cut).map((one) => saidMark(state, project, one).as));
+  return said.every(({ as }) => as !== null && marks.has(as));
+}
+
+/** What a case names only as left out, or gives a suggestion's words of, with what stands behind each. */
+export const outReached = ({ given }: State, { out }: { readonly out: readonly string[] }): ReadonlySet<string> =>
+  new Set(out.flatMap((one) => [one, ...materialBehind(given.evidencing, one as Id<string>)]));
 
 // ---- whether a case has it ----
 
-/** Whether two places of one document touch: one is all of it, or nothing that both say of where they are tells them
- *  apart. A label, which another wrote, tells nothing. */
-function touches(one: unknown, other: unknown): boolean {
-  const [a, b] = [one, other] as readonly Readonly<Record<string, unknown>>[];
-  if (a === undefined || b === undefined || a.kind === "document" || b.kind === "document") return true;
-  return Object.keys(a).every((field) => {
-    if (field === "ref" || !(field in b)) return true;
-    if (field !== "rect") return canonicalJson(asJson(a[field])) === canonicalJson(asJson(b[field]));
-    const [[x0 = 0, y0 = 0, x1 = 0, y1 = 0], [u0 = 0, v0 = 0, u1 = 0, v1 = 0]] = [a.rect, b.rect] as [
-      number[],
-      number[],
-    ];
-    return x0 < u1 && u0 < x1 && y0 < v1 && v0 < y1;
-  });
-}
-const placeOf = (making: Making, own: CallContext, document: string, address: unknown): unknown => {
-  if (address === null) return undefined;
+const placeOf = (making: Making, own: CallContext, document: string, address: unknown): Extent | null => {
+  if (address === null) return null;
   const [piece] = contentNamed(making.state.given.contents, own, [{ document, address } as never]);
-  return piece?.place;
+  return (piece?.place as Extent | undefined) ?? null;
 };
+/** Whether a leg at a place of a document has in the case what stands at another: it holds all of that; or it holds a
+ *  part of it, and cuts against too, since a part cited as support leaves unsaid what the rest says against the claim. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+function hasAt(role: LegRole, held: Extent, out: Extent): boolean {
+  const stands = extentRelation(held, out);
+  return stands === "same" || stands === "narrower" || (stands === "wider" && role === "cuts_against");
+}
+/** Whether two places touch, or nothing tells that they don't. */
+const touches = (one: Extent | null, other: Extent | null): boolean =>
+  one === null || other === null || extentRelation(one, other) !== "disjoint";
 const documentIn = (thing: Thing): { readonly document: Id<string>; readonly address: unknown } | null =>
   "opens" in thing
     ? thing.place === null
@@ -150,19 +177,17 @@ function opensBy(thing: Thing): Id<string> {
       return thing.from;
   }
 }
-/** Whether what the case rests on for a claim is this very thing, or touches it. */
+/** Whether what the case rests on for a claim is this very thing, or has it. */
 function isRested(making: Making, own: CallContext, thing: Thing, { rests }: Against): boolean {
   const passage = documentIn(thing);
-  return rests.some(({ target }) => {
-    if (passage !== null)
-      return (
-        target.kind === "content" &&
-        target.document === passage.document &&
-        touches(
-          placeOf(making, own, target.document, target.address),
-          placeOf(making, own, passage.document, passage.address),
-        )
-      );
+  return rests.some(({ target, role }) => {
+    if (passage !== null) {
+      if (target.kind !== "content" || target.document !== passage.document) return false;
+      if (target.address === passage.address) return true;
+      const held = placeOf(making, own, target.document, target.address);
+      const out = placeOf(making, own, passage.document, passage.address);
+      return held !== null && out !== null && hasAt(role, held, out);
+    }
     if ("opens" in thing) return Object.values(target).includes(thing.opens);
     return canonicalJson(asJson(target)) === canonicalJson(asJson(thing));
   });
@@ -172,14 +197,23 @@ const isStatedBy = (thing: LeftOutThing, legs: readonly CaseLeg[]): boolean =>
   thing.is === "document" &&
   legs.some((leg) => {
     if (!("passages" in leg)) return false;
-    const { passages, version } = leg;
+    const { passages, version, role } = leg;
     if (passages.length === 0) return version !== "undetermined" && version.capture === thing.sha256;
-    return passages.some(
-      ({ capture, extent }) => capture === thing.sha256 && (thing.place === null || touches(extent, thing.place)),
-    );
+    const place = thing.place ?? WHOLE;
+    return passages.some(({ capture, extent }) => capture === thing.sha256 && hasAt(role, extent, place));
   });
+const WHOLE: Extent = { kind: "document", ref: "document" };
 
 // ---- whether it may be named ----
+
+/** Whether no words may be given of what a document says: something in it is covered, and nothing tells whether that is
+ *  what they repeat; or it wasn't public, and nobody looked through it. Its name alone may be. */
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+function isUnquoted({ travels, covers }: Extract<MaterialHere, { readonly travels: unknown }>): boolean {
+  if (travels.as === "photo_copy") return travels.copy.covered;
+  return travels.as === "covered_copy" || (travels.as === "unchecked" && covers.publicBy === null);
+}
 
 /** What of a case tells whether something may be named in it. */
 class Naming {
@@ -216,14 +250,25 @@ class Naming {
     );
     return isApart || isUnlawful || here.source.withheld || cannotCarry(here) !== null ? null : here;
   }
-  /** Whether what somebody wrote may tell of these ids in a case: each is a document that may be named, a rule that is
-   *  public, a published case, or a finding that the case states. */
+  /** Whether what somebody wrote may tell of these ids in a case: each is a document that may be named and whose words may
+   *  be given, a rule that is public and whose text is free, a published case, or a finding that the case states. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   async mayTellOf(names: readonly Id<string>[]): Promise<boolean> {
     for (const id of names) {
-      if (this.#questions.has(id) || id.startsWith("CASE-")) continue;
-      if (this.#rule(id, null) === null && (await this.#document(id).catch(() => null)) === null) return false;
+      if (this.isOwn(id)) continue;
+      if (this.#rule(id, null) !== null) {
+        const read = await accessOf(this.#making, { id: id as Id<"STD">, notPublic: false }).catch(() => null);
+        if (read?.access !== "free") return false;
+        continue;
+      }
+      const here = await this.#document(id).catch(() => null);
+      if (here === null || isUnquoted(here) || tellsUnfree(this.#making.state, id)) return false;
     }
     return true;
+  }
+  /** Whether an id is a finding's that the case states, or a published case's. */
+  isOwn(id: string): boolean {
+    return this.#questions.has(id) || id.startsWith("CASE-");
   }
   #rule(id: string, portion: string | null): LeftOutThing | null {
     const read = normOf(this.#making.state.given.norms, this.#own, id as Parameters<typeof normOf>[2]);
@@ -291,26 +336,53 @@ export type LeftOutMade = {
   readonly stated: LeftOutOfCase | null;
   readonly contradicted: readonly string[];
   readonly told: readonly Told[];
-  /** The ids that what it says names, or may quote. */
-  readonly names: readonly Id<string>[];
+  /** The documents and rules that what it says names, or may quote; and the suggestions whose words it gives. */
+  readonly out: readonly Id<string>[];
+  readonly said: readonly SaidMark[];
   readonly marks: readonly AgainstMark[];
 };
-/** Whether the other side of a conflict is a thing that was left out. */
-function isSide(making: Making, own: CallContext, side: Making["standing"][number]["other"], thing: Thing): boolean {
-  if ("passage" in side) {
-    const passage = documentIn(thing);
-    const { document, address } = side.passage;
-    return (
-      passage?.document === document &&
-      touches(placeOf(making, own, String(document), address), placeOf(making, own, passage.document, passage.address))
-    );
+/** Where an amount stands in its document, `null` where that can't be told. */
+function amountAt({ state }: Making, own: CallContext, amount: string): Extent | null {
+  const fact = factOf(state.given.money, own, amount);
+  return fact.ok && "passage" in fact.value.source ? (fact.value.source.passage.extent as Extent) : null;
+}
+/** Whether the other side of a conflict is a thing that was left out, or stands in it. */
+function isSide(making: Making, own: CallContext, { side, document }: SideShown, thing: Thing): boolean {
+  const passage = documentIn(thing);
+  if ("passage" in side || "amount" in side) {
+    const within = "passage" in side ? String(side.passage.document) : (document?.id ?? null);
+    if (passage === null || within === null || String(passage.document) !== String(within)) return false;
+    const at =
+      "passage" in side
+        ? placeOf(making, own, within, side.passage.address)
+        : amountAt(making, own, String(side.amount));
+    return touches(at, placeOf(making, own, passage.document, passage.address));
   }
-  if ("opens" in thing) return "rule" in side && String(side.rule.norm) === String(thing.opens);
-  if ("rule" in side)
-    return (
-      thing.kind === "standard" && String(thing.norm) === String(side.rule.norm) && thing.portion === side.rule.portion
+  if ("rule" in side) {
+    if (String(opensBy(thing)) !== String(side.rule.norm)) return false;
+    return "opens" in thing || (thing.kind === "standard" && [null, side.rule.portion].includes(thing.portion));
+  }
+  const { question } = "claim" in side ? side.claim : side.conclusion;
+  return String(opensBy(thing)) === String(question);
+}
+/** The findings, by their questions, whose conclusion something left out against one claim stands in a conflict with that
+ *  isn't resolved: the one of that claim, and each that rests on it. */
+function contradictedBy(
+  making: Making,
+  own: CallContext,
+  all: readonly Against[],
+  question: string,
+  thing: Thing,
+): readonly string[] {
+  const restsOn = (finding: string): boolean =>
+    all.some(
+      ({ claim, rests }) =>
+        claim.question === finding &&
+        rests.some(({ target }) => target.kind === "inquiry" && String(target.inquiry) === question),
     );
-  return "claim" in side && thing.kind === "inquiry" && thing.inquiry === side.claim.question;
+  return making.standing.flatMap(({ finding, other }) =>
+    (finding === question || restsOn(finding)) && isSide(making, own, other, thing) ? [finding] : [],
+  );
 }
 /** Each of these once. */
 function byKey<T>(all: readonly T[]): readonly T[] {
@@ -325,8 +397,8 @@ export async function leftOutStated(
   whole: CaseDocument,
   ofRules: RulesLeftOut | null,
 ): Promise<LeftOutMade> {
-  const { state, ctx, project } = making;
-  const own = ownSight(ctx, project);
+  const { state, project } = making;
+  const own = ownSight(state, project);
   const all = againstEach(state, own, project, chain.pins);
   const naming = new Naming(
     making,
@@ -339,6 +411,7 @@ export async function leftOutStated(
   const contradicted = new Set<string>();
   const told: Told[] = [];
   const names = new Set<Id<string>>();
+  const said: SaidMark[] = [];
   let [others, othersAside] = [ofRules?.others === true, false];
   for (const against of all) {
     const { claim, says, legs, taken, suggested } = against;
@@ -354,7 +427,7 @@ export async function leftOutStated(
       const named = await naming.thing(thing);
       if (named !== null && isStatedBy(named, stated)) continue;
       const isNamed = named !== null && naming.mayStand(named.is === "document" ? [named.title] : []);
-      if (isNamed) names.add(opensBy(thing));
+      if (isNamed && !naming.isOwn(opensBy(thing))) names.add(opensBy(thing));
       if (isNamed) evidence.push({ finding, thing: named });
       else others = true;
       told.push({
@@ -364,8 +437,8 @@ export async function leftOutStated(
         from,
         named: isNamed,
       });
-      if (making.standing.some((one) => one.finding === pin.question && isSide(making, own, one.other, thing)))
-        contradicted.add(finding);
+      for (const by of contradictedBy(making, own, all, pin.question, thing))
+        contradicted.add(chain.pins.find((one) => one.question === by)?.key ?? finding);
     }
     for (const one of suggested.suggestions) {
       // Of one that something is missing of, whether all it rests on is open to the project can't be told: only owners are.
@@ -386,7 +459,8 @@ export async function leftOutStated(
       if (!isTold || things.length === 0 || words.some((text) => text.trim() === "") || !naming.mayStand(words))
         othersAside = true;
       else {
-        for (const id of one.names) names.add(id);
+        for (const id of one.names) if (!naming.isOwn(id)) names.add(id);
+        said.push(saidMark(state, project, one));
         suggestions.push({ finding, by: one.machine ? "ai" : "member", claim: its, things: byKey(things), reason });
       }
     }
@@ -397,7 +471,8 @@ export async function leftOutStated(
     stated: isAny ? { rules, evidence: byKey(evidence), suggestions, others, othersAside } : null,
     contradicted: [...contradicted],
     told: byKey(told),
-    names: [...names],
+    out: [...names],
+    said: [...new Map(said.map((one) => [one.id, one])).values()],
     marks: marksOf(state, project, all),
   };
 }

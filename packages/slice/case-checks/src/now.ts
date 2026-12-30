@@ -1,18 +1,16 @@
 // The last look at a case, asked in the turn that records it and last of all in the turn in which it becomes public. It
 // waits for nothing: what the checks need that must be waited for was asked by `judgeCase`, and that nothing of it
 // moved since is asked here.
-import { canonicalJson } from "@civicsmith/kernel-grammar";
 import { type CaseFault, CHECKED } from "@civicsmith/slice-case-check-forms";
 import type * as C from "../contract.ts";
 import { type Found, JUDGED, OF_THE_TEXT, sourceNamed } from "./checks.ts";
 import { compositionOf } from "./compose.ts";
 import { declaredMark } from "./concerned.ts";
 import { type Check, documentFaults, faultOf, recordFaults, statedFaults } from "./judge.ts";
-import { againstMarks } from "./left-out.ts";
 import { LAPSED, type Look, type Looked, lookAt, lookedOf, movedOf, UNREADABLE } from "./moved.ts";
 import { isSession, State } from "./state.ts";
 import { stillOf } from "./still.ts";
-import { asJson, orElse } from "./values.ts";
+import { orElse } from "./values.ts";
 
 type Checked = keyof typeof CHECKED;
 const isLast = (check: Checked): boolean => CHECKED[check].last;
@@ -84,20 +82,14 @@ export const judgeCaseNow: typeof C.judgeCaseNow = (checking, ctx, of, after) =>
   // So it is with the ties they declared themself.
   const declared = isTheirs ? orElse(() => declaredMark(state, ctx, pins), null) : pins.declared;
   const isTied = declared !== null && declared !== pins.declared;
-  // What stands against its claims is asked in the project's own sight, which any call can be narrowed to.
-  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-  const against = orElse(() => againstMarks(state, ctx, project, pins.findings), null);
-  const isAgainstMoved =
-    against !== null && pins.against !== null && canonicalJson(asJson(against)) !== canonicalJson(asJson(pins.against));
   const whole: Look = {
     ...look,
     movements: [
       ...look.movements,
       ...lapsed,
       ...(isTied ? [{ check: "tie_undisclosed", cause: "check_fails" } as const] : []),
-      ...(isAgainstMoved ? [{ check: "left_out_misstated", cause: "left_out_changed" } as const] : []),
     ],
-    untold: look.untold || still.untold || !isTheirs || declared === null || against === null || looked.text === null,
+    untold: look.untold || still.untold || !isTheirs || declared === null || looked.text === null,
   };
   return { faults: once([...own, ...faultsOf(whole)]), moved: movedOf(whole) };
 };

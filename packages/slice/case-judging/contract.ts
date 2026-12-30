@@ -643,8 +643,9 @@ export type RecordCheck =
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
   | "left_out_misstated"
-  /** A finding's conclusion, or what it rests on, stands in a conflict of the record, neither explained nor resolved, with
-   *  something that was connected against its claim and that the case leaves out, whether the case names that or not. It
+  /** A finding's conclusion, or what it rests on, stands in a conflict of the record that isn't resolved, one that is
+   *  only explained and not shown among them, with something that was connected against its claim, or against that of a
+   *  finding it rests on, and that the case leaves out, whether the case names that or not. It
    *  is brought in as evidence against, the conclusion is worded anew, the finding dropped, or the conflict resolved. */
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   | "conclusion_contradicted"

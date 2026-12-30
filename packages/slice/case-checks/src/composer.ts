@@ -27,7 +27,7 @@ export const composerOf = (state: State): DraftComposer => ({
     const { cites, absent } = made.value;
     const { making } = compositionOf(made.value);
     const evidence = coveredByForm(making, made.value.evidence);
-    return accept({ evidence, cites, missing, absent, rests: restsMade(state, made.value, compositionOf(made.value)) });
+    return accept({ evidence, cites, missing, absent, rests: restsMade(state, made.value, making) });
   },
   // What can't be told may not be shown.
   stands: (rests) => orElse(() => standsStill(state, rests), false),

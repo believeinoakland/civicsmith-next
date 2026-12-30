@@ -268,7 +268,7 @@ test("evidence against a finding that isn't in the case is told as such, and a s
   if (!read.ok) assert.fail(`refused with ${read.code} at ${read.at}`);
   assert.deepEqual(read.value, document);
   for (const said of [
-    "Against finding 1: Memo of 3 May 2041, page 3, counting the file's first page as 1. Somebody on the team once connected it to this question as evidence against the finding. It isn't in this case.",
+    "Against finding 1: Memo of 3 May 2041, page 3, counting the file's first page as 1. Somebody on the team once connected it to this question as evidence against the finding. This case doesn't set it against the finding.",
     "An AI suggested this against finding 1, and the team set it aside:",
     "It claims: The City paid the market price.",
     "Memo of 3 May 2041. The suggestion says of it: It gives another price.",
