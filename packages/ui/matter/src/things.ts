@@ -324,7 +324,8 @@ export function eventNamed(things: Things, id: string, office: string | null = n
   const name = eventTold(event.value, things.read("about", id), office);
   return thing({ kind: "event", id, name, card: [name, whenIt(event.value)] });
 }
-function eventTold(event: Answer<"readEvent">, about: Reading<About>, office: string | null): View {
+/** The same in words that lead nowhere, as a choice needs them; its day stands beside it. */
+export function eventTold(event: Answer<"readEvent">, about: Reading<About>, office: string | null): View {
   if (about.is !== "read") {
     const kind = said(codeWord("time", event.kind));
     return about.is === "waiting" ? kind : line(kind, untold(about));

@@ -6,7 +6,7 @@ import type { Taken } from "../src/ops.ts";
 import type { Memory } from "../src/plan-seen.ts";
 import { givenTo } from "./drawn.ts";
 import { givenIn, planOn } from "./plan-drawn.ts";
-import { type PlanGiven, SCENARIOS } from "./plan-given.ts";
+import { PLAN, type PlanGiven, SCENARIOS } from "./plan-given.ts";
 
 type Scenario = PlanGiven["scenarios"][number];
 type Phase = Scenario["phases"][number];
@@ -68,6 +68,26 @@ test("laid out again, a scenario keeps what is withheld from the member, and is 
   const moved = scenarios.map((one) => ({ ...one, name: { ...one.name, words: "Logs first" } }));
   const over = planOn({ scenarios: moved }, "joined", memory);
   assert.deepEqual(givenTo<Lays>(over.view, "lay_out_scenario").args(givenIn(over.fields)), {
+    missing: "screen.plan.form-stale",
+  });
+});
+
+// canon:343836 — A write over a stale base is never silently applied
+test("what the team wants of a matter is never put over a colleague's newer words", () => {
+  const [first, ...rest] = PLAN.about;
+  assert.ok(first?.wants);
+  const { matter, wants } = first;
+  const kept: Partial<Memory>[] = [];
+  const opens = planOn({}, "joined", {}, (change) => void kept.push(change));
+  givenTo<{ readonly does: () => void }>(opens.view, `reword-wants-${matter}`).does();
+  type Changes = { readonly args: (given: Given) => Taken<"changePlan"> | Missing };
+  const form = planOn({}, "joined", kept[0]);
+  const sent = givenTo<Changes>(form.view, "change_plan").args(givenIn(form.fields));
+  assert.ok(!("missing" in sent), JSON.stringify(sent));
+  assert.deepEqual(sent.change, { set: "wants", matter, wants: { words: wants.words, drafted: null } });
+  const newer = { ...wants, act: "ACT-newer", words: "An answer in writing." } as typeof wants;
+  const over = planOn({ about: [{ ...first, wants: newer }, ...rest] }, "joined", kept[0]);
+  assert.deepEqual(givenTo<Changes>(over.view, "change_plan").args(givenIn(over.fields)), {
     missing: "screen.plan.form-stale",
   });
 });

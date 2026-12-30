@@ -151,7 +151,9 @@ export const PLAN_SCREEN_WORDS = {
   "screen.plan.duty-time-kept": { en: "The one time that stands here now" },
   "screen.plan.duty-time-undated": { en: "One whose day can't be told" },
   "screen.plan.duty-times": { en: "Show the times it falls due" },
-  "screen.plan.duty-times-means": { en: "Lists the times it falls due in the coming year. Nothing is changed." },
+  "screen.plan.duty-times-means": {
+    en: "Lists the times it falls due, those begun already and those of the coming year. Nothing is changed.",
+  },
   "screen.plan.duty-times-unread": { en: "Not every time could be read, so there may be more." },
   "screen.plan.duty-whose": { en: "Who has to do it" },
   "screen.plan.escalation": { en: "Its escalation" },
@@ -163,7 +165,7 @@ export const PLAN_SCREEN_WORDS = {
   "screen.plan.form-close": { en: "Close this form" },
   "screen.plan.form-close-means": { en: "Closes the form. What was typed in it isn't kept." },
   "screen.plan.form-stale": {
-    en: "Somebody changed this since you opened the form. Close the form and open it again to see what stands now.",
+    en: "Somebody changed this since you opened the form, so it can't be sent. Copy what you want to keep from it, then close it and open it again.",
   },
   "screen.plan.from-colleague": { en: "Taken up from what a colleague proposed" },
   "screen.plan.from-option": { en: "From the option" },
@@ -180,7 +182,9 @@ export const PLAN_SCREEN_WORDS = {
   "screen.plan.hostile": { en: "Is this phase for a hostile response?" },
   "screen.plan.hostile-yes": { en: "Yes, for a refusal, obstruction or retaliation" },
   "screen.plan.hypothetical": { en: "Hypothetical: not yet shown" },
-  "screen.plan.hypothetical-means": { en: "This is only a question so far. No act has been set beside a rule for it." },
+  "screen.plan.hypothetical-means": {
+    en: "The plan has this as a question so far, and a question shows nothing by itself.",
+  },
   "screen.plan.infraction": { en: "Is your team looking into whether a rule was broken?" },
   "screen.plan.infraction-help": {
     en: "This says only what you look into. Whether a rule was followed is what the evidence shows, once the act has been set beside the rule.",
@@ -375,6 +379,9 @@ export const PLAN_SCREEN_WORDS = {
   "screen.plan.reviews-means": { en: "How often your team looks the plan over, and what it decides then." },
   "screen.plan.reviews-none": { en: "Nobody has recorded a review yet." },
   "screen.plan.reviews-take-up": { en: "Take the reviews up" },
+  "screen.plan.reword-means": {
+    en: "Opens a form with the words as they stand. Nothing is changed until you press its button.",
+  },
   "screen.plan.rhythm-first": { en: "The first day" },
   "screen.plan.rhythm-first-needed": { en: "Give the first day first." },
   "screen.plan.rhythm-from": { en: "from" },
@@ -517,6 +524,7 @@ export const PLAN_SCREEN_WORDS = {
   },
   "screen.plan.wants-keep": { en: "Keep this" },
   "screen.plan.wants-none": { en: "Not said yet" },
+  "screen.plan.wants-say": { en: "Say what your team wants" },
   "screen.plan.was-about": { en: "Before, it was:" },
   "screen.plan.was-question": { en: "It began as the question" },
   "screen.plan.watch": { en: "Something that goes on being watched" },

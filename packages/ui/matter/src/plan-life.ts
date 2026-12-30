@@ -3,7 +3,7 @@
 import { act, day, field, fold, form, layout, said, section, together, type View } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
 import { byWhom, courtBefore, line, small, space, wordsOf } from "./parts.ts";
-import { changing, isMe, missing, reasonOf, whyField, withWhom, worded } from "./plan-parts.ts";
+import { changing, isMe, missing, reasonOf, rewording, withWhom, worded } from "./plan-parts.ts";
 import type { Known, PlanView } from "./plan-seen.ts";
 
 /** That a plan is paused, with why and the day to look again, and whose that day is. What it set running goes on, and the
@@ -65,24 +65,14 @@ export function lifeOf(view: PlanView, { plan }: Known): View {
     "screen.plan.whole",
     layout(
       "stack",
-      fold(
-        "rename",
-        "screen.plan.rename",
-        form(
-          field({
-            ...{ name: "new-title", label: "screen.plan.title-is", takes: "line", most: 200, ownWords: true },
-            ...(plan.title.words !== null && { starts: plan.title.words }),
-          }),
-          whyField("why-title"),
-          changing(view, plan, {
-            ...{ key: "title", label: "screen.plan.rename", why: "why-title" },
-            change: ({ typed }) =>
-              typed("new-title").trim() === ""
-                ? missing("screen.plan.title-needed")
-                : { set: "title", title: worded(typed("new-title"), plan.title) },
-          }),
-        ),
-      ),
+      rewording(view, plan, {
+        ...{ of: "title", was: plan.title, opens: "screen.plan.rename", does: "screen.plan.rename", why: "why-title" },
+        takes: { label: "screen.plan.title-is", takes: "line", most: 200 },
+        change: (words) =>
+          words.trim() === ""
+            ? missing("screen.plan.title-needed")
+            : { set: "title", title: worded(words, plan.title) },
+      }),
       plan.state !== "open"
         ? null
         : fold(

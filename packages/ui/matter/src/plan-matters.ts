@@ -5,7 +5,6 @@ import { codeWord } from "@civicsmith/edge-words";
 import {
   called,
   facts,
-  field,
   fold,
   form,
   layout,
@@ -25,7 +24,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { byWhom, choosingAtOnce, joined, line, matterAt, small, valueIn, wordsOf } from "./parts.ts";
 import { actPlain, choosingAbout, infractionField, readsSaid, rulePlain } from "./plan-about.ts";
-import { changing, missing, someWithheld, whyField, worded } from "./plan-parts.ts";
+import { changing, missing, rewording, someWithheld, whyField, worded } from "./plan-parts.ts";
 import { actIn, type Known, type Matter, type Offer, type PlanView } from "./plan-seen.ts";
 import { beginOption } from "./plan-writing.ts";
 import { ruleOf } from "./standing.ts";
@@ -200,32 +199,19 @@ function changes(view: PlanView, known: Known, one: Matter): View {
   const { plan } = known;
   const { about, infraction, wants } = one;
   const id = String(one.matter);
-  const wanted = `wants-${id}`;
   return fold(
     `change-${id}`,
     "screen.plan.matter-change",
     layout(
       "stack",
-      form(
-        field({
-          name: wanted,
-          label: "screen.plan.wants",
-          help: "screen.plan.wants-help",
-          takes: "lines",
-          most: 2_000,
-          ownWords: true,
-          ...(wants !== null && wants.words !== null && { starts: wants.words }),
+      rewording(view, plan, {
+        ...{ of: `wants-${id}`, was: wants, opens: "screen.plan.wants-say", does: "screen.plan.wants-keep" },
+        takes: { label: "screen.plan.wants", help: "screen.plan.wants-help", takes: "lines", most: 2_000 },
+        change: (words) => ({
+          ...{ set: "wants", matter: id },
+          wants: words.trim() === "" ? null : worded(words, wants),
         }),
-        changing(view, plan, {
-          key: wanted,
-          label: "screen.plan.wants-keep",
-          change: ({ typed }) => ({
-            set: "wants",
-            matter: id,
-            wants: typed(wanted).trim() === "" ? null : worded(typed(wanted), wants),
-          }),
-        }),
-      ),
+      }),
       !("question" in about)
         ? null
         : fold(

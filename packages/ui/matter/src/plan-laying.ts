@@ -25,7 +25,7 @@ import { OPS, type Taken } from "./ops.ts";
 import { asked, choosingAtOnce, courtBefore, small, valueIn, wordsOf } from "./parts.ts";
 import { lookedFor } from "./plan-looking.ts";
 import { matterPlain } from "./plan-matters.ts";
-import { missing, someWithheld, worded } from "./plan-parts.ts";
+import { missing, someWithheld, staleSaid, worded } from "./plan-parts.ts";
 import {
   actIn,
   determinationsIn,
@@ -182,7 +182,7 @@ function dutyChosen(
     const chose = phase.hangs.time ?? FIRST;
     const which = (more: readonly { readonly value: string; readonly words: View }[]): View =>
       hanging(laying, phase, remake, {
-        ...{ of: "time", label: "screen.plan.duty-time" },
+        ...{ of: "time", label: "screen.plan.duty-time", menu: true },
         all: [
           { value: FIRST, words: said("screen.plan.duty-first") },
           ...kept,
@@ -466,6 +466,7 @@ export function layingForm(view: PlanView, known: Known): View | null {
   const was = plan.scenarios.find((one) => String(one.scenario) === scenario);
   const wasPhase = ({ key }: PhaseMade): Phase | undefined => was?.phases.find((one) => String(one.key) === key);
   const remake: Remake = (change) => remember({ laying: { ...laying, ...change } });
+  const isStale = scenarioStated(was) !== laying.began;
   const before = courtBefore(readings.court, OPS.layOutScenario.name);
   const name = `scenario-${nth}`;
   const last = Math.max(-1, ...phases.map((one) => one.nth));
@@ -474,6 +475,7 @@ export function layingForm(view: PlanView, known: Known): View | null {
     form(
       strong(said(scenario === null ? "screen.plan.scenario-add" : "screen.plan.scenario-again")),
       small(said(scenario === null ? "screen.plan.scenario-says" : "screen.plan.scenario-again-says")),
+      staleSaid(isStale),
       field({
         ...{ name, label: "screen.plan.scenario-name", takes: "line", most: 200, ownWords: true },
         ...(was?.name.words != null && { starts: was.name.words }),
@@ -494,7 +496,7 @@ export function layingForm(view: PlanView, known: Known): View | null {
       act(OPS.layOutScenario, {
         ...{ key: "lay", tone: "primary" },
         args: (given) => {
-          if (scenarioStated(was) !== laying.began) return missing("screen.plan.form-stale");
+          if (isStale) return missing("screen.plan.form-stale");
           const words = worded(given.typed(name), was?.name ?? null);
           if (words.words === "") return missing("screen.plan.scenario-name-needed");
           const all: PhaseAsked[] = [];
