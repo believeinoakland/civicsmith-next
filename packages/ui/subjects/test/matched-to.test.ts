@@ -21,7 +21,7 @@ const keysOf = (told: Partial<Told>) =>
   keysIn(
     metBy({ state: "pending", reason: null, met: null, match: MATCH, evidence: [], ...told }) ?? assert.fail("nothing"),
   )
-    .filter((key) => /matched-to|met-by$|worked-out$|met-by-calculation/.test(key))
+    .filter((key) => /matched-to|met-by$|worked-out|met-by-calculation/.test(key))
     .sort();
 
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
@@ -34,7 +34,10 @@ test("what a duty was matched to is called what met it only where it did", () =>
   assert.deepEqual(keysOf({ state: "discharged", match: { ...MATCH, event: null, exception: 0 } }), [by]);
   // Beside a match to something still to come, a calculation that meets the duty is what met it.
   assert.deepEqual(keysOf({ state: "met", met: day("2026-02-20"), evidence: [FIGURE] }), [to, by, calculation].sort());
-  // One that measures days that aren't over is told beside a duty that stands, and doesn't say that it was met.
-  assert.deepEqual(keysOf({ evidence: [FIGURE] }), [to, out]);
-  assert.deepEqual(keysOf({ match: null, evidence: [FIGURE] }), [out]);
+  // One that measures days that aren't over is told beside a duty that stands, and doesn't say that it was met; nor is it
+  // called one that doesn't say whether it is enough.
+  const [soFar, unjudged] = ["screen.due-date.worked-out-so-far", "screen.due-date.worked-out-unjudged"];
+  assert.deepEqual(keysOf({ evidence: [FIGURE] }), [to, out, soFar]);
+  assert.deepEqual(keysOf({ match: null, evidence: [FIGURE] }), [out, soFar]);
+  assert.deepEqual(keysOf({ match: null, evidence: [{ ...FIGURE, meets: null }] }), [out, unjudged]);
 });

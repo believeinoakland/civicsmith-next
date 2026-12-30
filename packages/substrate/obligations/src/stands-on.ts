@@ -95,10 +95,20 @@ export function standsOnRead(
       takeFacts(match.payment ?? []);
     }
     if (!("nothingOwed" in due) && !isByMatch(state, ctx, occurrence)) {
-      const counted = countedOf(evidence);
-      // One that isn't judged by the duty's own rule decides nothing until the duty was due.
-      const isBare = occurrence.reason === "measure_not_judged";
-      if (counted?.meets === true || (counted !== undefined && isBare)) take([counted.calculation]);
+      const { met, reason } = occurrence;
+      const mayCount = evidence.filter((one) => one.current && one.when !== null && one.meets !== false);
+      const first = countedOf(evidence);
+      // One that isn't judged by the duty's own rule decides nothing until the duty was due. Which of several did, or was
+      // still to come, the occurrence doesn't tell, so each of them then counts.
+      const counted =
+        reason === "measure_not_judged"
+          ? mayCount
+          : met !== null
+            ? mayCount.filter((one) => one.meets === true && canonical(one.when) === canonical(met))
+            : first?.meets === true
+              ? [first]
+              : [];
+      take(counted.map(({ calculation }) => calculation));
     }
   }
   return { on: [...on].sort() as Id<string>[], sourceInForce };

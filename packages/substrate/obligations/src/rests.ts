@@ -448,7 +448,8 @@ export function isChange(last: Said | undefined, { state, ground }: Pick<Said, "
  *  trigger's condition, or that was given or taken away; its source or its event, where either says that nothing is owed
  *  for one of these; else a match is the cause where the governing match differs from the one the last change rested on,
  *  whatever second it was made in; and that the day passed, though a calculation that isn't judged by the duty's own rule
- *  had been made by then, or something matched of which it can't be told whether it had happened. */
+ *  had been made by then, or something matched of which it can't be told whether it had happened. Where that can't be told
+ *  any more of the very match that the last change rested on, what it rests on changed, and nobody matched anything. */
 // canon:35b01g — Transition, of an occurrence
 export function causeOf(last: Said | undefined, now: Said): TransitionCause {
   if (last === undefined) return "first_derived";
@@ -456,6 +457,9 @@ export function causeOf(last: Said | undefined, now: Said): TransitionCause {
   if (last.lies !== now.lies || last.isCalledOff !== now.isCalledOff) return "source_changed";
   const isPassed = now.state === "overdue" || now.evidence?.bare === true || now.match?.isUnsure === true;
   if (last.state === "pending" && isPassed) return "due_passed";
+  // The same match, of which it can't be told any more: its day moved, or a figure that it was paid by was withdrawn.
+  const isDoubted = now.match?.isUnsure === true && last.match !== null && last.match.isUnsure !== true;
+  if (isDoubted && sameMatch(now.match, { ...last.match, isUnsure: true })) return "source_changed";
   if (now.match !== null && !sameMatch(now.match, last.match)) return "matched";
   if (now.evidence !== null) return "evidence_read";
   return "source_changed";

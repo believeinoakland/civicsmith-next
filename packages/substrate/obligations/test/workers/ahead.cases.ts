@@ -220,6 +220,12 @@ export const Cases = casesObject({
           named.some((id) => id === one),
           one,
         );
+      // Undetermined by the figure that isn't judged, it rests on that one too, and not on the one still to come alone.
+      const beside = await d.read("besideUnjudged", TENTH);
+      const { on: unsure } = standsOn(w.obligations, w.ctx.ann, {
+        ...{ obligation: d.of("besideUnjudged"), days, occurrence: beside },
+      });
+      assert.ok(unsure.some((id) => id === "CALC-unjudged"));
       assert.equal((await d.states(SIXTEENTH)).quarter, unjudged);
       // Once it has happened the match governs, as any does.
       const later = await d.states(TWENTIETH);
@@ -261,6 +267,12 @@ export const Cases = casesObject({
         ...{ proposed: unsure, encumbered: unsure, withdrawn: unsure, inPart: unsure },
         ...{ paid: "met", byYear: "met" },
       });
+
+      // One recorded as met, whose figure is withdrawn once it was due: nobody matched anything since.
+      await pass(w, MARCH);
+      await wrote(w, withdrawFact, { fact: paid, reason: "It was typed twice." });
+      await pass(w, "2026-03-01T17:00:00Z");
+      assert.deepEqual(await d.recorded("paid"), ["met first_derived", "undetermined source_changed"]);
     },
 
   // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one

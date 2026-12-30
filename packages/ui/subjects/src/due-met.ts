@@ -100,9 +100,10 @@ type Met = Pick<Time, "match" | "matchTakenBack" | "matched" | "met" | "evidence
 export function metBy({ match, matchTakenBack: back, matched, met, evidence, state: is, reason }: Met): View | null {
   const counting = evidence.filter(({ current, when }) => current && when !== null);
   // Only one by which the duty's own rule is met says what met it; a figure that isn't judged by that is told as such.
-  // Beside a match it is what met it where the duty was met on its day.
+  // Beside a match it is what met it where the duty was met on its day, and that isn't the day of the event matched.
+  const isOnItsDay = match !== null && matched?.is === "read" && matched.value.when?.value === met?.value;
   const measured =
-    met === null
+    met === null || isOnItsDay
       ? undefined
       : counting.find(({ meets, when }) => meets === true && (match === null || when?.value === met.value));
   // Where nothing met it by now, one that says that the rule is met tells of days that aren't over.
@@ -136,13 +137,10 @@ export function metBy({ match, matchTakenBack: back, matched, met, evidence, sta
             link(calculationAt(measured.calculation), said("screen.due-date.met-by-calculation")),
           ],
         ] as const)),
-    ...unjudged.map(
-      ({ calculation }) =>
-        [
-          "screen.due-date.worked-out",
-          link(calculationAt(calculation), said("screen.due-date.worked-out-unjudged")),
-        ] as const,
-    ),
+    ...unjudged.map(({ calculation, meets }) => {
+      const what = meets === null ? "screen.due-date.worked-out-unjudged" : "screen.due-date.worked-out-so-far";
+      return ["screen.due-date.worked-out", link(calculationAt(calculation), said(what))] as const;
+    }),
   ]);
 }
 
