@@ -13,7 +13,7 @@ import {
   proposeStanding,
   type StandingProposal,
 } from "../../contract.ts";
-import { actor, at, type CallerName, request, SITE, TIPS, type World, world } from "./support.ts";
+import { actor, at, type CallerName, DUES, request, SITE, TIPS, type World, world } from "./support.ts";
 
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const AS_PROPOSED = { uptake: "as_proposed" } as const;
@@ -30,8 +30,8 @@ const SECRET = asking("The zanzibar budget", "It is adopted in June.");
 async function begun(...given: Parameters<typeof world>) {
   const w = await world(...given);
   const document = await w.fetched("ann", `${SITE}/minutes.txt`, "The council met on 4 May.\n");
-  const watching = (why: string): StandingProposal => ({
-    ...({ of: "watch", document, project: TIPS, page: "as_served", archiveSave: "declined", until: null } as const),
+  const watching = (why: string, of = document): StandingProposal => ({
+    ...({ of: "watch", document: of, project: TIPS, page: "as_served", archiveSave: "declined", until: null } as const),
     why,
   });
   return { w, watching };
@@ -116,7 +116,7 @@ export const Cases = casesObject({
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
   "what a member took as it was proposed, or left as it was in an edit, is theirs, and what they changed the AI's":
     async (state, env) => {
-      const { w } = await begun(state, env);
+      const { w, watching } = await begun(state, env);
       const ids: WorkProposalId[] = [];
       for (let n = 0; n < 4; n += 1) ids.push(await sent(w, "run", SECRET));
       for (const proposal of ids) await w.done("kit", declineStanding, { proposal, reason: "Not yet." });
@@ -137,6 +137,16 @@ export const Cases = casesObject({
         [whole, SECRET.why, null, "ann"],
       ]);
       assert.equal((await told(w, "kit", true)).length, 4);
+
+      // What Ann left as it was she said of another document: once Bo may not see that, he is told her words no more.
+      const other = await w.fetched("ann", `${SITE}/agenda.txt`, "The council meets on 1 June.\n");
+      const watch = await sent(w, "run", watching("Zanzibar asked for it."));
+      await w.done("kit", declineStanding, { proposal: watch, reason: null });
+      const content = watching("Zanzibar asked for it.", other);
+      await w.done("ann", acceptStanding, { proposal: watch, taken: { uptake: "edited", content } });
+      assert.deepEqual((await told(w, "bo", true))[0], [watch, "Zanzibar asked for it.", null, "ann"]);
+      await w.limit("ann", other, [DUES]);
+      assert.deepEqual((await told(w, "bo", true))[0], [watch, "", null, "ann"]);
     },
 
   // canon:2fvj3r — Expunging

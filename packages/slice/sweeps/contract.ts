@@ -12,10 +12,10 @@
 // may see all of that. What a request or a sweep says, its addresses among it, is such words, and is what is proposed: to
 // any other call there is none, in any list, act or refusal. Of a document to watch such a call is told all but why, a text
 // of nothing standing there as where the AI gave none; and `null` for why another member set it aside. What a member took
-// as it was proposed, or left as it was, is theirs; what they weren't told isn't. Nobody expunges by itself a proposal of
-// which they are told no word. Once something that the run had read is expunged, the words of an AI's that are left go for
-// good, with why one was set aside, by a litigation hold on anything in the team: one that was those words goes whole. The
-// act that came of one stays.
+// as it was proposed, or left as it was, is theirs, to whoever sees the act that came of it; what they weren't told
+// isn't. Nobody expunges by itself a proposal of which they are told no word. Once something that the run had read is
+// expunged, the words of an AI's that are left go for good, with why one was set aside, by a litigation hold on
+// anything in the team: one that was those words goes whole. The act that came of one stays.
 
 import type { FormatKey } from "@civicsmith/found-formats";
 import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";

@@ -23,7 +23,7 @@ import {
   type WordsForgetter,
   withoutFreeWords,
 } from "@civicsmith/kernel-work";
-import type { WordsBeneath } from "@civicsmith/slice-standing-acts";
+import { actSeen, type WordsBeneath } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { runIn, SweepsState } from "./state.ts";
@@ -80,7 +80,10 @@ export function tellingTo(state: SweepsState, ctx: CallContext): (row: Row) => S
   return (row) => {
     const said = saidIn(row);
     const made = { by: String(row.proposer), machine: isSet(row.machine), at: String(row.made_at) as Instant };
-    return tells(made, said, howTaken(said.proposal, row));
+    // Taken up in an edit it may be an act over another document, which the call may not see: it isn't told what a member
+    // made theirs by that.
+    const isSeen = row.act == null || actSeen(state.given.acts, ctx, String(row.act)) !== null;
+    return tells(made, said, isSeen ? howTaken(said.proposal, row) : null);
   };
 }
 /** Whether any word stands in a proposal as it is told: what the proposer wrote, or why it was set aside. */
