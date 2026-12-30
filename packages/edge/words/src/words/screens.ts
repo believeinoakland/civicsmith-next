@@ -11968,6 +11968,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.explain": { en: "Explain it" },
   "screen.case.in-conflict-words": { en: "What you say of conflict {n}" },
   "screen.case.in-exclusion": { en: "Left out, number {n}" },
+  "screen.case.not-recomputed": {
+    en: "This workbook wasn't worked out again here, and the case says so. You may add the team's own words on it.",
+  },
   "screen.case.explain-help": {
     en: "For whoever reads the case. If the case can't show the other side, name neither that record nor who holds it.",
   },
@@ -12413,7 +12416,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Why the case names them beside their race, sex, age or the like",
   },
   "screen.case.person-beside-help": {
-    en: "Only an owner writes this. The published case gives it with their name, and it can't be taken back. A document that the finding rests on has to state the fact in its own words. Leave it empty if the case doesn't tell such a fact about them.",
+    en: "Only an owner writes this. The published case gives it with their name, and it can't be taken back. A document that the finding rests on has to state the fact in its own words: cite that passage above. Leave it empty if the case doesn't tell such a fact about them.",
   },
   "screen.case.person-beside-is": {
     en: "Why they are named beside their race, sex, age or the like:",

@@ -92,13 +92,15 @@ test("an owner acknowledges each contradiction, one whose other side they can't 
   assert.ok(joined.says("screen.case.not-acknowledged") && !joined.acts.includes("acknowledge_for_case"));
 });
 
-// canon:kz6rn4 — The disclosure is stated and attributed
-test("a calculation the case has to explain is explained once, whichever findings rest on it", () => {
-  const faults = ["one", "two"].map((finding) =>
-    fault("calculation_undisclosed", { finding, leg: 0, calculation: "CALC-1" }),
-  );
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+test("a workbook that was not recomputed may be explained, once", () => {
+  const calculations = [{ calculation: "CALC-1", workbook: { recompute: { outcome: "not_recomputed_here" } } }];
   const { keys, says } = at(
-    { standing: standing("owner"), check: beside(checked({ ready: false, faults })) },
+    {
+      standing: standing("owner"),
+      check: beside(checked()),
+      copy: copy({ copy: { evidence: { facts: evidence({ calculations }), undrawn: [] } } }),
+    },
     { writing: begunOver({ part: "disclosures", key: "CALC-1", at: null, was: null }, "s1") },
   );
   assert.equal(count(keys, "screen.case.explain-words"), 1);

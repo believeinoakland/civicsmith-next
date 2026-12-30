@@ -98,7 +98,8 @@ async function calculationStated(
     inputs,
     method: calculation.method,
     recomputed: results.agrees ? "agrees" : "differs",
-    disclosed: results.agrees ? null : disclosedOf(making, id),
+    // No words let a recipe that doesn't come to the same into a case (`calculation_not_borne_out`).
+    disclosed: null,
     recipe,
     methodNote: calculation.methodNote,
     settings: {
@@ -135,8 +136,8 @@ function rested(making: Making, { id, status }: Held, inputs: readonly Calculati
   making.rests.calculations.push({ calculation: id, mark, stale: status === "stale" });
 }
 
-/** The publisher's words on a calculation that didn't come to the same again. */
-// canon:s6dgdk — Checks other parts assign to publication run with these
+/** The publisher's words on a workbook that wasn't recomputed, or that nobody could wholly. */
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
 const disclosedOf = (making: Making, id: Calculation): string | null =>
   making.asked.draft.parts.disclosures.words?.find(({ of }) => "calculation" in of && of.calculation === id)?.says ??
   null;

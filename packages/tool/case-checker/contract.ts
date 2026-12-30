@@ -415,12 +415,12 @@ export type Difference =
   /** A calculation does not recompute as the case states it. The case may state (`CaseCalculation.recomputed`) that it
    *  `differs`, which covers its results, the engine's refusal of it, or a binding that is itself stated not to agree;
    *  or is `unbound`, which covers an input the recipe names and the case lists no source for, and nothing else. Those
-   *  are `calculation_differs_as_stated`, disclosed in words or not, and whether the words were
-   *  owed is a publication check's. Everything else is here, and so is `stated_otherwise`: a recipe the case
+   *  are `calculation_differs_as_stated`, disclosed in words or not, and a publication check
+   *  refuses a case with one. Everything else is here, and so is `stated_otherwise`: a recipe the case
    *  states as differing or unbound that recomputes the same, and a workbook whose bindings, or a binding, are stated
    *  not to agree when they do. */
   // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
-  // canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+  // canon:v9cwcd — A calculation that differs or is tied to no source isn't published, disclosed or not
   | {
       readonly code: "calculation_differs";
       readonly calculation: Id<"CALC">;
@@ -580,7 +580,7 @@ export type Unconfirmed =
       readonly range: string;
     }
   /** A calculation does not recompute, as the case itself states, and where. */
-  // canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+  // canon:v9cwcd — A calculation that differs or is tied to no source isn't published, disclosed or not
   | {
       readonly code: "calculation_differs_as_stated";
       readonly calculation: Id<"CALC">;

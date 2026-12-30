@@ -22,7 +22,7 @@ import { type Composition, composedAgain, compositionOf } from "./compose.ts";
 import { coveredTold } from "./covered.ts";
 import { foresee, reachedBy } from "./foreseen.ts";
 import { TOLD_WANT } from "./making.ts";
-import { noticesOf, stancesOf } from "./notices.ts";
+import { flagsOf, noticesOf, stancesOf } from "./notices.ts";
 import { ownMatterStated } from "./own-matter.ts";
 import { contactsObserved, contactsTold, observedIn, personFactsSaid } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
@@ -91,6 +91,7 @@ const EVERYTHING: readonly EvidencePart[] = [
 const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
   no_relied_on_finding: ["findings"],
   finding_below_bar: ["findings", "bar"],
+  finding_unsupported: RESTS,
   strength_differs: RESTS,
   chain_incomplete: [...CHAIN, "calculations"],
   evidence_unreached: RESTS,
@@ -122,11 +123,12 @@ const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
   determination_overstated: ENDS,
   outcome_unsupported: [...RESTS, ...ENDS],
   hour_told: EVERYTHING,
-  calculation_undisclosed: RESTS,
+  calculation_not_borne_out: RESTS,
   searched_inconsistent: ["searched"],
   lens_inconsistent: ["chain", "lens"],
   machine_drafts_inconsistent: ["chain"],
   reference_unlisted: [...RESTS, "contradictions", "people", "timeline"],
+  person_fact_not_quoted: ["chain", "people"],
   metadata_missing: [],
   previous_edition_missing: ["previous"],
   statement_missing: [],
@@ -298,7 +300,7 @@ export async function judgeCase(
   const tells = await coveredTold(now, document).catch(() => null);
   const isRuled = !STATED_BY.answer_words_differ.some((part) => undrawn.has(part));
   const read = isRuled ? await answerWordsRead(now, document).catch(() => [null]) : [];
-  const stances = await stancesOf(now);
+  const [stances, flags] = await Promise.all([stancesOf(now), flagsOf(now).catch(() => null)]);
   if (!isJoined()) return refuse("draft_unknown");
 
   const asked = { state, ctx, project, draft: draft.draft, document, now, kept };
@@ -324,7 +326,7 @@ export async function judgeCase(
   );
   const judging: Judging = { ...asked, tells: toldOnce(tells ?? [], contacts), refused, still };
   // What an owner is shown beside the faults is as much of the answer: what can't be read of it is wanted too.
-  const shown = noticesOf({ document, now, stances });
+  const shown = noticesOf({ document, now, stances, flags });
   const unshown = new Set<EvidencePart>(shown.unread);
   const show = <T>(part: EvidencePart, of: () => readonly T[] | null): readonly T[] =>
     orElse<readonly T[] | null>(of, null) ?? (unshown.add(part), []);

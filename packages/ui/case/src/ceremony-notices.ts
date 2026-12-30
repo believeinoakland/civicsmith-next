@@ -9,6 +9,7 @@ import {
   identifier,
   layout,
   list,
+  machineWork,
   moment,
   row,
   said,
@@ -55,7 +56,7 @@ const documentHere = materialNamed;
 /** Where a name stands in the case, by the finding of the evidence, the part and the sentence. */
 const placeHere = (
   view: CeremonyView,
-  one: Extract<CaseNotice, { readonly notice: "name_in_small_letters" | "words_to_check" }>,
+  one: Extract<CaseNotice, { readonly notice: "name_in_small_letters" | "words_to_check" | "flag_open" }>,
 ): View =>
   placeSaid({ ...one, hour: null, name: null }, evidenceOf(view), (finding) => {
     const question = questionByKey(view, finding);
@@ -185,6 +186,10 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
       return small(line(called(one.name), placeHere(view, one)));
     case "words_to_check":
       return small(line(called(one.says), placeHere(view, one)));
+    case "flag_open": {
+      const says = small(line(placeHere(view, one), called(one.says)));
+      return one.machine ? machineWork(null, says) : says;
+    }
     case "left_out":
       return small(said(codeWord("case-evidence", one.what)));
     case "released_from_hold":

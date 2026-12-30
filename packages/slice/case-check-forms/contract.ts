@@ -737,6 +737,12 @@ export type CaseNotice =
    *  judges it, and changes the words where nothing does. A claim beneath a finding that they may not see is not told of. */
   // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
   | ({ readonly notice: "words_to_check"; readonly says: string } & FaultPlace)
+  /** Somebody, or the assistant where `machine`, flagged this sentence of the account as not borne out by what it cites,
+   *  and `says` why; nobody has answered. A flag is a doubt and no proof: the owner changes the sentence, or sets it aside. */
+  // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+  // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  | ({ readonly notice: "flag_open"; readonly says: string; readonly machine: boolean } & FaultPlace)
   /** Something was left out of the case because it would tell the hour (`leaveOutOfCase` of `slice/case-evidence`). */
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   | { readonly notice: "left_out"; readonly document: Id<string>; readonly what: LeavesOut }

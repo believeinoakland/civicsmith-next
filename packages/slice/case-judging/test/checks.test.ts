@@ -159,12 +159,12 @@ test("the version names one set of checks, each once and in one of the two lists
   assert.deepEqual(all, LISTED.trim().split(/\s+/));
 });
 const LISTED = `
-  no_relied_on_finding finding_below_bar strength_differs chain_incomplete evidence_unreached grounds_malformed finding_text_differs
+  no_relied_on_finding finding_below_bar finding_unsupported strength_differs chain_incomplete evidence_unreached grounds_malformed finding_text_differs
   hunch_uncleared anonymous_uncorroborated independence_overstated material_unlisted passage_misstated
   material_not_presentable original_carried original_fingerprint_told cover_unexplained private_list_told extract_differs standard_text_carried standard_passage_unrelied benchmark_called_violation
   office_finding_unsupported calculation_incomplete custody_incomplete withheld_source_unexplained self_attested_undisclosed
-  capture_grade_differs acceptance_incomplete determination_unsupported determination_overstated outcome_unsupported hour_told calculation_undisclosed searched_inconsistent
-  lens_inconsistent machine_drafts_inconsistent reference_unlisted metadata_missing previous_edition_missing
+  capture_grade_differs acceptance_incomplete determination_unsupported determination_overstated outcome_unsupported hour_told calculation_not_borne_out searched_inconsistent
+  lens_inconsistent machine_drafts_inconsistent reference_unlisted person_fact_not_quoted metadata_missing previous_edition_missing
   statement_missing tie_unattested sentence_framed claim_not_shown words_not_shown sentence_unsupported sentence_fact_not_cited sentence_contradicted
   counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withheld_source_misstated
   self_attested_misstated withdrawal_waiting
@@ -1548,18 +1548,37 @@ test("what no program can tell is not borne out is told to the owner, and refuse
   assert.deepEqual(told(left("We never got it")), []);
 });
 
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+test("a finding of a case, a supporting one too, has a leg for it that counts, with a bar and without", () => {
+  const check = "finding_unsupported";
+  clean(check, {});
+  const against = finding().legs.map((one) => ({ ...one, role: "cuts_against" }) as CaseLeg);
+  for (const role of ["relied_on", "supporting"] as const)
+    for (const bar of [null, caseOf().bar])
+      for (const theirs of [against, []]) {
+        const doc = { chain: [finding({ legs: theirs })], bar };
+        has(check, { ...doc, findings: [member(caseOf(doc), "lease", role)] }, { finding: "lease" });
+      }
+  clean(check, { chain: [finding({ legs: [minutesLeg, ...against] })], bar: null });
+});
+
+// canon:v9cwcd — A calculation that differs or is tied to no source isn't published, disclosed or not
 // canon:s6dgdk — Checks other parts assign to publication run with these
-test("a relied-on calculation that differs or is unbound is disclosed", () => {
+test("a calculation that differs or is unbound is refused, disclosed or not, and one not recomputed isn't", () => {
   for (const recomputed of ["differs", "unbound"] as const) {
     const on = (disclosed: string | null) => ({
       ...legs(minutesLeg, onCalculation),
       calculations: [calculation({ recomputed, disclosed })],
     });
-    for (const none of [null, " "])
-      has("calculation_undisclosed", on(none), { finding: "lease", leg: 1, calculation: calculation().calculation });
-    clean("calculation_undisclosed", on("The sheet was lost"));
+    for (const said of [null, "The sheet was lost"])
+      has("calculation_not_borne_out", on(said), { finding: "lease", leg: 1, calculation: calculation().calculation });
   }
-  clean("calculation_undisclosed", { calculations: [calculation({ recomputed: "differs" })] });
+  // One that no finding rests on, too.
+  has(
+    "calculation_not_borne_out",
+    { calculations: [calculation({ recomputed: "differs" })] },
+    { calculation: calculation().calculation },
+  );
   // A workbook differs by any of its bindings, or by what recomputing it found, whatever is said of it as a whole.
   const leg = { ...onCalculation, target: target({ kind: "calculation", calculation: workbook().calculation }) };
   const on = (over: Parameters<typeof workbook>[1], disclosed: string | null = null) => ({
@@ -1573,12 +1592,15 @@ test("a relied-on calculation that differs or is unbound is disclosed", () => {
     { bindings: [{ ...binding, agreed: false }] },
     { recompute: { at: instant(), outcome: "differs", engine } },
   ] as const) {
-    has("calculation_undisclosed", on(over), { finding: "lease", leg: 1, calculation: workbook().calculation });
-    clean("calculation_undisclosed", on(over, "One cell is off"));
+    for (const said of [null, "One cell is off"])
+      has("calculation_not_borne_out", on(over, said), {
+        ...{ finding: "lease", leg: 1 },
+        calculation: workbook().calculation,
+      });
   }
-  clean("calculation_undisclosed", on({}));
+  clean("calculation_not_borne_out", on({}));
   clean(
-    "calculation_undisclosed",
+    "calculation_not_borne_out",
     on({ recompute: { at: instant(), outcome: "not_recomputed_here", why: "no_worker" } }),
   );
 });
@@ -1867,6 +1889,12 @@ test("a fact about people has a reason and a finding, and nobody is named beside
   const people = [{ name: "Bo Chen", basis: "tie", beside: "He asked to be named.", cites }] as const;
   clean("reference_unlisted", { people, personFacts: [race] });
   has("reference_unlisted", { people }, {});
+  // canon:23w6jr — A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
+  // A finding is no document's words: the passage that states the fact is cited.
+  has("person_fact_not_quoted", { people, personFacts: [race] }, {});
+  const quoted = [{ to: "leg", finding: "lease", leg: 0 }] as const;
+  clean("person_fact_not_quoted", { people: [{ ...people[0], cites: quoted }], personFacts: [race] });
+  clean("person_fact_not_quoted", { people: [{ name: "Bo Chen", basis: "tie", cites }], personFacts: [race] });
   for (const wrong of [{ why: " " }, { cites: [] }, { cites: [{ to: "finding", finding: "none" }] }] as const)
     has("reference_unlisted", { personFacts: [{ ...race, ...wrong }] }, {});
 });

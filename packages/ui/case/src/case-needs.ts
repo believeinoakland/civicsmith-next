@@ -44,9 +44,11 @@ import { actInCase, ruleCalled } from "./rules-stated.ts";
 const HERE: Readonly<Partial<Record<Fault["check"], Phrase>>> = {
   no_relied_on_finding: "screen.case.findings",
   finding_below_bar: "screen.case.findings",
+  finding_unsupported: "screen.case.findings",
   person_without_basis: codeWord("case-document", "people"),
+  person_fact_not_quoted: codeWord("case-document", "people"),
   contradiction_undisclosed: "screen.case.tensions",
-  calculation_undisclosed: "screen.case.tensions",
+  calculation_not_borne_out: "screen.case.findings",
   claim_not_shown: "screen.case.findings",
   metadata_missing: "screen.case.details",
   framing_carried: "screen.case.each-sentence",

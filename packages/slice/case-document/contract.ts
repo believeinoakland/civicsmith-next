@@ -664,7 +664,8 @@ export type CarriedSide = { readonly at: Cite; readonly says: string };
 /** A person the case names, and the recorded basis for naming them: a documented act, position, tie or interest that
  *  bears on a finding; consent; prior publication; or that they are named as a private party, which, as each
  *  of the first four, needs something in the case that shows why. `beside` is why the case's
- *  owners name them beside their race, ethnicity, sex, age or the like, and is left out where the case doesn't. */
+ *  owners name them beside their race, ethnicity, sex, age or the like, and is left out where the case doesn't; then
+ *  `cites` has the passage of a finding's leg that states it. */
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
 // canon:q9592d — A person outside any official, professional or public role is identified only where their documented act, tie or interest bears on the finding
 // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
@@ -1561,6 +1562,7 @@ export type FixedWordKey =
   | "team.named"
   | "team.name_not_signed"
   // canon:bxd3z6 — Every ungraded leg is named
+  // An axis may be unrated only of a finding with a leg for it that counts on another (`finding_unsupported`).
   // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
   | `inert.${InertWhy}`
   | `undetermined.${UndeterminedWhy}`

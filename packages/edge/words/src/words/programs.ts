@@ -323,6 +323,7 @@ export const CHECKER = {
   "not_judged.framing_carried": "This file alone can't show whether a sentence is still framed by a bias statement.",
   "check.no_relied_on_finding": "The case rests on no finding.",
   "check.finding_below_bar": "A finding falls short of the project's bar.",
+  "check.finding_unsupported": "A finding has nothing for it that counts.",
   "check.strength_differs": "A finding's strength, worked out again, is not the one the case gives.",
   "check.chain_incomplete": "Something a finding rests on is missing from the case.",
   "check.evidence_unreached": "The case holds evidence that no finding rests on.",
@@ -359,12 +360,14 @@ export const CHECKER = {
   "check.determination_overstated": "A determination says more than its findings show.",
   "check.outcome_unsupported": "An outcome is told with nothing that shows it.",
   "check.hour_told": "The case tells at what hour an unnamed source gave something.",
-  "check.calculation_undisclosed":
-    "A calculation comes out otherwise than the case gives it, or can't be worked out again, and the case doesn't say so.",
+  "check.calculation_not_borne_out":
+    "A calculation comes out otherwise than the case gives it, or is tied to no source.",
   "check.searched_inconsistent": "What the case says was searched does not fit together.",
   "check.lens_inconsistent": "What the case says of its declared bias does not fit together.",
   "check.machine_drafts_inconsistent": "What the case says of machine drafts does not fit its text.",
   "check.reference_unlisted": "The case points to something it does not list.",
+  "check.person_fact_not_quoted":
+    "Somebody is named beside their race, sex, age or the like, and no document's own words are cited for them.",
   "check.metadata_missing": "Something every case must state is missing.",
   "check.previous_edition_missing": "The case is a new edition and doesn't name the one before.",
   "check.statement_missing": "One of the statements every case makes about itself is missing.",
