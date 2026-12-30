@@ -507,7 +507,6 @@ export async function leftOutStated(
     for (const { thing, from } of out) {
       const named = await naming.thing(thing);
       if (named !== null && isStatedBy(named, "cuts_against", stated)) continue;
-
       const isNamed = named !== null && naming.mayName(named);
       if (isNamed && !naming.isOwn(opensBy(thing))) names.add(opensBy(thing));
       if (isNamed) evidence.push({ finding, thing: named });
