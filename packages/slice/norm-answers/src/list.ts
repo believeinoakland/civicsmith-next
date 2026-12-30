@@ -7,7 +7,7 @@ import { type RuleList, type RuleStands, readList, type Told } from "@civicsmith
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId } from "@civicsmith/substrate-entities";
-import { type BindingRead, type BindingTurnsOn } from "@civicsmith/substrate-norm-binding";
+import { type BindingRead, type BindingTurnsOn, daysToAsk } from "@civicsmith/substrate-norm-binding";
 import {
   type InForceAnswer,
   type Norm,
@@ -22,7 +22,6 @@ import { allCount } from "./counts.ts";
 import { textAt } from "./found.ts";
 import { onceIn } from "./once.ts";
 import {
-  adoptionsHeld,
   boundHeld,
   boundsHeld,
   citedHeld,
@@ -42,7 +41,7 @@ import {
 } from "./recorded.ts";
 import { type Pair } from "./spelling.ts";
 import type { State } from "./state.ts";
-import { documentsIn, idsIn, zoneOf } from "./then.ts";
+import { documentsIn, idsIn, isOutside, zoneOf } from "./then.ts";
 
 export type ListHeld = {
   readonly ref: C.ListRef;
@@ -88,14 +87,14 @@ function ruleWords(state: State, within: CallContext | null, { project, norm, po
 
 type Body = Parameters<typeof ruleListFor>[1]["bodies"][number];
 /** The documents that a line rests on, those of its events among them; `null` for one not held. */
-function lineDocuments(state: State, line: Line): readonly string[] | null {
-  const seenBy = lineSeenHeld(state, line.id);
+function lineDocuments(state: State, line: LineId): readonly string[] | null {
+  const seenBy = lineSeenHeld(state, line);
   return seenBy === null
     ? null
     : [...seenBy.documents, ...seenBy.events.flatMap((event) => eventDocuments(state, event))];
 }
 /** Whether a line counts in the project, by what it rests on. */
-function lineCounts(state: State, within: CallContext | null, project: string, line: Line): boolean {
+function lineCounts(state: State, within: CallContext | null, project: string, line: LineId): boolean {
   const documents = lineDocuments(state, line);
   return documents !== null && allCount(state, within, project, documents);
 }
@@ -143,9 +142,9 @@ export function partOfDocuments(state: State, within: CallContext | null, { proj
   const documents = new Set<string>();
   for (const body of all) {
     for (const { line, to } of partOfHeld(state, body)) {
-      if (!lineCounts(state, within, project, line)) continue;
+      if (!lineCounts(state, within, project, line.id)) continue;
       all.add(to);
-      for (const one of lineDocuments(state, line) ?? []) documents.add(one);
+      for (const one of lineDocuments(state, line.id) ?? []) documents.add(one);
     }
   }
   return [...documents].sort();
@@ -162,11 +161,11 @@ function bodiesOf(state: State, within: CallContext | null, { project, event, of
   const all = new Set<EntityId>([office]);
   if (zone !== null && days !== null)
     for (const body of all) {
-      const leads = partOfHeld(state, body).filter(({ line }) => lineCounts(state, within, project, line));
+      const leads = partOfHeld(state, body).filter(({ line }) => lineCounts(state, within, project, line.id));
       for (const { line, to, still: isStill } of linesThen(state, leads, days, zone)) {
         if (isStill) still.push(line.id);
         all.add(to);
-        for (const one of lineDocuments(state, line) ?? []) shownBy.add(one);
+        for (const one of lineDocuments(state, line.id) ?? []) shownBy.add(one);
       }
     }
   const bodies = [...all].flatMap((body): readonly Body[] => {
@@ -315,35 +314,25 @@ export const forceTold = (answer: InForceAnswer | null, norm: string): Told => {
   const isIt = answer.version === null || answer.version === norm;
   return { reads: answer.answer !== "not_in_force" && isIt ? "yes" : "no" };
 };
-/** What two days' answers come to: the one both give, or not known. */
+/** What the answers of several days come to, two by two: the one all give, or not known. */
 export const onBoth = (first: Told, last: Told): Told => {
   if (first.reads === "not_known") return first;
   if (last.reads === "not_known") return last;
   return first.reads === last.reads ? first : { reads: "not_known", why: "act_undated" };
 };
 
-/** The facts that lead to whether a norm binds and don't count here: an adoption by its own document and what it starts
- *  at, an imposition by the laws that impose it. */
+/** What leads to whether a norm binds and doesn't count here: each fact and each line by the document it was read in, the
+ *  laws that impose the norm and the norms that lead to it by their own, and the events that any of these goes by. */
 function uncounted(state: State, within: CallContext | null, project: string, leads: readonly BindingTurnsOn[]) {
-  const { bindings, whole } = state.given;
   const counts = (documents: readonly string[]) => allCount(state, within, project, documents);
   return new Set<string>(
-    leads.flatMap(({ norm, facts, laws, events }) => {
-      const adoptions = adoptionsHeld(state, norm);
-      const held = new Map(
-        adoptions.ok ? adoptions.value.map(({ adoption }) => [adoption.id as string, adoption]) : [],
-      );
-      const lost = facts.filter((fact) => {
-        const adoption = held.get(fact);
-        return adoption === undefined ? false : !counts([adoption.cites.document]);
-      });
-      return [
-        ...lost,
-        ...laws.filter((law) => !counts(documentsOf(state, law))),
-        ...events.filter((event) => !counts(eventDocuments(state, event))),
-        ...(counts(documentsOf(state, norm)) ? [] : [norm]),
-      ];
-    }),
+    leads.flatMap(({ norm, facts, lines, laws, events }) => [
+      ...facts.filter(({ document }) => !counts([document])).map(({ fact }) => fact),
+      ...lines.filter((line) => !lineCounts(state, within, project, line as LineId)),
+      ...laws.filter((law) => !counts(documentsOf(state, law))),
+      ...events.filter((event) => !counts(eventDocuments(state, event))),
+      ...(counts(documentsOf(state, norm)) ? [] : [norm]),
+    ]),
   );
 }
 /** What the norm's owner answers on a day of whether it binds the office, with nothing else in the record than what counts
@@ -354,7 +343,6 @@ export function boundOn(
   { project, norm, office }: Pair,
   date: string,
 ): BindingRead | null {
-  const { bindings, whole } = state.given;
   const leads = turnsOnHeld(state, norm, office);
   if (!leads.ok) return null;
   const without = uncounted(state, within, project, leads.value);
@@ -365,13 +353,18 @@ function bindsOn(...of: Parameters<typeof boundOn>): Told {
   const read = boundOn(...of);
   return read === null ? NOT_RECORDED : bindsTold(read);
 }
-/** A benchmark rests on a member's declaration alone, so it settles nothing: another team may hold the adoption that this
- *  one lacks. */
+/** Of a norm that an office is recorded as outside, the record shows that it doesn't reach the office. A benchmark by a
+ *  member's declaration alone settles nothing: another team may hold the adoption that this one lacks. */
+// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
 // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
 const bindsTold = (read: BindingRead): Told =>
   read.answer === "binds"
     ? { reads: "yes" }
-    : { reads: "not_known", why: read.answer === "benchmark" ? "benchmark_declared" : read.why };
+    : read.answer === "undetermined"
+      ? { reads: "not_known", why: read.why }
+      : isOutside(read)
+        ? { reads: "no" }
+        : { reads: "not_known", why: "benchmark_declared" };
 
 /** What overrode the portion on a day: each by the key the list gives that law, and `null` where it can't be told. The
  *  answer names one alone, and another beside it may be one that the list doesn't name: that one overrides it whatever
@@ -460,6 +453,13 @@ function lawTold(
   return told.length === 0 ? NOT_RECORDED : told.reduce(onBoth);
 }
 
+/** The days of an act on which it is asked whether a norm bound the office: whether it did may turn between the first and the
+ *  last too, by what the office was part of, or was outside, for a while (`daysToAsk`). */
+// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+export function daysBinding(state: State, { norm, office }: Pair, days: Days): readonly string[] {
+  const leads = days.first === days.last ? null : turnsOnHeld(state, norm, office);
+  return leads?.ok ? daysToAsk(days, leads.value) : [...new Set([days.first, days.last])];
+}
 /** Whether a rule was in force and bound the office on the act's days, whatever list it has or lacks. */
 export function stoodThen(
   state: State,
@@ -471,7 +471,9 @@ export function stoodThen(
   const on = [...new Set([days.first, days.last])];
   return {
     inForce: on.map((date) => forceTold(forceOn(state, within, pair, date), pair.norm)).reduce(onBoth),
-    binds: on.map((date) => bindsOn(state, within, pair, date)).reduce(onBoth),
+    binds: daysBinding(state, pair, days)
+      .map((date) => bindsOn(state, within, pair, date))
+      .reduce(onBoth),
   };
 }
 /** How the rule stood on the day of the act. Where the act has no day that counts, nothing of it is known. */
@@ -549,9 +551,7 @@ export function ruleDocuments(
   { list, shownBy }: { readonly list: Pick<RuleList, "laws">; readonly shownBy: readonly string[] },
   days: Days | null,
 ): readonly string[] {
-  const { bindings, whole } = state.given;
   const on = days === null ? [] : [...new Set([days.first, days.last])];
-  const adoptions = adoptionsHeld(state, norm);
   const leads = turnsOnHeld(state, norm, office);
   const laws = list.laws.flatMap((law) => holdingLaw(state, within, project, law));
   const withVersions = (of: readonly string[]) =>
@@ -560,9 +560,10 @@ export function ruleDocuments(
     ...shownBy,
     ...withVersions([norm, ...laws.map((law) => law.norm)]),
     ...[{ norm, portion }, ...laws].flatMap((rule) => overrideDocuments(state, rule, on)),
-    ...(adoptions.ok ? adoptions.value.flatMap(({ adoption }) => documentsIn(adoption.cites)) : []),
-    ...(leads.ok ? leads.value : []).flatMap(({ norm: one, laws, events }) => [
+    ...(leads.ok ? leads.value : []).flatMap(({ norm: one, facts, lines, laws, events }) => [
       ...withVersions([one, ...laws]),
+      ...facts.map(({ document }) => document),
+      ...lines.flatMap((line) => lineDocuments(state, line as LineId) ?? []),
       ...events.flatMap((event) => eventDocuments(state, event)),
     ]),
   ];

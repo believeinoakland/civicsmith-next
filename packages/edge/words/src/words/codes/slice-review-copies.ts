@@ -154,6 +154,7 @@ export const reviewCopiesExpungedPlaceAt = vocabulary<Codes<At<ReviewCopies.Expu
   comment: "A comment",
   recipient: "Who it was sent to",
   proposal: "A suggestion",
+  proposals_of_gone: "The suggestions that nobody can be shown any more",
   kept_version: "Earlier words kept for a litigation hold",
   acknowledgment: "Word that somebody read what the draft leaves out",
 });

@@ -6,6 +6,7 @@ import type * as withholding from "@civicsmith/intake-withholding";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
 import type * as members from "@civicsmith/kernel-members";
+import type * as actionDates from "@civicsmith/slice-action-dates";
 import type * as aspirationsOf from "@civicsmith/slice-aspirations";
 import type * as assistant from "@civicsmith/slice-assistant";
 import type * as bias from "@civicsmith/slice-bias";
@@ -47,7 +48,8 @@ import type * as time from "@civicsmith/substrate-time";
 import type * as feed from "@civicsmith/ui-feed";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
-type Owned = Pick<typeof review, "dismissedSuggestions" | "heldCaptures" | "heldDocument" | "releaseDocuments"> &
+type Owned = Pick<typeof actionDates, "actions"> &
+  Pick<typeof review, "dismissedSuggestions" | "heldCaptures" | "heldDocument" | "releaseDocuments"> &
   Pick<typeof withholding, "limitedDocuments"> &
   Pick<
     typeof authority,
@@ -190,6 +192,7 @@ type Owned = Pick<typeof review, "dismissedSuggestions" | "heldCaptures" | "held
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
+  actions: opRef("actions"),
   acceptThemeProposal: opRef("accept_theme_proposal"),
   accounts: opRef("accounts"),
   adoptNewerCopy: opRef("adopt_newer_copy"),

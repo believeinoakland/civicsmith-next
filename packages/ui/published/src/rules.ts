@@ -22,7 +22,7 @@ import type {
   JudgedRef,
   RulesLeftOut,
 } from "@civicsmith/slice-case-document";
-import type { OutcomeTold, QuestionAsked } from "@civicsmith/slice-case-facts";
+import { type OutcomeTold, type QuestionAsked, thingsUnnamed } from "@civicsmith/slice-case-facts";
 import type { ListCorrected } from "@civicsmith/slice-public-read";
 import {
   article,
@@ -616,6 +616,7 @@ export const isEarlier = ({ norms, rules }: CaseDetermination): boolean => rules
 function actShown(stated: Stated, one: CaseDetermination, determination: number): View {
   const { facts } = stated;
   const { act, rests, rules, by, at } = one;
+  const more = thingsUnnamed(act.named);
   return article({
     key: `act-${determination}`,
     over: { key: "screen.published.act", values: { n: determination + 1 } },
@@ -624,6 +625,9 @@ function actShown(stated: Stated, one: CaseDetermination, determination: number)
       paragraph(
         line(strong(called(act.office)), act.when === null ? said("screen.published.no-date") : worldTime(act.when)),
       ),
+      more.length === 0
+        ? null
+        : paragraph(said({ key: "screen.published.act-more", values: { names: more.join("; ") } })),
       act.actedBy.length === 0
         ? null
         : paragraph(said({ key: "screen.published.rule-acted_by", values: { names: act.actedBy.join("; ") } })),

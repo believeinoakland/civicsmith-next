@@ -51,6 +51,7 @@ export const TOLD_WANT: Readonly<Record<Wanted["want"], MissingToldTo>> = {
   genuine_stated: "owners",
   own_matter_stated: "owners",
   person_facts_said: "owners",
+  act_told_apart: "owners",
   acceptance_words: "readers",
   in_your_sight: "owners",
   readable: "readers",
@@ -168,6 +169,8 @@ export class Making {
   /** The documents whose words the searches stated give (`searched.ts`), and those that the case doesn't state whose words
    *  a rule gives though they were free. */
   readonly lookedIn = new Set<string>();
+  /** The documents in which the details told of each act were read, beside its kind and day, by its determination. */
+  readonly actsFrom = new Map<string, ReadonlySet<string>>();
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;
   readonly state: State;

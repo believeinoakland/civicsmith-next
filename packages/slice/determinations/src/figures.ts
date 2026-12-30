@@ -10,6 +10,7 @@ import {
   calculationForCase,
   calculationRemoved,
 } from "@civicsmith/substrate-analysis";
+import { whatItTells } from "@civicsmith/substrate-like-cases";
 import { factOf, type MoneyFactId, type StandingPlaced, standingsPlaced, statesOf } from "@civicsmith/substrate-money";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./eyes.ts";
@@ -166,6 +167,12 @@ export function calculationRead(
     grade: grade.grade,
   });
 }
+/** Whether a calculation is for the team alone, since a frozen table of acts lies beneath it or that can't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function isForTeam(state: State, ctx: CallContext, id: string): boolean {
+  const told = whatItTells(state.given.likeCases, ctx, id as CalculationId);
+  return !told.ok || told.value.ofActs;
+}
 export const calculationUnread = (): CalculationRead => UNREAD;
 /** What the call is told went of a calculation, by which its figures count or its target is read. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -189,6 +196,7 @@ export const figureNow: FigureNow = (eyes, from, stood) => {
   if ("calculation" in from) {
     const read = calculationRead(state, ctx, from.calculation);
     if (!read.ok && stood === null) return refuse(read.code);
+    if (stood === null && isForTeam(state, ctx, from.calculation)) return refuse("calculation_for_team");
     const removed = calculationGone(eyes, from.calculation);
     if (!read.ok && read.code === "calculation_unknown") return answer({ ...NOTHING, removed });
     const { value, grade, chosen, standings, stale } = read.ok ? read.value : UNREAD;

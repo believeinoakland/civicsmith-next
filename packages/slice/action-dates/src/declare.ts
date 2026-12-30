@@ -18,7 +18,7 @@ import {
   type Proposed,
   parseAcceptance,
   parseDraftMark,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -202,7 +202,7 @@ export const PARSE = {
     const sent = parseProposed<C.ActionProposal>(input);
     return !sent.ok || isProposal(sent.value.proposal) ? sent : refuse("arguments_malformed");
   },
-  openActionProposals: parseOpenProposalsAsked,
+  openActionProposals: parseProposalsAsked,
   acceptForAction: (input: unknown): Outcome<ArgsOf<typeof C.acceptForAction>, "arguments_malformed"> => {
     if (!isObject(input)) return refuse("arguments_malformed");
     const { seen, reason, ...taking } = input;
@@ -215,7 +215,7 @@ export const PARSE = {
   },
   setActionProposalAside: parseSettingAside,
   expungeFromAction: parser<ArgsOf<typeof C.expungeFromAction>>({
-    what: listOf(either(holding({ act: text }), holding({ proposal: text }), holding({ entry: text }))),
+    what: listOf(either(...["act", "proposal", "entry", "proposalsOfGone"].map((one) => holding({ [one]: text })))),
     ground: either(
       holding({ ground: oneOf("unlawful_to_hold", "confidential") }),
       holding({ ground: oneOf("court_order"), order: text }),
@@ -358,8 +358,7 @@ export const acceptForAction: typeof C.acceptForAction = act("accept_for_action"
 export const setActionProposalAside: typeof C.setActionProposalAside = act(
   "set_action_proposal_aside",
   PARSE.setActionProposalAside,
-  "terminal",
-  { asksPassword: false },
+  "reversible",
 );
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 export const expungeFromAction: typeof C.expungeFromAction = act(

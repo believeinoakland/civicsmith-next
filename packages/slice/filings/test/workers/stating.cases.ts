@@ -11,15 +11,12 @@ import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { actionOf, type OutcomeAccepted } from "@civicsmith/slice-action-keeping";
 import { actNamed, determinationOf } from "@civicsmith/slice-determinations";
 import { lay } from "@civicsmith/slice-norm-answers";
-import { addIdentifier } from "@civicsmith/substrate-entities";
-import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
-import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { passage } from "@civicsmith/world/slice-content";
 import { PART, stateInCase } from "@civicsmith/world/stated-cases";
-import { entity } from "@civicsmith/world/substrate-entities";
 import { determinationsOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
@@ -29,7 +26,7 @@ import { approvalShown, latestOf } from "../../src/outgoing.ts";
 import { textSeen } from "../../src/sight.ts";
 import { State } from "../../src/state.ts";
 import { placedShown } from "../../src/statement.ts";
-import { carrying, statementsOpened } from "./cited.ts";
+import { awarded, carrying, numbered, statementsOpened } from "./cited.ts";
 import { acceptedOf } from "./family.ts";
 import { approve, OWN, prepare, readAs, refusals, revise, send } from "./saying.ts";
 import { actionsOf, filingsOf, opened, words, world, wrote } from "./world.ts";
@@ -45,32 +42,6 @@ const both = (one: OneOfEach, other: OneOfEach, gave: "followed" | "not_followed
   };
 };
 const codesOf = async (w: World, text: string) => (await refusals(w, text)).map(({ code }) => code);
-
-/** A paper that nobody gave. */
-async function nobodys(w: World, text: string) {
-  const { document } = await bring(w, text);
-  const said = { document, arrived: arrivedAt(w, document), giver: "no_one", reason: "It lay there." } as const;
-  await w.done("ann", recordGiver, said);
-  return { document, extent: paragraph(0) };
-}
-/** Gives a thing a number that such a paper has. */
-async function numbered(w: World, its: string, space: string, value: string) {
-  const basis = await nobodys(w, `It has the number ${value}.`);
-  await w.done("ann", addIdentifier, { entity: its, space, value, valid: null, basis } as never);
-  return basis.document;
-}
-/** An award of the day of `oneOfEach`, by a paper that nobody gave, and of a contract whose number another such gives. */
-async function awarded(w: World, label: string, number: string) {
-  const contract = await entity(w, "contract", label);
-  const numberIn = await numbered(w, contract, "contract", number);
-  const passage = await nobodys(w, `${label} was awarded on 2026-05-01.`);
-  const value = { value: "2026-05-01", precision: "day", zone: "America/Halifax" };
-  const { id: event } = await w.done("ann", holdEventFound, {
-    ...{ kind: "award", status: "scheduled", passage, directness: "direct", where: null, concerns: [contract] },
-    ...{ within: null, date: { passage, kind: "issued", value, method: "read" } },
-  } as never);
-  return { event, numberIn };
-}
 
 export const Cases = casesObject({
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is

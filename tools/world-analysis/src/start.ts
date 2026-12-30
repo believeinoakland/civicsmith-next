@@ -39,7 +39,7 @@ import {
   OFFICE_ACTS_WORK_KIND,
   startOfficeActs,
 } from "@civicsmith/substrate-office-acts";
-import type { Organisations } from "@civicsmith/substrate-organisations";
+import { lineSeenBy, type Organisations } from "@civicsmith/substrate-organisations";
 import type { People } from "@civicsmith/substrate-people";
 import type { Policies } from "@civicsmith/substrate-policies";
 import type { Time } from "@civicsmith/substrate-time";
@@ -145,6 +145,7 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
       obligations,
       norms,
       bindings,
+      lineSeenBy: (line) => lineSeenBy(organisations, line),
       policies,
       jurisdiction,
       position,

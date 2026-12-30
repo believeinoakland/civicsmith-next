@@ -11,6 +11,7 @@ const table = (
   key: readonly string[],
   exportClass: ExportClass,
   create: (table: Creating) => readonly Statement[],
+  since: readonly ((table: Creating) => readonly Statement[])[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -20,7 +21,7 @@ const table = (
       purge: "clear",
       exportClass,
       bundleColumn: "project",
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...since].map((statements, at) => ({ step: at + 1, statements })),
     }),
     `the table ${name}`,
   );
@@ -74,12 +75,15 @@ const PIECES = (t: Creating): readonly Statement[] => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, owner TEXT NOT NULL, piece INTEGER NOT NULL, words TEXT NOT NULL, PRIMARY KEY (project, owner, piece))`,
 ];
 /** The proposals no member has decided on, which never leave; and those decided, which were moved from the first:
- *  taken up (and how), set aside (and why), or closed since the sentences flagged were changed. */
+ *  taken up (and how), set aside (and why), or closed since the sentences flagged were changed. Of one taken up after
+ *  it was set aside, `aside` keeps who had done that, when and why, as JSON. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const PROPOSAL = table("proposal", ["proposal"], "never", PROPOSED);
 export const PROPOSAL_WORDS = table("proposal_words", ["owner", "piece"], "never", PIECES);
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export const DECIDED = table("decided", ["proposal"], "exported", PROPOSED);
+export const DECIDED = table("decided", ["proposal"], "exported", PROPOSED, [
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN aside TEXT`],
+]);
 export const DECIDED_WORDS = table("decided_words", ["owner", "piece"], "exported", PIECES);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([

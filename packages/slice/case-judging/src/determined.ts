@@ -15,7 +15,7 @@ import {
   type ShownBy,
   statesNotFollowed,
 } from "@civicsmith/slice-case-document";
-import type { AcceptedWork, WhyUntold } from "@civicsmith/slice-case-facts";
+import { type AcceptedWork, thingsUnnamed, type WhyUntold } from "@civicsmith/slice-case-facts";
 import { hasOutcome } from "./of-rules.ts";
 import { blank, plain } from "./stated.ts";
 
@@ -56,6 +56,7 @@ const breachesOf = (one: CaseOutcome): readonly JudgedRef[] =>
 const wordsOf = ({ act, rests, norms, rules = [] }: CaseDetermination): readonly string[] => [
   act.what,
   act.office,
+  ...[...act.named.concerned, ...act.named.parties].flatMap(({ name }) => name ?? []),
   ...act.actedBy,
   ...rests.flatMap((on) => {
     if (on.from === "this_case") return [];
@@ -277,7 +278,7 @@ export type Worded = SaidAndShown & {
 export function wordedIn({ determinations, outcomes }: CaseDocument): readonly Worded[] {
   const namesOf = (place: number): readonly string[] => {
     const act = determinations[place]?.act;
-    return act === undefined ? [] : [act.what, act.office, ...act.actedBy];
+    return act === undefined ? [] : [act.what, ...thingsUnnamed(act.named), act.office, ...act.actedBy];
   };
   return [
     ...determinations.flatMap(({ norms, rules = [], cause, effect = null }, determination) =>

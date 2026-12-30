@@ -5,10 +5,11 @@ import { type CallContext, type ForeignCode, type OffendingItems, shapes } from 
 import {
   askForWork,
   declareWorkKind,
+  isMadeAbout,
   newProposalId,
   type OpenProposal,
   openProposalsShape,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -18,7 +19,7 @@ import { questionOf } from "@civicsmith/slice-inquiry";
 import { mayBeLaid, type NotAnOffice } from "@civicsmith/slice-norm-answers";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { comparisonRead, holdApart, openAfter, openSeen, putAside } from "./comparisons.ts";
+import { asideAfter, asideSeen, comparisonRead, holdApart, openAfter, openSeen, putAside } from "./comparisons.ts";
 import { type ArgsOf, act, DETERMINATIONS_MAX, look, propose, type RunOf } from "./declare.ts";
 import { allOf, Pieces } from "./evidence.ts";
 import { actingIn, actorRefused, Eyes, mayAct } from "./eyes.ts";
@@ -81,7 +82,7 @@ export const PARSE = {
     const sent = parseProposed<C.ComparisonProposal>(input);
     return sent.ok && !isProposal(sent.value.proposal) ? refuse("arguments_malformed") : sent;
   },
-  open: parseOpenProposalsAsked,
+  open: parseProposalsAsked,
   setAside: parseSettingAside,
   from: parser<ArgsOf<typeof C.comparisonFrom>>({ question: text, standard: oneOf("a", "b") }),
 };
@@ -139,9 +140,11 @@ export const openComparisons: typeof C.openComparisons = look("open_comparisons"
     "Lists the comparisons of acts with norms that no member has drawn on or set aside yet. `removed` names a document from which something that bore on the act's day, or on whether a norm was in force or binds the office, was removed, and the day: say so, and that the answer is what is left.",
   args: openProposalsShape,
 });
-export const setComparisonAside: typeof C.setComparisonAside = act("set_comparison_aside", PARSE.setAside, "terminal", {
-  asksPassword: false,
-});
+export const setComparisonAside: typeof C.setComparisonAside = act(
+  "set_comparison_aside",
+  PARSE.setAside,
+  "reversible",
+);
 export const comparisonFrom: typeof C.comparisonFrom = look("comparison_from", PARSE.from, {
   purpose:
     "Answers the two sides of a conflict in the record as a comparison may start from them: what is required, and what was done, each in the record's words with its source and date.",
@@ -257,15 +260,20 @@ export const runPropose: RunOf<typeof C.proposeComparison> = async (state, ctx, 
   });
 };
 
-// ---- those still open ----
+// ---- those still open, and those set aside ----
 
 // canon:3c03sk — Proposal
-export const runOpen: RunOf<typeof C.openComparisons> = async (state, ctx, { after, limit, request }) => {
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const runOpen: RunOf<typeof C.openComparisons> = async (
+  state,
+  ctx,
+  { after, limit, request, aside = false, about = null },
+) => {
   const found: OpenProposal<C.ComparisonShown>[] = [];
-  for (const proposal of openAfter(state, after, request)) {
-    const seen = openSeen(state, ctx, proposal);
-    if (seen === null) continue;
-    const { by, at, machine, request: of } = seen.kept;
+  for (const proposal of (aside ? asideAfter : openAfter)(state, after, request)) {
+    const seen = (aside ? asideSeen : openSeen)(state, ctx, proposal);
+    if (seen === null || !isMadeAbout(state.given.work, ctx, seen.kept, about)) continue;
+    const { by, at, machine, request: of, aside: set, taken } = seen.kept;
     found.push({
       id: seen.kept.proposal,
       request: of,
@@ -273,6 +281,7 @@ export const runOpen: RunOf<typeof C.openComparisons> = async (state, ctx, { aft
       by,
       machine,
       at,
+      ...(set === null ? {} : { aside: set, ...(taken === null ? {} : { taken }) }),
     });
     if (found.length === limit) break;
   }

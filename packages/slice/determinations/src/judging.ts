@@ -17,7 +17,7 @@ import { drawOn } from "./comparisons.ts";
 import { DETERMINATIONS_MAX } from "./declare.ts";
 import { allOf, evidenceAt, Pieces, piecesOf } from "./evidence.ts";
 import type { Eyes } from "./eyes.ts";
-import { calculationRead } from "./figures.ts";
+import { calculationRead, isForTeam } from "./figures.ts";
 import { findingNow, judgeFinding } from "./findings.ts";
 import type { FindingJudged } from "./forms.ts";
 import type { DeterminationKept, DeterminationStated, NormKept, RowKept } from "./kept.ts";
@@ -174,6 +174,7 @@ type RowRefused =
   | PortionNotInText
   | "calculation_unknown"
   | "calculation_stale"
+  | "calculation_for_team"
   | C.DenominatorMissing
   | WordsAccuse
   | C.TextMalformed;
@@ -206,6 +207,7 @@ function didJudged(eyes: Eyes, pieces: Pieces, did: C.DidAsked): Judged<NonNulla
   }
   const read = calculationRead(eyes.state, eyes.ctx, did.calculation);
   if (!read.ok) return refuse(read.code, about(did.calculation));
+  if (isForTeam(eyes.state, eyes.ctx, did.calculation)) return refuse("calculation_for_team", about(did.calculation));
   if (read.value.outOf === null) return refuse("denominator_missing", about(did.calculation));
   return accept({ calculation: did.calculation as CalculationId });
 }

@@ -125,7 +125,7 @@ const modeIn = (name: string, edition: string | null): View | null =>
 const adoptionDetail = (edition: string | null, mode: string | null) =>
   edition === null ? null : { edition, localAmendments: [], mode };
 
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export function adopted(view: StandardView, norm: Norm): View {
   const { memory, remember, readings } = view;
   const { adoptedBy: by, made } = memory;

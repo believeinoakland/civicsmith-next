@@ -62,8 +62,8 @@ export const RELIANCE = table(
 );
 
 /** Offices outside a norm, or outside all that a body issues, passes and adopts: `norm` or `all_of`, the other `null`,
- *  and with `all_of` the kinds of norm as JSON, `null` for every one; and the days it is so, each `null` where the
- *  passage states none, and `{}` once what it states was taken out, which is no "every day". */
+ *  and with `all_of` the kinds of norm as JSON, `null` for every one; and the first and the last day it is so, each a day, a
+ *  month or a year, `null` where the passage states none, and `{}` once what it states was taken out, which is no "every day". */
 // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
 export const OUTSIDE = table(
   "outside",

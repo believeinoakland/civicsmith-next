@@ -977,7 +977,8 @@ export const recordReading: Op<
 
 /** Something held here that no other act takes away: a comment's words; an acknowledgment's words, by its member or its
  *  grant and when it was made; a reader's name, wherever it stands; or one of the draft's own (`WordsPlace`): a
- *  proposal, a version kept under a litigation hold, or, once a case was published from it, a part. */
+ *  proposal, every proposal that names something since gone, a version kept under a litigation hold, or, once a case was
+ *  published from it, a part. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungedPlace =
   | { readonly at: "comment"; readonly comment: string }
@@ -1144,6 +1145,9 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
  *  - `sees` takes a context, a project and cites, and answers for each whether that caller may see what it names,
  *    `false` for one that names nothing. Questions, levels, exclusions and the edition before are judged by
  *    `slice/case-drafts` and never asked.
+ *  - `gone` takes a project and cites, questions among them, and answers for each whether it is known that nobody at all
+ *    may see what it names any more, as where that was removed; `false` where somebody may, and where it cannot tell. It
+ *    asks no caller. By it a proposal that names such a thing is taken out (`WordsPlace` of `slice/case-drafts`).
  *  - `mayShow` takes a project and cites of any kind but an exclusion and the edition before, which this package
  *    judges, and answers for each whether what it names, and what that rests on, may be shown now to a reader
  *    outside: a finding or a leg by all it rests on. What was removed, destroyed or taken out of use, limited to
@@ -1160,6 +1164,7 @@ export type DraftComposer = {
   readonly compose: (ctx: CallContext, draft: DraftWhole) => Promise<Outcome<Composed, ComposeRefused>>;
   readonly stands: (rests: JsonValue) => boolean;
   readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
+  readonly gone: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly mayShow: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
 };
 

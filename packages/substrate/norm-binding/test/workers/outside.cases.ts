@@ -1,12 +1,11 @@
-// What is recorded and not counted: that an office relied on a policy for a decision, and that an office is outside a
-// norm, or outside all of a body.
+// What is recorded of an office: that it relied on a policy for a decision, and that it is outside a norm, or outside all
+// of a body.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bindingChangesSeen,
   bindingResting,
   bindingsChangedAfter,
-  binds,
   outsideOf,
   recordAdoption,
   recordOutside,
@@ -125,7 +124,10 @@ export const Cases = casesObject({
         [{ of: { allOf: city, kinds: ["policy", "policy"] } }, "arguments_malformed"],
         [{ of: { allOf: city, kinds: ["rule"] } }, "arguments_malformed"],
         [{ from: "2025-02-01", to: "2025-01-31" }, "period_inverted"],
+        [{ from: "2025-03", to: "2025-02" }, "period_inverted"],
         [{ from: "2025-02-30" }, "date_malformed"],
+        [{ to: "2025-13" }, "date_malformed"],
+        [{ from: "2025?" }, "date_malformed"],
         [{ of: { norm: policy.id, allOf: city, kinds: null } }, "arguments_malformed"],
         [{ of: { allOf: "ENT-2026-9999", kinds: null } }, "entity_unknown"],
         [{ of: { norm: "STD-2026-9999" } }, "norm_unknown"],
@@ -143,11 +145,13 @@ export const Cases = casesObject({
       const day = { from: "2025-02-01", to: "2025-02-01" };
       const held = await wrote(w, recordOutside, { ...outside, ...day });
       assert.deepEqual([held.of, held.from, held.to], [{ norm: policy.id }, day.from, day.to]);
+      const span = await wrote(w, recordOutside, { ...outside, from: "2025", to: "2025-02" });
+      assert.deepEqual([span.from, span.to], ["2025", "2025-02"], "as exact as the passage has them");
     },
 
   // canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
   // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
-  "an office outside all of a body is listed at each norm, of the kinds named, that the caller sees the body issued or adopted, and at no other, until withdrawn; whether a norm binds goes by neither record":
+  "an office outside all of a body is listed at each norm, of the kinds named, that the caller sees the body issued or adopted, and at no other, until withdrawn":
     async (s) => {
       const w = await world(s);
       const { city, auditor, policy, recorded } = await records(w);
@@ -168,18 +172,12 @@ export const Cases = casesObject({
       const hidden = await norm(w, { kind: "standard", citation: "MHS 102", detail: {} });
       const closed = { event: (await hiddenEvent(w)).id };
       await wrote(w, recordAdoption, { ...adopting, norm: hidden.id, from: closed, reason: "Adopted." });
-      const answers = () =>
-        [policy, code].map(({ id }) =>
-          value(binds(w.bindings, w.ctx.ann, { norm: id, body: auditor, date: "2026-06-01" })),
-        );
       const listed = async (id: string) => {
         const whom = value(await act(w, whomItBinds, { norm: id }));
         return [ids(whom.reliances), ids(whom.outside)];
       };
-      const before = answers();
       const { next } = bindingsChangedAfter(w.bindings, null, 500);
       const [reliance, outside] = await recorded(captured(w));
-      assert.deepEqual(answers(), before);
       const all = async () => [await listed(policy.id), await listed(code.id), await listed(other.id)];
       assert.deepEqual(await all(), [
         [[reliance.id], [outside.id]],

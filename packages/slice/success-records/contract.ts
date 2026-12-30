@@ -85,7 +85,8 @@
 //
 // `gate` is asked first, and before anything that went. An outcome, or a determination, that the call may not see is in
 // `unseen` where the case would state it, and where it wouldn't in nothing at all: `ended`, `otherwise`, `unbroken`,
-// `causeless`, `shownNoMore`, `notGiven` and `against` name only what the call may see. A cure judged in a hidden project is
+// `causeless`, `shownNoMore`, `notGiven` and `against` name only what the call may see. That what is said of an act fits
+// another is told alike to every call, and which other only of one that the call may see (`fits` of `acts`). A cure judged in a hidden project is
 // one.
 //
 // So `withheld` of a determination, of a harm or of a cure is never asked here: after a purge it is so for everybody, and

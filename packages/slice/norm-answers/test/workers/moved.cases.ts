@@ -191,7 +191,7 @@ export const Cases = casesObject({
       const { line: still } = await line("2021-01-01", null);
       const found = await w.done("ann", lay, { ...lays, drafted: null });
       assert.deepEqual("by" in found.norm.shows && found.norm.shows.stillPartOf, [still]);
-      // The rule was adopted by the city, and nothing says that it binds the desk.
+      // The rule was adopted by the city, and nothing shows that the desk is part of it still.
       assert.equal(found.norm.reads, "asked_nothing");
       const { document: other } = await bring(w, "Signed anew.\n\nThe total price is £72,000.");
       await laid(w, of, "over_limit", await price(w, other));

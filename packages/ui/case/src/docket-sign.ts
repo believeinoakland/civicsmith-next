@@ -195,11 +195,13 @@ function toldOf(view: DocketView, { told: its }: Prepared): readonly View[] {
     copy?.publicBy == null
       ? null
       : sentences(
-          said("screen.docket.told-photo-public"),
+          said("screen.docket.told-public"),
           member(copy.publicBy.member),
           called("address" in copy.publicBy.where ? copy.publicBy.where.address : copy.publicBy.where.office),
         ),
-    copy == null || copy.printed === null ? null : said(codeWord("docket.home-details-printed", copy.printed.is)),
+    copy == null || copy.printed === null || (copy.publicBy !== null && copy.printed.is === "public")
+      ? null
+      : said(codeWord("docket.home-details-printed", copy.printed.is)),
     its.pointsToOriginal ? said("screen.docket.told-original") : null,
     its.otherForms.length === 0 ? null : said("screen.docket.told-other-forms"),
     ...its.otherForms.map((one) => line(identifier(one.material), editions(one.editions))),
@@ -344,6 +346,8 @@ function signing(view: DocketView, { at, asked: what }: Doing, prepared: Prepare
   };
   // The signature is put in once the key has made it.
   const signed = { asked: what, text: prepared.text, signature: "" };
+  // The entry's text doesn't say by whose word a document goes as it is, so what the owner was told of it goes along.
+  const listed = { ...signed, publicBy: prepared.told.copy?.publicBy ?? null };
   const by = OF[place];
   return layout(
     "panel",
@@ -379,7 +383,7 @@ function signing(view: DocketView, { at, asked: what }: Doing, prepared: Prepare
               })
             : act(OPS.placeEntry, {
                 ...options,
-                args: (given) => keyMissing(taken, given, name) ?? (signed as unknown as Taken<"placeEntry">),
+                args: (given) => keyMissing(taken, given, name) ?? (listed as unknown as Taken<"placeEntry">),
               }),
       ),
     ),

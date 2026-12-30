@@ -15,9 +15,9 @@ import { type PackageDeclaration, type ProjectScope, parsePackageName } from "@c
 import {
   type Acceptance,
   declareWorkKind,
-  type OpenProposalsAsked,
+  type ProposalsAsked,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   type SettingAside,
@@ -138,7 +138,7 @@ export const PARSE = {
     asked(input) ? { ok: true, value: input } : { ok: false, code: "arguments_malformed" }) as Parser<
     ArgsOf<typeof C.askForDrafting>
   >,
-  openDraftings: beside<ArgsOf<typeof C.openDraftings>, OpenProposalsAsked>({ project }, parseOpenProposalsAsked),
+  openDraftings: beside<ArgsOf<typeof C.openDraftings>, ProposalsAsked>({ project }, parseProposalsAsked),
   takeUpDrafting: beside<ArgsOf<typeof C.takeUpDrafting>, Acceptance<C.Drafting>>(
     { project, over: text },
     parseAcceptance,
@@ -184,7 +184,7 @@ export const takeUpDrafting: typeof C.takeUpDrafting = authored("take_up_draftin
 export const setDraftingAside: typeof C.setDraftingAside = authored(
   "set_drafting_aside",
   null,
-  rung("terminal"),
+  ACT,
   PARSE.setDraftingAside,
 );
 

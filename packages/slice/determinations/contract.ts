@@ -62,7 +62,7 @@
 // transaction that notes it.
 //
 // Rule: the day of the act is `slice/norm-answers`', and so are for whom an answer counts, what was laid and what is
-// withheld of it. No rule of these is worked out here.
+// withheld of it.
 //
 // Rule: which act it is. Beside its kind, its day and the office, an act is told by what it concerned, the other party, the
 // larger event it was within, and the numbers that are published of these and of the act itself.
@@ -158,9 +158,9 @@ import type {
 import type {
   DraftMark,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -204,6 +204,7 @@ import type {
   Value,
 } from "@civicsmith/substrate-analysis";
 import type { CitedPassage, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
+import type { LikeCases } from "@civicsmith/substrate-like-cases";
 import type { FactStanding, FactUnknown, FactWithdrawn, Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { NormId, Norms, NormUnknown, PortionNotInText, PortionUnknown } from "@civicsmith/substrate-norms";
@@ -308,6 +309,7 @@ export type DeterminationsStart = {
   readonly entities: Entities;
   readonly organisations: Organisations;
   readonly analysis: Analysis;
+  readonly likeCases: LikeCases;
   readonly money: Money;
   readonly capturing: Capturing;
   readonly held: HeldCases;
@@ -325,8 +327,7 @@ export type RegistrationRefused = "registration_refused";
 
 /** What determinations registers with the scheduler. It reads what moved in the published record, imported cases, each
  *  project's held cases, what the evidence shows (`normAnswersChangedAfter`), the norms and whom they bind, for the mark
- *  beside a norm alone, the questions (`reevaluationChangedAfter` of
- *  `slice/reevaluation`) and the record's flags, and what stands no longer in a newer copy, once for each pairing. Of
+ *  beside a norm alone, the questions (`reevaluationChangedAfter` of `slice/reevaluation`) and the record's flags, and what stands no longer in a newer copy, once for each pairing. Of
  *  each determination that so came to read undetermined, or came back by itself, it writes a note, the feed's entry and
  *  the To-do together, by how it stands in that transaction, so a look recorded meanwhile wins; a further cause raises
  *  nothing. Each time the outcome of a norm came to be another it tells each determination of that act and norm, once. It has
@@ -349,8 +350,8 @@ export type RegistrationRefused = "registration_refused";
 export type DeterminationsConsumer = "determination-standing";
 
 /** Takes what determinations is given; registers its type, the check that only its own acts write its bundles, the
- *  reader of the project each is of, its consumer and its producer of items; provides every op
- *  below; and returns the handle, or refuses. Called once, at startup.
+ *  reader of the project each is of, its consumer and its producer of items; provides every op below;
+ *  and returns the handle, or refuses. Called once, at startup.
  *
  *  Every op that looks admits a member's session and the assistant. Every authored op admits the session of a member
  *  who holds contribute and has joined the record's project. None admits a caller with no credential. */
@@ -426,8 +427,7 @@ type Reasoned = { readonly by: Actor; readonly at: Instant; readonly why: Writte
 export type EvidenceAsked = { readonly piece: PieceAsked } | { readonly question: string };
 /** The same as it is read. */
 export type Evidence = { readonly piece: PieceNamed } | { readonly question: QuestionId };
-/** Why evidence is not taken: no such piece or question that the call may see, or a piece that
- *  cannot be cited now. */
+/** Why evidence is not taken: no such piece or question that the call may see, or a piece not citable now. */
 export type EvidenceRefused = ContentUnknown | NotCitableNow | QuestionUnknown;
 
 /** What a refusal of any act here begins with. */
@@ -520,8 +520,8 @@ export type FindingPin = Branded<string, "FindingPin">;
 /** A passage that shows a detail of an act: of a dated fact, of an attestation, or of a number. */
 export type PassageOfAct = CitedPassage;
 /** An act as it is told outside the team (rule: which act it is): as data; `what`, what Civicsmith calls it, in which no
- *  word is a member's but the names of things; each detail not told, never whether the record lacks it; the documents that
- *  give what is told beside its kind and day, for whoever says what a text rests on; and for the team alone, `alike`, the
+ *  word is a member's but the names of things; each detail not told; the documents that give
+ *  what is told beside its kind and day, for whoever says what a text rests on; and for the team alone, `alike`, the
  *  other acts that the project sees and that hold all that is told, twenty at most, with `mayBeMore` where not all were
  *  looked through. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
@@ -536,10 +536,10 @@ export type ActTold = {
 /** Takes the handle; a project, an event it sees, `null` for one that may not be told of, and the office judged; the days
  *  that the outcome goes by with their zone (`NormRead.dated`), `null` where a norm has no list and the team no zone; the
  *  kind and the when that may be told, where the caller judged them, else `null`; and which passages may go where it is
- *  told, asked together of all that one statement rests on; and returns the act as it is told. Its day is written as the
- *  event gives it where the outcome goes by the same, a time by its day in that zone, and none for an event put off to a
- *  day not known, or canceled. A letter and a case call an act by this alone. Internal: it applies the project's sight,
- *  and no call's. */
+ *  told, asked together of all that one statement rests on; and returns the act as it is told, its words made of its data
+ *  (`actCalled` of `slice/case-facts`). Its days are the event's own where the outcome goes by the same, a time's its day
+ *  in that zone; none, in words and data, for a doubtful day, or an event put off to a day not known, or canceled. A
+ *  letter and a case call an act by this alone. Internal: it applies the project's sight, and no call's. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
 export const actNamed: (
@@ -550,6 +550,20 @@ export const actNamed: (
   goes: (passages: readonly PassageOfAct[]) => boolean,
   within?: CallContext,
 ) => ActTold = acting.actNamed;
+/** Takes the handle, an act as `actNamed` takes it, and the zone of its days, and returns `named`, all that the record
+ *  gives of it in its project, whatever of that may be told and whichever other acts there are; and `fitsAnother`, whether
+ *  what was told of it fits another act there, or not all could be looked through, by the days of the zone it was
+ *  told in (`null` for none), that of its outcome, which may be another. By these a prepared case is void once what it
+ *  says of an act has changed. Internal, as `actNamed` is. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const actHeld: (
+  determinations: Determinations,
+  act: Parameters<typeof actNamed>[1],
+  zone: string | null,
+  within?: CallContext,
+) => { readonly named: ActNamed; readonly fitsAnother: (told: ActNamed, zone: string | null) => boolean } =
+  acting.actHeld;
 
 /** What a determination is called for one norm. Of `asked_nothing`, `no_measure` and a norm of which none is stated, none
  *  of the three is true. */
@@ -607,6 +621,12 @@ export type Row = {
 /** A row's calculation says nothing of what it is out of, so it is no measure of conduct. */
 // canon:rq3rct — Measuring conduct against a norm
 export type DenominatorMissing = "denominator_missing";
+/** The calculation, or one that it takes in, goes by a frozen table of what an office did (`ToldBy.ofActs`), or whether it
+ *  does can't be told: until a case can say what of that may leave the team, no row and no figure names it here. One
+ *  named already is read as it was. */
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+// canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
+export type CalculationForTeam = "calculation_for_team";
 
 /** No norm is named, or the same norm and portion twice. */
 export type NormsMalformed = "norms_malformed";
@@ -619,7 +639,9 @@ export type NormRefused = NormUnknown | PortionUnknown | NormsMalformed | NormNo
  *  while the determination is (`Standing`), whatever `shows` states. `called` is the same in the words by which a
  *  determination is spoken of: compliant for `followed`, noncompliant for `not_followed`, unclear for `undetermined`; and
  *  `null` for any other. `changed` tells whoever may see the change that something about whether the norm applies was
- *  changed since the last look, though undone, or moving no answer; never what. `says` is the whole of what Civicsmith says of it (`civicsmithSays`
+ *  changed since the last look, what the office is part of too, though undone, or moving no answer; never what. Two things
+ *  recorded and withdrawn again between two looks are told to nobody: a line, since nothing says who may hear of it, and
+ *  that an office is outside all of a body, since nothing says any more of which of its rules. `says` is the whole of what Civicsmith says of it (`civicsmithSays`
  *  of `slice/case-facts`), as a letter or a case would have it inside the team, but that of the documents left out as about
  *  another act it counts those alone that the call may see; `null` where `shows` gives no outcome. It is there too while
  *  the determination is undetermined, and is then what the documents show, and placed nowhere. `outcome`, `determined` and `questions`
@@ -646,8 +668,8 @@ export type CauseAsked = { readonly says: Wording; readonly shownBy: readonly Ev
 /** A cause is stated and nothing shows it. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export type CauseUnshown = "cause_unshown";
-/** A cause is stated, and no norm reads `not_followed` to the call, as while the determination is undetermined: nothing fell short for it to explain. A cause stated while one did
- *  stays in the record, and is told as no cause while none does. No case could state one (`slice/case-judging`). */
+/** A cause is stated, and no norm reads `not_followed` to the call, as while the determination is undetermined. A cause stated
+ *  while one did stays in the record, and is told as no cause while none does. No case could state one (`slice/case-judging`). */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export type CauseOfNoBreach = "cause_of_no_breach";
 
@@ -679,6 +701,7 @@ export type DeterminationRefused =
   | PortionNotInText
   | CalculationUnknown
   | CalculationStale
+  | CalculationForTeam
   | DenominatorMissing
   | WordsAccuse
   | CauseUnshown
@@ -1044,6 +1067,7 @@ export const proposeComparison: Op<
   | PortionNotInText
   | CalculationUnknown
   | CalculationStale
+  | CalculationForTeam
   | DenominatorMissing
   | TextMalformed
   | NothingAsked
@@ -1053,19 +1077,18 @@ export const proposeComparison: Op<
   | WordsAccuse,
   "propose"
 > = comparing.proposeComparison;
-/** Answers the comparisons no member has drawn on or set aside that name nothing the call may not see. */
+/** Answers the comparisons no member has drawn on or set aside, or with `aside` those set aside, that name nothing the
+ *  call may not see; by `about`, those alone for projects, or on questions, named. One whose words were expunged is in neither. */
 // canon:3c03sk — Proposal
-export const openComparisons: Op<
-  OpenProposalsAsked,
-  readonly OpenProposal<ComparisonShown>[],
-  ArgumentsMalformed,
-  "look"
-> = comparing.openComparisons;
-/** The comparison is not held, was set aside or drawn on already, is of another project, event or office than the
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const openComparisons: Op<ProposalsAsked, readonly OpenProposal<ComparisonShown>[], ArgumentsMalformed, "look"> =
+  comparing.openComparisons;
+/** The comparison is not held, was drawn on already, or set aside where the act is to set it aside, is of another project, event or office than the
  *  determination, or names something the call may not see; all alike. */
 export type ComparisonUnknown = "comparison_unknown";
-/** Takes a comparison and why, or `null`, and sets it aside for good. A determination takes one up by naming it, and
- *  the record keeps which. Rung: terminal. */
+/** Takes a comparison and why, or `null`, and sets it aside: it is open no more, and stands apart with who set it
+ *  aside, when and why. A determination takes one up, set aside or not, by naming it, and the record keeps which. Rung:
+ *  reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setComparisonAside: Op<
   SettingAside,
@@ -1100,6 +1123,12 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  was left out before a question, or what a sum of money is (`answersWrote` of `slice/norm-answers`), the words go alike,
  *  and the hold is asked of the project, as of a comparison.
  *
+ *  A comparison that names what the caller may not see is as one not there, by its id, whether that is hidden from them or
+ *  gone. `comparisonsOfGone` takes a project, and with it go all of its comparisons, open, set aside or drawn on, that
+ *  name something since gone, as an act that only a document since expunged told of: no read shows these to anybody. One
+ *  that names a thing hidden from the caller too stays, untold, for somebody who may see that; and where none goes there
+ *  is nothing there, so a repeated act leaves it out.
+ *
  *  While a litigation hold covers the record or its project the confidential ground waits, and the other three go on.
  *  Every hold is asked before anything goes, then each record in one commit. What is gone already is passed over, so
  *  the act is repeated after a stop. Its reason can't be cut later: one that begins with a web address is
@@ -1112,7 +1141,11 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const expungeFromDeterminations: Op<
   {
-    readonly what: readonly ({ readonly act: string } | { readonly comparison: string })[];
+    readonly what: readonly (
+      | { readonly act: string }
+      | { readonly comparison: string }
+      | { readonly comparisonsOfGone: string }
+    )[];
     readonly ground: AsData<ExpungeGround>;
     readonly reason: string;
   },
@@ -1214,9 +1247,9 @@ export type FigureRead = {
   readonly grade: Grade | null;
   readonly removed: readonly RemovedNote[];
 };
-/** Why a figure can't be named: a calculation not held, or too old to be read back, which is made again first; or a fact
- *  not held, or withdrawn. */
-export type FigureRefused = CalculationUnknown | CalculationStale | FactUnknown | FactWithdrawn;
+/** Why a figure can't be named: a calculation not held, too old to be read back, which is made again first, or for the team
+ *  alone; or a fact not held, or withdrawn. */
+export type FigureRefused = CalculationUnknown | CalculationStale | CalculationForTeam | FactUnknown | FactWithdrawn;
 /** What stood of a figure when a member named it or last looked, by the sight of the whole record, whoever they were;
  *  opaque and shown to nobody. What was said of its standing it holds under a secret of the team's copy alone, since that
  *  may go with a document. */

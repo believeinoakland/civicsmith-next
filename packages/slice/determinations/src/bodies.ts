@@ -4,9 +4,11 @@
 // tells of a correction.
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { type BodyBound, bodiesBound } from "@civicsmith/substrate-norm-binding";
-import type { NormId } from "@civicsmith/substrate-norms";
+import { type BodyBound, bodiesBound, outsideAll } from "@civicsmith/substrate-norm-binding";
+import type { NormId, NormKind } from "@civicsmith/substrate-norms";
 import { lastOfficeAct, type OfficeReading, officeReadings } from "@civicsmith/substrate-organisations";
+import type { Eyes } from "./eyes.ts";
+import { isOffice, officeNow } from "./spelling.ts";
 import type { State } from "./state.ts";
 
 /** What a look pins of it: the place of the last act on any office by then, and the bodies. */
@@ -21,7 +23,7 @@ export const bodiesPinned = (state: State, norm: string): BodiesPin => ({
   bodies: bodiesOf(state, state.given.whole(), norm),
 });
 /** Whether any office was corrected, or a correction taken back, since an act. */
-const isAnySince = (state: State, act: number): boolean => lastOfficeAct(state.given.organisations) !== act;
+export const isAnySince = (state: State, act: number): boolean => lastOfficeAct(state.given.organisations) !== act;
 
 /** How an office was read at an act, and each reading since. */
 function readingsFrom(state: State, office: string, act: number): readonly OfficeReading[] {
@@ -31,6 +33,16 @@ function readingsFrom(state: State, office: string, act: number): readonly Offic
 /** Each office read in an office's place since an act. */
 export const readSince = (state: State, office: string, act: number): readonly OfficeReading[] =>
   isAnySince(state, act) ? readingsFrom(state, office, act).slice(1) : [];
+
+/** The acts since a look by which two offices came to be read as one, or ceased to, by the readings of each. */
+function turnsBetween(ours: readonly OfficeReading[], its: readonly OfficeReading[], since: number): readonly number[] {
+  const isOne = (act: number): boolean => {
+    const [us, it] = [ours, its].map((all) => all.findLast((read) => read.act <= act)?.office);
+    return us === it;
+  };
+  const acts = [...new Set([...ours, ...its].map(({ act }) => act).filter((act) => act > since))].sort((a, b) => a - b);
+  return acts.filter((act, n) => isOne(act) !== isOne(acts[n - 1] ?? since));
+}
 
 /** A body that was the office for a part alone of the time since a look, with each act on the body itself by which it came
  *  to be read as the office, or ceased to. */
@@ -47,13 +59,47 @@ export function unsteadyBodies(state: State, office: string, norm: string, stood
     if (one.binds || !bodies.has(one.body)) bodies.set(one.body, one);
   bodies.delete(office);
   return [...bodies.values()].flatMap((one) => {
-    const its = readingsFrom(state, one.body, stood.act);
-    const isOffice = (act: number): boolean => {
-      const [us, it] = [ours, its].map((all) => all.findLast((read) => read.act <= act)?.office);
-      return us === it;
-    };
-    const acts = [...new Set([...oursAt, ...its.slice(1).map(({ act }) => act)])].sort((a, b) => a - b);
-    const turns = acts.filter((act, n) => isOffice(act) !== isOffice(acts[n - 1] ?? stood.act));
+    const turns = turnsBetween(ours, readingsFrom(state, one.body, stood.act), stood.act);
     return turns.length === 0 ? [] : [{ ...one, acts: turns.filter((act) => !oursAt.has(act)) }];
+  });
+}
+
+/** A body by which a norm holds for the parts of it; one that the office was part of at a look, or, by the `fact` named, all
+ *  of whose norms the office or such a one is outside of; and each act since by which the two came to be read as one body,
+ *  or ceased to: neither the line nor the fact is another for it, so no other change tells. */
+export type Turned = {
+  readonly body: string;
+  readonly with: string;
+  readonly fact: string | null;
+  readonly acts: readonly number[];
+};
+/** A body that issued a norm of a kind or adopted it, by which it holds for the parts of that body. */
+export type Holder = { readonly body: string; readonly kind: NormKind };
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export function turnedSince(
+  { state, ctx }: Pick<Eyes, "state" | "ctx">,
+  office: string,
+  above: ReadonlySet<string>,
+  holders: () => readonly Holder[],
+  act: number,
+): readonly Turned[] {
+  if (!isAnySince(state, act)) return [];
+  const isOurs = isOffice(state, office);
+  const up = new Set([...above].map((one) => officeNow(state, one) as string));
+  const outside = outsideAll(state.given.bindings, ctx).filter(
+    ({ body }) => isOurs(body) || up.has(officeNow(state, body)),
+  );
+  const compared = [
+    ...[...above].map((body) => ({ with: body, fact: null, kinds: null })),
+    ...outside.map(({ allOf, fact, kinds }) => ({ with: allOf as string, fact: fact as string, kinds })),
+  ];
+  if (compared.length === 0) return [];
+  return holders().flatMap(({ body, kind }) => {
+    const its = readingsFrom(state, body, act);
+    return compared.flatMap(({ kinds, ...one }) => {
+      if (one.with === body || kinds?.includes(kind) === false) return [];
+      const acts = turnsBetween(readingsFrom(state, one.with, act), its, act);
+      return acts.length === 0 ? [] : [{ body, ...one, acts }];
+    });
   });
 }

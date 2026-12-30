@@ -41,7 +41,11 @@ export const CHECKED: typeof C.CHECKED = Object.freeze({
   extract_misstated: line([], ["register_changed"], ["rows"]),
   calculation_misstated: line(["calculation_stated"], ["calculation_changed"], ["pinned"]),
   actions_misstated: line([], ["actions_changed"], ["outward_acts"]),
-  determination_misstated: line([], ["determination_changed"], ["determinations", "file_use", "removals", "now"]),
+  determination_misstated: line(
+    ["act_told_apart"],
+    ["determination_changed"],
+    ["determinations", "file_use", "removals", "now"],
+  ),
   outcome_misstated: line([], ["determination_changed"], ["determinations"]),
   determination_overstated: line([], ["determination_changed"], ["determinations", "now"]),
   rule_words_differ: lineAs([], ["determination_changed"], ["determinations", "now"], "now", false),

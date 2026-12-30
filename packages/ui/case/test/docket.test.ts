@@ -1,6 +1,7 @@
 // Docket from given readings: what it shows and offers to an owner and to any other member, by how each thing stands.
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { Reading } from "@civicsmith/ui-shell";
 import { docket } from "../src/docket.ts";
 import { finished, pickedIn } from "../src/docket-seen.ts";
 import { beginsAs, beginsKept } from "../src/docket-stating.ts";
@@ -119,6 +120,37 @@ test("what was sent to this case is filed by any member, and a claim set aside b
   assert.ok(!other("DOC-1").acts.includes("discard_items"), "it is a document already");
 });
 
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("a response suggested and set aside stands apart and can still be filed, and one filed since can't", () => {
+  const from = { who: "other", name: "The Port" };
+  const its = { document: "DOC-1", kind: "reaction", from, why: "It names the case.", summary: null };
+  const of = (id: string, about: string, more: object = {}) => ({
+    ...{ id, request: null, proposal: { case: about, edition: 2, ...its }, by: "agent", machine: true, at: AT },
+    ...{ aside: { by: "dev", at: AT, reason: "It is about another lease." }, ...more },
+  });
+  const read = (...given: readonly object[]) => yes({ given, each: [] });
+  const apart = (project: Reading<never>, every = read()) => ({
+    ...{ suggested: read(), suggestedAside: yes({ given: {}, each: [project, every] }) },
+  });
+  const mine = apart(read(of("W-1", CASE)));
+  const shown = whole("joined", mine);
+  assert.ok(shown.says("screen.shell.aside-count") && shown.says("screen.docket.take-up"));
+  assert.ok(!shown.acts.includes("set_response_aside"));
+  assert.ok(whole("joined", mine, { opened: "take-W-1" }).acts.includes("take_up_response"));
+  const taken = whole("joined", apart(read(of("W-1", CASE, { taken: { by: "ana", at: AT } }))));
+  assert.ok(taken.says("screen.shell.aside-taken") && !taken.says("screen.docket.take-up"));
+  assert.ok(!whole("joined", apart(read(of("W-1", "CASE-2026-0002")))).says("screen.shell.aside-count"));
+  assert.ok(whole("joined", apart(refused("failed"))).says("screen.case.aside-unread"));
+  // Whoever may not see the project is shown what was set aside of its public case all the same.
+  const { value } = page("none") as unknown as { value: object };
+  const outside = {
+    page: yes({ ...value, each: [refused("project_absent")] }),
+    ...apart(read(), read(of("W-1", CASE))),
+  };
+  assert.ok(whole("none", outside).says("screen.shell.aside-count"));
+});
+
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 test("an entry is offered to be taken back only where one can be", () => {
   const listed = (...entries: readonly object[]) =>
@@ -148,6 +180,10 @@ test("a filing changed while it is stated anew says so before it is saved over",
   const restating = (seen: string) =>
     one("owner", {}, { restating: { form: "restate-s", begins: beginsAs(states as never), edition: 2, seen } });
   assert.ok(restating("before").says("screen.docket.filing-moved"));
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  const printed = { is: "public", where: { office: "The clerk" } };
+  const begins = beginsAs({ kind: "disclosure", says: "One of us.", origin: null, printed } as never);
+  assert.deepEqual([begins.chosen.printed, begins.starts.office], ["public", "The clerk"]);
   assert.ok(restating("s").says("screen.docket.restate-why") && !restating("s").says("screen.docket.filing-moved"));
 });
 

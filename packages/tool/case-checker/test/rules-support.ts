@@ -3,10 +3,17 @@
 
 import assert from "node:assert/strict";
 import { get, profileId, ruleList } from "@civicsmith/found-jurisdictions";
-import type { AnswerGiven, DocumentLaid, Laid, RecordLooked, WordsRead } from "@civicsmith/found-rule-questions";
+import type {
+  ActNamed,
+  AnswerGiven,
+  DocumentLaid,
+  Laid,
+  RecordLooked,
+  WordsRead,
+} from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CaseDetermination, CaseDocument, CaseRule } from "@civicsmith/slice-case-document";
-import { type RuleGiven, type RuleNamed, stateRule } from "@civicsmith/slice-case-facts";
+import { actCalled, type RuleGiven, type RuleNamed, stateRule } from "@civicsmith/slice-case-facts";
 import { readStatedParts, writeExtractedText } from "@civicsmith/slice-case-judging";
 import {
   ANA,
@@ -126,7 +133,17 @@ export const ANSWERS: readonly AnswerGiven<Sha256Hex>[] = [
   answer("with_public_body", { laid: [contractLaid(1, "The Supplier is a private company.")] }),
 ];
 
-export const ACT = { what: "the signing of contract 24-118", office: "the Town Clerk" };
+const CONTRACT_NAMED = {
+  name: "Contract 24-118",
+  numbers: [{ scheme: "port-ellery/contract/##-###", value: "24-118" }],
+};
+/** The signing, as its details tell it, and as Civicsmith calls it by them. */
+export const NAMED: ActNamed = {
+  ...{ kind: "signing", days: { first: "2026-03-03", last: "2026-03-03" }, concerned: [CONTRACT_NAMED], parties: [] },
+  office: { name: "the Town Clerk", numbers: [{ scheme: "port-ellery/office/word", value: "town-clerk" }] },
+  ...{ within: null, rows: [], settles: true },
+};
+export const ACT = { what: actCalled(NAMED), office: "the Town Clerk" };
 const rule = held.holds as unknown as { readonly rule: { readonly text: string } };
 /** The rule as a case states it, by the one way there is. */
 export function stated(given: Partial<RuleGiven> = {}, act = ACT, named: Partial<RuleNamed> = {}): CaseRule {
@@ -184,7 +201,7 @@ export function ruled(
   );
   const one = {
     ...determined,
-    act: { ...ACT, when: null, actedBy: [] },
+    act: { ...ACT, named: NAMED, when: null, actedBy: [] },
     rests: [{ from: "this_case", finding: "lease" }],
     norms: [],
     rules,

@@ -57,8 +57,9 @@ export type Grounds = {
 };
 export type Pins = {
   /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do; 4 since
-   *  `heldBack`, `judgedAlone`, `givenAlone`, `rules`, `named`, `rowed` and `namedTexts` do. */
-  readonly form: 4;
+   *  `heldBack`, `judgedAlone`, `givenAlone`, `rules`, `named`, `rowed` and `namedTexts` do; 5 since `actsBy` does, and
+   *  `measured` has what leads up from the body. */
+  readonly form: 5;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
   readonly checks: string;
@@ -118,9 +119,23 @@ export type Pins = {
   /** Each body or office it names from the record, with the one read in its place (`readAs` of `making.ts`): itself, but
    *  for an office that an administrator corrected. */
   readonly offices: readonly { readonly named: string; readonly read: string }[];
-  /** Each body measured against a standard it states, as it is read, with those on whose account that may bind it
-   *  (`bodiesBound`). */
-  readonly measured: readonly { readonly body: string; readonly by: readonly string[] }[];
+  /** Each body measured against a standard it states, as it is read (`measured.ts`). */
+  readonly measured: readonly {
+    readonly body: string;
+    readonly norm: string;
+    /** Those on whose account the standard may bind any (`bodiesBound`). */
+    readonly by: readonly string[];
+    /** The standard, each that leads to it for this body, and each law that imposes one of them on it. */
+    readonly norms: readonly string[];
+    /** What it is part of, on whatever day, and the bodies all of whose rules it or one of these is outside of, as each is
+     *  read. */
+    readonly above: readonly string[];
+    readonly outside: readonly string[];
+    /** Each office read as the body or as one it is part of, by the lines of which it is part of these. */
+    readonly from: readonly string[];
+    /** The mark of all that leads up from it (`measuredMark`), `null` where that couldn't be told. */
+    readonly mark: Sha256Hex | null;
+  }[];
   /** The place of the last act on any office by then (`lastOfficeAct`). */
   readonly officeAct: number;
   /** Every office whose act a determination of the case is of, on a finding of it or not, as it is read; `null` where
@@ -170,6 +185,14 @@ export type Pins = {
   readonly namedTexts: Sha256Hex | null;
   /** Those of the determinations it states with their cause, whose words may be removed. */
   readonly causes: readonly string[];
+  /** Of each determination stated, the zone in which the case tells its act's days, and whether what it tells of the act
+   *  fitted another too. */
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  readonly actsBy: readonly {
+    readonly determination: string;
+    readonly zone: string | null;
+    readonly fitted: boolean;
+  }[];
   readonly carried: readonly string[];
   /** What the case leaves out, which its owners alone are told (`CaseNotice`): how many events of its timeline; the
    *  searches that its sentences cite and that would give words of a text not known to be free (`looksNamed`); the
@@ -188,5 +211,5 @@ export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
 /** What a case keeps, read back; `null` for a form this program doesn't write. */
 export function pinsOf(kept: C.CasePins): Pins | null {
   const value: unknown = kept;
-  return isObject(value) && value.form === 4 ? (value as unknown as Pins) : null;
+  return isObject(value) && value.form === 5 ? (value as unknown as Pins) : null;
 }

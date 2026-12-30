@@ -120,6 +120,7 @@ export const composerOf = (composing: Composing): DraftComposer => ({
     composing.asking?.("sees", ctx.caller);
     return cites.map((cite) => !isAmong(composing.hidden, cite));
   },
+  gone: (_project, cites) => cites.map(() => false),
   mayShow: (_project, cites) => {
     const { barred } = composing;
     if (barred === "throws") throw new Error("it can't be told");

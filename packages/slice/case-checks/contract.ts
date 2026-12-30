@@ -53,7 +53,12 @@
 // `determinations` is unread, and the case waits.
 //
 // Whether a standard that a leg names binds the body is told by the same: read by what counts in the project, and told
-// only where what may go leads to the same. Its papers are judged in the rounds.
+// only where what may go leads to the same. Its papers are judged in the rounds. Where the finding's determinations are of
+// that office alone, and what may go gives the day of each act (`acted` of `DeterminationsForCases`), it is read on every
+// day on which it may turn for one of these acts, and told as of them alone: where it isn't the same on each, or can't be
+// told, it is undetermined, whatever holds today. Else it is read on the day the case is prepared, which it names, and on
+// which hardly any record shows still what an office is part of. Of the grounds looked at only those that make the answer
+// are given.
 //
 // A document is held back from every rule where `cannotCarry` says why; where it was deleted for cause from what is
 // public (`unlawfulOver`), and no finding needs it; where its source is withheld and the case comes not to carry it, since
@@ -81,7 +86,7 @@
 // why a timestamp may not be shown, or that a member has left.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { ListPart, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
+import type { ActNamed, ListPart, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
 import type { Gathering } from "@civicsmith/intake-gathering";
 import type { Sources } from "@civicsmith/intake-sources";
@@ -133,6 +138,7 @@ import type { Bar, LegTarget } from "@civicsmith/slice-basis";
 import type { Bias } from "@civicsmith/slice-bias";
 import type {
   Acknowledged,
+  ActFits,
   CaseFault,
   CaseNotice,
   CaseWant,
@@ -196,6 +202,7 @@ import type { Renditions } from "@civicsmith/slice-renditions";
 import type { Composed, DemandKindReader, DraftWhole, ReviewCopies } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
+import type { LikeCases } from "@civicsmith/substrate-like-cases";
 import type { Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
@@ -223,7 +230,11 @@ import {
   caseChecksRebuild as caseChecksRebuildImpl,
 } from "./src/readings.ts";
 import { checksExpungedUnderHold as checksExpungedUnderHoldImpl } from "./src/removing.ts";
-import { caseStates as caseStatesImpl, seenOfCase as seenOfCaseImpl } from "./src/seen.ts";
+import {
+  caseStates as caseStatesImpl,
+  maySeeCase as maySeeCaseImpl,
+  seenOfCase as seenOfCaseImpl,
+} from "./src/seen.ts";
 import { startCaseChecks as startCaseChecksImpl } from "./src/start.ts";
 import {
   registerDeterminations as registerDeterminationsImpl,
@@ -291,6 +302,7 @@ export type CaseChecksStart = {
   readonly time: Time;
   readonly money: Money;
   readonly analysis: Analysis;
+  readonly likeCases: LikeCases;
   readonly norms: Norms;
   readonly bindings: NormBindings;
   readonly standards: Standards;
@@ -602,6 +614,14 @@ export const seenOfCase: (
   pins: CasePins,
 ) => { readonly findings: readonly QuestionId[]; readonly unseen: boolean } = seenOfCaseImpl;
 
+/** Takes the handle, a member and what a prepared case rests on, and returns whether that member may see all of it, with
+ *  no call of theirs, by the projects they have joined, as `whatMoved` asks it of whoever prepared a case; `null` where
+ *  that can't be told. What the packages of acts and determinations keep is judged by a member's own call alone
+ *  (`seenOfCase`): so of a case that states any of it, `false` where something else is out of their sight, else `null`.
+ *  Internal: it applies no sight of whoever asks. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+export const maySeeCase: (checking: Checking, member: Actor, pins: CasePins) => boolean | null = maySeeCaseImpl;
+
 /** Takes the handle, what a prepared case rests on and documents, and returns whether it states any of them, or one
  *  stands behind what it states, or shows how a rule stood or when the act was though the case doesn't carry it; `null`
  *  where that can't be told. One that was held back from every rule it states nothing by. Internal: it applies no
@@ -884,6 +904,10 @@ export type RulesHad = {
  *    `unmentioned`, what was left out of a question and is not mentioned in the case;
  *    `unbroken`, the outcomes carried whose breach the case doesn't state as one, and the cures whose later act it doesn't
  *    state as having followed the rule;
+ *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
+ *    whoever has a document's words left out of a copy; the zone in which its days are told, that of its outcome, `null`
+ *    for none; and what of it would fit another act too (`ActFits`), `null` where
+ *    nothing does: whichever other act it is, that one fits is told alike to every call;
  *    `causeless`, the determinations of which a cause is stated that the case can't show, though the record holds what
  *    does; and
  *    `shownNoMore`, what no held document shows any more: a determination left out for its act, or stated without its
@@ -895,7 +919,10 @@ export type RulesHad = {
  *    which the case waits for an owner who may see its act, its findings or its rules (`unseen`), isn't among them; one of
  *    which only what shows a row or a cause is out of the call's sight is, since what the case can state isn't known yet
  *    and a tie would else be told of by who prepares it. By this a leg on a rule is measured against the office whose act is
- *    judged there, and a tie to it is disclosed. `null` where it can't be told, when what was determined is unread.
+ *    judged there, on the days of that act, and a tie to it is disclosed: `acted` is the first and the last day on which
+ *    the act may have been, by what counts in the project (`actsHere` of `slice/norm-answers`), and `shownBy`, each
+ *    document that attests it and counts there, whatever day it gives; `null` where no day is known. No day is stated by
+ *    it. `null` for all where it can't be told, when what was determined is unread.
  *  - `sees` answers at once whether a call may be told of each determination, or outcome by the act that carried it,
  *    with all that it rests on, for `had` `null`, as for a sentence that cites it; or, by what a prepared case has of it,
  *    with that alone, as `read` asks for `unseen`: never of what only an outcome was worked out from, held back or not,
@@ -918,8 +945,11 @@ export type RulesHad = {
  *    held. One that waits (`waiting`) isn't told, nor an outcome that does, since a case that states nothing of it is
  *    not changed by it; it is told once it waits no more. Nor is a determination of another act than those of the chosen
  *    rules, since merely made it changes nothing; one of the same act is, as it may have to be named (`RulesLeftOut`).
- *    `words` names each determination the case states with its cause, and each outcome it states, none while it is being composed: `expunged` is of those words. What an outcome was
- *    worked out from is in the mark of its determination, so a thing laid or left out is told though the outcome is the
+ *    `words` names each determination the case states with its cause, and each outcome it states, none while it is being composed: `expunged` is of those words. `acts` is what the case
+ *    tells of the act of each, none while it is being composed, in which zone, and whether that fitted another act
+ *    then: that it now does, or no more does, is told, and so is a change of what the record gives of the act of a chosen rule; but not
+ *    another act of its kind and day that what is told doesn't fit. What an outcome was
+ *    worked out from is in the mark of its determination; so a thing laid or left out is told though the outcome is the
  *    same; that a member asked a question for what is missing is not told. It never asks how
  *    a prepared case stands: two held cases would else ask each other without end. `within` is as `settles` takes it. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
@@ -973,6 +1003,12 @@ export type DeterminationsForCases = {
     readonly against: readonly (RuleOf & { readonly named: boolean; readonly part: ListPart | null })[];
     readonly unmentioned: readonly (RuleOf & { readonly question: string; readonly document: Id<string> })[];
     readonly unbroken: readonly string[];
+    readonly acts: readonly {
+      readonly determination: Id<string>;
+      readonly from: readonly Id<string>[];
+      readonly zone: string | null;
+      readonly fits: ActFits | null;
+    }[];
     readonly causeless: readonly Id<string>[];
     readonly shownNoMore: readonly Extract<CaseNotice, { readonly notice: "shown_no_more" }>["of"][];
   } | null>;
@@ -986,6 +1022,11 @@ export type DeterminationsForCases = {
         readonly determination: Id<string>;
         readonly office: EntityId;
         readonly findings: readonly QuestionId[];
+        readonly acted: {
+          readonly first: string;
+          readonly last: string;
+          readonly shownBy: readonly Id<string>[];
+        } | null;
       }[]
     | null;
   // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
@@ -1016,7 +1057,15 @@ export type DeterminationsForCases = {
   readonly published: (project: Id<string>, carried: readonly string[], as: EditionRef) => void;
   readonly movedAfter: (
     project: Id<string>,
-    of: RulesAsked & { readonly words: readonly Waiting[] },
+    of: RulesAsked & {
+      readonly words: readonly Waiting[];
+      readonly acts: readonly {
+        readonly determination: Id<string>;
+        readonly told: ActNamed;
+        readonly zone: string | null;
+        readonly fitted: boolean;
+      }[];
+    },
     after: string | null,
     within?: CallContext,
   ) => SlotMoved;

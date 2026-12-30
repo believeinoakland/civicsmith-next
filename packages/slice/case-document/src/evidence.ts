@@ -12,6 +12,7 @@ import {
   type Material,
   type OutcomeTold,
   officeTexts,
+  thingsUnnamed,
 } from "@civicsmith/slice-case-facts";
 import type {
   CaseDetermination,
@@ -245,6 +246,7 @@ function determinationTexts(
     act.what,
     act.office,
     whenWords(say, act.when),
+    ...thingsUnnamed(act.named),
     ...act.actedBy,
     ...rests.flatMap((on) => determinedOnTexts(say, chain, on)),
     ...norms.flatMap(({ norm, title, citedAs, portion, inForce, binding, outcome, asked, done, questions }) => [

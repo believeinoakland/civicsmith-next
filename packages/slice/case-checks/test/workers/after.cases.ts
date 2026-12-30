@@ -219,6 +219,10 @@ export const Cases = casesObject({
     await w.settle();
     assert.equal(composer.stands(drawn.rests), false);
     assert.deepEqual(composer.mayShow(project, cites), [false, false, false, true, false, false]);
+    // The question that rested on it is held still, and so is not gone.
+    const [paper, , , level, ...none] = cites;
+    const those = [paper, { to: "finding", question }, level, ...none] as readonly DraftCite[];
+    assert.deepEqual(composer.gone(project, those), [true, false, false, true, true]);
   },
 
   // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
@@ -284,9 +288,17 @@ export const Cases = casesObject({
       const question = await finding(w, [{ document, place: paragraph(0) }]);
       const draft = await drafted(w, [question], [document]);
       const causes = [{ says: "The clerk was away.", shownBy: [] }, "not_established"];
+      const office = "Port Board";
+      const act: NonNullable<typeof slots.determined>["determinations"][number]["act"] = {
+        named: {
+          ...{ kind: "vote", days: null, office: { name: office, numbers: [] }, concerned: [], parties: [] },
+          ...{ within: null, rows: [], settles: false },
+        },
+        ...{ what: "A vote", office, when: null, actedBy: [] },
+      };
       const determinations = causes.map((cause, n) => ({
         ...{ determination: ["DTM-one", "DTM-two"][n], cause, rests: [], norms: [] },
-        ...{ act: { what: "A vote", office: "Port Board", when: null, actedBy: [] } },
+        act,
         ...{ by: { level: "name", name: "Ann" }, at: "2026-01-01T00:00:00Z" },
       }));
       slots.determined = { ...NOTHING_DETERMINED, determinations: determinations as never, carried: ["ACT-one"] };

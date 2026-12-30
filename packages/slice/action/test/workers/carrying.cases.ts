@@ -126,6 +126,19 @@ export const Cases = casesObject({
     assert.equal(code(await start({ to: EVERYONE })), "breach_needs_office");
     assert.equal(code(await start({ states: [of, of] })), "too_many");
     assert.equal(code(await start({ states: [{ ...of, portion: "§ 9" }] })), "statement_unknown");
+    // Of two on one rule each is told by its portion.
+    const portions = [{ ...of, portion: "§ 9" }, { ...of, portion: "§ 8" }, of];
+    const both = states(one.office, { project: DUES, states: portions });
+    assert.deepEqual(
+      value(judgeStated(actionsOf(w), await w.as("ann"), both)).refusedFor.map((refused) => [
+        ...[refused.code, refused.facts?.find(({ name }) => name === "portion")?.value],
+      ]),
+      [
+        ["statement_unknown", "§ 9"],
+        ["statement_unknown", "§ 8"],
+        ["no_statement", undefined],
+      ],
+    );
     assert.equal(code(await start({ states: [{ ...of, determination: "DETR-none" }] })), "determination_unknown");
     const worded = { ...of, gave: "not_followed" } as StatesAsked;
     assert.equal(code(await start({ states: [worded] })), "arguments_malformed", "nobody gives an outcome");

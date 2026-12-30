@@ -4,7 +4,7 @@ import type * as CasePreparation from "@civicsmith/slice-case-preparation";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** What a refusal tells as a fact of its own: which part of what was sent is at fault. The contract has no type of it. */
-type Told = "reason";
+type Told = "reason" | "objection";
 
 /** The codes a person meets in this package's answers. */
 type Met = Codes<Told | At<CasePreparation.HeldState, "is"> | CasePreparation.VoidCause>;
@@ -44,7 +44,15 @@ export const casePreparation = vocabulary<Met, Record<never, never>, typeof ELSE
     undetermined: "Whether the check still holds can't be told",
     replaced: "The case was prepared again.",
     ended: "An owner ended it.",
+    objection: "What you object to",
     put_back: "Your team's copy was put back since, so its text is gone and what changed can't be told.",
   },
   ELSEWHERE,
 );
+
+/** Where an owner stands to a prepared case that all owners have to agree to. */
+export const casePreparationOwner = vocabulary<Codes<CasePreparation.OwnerStands["stands"]>>()({
+  agreed: "Agrees",
+  objects: "Doesn't agree",
+  asked: "Hasn't agreed yet",
+});

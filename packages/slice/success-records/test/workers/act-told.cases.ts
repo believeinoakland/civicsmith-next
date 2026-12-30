@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { beginDetermination } from "@civicsmith/slice-determinations";
 import { lay } from "@civicsmith/slice-norm-answers";
-import { recordAdoption } from "@civicsmith/substrate-norm-binding";
+import { recordAdoption, recordOutside, recordReliance } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { recordLine } from "@civicsmith/substrate-organisations";
 import { addParticipant, askForDate, attest, holdEventFound, readEvent } from "@civicsmith/substrate-time";
@@ -12,7 +12,7 @@ import { MINE, TIPS, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { ruleOf } from "@civicsmith/world-determinations/cases";
+import { adopts, ruleOf } from "@civicsmith/world-determinations/cases";
 import { carryOutcome } from "../../contract.ts";
 import { caseOf, readsOf, rulesOf } from "./given.ts";
 import {
@@ -52,6 +52,36 @@ async function added(w: World, act: string, attestation: Parameters<typeof gover
 const actsOf = (given: Given) => given?.determinations.map(({ act }) => act);
 
 export const Cases = casesObject({
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  // canon:cg6zej — Publication ceremony
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "an act is told apart from what else its project sees, and another that comes to fit what is said voids what was prepared":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const [quay, pier] = [await entity(w, "contract", "The quay"), await entity(w, "contract", "The pier")];
+      const { document } = await bring(w, "The quay was awarded on July 1, 2024.");
+      const read = { document, extent: paragraph(0) };
+      const { id: award } = await w.done("ann", holdEventFound, {
+        ...{ kind: "award", status: "scheduled", passage: read, directness: "direct", where: null, concerns: [quay] },
+        ...{ within: null, date: { passage: read, kind: "meeting", value: day("2024-07-01"), method: "read" } },
+      } as never);
+      const determination = await its.determined("noncompliant", award);
+      const given = caseOf(w, its.found);
+      given.chosen.rules = rulesOf(w, determination);
+      assert.deepEqual((await given.read())?.acts, [
+        { determination, from: [document], zone: "America/Halifax", fits: null },
+      ]);
+      await given.moved();
+      await event(w, day("2024-07-01"), [pier]);
+      assert.equal(await given.moved(), false, "what the case says it concerned tells another of its day apart");
+      const other = await event(w, day("2024-07-01"), [quay]);
+      assert.equal(await given.moved(), true);
+      const [act] = (await given.read())?.acts ?? [];
+      const lacks = ["number", "party", "within"];
+      assert.deepEqual(act?.fits, { determination, lacks, alike: [other], mayBeMore: false });
+      assert.equal(await given.moved(), false, "what fitted already when it was prepared is no change");
+    },
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   "a hidden project's paper moves nothing in the case of another, whether its owner may see that project or not":
@@ -204,6 +234,59 @@ export const Cases = casesObject({
       const { answer, asked } = await given.settle();
       assert.deepEqual([asked.has(document), answer?.holdBack], [true, []]);
       assert.deepEqual(await given.read(), before, "and nothing is said of it");
+    },
+
+  // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+  // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+  "that a rule binds the office as a part of another, not since it stands outside, or since it relied on the rule, is said in the case with that reason alone, by papers that may go":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const given = caseOf(w, its.found);
+      const told = async () => {
+        const read = await given.read();
+        const { binding } = read?.determinations[0]?.rules?.[0] ?? assert.fail("no rule is stated");
+        assert.deepEqual(given.faults(read as never), []);
+        return [readsOf(read), binding.answer, binding.because];
+      };
+      const [acted] = (await given.offices())?.map((one) => one.acted) ?? [];
+      assert.deepEqual([acted?.first, acted?.last], ["2024-06-03", "2024-06-03"]);
+      assert.deepEqual([...(acted?.shownBy ?? [])].sort(), [...its.dating(its.act)].sort());
+
+      await its.withdraw();
+      const county = await entity(w, "office", "Port County");
+      await adopts(w, its, county);
+      const { document } = await bring(w, "The city is a part of the county.");
+      await w.done("ann", recordLine, {
+        ...{ kind: "part_of", from: its.office, to: county, role: null, capacity: null, title: null },
+        valid: { valid: { from: "2015-01-01", to: "2030-12-31", precision: "day", zone: "America/Halifax" } },
+        basis: { passage: { document, extent: paragraph(0) } },
+      } as never);
+      const part = [[["not_followed"]], "binds", "the office is part of a body that adopted it"];
+      assert.deepEqual(await told(), part);
+      given.kept.add(document);
+      assert.deepEqual((await told()).slice(1), ["undetermined", "What this case carries doesn't show it."]);
+      given.kept.clear();
+
+      const { document: charter } = await bring(w, "The city stands outside the bylaw.");
+      await w.done("ann", recordOutside, {
+        ...{ of: { norm: its.norm }, body: its.office, from: null, to: null, reason: "It says so." },
+        cites: { document: charter, extent: paragraph(0) },
+      } as never);
+      assert.deepEqual(await told(), [[["asked_nothing"]], "benchmark", "the office is recorded as outside it"]);
+
+      const { document: vote } = await bring(w, "By the bylaw the city refused the lease on 1 March 2022.");
+      const cites = { document: vote, extent: paragraph(0) };
+      const { id: decision } = await w.done("ann", holdEventFound, {
+        ...{ kind: "vote", status: "scheduled", passage: cites, directness: "direct", where: null },
+        ...{ concerns: [its.office], within: null },
+        date: { passage: cites, kind: "meeting", value: day("2022-03-01"), method: "read" },
+      } as never);
+      const relying = { norm: its.norm, body: its.office, decision, cites, reason: "It says so." };
+      await w.done("ann", recordReliance, relying as never);
+      const relied = "the office relied on it to justify a decision of its own";
+      assert.deepEqual(await told(), [[["not_followed"]], "binds", relied]);
     },
 
   // canon:exh7c2 — Every world date-time is held with its precision and its zone
