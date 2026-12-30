@@ -12416,7 +12416,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Why the case names them beside their race, sex, age or the like",
   },
   "screen.case.person-beside-help": {
-    en: "Only an owner writes this. The published case gives it with their name, and it can't be taken back. A document that the finding rests on has to state the fact in its own words. Leave it empty if the case doesn't tell such a fact about them.",
+    en: "Only an owner writes this. The published case gives it with their name, and it can't be taken back. A document that the finding rests on has to state the fact in its own words: cite that passage above. Leave it empty if the case doesn't tell such a fact about them.",
   },
   "screen.case.person-beside-is": {
     en: "Why they are named beside their race, sex, age or the like:",

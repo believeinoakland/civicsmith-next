@@ -364,6 +364,8 @@ export const CHECKER = {
   "check.lens_inconsistent": "What the case says of its declared bias does not fit together.",
   "check.machine_drafts_inconsistent": "What the case says of machine drafts does not fit its text.",
   "check.reference_unlisted": "The case points to something it does not list.",
+  "check.person_fact_not_quoted":
+    "Somebody is named beside their race, sex, age or the like, and no document's own words are cited for them.",
   "check.metadata_missing": "Something every case must state is missing.",
   "check.previous_edition_missing": "The case is a new edition and doesn't name the one before.",
   "check.statement_missing": "One of the statements every case makes about itself is missing.",

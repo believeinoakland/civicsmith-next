@@ -164,7 +164,7 @@ const LISTED = `
   material_not_presentable original_carried original_fingerprint_told cover_unexplained private_list_told extract_differs standard_text_carried standard_passage_unrelied benchmark_called_violation
   office_finding_unsupported calculation_incomplete custody_incomplete withheld_source_unexplained self_attested_undisclosed
   capture_grade_differs acceptance_incomplete determination_unsupported determination_overstated outcome_unsupported hour_told calculation_not_borne_out searched_inconsistent
-  lens_inconsistent machine_drafts_inconsistent reference_unlisted metadata_missing previous_edition_missing
+  lens_inconsistent machine_drafts_inconsistent reference_unlisted person_fact_not_quoted metadata_missing previous_edition_missing
   statement_missing tie_unattested sentence_framed claim_not_shown words_not_shown sentence_unsupported sentence_fact_not_cited sentence_contradicted
   counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withheld_source_misstated
   self_attested_misstated withdrawal_waiting
@@ -1889,6 +1889,12 @@ test("a fact about people has a reason and a finding, and nobody is named beside
   const people = [{ name: "Bo Chen", basis: "tie", beside: "He asked to be named.", cites }] as const;
   clean("reference_unlisted", { people, personFacts: [race] });
   has("reference_unlisted", { people }, {});
+  // canon:23w6jr — A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
+  // A finding is no document's words: the passage that states the fact is cited.
+  has("person_fact_not_quoted", { people, personFacts: [race] }, {});
+  const quoted = [{ to: "leg", finding: "lease", leg: 0 }] as const;
+  clean("person_fact_not_quoted", { people: [{ ...people[0], cites: quoted }], personFacts: [race] });
+  clean("person_fact_not_quoted", { people: [{ name: "Bo Chen", basis: "tie", cites }], personFacts: [race] });
   for (const wrong of [{ why: " " }, { cites: [] }, { cites: [{ to: "finding", finding: "none" }] }] as const)
     has("reference_unlisted", { personFacts: [{ ...race, ...wrong }] }, {});
 });

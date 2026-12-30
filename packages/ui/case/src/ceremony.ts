@@ -131,6 +131,7 @@ const FAULT_AT: Readonly<Partial<Record<CaseFault["check"], Step>>> = {
   claim_not_shown: "strength",
   no_relied_on_finding: "strength",
   person_without_basis: "people",
+  person_fact_not_quoted: "people",
   contradiction_undisclosed: "disclosures",
   calculation_not_borne_out: "strength",
   home_details_unchecked: "disclosures",

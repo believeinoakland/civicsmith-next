@@ -76,6 +76,8 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     lens_inconsistent: "What the case says of its declared bias does not fit together.",
     machine_drafts_inconsistent: "What the case says of machine drafts does not fit its text.",
     reference_unlisted: "The case points to something it does not list.",
+    person_fact_not_quoted:
+      "Somebody is named beside their race, sex, age or the like, and no document's own words are cited for them. Cite the passage of a finding that states it.",
     metadata_missing: "Something every case must state is missing.",
     previous_edition_missing: "The case is a new edition and doesn't name the one before.",
     statement_missing: "One of the statements every case makes about itself is missing.",

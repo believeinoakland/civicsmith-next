@@ -1137,7 +1137,17 @@ export function everyForm(): CaseDocument {
         publisherSays: "We stand by the minutes",
       },
     ],
-    people: [{ name: "Bo Chen", basis: "tie", beside: "He asked to be", cites: [{ to: "finding", finding: "lease" }] }],
+    people: [
+      {
+        name: "Bo Chen",
+        basis: "tie",
+        beside: "He asked to be",
+        cites: [
+          { to: "finding", finding: "lease" },
+          { to: "leg", finding: "lease", leg: 0 },
+        ],
+      },
+    ],
     personFacts: [{ fact: "Race", why: "The rule is of it", cites: [{ to: "finding", finding: "lease" }] }],
     ties: [
       { by: ANA, at: instant(), signs: true, ties: ["Her brother rents a berth"] },

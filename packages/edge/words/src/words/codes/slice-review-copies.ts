@@ -73,6 +73,7 @@ const ELSEWHERE = {
     "lens_inconsistent",
     "machine_drafts_inconsistent",
     "reference_unlisted",
+    "person_fact_not_quoted",
     "metadata_missing",
     "previous_edition_missing",
     "statement_missing",

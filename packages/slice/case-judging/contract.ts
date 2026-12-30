@@ -445,6 +445,11 @@ export type DocumentCheck =
   // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
   // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
   | "reference_unlisted"
+  /** A person is named beside their race, ethnicity, sex, age or the like (`NamedPerson.beside`), and nothing cited for
+   *  them is a leg that supports its finding and quotes a document's words. Which of those state the fact no program
+   *  reads: the owner cites the passage that does, and a reader of the case sees it with the reason. */
+  // canon:23w6jr — A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
+  | "person_fact_not_quoted"
   /** The title, whom the case is addressed to and for what, the area of government, the words of a stake declared, what
    *  an outward act was, or the words, a reason stated or a name in what is opened of the project's thinking is empty. */
   // canon:2cw2bn — Every published work product carries the standard metadata

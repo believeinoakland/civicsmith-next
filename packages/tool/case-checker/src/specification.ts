@@ -399,6 +399,7 @@ These are judged from the case document alone. The sentence checks read English.
 | \`searched_inconsistent\` | what is said of a search is not what its counts give |
 | \`lens_inconsistent\` | a bias statement applied is not printed, the fingerprint is not that of those printed, or some are printed with no set adopted |
 | \`machine_drafts_inconsistent\` | a part is listed twice, or a finding listed is not in the chain |
+| \`person_fact_not_quoted\` | a person has \`beside\`, and none of their \`cites\` is a leg of the role \`supports\` that quotes a document |
 | \`reference_unlisted\` | something else in the document names what it does not hold; a person has no name or no cited basis; a fact about people is blank, has no reason or names no finding of the case; \`beside\` is blank, or stands in a case with no \`personFacts\`; or a contradiction bears on no finding, has a side that says nothing, or is acknowledged under a blank name |
 | \`metadata_missing\` | the title, whom it is addressed to and for what, the area, a stake, an act or, in \`thinking\`, words, a reason or a name is blank |
 | \`previous_edition_missing\` | an edition after the first does not state the one before, or a first edition states one |
