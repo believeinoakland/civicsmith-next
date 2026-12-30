@@ -29,7 +29,7 @@
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{case-drafts,declared,keeping,moving,proposals,removing,shapes,states}.{test,cases}.ts"
+        "!test/**/{case-drafts,confirming,declared,keeping,letting-out,moving,proposals,removing,shapes,states,timeline-out}.{test,cases}.ts"
       ]
     },
     "test:moving": {
@@ -45,7 +45,7 @@
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{case-drafts,declared,keeping,proposals,removing,shapes,states,writing}.{test,cases}.ts"
+        "!test/**/{case-drafts,confirming,declared,keeping,letting-out,proposals,removing,shapes,states,timeline-out,writing}.{test,cases}.ts"
       ]
     }
   }

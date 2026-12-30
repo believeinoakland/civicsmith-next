@@ -485,7 +485,9 @@ export type StatementShown = {
 } | null;
 
 /** The draft's other words as a copy shows them, `null` for a part nobody has written or that was expunged. The rules that
- *  its owners put into the case (`DraftWords.rules`) are none of them: the evidence has what is stated of each. */
+ *  its owners put into the case (`DraftWords.rules`) are none of them: the evidence has what is stated of each. Nor are the
+ *  events that they leave out of the timeline (`DraftWords.timeline_out`): it has those that the case names (`leftOut`),
+ *  and says nothing of the others. */
 export type CopyWords = {
   readonly title: string | null;
   readonly addressed: CaseDocument["addressed"] | null;
