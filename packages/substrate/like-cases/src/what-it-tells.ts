@@ -1,5 +1,6 @@
 // What a calculation goes by: whether any step, its own or of a calculation it takes in, reads how a duty's occurrences
-// stand, or a column of people, whatever name the step before it gave that column.
+// stand, or a column of people, whatever name the step before it gave that column; and whether it rests on a frozen
+// table of acts at all.
 import type { Recipe, Step } from "@civicsmith/found-calc";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -109,31 +110,52 @@ function sourcesOf({ calculation, workbook }: CalculationForCase, tableOf: (key:
   return calculation.recipe === null ? [] : readIn(calculation.recipe as unknown as Recipe, tables);
 }
 
+/** The tables that a calculation takes itself, as inputs or as what a workbook's cells are tied to. */
+const tablesOf = ({ calculation, workbook }: CalculationForCase): readonly string[] => [
+  ...calculation.inputs.flatMap(({ ref }) => ("table" in ref ? [ref.table] : [])),
+  // A tie to a figure names no range, and no table.
+  ...(workbook?.bindings ?? []).flatMap(({ source: { input, range } }) => (range === null ? [] : [input])),
+];
+
+/** What a calculation goes by, and whether the words of any table beneath it are kept from the call. */
 // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
-export function whatItTells(
-  likeCases: LikeCases,
+export function toldBy(
+  state: LikeCasesState,
   ctx: CallContext,
-  calculation: CalculationId,
-): Outcome<ToldBy, "calculation_unknown"> {
-  const state = LikeCasesState.of(likeCases);
-  const tables = new Map<string, ActsTable | null>();
-  const tableOf = (key: string): ActsTable | null => {
+  calculation: string,
+): Outcome<{ readonly told: ToldBy; readonly kept: boolean }, "calculation_unknown"> {
+  type Read = { readonly of: ActsTable | null; readonly isFrozen: boolean; readonly kept: boolean };
+  const tables = new Map<string, Read>();
+  const readOf = (key: string): Read => {
     const known = tables.get(key);
     if (known !== undefined) return known;
     const at = tableAt(state, ctx, key);
-    const table = at.ok ? at.value.of : null;
-    tables.set(key, table);
-    return table;
+    // One that can't be read may be a table of acts, so it counts as one.
+    const read = at.ok
+      ? {
+          of: at.value.of,
+          isFrozen: at.value.whole.table.frozen !== null,
+          kept: at.value.whole.membersOnly === true,
+        }
+      : { of: null, isFrozen: true, kept: false };
+    tables.set(key, read);
+    return read;
   };
+  const tableOf = (key: string): ActsTable | null => readOf(key).of;
   const people = new Map<string, Source>();
   let states = false;
   let measured = false;
+  let [ofActs, kept] = [false, false];
   const seen = new Set<string>([calculation]);
   // Every calculation it takes in is added as it is found, each once.
   for (const id of seen) {
     const read = calculationAt(state, ctx, id);
     if (!read.ok) return refuse("calculation_unknown");
     if (id === calculation) measured = measureOf(state, ctx, read.value) !== null;
+    for (const table of tablesOf(read.value).map(readOf)) {
+      ofActs ||= table.isFrozen;
+      kept ||= table.kept;
+    }
     for (const source of sourcesOf(read.value, tableOf)) {
       const table = tableOf(source.table);
       if (table === null) continue;
@@ -143,5 +165,14 @@ export function whatItTells(
     }
     for (const { ref } of read.value.calculation.inputs) if ("calculation" in ref) seen.add(ref.calculation);
   }
-  return accept({ states, people: [...people.values()], measured });
+  return accept({ told: { states, people: [...people.values()], measured, ofActs }, kept });
+}
+
+export function whatItTells(
+  likeCases: LikeCases,
+  ctx: CallContext,
+  calculation: CalculationId,
+): Outcome<ToldBy, "calculation_unknown"> {
+  const read = toldBy(LikeCasesState.of(likeCases), ctx, calculation);
+  return read.ok ? accept(read.value.told) : read;
 }

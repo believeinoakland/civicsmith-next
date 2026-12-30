@@ -91,7 +91,10 @@ export const ACTS = {
     "Ask for a reading",
     "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it.",
   ],
-  decline_reading: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
+  decline_reading: [
+    "Decline",
+    "The proposal is set aside, with your reason if you give one. It can still be taken up later.",
+  ],
   interpret_part: ["Read this part closely", "Names, dates and tables in this part are looked for."],
   measure_engine: [
     "Have it measured",
@@ -108,7 +111,10 @@ export const ACTS = {
   state_reading: ["State what it says", "What you state stands under your name, beside the machine's reading."],
   withdraw_stated_reading: ["Take back", "What you stated stays readable, marked as taken back."],
   abandon_upload: ["Stop the upload", "What has arrived of the file is dropped."],
-  answer_suggestion: ["Decide on this suggestion", "The suggestion ends for everybody who works on the question."],
+  answer_suggestion: [
+    "Decide on this suggestion",
+    "The suggestion ends for everybody who works on the question. One that was dismissed can still be taken up later.",
+  ],
   begin_upload: ["Bring in a file", "Your file is sent to your team's Civicsmith."],
   classify_link: ["Say what this link is", "Your word stands in place of the program's."],
   corroborate_copy: ["Say that the two match", "Your word that the posted copy is the same is recorded."],
@@ -1186,7 +1192,10 @@ export const ACTS = {
   record_pattern_gate: ["Record how reliable this is", "It decides whether this pattern may be used."],
   record_second_check: ["Record your check", "What you found is shown with the workbook, under your name."],
   record_visit: ["Record what you saw", "It is recorded as your own account."],
-  set_aside_analysis_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  set_aside_analysis_proposal: [
+    "Set aside",
+    "The proposal is kept apart, marked as set aside, and counts for nothing. It can still be taken up later.",
+  ],
   switch_pattern: ["Switch this pattern on or off", "It holds for this project."],
   unbind_workbook_input: ["Take back where these cells come from", "It stays readable, marked as taken back."],
   write_money_from_table_rows: [
@@ -1230,7 +1239,10 @@ export const ACTS = {
   propose_to_money: ["Propose", "It waits until a member decides."],
   record_detector_gate: ["Record how reliable this check is", "It decides whether the check may be used."],
   record_money_fact: ["Enter a figure", "It is part of your team's record from now on, with where it comes from."],
-  set_aside_money_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  set_aside_money_proposal: [
+    "Set aside",
+    "The proposal is kept apart, marked as set aside, and counts for nothing. It can still be taken up later.",
+  ],
   set_fund_type: ["Say what kind of fund this is", "It holds from now on. Earlier entries are kept."],
   say_whether_money_is_same: [
     "Say whether these figures state one payment",
@@ -1261,20 +1273,38 @@ export const ACTS = {
   record_norm_reliance: ["Record that this office relied on it", "It is listed with the policy."],
   record_outside_norm: ["Record that this office is outside it", "It is listed with what the office is outside of."],
   record_norm_known_through: ["Say up to which day it was in force", "It is known to be in force up to that day."],
-  set_aside_norms_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  set_aside_norms_proposal: [
+    "Set aside",
+    "The proposal is kept apart, marked as set aside, and counts for nothing. It can still be taken up later.",
+  ],
   withdraw_norm_binding: ["Withdraw this", "It stays readable, marked as withdrawn."],
   withdraw_norm_fact: ["Withdraw this", "It stays readable, marked as withdrawn."],
   accept_obligations_proposal: ["Accept", "The duty is entered as your own act."],
-  declare_obligation: ["Enter a duty or a power", "It is worked out from now on when it falls due."],
-  link_use_of_power: ["Say that this used a power", "It is counted among the uses of that power."],
+  declare_obligation: [
+    "Enter a duty or a power",
+    "When a duty falls due is worked out from now on. Nothing falls due under a power.",
+  ],
+  link_use_of_power: [
+    "Say whether this used a power",
+    "It is counted among the uses of that power, or not any more, as you say.",
+  ],
   match_occurrence: ["Say what met this duty", "It is shown as met, or met late."],
   propose_to_obligations: ["Propose", "It waits until a member decides."],
   revise_obligation: ["Revise this duty", "Earlier versions are kept."],
-  set_aside_obligations_proposal: ["Set aside", "The proposal is kept and never taken up."],
-  withdraw_obligation: ["Withdraw this duty", "It stays readable, marked as withdrawn, and falls due no more."],
+  set_aside_obligations_proposal: [
+    "Set aside",
+    "The proposal is kept apart, marked as set aside, and counts for nothing. It can still be taken up later.",
+  ],
+  withdraw_obligation: [
+    "Withdraw this duty or power",
+    "It stays readable, marked as withdrawn. A withdrawn duty falls due no more.",
+  ],
   accept_office_acts_proposal: ["Accept", "What the document states is entered as your own act."],
   propose_to_office_acts: ["Propose", "It waits until a member decides."],
-  set_aside_office_acts_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  set_aside_office_acts_proposal: [
+    "Set aside",
+    "The proposal is kept apart, marked as set aside, and counts for nothing. It can still be taken up later.",
+  ],
   state_none_of_office_act: [
     "Say that this document states none",
     "It is shown as your word on this document, and on no other.",
@@ -1304,7 +1334,10 @@ export const ACTS = {
     "This one is offered no more, and what your team recorded with it stays as it is.",
   ],
   seed_offices: ["Enter the offices of your places", "The offices your places are known to have are entered."],
-  set_aside_organisations_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  set_aside_organisations_proposal: [
+    "Set aside",
+    "The proposal is kept apart, marked as set aside, and counts for nothing. It can still be taken up later.",
+  ],
   set_sector: ["Say what kind of organization this is", "It holds from now on."],
   switch_check: ["Switch this check on or off", "It holds for this project."],
   withdraw_line: ["Withdraw this", "It stays readable, marked as withdrawn."],
@@ -1335,7 +1368,10 @@ export const ACTS = {
   place_in_theme: ["Place in this theme", "It is found with the rest of the theme."],
   propose_for_theme: ["Propose for this theme", "It is shown as a hunch until a member decides."],
   record_file_memberships: ["Record what came in one file", "It is marked as machine work."],
-  set_aside_theme_proposal: ["Set aside", "The hunch no longer stands and is never taken up."],
+  set_aside_theme_proposal: [
+    "Set aside",
+    "The hunch no longer stands and counts for nothing. It can still be taken up later.",
+  ],
   withdraw_connection: ["Take back this connection", "It stays readable, marked as taken back."],
   withdraw_from_theme: ["Take off this theme", "Who did so is kept."],
   withdraw_step_source: ["Take back this source", "The connection stands as it was declared."],
@@ -1364,7 +1400,10 @@ export const ACTS = {
   propose_to_time: ["Propose", "It waits until a member decides."],
   record_dated_facts: ["Enter the dates of this document", "They are kept with where each stands."],
   relate_events: ["Say how these events are related", "It is shown with both."],
-  set_aside_time_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  set_aside_time_proposal: [
+    "Set aside",
+    "The proposal is kept apart, marked as set aside, and counts for nothing. It can still be taken up later.",
+  ],
   set_event_status: ["Say what became of this event", "It is shown as canceled, postponed or moved."],
   set_event_where: ["Enter where it was", "It is shown with the event."],
   split_event: ["These are two events", "What each rests on is divided between them."],

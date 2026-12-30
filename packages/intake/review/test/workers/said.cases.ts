@@ -17,6 +17,7 @@ import {
   corroborateCopy,
   corroborationOf,
   declareOrigin,
+  dismissedSuggestions,
   giveReasonBroughtIn,
   type HeldSuggestion,
   heldAt,
@@ -65,6 +66,17 @@ export const Cases = casesObject({
       // To a run that sees no project it was never made, so nothing was dismissed.
       const open = await w.done("assistant", suggestHeldCapture, suggested);
       assert.deepEqual(await w.done("bo", heldSuggestions, { question }), [listed(open)]);
+
+      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+      const apart = async (who: Who) =>
+        (await w.done(who, dismissedSuggestions, { questions: [question] })).map((one) => one.suggestion);
+      assert.deepEqual([await apart("cy"), await apart("bo")], [[suggestion], []]);
+      assert.equal(await w.refused("bo", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
+      w.wait(1000);
+      await w.done("cy", answerSuggestion, { suggestion: open.suggestion, taken: false });
+      assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 0, dismissed: 2 });
+      await w.done("cy", answerSuggestion, { suggestion: open.suggestion, taken: true });
+      assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 1, dismissed: 0 }, "with the one beside it");
     },
 
   // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
@@ -91,7 +103,7 @@ export const Cases = casesObject({
     await w.done("bo", wantSuggestions, { wanted: true });
 
     assert.deepEqual(await w.done("bo", answerSuggestion, { suggestion, taken: false }), { ended: true });
-    assert.equal(await w.refused("cy", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
+    assert.equal(await w.refused("cy", answerSuggestion, { suggestion, taken: false }), "suggestion_unknown");
     assert.equal(await w.refused("assistant", suggestHeldCapture, suggested), "suggestion_dismissed");
     assert.equal(
       await w.refused("assistant", suggestHeldCapture, { ...suggested, connects: [] }),
@@ -103,6 +115,21 @@ export const Cases = casesObject({
     assert.deepEqual(await w.done("assistant", suggestHeldCapture, suggested), { ...second, takenUp: true });
     assert.deepEqual(await w.done("ann", heldSuggestions, { question }), []);
     assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 1, dismissed: 1 });
+
+    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+    const dismissed = async (who: Who) =>
+      (await w.done(who, dismissedSuggestions, { questions: [question] })).map((one) => [
+        one.suggestion,
+        one.dismissed?.by,
+        one.taken?.by,
+      ]);
+    assert.deepEqual(await dismissed("cy"), [[suggestion, "bo", undefined]]);
+    await w.done("cy", wantSuggestions, { wanted: false });
+    assert.deepEqual(await dismissed("cy"), []);
+    await w.done("cy", answerSuggestion, { suggestion, taken: true });
+    assert.deepEqual(await dismissed("ann"), [[suggestion, "bo", "cy"]]);
+    assert.equal(await w.refused("ann", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
+    assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 2, dismissed: 0 });
   },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -140,11 +167,18 @@ export const Cases = casesObject({
         takenUp: true,
       });
 
+      w.wait(1000);
       const third = await w.done("assistant", suggestHeldCapture, naming("the street"));
-      await w.done("assistant-bo", suggestHeldCapture, naming("the year", "the street"));
+      const both = await w.done("assistant-bo", suggestHeldCapture, naming("the year", "the street"));
       await w.done("cy", answerSuggestion, { suggestion: third.suggestion, taken: false });
       assert.deepEqual(await w.done("cy", heldSuggestions, { question }), []);
       assert.equal(await w.refused("assistant", suggestHeldCapture, naming("the lessee")), "suggestion_dismissed");
+
+      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+      await w.done("cy", answerSuggestion, { suggestion: third.suggestion, taken: true });
+      assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 2, dismissed: 2 }, "of what it ended one stays so");
+      await w.done("cy", answerSuggestion, { suggestion: both.suggestion, taken: true });
+      assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 3, dismissed: 0 });
     },
 
   // canon:ceh9dm — A question the viewer may not see is withheld whole from the list

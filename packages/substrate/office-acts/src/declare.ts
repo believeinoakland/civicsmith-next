@@ -19,7 +19,7 @@ import {
   declareWorkKind,
   type Proposed,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   type WorkKind,
@@ -181,7 +181,7 @@ export const proposeToOfficeActs: typeof C.proposeToOfficeActs = must(
 
 export const openOfficeActsProposals: typeof C.openOfficeActsProposals = lookOp(
   "open_office_acts_proposals",
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
 );
 
 export const acceptOfficeActsProposal: typeof C.acceptOfficeActsProposal = authoredOp(

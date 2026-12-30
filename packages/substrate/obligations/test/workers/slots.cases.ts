@@ -355,6 +355,10 @@ export const Cases = casesObject({
         [next.id, "overdue"],
       ],
     );
+    // A power of the same matter owes nothing, so it doesn't stand in the way of the duties'.
+    const power = { modality: "power", matter: { document: report } };
+    await declared(w, fields(council, await norm(w), power));
+    assert.equal(await isMet(before), true);
   },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

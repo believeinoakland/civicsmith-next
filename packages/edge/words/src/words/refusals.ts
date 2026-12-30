@@ -3373,10 +3373,7 @@ export const REFUSALS = {
   ],
   portion_unknown: ["This rule has no such part.", "Open the rule to see its parts."],
   proposal_adopted: ["This proposal has already been taken up.", "There is nothing more to do."],
-  proposal_set_aside: [
-    "A member set this proposal aside, and that is final.",
-    "Enter it yourself if you now think it is right.",
-  ],
+  proposal_set_aside: ["A member has already set this proposal aside.", "Take it up if you now think it is right."],
   relation_ends_refused: [
     "These two kinds of rule can't be related in that way.",
     "Choose another kind of relation. The end that does not fit is named.",
@@ -3427,7 +3424,7 @@ export const REFUSALS = {
   not_a_use: ["This event is not a use of a power.", "Choose a decision, a waiver or an assessment."],
   not_an_office: ["That is not an office.", "Choose the office itself."],
   not_set_against: ["This duty sets no limit that payments could be compared with.", "Choose one that does."],
-  obligation_unknown: ["There is no such duty that you can see.", "Go back to the list."],
+  obligation_unknown: ["There is no such duty or power that you can see.", "Go back to the list."],
   obligation_withdrawn: ["This duty has been withdrawn.", "Enter it anew if it was withdrawn by mistake."],
   obligor_refused: [
     "This duty can't be owed by the one named.",
@@ -4615,7 +4612,7 @@ export const OWNERS_REFUSALS = {
   ties: {
     not_the_author: ["Only the member who made this connection, or an administrator, can do that.", "Ask that member."],
     proposal_set_aside: [
-      "A member set this same proposal aside for this theme.",
+      "A member set this same proposal aside for this theme, and nothing shows that the text has changed since.",
       "Place it there yourself if you now think it belongs.",
     ],
     rule_unknown: ["There is no such rule for finding connections.", "Choose one from the list."],

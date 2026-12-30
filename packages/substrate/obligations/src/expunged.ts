@@ -345,7 +345,7 @@ function takeWords(state: ObligationsState, tx: Transaction, ctx: CallContext, w
   );
   runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET proposal = json_object('from', json_object('document', json_extract(proposal, '$.from.document'))), undetermined = '[]', behind = NULL WHERE id IN (SELECT value FROM json_each(${proposed}))`,
+    sql`UPDATE ${PROPOSAL} SET proposal = json_object('from', json_object('document', json_extract(proposal, '$.from.document'))), undetermined = '[]', behind = NULL, aside_reason = NULL WHERE id IN (SELECT value FROM json_each(${proposed}))`,
   );
   runIn(
     tx,

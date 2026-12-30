@@ -60,10 +60,11 @@ import type {
   SourceKey,
   WhomKey,
 } from "./person-page.ts";
+import { askPowers, powersOn } from "./person-powers.ts";
 import { CANDIDATES, passagesOf, sameOn } from "./person-same.ts";
 import { heldKey, refsKey, saysOn } from "./person-says.ts";
 import { addStatement, kindsFor } from "./person-stating.ts";
-import { BODIES } from "./standard-page.ts";
+import { askNorm, BODIES } from "./standard-page.ts";
 
 /** How many stand on a page of each list. Each document one names is asked for by itself, for its name. */
 const LINES = 50;
@@ -180,7 +181,7 @@ function askMore(
     graph: askGraph(id, memory, now),
     removedLines: look(OPS.linesRemovedOf, { entity: id, after: after(memory.turned.removedLines), limit: REMOVED }),
     ...((sort === "office" || sort === "organization") && { places: askPlaces() }),
-    ...(BODIES.includes(kind) && { outside: askOutside(id) }),
+    ...(BODIES.includes(kind) && { outside: askOutside(id), powers: askPowers(id, memory.turned.powers, now) }),
     ...(sort === "office" && { origins: askOrigins([id]) }),
     ...(who !== null && { who }),
     ...(sort === "person" && {
@@ -264,12 +265,14 @@ export const person: Screen<Reads, Memory> = {
       documents: [],
       naming: [],
       follows: [],
+      powers: [],
       removedLines: [],
       removedFacts: [],
     },
     source: { state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE, outside: NOWHERE },
     whom: { state: NOWHERE, tie: NOWHERE, claim: NOWHERE, outside: NOWHERE },
     law: NOWHERE,
+    powerLaw: NOWHERE,
     outsideOf: "",
     outsideKinds: "",
     stating: "",
@@ -301,6 +304,9 @@ export const person: Screen<Reads, Memory> = {
         ),
       }),
     ...(memory.law.words !== "" && memory.law.chosen === null && { law: lookForLaw(memory.law.words) }),
+    ...(memory.powerLaw.words !== "" &&
+      memory.powerLaw.chosen === null && { powerLaw: lookForLaw(memory.powerLaw.words) }),
+    ...(memory.powerLaw.chosen !== null && { powerRule: askNorm(memory.powerLaw.chosen.id) }),
     ...(memory.elsewhere.length > 0 && {
       elsewhere: look(OPS.labelsOf, { ids: [...new Set(memory.elsewhere.map(({ entity }) => entity))] }),
     }),
@@ -344,6 +350,7 @@ export const person: Screen<Reads, Memory> = {
       connectionsOn(part),
       waysOn(part),
       officesOn(part),
+      powersOn(part),
       outsideOn(part),
       linesOn(part, together(factsOn(part), addStatement(part), followOn(part))),
       eventsOn(part),

@@ -91,6 +91,7 @@ import {
   classifyLink as classifyLinkImpl,
   corroborateCopy as corroborateCopyImpl,
   declareOrigin as declareOriginImpl,
+  dismissedSuggestions as dismissedSuggestionsImpl,
   documentStanding as documentStandingImpl,
   giveReasonBroughtIn as giveReasonBroughtInImpl,
   heldAt as heldAtImpl,
@@ -1025,10 +1026,30 @@ export const heldSuggestions: Op<
 /** The suggestion does not stand, or the caller may not see it. */
 export type SuggestionUnknown = "suggestion_unknown";
 
+/** One that a member dismissed: who did it and when, or `null` for one dismissed before that was kept; and of one
+ *  taken up since, `taken`, by whom and when. */
+export type DismissedSuggestion = HeldSuggestion & {
+  readonly dismissed: { readonly by: Actor; readonly at: Instant } | null;
+  readonly taken?: { readonly by: Actor; readonly at: Instant };
+};
+/** Takes 1 to 200 questions, and answers the suggestions dismissed for them, those taken up since too, as
+ *  `heldSuggestions` does those that stand: the same members are told, of documents still held, and the same is left
+ *  out. A question that the call may not see finds nothing, and isn't told. */
+// canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const dismissedSuggestions: Op<
+  { readonly questions: readonly string[] },
+  readonly DismissedSuggestion[],
+  ArgumentsMalformed | NotASession,
+  "look"
+> = dismissedSuggestionsImpl;
+
 /** Takes a suggestion and whether the member took it up or dismisses it, and ends it for everyone who works the
  *  question, with any other that they may see for that document and question that names nothing beyond what those ended
  *  name.
- *  Linking the document is the member's own act, elsewhere. How many were taken up and dismissed is kept, by no name.
+ *  One dismissed may be taken up later, with those dismissed beside it, and is then counted as taken up alone; both
+ *  acts stay kept. Linking the document is the member's own act, elsewhere. How many were taken up
+ *  and dismissed is kept, by no name.
  *  Admitted to a member's session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 export const answerSuggestion: Op<

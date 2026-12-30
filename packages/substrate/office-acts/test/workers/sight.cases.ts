@@ -153,7 +153,34 @@ export const Cases = casesObject({
     refusedWith(await accept(w.ctx.ann), "proposal_unknown");
     await wrote(w, setAsideOfficeActsProposal, { proposal: aside, reason: null });
     assert.deepEqual(await open(w.ctx.ann), []);
+    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+    const decided = async (ctx: CallContext) =>
+      (await looked(w, openOfficeActsProposals, { request: null, after: null, limit: 9, aside: true }, ctx)).items.map(
+        (one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by],
+      );
+    const { caller } = w.ctx.ann;
+    assert.deepEqual([await decided(w.ctx.ann), await decided(w.ctx.bo)], [[[aside, caller, null, undefined]], []]);
+    refusedWith(await act(w, setAsideOfficeActsProposal, { proposal: aside, reason: "Again." }), "proposal_unknown");
+    const reworded = { ...said(of, document), words: "Read again.", why: "It does say why." };
+    await wrote(w, acceptOfficeActsProposal, { proposal: aside, taken: { uptake: "edited", content: reworded } });
+    refusedWith(
+      await act(w, acceptOfficeActsProposal, { proposal: aside, taken: { uptake: "as_proposed" } }),
+      "proposal_unknown",
+    );
+    assert.deepEqual([await open(w.ctx.ann), await decided(w.ctx.ann)], [[], [[aside, caller, null, caller]]]);
     const forBo = (await read(w, of, w.ctx.bo)).reason;
-    assert.deepEqual(forBo.is === "stated" && forBo.statements.map(({ proposal }) => proposal), [null, null]);
+    assert.deepEqual(forBo.is === "stated" && forBo.statements.map(({ proposal }) => proposal), [null, null, null]);
+    // One whose document is gone is in neither, and isn't taken up.
+    const third = await propose();
+    assert.ok(third.ok);
+    await wrote(w, setAsideOfficeActsProposal, { proposal: third.value.proposal, reason: "Not this act." });
+    later(w, 1);
+    await expunged(w, document);
+    await fireOnce(w);
+    assert.deepEqual([await open(w.ctx.ann), await decided(w.ctx.ann)], [[], []]);
+    refusedWith(
+      await act(w, acceptOfficeActsProposal, { proposal: third.value.proposal, taken: { uptake: "as_proposed" } }),
+      "proposal_unknown",
+    );
   },
 });

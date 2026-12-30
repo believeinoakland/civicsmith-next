@@ -26,6 +26,7 @@ import * as moneySums from "@civicsmith/substrate-money-sums";
 import * as binding from "@civicsmith/substrate-norm-binding";
 import * as norms from "@civicsmith/substrate-norms";
 import * as obligations from "@civicsmith/substrate-obligations";
+import * as officeActs from "@civicsmith/substrate-office-acts";
 import * as organisations from "@civicsmith/substrate-organisations";
 import * as personActs from "@civicsmith/substrate-people";
 import * as policies from "@civicsmith/substrate-policies";
@@ -33,7 +34,7 @@ import * as standards from "@civicsmith/substrate-standards";
 import * as ties from "@civicsmith/substrate-ties";
 import * as time from "@civicsmith/substrate-time";
 import * as traverse from "@civicsmith/substrate-traverse";
-import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
+import { actsIn, gap, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { calculation } from "../src/calculation.ts";
 import { numberGiven, recipeOf } from "../src/calculation-forms.ts";
 import { dueDate, windowOf } from "../src/due-date.ts";
@@ -44,6 +45,7 @@ import { OPS } from "../src/ops.ts";
 import { people } from "../src/people.ts";
 import { person } from "../src/person.ts";
 import { heldFor } from "../src/person-stating.ts";
+import { power } from "../src/power.ts";
 import { proceeding } from "../src/proceeding.ts";
 import { PARTY_ROLES } from "../src/proceeding-forms.ts";
 import { standard } from "../src/standard.ts";
@@ -235,6 +237,7 @@ test("each op is asked for by its own name", () => {
     ...judgments,
     ...norms,
     ...obligations,
+    ...officeActs,
     ...traverse,
     ...entities,
     ...organisations,
@@ -1673,6 +1676,15 @@ test("a duty still to fall due has its day, and what beside it could not be read
   );
   assert.ok(over.text.includes("2026-10-09") && over.keys.includes("screen.subject.source-ended"));
   assert.ok(orders(UNREAD).keys.includes("screen.proceeding.ahead-unread"));
+  // Nothing falls due under a power, so no day is looked for: its own page is the way on.
+  const may = matter(
+    registered,
+    {},
+    {
+      orders: yes({ given: { obligations: [{ ...duty, modality: "power" }] }, more: {} }),
+    },
+  );
+  assert.ok(may.keys.includes("screen.due-date.to-power") && !may.keys.includes("screen.proceeding.ahead-waiting"));
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
@@ -3757,4 +3769,162 @@ test("wherever an answer tells that something read in a letter went, its page sa
     readings: { ...FACTS, occurrences: yes(kept), beside: yes({ given: {}, more: { ahead: yes({ ahead: kept }) } }) },
   });
   assert.ok(off.keys.includes("screen.due-date.not-owed") && !off.keys.includes("screen.due-date.no-occurrence"));
+});
+
+const POWER = {
+  id: "DUT-1",
+  fields: {
+    modality: "power",
+    obligor: "ENT-2",
+    performance: { act: "waive the permit fee", moneyFacts: [], reaches: [] },
+    source: { kind: "norm", norm: "NRM-1", path: "§ 4" },
+  },
+  passagesRemoved: [],
+  adoption: { by: "ana", at: "2026-10-05T10:00:00.000Z", clause: "The clerk may waive the fee." },
+  withdrawn: null,
+  inForce: { source: "norm", answer: { answer: "in_force", reason: {} } },
+  uses: 1,
+  usesRemoved: [],
+};
+const RULE = { norm: { id: "NRM-1", citation: "P.E.B.L. § 4" }, portions: [{ path: "§ 4" }] };
+const byAna = { by: "ana", at: "2026-10-05T10:00:00.000Z" };
+/** The page of a power with these acts linked to it, each with its event, or none that is there to see. */
+const powerWith = (
+  acts: readonly { readonly one: unknown; readonly event?: "unseen" }[],
+  { memory = {}, readings = {} }: { readonly memory?: object; readonly readings?: object } = {},
+) =>
+  drawn(power, {
+    subject: "DUT-1",
+    memory,
+    readings: {
+      power: yes({ given: POWER, names: NAMES, beside: [yes(RULE)] }),
+      uses: yes({
+        given: page(...acts.map((_, nth) => ({ event: `EVT-${nth}`, linked: true, reason: "It cites it.", ...byAna }))),
+        names: {
+          ...NAMES,
+          event: (id: string) =>
+            acts[Number(id.slice(4))]?.event ?? {
+              ...{ id, kind: "waiver", when: null, putOff: false, participants: [], concerns: [] },
+              ...{ within: null, told: null },
+            },
+        },
+        beside: acts.length === 0 ? [] : [yes({ given: { acts: acts.map(({ one }) => one) }, names: NAMES })],
+      }),
+      ...readings,
+    },
+  });
+const said = (more: object) => ({
+  ...{ id: "ST-1", act: {}, part: "reason", said: "by_office", words: "It was a hardship.", ...byAna },
+  ...{ cites: { document: "INFO-1", extent: { kind: "document", ref: "document" } }, inText: true, proposal: null },
+  ...more,
+});
+const actOf = (reason: object, more: object = {}) => ({
+  ...{ act: {}, reason, decision: { is: "not_looked_for", decided: null }, terms: null, withdrawn: [], removed: [] },
+  ...more,
+});
+const noneSaid = { is: "none_stated", read: [{ id: "ST-2", act: {}, part: "reason", document: "INFO-1", ...byAna }] };
+
+// canon:0qkhff — That an office stated no reason is a member's word on a document they read
+// canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
+test("a reason that nobody looked for, one that a document states none of and one that another reports are three things", () => {
+  const decided = {
+    decision: {
+      is: "stated",
+      decided: "denied",
+      statements: [said({ id: "ST-3", part: "decision", decided: "denied" })],
+    },
+  };
+  const keys = (reason: object) => powerWith([{ one: actOf(reason, decided) }]).keys;
+  const told = [keysIn(gap("nobody"))[0], "office-acts.none_stated", "office-acts.reported"] as const;
+  assert.deepEqual(
+    [{ is: "not_looked_for" }, noneSaid, { is: "stated", statements: [said({ said: "reported" })] }].map((reason) =>
+      told.filter((key) => keys(reason).includes(String(key))),
+    ),
+    told.map((key) => [key]),
+  );
+  const doubted = powerWith([{ one: actOf({ is: "stated", statements: [said({ inText: false })] }) }]);
+  assert.ok(doubted.keys.includes("screen.power.words-not-found") && doubted.text.includes("It was a hardship."));
+});
+
+// canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
+test("a power is entered on the office's page with its rule, its words and what it lets them decide, and then opened", () => {
+  const chosen = { id: "NRM-1", citation: "P.E.B.L. § 4", kind: "ordinance", keepsText: false };
+  const office = { id: "ENT-2", kind: "office", label: "City Clerk" };
+  const { act, text, gone } = about(
+    office,
+    { powers: yes({ given: page(POWER), more: { "NRM-1": yes(RULE.norm) } }) },
+    { powerRule: yes(RULE) },
+    { powerLaw: { words: "", chosen } },
+  );
+  assert.ok(text.includes("/app/power/DUT-1") && text.includes("waive the permit fee"));
+  const enter = act(OPS.declareObligation);
+  const typed: Readonly<Record<string, string>> = {
+    "power-clause": "The clerk may waive the fee.",
+    "power-what": "waive the permit fee",
+  };
+  const given = { typed: (name: string) => typed[name] ?? "", chosen: () => "§ 4" };
+  const sent = enter?.args(given) as { readonly clause: string; readonly fields: Readonly<Record<string, unknown>> };
+  assert.deepEqual(
+    [sent.clause, sent.fields.modality, sent.fields.obligor, sent.fields.source, sent.fields.trigger, sent.fields.due],
+    [
+      ...[typed["power-clause"], "power", "ENT-2", { kind: "norm", norm: "NRM-1", path: "§ 4" }],
+      ...[
+        { kind: "event", eventKind: "discretion", entity: "ENT-2" },
+        { basis: "window", date: null },
+      ],
+    ],
+  );
+  assert.deepEqual(enter?.args({ ...given, typed: () => "" }), { missing: "screen.person.power-clause-needed" });
+  enter?.then?.({ written: { obligation: "DUT-7" } });
+  assert.deepEqual(gone, ['"/app/power/DUT-7"']);
+});
+
+// canon:0qkhff — That an office stated no reason is a member's word on a document they read
+test("a document is said to state none only where it is cited for the act, and what one says is sent with whose it is", () => {
+  const acts = [{ one: actOf({ is: "not_looked_for" }) }];
+  const none = (...documents: readonly string[]) => {
+    const attestations = documents.map((document) => ({ by: { datedFact: "DF-1", passage: { document } } }));
+    return powerWith(acts, {
+      memory: { form: "none EVT-0", part: "reason" },
+      readings: { behind: named({ attestations }) },
+    });
+  };
+  const bare = none();
+  assert.ok(bare.keys.includes("screen.power.none-cited") && bare.act(OPS.stateNoneOfAct) === undefined);
+  const asked = { act: { power: "DUT-1", event: "EVT-0" } };
+  assert.deepEqual(
+    none("INFO-1")
+      .act(OPS.stateNoneOfAct)
+      ?.args({ chosen: () => "INFO-1" }),
+    {
+      ...asked,
+      ...{ part: "reason", document: "INFO-1" },
+    },
+  );
+  const passage = { document: "INFO-1", extent: { kind: "document", ref: "document" } };
+  const stating = powerWith(acts, {
+    memory: {
+      ...{ form: "state EVT-0", part: "decision" },
+      source: { words: "", chosen: { passage, document: { name: "Letter", address: null }, excerpt: null } },
+    },
+  }).act(OPS.stateOfAct);
+  const choose = (whose: string | null) => ({
+    typed: () => "is denied",
+    chosen: (name: string) => (name.startsWith("whose") ? whose : "denied"),
+  });
+  assert.deepEqual(stating?.args(choose(null)), { missing: "screen.power.whose-needed" });
+  assert.deepEqual(stating?.args(choose("reported")), {
+    ...asked,
+    ...{ says: { part: "decision", decided: "denied" }, said: "reported", words: "is denied", cites: passage },
+  });
+});
+
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+test("an act that can't be shown reads the same whatever the cause, and an empty list never says that there is none", () => {
+  const [hidden, absent] = [powerWith([{ one: null }]), powerWith([{ one: null, event: "unseen" }])];
+  assert.equal(hidden.text, absent.text);
+  assert.ok(hidden.keys.includes("screen.power.cant-show") && !hidden.text.includes("It cites it."));
+  const empty = powerWith([]).keys;
+  assert.ok(empty.includes("screen.power.no-acts") && empty.includes("screen.power.to-timeline"));
+  assert.ok(!hidden.keys.includes("screen.power.no-acts"));
 });

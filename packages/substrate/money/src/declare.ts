@@ -27,7 +27,7 @@ import {
   declareWorkKind,
   type Proposed,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   type WorkKind,
@@ -426,7 +426,7 @@ export const proposeToMoney: typeof C.proposeToMoney = must(
   "the op propose_to_money",
 );
 
-export const openMoneyProposals: typeof C.openMoneyProposals = lookOp("open_money_proposals", parseOpenProposalsAsked);
+export const openMoneyProposals: typeof C.openMoneyProposals = lookOp("open_money_proposals", parseProposalsAsked);
 
 /** Reads an acceptance, and the member's reason beside it. */
 export function parseAcceptMoneyProposal(

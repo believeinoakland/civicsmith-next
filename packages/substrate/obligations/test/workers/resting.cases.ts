@@ -39,6 +39,7 @@ import {
   readObligation,
   reviseObligation,
   setAgainst,
+  setAsideObligationsProposal,
   transitionsOf,
   usesOfPower,
   withdrawObligation,
@@ -319,6 +320,7 @@ export const Cases = casesObject({
       const proposed = async () =>
         value(await act(w, proposeToObligations, { request: null, proposal }, w.ctx.assistant)).proposal;
       await proposed();
+      await wrote(w, setAsideObligationsProposal, { proposal: await proposed(), reason: "Not of the winter storms." });
       const { obligation: cited } = await wrote(w, acceptObligationsProposal, {
         proposal: await proposed(),
         taken: { uptake: "as_proposed" },
@@ -394,7 +396,7 @@ export const Cases = casesObject({
           .filter((name) => name.includes("substrate_obligations"))
           .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(words));
       const words = ["page 7", "page 8", "Page eight", "in a frost", "Clause 77", "winter notice"];
-      words.push("The frost page", "page 5", "2026-02-05", "2026-02-03", key);
+      words.push("winter storms", "The frost page", "page 5", "2026-02-05", "2026-02-03", key);
       for (const text of words) assert.notDeepEqual(kept(text), [], text);
       const days = async () =>
         (

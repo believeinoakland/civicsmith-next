@@ -66,8 +66,10 @@
 //   from      what happens                                                     to
 //   nothing   `proposeReading` holds it                                        open
 //   open      `acceptReading`, with what it makes, in one commit               taken, for good
-//   open      `declineReading`                                                 set_aside, for good
-//   open      either is refused; the document is read again, or out of use     open; not listed while it is out of use
+//   open      `declineReading`                                                 set_aside
+//   set_aside `acceptReading`, as of one open; that it was set aside stays     taken, for good
+//   open      either is refused; the document is read again, or out of use     as it was; not listed while it is out of
+//    or set_aside                                                              use
 //   nothing   `stateReading`, or `acceptReading` of anything but parts         stated, its names found and owed
 //   stated    `withdrawStated`                                                 withdrawn, for good: found and owed no more,
 //                                                                              and its data counted no more
