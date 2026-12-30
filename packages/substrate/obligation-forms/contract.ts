@@ -509,7 +509,7 @@ export type Derivation = {
  *  governs, without which an earlier one counts, or none, so that it may be met no more, or on another day. No recorded change has either.
  *
  *  A norm or an order as the source is asked of the day that sets the occurrence off: its trigger's, or its due date where
- *  that comes first; and of each, where the date may be any of several. Known not to have been in force then, or overridden, it
+ *  that comes first; and of each, where the date may be any of several. Known not to have been in force then, or overridden by a norm that binds whoever owes, it
  *  sets off none. Once it has ended by the instant asked, what it set off and is due only after its last day in force is
  *  owed no more: it reads `discharged`, whatever it read before, unless it was met, and its derivation's `sourceEnded` says
  *  so. What was due by that day stays as it was, overdue too. One amended, renumbered, recodified, superseded or in force

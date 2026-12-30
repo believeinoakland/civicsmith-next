@@ -543,6 +543,18 @@ function whyInForce(
         path === "" ? null : said("screen.standard.moved-provision"),
       );
     }
+    if ("partChanged" in reason) {
+      const temporal = atTimes(readings.temporal);
+      const changed =
+        temporal?.is === "read" ? temporal.value.given.items.find(({ id }) => id === reason.partChanged) : undefined;
+      return inLine(
+        said("screen.standard.part-changed"),
+        changed === undefined || changed.to.path === null
+          ? null
+          : together(said("screen.standard.part-changed-on"), gapless, provision(changed.to.path)),
+        said("screen.standard.part-text"),
+      );
+    }
     if ("versionsCover" in reason) return inLine(said("screen.standard.versions-cover"), ...each(reason.versionsCover));
     if ("noVersionDecides" in reason)
       return inLine(said("screen.standard.no-version"), ...each(reason.noVersionDecides));

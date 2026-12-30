@@ -9169,6 +9169,12 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.due-date.set-by-dependency": { en: "It has to come before something else. It is no deadline the law sets." },
   "screen.due-date.set-by-law": { en: "A law or an order sets this deadline." },
+  "screen.due-date.source-changed-in-part": {
+    en: "because by then a part of the rule, or a larger part that holds this one, was changed or repealed, or may have been. No page can change yet what is recorded here to rest on a part of the rule that wasn't.",
+  },
+  "screen.due-date.source-displaced": {
+    en: "because another rule took its place, or may have, and it isn't known whether that one was in force by then, reaches this part of the rule and binds this office",
+  },
   "screen.due-date.source-moved": {
     en: "because by then the rule was, or may have been, renumbered or moved to another place in the code. Its own page says where it went. No page can change yet what is recorded here to rest on it there.",
   },
@@ -10245,6 +10251,13 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.outside-only": { en: "Only these kinds of rule" },
   "screen.standard.outside-source": { en: "The passage that shows it is outside" },
   "screen.standard.overridden-by": { en: "Overridden by" },
+  "screen.standard.part-changed": {
+    en: "because a part of it, or something it may be part of, was changed or repealed by then, or may have been, so it isn't known whether it still read then as it does here.",
+  },
+  "screen.standard.part-changed-on": { en: "What changed:" },
+  "screen.standard.part-text": {
+    en: "If the part you need didn't change, cite that part: only one that the rule's page lists, since no page can add one yet. Otherwise add the text of the day, and record that it amends this one, whole, from the day it changed.",
+  },
   "screen.standard.party-none": { en: "who it commits isn't recorded" },
   "screen.standard.past-current": { en: "because the copy says what was in force only up to" },
   "screen.standard.places": { en: "Where was it looked for?" },
