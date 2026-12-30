@@ -869,6 +869,7 @@ import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
 import { casesOf, holdFeeds, source } from "./holds.ts";
+import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
@@ -2756,8 +2757,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       screens: () => SCREENS,
       acts: (ctx) => offered(ops, ctx),
       drafted: () => WIZARD_DRAFTED,
-      // Civicsmith's own scripts come with the interface, which has none yet.
-      library: () => [],
+      library: () => LIBRARY,
       team,
       demandKind: profiles.demandKnown,
     }),

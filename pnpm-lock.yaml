@@ -482,6 +482,9 @@ importers:
       '@civicsmith/slice-seal-format':
         specifier: workspace:*
         version: link:../../slice/seal-format
+      '@civicsmith/ui-wizards':
+        specifier: workspace:*
+        version: link:../../ui/wizards
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -18810,6 +18813,9 @@ importers:
       '@civicsmith/ui-subjects':
         specifier: workspace:*
         version: link:../subjects
+      '@civicsmith/ui-wizards':
+        specifier: workspace:*
+        version: link:../wizards
     devDependencies:
       '@types/node':
         specifier: ^22
@@ -19457,6 +19463,28 @@ importers:
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../../substrate/traverse
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/ui/wizards:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/slice-wizard-scripts':
+        specifier: workspace:*
+        version: link:../../slice/wizard-scripts
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell

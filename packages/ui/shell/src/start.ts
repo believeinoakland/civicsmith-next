@@ -6,6 +6,7 @@ import type { signIn, signOut } from "@civicsmith/kernel-credentials";
 import type { OpDescription } from "@civicsmith/kernel-ops";
 import { GIVE_PATH, TEAM_MARK } from "@civicsmith/tool-browser-capture";
 import type {
+  About,
   Address,
   Ask,
   Browser,
@@ -151,7 +152,7 @@ class Running {
   #guideBegun = false;
   #menuOpen = false;
   #ring: { readonly op: string; readonly again: boolean } | null = null;
-  #onScreen: (screen: string) => void = () => {};
+  #onScreen: (screen: string, about: About) => void = () => {};
   #onAct: (op: string, answered: boolean) => void = () => {};
   #words: Translated | null = null;
   /** Why who is here is not known: the program was not reached, or could not say. */
@@ -233,6 +234,10 @@ class Running {
         this.#guideShown = shown;
         if (shown) this.#assistantFirst = false;
         this.#redraw();
+      },
+      open: (id, about) => {
+        const screen = this.#map.screens.find((one) => one.id === id);
+        if (screen !== undefined) this.go(screenAddress(screen.at, about));
       },
       ring: (op, again = false) => this.#ringed(op, again),
     });
@@ -863,7 +868,10 @@ class Running {
     this.#arriving = true;
     this.#redraw();
     this.#drawNow();
-    if (opened !== null) this.#onScreen(opened.screen.id);
+    if (opened !== null) {
+      const { subject, within } = opened.address;
+      this.#onScreen(opened.screen.id, { subject, within });
+    }
   }
 
   #followed(event: MouseEvent): void {
@@ -1007,19 +1015,25 @@ class Running {
     tone.stop(at.currentTime + lasts);
   }
 
-  /** Rings the button of an act on the screen, or no longer; `again` brings the member to it. */
-  #ringed(op: string | null, again: boolean): void {
+  /** Rings the button of an act on the screen, or no longer, and says whether it is there; `again` brings the member to
+   *  it. */
+  #ringed(op: string | null, again: boolean): boolean {
     this.#ring = null;
     this.#drawNow();
-    if (op === null) return;
+    if (op === null) return false;
     // The ring is drawn once as it appears, so to draw it again the page first has to be without it.
     void this.#root.offsetWidth;
     this.#ring = { op, again };
     this.#drawNow();
-    if (!again) return;
     const control = this.#root.querySelector<HTMLElement>(`main [data-act="${this.#window.CSS.escape(op)}"]`);
-    control?.scrollIntoView({ block: "center" });
-    control?.focus({ preventScroll: true });
+    if (control === null) return false;
+    if (!again) return true;
+    // Nothing in a closed fold can be seen or take the focus.
+    for (let one = control.closest("details"); one !== null; one = one.parentElement?.closest("details") ?? null)
+      one.open = true;
+    control.scrollIntoView({ block: "center" });
+    control.focus({ preventScroll: true });
+    return true;
   }
 
   // ---- drawing ----

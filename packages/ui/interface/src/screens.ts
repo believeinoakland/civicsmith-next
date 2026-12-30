@@ -46,6 +46,7 @@ import {
   standard,
   timeline,
 } from "@civicsmith/ui-subjects";
+import { wizards } from "@civicsmith/ui-wizards";
 import { ENTRY_SCREENS } from "./entry.ts";
 import { PUBLISHED_SCREENS } from "./published.ts";
 
@@ -119,6 +120,8 @@ export const SCREENS: readonly AnyScreen[] = [
   updates,
   translations,
   bias,
+  // `ui/wizards`
+  wizards,
   // `ui/action`
   actions,
   startAction,
