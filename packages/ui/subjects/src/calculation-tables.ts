@@ -2,7 +2,7 @@
 
 import type { CapturePage } from "@civicsmith/intake-capture";
 import type { AddressVersion } from "@civicsmith/intake-review";
-import type { Table } from "@civicsmith/substrate-datasets";
+import type { FrozenOf, Table } from "@civicsmith/substrate-datasets";
 import type { Page } from "@civicsmith/substrate-entities";
 import {
   type Ask,
@@ -32,6 +32,7 @@ import {
   atTimes,
   type Bundle,
   bundled,
+  dateShown,
   documentNamed,
   documentSaid,
   gapless,
@@ -68,11 +69,11 @@ export const askTables = (turned: Turned): Ask<TablesRead> =>
 /** What was read of the file a table is from; a list of uses has none. */
 const fileOf = (more: TablesRead["more"], { capture }: Table) => (capture === null ? undefined : more[capture]);
 
-/** Whether a table is a list of the held uses of powers, which was read from no document. */
-const isOfUses = ({ capture }: Table): boolean => capture === null;
+/** Whether a table is a list of what an office did, which was read from no document. */
+const isActs = ({ capture }: Table): boolean => capture === null;
 /** Whether a table is known to have no document that the member can see. */
 const hasNoFile = (table: Table, from: Reading<FileRead> | undefined): boolean =>
-  isOfUses(table) || (from?.is === "read" && from.value.given.items.length === 0);
+  isActs(table) || (from?.is === "read" && from.value.given.items.length === 0);
 
 /** What a table was read from, by its document's name; or that it is a list of uses, or has no document to be seen, and
  *  never that one is hidden. */
@@ -82,7 +83,8 @@ const fromFile = (
   from: Reading<FileRead> | undefined,
   name: (names: Names, id: string) => View,
 ): View => {
-  if (isOfUses(table)) return said("screen.calculation.of-uses");
+  if (table.frozen?.of === "occurrences") return said("screen.calculation.of-duty");
+  if (isActs(table)) return said("screen.calculation.of-uses");
   if (from?.is === "waiting") return said(UNTOLD.waiting);
   if (from?.is !== "read") return said(UNTOLD.unread);
   const [first] = from.value.given.items;
@@ -157,6 +159,10 @@ export const leftOutOf = ({ leftOut }: Table): ViewPart =>
         leftOut.streetsSought ? null : note("screen.calculation.streets-unsought"),
       );
 
+/** The days that a table of acts was made of. */
+export const daysSaid = ({ from, to }: Pick<FrozenOf, "from" | "to">): View =>
+  from === null && to === null ? said("screen.calculation.acts-days-any") : dateShown(`${from ?? ".."}/${to ?? ".."}`);
+
 /** One table, by all that tells it from another, since it has no name: its document, which part of the file, its columns,
  *  how many rows, for which dates, whether a newer one or one in no order stands beside it, and who read it in when. */
 const tableRow = (table: Table, from: Reading<FileRead> | undefined, language: string, end: ViewPart = null): View =>
@@ -167,13 +173,18 @@ const tableRow = (table: Table, from: Reading<FileRead> | undefined, language: s
     end,
     beneath: [
       hasNoFile(table, from) ? null : extentSaid(table),
-      called(
-        table.columns
-          .slice(0, CELLS)
-          .map(({ name }) => name)
-          .join(", "),
-      ),
-      table.columns.length <= CELLS ? null : said(moreColumns(table.columns.length)),
+      // The columns of a table of acts are the same of every one, and what tells it are its days.
+      ...(isActs(table)
+        ? [table.frozen === null ? null : daysSaid(table.frozen)]
+        : [
+            called(
+              table.columns
+                .slice(0, CELLS)
+                .map(({ name }) => name)
+                .join(", "),
+            ),
+            table.columns.length <= CELLS ? null : said(moreColumns(table.columns.length)),
+          ]),
       vintageOf(table),
       newerOf(table),
       unorderedOf(table),
@@ -183,7 +194,7 @@ const tableRow = (table: Table, from: Reading<FileRead> | undefined, language: s
   });
 
 /** The tables as `asks` read them, a page at a time, the last read in first. */
-const listed = (view: CalculationView, end: (table: Table) => ViewPart): View => {
+const listed = (view: TableChoosing, end: (table: Table) => ViewPart): View => {
   const { readings, memory, remember } = view;
   return state(
     atTimes(readings.tables) ?? { is: "waiting" },
@@ -203,9 +214,21 @@ export const tablesHeld = (view: CalculationView): View =>
     listed(view, () => null),
   );
 
-/** Choosing one of them: each as a row with its way to choose it, and then the chosen one alone. */
+/** What choosing a table needs of the screen it stands on. */
+export type TableChoosing = {
+  readonly readings: { readonly tables?: Reading<TablesRead | undefined> | Reading<TablesRead> };
+  readonly memory: { readonly table: Table | null; readonly turnedTables: Turned };
+  readonly remember: (more: { readonly table?: Table | null; readonly turnedTables?: Turned }) => void;
+  readonly liking: { readonly language: string };
+};
+/** Choosing one of them: each as a row with its way to choose it, but for one that can't be chosen there (`given`), and
+ *  then the chosen one alone. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export function chooseTable(view: CalculationView, label: Phrase = "screen.calculation.table-which"): View {
+export function chooseTable(
+  view: TableChoosing,
+  label: Phrase = "screen.calculation.table-which",
+  given: (table: Table) => boolean = () => true,
+): View {
   const { readings, memory, remember } = view;
   const { table } = memory;
   const choose = (one: Table, isChosen: boolean): View =>
@@ -219,7 +242,7 @@ export function chooseTable(view: CalculationView, label: Phrase = "screen.calcu
   if (table === null)
     return together(
       strong(said(label)),
-      listed(view, (one) => choose(one, false)),
+      listed(view, (one) => (given(one) ? choose(one, false) : null)),
     );
   const tables = atTimes(readings.tables);
   const from = tables?.is === "read" ? fileOf(tables.value.more, table) : tables?.is === "waiting" ? tables : undefined;

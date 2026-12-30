@@ -2102,14 +2102,18 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1237** [A placement in a theme that was set aside is proposed again only where the theme's test or the document has changed since](rulings/1237.md). 29 December, Bob
 - **1238** [Of what a member asks of the public registers for a project, only a search in their own words stays theirs alone](rulings/1238.md). 29 December, a session, under Bob's delegation
 - **1239** [Before a case is signed, an owner decides on each AI suggestion against a claim that nobody has taken up](rulings/1239.md). 29 December, Bob
+- **1240** [What holds for a city holds for its parts, an office is held to a policy it relied on, and one recorded as outside isn't](rulings/1240.md). 30 December, a session, under Bob's delegation
 - **1241** [A power of an office has a page of its own, with the acts that used it and what documents say of each](rulings/1241.md). 29 December, a session, under Bob's delegation
 - **1242** [A duty's page says which event met it, and a duty is withdrawn there](rulings/1242.md). 30 December, a session, under Bob's delegation
 - **1243** [What was set aside in fourteen packages of the questions and the cases stays readable, and can be taken up later](rulings/1243.md). 30 December, a session, under Bob's delegation
 - **1244** [Before a case is signed, the owners also decide on each other answer that an AI suggested to the same question, and say whether it speaks against the claim](rulings/1244.md). 29 December, Bob
 - **1245** [In the tests of AIs, three marks that counted a right answer as wrong are put right, and two questions are made plainer](rulings/1245.md). 29 December, Bob
 - **1246** [A copy of any letter the team sent is no source's words, and a leg on a duty with limits counts by its amounts too](rulings/1246.md). 30 December, a session, under Bob's delegation
+- **1247** [Every owner of a project agrees to a prepared case before one of them signs it](rulings/1247.md). 30 December, a session, under Bob's delegation
 - **1248** [A text may itself give the number of days within which something is due, and what was said to have met a duty can be taken back](rulings/1248.md). 30 December, a session, under Bob's delegation
 - **1249** [What was set aside is shown at the foot of its own kind, with the act that takes it up, and the project has a list of it all](rulings/1249.md). 30 December, a session, under Bob's delegation
+- **1250** [On a docket somebody may say where anybody can get a document; the last three kinds set aside can be read and taken up; and suggestions that name something gone can be removed](rulings/1250.md). 30 December, a session, under Bob's delegation
+- **1251** [The action screens: a letter and a packet carry Civicsmith's own statement, whole or not at all, and no member says that a rule was broken](rulings/1251.md). 30 December, a session, under Bob's delegation
 - **1253** [A member enters what a rule asks of an office or a body, on its own page](rulings/1253.md). 30 December, a session, under Bob's delegation
 - **1255** [Two screen packages first, then the open notices from the bottom up, then a first internal walk without the case; the AI measurements go on apart](rulings/1255.md). 30 December, Bob
 - **1259** [The three AI models reviewed so far aren't capable of any stage of the assistant; more capable ones are reviewed next](rulings/1259.md). 30 December, Bob
@@ -2120,6 +2124,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1266** [A law that is renumbered or recodified hasn't ended: from that day it is undetermined at its old place, naming the new one](rulings/1266.md). 30 December, a session, under Bob's delegation
 - **1267** [Every AI is told to put in quotation marks only words that a source has](rulings/1267.md). 30 December, Bob
 - **1271** [`gpt-6.2-sol` is tried on the assistant's jobs, within a limit that Bob set](rulings/1271.md). 30 December, Bob
+- **1274** [On a question's page the run that raised it is shown to nobody](rulings/1274.md). 30 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

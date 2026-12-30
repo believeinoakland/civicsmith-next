@@ -2,15 +2,27 @@
 // document tells of an act, that it tells none, and which acts used the power.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { SearchAnswer } from "@civicsmith/slice-find";
+import type { Table } from "@civicsmith/substrate-datasets";
 import type { Page, Removed } from "@civicsmith/substrate-entities";
 import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { Obligation, PowerUse } from "@civicsmith/substrate-obligations";
-import type { ActPart, ActRead, Decided, SaidBy } from "@civicsmith/substrate-office-acts";
+import type {
+  ActPart,
+  ActRead,
+  Decided,
+  SaidBy,
+  StatedPart,
+  StatementProposal,
+} from "@civicsmith/substrate-office-acts";
 import type { Event } from "@civicsmith/substrate-time";
 import {
   type Ask,
+  type AskedMemory,
+  type AskedRead,
   act,
+  type Choice,
   field,
   form,
   type Given,
@@ -18,19 +30,24 @@ import {
   link,
   look,
   type Missing,
+  NOTHING_ASKED,
+  type OpRef,
   type Reading,
   type ScreenView,
   said,
   state,
   together,
   type View,
+  type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
+import type { TablesRead } from "./calculation-tables.ts";
 import { chooseSource, type Looking, NOWHERE, type Source } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
   atTimes,
+  type Bundle,
   documentSaid,
   menu,
   menuAtOnce,
@@ -53,6 +70,14 @@ const USES = ["discretion", "waiver", "assessment"] as const;
 type ActsAnswer = { readonly acts: readonly (ActRead | { readonly unread: true } | null)[] };
 export type PowerRead = Named<Obligation> & { readonly beside: readonly Reading<NormRead>[] };
 export type UsesRead = Named<Page<PowerUse> & Removed> & { readonly beside: readonly Reading<Named<ActsAnswer>>[] };
+/** A proposed statement, and what a member did with one on this page. */
+export type Held =
+  (typeof OPS)["openOfficeActsProposals"] extends OpRef<infer _A, infer T, infer _C, infer _N>
+    ? T extends Page<infer P>
+      ? P
+      : never
+    : never;
+export type DecidedOn = { readonly held: Held; readonly how: "taken" | "changed" | "aside" };
 export type Memory = {
   readonly turned: Turned;
   readonly turnedEvents: Turned;
@@ -66,6 +91,17 @@ export type Memory = {
   /** Whether the words that say when a waiver ends give a day. */
   readonly ends: string;
   readonly source: Looking<Source>;
+  /** Of the table to be made: how those concerned are classed, empty where that isn't said; the table and the column
+   *  that give the class; and the page of the tables turned to. */
+  readonly classBy: string;
+  readonly classColumn: string;
+  readonly table: Table | null;
+  readonly turnedTables: Turned;
+  readonly askedWork: AskedMemory;
+  readonly turnedProposed: Turned;
+  /** The proposal whose form of changes stands open, empty for none; and those decided on here. */
+  readonly changing: string;
+  readonly decided: readonly DecidedOn[];
 };
 export const BEGUN: Memory = {
   turned: [],
@@ -76,6 +112,14 @@ export const BEGUN: Memory = {
   part: "",
   ends: "",
   source: NOWHERE,
+  classBy: "",
+  classColumn: "",
+  table: null,
+  turnedTables: [],
+  askedWork: NOTHING_ASKED,
+  turnedProposed: [],
+  changing: "",
+  decided: [],
 };
 export type Reads = {
   readonly power: PowerRead;
@@ -85,6 +129,13 @@ export type Reads = {
   readonly behind?: Named<Event>;
   readonly source?: SearchAnswer;
   readonly zone?: string | null;
+  /** What a table of these acts is made from: the office's powers, the member's projects, and the tables read in. */
+  readonly powers?: Bundle<Page<Obligation> & Removed, Readonly<Record<string, unknown>>>;
+  readonly projects?: readonly ProjectStanding[];
+  readonly tables?: TablesRead;
+  /** The work asked for about this power, and what is proposed of its acts. */
+  readonly askedWork?: AskedRead;
+  readonly proposed?: Named<Page<Held>>;
 };
 export type PowerView = ScreenView<Reads, Memory>;
 
@@ -131,12 +182,18 @@ export const askBehind = (event: string): Ask<Named<Event>> =>
 type FormOf = "state" | "none";
 export const formOf = (kind: FormOf, event: string): string => `${kind} ${event}`;
 export const LINK = "link";
+export const FREEZE = "freeze";
+export const ASK = "ask";
 /** What is remembered once a form opens, closes or was sent. The form itself stays open after it was sent, with its act,
  *  or the receipt would go with it. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export const cleared = ({ made }: Memory): Partial<Memory> => ({ made: made + 1, part: "", ends: "", source: NOWHERE });
+export const cleared = ({ made }: Memory): Partial<Memory> => ({
+  ...{ made: made + 1, part: "", ends: "", source: NOWHERE },
+  ...{ classBy: "", classColumn: "", table: null, turnedTables: [], changing: "" },
+});
 
-const DECIDED: readonly Decided[] = ["granted", "granted_in_part", "denied", "imposed", "not_imposed", "other"];
+/** What an office can have decided, in the order it is asked and told in. */
+export const DECIDED: readonly Decided[] = ["granted", "granted_in_part", "denied", "imposed", "not_imposed", "other"];
 const SAID: readonly SaidBy[] = ["by_office", "reported"];
 const partAsked = (view: PowerView, name: string, parts: readonly ActPart[]): View =>
   menuAtOnce(
@@ -147,40 +204,77 @@ const partAsked = (view: PowerView, name: string, parts: readonly ActPart[]): Vi
     (part) => view.remember({ part, ends: "" }),
   );
 
+/** What the change of a proposal starts from. What isn't chosen anew stays as it was proposed. */
+export type StartsFrom = Pick<StatementProposal, "says" | "said" | "words" | "cites">;
+type At = (name: string) => string;
+type Stated = StartsFrom | Missing;
+
 /** What is said of the part beside its words, from what the member chose; or what is missing. */
-function partGiven(view: PowerView, { chosen, typed }: Given, at: (name: string) => string): object | Missing {
-  const { part, ends } = view.memory;
+function partGiven(
+  view: PowerView,
+  { chosen, typed }: Given,
+  at: At,
+  part: string,
+  from: StartsFrom | null,
+): StatedPart | Missing {
+  const { ends } = view.memory;
   if (part === "") return { missing: "screen.power.part-needed" };
   if (part === "decision") {
-    const decided = chosen(at("decided"));
-    return decided ? { part, decided } : { missing: "screen.power.decided-needed" };
+    const decided = DECIDED.find((one) => one === chosen(at("decided")));
+    if (decided !== undefined) return { part, decided };
+    return from?.says ?? { missing: "screen.power.decided-needed" };
   }
-  if (part !== "expiry") return { part };
-  if (ends === "") return { missing: "screen.power.ends-needed" };
+  if (part !== "expiry") return { part: part as "reason" | "scope" | "conditions" };
+  if (ends === "") return from?.says ?? { missing: "screen.power.ends-needed" };
   if (ends === "none") return { part, on: null };
   if (typed(at("day")) === "") return { missing: "screen.power.day-needed" };
   // canon:5zvp8j — Every wait says by when; dates are written out, and times carry their zone
   const place = zoneIn(atTimes(view.readings.zone));
-  return "missing" in place ? place : { part, on: { value: typed(at("day")), precision: "day", zone: place.zone } };
+  return "missing" in place
+    ? (place as Missing)
+    : { part, on: { value: typed(at("day")), precision: "day", zone: place.zone } };
 }
 
-/** Saying what a document tells of one part of an act: its own words, whose document it is, and of a decision which it is. */
+/** What a document tells of one part, from the fields below; or what is missing. */
+export function statementGiven(
+  view: PowerView,
+  given: Given,
+  at: At,
+  part: string,
+  from: StartsFrom | null = null,
+): Stated {
+  const says = partGiven(view, given, at, part, from);
+  if ("missing" in says) return says;
+  const cites = view.memory.source.chosen?.passage ?? from?.cites;
+  const words = given.typed(at("words")).trim();
+  const whose = SAID.find((one) => one === given.chosen(at("whose"))) ?? from?.said;
+  if (cites === undefined) return { missing: "screen.subject.source-needed" };
+  if (words === "") return { missing: "screen.power.words-needed" };
+  if (whose === undefined) return { missing: "screen.power.whose-needed" };
+  return { says, said: whose, words, cites };
+}
+
+const AS_PROPOSED = { value: "", words: said("screen.calculation.as-proposed") };
+/** The fields that say what a document tells of one part of an act: its own words, whose document it is, and of a decision
+ *  which it is. Of a change they begin with what was proposed. */
 // canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
 // canon:g666ab — The machine never names an unstated reason
-export function stating(view: PowerView, power: string, event: string, one: ActRead): View {
+export function statementFields(view: PowerView, at: At, part: string, from: StartsFrom | null): ViewPart {
   const { memory, remember, readings } = view;
-  const at = (name: string): string => `${name} ${event} ${memory.part} ${memory.made}`;
-  const { part, ends } = memory;
-  return form(
-    partAsked(view, `part ${event} ${memory.made}`, partsOf(one)),
+  const { ends } = memory;
+  const among = (all: readonly Choice[]) =>
+    from === null
+      ? ({ takes: { one: all }, choices: "plain" } as const)
+      : ({ takes: { one: [AS_PROPOSED, ...all] }, choices: "menu" } as const);
+  const day = from?.says.part === "expiry" && from.says.on?.precision === "day" ? from.says.on.value : "";
+  return [
     part !== "decision"
       ? null
       : field({
           name: at("decided"),
           label: "screen.power.decided",
           help: "screen.power.decided-help",
-          takes: { one: DECIDED.map((value) => ({ value, words: said(codeWord("office-acts", value)) })) },
-          choices: "plain",
+          ...among(DECIDED.map((value) => ({ value, words: said(codeWord("office-acts", value)) }))),
         }),
     part !== "expiry"
       ? null
@@ -188,16 +282,20 @@ export function stating(view: PowerView, power: string, event: string, one: ActR
           field({
             name: at("ends"),
             label: "screen.power.ends",
-            takes: {
-              one: [
-                { value: "day", words: said("screen.power.ends-day") },
-                { value: "none", words: said("screen.power.ends-none") },
-              ],
-            },
-            choices: "plain",
+            ...among([
+              { value: "day", words: said("screen.power.ends-day") },
+              { value: "none", words: said("screen.power.ends-none") },
+            ]),
             atOnce: { stands: ends, choose: (value) => remember({ ends: value }) },
           }),
-          ends === "day" ? field({ name: at("day"), label: "screen.power.day", takes: "day" }) : null,
+          ends === "day"
+            ? field({
+                name: at("day"),
+                label: "screen.power.day",
+                takes: "day",
+                ...(day !== "" && { starts: day }),
+              })
+            : null,
         ),
     part === ""
       ? null
@@ -209,20 +307,32 @@ export function stating(view: PowerView, power: string, event: string, one: ActR
             change: (source) => remember({ source }),
             found: atTimes(readings.source),
           }),
+          from === null || memory.source.chosen !== null ? null : note("screen.power.passage-stays"),
           field({
             name: at("words"),
             label: "screen.power.words",
             help: "screen.power.words-help",
             takes: "lines",
             most: 4000,
+            ...(from !== null && { starts: from.words }),
           }),
           field({
             name: at("whose"),
             label: "screen.power.whose-document",
-            takes: { one: SAID.map((value) => ({ value, words: said(WHOSE[value]) })) },
-            choices: "plain",
+            ...among(SAID.map((value) => ({ value, words: said(WHOSE[value]) }))),
           }),
         ),
+  ];
+}
+
+/** Saying what a document tells of one part of an act. */
+export function stating(view: PowerView, power: string, event: string, one: ActRead): View {
+  const { memory, remember } = view;
+  const { part } = memory;
+  const at = (name: string): string => `${name} ${event} ${part} ${memory.made}`;
+  return form(
+    partAsked(view, `part ${event} ${memory.made}`, partsOf(one)),
+    statementFields(view, at, part, null),
     layout(
       "acts",
       act(OPS.stateOfAct, {
@@ -230,17 +340,8 @@ export function stating(view: PowerView, power: string, event: string, one: ActR
         label: "screen.power.do-state",
         tone: "primary",
         args: (given) => {
-          const says = partGiven(view, given, at);
-          const [source, words, whose] = [
-            memory.source.chosen,
-            given.typed(at("words")).trim(),
-            given.chosen(at("whose")),
-          ];
-          if ("missing" in says) return says as Missing;
-          if (source === null) return { missing: "screen.subject.source-needed" };
-          if (words === "") return { missing: "screen.power.words-needed" };
-          if (!whose) return { missing: "screen.power.whose-needed" };
-          return { act: { power, event }, says, said: whose, words, cites: source.passage };
+          const stated = statementGiven(view, given, at, part);
+          return "missing" in stated ? stated : { act: { power, event }, ...stated };
         },
         then: () => remember(cleared(memory)),
       }),

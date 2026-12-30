@@ -146,6 +146,9 @@ export const Cases = casesObject({
     assert.deepEqual([await open(w.ctx.ann), await open(w.ctx.bo)], [[taken, aside], []]);
     const accept = (ctx: CallContext) =>
       act(w, acceptOfficeActsProposal, { proposal: taken, taken: { uptake: "as_proposed" } }, ctx);
+    const openOf = async (id: string) =>
+      (await looked(w, openOfficeActsProposals, { request: null, after: null, limit: 9, of: id })).items.length;
+    assert.deepEqual([await openOf(of.power), await openOf("OBL-404")], [2, 0]);
     refusedWith(await accept(w.ctx.bo), "proposal_unknown");
     const made = await accept(w.ctx.ann);
     assert.ok(made.ok);
