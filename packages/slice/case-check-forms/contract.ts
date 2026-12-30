@@ -43,6 +43,7 @@ import type {
   DocumentCheck,
   HourToldBy,
   RecordCheck,
+  SeemsMismarked,
   StatedCheck,
   StatedFault,
 } from "@civicsmith/slice-case-judging";
@@ -300,6 +301,14 @@ export type Wanted =
   // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
   // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
   | { readonly want: "person_facts_said"; readonly found: readonly PersonFactFound[]; readonly shown: AsShown }
+  /** The owner who prepares the case hasn't confirmed, of its words as they stand, how each part is marked: as fact, or as
+   *  an opinion, a question, a reason or a comment. It is asked of every case, once its text is whole, with what seems to
+   *  be marked wrongly (`seemsMismarked` of `slice/case-judging`), which finds not every claim put as an opinion: whoever
+   *  shows it says so. Any later edit, of how a sentence is stated too, asks again, and another owner's word doesn't
+   *  serve. */
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  // canon:cg6zej — Publication ceremony
+  | { readonly want: "marking_confirmed"; readonly seems: readonly SeemsMismarked[]; readonly shown: AsShown }
   /** The case states an outcome of an act, and what it may say of that act would fit another too. It is met by a document in
    *  the case that gives a detail by which they differ, by merging two events that are one, or by taking the act out. */
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
@@ -560,6 +569,7 @@ export const CHECKED: EachOnce<{
   readonly list_not_ours: CheckedLine<[], ["determination_changed"], ["determinations", "now"]>;
   readonly words_accuse: CheckedLine<[], ["check_fails"], ["now"]>;
   readonly lens_misstated: CheckedLine<[], ["lens_changed"], ["lens"]>;
+  readonly marking_unconfirmed: CheckedLine<["marking_confirmed"], [], [], "prepared", false>;
   readonly searched_misstated: CheckedLine<[], [], [], "prepared", false>;
   readonly machine_drafts_misstated: CheckedLine<[], [], [], "prepared", false>;
   readonly framing_carried: CheckedLine<["factual_only"], [], [], "prepared", false>;

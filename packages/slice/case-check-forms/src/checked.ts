@@ -55,6 +55,7 @@ export const CHECKED: typeof C.CHECKED = Object.freeze({
   list_not_ours: line([], ["determination_changed"], ["determinations", "now"]),
   words_accuse: line([], ["check_fails"], ["now"]),
   lens_misstated: line([], ["lens_changed"], ["lens"]),
+  marking_unconfirmed: lineAs(["marking_confirmed"], [], [], "prepared", false),
   searched_misstated: lineAs([], [], [], "prepared", false),
   machine_drafts_misstated: lineAs([], [], [], "prepared", false),
   framing_carried: lineAs(["factual_only"], [], [], "prepared", false),
