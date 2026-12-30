@@ -1,27 +1,28 @@
 // What shows that the law or the order behind a cited duty ended before the duty fell due: found in the sight of the
-// project itself, so that it comes out alike whoever asks. Where that sight doesn't have the end, nothing is said of it.
+// project itself, so that it comes out alike whoever asks. Where the whole record tells the end otherwise than that sight, by
+// something not open to all the project, the case says no more than that a record not shown is in conflict with the finding
+// (`conflicts.ts`).
 
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
+import type { EndToldOtherwise, EndUnshown } from "@civicsmith/slice-case-check-forms";
 import type { ChainFinding, CitedOccurrence } from "@civicsmith/slice-case-facts";
 import { daysGiven } from "@civicsmith/slice-norm-answers";
 import { type InForceAnswer, inForce, type NormId, normOf, relationsAt } from "@civicsmith/substrate-norms";
-import { type ObligationFields, occurrenceAt } from "@civicsmith/substrate-obligations";
+import { dutyEnded, type ObligationFields, obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { datedFactOf, type EventId, eventListed } from "@civicsmith/substrate-time";
 import type { At } from "./legs.ts";
 import type { Making } from "./making.ts";
 import { standsCarried } from "./quoted.ts";
 import { ownSight } from "./seen.ts";
+import type { State } from "./state.ts";
 import { unique } from "./values.ts";
 
-type SourceEnded = NonNullable<
-  Extract<
-    Awaited<ReturnType<typeof occurrenceAt>>,
-    { readonly ok: true }
-  >["value"]["occurrence"]["derivation"]["sourceEnded"]
->;
+type Occurrence = Extract<Awaited<ReturnType<typeof occurrenceAt>>, { readonly ok: true }>["value"]["occurrence"];
+type SourceEnded = NonNullable<Occurrence["derivation"]["sourceEnded"]>;
 type Place = { readonly document: Id<string>; readonly extent: Extent };
 /** What ended a law: the rule that did, `null` where the law's own words, or an event, give its end; and every place that
  *  shows it, the paper that gives the day of an event among them. */
@@ -42,10 +43,14 @@ const lastOf = (when: DateTime): string | null =>
  *  that isn't told by one thing alone: another version, or a rule that took its place, may have gone on longer. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
-function endFound(making: Making, source: ObligationFields["source"], lastDay: string): EndFound | null {
+function endFound(
+  making: Making,
+  source: ObligationFields["source"],
+  lastDay: string,
+  own: CallContext,
+): EndFound | null {
   if (source.kind !== "norm" && source.kind !== "court") return null;
   const { norms, time } = making.state.given;
-  const own = ownSight(making.state, making.project);
   const { norm, path } = source;
   const on = (date: string) => {
     const part = inForce(norms, own, { norm, path, date });
@@ -86,25 +91,89 @@ function endFound(making: Making, source: ObligationFields["source"], lastDay: s
   return at === null || until !== lastDay ? null : { by: null, from: [at] };
 }
 
+/** Whether a duty's law or order had ended before it fell due, as a sight has it: `null` where it hadn't, or that can't be
+ *  told, and `met` for one met in time, of which nobody says it. */
+type End = SourceEnded | "met" | null;
+const endOf = ({ state, derivation }: Occurrence): End => (state === "met" ? "met" : (derivation.sourceEnded ?? null));
+/** Whether one sight tells the end otherwise than another: one has it and the other doesn't, or they give days that can't
+ *  both be so, since a day not exact is the latest it may be. */
+function isOtherwise(one: End, other: End): boolean {
+  if (one === "met" || other === "met") return false;
+  if (one === null || other === null) return one !== other;
+  const isPastIt = (a: SourceEnded, b: SourceEnded) => a.exact && a.lastDay > b.lastDay;
+  return isPastIt(one, other) || isPastIt(other, one);
+}
+/** A cited duty of whose end something that not all the project may see tells otherwise than the project's own papers:
+ *  where it is cited, what the case calls it, its key, whether the call sees nothing of that, and what an owner is told. */
+export type EndApart = At & {
+  readonly key: EndUnshown;
+  readonly duty: string;
+  readonly unseen: boolean;
+  readonly end: EndToldOtherwise;
+};
+type Occurring = Extract<LegTarget, { readonly kind: "occurrence" }>;
+/** One name for a duty as it fell due once: nothing of what tells its end is in it. */
+export const endKey = ({ obligation, occurrence }: Pick<Occurring, "obligation" | "occurrence">): EndUnshown =>
+  `${obligation} ${occurrence}` as EndUnshown;
+/** The end of a cited duty's law or order as the project's own sight has it, `null` for none, as the case states it whoever
+ *  asks; what tells it otherwise is kept for `conflicts.ts`. `seen` is the occurrence as the call sees it. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export async function endOwn(
+  making: Making,
+  target: Occurring,
+  at: At,
+  asOf: Instant,
+  seen: Occurrence,
+  { source, duty }: { readonly source: ObligationFields["source"]; readonly duty: string },
+): Promise<SourceEnded | null> {
+  const { state, project, ctx } = making;
+  const { obligation, occurrence } = target;
+  const [own, whole] = await Promise.all(
+    [ownSight(state, project), state.given.whole()].map(async (sight): Promise<End> => {
+      const read = await occurrenceAt(state.given.obligations, sight, { obligation, occurrence, asOf });
+      return read.ok ? endOf(read.value.occurrence) : null;
+    }),
+  );
+  if (own === undefined || whole === undefined) throw new TypeError("case-checks: two sights were asked");
+  if (isOtherwise(own, whole)) {
+    const mine = endOf(seen);
+    const unseen = !isOtherwise(own, mine);
+    const last =
+      unseen || mine === null || mine === "met"
+        ? null
+        : { day: mine.lastDay, exact: mine.exact, of: openedBy(endFound(making, source, mine.lastDay, ctx)) };
+    making.endsApart.push({ ...at, key: endKey(target), duty, unseen, end: { leg: at.leg, last } });
+  }
+  return own === "met" ? null : own;
+}
+const openedBy = (found: EndFound | null): Id<string> | null => found?.by ?? found?.from[0].document ?? null;
+/** Whether something still tells the end of a duty's law otherwise than the project's own sight, as a prepared case says:
+ *  asked at once and of nobody, and by whether they differ alone, so that another day given there is no change. Of one
+ *  withdrawn since, only judging the case again tells. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function isStillApart(state: State, project: Id<string>, obligation: string, today: string): boolean {
+  const { obligations, whole } = state.given;
+  const held = obligationOf(obligations, whole(), obligation, today);
+  if (!held.ok || held.value.withdrawn !== null) return true;
+  const [own, all] = [ownSight(state, project), whole()].map((sight) =>
+    dutyEnded(obligations, sight, obligation, today),
+  );
+  return own?.lastDay !== all?.lastDay;
+}
+
 /** Keeps what a cited duty whose law or order ended rests on for that, and gives what its leg says of it where the case's
  *  own documents show it. Any other end waits until the rest of the case is stated, since only then can be told whether
  *  what shows it may be named (`left-out.ts`). */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-export async function endedStated(
+export function endedStated(
   making: Making,
-  { obligation, occurrence }: Extract<LegTarget, { readonly kind: "occurrence" }>,
   at: At,
-  asOf: Instant,
   { lastDay, exact }: SourceEnded,
   source: ObligationFields["source"],
-): Promise<Pick<CitedOccurrence, "ended">> {
-  const { given } = making.state;
-  const own = ownSight(making.state, making.project);
-  const read = await occurrenceAt(given.obligations, own, { obligation, occurrence, asOf });
-  const its = read.ok ? read.value.occurrence.derivation.sourceEnded : undefined;
-  if (its?.lastDay !== lastDay || its.exact !== exact) return {};
-  const found = endFound(making, source, lastDay);
+): Pick<CitedOccurrence, "ended"> {
+  const found = endFound(making, source, lastDay, ownSight(making.state, making.project));
   const shown = (found?.from ?? []).flatMap(({ document, extent }) => {
     const one = making.stated(document);
     return one !== null && standsCarried(making, one, extent) ? [{ id: document, stated: one.stated }] : [];
