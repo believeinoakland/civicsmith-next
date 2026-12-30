@@ -29,3 +29,9 @@
 - 07:17 PORT B 1275/1276 form: BindingTurnsOn.laws keeps type (+ adopting acts), NEW provisions: {norm, path|null}[]; days cover their turns. Built on claude/sm-b17-ends, landed by Port B #18 (it mends determinations src/norms.ts itself). FOR US AFTER: provisions beside laws in slice/norm-answers, determinations, success-records, case-checks (pins). Good place: our next opening of them.
 - 07:22 JOINT 36: b8e355df33, 68dbb97ed read by Port #36, sound. One flaw to be raised by its lander (harm put right on another case's finding: evidence_unreached), for 12b/13's landing. Runs go on from success-records.
 - 07:23 INSTALLER unit 3 built f16fa85bb. STARTED: reader of c6e3340f2 and it, who builds unit 4.
+- 07:34 12b+13(A,B) at 1abb71490 claude/br-13. STARTED: its reader and later lander (+ CarriedInCase flaw). To tell Bob: an event linked to its subject only by testimony or a paper outside the case is no longer told in it. ASK ARCH for 13's number.
+- 07:34 NUMBERS: 1278 = unit 13, 1279 = the installer; next free 1280. ARCH wants with each merge one line and the count of AVOIDABLE TEST RUNS in it; gb4xz2: name what replaced the binding in the installer's body.
+- 07:36 1308 (Port B's joint) ON MAIN 358fb4b6a; joint 37 takes it in at its next boundary, checks whether n98e54kzd closes with it.
+- 07:42 JOINT 37 at 7d6bdf434: 34 once files, 4 checks passed; runner goes on (runs/progress.txt); its lander is RESUMED when it ends. n98e54kzd MET with 1308 (in ids-final). To tell Bob: a rule of which a small part was repealed reads undetermined until the act is judged by the exact part.
+- 07:42 I'm at 37% (get_session shows it). STARTED: 14b on claude/br-14b (on br-13). BEGIN NOTHING NEW FROM 42%. 6457dca82 read by me, sound.
+- 07:43 INSTALLER unit 4 built 0e426fa2b. STARTED: reader of 02a8da26b, opens the PR of units 1-4 (units/br-installer/PR.md), then builds unit 5 on claude/br-installer-5.

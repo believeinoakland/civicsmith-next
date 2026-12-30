@@ -1,4 +1,4 @@
-The installer's contract is brought in line with `main`, and its first code: asking Cloudflare, the sign-in there and giving the permission back, what a copy's things are called, what an account is found to hold, and "Check my account".
+The installer's contract is brought in line with `main`, and its first code: asking Cloudflare, the sign-in there and giving the permission back, what a copy's things are called, what an account is found to hold, "Check my account", and putting a copy up, a step for each request.
 
 Decisions, each with its tradeoff (all in `docs/engineering/slices/contracts/dist.md`, 15 to 30):
 - **Nothing is a copy's by its name alone.** Each Worker the installer puts up carries tags that say of which copy it is, which part and which release; what can carry none is the copy's while such a Worker is bound to it. So a program of the team's own that happens to be called `harbor-agent` is neither replaced nor removed. Against: that Cloudflare keeps such tags as sent is known from its own `wrangler`, and not tried.
@@ -10,6 +10,11 @@ Decisions, each with its tradeoff (all in `docs/engineering/slices/contracts/dis
 - **A name counts as the copy's own only by what the copy's programs are bound to.** A file store or gateway that merely has the name is in the way, and is named; what is only called alike is named as strange and left.
 - **The lock on an account** is a Worker of a fixed name, held by one browser and left to grow old after ten minutes. Against: Cloudflare is known to have no way to write only where nothing is, so two who take it in the same moment are told apart three seconds later, or at the next request.
 - **The limits** are Cloudflare's published ones; an account whose limits were raised can't be told from another.
+- **Putting it up:** stores, gateways, the main program, each member with its containers, the main program bound to them, the addresses. Each thing is looked at first and passed over where it is as the release says, and read back once it is made. How far the work is stands in a small Worker of the copy's own.
+- **A store's or a gateway's name is written down before the thing is made,** and only once nothing has it; so what the team itself called so is never taken for the copy's. Against: one more request before each.
+- **A finished install is handed over again only from the release that finished it,** since from a newer one it would update a copy that may be claimed by now. Against: whoever lost the password and comes back after a new release removes the copy and begins again.
+- **Secrets are drawn once and then kept by name alone,** never read or sent again; a refusal that repeats one, whole or in part, is told without it.
+- **A member that Cloudflare refuses, or whose image can't be had, is left out and unbound,** and the work goes on and says so.
 
 The permission is held in one place of the code, in a cookie no script can read, and in no address, log or refusal. Six permissions are asked for at once; two may be declined.
 

@@ -80,7 +80,7 @@ Of an act known only to a month or a year, whether its rule was in force, or ano
 
 **Reading.** A reading, not Bob's words, for Arch: what a member is shown as the norm's own answer (`NormThen`) still says "overridden", whomever the overriding policy binds, while the outcome beside it goes by the office.
 
-It closes `nhqchj493`. `n98e54kzd` stays open until `substrate/norm-binding` gives the days on which a law that imposes a rule was in force. `nh6e832yy` stays open too: the outcome has a repeal of section 5 end 5(a) now, but the norm's own answer, as a member is shown it (`substrate/norms`), and its duties don't yet.
+It closes `nhqchj493`, and `n98e54kzd` whole, since `substrate/norm-binding` gives the days on which a law that imposes a rule was in force (pull request 1308). `nh6e832yy` stays open: the outcome has a repeal of section 5 end 5(a) now, but the norm's own answer, as a member is shown it (`substrate/norms`), and its duties don't yet.
 
 # 5. A new Civicsmith knows its team (notice `naabq7n28`)
 
@@ -104,6 +104,10 @@ The tests no longer record the team by hand. New cases: `claimed-team` in `kerne
 - Item 1268: whether `NormThen` stays the norm's own answer, whomever the overriding policy binds (`q8750j`; the reading in part 4).
 
 Who must act is said in `docs/engineering/slices/port/owed/`: `ui-plans.md`, `ui-wizards.md`, `br-claim-out.md`, `br-every-day.md`, `br-record-team.md`.
+
+# Test runs that could have been avoided
+
+RUNS
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

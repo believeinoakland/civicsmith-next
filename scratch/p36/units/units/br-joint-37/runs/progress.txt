@@ -26,3 +26,23 @@
 07:23:48 ui/wizards once wizards passed
 07:23:58 ui/action once whose passed
 07:24:10 ui/matter once plan-kept passed
+07:24:20 ui/matter once plan-laid passed
+07:24:30 ui/matter once plan passed
+07:24:45 ui/matter once matter passed
+07:25:02 ui/projects once projects passed
+07:25:15 app/plane once library passed
+07:25:39 app/plane once claimed-team passed
+07:28:40 app/plane once program passed
+07:29:18 app/plane once assistant passed
+07:29:18 kernel/instance begins
+07:29:52 kernel/instance check passed
+07:29:52 kernel/members begins
+07:30:27 kernel/members check passed
+07:30:27 slice/norm-answers begins
+07:33:06 slice/norm-answers check passed
+07:33:06 slice/determinations begins
+07:36:15 slice/determinations check passed
+07:36:15 slice/success-records begins
+07:36:15 ui/assets begins
+07:42:04 slice/success-records begins
+07:42:04 ui/assets begins
