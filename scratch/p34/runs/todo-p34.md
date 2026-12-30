@@ -60,3 +60,8 @@
 - 01:54 ui/action ON joint-35 (3c848a5b0f; c36601ea1, 80f3e9165, 3c848a5b0 unread). THE ONE JOINT = claude/ui-action + 8b; its left.md has the one list of runs, body.md the text, ids.txt 53. Reader STARTED (also Docket's set-aside responses in ui/case).
 - 01:54 1288 MERGED (41 ids closed), 1284 with it. Port B #15 and Arch TOLD. HOLDS now left: 1226's done, 1217 done, br-material done, 1224 done; still act-named B, nn6p5zymg (12b), 14a, 13's A and B.
 - 01:54 12a: A read and mended, B: form and document check WRITTEN (c7cfea212, unit 11 in). STARTED: next worker, B2 (case-check-forms, case-checks, review-copies, nd82hyj02), reading 7068095a5, c5264d360 first; then B3 the pages. slice/case-document 97,019 bytes: 12b splits first.
+- 01:55 STARTED: notices unit 10 part 4 (names, titles) with npghdpn5m, claude/br-names on br-joint-35 + main.
+- 01:56 PORT B: 8b + case-checks + gate WRITTEN (sm-b14-binds 20629a99b), at its reader; hash and run order follow. Its screens' branch opens right after 1287 with my kit/aside.ts change.
+- 01:56 ARCH: fdjans yes (a session's reading). Next free 1255. Bob WEIGHS finishing ui/action and ui/wizards first, then the notices from the bottom up, towards an internal walk of the screens; NOT DECIDED: go on in the present order.
+- 01:57 UNIT 11 WHOLE (4299ce629; 23 notices; eight readings for Bob in units/br-11x/body.md). 2nd READER STARTED.
+- 01:58 ARCH: I'm at 42%: BEGIN NO NEW UNIT, land what is ready, hand over by 50%, start Port #35 myself (1137), tell Arch its id. The prompt says: next free item 1255, asked of Arch #33; Bob weighs the order, undecided; every last reading and mend gathered before one run. As the first worker ends: the HANDOVER is drafted by a worker (claude/p34-handoff).

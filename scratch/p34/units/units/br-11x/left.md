@@ -1,7 +1,6 @@
-11a stands on claude/br-held-to-evidence. No test was run; typecheck only. Read by its writer alone.
-1. Merge claude/br-joint-35 again when it moves. biome and package-keys were clean.
-2. One check each, at landing: case-document, case-judging, success-records, case-checks, case-check-forms, review-copies, case-preparation, case-signing, publication, edge/words, ui/case, ui/published, tool/case-checker.
-   Tests likeliest to need a look: tool/case-checker (cases with claims or titles written anew), app/plane.
-3. 11b: design.md. 23w6jr (njtb640mn nsqz7c64f nb8dm1wjw): not begun.
-4. `slice/citing`, `slice/project-stances` could tell the same at concluding; not asked by the canon.
-5. The two flaws under "Ways round that stay" (other editions; timeline and acts) have no notice of their own yet.
+claude/br-held-to-evidence at 4299ce6291 has 11a, its reading, 11b and 23w6jr, with claude/br-joint-35 merged in at 9692f911be. No test was run; typecheck only. Read by its writer alone: every commit after 2841be7885.
+1. origin/main was 2 commits ahead (cb7273e174); merge it, then the runs. package-keys and stale were clean.
+2. One check each, at landing: slice/case-document, slice/case-judging, slice/case-facts, slice/success-records, slice/case-checks, slice/case-check-forms, slice/case-drafts, slice/review-copies, slice/case-preparation, slice/case-signing, slice/publication, edge/words, ui/case, ui/published, tool/case-checker. (app/plane: typechecked.)
+   Likeliest to need a look: tool/case-checker (claims and titles written anew), case-checks judging.cases (new case: flags and words to check), case-judging checks.test (told words), ui/case case.test (a workbook explained).
+3. `slice/citing`, `slice/project-stances` could tell a member as they conclude what `claim_not_shown` will refuse; the canon doesn't ask it. No notice.
+4. Close on merge: ids.txt. 5ptd22's comment stands in slice/case-document.
