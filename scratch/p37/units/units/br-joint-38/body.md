@@ -1,17 +1,20 @@
-# A rule binds only as far, as long and by what it was taken in; a stale calculation and an AI's own words are told to each by what they may see
+# A rule binds only as far and as long as it was taken in; what a paper not open to all shows is told only to whoever may see it, and a case says that a record not shown is in conflict
 
-Four units that were built and read apart and land together (harvest map §6 items 1266, 1272, 1275, 1276; 1277; 1283; 1261 step 4). No test ran before they were joined and read as one.
+Five units that were built and read apart and land together (harvest map §6 items 1266, 1272, 1275, 1276; 1277; 1283; 1261 step 4; 1286). No test ran before they were joined and read as one.
 
 | Part | In a sentence | Closes |
 |---|---|---|
 | 1. How long a rule binds | Whether an office is said to have broken a rule turns on whether the rule still bound it: a repealed section, an ended adoption and a vote taken back now count. | `nh6e832yy`, `n6hv17szk`, `npv72r13j`, `ntzp06hcb`, `ncjgt67p4` |
 | 2. How much of a rule binds | Only the part of a rule that was adopted, imposed or taken in binds. | `n10egwgh5`, `n7zjxhx41` |
-| 3. A calculation gone stale | Each is told of it from the day on which it was so for them, and nobody by a paper that they may not see. | `n3b5fymw3` |
+| 3. A calculation gone stale | Each is told of it from the day on which it was so for them, and nobody by a paper that they may not see. | none by this list: `n3b5fymw3`'s first flaw is mended here; a second flaw had been joined to that notice, so it is closed by hand and the second raised anew |
 | 4. An AI's own words | In the actions, their filings and the determinations they are told only to whoever may see all that the AI had read. | `nt2mk1236`, `nsbpexkh1`, `nea9183mm`, `nhgskxqa8`, `nf38p0pwp`, `n7942f30c`, `ngamn8ahg`, `n0sfgaq6d`, `nqayk88dx` |
+| 5. An end of a duty's law that not everyone may see | A case says that a record not shown is in conflict with the finding, and both owners can prepare it. | none |
 
 `nyxh4t3g3` stays open: a policy whose vote was taken back still reads "in force" on its own page, though whether it binds is open.
 
 **Where the parts meet.** Whether a vote taken back, an ended adoption or a displaced section leaves an office bound is asked of the portion at issue. Where the vote that took back a rule's enactment also enacted its next version, that version is named among what a duty's list and a determination rest on, since it tells what became of the rule before it.
+
+**A section entered with the same passage as one of its parts** (found as the units were joined): where a law's section is found by the passage cited, both count, since the passage doesn't tell them apart; where one still stands and the other doesn't, it isn't known whether the law still says it. *Tradeoff:* more is undetermined until the section's own passage is entered as wide as it is.
 
 **Avoidable runs of tests:** AVOIDABLE.
 
@@ -177,6 +180,38 @@ docs/engineering/slices/port/owed/br-ai-why.md: nobody.
 4. **The AI's notes in a comparison stay the AI's after a determination drew on it,** also where a member wrote the same words in the determination, which are theirs there. *Tradeoff:* the comparison may lose its notes later while the determination keeps them.
 5. **A sentence stays pointed out though why is gone,** and holds an approval back until a member resolves it. *Tradeoff:* now and then a sentence pointed out that nobody can explain.
 6. **A suggestion that a member may not be told of can't be removed by them;** it answers as one not there.
+
+## Part 5
+
+### The end of a cited duty's law that only a paper limited to another project shows: the case says that a record not shown is in conflict with the finding
+Item 1286 (Arch #34, 30 December 2026), which overturns reading 1 of item 1269, on Bob's item 1089 ("The case must say so") and `w6sevv`.
+
+**What a case says now.** Where a finding of the case cites a duty, and something that not everyone in the project may see tells otherwise than the project's own papers whether, or on which day, the duty's law or order had ended, the case states it among its contradictions, in the format's own words, unchanged: "Highlighted: what this bears on rests on a side in conflict with a record not shown here. The record and who holds it are not named." Beside it stands the duty as its leg gives it, and who acknowledged it. Nothing of the record, the project, the day or what it shows is there. The day the duty was due stands as by the project's own papers. The published page, another team's case, a draft and the file of a review copy show it as they show every such contradiction. No word or field of the format changed.
+
+**What the owners are told.** Before signing, each owner has to acknowledge it, and is warned: "This sentence could point to a source. You can leave the finding out instead." One who may not see the paper reads that a record they may not see says otherwise, and which leg it is about. One who may see it reads that too as something not everyone may see, with the last day and the paper that shows it. What they acknowledge is the same for both.
+
+**Who could prepare such a case.** Until now an owner who couldn't see the paper was told that the finding was out of their sight, and could prepare nothing; only one who saw it could, and was told nothing. Now both can, and both are warned (`slice/case-evidence`).
+
+**Once for each duty.** A finding may cite one duty both for and against its claim. It is told and acknowledged once then.
+
+**What gives nothing more away.** The pins keep neither the paper nor the day. A prepared case becomes void ("a contradiction it states has changed") once the paper is opened, removed or says nothing against the project's papers any more, and not where it only gives another day. The docket takes the sentence for no other contradiction (`slice/docket-signing`).
+
+### Must act
+docs/engineering/slices/port/owed/br-hidden-end.md.
+
+### For the canon
+- `w6sevv`: add that it holds too where the record not shown tells otherwise whether, or when, the law behind a cited duty had ended.
+- `xpbt1b`: a case tells such an end by what is open to all the project; one that only something limited shows, as `w6sevv` says.
+- Item 1269, reading 1: overturned by 1286, built here.
+
+### Readings, for Arch or Bob to overturn
+1. **It reaches one level, as every contradiction does** (`g2hjvc`): the case's own findings. Of a duty cited only by a finding beneath them nothing is said, but what each case says already: that it wasn't looked for deeper, and that there may be contradictions not listed. *Tradeoff:* the owners aren't told of such an end by itself. To tell it, the sentences on how far a case looks would have to change.
+2. **The hidden paper may also show another day, or that the law went on.** The same sentence stands then, since the case's own statement is contradicted there too.
+3. **No words of the publisher stand beside it**, unlike beside other contradictions: such words could only say more of the record.
+4. **A copy for review has the sentence too**, before an owner has acknowledged it, as it has every such contradiction now.
+5. **Where the law had ended before the day that would have set the duty running,** and only such a paper shows that, the case can't be prepared with that finding, as before: the owners can only leave it out. *Tradeoff:* the case doesn't say in that one place what item 1286 asks. Notice `nh7pw2jv2` has what to do; it needs `slice/question-reading` too.
+6. **The text names the duty, and nothing of what is contradicted. But whoever knows Civicsmith's program can tell from it that the conflict is about whether, or when, the duty's law had ended,** since no other conflict is ever told of a duty. An owner who may not see the paper can tell the same from the data that the page gets, though the page doesn't say it. *Tradeoff:* naming only the finding would hide that, but the owners wouldn't know which part it lies in.
+7. **Other members** read it in the draft's copy, as they do any contradiction whose other side the case can't show.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

@@ -15,3 +15,9 @@ Only a real account shows: what dist.md lists; that Cloudflare's addresses `http
 Left out on purpose: who makes the keyholder's lasting key (question qjgj4ejj1).
 
 For whoever builds qjgj4ejj1: pasted keys in the account's Secrets Store stay at a removal, which doesn't name them yet.
+
+**Unit 7 is read: pull request 1321 (READ-7.md).**
+**Unit 8, in work:** claude/br-installer-8, worktree /home/user/br-installer-8, pushed at each step, NO pull request, no test run.
+- There: packages/dist/installer/maker/ (runs in the account): dockerfile.ts (reads a release's Dockerfile), registry.ts, layers.ts, within.ts, steps.ts, program.ts (the container's program), worker.ts (the helper Worker), wire.ts (what they say to one another).
+- Plan: src/images/ (the ImageMaker and ImagesKept on the installer's side: the registry's leave, the helper put up and taken away, one for each image), ImageMaker given `credential` and `waited` by src/work/carry.ts, ImagesKept given `clear`; InstallerBuild gains `maker` (the two programs carried); then tests, dist.md, CLAUDE.md.
+- Tried by hand (make.mjs here): a small Dockerfile over busybox from Docker Hub, all eight instructions, made, sent to a stand-in registry, laid out again. Not a Debian base: this machine's `tar` is one that writes no link that leads to an absolute place, which every Debian base has, and that guard wasn't gone round.

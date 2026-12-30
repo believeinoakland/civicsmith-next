@@ -37,3 +37,11 @@
 - 11:03 1286 BUILT claude/br-hidden-end a4e0957931. STARTED: its reader. It joins joint 38 only if read clean before the runs begin; else alone after.
 - 11:07 br-ends READ TO THE END 35ae60d7ab (read by Port #37, sound); flaw nyxh4t3g3 raised (a policy's page says in force after its vote is reversed). Lander told to take it in, then RUN, then open the PR.
 - 11:07 STARTED: installer: reader of 7 (opens its PR), then unit 8 on claude/br-installer-8. Port #37 at 38%.
+- 11:09 1286 READ TO THE END b40c4334aa (last commit by Port #37, sound); goes INTO joint 38. New flaws on main: nh7pw2jv2 (reachOf: a hidden end before the day that set the duty running: nobody can prepare the case), and one JOINED to n3b5fymw3 by the canon (question-reading: a duty under a leg moved, by a hidden paper): after the joint, close n3b5fymw3 by hand and RAISE THE SECOND ANEW (text: S/p19/units/br-hidden-end/n-duty.md).
+- 11:10 STARTED: hidden duty (nh7pw2jv2 + the second flaw of n3b5fymw3) on claude/br-hidden-duty, from br-hidden-end + br-stale-sight. Number asked of Arch.
+- 11:10 ARCH: 1288 = claude/br-hidden-duty; 1289 = nyxh4t3g3 (a policy's page says in force after its vote was reversed), for Port #38, before the walk. Next free 1290.
+- 11:11 INSTALLER 7 = PR 1321; 6eaba20e42 read by Port #37, sound; merge26 runs; the joint takes main in after it, then runs. NOTHING ELSE WITH CODE onto main until joint 38 is merged (a changed lockfile makes suites count as changed).
+- 11:12 1287 BUILT claude/br-law-parts 4c97624a04 (unread: fddc9fb78c 8bde164c55 b9d4e1cca0, merges 052df76f1d 4c97624a04; closes n2455b02g; lands after joint 38). Its doubt on provisionsOf (5 and 5(a) on one passage): the joint's lander mends it before the runs.
+- 11:13 JOINT 38: ef77e3a004 (provisionsOf) and merge cd4b3c7a04 read by Port #37, sound. Waits for 1321, then runs.
+- 11:14 1321 ON MAIN (installer 7), Arch told; asked to keep code and lockfile off main until joint 38 is in.
+- 11:21 1287 FIRST READING: mends 3b916e6261 2f0d562a17; flaw nxy87nzpv raised (a provision entered wrongly can't be withdrawn). DECIDED: where no section is named, a section gone never ends it for certain (in 1287, not in the joint). STARTED: second reader who makes it.

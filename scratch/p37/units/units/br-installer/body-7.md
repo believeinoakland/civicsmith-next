@@ -11,9 +11,9 @@ The contract: `InstallerBuild` gains `page`, how the installer's own page is rea
 
 What is not here yet: the maker of images (unit 8). Until then no image is made, and a removal is refused, since it couldn't say of the images what goes.
 
-Not measured: memory at a real release's size, and how Cloudflare counts what is carried.
+Cloudflare takes 64 MiB of a Worker, counted as uploaded, and since September 2026 has no limit on its size once compressed ([its changelog](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/), read through a search). Not measured: memory at a real release's size, which is proposed before it is done.
 
-No test was run here: the suites of `dist/installer` and `dist/bundler` are left to `ci`. Type check, biome and the key lists pass. No Cloudflare account was reached and nothing was deployed.
+Tried by hand with a made-up release: the Worker as built runs in workerd, opens its release and serves its page; the command refuses that release, since none of the real keys signed it; and `wrangler deploy --dry-run` takes the files as written, with no bindings found. No repository test was run here: the suites of `dist/installer` and `dist/bundler` are left to `ci`. Type check, biome and the key lists pass. No Cloudflare account was reached and nothing was deployed.
 
 Item 1279.
 

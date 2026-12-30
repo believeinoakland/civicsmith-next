@@ -7,6 +7,8 @@ Item 1286 (Arch #34, 30 December 2026), which overturns reading 1 of item 1269, 
 
 **Who could prepare such a case.** Until now an owner who couldn't see the paper was told that the finding was out of their sight, and could prepare nothing; only one who saw it could, and was told nothing. Now both can, and both are warned (`slice/case-evidence`).
 
+**Once for each duty.** A finding may cite one duty both for and against its claim. It is told and acknowledged once then.
+
 **What gives nothing more away.** The pins keep neither the paper nor the day. A prepared case becomes void ("a contradiction it states has changed") once the paper is opened, removed or says nothing against the project's papers any more, and not where it only gives another day. The docket takes the sentence for no other contradiction (`slice/docket-signing`).
 
 # Must act
@@ -22,7 +24,9 @@ docs/engineering/slices/port/owed/br-hidden-end.md.
 2. **The hidden paper may also show another day, or that the law went on.** The same sentence stands then, since the case's own statement is contradicted there too.
 3. **No words of the publisher stand beside it**, unlike beside other contradictions: such words could only say more of the record.
 4. **A copy for review has the sentence too**, before an owner has acknowledged it, as it has every such contradiction now.
-5. **Other members** read it in the draft's copy, as they do any contradiction whose other side the case can't show.
+5. **Where the law had ended before the day that would have set the duty running,** and only such a paper shows that, the case can't be prepared with that finding, as before: the owners can only leave it out. *Tradeoff:* the case doesn't say in that one place what item 1286 asks. Notice `nh7pw2jv2` has what to do; it needs `slice/question-reading` too.
+6. **The text names the duty, and nothing of what is contradicted. But whoever knows Civicsmith's program can tell from it that the conflict is about whether, or when, the duty's law had ended,** since no other conflict is ever told of a duty. An owner who may not see the paper can tell the same from the data that the page gets, though the page doesn't say it. *Tradeoff:* naming only the finding would hide that, but the owners wouldn't know which part it lies in.
+7. **Other members** read it in the draft's copy, as they do any contradiction whose other side the case can't show.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 https://claude.ai/code/session_012hdw2S8fAjPYSjakR6c27a

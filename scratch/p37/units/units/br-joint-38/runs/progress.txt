@@ -1,0 +1,25 @@
+11:18:53 substrate/norms begins
+11:18:56 substrate/norms once ended passed
+11:19:07 substrate/norms once portions passed
+11:20:51 substrate/norms check passed
+11:20:51 substrate/norm-binding begins
+11:21:05 substrate/norm-binding once part-taken passed
+11:21:14 substrate/norm-binding once open FAILED 1
+11:21:14 stopped
+11:22:12 substrate/norm-binding begins
+11:22:21 substrate/norm-binding once open passed
+11:22:44 substrate/norm-binding once ends passed
+11:24:05 substrate/norm-binding check passed
+11:24:05 substrate/standards begins
+11:24:05 substrate/law begins
+11:24:15 substrate/standards once part-taken passed
+11:24:25 substrate/standards once ends passed
+11:25:02 substrate/law check passed
+11:25:02 substrate/judgments begins
+11:26:06 substrate/judgments check passed
+11:26:06 substrate/policies begins
+11:27:11 substrate/policies check passed
+11:27:11 substrate/obligations begins
+11:27:24 substrate/obligations once imposed passed
+11:27:45 substrate/obligations once displaced passed
+11:28:19 substrate/standards check passed
