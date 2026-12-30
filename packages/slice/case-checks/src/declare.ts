@@ -25,6 +25,7 @@ export const CASE_CHECKS_PACKAGE: PackageDeclaration<ProjectScope> = Object.free
       "intake-review",
       "kernel-ops",
       "kernel-store",
+      "slice-case-drafts",
       "slice-citing",
       "slice-content",
       "slice-question-reading",

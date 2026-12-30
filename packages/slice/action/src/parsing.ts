@@ -39,39 +39,19 @@ const rests: Check = listOf(
   }),
 );
 const stated: Check = listOf(shape({ determination: text, norm: text, portion: orNull(text) }));
-const ground: Check = either(
-  shape({ ground: is("legal_deadline"), cites: wording, day: text }),
-  shape({ ground: is("irreversible_act"), what: wording, when: wording }),
-);
-/** A ground is given for a claim alone: of an action that claims nothing it would be kept nowhere. */
-const claiming =
-  (claims: string, by: string): Check =>
-  (value) => {
-    const given = value as Readonly<Record<string, unknown>>;
-    return given[claims] === true || given[by] === null;
-  };
-const both =
-  (...checks: readonly Check[]): Check =>
-  (value) =>
-    checks.every((check) => check(value));
-const states: Check = both(
-  shape(
-    {
-      project: orNull(text),
-      kind: text,
-      name: wording,
-      asks: orNull(wording),
-      to: addressee,
-      rests,
-      claimsBreach: flag,
-      override: orNull(shape({ ground, reason: reasonGiven })),
-      replyOwed: orNull(flag),
-      follows: orNull(shape({ action: text, entry: orNull(text) })),
-      forStep: orNull(text),
-    },
-    { states: stated },
-  ),
-  claiming("claimsBreach", "override"),
+const states: Check = shape(
+  {
+    project: orNull(text),
+    kind: text,
+    name: wording,
+    asks: orNull(wording),
+    to: addressee,
+    rests,
+    replyOwed: orNull(flag),
+    follows: orNull(shape({ action: text, entry: orNull(text) })),
+    forStep: orNull(text),
+  },
+  { states: stated },
 );
 
 const change: Check = either(
@@ -103,7 +83,6 @@ const reasoned: Check = either(
     set: is("laws"),
     laws: listOf(either(shape({ law: text }), shape({ level: text, citation: wording, norm: orNull(text) }))),
   }),
-  both(shape({ set: is("claims_breach"), claims: flag, ground: orNull(ground) }), claiming("claims", "ground")),
   shape({ set: is("confidential"), confidential: flag }),
   shape({ set: is("reply_owed"), owed: flag }),
 );

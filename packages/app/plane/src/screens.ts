@@ -63,6 +63,7 @@ export const SCREENS: readonly string[] = Object.keys({
   people: true,
   person: true,
   places: true,
+  plan: true,
   power: true,
   proceeding: true,
   project: true,
@@ -96,5 +97,6 @@ export const SCREENS: readonly string[] = Object.keys({
   translations: true,
   updates: true,
   watched: true,
+  wizards: true,
   "your-ai": true,
 } satisfies Readonly<Record<ScreenId, true>>);

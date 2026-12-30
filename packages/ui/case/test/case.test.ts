@@ -92,13 +92,15 @@ test("an owner acknowledges each contradiction, one whose other side they can't 
   assert.ok(joined.says("screen.case.not-acknowledged") && !joined.acts.includes("acknowledge_for_case"));
 });
 
-// canon:kz6rn4 — The disclosure is stated and attributed
-test("a calculation the case has to explain is explained once, whichever findings rest on it", () => {
-  const faults = ["one", "two"].map((finding) =>
-    fault("calculation_undisclosed", { finding, leg: 0, calculation: "CALC-1" }),
-  );
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+test("a workbook that was not recomputed may be explained, once", () => {
+  const calculations = [{ calculation: "CALC-1", workbook: { recompute: { outcome: "not_recomputed_here" } } }];
   const { keys, says } = at(
-    { standing: standing("owner"), check: beside(checked({ ready: false, faults })) },
+    {
+      standing: standing("owner"),
+      check: beside(checked()),
+      copy: copy({ copy: { evidence: { facts: evidence({ calculations }), undrawn: [] } } }),
+    },
     { writing: begunOver({ part: "disclosures", key: "CALC-1", at: null, was: null }, "s1") },
   );
   assert.equal(count(keys, "screen.case.explain-words"), 1);
@@ -342,6 +344,16 @@ test("what was found of where a person lives says that it stays covered, and wha
       one,
     );
   assert.ok(ofPublic.says("screen.case.home-public"));
+  // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+  // What whoever looked before answered is told beside the question, which starts empty.
+  const again = at({ ...wanted, home: yes({ ...shown, lists: true }) }, { looking });
+  const starts: unknown[] = [];
+  JSON.stringify(again.view, (_, one) => {
+    if (typeof one?.name === "string" && one.name.endsWith("-lists")) starts.push(one.starts ?? null);
+    return one;
+  });
+  assert.deepEqual([starts, again.says("screen.case.home-lists-before-yes")], [[null], true]);
+  assert.ok(!open.says("screen.case.home-lists-before"));
   // canon:343836 — A write over a stale base is never silently applied
   assert.ok(at(wanted, { looking: { ...looking, marks: [], over: "w" } }).says("screen.case.home-moved"));
   // What they marked and what they dropped both hold, and so does what somebody else did meanwhile.
@@ -412,17 +424,18 @@ test("a rule out of the reader's sight stays as it was, and only an owner is tol
 });
 
 // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
-test("a fault names its rule only where the check speaks of the very rules that are drawn", () => {
+test("a fault names its act and its rule by themselves, whatever the draft's rules are since", () => {
   const facts = evidence({ determinations: determined({ none: "held_back" }) });
   const of = { determination: 0, rule: 0, question: null, material: null, at: null, words: null };
-  const named = (notices: readonly object[]) =>
+  const named = (about: object | null) =>
     at({
       ...{ draft: yes(draft({ rules: RULES })), copy: copy({ copy: { evidence: { facts, undrawn: [] } } }) },
       standing: standing("owner"),
-      check: beside(checked({ ready: false, faults: [fault("determination_misstated", { of })], notices })),
+      check: beside(checked({ ready: false, faults: [fault("determination_misstated", { of, about })] })),
     }).says("screen.published.no-date");
-  assert.ok(named([]));
-  assert.ok(!named([{ notice: "rule_not_given", why: "replaced", ...CHOSEN }]));
+  assert.ok(named(CHOSEN));
+  // Its place alone, which may be another act's since, names none.
+  assert.ok(!named(null));
 });
 
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing

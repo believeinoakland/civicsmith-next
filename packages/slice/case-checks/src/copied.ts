@@ -1,6 +1,7 @@
 // What a review copy asks once it stands: whether all it was drawn from may still be shown, whether a member sees what
 // a draft's cite names, and whether a reader outside the team may be told of it. Each waits for nothing, and what it
 // can't tell may not be shown.
+
 import { contactCutter, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
@@ -27,6 +28,7 @@ import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-ti
 import type * as C from "../contract.ts";
 import { determinationCut, outcomeCut } from "./cut-rules.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
+import { outReached, saidHeld } from "./left-out.ts";
 import { namedOnly } from "./legs.ts";
 import type { Making, QuotedAs } from "./making.ts";
 import { goneSince } from "./moved.ts";
@@ -124,12 +126,14 @@ export function standsStill(state: State, rests: JsonValue): boolean {
   if (unfreeAmong(state, free, on).size > 0) return false;
   if (goneSince(state, { draft: on, pins, evidencePins, opens, at }) !== false) return false;
   // An outcome may rest on one that was only judged, which went as no member had limited it.
-  if (pins.judgedAlone.some((one) => isLimited(state, one))) return false;
+  if ([...pins.judgedAlone, ...pins.out].some((one) => isLimited(state, one))) return false;
+  if (!saidHeld(state, project, pins)) return false;
   // What the slots gave may be told of no more, with all that it rests on. What this case states itself is judged below.
   const reached = new Set(pins.materials.flatMap(({ material, behind }) => [material, ...behind]));
+  const out = outReached(state, pins);
   let isTold = false;
   readOn(state, "sources", project, pins.heads.feeds.sources, ({ document }: EntryOf<"sources">) => {
-    isTold ||= reached.has(document);
+    isTold ||= reached.has(document) || out.has(document);
   });
   // Nothing of the copy tells of what was held back from its rules, though what counts for a rule names it; but one held
   // back from one rule may be what another rests on.

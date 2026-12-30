@@ -2114,17 +2114,33 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1249** [What was set aside is shown at the foot of its own kind, with the act that takes it up, and the project has a list of it all](rulings/1249.md). 30 December, a session, under Bob's delegation
 - **1250** [On a docket somebody may say where anybody can get a document; the last three kinds set aside can be read and taken up; and suggestions that name something gone can be removed](rulings/1250.md). 30 December, a session, under Bob's delegation
 - **1251** [The action screens: a letter and a packet carry Civicsmith's own statement, whole or not at all, and no member says that a rule was broken](rulings/1251.md). 30 December, a session, under Bob's delegation
+- **1252** [Members compare what an office did under its powers, over all the acts linked to them and none picked](rulings/1252.md). 30 December, a session, under Bob's delegation
 - **1253** [A member enters what a rule asks of an office or a body, on its own page](rulings/1253.md). 30 December, a session, under Bob's delegation
+- **1254** [A member asks what one document says of an office's acts, and the assistant may answer](rulings/1254.md). 30 December, a session, under Bob's delegation
 - **1255** [Two screen packages first, then the open notices from the bottom up, then a first internal walk without the case; the AI measurements go on apart](rulings/1255.md). 30 December, Bob
+- **1256** [What a case states is held to the evidence that it carries](rulings/1256.md). 30 December, a session, under Bob's delegation
+- **1257** [What an AI suggested against a case is decided on before signing, and the case says what it leaves out](rulings/1257.md). 30 December, a session, under Bob's delegation
+- **1258** [In a case a person is told of by name, by title or by both, as its owners choose](rulings/1258.md). 30 December, a session, under Bob's delegation
 - **1259** [The three AI models reviewed so far aren't capable of any stage of the assistant; more capable ones are reviewed next](rulings/1259.md). 30 December, Bob
 - **1260** [The test `hard_history` tells the AI that quotation marks are only for a page's own words](rulings/1260.md). 30 December, Bob
 - **1261** [An AI's own words of why are shown only to whoever may see all that it had read](rulings/1261.md). 30 December, a session, under Bob's delegation
+- **1262** [The action plan has its screen](rulings/1262.md). 30 December, a session, under Bob's delegation
+- **1263** [Civicsmith's own wizards walk a member through the real screens, and a team can record its own](rulings/1263.md). 30 December, a session, under Bob's delegation
 - **1264** [A covered address in a PDF is no longer told by the width of its gap](rulings/1264.md). 30 December, a session, under Bob's delegation
 - **1265** [Each member is told what a duty comes to by what they may see, and a calculation meets a duty only by the duty's own rule](rulings/1265.md). 30 December, a session, under Bob's delegation
 - **1266** [A law that is renumbered or recodified hasn't ended: from that day it is undetermined at its old place, naming the new one](rulings/1266.md). 30 December, a session, under Bob's delegation
 - **1267** [Every AI is told to put in quotation marks only words that a source has](rulings/1267.md). 30 December, Bob
+- **1268** [How a rule stood is asked on every day of the act on which it may turn](rulings/1268.md). 30 December, a session, under Bob's delegation
+- **1270** [No action claims on a member's word that a rule was broken](rulings/1270.md). 30 December, a session, under Bob's delegation
 - **1271** [`gpt-6.2-sol` is tried on the assistant's jobs, within a limit that Bob set](rulings/1271.md). 30 December, Bob
+- **1273** [What met a duty counts only once its day has come](rulings/1273.md). 30 December, a session, under Bob's delegation
 - **1274** [On a question's page the run that raised it is shown to nobody](rulings/1274.md). 30 December, a session, under Bob's delegation
+- **1275** [An adoption of a standard ends on the day the act that made it is repealed or withdrawn](rulings/1275.md). 30 December, a session, under Bob's delegation
+- **1276** [A repealed section of a law that imposes a standard no longer binds from its repeal](rulings/1276.md). 30 December, a session, under Bob's delegation
+- **1277** [A law that takes in one part of a standard makes only that part bind](rulings/1277.md). 30 December, a session, under Bob's delegation
+- **1279** [The installer asks Cloudflare, checks an account, puts a copy up and removes one](rulings/1279.md). 30 December, a session, under Bob's delegation
+- **1280** [That a calculation is stale is told to each member from the day on which they came to read its figures otherwise](rulings/1280.md). 30 December, a session, under Bob's delegation
+- **1281** [In a covered PDF, a font that lost letters is written anew from one list of what may stand in it](rulings/1281.md). 30 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

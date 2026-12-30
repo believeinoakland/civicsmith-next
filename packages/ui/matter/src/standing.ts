@@ -279,14 +279,35 @@ export function restsShown({ judged: { rests }, things }: Known): View {
   );
 }
 type Accepted = Extract<Judged["rests"][number], { readonly from: "accepted" }>["work"];
-/** What is said of another team's work wherever something rests on it. */
+/** What another team says it has at stake, of itself and in the case's matter: its words, that they were removed, that it
+ *  declares nothing, or that this wasn't found. */
+function theirStake(says: NonNullable<Accepted>["says"]): View {
+  const { identity, matterStake } = says ?? { identity: null, matterStake: "stake_untold" as const };
+  const all = [identity === null || "expungedBy" in identity ? identity : identity.stake, matterStake];
+  const told = all.flatMap((one) =>
+    one === null || typeof one === "string" ? [] : ["expungedBy" in one ? expunged : written(one.says)],
+  );
+  return told.length > 0
+    ? sentences(said("screen.letter.their-stake"), ...told)
+    : said(matterStake === "stake_untold" ? "screen.letter.no-stake-read" : "screen.letter.their-no-stake");
+}
+/** Whether an edition is shown to be that team's, which is said wherever it is named. */
+// canon:bdshj6 — A package from another team proves integrity, not authorship
+const shownTheirs = (shown: NonNullable<Accepted>["shown"]): View =>
+  shown === "publisher_unread" || shown === "publisher_other_team"
+    ? together(said("screen.letter.not-shown-theirs"), space, said(codeWord("import-keeping", shown)), called("."))
+    : said(codeWord("import-keeping", shown));
+/** What is said of another team's work wherever something rests on it: whose it is, which case and edition, with what that
+ *  team says it has at stake; who accepted it; and what it lacks. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 function acceptedSaid(work: Accepted): View {
   if (work === null) return undetermined(said("screen.money.unread"));
-  const { accepted, missing, caveats, openIssues } = work;
+  const { team, case: id, edition, shown, says, accepted, missing, caveats, openIssues } = work;
   return layout(
     "stack",
-    line(
+    small(called(`${team},`), said({ key: "screen.action.case-edition", values: { case: id, edition } })),
+    small(theirStake(says), shownTheirs(shown)),
+    small(
       said("screen.matter.accepted-by"),
       byWhom(asText(accepted.by), asText(accepted.at)),
       typeof accepted.reason === "string" ? written(accepted.reason) : expunged,

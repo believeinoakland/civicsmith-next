@@ -57,6 +57,8 @@ export async function declared(
   through?: { readonly on: string; readonly by: string },
   other: {
     readonly start?: object;
+    readonly end?: object;
+    readonly restrictedTo?: readonly string[];
     readonly supersedes?: string;
     readonly kind?: string;
     readonly text?: object;
@@ -78,12 +80,12 @@ export async function declared(
       currentThrough:
         through === undefined ? null : { date: through.on, cites: { document: through.by, extent: paragraph(0) } },
     },
-    period: { start: other.start ?? bound(from), end: ended },
+    period: { start: other.start ?? bound(from), end: other.end ?? ended },
     basis: null,
     supersedes: other.supersedes ?? null,
     reason: "The city measures itself by it.",
     inquiry: null,
-    restrictedTo: null,
+    restrictedTo: other.restrictedTo ?? null,
     detail: null,
   } as never);
   return String(norm);
@@ -129,6 +131,15 @@ export async function begun(
     adoption: adoption as string,
     repeal: by as string | null,
   };
+}
+/** Has an office adopt a norm, by minutes of its own, on 1 May 2019. */
+export async function adopts(w: World, norm: string, office: string): Promise<void> {
+  const { document } = await bring(w, `Minutes of 1 May 2019: the city adopts ${norm}.`);
+  const event = await eventOn(w, document, "2019-05-01");
+  await w.done("ann", recordAdoption, {
+    ...{ norm, body: office, act: { event }, from: { event }, detail: null, reason: "The minutes say so." },
+    cites: { document, extent: paragraph(0) },
+  });
 }
 /** The things of a project as they are held in another. */
 export const inProject = <O extends { readonly project: string }>(of: O, project: string): O => ({ ...of, project });

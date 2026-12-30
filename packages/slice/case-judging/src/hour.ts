@@ -443,14 +443,28 @@ const saidOfAccepted = ({ accepted, missing, unconfirmed, openIssues }: Accepted
 ];
 
 function* ownOf(document: CaseDocument): Generator<Own> {
-  const { comments, searched, timeline, actions, exclusions, stakes, bar, thinking, contradictions, ties, lens } =
-    document;
+  const {
+    comments,
+    searched,
+    timeline,
+    actions,
+    exclusions,
+    stakes,
+    bar,
+    thinking,
+    contradictions,
+    ties,
+    lens,
+    leftOut,
+  } = document;
   for (const { text, at: on } of comments) yield { text, on };
   for (const { outcome, at: on } of searched.looks) yield { text: outcome, on };
   for (const { what, when } of timeline.weDid) yield { text: what, on: when?.value ?? null };
   for (const act of actions)
     for (const text of [act.what, "reason" in act ? act.reason : null]) yield { text, on: act.when?.value ?? null };
   for (const { what, why } of exclusions) for (const text of [what, why]) yield { text, hour: "draft_words" };
+  for (const { claim, things, reason } of leftOut?.suggestions ?? [])
+    for (const text of [claim, reason, ...things.map(({ says }) => says)]) yield { text };
   for (const stake of [stakes.team, stakes.matter]) yield { text: stake?.says ?? null, on: stake?.since ?? null };
   yield { text: bar?.reason ?? null, on: bar?.declaredAt ?? null };
   for (const { text: says, justification } of lens.statements) for (const text of [says, justification]) yield { text };
@@ -543,7 +557,12 @@ function sentencesTelling(document: CaseDocument, days: ReadonlySet<string>): re
   const isTold = ({ text, cites }: Sentence): boolean => {
     const times = timesBeside(ownWords(text), days);
     if (times.length === 0) return false;
-    const held = new Set(cites.flatMap((cite) => (evidence.of(cite)?.texts ?? []).flatMap(timesOf)));
+    const held = new Set(
+      cites.flatMap((cite) => {
+        const { texts = [], membersWords = [] } = evidence.of(cite) ?? {};
+        return [...texts, ...membersWords].flatMap(timesOf);
+      }),
+    );
     return times.some((one) => !held.has(one));
   };
   const parts = [["account", document.account], ...Object.entries(document.statements)] as readonly [

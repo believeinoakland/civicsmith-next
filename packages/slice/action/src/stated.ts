@@ -4,12 +4,19 @@ import type { ArgumentsMalformed, CapabilityMissing, NotASession, PositionCode }
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, WouldRefuse } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
-import { type ActionOpening, actionsHeld, entryOf, kindNow, openAction } from "@civicsmith/slice-action-keeping";
+import {
+  type AcceptedCase,
+  type ActionOpening,
+  actionsHeld,
+  entryOf,
+  kindNow,
+  openAction,
+} from "@civicsmith/slice-action-keeping";
 import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import { stepOf } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
 import { addresseeOf } from "./addressees.ts";
-import { asWould, claimRefused, groundOf, isCarried, keptBasis, restsOf, statesOf, withStated } from "./basis.ts";
+import { asWould, keptBasis, officeNeeded, restsOf, statesOf, withStated } from "./basis.ts";
 import { kindOffered } from "./kinds.ts";
 import { ACTION_PARSE } from "./parsing.ts";
 import { actionSeen, actRefused, projectRefused, type State, UNDER_WAY } from "./state.ts";
@@ -23,7 +30,7 @@ type Judged = {
   readonly rests: readonly C.BasisShown[];
   readonly determinations: readonly DeterminationHeld[];
   readonly states: readonly C.StatementKept[];
-  readonly override: ActionOpening["says"]["override"];
+  readonly relied: readonly AcceptedCase[];
   /** The action as it would be kept, `null` where anything refuses it. */
   readonly opening: ActionOpening | null;
 };
@@ -100,23 +107,9 @@ export function judged(
   refusedFor.push(...named.refused, ...stated.refused);
   const { shown, determinations } = withStated(state, ctx, named, stated);
 
-  let override: Judged["override"] = null;
-  if (states.claimsBreach && states.override !== null) {
-    const reason = wordingOf(states.override.reason, "reason", TEXT_MAX.long);
-    if (!reason.ok) return reason;
-    const ground = groundOf(state, states.override.ground);
-    if (!ground.ok && ground.code === "text_malformed") return ground as Refusal<C.TextMalformed>;
-    const kept = gathered(ground);
-    if (kept !== null) override = { ground: kept, reason: reason.value };
-  }
-  refusedFor.push(
-    ...claimRefused({
-      claims: states.claimsBreach,
-      tells: stated.kept.some(({ gave }) => gave === "not_followed"),
-      carried: states.override !== null || isCarried(shown),
-      toOffice: states.to.is === "office",
-    }),
-  );
+  const tells = stated.kept.some(({ gave }) => gave === "not_followed");
+  const needsOffice = officeNeeded({ tells, toOffice: states.to.is === "office" });
+  if (needsOffice !== null) refusedFor.push(asWould(needsOffice));
 
   const following = followed(state, ctx, states.follows);
   if (!following.ok && following.code !== "entry_unknown") return following as Refusal<C.ActionUnknown | PositionCode>;
@@ -125,7 +118,7 @@ export function judged(
 
   const stands = refusedFor.length === 0 && kind !== null && to !== null;
   return accept({
-    ...{ refusedFor, rests: shown, determinations, states: stated.kept, override },
+    ...{ refusedFor, rests: shown, determinations, states: stated.kept, relied: stated.relied },
     kind: kindOffered(state, ctx, states.kind, {
       office: to?.is === "office" ? to.office : null,
       follows: follows?.action ?? null,
@@ -136,7 +129,7 @@ export function judged(
           ...{ project: states.project as ActionOpening["project"], kind: kind.kind, follows, step, from },
           says: {
             ...{ name: name.value, asks: asks.value, to, rests: named.shown.map(keptBasis), states: stated.kept },
-            ...{ claimsBreach: states.claimsBreach, override, replyOwed: states.replyOwed },
+            replyOwed: states.replyOwed,
             // What a member states later, by an act of its own.
             ...{ copied: [], partners: [], contact: null, press: null, laws: [], seeks: [], stake: null },
             ...{ tier: "undetermined", confidential: false },
@@ -148,39 +141,20 @@ export function judged(
 // ---- before starting one ----
 
 /** What everything prepared from an action so stated would disclose, as `slice/action-keeping` says it of one that is
- *  held. The words of a ground given now are of no act yet, so they name none. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+ *  held: whose case a statement on it stands by, with its edition and that team's stake, before the member starts it. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
-function wouldDisclose(state: State, ctx: CallContext, one: Judged): readonly C.DisclosureHeld[] {
-  const { override, determinations, rests } = one;
+function wouldDisclose({ determinations, relied }: Judged): readonly C.DisclosureHeld[] {
   const checked = determinations.flatMap((it) =>
     it.rests.flatMap((finding) => (finding.from === "held" ? [finding.checkedAt] : [])),
   );
   return [
-    ...(override === null
-      ? []
-      : [
-          {
-            discloses: "override",
-            ground: asWritten(override.ground) as C.OverrideGround,
-            reason: asWritten(override.reason) as C.Written,
-            by: ctx.caller,
-            at: state.instant(),
-            carriedSince: isCarried(rests),
-          } as const,
-        ]),
     ...[...new Set(checked)].sort().map((checkedAt) => ({ discloses: "checked_not_published", checkedAt }) as const),
     ...determinations
       .filter((it) => it.rests.some((finding) => finding.from === "accepted"))
       .map(({ determination }) => ({ discloses: "another_team", determination }) as const),
+    ...relied.map((one) => ({ discloses: "another_teams_case", ...one }) as const),
   ];
-}
-function asWritten(value: object): unknown {
-  if ("words" in value) return { act: "", ...value };
-  return Object.fromEntries(
-    Object.entries(value).map(([key, one]) => [key, typeof one === "object" ? asWritten(one) : one]),
-  );
 }
 /** The actions to an office that have not ended, of those the call may see, the newest first. */
 function openWith(state: State, ctx: CallContext, office: string): readonly C.ActionId[] {
@@ -204,7 +178,7 @@ export function judgeStated(state: State, ctx: CallContext, states: C.ActionAske
   const office = states.to.is === "office" && addresseeOf(state, ctx, states.to).ok ? states.to.office : null;
   return accept({
     states: carried.map((stated) => ({ ...stated, stands: "stands" }) as const),
-    ...{ refusedFor, kind, rests, discloses: wouldDisclose(state, ctx, one.value) },
+    ...{ refusedFor, kind, rests, discloses: wouldDisclose(one.value) },
     openWithOffice: office === null ? [] : openWith(state, ctx, office),
   });
 }

@@ -20,7 +20,7 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { Axis, FrozenStrength } from "@civicsmith/slice-basis";
 import type { DebtStands } from "@civicsmith/slice-bias";
-import type { FindingRole, MachineDraft } from "@civicsmith/slice-case-document";
+import type { FindingRole, LeftOutThing, MachineDraft } from "@civicsmith/slice-case-document";
 import type { EntryKey } from "@civicsmith/slice-case-drafts";
 import type {
   AsShown,
@@ -105,13 +105,20 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  `unmade` says that the check could not be made and found nothing: then it has no place, and whether the case would pass
  *  it is undetermined; and `not_publishable` has no `why`.
  *
- *  A person is named by any name the record holds of them, wherever the team's own words stand, what it
- *  says of a document among them, compared without case, spacing and punctuation, but with its accents, so "Jose" isn't
+ *  A person is named by any name the record holds of them, wherever the team's own words stand, what it says of a
+ *  document, a member's signed account of one and an observation that the case carries whole among them, compared without case, spacing and punctuation, but with its accents, so "Jose" isn't
  *  found where the record holds "José" alone. It counts where it is written as the record writes it: each word that
  *  begins there with a capital does in the case too, or, of a name kept all in capitals, the last. In a script that has
  *  capitals, words with none among them never count, though the record writes the name so. One of two to twelve words
- *  that doesn't count is told in a notice (`name_in_small_letters`), and one word in small letters, which may be any
- *  word, in none. A name that may mean several people is borne out where the case has a basis for one.
+ *  that doesn't count is told in a notice (`name_in_small_letters`), and one word in small letters, which may be any word,
+ *  in none. A name that may mean several people is borne out where the case has a basis for one.
+ *
+ *  Of whom the draft tells of by title alone, any name in the case's own words is one without a basis, and in a document's
+ *  words is not. Nor is it in a member's signed account or observation, which no owner can write otherwise and which stands
+ *  as it is: each name of theirs there, whole or one word of it, is told in that notice, and the owners may tell of them by
+ *  name, have the member write it anew, or do without it. One word of a name by itself, which may be anybody's, is told in that notice in each text that has it, for
+ *  the owners to judge before they sign (`nameFinder` of `slice/case-drafts`). Nor has a title a basis that the case says
+ *  of two persons who have the one name: the draft then names whom it means by a name that only they have.
  *
  *  In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis
  *  (`person_without_basis`).
@@ -125,7 +132,13 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
-export type CaseFault = { readonly told: MissingToldTo; readonly unmade: boolean } & (
+export type CaseFault = {
+  readonly told: MissingToldTo;
+  readonly unmade: boolean;
+  /** The act and the rule that a fault at a determination is of, by themselves: its place tells neither once the draft's
+   *  rules have changed. `norm` and `portion` are `null` where it is of no one rule; and all of it, of any other fault. */
+  readonly about: ActAndRule | null;
+} & (
   | ({ readonly check: "withdrawal_waiting"; readonly name: null; readonly hour: null } & {
       readonly [Place in keyof FaultPlace]: null;
     })
@@ -149,6 +162,13 @@ export type CaseFault = { readonly told: MissingToldTo; readonly unmade: boolean
       readonly hour: null;
     } & FaultPlace)
 );
+
+/** An act, by its determination, and a rule set beside it. */
+export type ActAndRule = {
+  readonly determination: Id<string>;
+  readonly norm: Id<string> | null;
+  readonly portion: string | null;
+};
 
 /** What a case says of a conflict in the record: in tension and not yet resolved; explained, and not yet shown; held
  *  irreconcilable by the team; or that the finding rests on a side in conflict with a record not shown, which is
@@ -297,8 +317,9 @@ export type Wanted =
   | { readonly want: "cited_again"; readonly finding: QuestionId; readonly leg: number }
   /** A calculation can't be stated until a member acts: nobody has had its workbook recomputed, or its file couldn't be
    *  read then; the workbook can't travel whole; no cell of it gives a result; it comes to something else now, what it
-   *  came to is kept only in part, and it is made again; or a frozen table of what an office did lies beneath it, or that
-   *  can't be told, by which it goes into no case yet: the finding rests on something else. */
+   *  came to is kept only in part, and it is made again; or a frozen table of what an office did, or events that a member
+   *  picked, lie beneath it (`ToldBy.ofActs` of `substrate/like-cases`), or whether they do can't be told, by which it
+   *  goes into no case: the finding rests on something else. */
   // canon:fp4kz9 — What the case file holds
   | {
       readonly want: "calculation_stated";
@@ -386,6 +407,12 @@ export type MovedCause =
    *  waits no more. */
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   | "determination_changed"
+  /** What the project's own sight holds against a claim of the case is other than it was: something was connected as
+   *  cutting against it, a suggestion against it came, was taken up, connected or set aside, an owner said that another
+   *  answer speaks against it or no longer does, or any of it was expunged; or something that the case names only as left
+   *  out, or whose words a suggestion set aside may quote, went, was limited to projects or was deleted for cause. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | "left_out_changed"
   | "edition_overtaken"
   | "material_deleted"
   | "check_fails";
@@ -406,7 +433,8 @@ export type MovedCause =
  *    origin, and a connection or an occurrence that a leg rests on.
  *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
  *    change: a stake, the counsel mark, a withdrawal that waits, what the published record would refuse
- *    (`foreseeEdition` of `slice/publication`), whether the lists and calendars it names are still shipped (`ruleFiles`
+ *    (`foreseeEdition` of `slice/publication`), what the project itself sees held or suggested against the case's claims,
+ *    whether the lists and calendars it names are still shipped (`ruleFiles`
  *    there), whether a document that only shows how a rule stood was limited to projects, whether a comment's words or a reader's name were expunged
  *    (`saidExpunged` of `slice/review-copies`), whether whoever prepared the case is an owner still and may see what it
  *    states, and the basis and cites of each person it names (`draftHeld` of `slice/case-drafts`). Of a thing not open
@@ -510,6 +538,12 @@ export const CHECKED: EachOnce<{
     ["determination_changed"],
     ["determinations", "file_use", "removals", "now"]
   >;
+  readonly left_out_misstated: CheckedLine<
+    [],
+    ["left_out_changed"],
+    ["sources", "file_use", "removals", "norms", "now"]
+  >;
+  readonly conclusion_contradicted: CheckedLine<[], ["conflict_moved", "left_out_changed"], ["conflicts", "now"]>;
   readonly outcome_misstated: CheckedLine<[], ["determination_changed"], ["determinations"]>;
   readonly determination_overstated: CheckedLine<[], ["determination_changed"], ["determinations", "now"]>;
   readonly rule_words_differ: CheckedLine<[], ["determination_changed"], ["determinations", "now"], "now", false>;
@@ -730,9 +764,21 @@ export type CaseNotice =
   | { readonly notice: "names_in_a_row"; readonly document: Id<string>; readonly names: readonly string[] }
   /** Two to twelve words that may be the name of a person the record knows, and don't count as naming them (`CaseFault`),
    *  as "may grant" of May Grant, or any in small letters alone; where first. The case names them nowhere else, and gives
-   *  no basis for them; whether it means them is the owner's to judge. */
+   *  no basis for them; whether it means them is the owner's to judge. Or what `CaseFault` says is told here of somebody
+   *  told of by title alone. */
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   | ({ readonly notice: "name_in_small_letters"; readonly name: string } & FaultPlace)
+  /** A claim, the title, something left out, or words on a contradiction or a calculation say this, which nothing they are
+   *  held to holds, and no program can tell whether that shows it (`wordsToCheck` of `slice/case-judging`): the owner
+   *  judges it, and changes the words where nothing does. A claim beneath a finding that they may not see is not told of. */
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  | ({ readonly notice: "words_to_check"; readonly says: string } & FaultPlace)
+  /** Somebody, or the assistant where `machine`, flagged this sentence of the account as not borne out by what it cites,
+   *  and `says` why; nobody has answered. A flag is a doubt and no proof: the owner changes the sentence, or sets it aside. */
+  // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+  // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  | ({ readonly notice: "flag_open"; readonly says: string; readonly machine: boolean } & FaultPlace)
   /** Something was left out of the case because it would tell the hour (`leaveOutOfCase` of `slice/case-evidence`). */
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   | { readonly notice: "left_out"; readonly document: Id<string>; readonly what: LeavesOut }
@@ -822,10 +868,16 @@ export type CaseNotice =
   /** An outcome that a member carried to this case is left out, by the act that carried it: it holds no more (`over`),
    *  until whoever carried it withdraws it or it holds again; or the case doesn't state that the rule was not followed, or,
    *  of a cure, that the later act followed it on every part that was broken (`breach_not_stated`), and it stays carried: so it is too where the owners
-   *  put that rule into no case, since an outcome brings none in by itself. That what showed it was removed for good is
+   *  put that rule into no case, since an outcome brings none in by itself; or
+   *  nothing that the case carries shows it, or of a success only the team's own acts do, though the record holds what does (`not_carried`), and it stays carried: a
+   *  finding of the case that cites one of the papers that show it brings it in. That what showed it was removed for good is
    *  told by `shown_no_more`. */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-  | { readonly notice: "outcome_left_out"; readonly carried: string; readonly why: "over" | "breach_not_stated" }
+  | {
+      readonly notice: "outcome_left_out";
+      readonly carried: string;
+      readonly why: "over" | "breach_not_stated" | "not_carried";
+    }
   /** Of this rule the case says that no outcome is stated, and gives this reason, which could point to a source; or it has
    *  no list, and the case says that its words are not given, which they may not be. The owners publish with it, or take
    *  the rule out of the draft and publish the facts alone. It is told alike to each of them, and never what is behind it,
@@ -845,6 +897,30 @@ export type CaseNotice =
    *  sentence could point to a source. It is told alike to each owner, and names no rule. */
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   | { readonly notice: "left_out_others" }
+  /** Something that was once connected to the question of this finding, or of one beneath it, as cutting against the claim,
+   *  and that no leg of the case's version of it rests on: by the id of what its page opens by; `thing`, what the case
+   *  would call it, `null` where it may not; where it stands, withdrawn, in the live basis, in a version, or a hunch the
+   *  claim holds without; and whether the case names it, or only says that something was left out. It is of what is open to
+   *  the whole project alone, and told alike to each owner. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | {
+      readonly notice: "evidence_left_out";
+      readonly finding: QuestionId;
+      readonly of: Id<string>;
+      readonly thing: AsData<LeftOutThing> | null;
+      readonly from: "basis" | "version" | "withdrawn" | "held_without";
+      readonly named: boolean;
+    }
+  /** The same of something that was connected in support of the claim. The case says nothing of it, so that whether the
+   *  statement of what was left out names it is its author's to judge; `thing` is `null` where a case may not name it. */
+  // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+  | {
+      readonly notice: "support_left_out";
+      readonly finding: QuestionId;
+      readonly of: Id<string>;
+      readonly thing: AsData<LeftOutThing> | null;
+      readonly from: "basis" | "version" | "withdrawn" | "held_without";
+    }
   /** A rule that the owners left out though it points the other way: named in the case (`named`), or behind the sentence
    *  that something was left out; with the part of it that the outcome speaks of, `null` for all of it. The second is told
    *  only to who may see all that its outcome was worked out from. */

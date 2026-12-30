@@ -825,6 +825,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ConfidentialReaderRegistered",
       "DemandKindsRegistered",
       "DepartureWatcherRegistered",
+      "FoundingActRegistered",
       "PauseReaderRegistered",
       "SecretsRegistered",
     ],
@@ -1253,13 +1254,23 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["CarriedInCase", "DeterminationsForCases", "FindingStatedAs", "StatedInCase"],
   },
   "slice/case-document": {
-    between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],
+    between_packages: [
+      "CaseFormatUnknown",
+      "CaseMalformed",
+      "CaseMethodUnknown",
+      "CasePageDiffers",
+      "CaseTooLarge",
+      "HeldText",
+      "TextHeld",
+    ],
     names: ["Moments"],
+    shape: ["LeftOutOfCase", "LeftOutThing"],
     quote: ["FixedLabel", "FixedWordKey"],
   },
   "slice/case-drafts": {
     starting: ["CopyKeeperRegistered", "DraftHoldsRegistered", "RegistrationRefused"],
     between_packages: ["CopyKeeper", "DraftNamedElsewhere", "DraftStandsElsewhere", "JoinedCopy", "LinksEnd"],
+    shape: ["PersonTold"],
   },
   "slice/case-evidence": {
     starting: ["RegistrationRefused", "RuleEvidenceRegistered"],
@@ -1565,7 +1576,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/question-reading": {
     starting: ["AcceptedFindingsRegistered", "RegistrationRefused", "SuggestedVersionsRegistered"],
     // `FlagMoved` is told to nobody: a member's closing stands (`slice/reevaluation`), and the flag with it.
-    between_packages: ["FlagMoved", "LegToJudge"],
+    between_packages: ["EvidenceHeld", "FlagMoved", "LegToJudge"],
   },
   "slice/reevaluation": {
     starting: ["RegistrationRefused"],

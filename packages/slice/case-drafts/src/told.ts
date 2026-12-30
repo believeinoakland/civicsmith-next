@@ -19,6 +19,7 @@ export type Field =
   | "findings"
   | "explanation"
   | "name"
+  | "person_title"
   | "team"
   | "work_title"
   | "address"
@@ -26,9 +27,9 @@ export type Field =
   | "exclusions";
 
 /** Why a text can't be kept as it stands: it is blank; it is on several lines where it is one line; it holds a control
- *  character, or half of one; or it holds a telephone number or a street address where it may not. Of one over its limit
- *  the size and the limit say it. */
-export type TextFault = "blank" | "several_lines" | "not_plain" | "contact";
+ *  character, or half of one; it holds a telephone number or a street address where it may not; or, a title told in the
+ *  place of a name, it holds that name. Of one over its limit the size and the limit say it. */
+export type TextFault = "blank" | "several_lines" | "not_plain" | "contact" | "has_the_name";
 
 /** A refusal's detail of the facts given, in their order. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms

@@ -1000,7 +1000,8 @@ test("a guide is told which screen is drawn and which act was pressed, and rings
   const tab = await opened("/app/thing/one");
   await tab.until(q(button("undoable")));
   await tab.until(q("[data-docks=assistant]"));
-  await tab.run("guideDesk.show(true); guideDesk.ring('undoable')");
+  assert.equal(await tab.run("guideDesk.ring('capture_address')"), false);
+  assert.equal(await tab.run("guideDesk.show(true); guideDesk.ring('undoable')"), true);
   await tab.until(shows("Panel guide", ".cs-dock"));
   // The assistant, opened meanwhile, stands before it, and once that is closed the guide is there again.
   await tab.run(press("[data-docks=assistant]"));
@@ -1013,9 +1014,9 @@ test("a guide is told which screen is drawn and which act was pressed, and rings
   assert.ok(await tab.run(`document.activeElement === ${q(button("undoable"))}`));
   await tab.run(press(button("undoable")));
   await tab.until(q(`${button("undoable")}[data-done]:not(.cs-target)`));
-  await tab.run("interfaceHere.go('/app')");
-  await tab.until("window.toldGuide.length === 2");
-  assert.deepEqual(await tab.run("window.toldGuide"), ["undoable true", "home"]);
+  await tab.run("guideDesk.open('home')");
+  await tab.until("window.toldGuide.length === 3");
+  assert.deepEqual(await tab.run("window.toldGuide"), ["thing one", "undoable true", "home"]);
   await done(tab);
 });
 

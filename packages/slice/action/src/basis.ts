@@ -1,13 +1,18 @@
-// What an action rests on or advances, which of Civicsmith's statements it may carry, and what carries a claim that a norm
-// was broken: each thing named is one that the call may see; a statement is one that would be given now, to somebody
-// outside the team; and a claim is carried by a determination that stands and finds a breach, or by a ground of an override.
+// What an action rests on or advances, and which of Civicsmith's statements it may carry: each thing named is one that the
+// call may see; and a statement is one that would be given now, to somebody outside the team.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
 import { parsePortionPath } from "@civicsmith/found-passages";
 import { INFORMATION, INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, WouldRefuse } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { type ActionSays, caseStating, determinationShown, mayStandOutside } from "@civicsmith/slice-action-keeping";
+import {
+  type AcceptedCase,
+  type ActionSays,
+  caseStating,
+  determinationShown,
+  mayStandOutside,
+} from "@civicsmith/slice-action-keeping";
 import {
   type DeterminationHeld,
   type DeterminationUnknown,
@@ -18,19 +23,8 @@ import {
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { successOf } from "@civicsmith/slice-success-records";
 import type * as C from "../contract.ts";
-import { type State, today } from "./state.ts";
-import {
-  accept,
-  atField,
-  type Field,
-  listRefused,
-  type Refusal,
-  refuse,
-  spelled,
-  TEXT_MAX,
-  told,
-  wordingOf,
-} from "./values.ts";
+import type { State } from "./state.ts";
+import { accept, atField, type Field, listRefused, type Refusal, refuse, spelled, told } from "./values.ts";
 
 /** Whether the call may see a document that the record holds. */
 export const isDocument = (state: State, ctx: CallContext, document: string): boolean => {
@@ -124,6 +118,8 @@ export type Stated = {
   readonly kept: readonly C.StatementKept[];
   /** The determination of each, once, which the action then rests on. */
   readonly determinations: readonly DeterminationHeld[];
+  /** The cases of other teams by which one of them stands, each once. */
+  readonly relied: readonly AcceptedCase[];
 };
 /** Each statement an action of this project is to carry, judged by itself: what it gives is what the evidence shows now,
  *  worked out from what may stand outside the team. */
@@ -137,11 +133,12 @@ export function statesOf(
   bound: number,
 ): Stated {
   const over = listRefused("states", asked.map(statementKey), bound);
-  if (over !== null) return { refused: [asWould(over)], kept: [], determinations: [] };
+  if (over !== null) return { refused: [asWould(over)], kept: [], determinations: [], relied: [] };
   const { determinations } = state.given;
   const ids = [...new Set(asked.map(({ determination }) => determination))];
   const seen = determinationsHeld(determinations, ctx, ids);
   const [refused, kept]: [Stated["refused"][number][], C.StatementKept[]] = [[], []];
+  const relied = new Map<string, AcceptedCase>();
   for (const one of asked) {
     const held = seen[ids.indexOf(one.determination)] ?? null;
     if (held === null) {
@@ -172,8 +169,10 @@ export function statesOf(
       const of = { determination, norm: norm.norm, portion: norm.portion, part: from.list.part };
       const gave = worked.states.is;
       // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
-      if (gave === "not_followed" && caseStating(state.handle, of, ctx) === null) none("no_case");
+      const by = gave === "not_followed" ? caseStating(state.handle, of, ctx) : null;
+      if (gave === "not_followed" && by === null) none("no_case");
       else kept.push({ ...of, gave });
+      if (by !== null && "accepted" in by) relied.set(spelled(by.accepted), by.accepted);
       continue;
     }
     const why = reasonOf(stated);
@@ -181,7 +180,7 @@ export function statesOf(
   }
   const carried = new Set<string>(kept.map(({ determination }) => determination));
   return {
-    ...{ refused, kept },
+    ...{ refused, kept, relied: [...relied.values()] },
     determinations: seen.filter((one): one is DeterminationHeld => one !== null && carried.has(one.determination)),
   };
 }
@@ -210,59 +209,19 @@ export function withStated(
   return { shown: [...named, ...more], determinations: [...all.values()] };
 }
 
-// ---- the claim that a norm was broken ----
+// ---- to whom it may be ----
 
-/** Whether something it rests on carries the claim, as far as the call is told. What it only advances carries nothing. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-export const isCarried = (rests: readonly C.BasisShown[]): boolean =>
-  rests.some(({ on, as }) => as === "rests_on" && "determination" in on && on.breach?.is === "live");
-
-const GROUNDS: readonly C.OverrideGroundAsked["ground"][] = Object.freeze(["legal_deadline", "irreversible_act"]);
-/** Why an action may not claim what it does, nor be to whom it is where Civicsmith's statement on it tells of a breach.
- *  Asking, seeking and enforcing the team's own request claim nothing, and are never asked for a ground. */
-// canon:6k13t3 — An override without one of the two grounds is refused, naming the two grounds
+/** Why an action may not be to whom it is, where Civicsmith's statement on it tells of a breach. Asking, seeking and
+ *  enforcing the team's own request tell of none, and are never held back. */
+// canon:e75rf0 — An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
-export function claimRefused(claim: {
-  readonly claims: boolean;
+export const officeNeeded = (told: {
   /** Whether a statement it carries gave that a norm was not followed. */
   readonly tells: boolean;
-  readonly carried: boolean;
   readonly toOffice: boolean;
-}): readonly WouldRefuse<C.BreachUngrounded | C.BreachNeedsOffice>[] {
-  if (!claim.claims && !claim.tells) return [];
-  const facts = GROUNDS.map((code) => told("ground", code));
-  return [
-    ...(!claim.claims || claim.carried ? [] : [{ code: "breach_ungrounded", facts } as const]),
-    // canon:e75rf0 — An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it
-    ...(claim.toOffice ? [] : [{ code: "breach_needs_office", ...atField("to") } as const]),
-  ];
-}
+}): Refusal<C.BreachNeedsOffice> | null =>
+  told.tells && !told.toOffice ? refuse("breach_needs_office", atField("to")) : null;
 
-type Ground = NonNullable<ActionSays["override"]>["ground"];
-/** A day as it is given, or why it is none; `from`, the first day it may be. */
-export function dayOf(
-  given: string,
-  field: Field,
-  from: string | null = null,
-): Outcome<string, C.DayMalformed, OffendingItems> {
-  return isCalendarDate(given) && (from === null || given >= from)
-    ? accept(given)
-    : refuse("day_malformed", atField(field));
-}
-/** A ground of an override, as it is kept. A deadline that has passed falls before nothing. */
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-export function groundOf(
-  state: State,
-  asked: C.OverrideGroundAsked,
-): Outcome<Ground, C.TextMalformed | C.DayMalformed, OffendingItems> {
-  if (asked.ground === "legal_deadline") {
-    const cites = wordingOf(asked.cites, "cites", TEXT_MAX.name);
-    if (!cites.ok) return cites;
-    const day = dayOf(asked.day, "day", today(state).first);
-    return day.ok ? accept({ ground: "legal_deadline", cites: cites.value, day: day.value }) : day;
-  }
-  const what = wordingOf(asked.what, "what", TEXT_MAX.note);
-  if (!what.ok) return what;
-  const when = wordingOf(asked.when, "when", TEXT_MAX.note);
-  return when.ok ? accept({ ground: "irreversible_act", what: what.value, when: when.value }) : when;
-}
+/** A day as it is given, or why it is none. */
+export const dayOf = (given: string, field: Field): Outcome<string, C.DayMalformed, OffendingItems> =>
+  isCalendarDate(given) ? accept(given) : refuse("day_malformed", atField(field));

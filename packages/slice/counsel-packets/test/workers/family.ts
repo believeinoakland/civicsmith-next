@@ -130,6 +130,7 @@ const preparingOf = starter("slice-case-preparation", (w) => {
       ...{ scheduler: own.scheduler, items: own.items(CASE_PREPARATION_ITEMS) },
       ...{ evidencing: {} as never, checking: {} as never, copies: {} as never },
       ...{ caseDrafts: draftsOf(w), publication: publicationOf(w) },
+      ...{ citing: citingOf(w), away: ((member: string) => ({ away: member })) as never },
       ...{ contribute: w.authority.contribute, position: w.authority.position },
       ...{ activeMember: w.authority.activeMember, everyProject: w.authority.everyProject },
       ...{ owners: w.authority.owners, demandKinds: w.demandKinds, clock: w.clock, randomness: w.randomness },

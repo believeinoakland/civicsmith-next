@@ -10,13 +10,19 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/app-plane": "workspace:*",
     "@civicsmith/dist-bundler": "workspace:*",
+    "@civicsmith/edge-words": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
-    "@civicsmith/kernel-store": "workspace:*"
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-public-read": "workspace:*",
+    "@civicsmith/ui-shell": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/ui-assets": "workspace:*",
     "@types/node": "^22",
+    "esbuild": "0.28.2",
     "typescript": "7.1.2"
   }
 }

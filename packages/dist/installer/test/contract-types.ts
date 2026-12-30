@@ -1,5 +1,17 @@
 // What the contract's types must hold to. The compiler is the test.
-import type { Checked, Copy, Finished, InstallerConfiguration, Plan, StopCode, Told, Without } from "../contract.ts";
+import type {
+  Checked,
+  Copy,
+  Finished,
+  InstallerConfiguration,
+  PermissionReason,
+  Plan,
+  Removal,
+  StopCode,
+  Told,
+  Unbound,
+  Without,
+} from "../contract.ts";
 
 // canon:6y1stn — The installer holds nothing of any team's; its configuration has an empty list of bindings, and a test asserts it
 export const NOTHING_BOUND: InstallerConfiguration["bindings"] = [];
@@ -19,6 +31,23 @@ export const NO_PROFILES = update.profiles;
 
 /** A refusal of the work always says whether anything was made. */
 export const isMade = (told: Told<Finished>): boolean | null => (!told.ok && "made" in told ? told.made : null);
+
+// canon:dcq61x — The installer works under a scoped, short-lived permission the founder grants on the provider's own page, and keeps nothing
+// @ts-expect-error: no leave is asked for what no step uses.
+export const NO_NETWORK: PermissionReason = "network";
+/** What is not bound for want of it is named all the same, before the work and after it. */
+export const unboundOf = (told: Checked | Finished): readonly Unbound[] => told.unbound;
+
+// canon:5xt21x — The installer presents no credential to a copy it did not make, and draws what that copy will not tell it as not known
+export const UNTOLD: Copy["claimed"] = { known: false, why: "untold" };
+
+// canon:3xrp5p — What the founder is told and offered when the account already holds a copy
+/** A removal says what goes besides programs and stores, and what it leaves: the account's own, and what isn't known to
+ *  be the copy's. */
+export const listed = ({ gateways, images, stays, strange }: Removal): readonly (readonly string[])[] => [
+  [...gateways, ...images],
+  [...stays.providers, ...stays.gateways, ...strange],
+];
 
 // canon:r5n5sz — A member whose upload fails is left unbound, never bound to nothing, and no success is reported over it
 /** What the page may call a success: `Finished` alone does not say it. */

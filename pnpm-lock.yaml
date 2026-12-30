@@ -482,6 +482,9 @@ importers:
       '@civicsmith/slice-seal-format':
         specifier: workspace:*
         version: link:../../slice/seal-format
+      '@civicsmith/ui-wizards':
+        specifier: workspace:*
+        version: link:../../ui/wizards
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -656,9 +659,15 @@ importers:
 
   packages/dist/installer:
     dependencies:
+      '@civicsmith/app-plane':
+        specifier: workspace:*
+        version: link:../../app/plane
       '@civicsmith/dist-bundler':
         specifier: workspace:*
         version: link:../bundler
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
@@ -668,10 +677,22 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
+      '@civicsmith/slice-public-read':
+        specifier: workspace:*
+        version: link:../../slice/public-read
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../../ui/shell
     devDependencies:
+      '@civicsmith/ui-assets':
+        specifier: workspace:*
+        version: link:../../ui/assets
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -6472,6 +6493,9 @@ importers:
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
@@ -6505,6 +6529,9 @@ importers:
       '@civicsmith/slice-case-evidence':
         specifier: workspace:*
         version: link:../case-evidence
+      '@civicsmith/slice-citing':
+        specifier: workspace:*
+        version: link:../citing
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
@@ -6584,9 +6611,6 @@ importers:
       '@civicsmith/intake-text':
         specifier: workspace:*
         version: link:../../intake/text
-      '@civicsmith/kernel-credentials':
-        specifier: workspace:*
-        version: link:../../kernel/credentials
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension
@@ -6614,9 +6638,6 @@ importers:
       '@civicsmith/slice-case-judging':
         specifier: workspace:*
         version: link:../case-judging
-      '@civicsmith/slice-citing':
-        specifier: workspace:*
-        version: link:../citing
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../content
@@ -18014,6 +18035,9 @@ importers:
       '@civicsmith/slice-action-keeping':
         specifier: workspace:*
         version: link:../../slice/action-keeping
+      '@civicsmith/slice-assistant':
+        specifier: workspace:*
+        version: link:../../slice/assistant
       '@civicsmith/slice-basis':
         specifier: workspace:*
         version: link:../../slice/basis
@@ -18825,6 +18849,9 @@ importers:
       '@civicsmith/ui-subjects':
         specifier: workspace:*
         version: link:../subjects
+      '@civicsmith/ui-wizards':
+        specifier: workspace:*
+        version: link:../wizards
     devDependencies:
       '@types/node':
         specifier: ^22
@@ -18892,6 +18919,12 @@ importers:
       '@civicsmith/slice-norm-answers':
         specifier: workspace:*
         version: link:../../slice/norm-answers
+      '@civicsmith/slice-plan-replies':
+        specifier: workspace:*
+        version: link:../../slice/plan-replies
+      '@civicsmith/slice-plans':
+        specifier: workspace:*
+        version: link:../../slice/plans
       '@civicsmith/slice-project-stances':
         specifier: workspace:*
         version: link:../../slice/project-stances
@@ -18919,6 +18952,9 @@ importers:
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
+      '@civicsmith/substrate-obligations':
+        specifier: workspace:*
+        version: link:../../substrate/obligations
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../substrate/organisations
@@ -19067,6 +19103,9 @@ importers:
       '@civicsmith/substrate-norm-binding':
         specifier: workspace:*
         version: link:../../substrate/norm-binding
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../substrate/norms
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../../substrate/obligations
@@ -19520,6 +19559,28 @@ importers:
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../../substrate/traverse
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/ui/wizards:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/slice-wizard-scripts':
+        specifier: workspace:*
+        version: link:../../slice/wizard-scripts
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell

@@ -21,7 +21,8 @@ import {
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { type Held, isOpen, keptOf } from "./held.ts";
-import { type Named, reached, shownAgain, shownOf } from "./shown.ts";
+import { looksOf } from "./owners.ts";
+import { type Named, reached, shownOf } from "./shown.ts";
 import { runIn, type State } from "./state.ts";
 import { DEALT } from "./tables.ts";
 import { accept, json } from "./values.ts";
@@ -157,9 +158,12 @@ export const settled = (state: State, ctx: CallContext, held: Held, mark: MovedM
 // canon:8ghvb1 — Undetermined is a first-class answer
 export async function settleRun(state: State, ctx: CallContext, named: Named) {
   const door = () => reached(state, ctx, named, "preparer");
+  const entered = door();
+  if (!entered.ok) return entered;
+  const looks = await looksOf(state, named.project);
   const first = door();
   if (!first.ok) return first;
-  if (toldOf(state, first.value).stands.is !== "undetermined") return accept(shownOf(state, ctx, first.value));
+  if (toldOf(state, first.value).stands.is !== "undetermined") return accept(shownOf(state, ctx, first.value, looks));
   const weighed = await weigh(state, ctx, first.value, door);
   if (!weighed.ok) return weighed;
   const { held, stands, against } = weighed.value;
@@ -172,5 +176,8 @@ export async function settleRun(state: State, ctx: CallContext, named: Named) {
       });
     else if (!unread) settled(state, ctx, held, moved.mark);
   }
-  return accept(shownAgain(state, ctx, named.project, held.preparation));
+  // Judging took its time, and where the owners stand is told by what they may see now.
+  const looksNow = await looksOf(state, named.project);
+  const last = door();
+  return last.ok ? accept(shownOf(state, ctx, last.value, looksNow)) : last;
 }

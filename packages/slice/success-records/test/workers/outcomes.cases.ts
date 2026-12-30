@@ -64,6 +64,7 @@ export const Cases = casesObject({
       await putRight(w, its, part);
       const { carried: id } = await carried(w, its, { addressed: part });
       const given = caseOf(w, its.found);
+      given.cites.all = true;
       const read = async () => {
         const named = [{ determination: its.id as Id<string> }, { carried: id }];
         const [one] = await waiting(w, its);

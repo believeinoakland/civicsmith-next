@@ -168,6 +168,7 @@ const preparingOf = starter("slice-case-preparation", (w) => {
       ...{ caseDrafts: draftsOf(w), copies: {} as never, publication: publicationOf(w) },
       ...{ contribute: authority.contribute, position: authority.position, activeMember: authority.activeMember },
       ...{ everyProject: authority.everyProject, owners: authority.owners, demandKinds: w.demandKinds },
+      ...{ citing: citingOf(w), away: ((member: string) => ({ away: member })) as never },
       ...{ clock: w.clock, randomness: w.randomness },
     }),
   );
@@ -242,7 +243,7 @@ export const words = (text: string) => ({ words: text, drafted: null });
 /** What an action to an office states, as far as a test says nothing else: a records request of `TIPS`. */
 export const states = (office: string, given: Partial<ActionAsked> = {}): ActionAsked => ({
   ...{ project: TIPS, kind: "records_request", name: words("The lease of the pier"), asks: null },
-  ...{ to: { is: "office", office }, rests: [], claimsBreach: false, override: null, replyOwed: null },
+  ...{ to: { is: "office", office }, rests: [], replyOwed: null },
   ...{ follows: null, forStep: null },
   ...given,
 });

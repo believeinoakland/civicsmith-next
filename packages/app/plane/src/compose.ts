@@ -151,12 +151,13 @@ import {
   startCredentials,
 } from "@civicsmith/kernel-credentials";
 import { dimensionsReader } from "@civicsmith/kernel-dimension";
-import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, parseId, parseTeamSlug } from "@civicsmith/kernel-grammar";
 import {
   INSTANCE_PACKAGE,
   installInstance,
   PLACE_ITEMS,
   profilesReader,
+  recordTeamAtClaim,
   registerPlaceItems,
   startInstance,
   teamDefaultBarReader,
@@ -181,6 +182,7 @@ import {
   registerConfidentialReader,
   registerDemandKinds,
   registerDepartureWatcher,
+  registerFoundingAct,
   registerMemberSecrets,
   registerPauseReader,
   startMembers,
@@ -872,6 +874,7 @@ import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
 import { casesOf, holdFeeds, source } from "./holds.ts";
+import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
@@ -993,6 +996,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerSourceKey(ops, env.SOURCE_KEY));
   kept(registerPasswordCheck(ops, credentials.confirmPassword));
   kept(registerMemberSecrets(members, credentials.secrets));
+  // The team is the short name it was installed under, recorded as its founder claims the copy. Never at a start: until
+  // then a copy holds nothing, so that a team's copy can be put back into it, and an update never records it.
+  // canon:462r48 — Where an older copy still owes recording which team produces its record, an update says so and never performs the act
+  const installedAs = kept(parseTeamSlug(env.STORE_NAME));
+  kept(
+    registerFoundingAct(members, (claiming, founder) => recordTeamAtClaim(instance, claiming, installedAs, founder)),
+  );
   // Nothing works by itself until every package has started.
   let works = (): boolean => false;
   bound.schedule(credentials.scheduler, () => works());
@@ -2581,7 +2591,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       ...{ gathering, withholding, safety, text, sources, provenance, contents, renditions, registers, looks },
       ...{ entities, organisations, ties, time, money, analysis, likeCases, norms, bindings, standards, obligations },
-      ...{ evidencing, stances, inquiries, reading, contradictions, importing, network, bias },
+      ...{ evidencing, stances, inquiries, citing, reading, contradictions, importing, network, bias },
       caseDrafts: drafts,
       copies: reviewCopies,
       docketSigning: signing,
@@ -2598,7 +2608,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startCasePreparation({
       ...holds(CASE_PREPARATION_PACKAGE),
       ...common,
-      ...{ evidencing, checking, publication, everyProject },
+      ...{ evidencing, checking, publication, citing, away, everyProject },
       items: itemsOf(CASE_PREPARATION_PACKAGE, CASE_PREPARATION_ITEMS),
       caseDrafts: drafts,
       copies: reviewCopies,
@@ -2762,8 +2772,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       screens: () => SCREENS,
       acts: (ctx) => offered(ops, ctx),
       drafted: () => WIZARD_DRAFTED,
-      // Civicsmith's own scripts come with the interface, which has none yet.
-      library: () => [],
+      library: () => LIBRARY,
       team,
       demandKind: profiles.demandKnown,
     }),

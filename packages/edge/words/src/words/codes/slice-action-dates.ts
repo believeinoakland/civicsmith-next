@@ -45,7 +45,6 @@ type Met = Codes<
 >;
 
 export const actionDates = vocabulary<Met | Told>()({
-  override: "A rule of the team's was set aside.",
   checked_not_published: "It rests on a case that is checked and not yet published.",
   another_team: "It rests on another team's work.",
   another_teams_case:
@@ -96,7 +95,6 @@ export const actionDates = vocabulary<Met | Told>()({
   states: "What Civicsmith states in it",
   tier: "How much harm a wrong filing could do",
   laws: "Laws it goes under",
-  claims_breach: "Whether it says that a rule was broken",
   confidential: "Whether it is kept inside the team",
   reply_owed: "Whether a reply is owed",
   clock: "A date",

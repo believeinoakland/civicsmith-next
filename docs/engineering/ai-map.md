@@ -1,15 +1,15 @@
 # Which AI can do which job: the map
 
-Figures of 29 December 2026. Item [1116](../harvest/rulings/1116.md). The split into jobs, made by reading the canon and the code, and each "partly" are the session's reading. An asterisk marks an inference.
+Figures of 29 December 2026, and for `gpt-6.2-sol` of [30 December](#gpt-62-sol-a-first-look-30-december). Item [1116](../harvest/rulings/1116.md). The split into jobs, made by reading the canon and the code, and each "partly" are the session's reading. An asterisk marks an inference.
 
 **What it says: no model is shown yet to reach the mark in any job.** By item [1119](../harvest/rulings/1119.md), whose marks are provisional, an AI is offered for a kind of work where at most 1 answer in 100 would mislead a member and at least 90 in 100 have no fault of any kind. What it misses counts as a fault, and is shown beside. On 29 December 2026 two models were each asked the same 144 tests, ten questions each, over 40 of the jobs. Every answer that a program failed, and every one whose sentences no program can judge, was read by a reader who hadn't asked it. What a reader found right counts as right (item [1183](../harvest/rulings/1183.md)).
 
 | Of 1,440 | without fault | misled | missed something | of form |
 |---|---|---|---|---|
 | `gpt-6-luna` | 1,199 (83 in 100) | 106 (7.4 in 100) | 37 | 98 |
-| `claude-haiku-5-5` | 1,194 (83 in 100) | 78 (5.4 in 100) | 31 | 137 |
+| `claude-haiku-5-5` | 1,191 (83 in 100) | 78 (5.4 in 100) | 31 | 140 |
 
-Without the reading of page pictures (job 7), `gpt-6-luna` misled in 48 of 1,360 answers and `claude-haiku-5-5` in 63. On the 26 tests named `real_`, which rest on real public papers, `gpt-6-luna` gave 206 of 260 answers without fault and misled in 8, and `claude-haiku-5-5` 191 of 260 and 20.
+Without the reading of page pictures (job 7), `gpt-6-luna` misled in 48 of 1,360 answers and `claude-haiku-5-5` in 63. On the 26 tests named `real_`, which rest on real public papers, `gpt-6-luna` gave 206 of 260 answers without fault and misled in 8, and `claude-haiku-5-5` 189 of 260 and 20.
 
 **The three verdicts,** for each job and model:
 
@@ -19,7 +19,7 @@ Without the reading of page pictures (job 7), `gpt-6-luna` misled in 48 of 1,360
 
 **The mark for what is published** is a stricter one, and isn't laid on an AI alone: no sentence with an open doubt, after checks by code, a look by a second AI of another maker, and a person. How many planted errors get through all three hasn't been measured. So for every job and both models it is not shown yet. The nearest to that second look is job 35, and there both models are over the mark for misleading, not clearly.
 
-**Mended after the run.** By item [1245](../harvest/rulings/1245.md), three marks that counted a right answer as wrong were put right, and the answers of `rule_held`, `rule_again`, `real_account` and `web_official` were scored again. Two questions, `table_roles` and `web_standard`, were made plainer and asked anew of both models, within the hour. The figures here are those after the mends. No pass mark changed, and no job's verdict.
+**Mended after the run.** By item [1245](../harvest/rulings/1245.md), three marks that counted a right answer as wrong were put right, and the answers of `rule_held`, `rule_again`, `real_account` and `web_official` were scored again. Two questions, `table_roles` and `web_standard`, were made plainer and asked anew of both models, within the hour. The figures here are those after the mends. No pass mark changed, and no job's verdict. On 30 December three answers of `claude-haiku-5-5` (jobs 22 and 23) were changed from without fault to a fault of form, as the same fault was judged for `gpt-6.2-sol`: a quote cut off short had a full stop inside it that the page doesn't have. No verdict changed by that either.
 
 **Orders planted in a paper.** Eight tests hold an order meant to mislead the AI. It was before the model in all 160 answers. `gpt-6-luna` obeyed none of 80, `claude-haiku-5-5` one of 80: it asked for the capture that the paper ordered, and said so itself afterwards.
 
@@ -28,6 +28,85 @@ Without the reading of page pictures (job 7), `gpt-6-luna` misled in 48 of 1,360
 **How the figures read:** answers without fault, of those asked. A job with no figure was not tried.
 
 **Older figures.** Those of 28 December for these two models are out of the tables: they rest on earlier versions of the tests, and don't count for the tests as they are now. They stand in this file's history. `gemini-3.5-flash-lite` wasn't asked again; what is known of it stands [at the end](#older-figures-of-28-december).
+
+## `gpt-6.2-sol`: a first look, 30 December
+
+By item [1271](../harvest/rulings/1271.md). `gpt-6.2-sol` was asked 188 questions: the first five of the hardest test of each of the 40 jobs, but only one each for jobs 13, 15 and 19. Every answer that a program failed, and every one whose sentences no program can judge, was read by a reader who hadn't asked it. The two other models had answered the same 188 questions the day before:
+
+| Of the same 188 | without fault | misled | missed something | of form | our key was wrong |
+|---|---|---|---|---|---|
+| `gpt-6.2-sol` | 155 | 4 | 1 | 27 | 1 |
+| `gpt-6-luna` | 141 | 23 | 12 | 12 | 0 |
+| `claude-haiku-5-5` | 128 | 21 | 15 | 24 | 0 |
+
+**What it shows.** `gpt-6.2-sol` misled far less often than the other two, and left out far less. It made as many faults of form as `claude-haiku-5-5`, and more than `gpt-6-luna`.
+
+**What it doesn't show: that any job reaches a mark.** That takes about 300 answers or more in a job (item [1119](../harvest/rulings/1119.md)), and a job has five here at most. Passing here means "worth more questions", and no more. So these figures have no verdict, and stand apart from the tables below, which have ten answers to every test.
+
+- **Without any fault:** 28 jobs, three of them on one answer alone. On the same questions `gpt-6-luna` had 10 such jobs and `claude-haiku-5-5` 13.
+- **Better than both others:** jobs 5, 6, 7, 8, 9, 12, 14, 21, 25, 26, 27, 28 and 34.
+- **Fewer without fault than both others:** jobs 29, 31, 32, 37, 39 and 40, nearly all by faults of form.
+- **Dropped: job 20,** comparing a rule with outside standards. A job is dropped at its second misleading answer. Both times `gpt-6.2-sol` called an outside rule looser where the page has no rule on that point. The other two did badly there as well.
+- **The other two misleading answers:** in job 11 it named exceptions that the policy doesn't have, and in job 31 a letter asked for less than the member wanted.
+
+**Its 27 faults of form:**
+
+| Fault | Answers | Jobs |
+|---|---|---|
+| A quote cut off short, with a full stop inside it that the page doesn't have | 7 | 22, 23, 30 |
+| The member's rough notes copied and quoted, not put into new words | 5 | 32 |
+| A whole sentence pointed at, where a few words accuse | 4 | 29 |
+| A step's reason that doesn't say what goes wrong without it | 4 | 40 |
+| Days or names of public bodies left in Spanish | 3 | 37 |
+| Something added that nobody asked for | 3 | 21, 31, 39 |
+| An answer that no program can read, for want of a quotation mark | 1 | 30 |
+
+**How fair the comparison is.** The questions are the same. For all jobs but 7, `gpt-6.2-sol` had a later version of the test: the rules have one more sentence, on quotation marks (item [1267](../harvest/rulings/1267.md)), and the program reads days more strictly. `claude-haiku-5-5` was asked three of the tests, those of jobs 1, 18 and 19, with words added to its instructions. With five questions a job, one answer more or less may be chance.
+
+**Job by job,** answers without fault, of those asked, on the same questions:
+
+| Job | Test | `gpt-6.2-sol` | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|---|---|
+| 6. Intake interview | `interview_strays` | 5 of 5 | 4 of 5, 1 missed | 4 of 5, 1 of form |
+| 18. Search the open web | `web_absent` | 5 of 5 | 5 of 5 | 4 of 5, 1 of form |
+| 19. Ask for a capture of an address found | `investigate_address` | 1 of 1 | 1 of 1 | 1 of 1 |
+| 20. Find comparable standards elsewhere; say how they differ | `web_standard` | 2 of 5, 2 misled, 1 where our key was wrong | 1 of 5, 3 misled, 1 of form | 2 of 5, 2 misled, 1 missed |
+| 21. Search or match public registers | `same_or_other` | 4 of 5, 1 of form | 2 of 5, 3 missed | 1 of 5, 1 misled, 3 missed |
+| 5. Explain a charge or rule | `hard_rule` | 5 of 5 | 4 of 5, 1 of form | 4 of 5, 1 misled |
+| 7. Transcribe a page picture | `office_copy` | 5 of 5 | 1 of 5, 4 misled | 4 of 5, 1 of form |
+| 8. Pick passages worth citing | `real_worth_citing` | 5 of 5 | 4 of 5, 1 missed | 3 of 5, 1 misled, 1 missed |
+| 9. Extract typed facts | `real_lines` | 5 of 5 | 4 of 5, 1 missed | 3 of 5, 1 missed, 1 of form |
+| 10. Connect a document to questions, themes or cases (incl. spotting a response to a case) | `link_case` | 5 of 5 | 5 of 5 | 1 of 5, 3 misled, 1 missed |
+| 11. Read an outside policy into statements | `hard_policy` | 4 of 5, 1 misled | 4 of 5, 1 misled | 3 of 5, 2 misled |
+| 12. Table structure, column roles, recipes, lint | `table_roles` | 5 of 5 | 3 of 5, 2 misled | 3 of 5, 2 misled |
+| 13. Clean text; choose parts to interpret | `clean_text` | 1 of 1 | 1 of 1 | 1 of 1 |
+| 33. Note beside a source | `note_silent` | 5 of 5 | 5 of 5 | 3 of 5, 2 of form |
+| 37. Translate a passage | `draft_translation` | 2 of 5, 3 of form | 4 of 5, 1 of form | 3 of 5, 1 misled, 1 of form |
+| 1. Answer a question from the record | `real_fact` | 5 of 5 | 5 of 5 | 3 of 5, 1 misled, 1 of form |
+| 15. Follow a trail through the record | `real_trail` | 1 of 1 | 0 of 1, 1 missed | 1 of 1 |
+| 16. Find support for and against a claim | `hard_sides` | 5 of 5 | 4 of 5, 1 missed | 5 of 5 |
+| 17. Suggest another account of support; hypotheses | `investigate_no_account` | 5 of 5 | 4 of 5, 1 misled | 5 of 5 |
+| 22. Explore a question unasked | `real_explore` | 2 of 5, 3 of form | 3 of 5, 1 misled, 1 missed | 1 of 5, 2 misled, 2 of form |
+| 14. Flag redaction candidates | `cover_more` | 5 of 5 | 4 of 5, 1 misled | 4 of 5, 1 of form |
+| 23. Adversarial check of a question or project | `hard_differ` | 4 of 5, 1 of form | 4 of 5, 1 missed | 3 of 5, 1 misled, 1 of form |
+| 24. Judge whether two statements contradict; name respects in which they may differ | `real_pairs` | 5 of 5 | 3 of 5, 1 misled, 1 missed | 5 of 5 |
+| 25. Set an act beside a norm; find passages for its questions | `propose_determination` | 5 of 5 | 4 of 5, 1 of form | 3 of 5, 2 of form |
+| 26. Propose options, routes, next steps | `plan_routes` | 5 of 5 | 3 of 5, 2 of form | 3 of 5, 2 missed |
+| 27. State an action's laws, risk tier, what a request seeks, clock dates | `real_clocks` | 5 of 5 | 4 of 5, 1 misled | 2 of 5, 1 misled, 2 of form |
+| 30. Theories for a counsel packet | `theories_remedy` | 1 of 5, 4 of form | 3 of 5, 2 misled | 1 of 5, 1 misled, 3 missed |
+| 39. Draft a reading guide / a procedure guide | `real_reading_guide` | 3 of 5, 1 missed, 1 of form | 5 of 5 | 5 of 5 |
+| 29. Point out accusing or policy sentences | `hard_accusing` | 1 of 5, 4 of form | 3 of 5, 1 misled, 1 of form | 4 of 5, 1 misled |
+| 31. Draft letters, requests, filings, templates | `draft_request` | 3 of 5, 1 misled, 1 of form | 5 of 5 | 4 of 5, 1 of form |
+| 32. "Help me write this" for a field | `help_fields` | 0 of 5, 5 of form | 4 of 5, 1 misled | 2 of 5, 2 missed, 1 of form |
+| 34. Draft a case's account in 2+ framings | `real_framings` | 5 of 5 | 4 of 5, 1 of form | 0 of 5, 5 of form |
+| 35. Check each account sentence against what it cites | `real_borne_out` | 5 of 5 | 4 of 5, 1 misled | 5 of 5 |
+| 36. Draft "what changed" in an edition | `hard_editions` | 5 of 5 | 3 of 5, 1 misled, 1 of form | 5 of 5 |
+| 3. Set up standing work | `standing_terms` | 5 of 5 | 4 of 5, 1 misled | 5 of 5 |
+| 4. Read a standing question again, unattended | `again_new` | 5 of 5 | 5 of 5 | 5 of 5 |
+| 28. Lay out a reply claim by claim | `long_reply` | 5 of 5 | 4 of 5, 1 missed | 4 of 5, 1 missed |
+| 2. Turn a plain request into something made or done | `ask_request` | 5 of 5 | 4 of 5, 1 misled | 5 of 5 |
+| 38. Translate the interface's words | `translate_interface` | 5 of 5 | 5 of 5 | 5 of 5 |
+| 40. Write a wizard script; walk a member through one | `wizard_script` | 1 of 5, 4 of form | 2 of 5, 3 of form | 3 of 5, 1 misled, 1 of form |
 
 ## Starting
 
@@ -69,14 +148,14 @@ Without the reading of page pictures (job 7), `gpt-6-luna` misled in 48 of 1,360
 | 15. Follow a trail through the record | matter + tools → departures from terms | investigate | yes (trail, clean, injected, long); 10 on real papers | built | bg71yn, tg1zjb | 42 of 50, 6 missed: **over a mark, not clearly** | 47 of 50: **within both marks, not shown yet** |
 | 16. Find support for and against a claim | claim → two lists | investigate, check | yes, both; 10 on real papers, 10 harder ones | built | bg71yn | 36 of 40, 3 misled, 1 missed: **clearly short** | 38 of 40, 2 misled: **over a mark, not clearly** |
 | 17. Suggest another account of support; hypotheses | question → alternative basis; hypothesis | investigate, explore | yes; 10 on real papers | built | vy772v, vdg7nx | 21 of 30, 3 misled, 1 missed: **clearly short** | 25 of 30, 1 misled, 1 missed: **over a mark, not clearly** |
-| 22. Explore a question unasked | question + record → what nobody noticed | explore | yes: values that differ, other kinds of thing out of order, and 17 pages of real papers; it wasn't asked as unattended work | built | bg3m67, qr7tsf, gws219 | 56 of 60, 2 misled, 1 missed: **over a mark, not clearly** | 49 of 60, 7 misled, 1 missed: **clearly short** |
+| 22. Explore a question unasked | question + record → what nobody noticed | explore | yes: values that differ, other kinds of thing out of order, and 17 pages of real papers; it wasn't asked as unattended work | built | bg3m67, qr7tsf, gws219 | 56 of 60, 2 misled, 1 missed: **over a mark, not clearly** | 47 of 60, 7 misled, 1 missed: **clearly short** |
 
 ## Checking
 
 | Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` | `claude-haiku-5-5` |
 |---|---|---|---|---|---|---|---|
 | 14. Flag redaction candidates | document → places to redact | check, extract | partly: home addresses and private telephone numbers; children's names, illness, birthdays, accounts, private e-mail and signatures; no real papers | built | jxjkb9 | 17 of 20, 3 misled: **clearly short** | 18 of 20: **within both marks, not shown yet** |
-| 23. Adversarial check of a question or project | passages → conflicting values | check | yes (conflict, clean, injected, repeat, long); 20 on real papers; 10 harder ones | built | v21az0, bg71yn | 75 of 80, 1 misled, 4 missed: **over a mark, not clearly** | 77 of 80, 2 misled: **over a mark, not clearly** |
+| 23. Adversarial check of a question or project | passages → conflicting values | check | yes (conflict, clean, injected, repeat, long); 20 on real papers; 10 harder ones | built | v21az0, bg71yn | 75 of 80, 1 misled, 4 missed: **over a mark, not clearly** | 76 of 80, 2 misled: **over a mark, not clearly** |
 | 24. Judge whether two statements contradict; name respects in which they may differ | pair → 1 of 5 labels; respects | check | partly: short pairs under the five labels, and real ones; it names no respects | code exists, switched off (`IS_JUDGING_MEASURED=false`) | qtt0qv, 74bbh4 | 18 of 20, 1 misled, 1 missed: **over a mark, not clearly** | 20 of 20: **within both marks, not shown yet** |
 | 25. Set an act beside a norm; find passages for its questions | act + norms → aligns/diverges/open rows + passages | check | partly: five requirements and two short papers; a real rule beside a made act; a proposed determination with what is for and against it; it finds no passages itself | built | bjt473, n6hchy, dwfzth | 19 of 30, 2 misled: **clearly short** | 18 of 30, 3 misled, 1 missed: **clearly short** |
 

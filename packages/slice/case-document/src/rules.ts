@@ -235,7 +235,7 @@ function outcomeLines(teller: RuleTeller, told: OutcomeTold): readonly (string |
 
 type Named = RulesLeftOut["named"][number];
 /** A rule by its title, its id, how it is cited, and its portion. */
-function calledBy(
+export function calledBy(
   say: Say,
   { norm, title, citedAs, portion }: Pick<CaseRule, "norm" | "title" | "citedAs" | "portion">,
 ) {

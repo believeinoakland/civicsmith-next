@@ -42,7 +42,7 @@
 // and when, stay.
 //
 // Rule: words that accuse. The reason, a theory, its remedy and a briefing in the member's own words or by a template of
-// the team's own, what the action declares of its stake, or why it claimed a breach early, what a blank of a template's
+// the team's own, what the action declares of its stake, what a blank of a template's
 // briefing gives in a member's words (the action's own, or what a finding claims), and a theory proposed, with why, are
 // refused where they say that somebody violated, broke or failed to follow a rule, or that they followed one, or give
 // themselves out as Civicsmith's statement (`wordsAccusing` of `slice/filings`; in a language without a list of such words,

@@ -4,7 +4,7 @@ Written with the code, 23 December 2026. Which screens there are and how they di
 
 ## The form every screen package keeps
 
-1. **It holds screens and nothing else:** `contract.ts` exports each by `defineScreen`, and the ops it uses. It keeps no table, and no state outlives a screen.
+1. **It holds screens and nothing else:** `contract.ts` exports each by `defineScreen`, and the ops it uses. It keeps no table, and no state outlives a screen, but for the walk and the recording of a wizard's guide (`ui/wizards`), which cross screens and are written nowhere.
 2. **It asks and acts through ops,** each named once in `src/ops.ts`: `export const conclude = opRef<typeof concludeQuestion>("conclude_question")`, the op imported as a type. One test gives `misnamed` the references and the ops themselves, which the test alone imports.
 3. **It says words by key.** Its own sentences are `screen.<id>.<part>` in `packages/edge/words/src/words/screens.ts`, written in the same pull request; a package's codes through `codeWord`, items through `itemKindWords`. A sentence can't be passed to the kit as text: that doesn't compile. What people wrote goes through `written`, a name through `called`.
 4. **It names no class, element or color.** What the kit lacks is added to `ui/shell`, with the unit that needs it.

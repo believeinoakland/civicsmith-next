@@ -603,8 +603,9 @@ test("the checks of the document judge a determination by its rules as by its no
   assert.deepEqual(faultsOf(ruled([none as CaseRule]), "determination_overstated"), []);
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   const other = { at: 0, norm: "LAW-2026-0099-other" as typeof norm, title, citedAs, portion, part: null };
+  const NOTHING = { rules: [], evidence: [], suggestions: [], others: false, othersAside: false };
   const leftOut = (named: readonly object[], of = ruled([STATED])) =>
-    ({ ...of, rulesLeftOut: { named, others: false } }) as CaseDocument;
+    ({ ...of, leftOut: { ...NOTHING, rules: named } }) as CaseDocument;
   assert.deepEqual(faultsOf(leftOut([other]), "determination_unsupported"), []);
   for (const one of [
     leftOut([{ ...other, norm, portion }]),
@@ -615,10 +616,34 @@ test("the checks of the document judge a determination by its rules as by its no
   ])
     holds(one, "determination_unsupported");
   holds(leftOut([{ ...other, at: 3 }]), "determination_unsupported", { determination: 3 });
-  // Nor does a case say that something points the other way which states nothing that it could.
-  const others = (of: CaseDocument) => ({ ...of, rulesLeftOut: { named: [], others: true } }) as CaseDocument;
-  assert.deepEqual(faultsOf(others(ruled([STATED])), "determination_unsupported"), []);
-  holds(others(ruled([none as CaseRule])), "determination_unsupported", { determination: 0 });
+  // What is said to be left out against a finding is none of its own legs, and of a finding that the case has.
+  const { key: finding } = ruled([STATED]).chain[0] ?? { key: "" };
+  const leg = ruled([STATED]).chain[0]?.legs.find((one) => "passages" in one && one.passages.length > 0);
+  const passage = leg !== undefined && "passages" in leg ? leg.passages[0] : undefined;
+  if (passage === undefined) assert.fail("the case has a leg on a passage");
+  const memo = { is: "document", title: "Memo", sha256: "ab".repeat(32), place: null };
+  const against = (over: object) => ({ ...ruled([STATED]), leftOut: { ...NOTHING, ...over } }) as CaseDocument;
+  const evidence = { finding, thing: memo };
+  const aside = { finding, by: "ai", claim: null, things: [{ thing: memo, says: null }], reason: null };
+  assert.deepEqual(faultsOf(against({ evidence: [evidence], suggestions: [aside] }), "left_out_inconsistent"), []);
+  const its = { ...memo, sha256: passage.capture, place: passage.extent };
+  for (const over of [
+    { evidence: [evidence, evidence] },
+    { evidence: [{ finding, thing: its }] },
+    { evidence: [{ finding, thing: { ...memo, title: " " } }] },
+    { suggestions: [{ ...aside, things: [] }] },
+    { suggestions: [{ ...aside, reason: " " }] },
+  ])
+    holds(against(over), "left_out_inconsistent", { finding });
+  holds(against({ evidence: [{ ...evidence, finding: "none" }] }), "left_out_inconsistent", {});
+  // All of a document may be left out though a place in it is cited as support, and not where that is cited against.
+  const whole = against({ evidence: [{ finding, thing: { ...its, place: null } }] });
+  const cited = (role: "supports" | "cuts_against") => ({
+    ...whole,
+    chain: whole.chain.map((one) => ({ ...one, legs: one.legs.map((each) => ({ ...each, role })) })),
+  });
+  assert.deepEqual(faultsOf(cited("supports"), "left_out_inconsistent"), []);
+  holds(cited("cuts_against"), "left_out_inconsistent", { finding });
 
   const ofContract = { determination: 0, material: SHAS.contract };
   const papers = (over: object) => ruled([STATED], {}, { contract: over });
@@ -654,7 +679,7 @@ test("a harm is of a rule that reads not followed", () => {
     how: null,
     on: "2026-08-01",
     says: "The board said sorry",
-    shownBy: [{ notCarried: true }],
+    shownBy: [{ to: "finding", finding: "lease" }],
     carriedBy: ANA,
     carriedAt: instant(),
   };

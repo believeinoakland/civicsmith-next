@@ -12,7 +12,6 @@ import { ended } from "./fold.ts";
 import { type HeldAction, restsHeld, standingOf } from "./held.ts";
 import { caseStating, normStated, restedOn, standsBy } from "./judged.ts";
 import { kindNow, tierShown } from "./kinds.ts";
-import type { ActionParts } from "./parts.ts";
 import { ACTION } from "./tables.ts";
 
 /** Whose move it is, by the state alone. */
@@ -74,29 +73,21 @@ const determinationsRested = (eyes: Eyes, rests: readonly C.BasisShown[]): reado
   );
 /** Whether something it rests on, that the call may see, no longer bears it. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
-const basisMoved = (
-  eyes: Eyes,
-  rests: readonly C.BasisShown[],
-  states: readonly C.StatementShown[],
-  claims: boolean,
-): boolean =>
+const basisMoved = (eyes: Eyes, rests: readonly C.BasisShown[], states: readonly C.StatementShown[]): boolean =>
   states.some(({ stands }) => stands === "moved" || stands === "gone") ||
   rests.some(({ on, as }) => {
     if (as !== "rests_on") return false;
-    // Where it is withheld whether there is a breach, that something is withheld says all that the call is told.
-    if ("determination" in on)
-      return on.breach?.is === "no_breach" ? claims : on.breach !== null && on.breach.is !== "live";
+    // Where how it stands is withheld, that something is withheld says all that the call is told.
+    if ("determination" in on) return on.breach?.is === "undetermined" || on.breach?.is === "superseded";
     if (!("success" in on)) return false;
     const success = successOf(eyes.state.given.successes, eyes.ctx, on.success);
     return success.ok && success.value.replacedBy !== null;
   });
 
 /** What everything prepared from an action says of it. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 function disclosed(
-  override: C.OverrideShown | null,
   determinations: readonly DeterminationHeld[],
   cases: readonly C.AcceptedCase[],
 ): readonly C.DisclosureHeld[] {
@@ -104,7 +95,6 @@ function disclosed(
     determinations.flatMap(({ rests }) => rests.flatMap((one) => (one.from === "held" ? [one.checkedAt] : []))),
   );
   return [
-    ...(override === null ? [] : [{ discloses: "override", ...override } as const]),
     ...[...checked].sort().map((checkedAt) => ({ discloses: "checked_not_published", checkedAt }) as const),
     ...determinations
       .filter(({ rests }) => rests.some((one) => one.from === "accepted"))
@@ -193,21 +183,6 @@ export function actionShown(eyes: Eyes): C.ActionHeld {
   const rests = seenOf(restsHeld(held), (one) => basisShown(eyes, one));
   const states = seenOf(said("states") ?? [], (one) => statementShown(eyes, one));
   const determinations = determinationsRested(eyes, rests);
-  const claim = held.part("claims_breach");
-  const claimsBreach = claim?.value.claims ?? false;
-  const given = held.statedFirst("claims_breach", ({ override }: ActionParts["claims_breach"]) => override);
-  const override: C.OverrideShown | null =
-    claim === null || given === null || !claimsBreach || claim.value.override === null
-      ? null
-      : {
-          ground: words(claim.value.override.ground),
-          reason: words(claim.value.override.reason),
-          // Whoever gave the ground, though another stated the claim again since.
-          ...{ by: given.by, at: given.at },
-          carriedSince: rests.some(
-            ({ on, as }) => as === "rests_on" && "determination" in on && on.breach?.is === "live",
-          ),
-        };
   const { follows, from } = held;
   const followed =
     follows === null || eyes.action(follows.action) === null
@@ -225,7 +200,7 @@ export function actionShown(eyes: Eyes): C.ActionHeld {
     resolution: ended(stands.state) ? (last?.resolution ?? null) : null,
     tier: tierShown(kind?.tier ?? "undetermined", said("tier") ?? "undetermined"),
     confidential: said("confidential") ?? false,
-    basisMoved: basisMoved(eyes, rests, states, claimsBreach),
+    basisMoved: basisMoved(eyes, rests, states),
     by: held.by,
     at: held.at,
     asks: words(said("asks")),
@@ -241,9 +216,7 @@ export function actionShown(eyes: Eyes): C.ActionHeld {
     })),
     rests,
     states,
-    claimsBreach,
-    override,
-    discloses: disclosed(override, determinations, casesRelied(eyes, states)),
+    discloses: disclosed(determinations, casesRelied(eyes, states)),
     thanksFor: kind?.recognition === true ? thanksFor(eyes, rests, determinations) : null,
     seeks: seenOf(said("seeks") ?? [], (one) => (eyes.entity(one.of) === null ? null : one)),
     replyOwed: said("reply_owed"),

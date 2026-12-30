@@ -1,6 +1,6 @@
 // What a draft has to disclose: each contradiction in the record that bears on one of its findings, both sides of it, the
-// team's own words on it, and an owner saying that they know of it. A figure that has to be explained is disclosed the
-// same way.
+// team's own words on it, and an owner saying that they know of it. The team may explain a workbook that wasn't
+// recomputed the same way.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
@@ -295,14 +295,13 @@ export function tensions(view: CaseView, draft: Draft): View {
   const isTheirs = isChecked(view, draft);
   const checked = isTheirs && read.is === "read" ? read.value.given : null;
   const conflicts = checked === null ? [] : conflictsIn(checked);
-  // Each calculation the case has to explain, once, whichever findings rest on it.
-  const figures = [
-    ...new Set(
-      (checked?.faults ?? []).flatMap((one) =>
-        one.check === "calculation_undisclosed" && one.calculation !== null ? [String(one.calculation)] : [],
-      ),
-    ),
-  ];
+  // Each workbook that wasn't recomputed, once, whichever findings rest on it. One that differs no words let through.
+  // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+  const figures = !isTheirs
+    ? []
+    : (evidenceOf(view)?.calculations ?? []).flatMap(({ calculation, workbook }) =>
+        workbook?.recompute.outcome === "not_recomputed_here" ? [String(calculation)] : [],
+      );
   const unread = isTheirs ? unreadSaid(read) : null;
   const drawn = isTheirs ? null : (evidenceOf(view)?.contradictions ?? null);
   const stated = (drawn ?? []).flatMap((one) => conflictOf(view, one) ?? []);
@@ -340,7 +339,7 @@ export function tensions(view: CaseView, draft: Draft): View {
       ...figures.map((calculation) =>
         layout(
           "box",
-          paragraph(said(codeWord("case-judging", "calculation_undisclosed"))),
+          paragraph(said("screen.case.not-recomputed")),
           small(calculationNamed(calculation)),
           explaining(view, draft, { calculation }),
         ),
