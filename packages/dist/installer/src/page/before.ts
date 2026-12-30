@@ -21,6 +21,7 @@ import {
 import { SHORT_NAME_MOST, shortNameFault } from "../cloudflare/names.ts";
 import { PERMISSIONS } from "../permission.ts";
 import type { AskedFor, Flow, State } from "./flow.ts";
+import type { Page } from "./kept.ts";
 import { back, button, line, lines, type Own, own, says, wordOf } from "./parts.ts";
 
 const STEPS = 4;
@@ -44,6 +45,13 @@ export const ask = (flow: Flow, { askedFor }: State): ViewPart => [
       "acts",
       button("ask.yes", "ask.yes-means", () => flow.goes("choices"), { tone: "primary" }),
       button("ask.no", "ask.no-means", () => flow.goes("guide")),
+    ),
+  ]),
+  section(own("ask.there"), [
+    line("ask.there-says"),
+    layout(
+      "acts",
+      button("ask.look", "ask.look-means", () => flow.looksAtThere()),
     ),
   ]),
   questions(),
@@ -252,16 +260,25 @@ const NOTICES: Readonly<Record<Exclude<AskedFor, null>, Own>> = {
   again: "allow.again",
 };
 
-/** Of work that was begun it isn't said that nothing was created. */
-const noticeOf = (askedFor: Exclude<AskedFor, null>, isBegun: boolean): Own =>
-  isBegun && (askedFor === "declined" || askedFor === "failed") ? `allow.${askedFor}-begun` : NOTICES[askedFor];
+/** Of work that was begun it isn't said that nothing was created, and of a removal it is said what may be gone. */
+export function noticeOf(askedFor: Exclude<AskedFor, null>, { isBegun, removing }: State["kept"]): Own {
+  if (removing !== null && (askedFor === "declined" || askedFor === "failed" || askedFor === "ended"))
+    return `remove.${askedFor}`;
+  return isBegun && (askedFor === "declined" || askedFor === "failed") ? `allow.${askedFor}-begun` : NOTICES[askedFor];
+}
+
+/** The page that whoever goes back from the permission comes to. */
+function beforeAllow({ does, isBegun, address, name }: State["kept"]): Page {
+  if (isBegun && address !== null) return "done";
+  return does === "update" ? "update" : name === "" ? "ask" : "choices";
+}
 
 /** What Cloudflare will ask, a line for each permission, and which may be declined. */
 // canon:dcq61x — The installer works under a scoped, short-lived permission the founder grants on the provider's own page, and keeps nothing
 // canon:k9xjjb — Who controls the copy is told as practical steps
 export const allow = (flow: Flow, { askedFor, kept }: State): ViewPart => [
   heading(own("purpose"), own("allow.heading"), says("allow.says")),
-  askedFor === null ? null : layout("box", says(noticeOf(askedFor, kept.isBegun))),
+  askedFor === null ? null : layout("box", says(noticeOf(askedFor, kept))),
   section(own("allow.asks"), [
     list(
       PERMISSIONS.map(({ why }) =>
@@ -270,12 +287,13 @@ export const allow = (flow: Flow, { askedFor, kept }: State): ViewPart => [
           : says(`allow.${why}`),
       ),
     ),
+    kept.removing === null ? null : layout("note", says("remove.allow")),
     layout("note", says("allow.never")),
   ]),
   section(own("allow.controls"), line("allow.controls-says")),
   layout(
     "acts",
     button("allow.go", "allow.go-means", () => flow.asksPermission(), { tone: "primary" }),
-    back(flow, kept.isBegun && kept.address !== null ? "done" : "choices"),
+    back(flow, beforeAllow(kept)),
   ),
 ];

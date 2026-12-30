@@ -28,40 +28,43 @@ Six rules its code must keep.
 
 ## The code
 
-| In `src/`                                           | What                                                                                         |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `cloudflare/call.ts`                                | The one place that holds the permission: asking Cloudflare, asking again, and giving it back |
-| `cloudflare/codes.ts`                               | Cloudflare's codes as they were measured, its pages, and what a refusal of its becomes here  |
-| `cloudflare/names.ts`                               | What a copy's things are called, and the marks by which a Worker is known to be a copy's     |
-| `cloudflare/small.ts`                               | A Worker of the installer's own, put there and taken away                                    |
-| `cookies.ts`, `permission.ts`                       | The three cookies; the sign-in at Cloudflare and its end                                     |
-| `form.ts`, `read.ts`                                | The form of a plan, and one plan beside another; reading what came from outside              |
-| `account.ts`, `offers.ts`                           | What the accounts hold; what an install is offered                                           |
-| `outside.ts`                                        | Asking a copy, or the public registry, with no permission within reach                       |
-| `lock.ts`                                           | One at a time in an account                                                                  |
-| `check/check.ts`                                    | Check my account: the lines, the trial of the plan; the account's name in addresses          |
-| `check/there.ts`                                    | What the account holds, read once for all the lines                                          |
-| `check/{name,room,parts}.ts`                        | Whose the names are; the account's limits; the release's files and images                    |
-| `check/costs.ts`                                    | What a copy costs, and what it is without                                                    |
-| `work/carry.ts`                                     | One request of the work: the lock, the check, and the next step in its order                 |
-| `work/{work,state,ends}.ts`                         | The work as one request has it; how far it is, in the `installing` Worker; how a step ends   |
-| `put/{stores,gateways}.ts`                          | The two file stores; the two gateways and the AI providers told to the account's             |
-| `put/program.ts`                                    | Putting one program up and reading it back: script, modules, versions, set times             |
-| `put/{values,bindings}.ts`                          | What each setting holds in this copy; what a program is bound to, and the secrets drawn      |
-| `put/{form,assets}.ts`                              | The form of an upload, and whether what is there has it; the files beside the main program   |
-| `put/{containers,addresses}.ts`                     | A program's containers and their image; opening the copy's addresses                         |
-| `put/settings.ts`                                   | Giving a Worker secrets, taking bindings from it and tagging it, in one change               |
-| `work/{copy,logging}.ts`                            | Asking the copy what it serves and whether it was claimed; the account's logging jobs        |
-| `work/hand-over.ts`                                 | The end of the work: what a founder is shown once, the mark "finished", what the page hears  |
-| `remove.ts`                                         | What removing a copy deletes, and removing it, a part for each request                       |
-| `program.ts`                                        | Which address answers what, and that only the installer's own page is answered               |
-| `pages.ts`                                          | Serving the page and its files, with what a browser holds them to                            |
-| `page/{start,screen}.ts`                            | The page in the founder's browser: `ui/shell` started with one screen, and nobody signed in  |
-| `page/{flow,kept,asks}.ts`                          | Which page comes after which; what the browser keeps; asking the installer                   |
-| `page/{before,account,working}.ts`, `page/parts.ts` | What each page shows; its words are `screen.install.*` of `edge/words`                       |
+| In `src/`                                           | What                                                                                          |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `cloudflare/call.ts`                                | The one place that holds the permission: asking Cloudflare, asking again, and giving it back  |
+| `cloudflare/codes.ts`                               | Cloudflare's codes as they were measured, its pages, and what a refusal of its becomes here   |
+| `cloudflare/names.ts`                               | What a copy's things are called, and the marks by which a Worker is known to be a copy's      |
+| `cloudflare/small.ts`                               | A Worker of the installer's own, put there and taken away                                     |
+| `cookies.ts`, `permission.ts`                       | The three cookies; the sign-in at Cloudflare and its end                                      |
+| `form.ts`, `read.ts`                                | The form of a plan, and one plan beside another; reading what came from outside               |
+| `account.ts`, `offers.ts`                           | What the accounts hold; what an install is offered                                            |
+| `outside.ts`                                        | Asking a copy, or the public registry, with no permission within reach                        |
+| `lock.ts`                                           | One at a time in an account                                                                   |
+| `check/check.ts`                                    | Check my account: the lines, the trial of the plan; the account's name in addresses           |
+| `check/there.ts`                                    | What the account holds, read once for all the lines                                           |
+| `check/{name,room,parts}.ts`                        | Whose the names are; the account's limits; the release's files and images                     |
+| `check/costs.ts`                                    | What a copy costs, and what it is without                                                     |
+| `work/carry.ts`                                     | One request of the work: the lock, the check, and the next step in its order                  |
+| `work/{work,state,ends}.ts`                         | The work as one request has it; how far it is, in the `installing` Worker; how a step ends    |
+| `put/{stores,gateways}.ts`                          | The two file stores; the two gateways and the AI providers told to the account's              |
+| `put/program.ts`                                    | Putting one program up and reading it back: script, modules, versions, set times              |
+| `put/{values,bindings}.ts`                          | What each setting holds in this copy; what a program is bound to, and the secrets drawn       |
+| `put/{form,assets}.ts`                              | The form of an upload, and whether what is there has it; the files beside the main program    |
+| `put/{containers,addresses}.ts`                     | A program's containers and their image; opening the copy's addresses                          |
+| `put/settings.ts`                                   | Giving a Worker secrets, taking bindings from it and tagging it, in one change                |
+| `work/{copy,logging}.ts`                            | Asking the copy what it serves and whether it was claimed; the account's logging jobs         |
+| `work/hand-over.ts`                                 | The end of the work: what a founder is shown once, the mark "finished", what the page hears   |
+| `remove.ts`                                         | What removing a copy deletes, and removing it, a part for each request                        |
+| `program.ts`                                        | Which address answers what, and that only the installer's own page is answered                |
+| `pages.ts`                                          | Serving the page and its files, with what a browser holds them to                             |
+| `page/{start,screen}.ts`                            | The page in the founder's browser: `ui/shell` started with one screen, and nobody signed in   |
+| `page/{flow,kept,asks}.ts`                          | Which page comes after which; what the browser keeps; asking the installer                    |
+| `page/{before,account,working}.ts`, `page/parts.ts` | What each page of an install shows; its words are `screen.install.*` of `edge/words`          |
+| `page/{remove,update}.ts`                           | What removing a copy deletes and leaves, before and after; the pages that an update alone has |
 
 - What `page/` imports goes to a browser: no value of `dist/bundler`, which would bring its whole program (types alone).
-- One tab alone does the work (`ONE_TAB` of `page/flow.ts`), and a removal has to ask for the same lock. No password is kept, nor anything else of `Finished` but the address and whether nothing failed.
+- One tab alone does the work or a removal (`ONE_TAB` of `page/flow.ts`). No password is kept, nor anything else of `Finished` but the address and whether nothing failed.
+- Nothing is deleted but by `Flow.removes`, on a name typed since the last reading of what goes: no page that opens, comes back or goes on by itself calls it. A page says that a thing went only where `Removed.gone` named it, and names what no answer told of.
+- The installer's first page and that of updates are one program with a store each in the browser (`Kept.does`).
 - The permission's text is a private field of `Permission`, and only `toCookie` gives it out. Nothing in this package writes to `console`.
 - A name goes into an address by `at` alone, which makes it one step of the path.
 - Nothing is taken for a copy's by its name: ask `marksOf`, or for what carries no mark, `check/name.ts`.

@@ -68,9 +68,9 @@ export function accounts(flow: Flow, { looked, fault }: State): ViewPart {
   ];
 }
 
-/** The way to another account, where the sign-in reaches several. */
-const others = (flow: Flow, { looked }: State): ViewPart =>
-  looked !== null && looked.accounts.length > 1
+/** The way to another account, where the sign-in reaches several, or for an update where several hold such a copy. */
+const others = (flow: Flow, { looked, kept }: State): ViewPart =>
+  looked !== null && (kept.does === "update" ? flow.updatable : looked.accounts).length > 1
     ? button("accounts.other", "accounts.other-means", () => flow.goes("accounts"), { tone: "quiet" })
     : null;
 
@@ -81,6 +81,7 @@ const teamOf = ({ team }: Copy): View =>
 
 function copySaid(flow: Flow, copy: Copy): View {
   const { name, address, version, finished, begun } = copy;
+  const isUpdating = begun?.known === true && begun.value.do === "update";
   const canGoOn = begun?.known === true && begun.value.do === "install";
   return layout(
     "stack",
@@ -96,31 +97,43 @@ function copySaid(flow: Flow, copy: Copy): View {
         ],
       }),
     ),
-    canGoOn
-      ? layout(
-          "acts",
-          button("held.go-on", "held.go-on-means", () => flow.goesOnWith(copy), {
-            ...{ tone: "primary", key: name, values: { name } },
-          }),
-        )
-      : begun?.known === false
-        ? layout("note", says("held.can-not-go-on"))
+    isUpdating ? layout("note", says("held.updating")) : null,
+    begun?.known === false ? layout("note", says(`held.begun-${begun.why === "silent" ? "silent" : "unread"}`)) : null,
+    layout(
+      "acts",
+      canGoOn
+        ? button("held.go-on", "held.go-on-means", () => flow.goesOnWith(copy), {
+            ...{ tone: "primary", key: `go ${name}`, values: { name } },
+          })
         : null,
+      finished || isUpdating
+        ? button("held.update", "held.update-means", () => flow.opensUpdate(name), {
+            ...{ key: `update ${name}`, values: { name } },
+          })
+        : null,
+      button("held.remove", "held.remove-means", () => flow.seesRemoval(name), {
+        ...{ key: `remove ${name}`, values: { name } },
+      }),
+    ),
   );
 }
 
 // canon:j1cn7z — An account that already holds a Civicsmith is a supported install situation
 // canon:3xrp5p — What the founder is told and offered when the account already holds a copy
 export const held = (flow: Flow, state: State): ViewPart => [
-  heading(own("purpose"), own("held.heading"), says("held.says")),
+  flow.copies.length === 0
+    ? heading(own("purpose"), own("held.none"), says("held.none-says"))
+    : heading(own("purpose"), own("held.heading"), says("held.says")),
   faultSaid(state.fault),
   layout("stack", ...flow.copies.map((copy) => copySaid(flow, copy))),
-  layout("note", says("held.ask-first")),
-  section(own("held.alongside"), [
-    line("held.alongside-says"),
+  flow.copies.length === 0 ? null : layout("note", says("held.ask-first")),
+  section(own(flow.copies.length === 0 ? "removed.install" : "held.alongside"), [
+    flow.copies.length === 0 ? null : line("held.alongside-says"),
     layout(
       "acts",
-      button("held.alongside", "held.alongside-means", () => flow.alongside()),
+      flow.copies.length === 0
+        ? button("removed.install", "removed.install-means", () => flow.alongside(), { tone: "primary" })
+        : button("held.alongside", "held.alongside-means", () => flow.alongside()),
       others(flow, state),
       leaves(flow),
     ),
@@ -143,7 +156,9 @@ const reasonOf = (what: string | null): PermissionReason | null =>
 const foreign = (name: string): View => lines(says("check.foreign"), identifier(name));
 
 /** What a line that isn't ready says. */
-function notReady({ check, what }: CheckLine): ViewPart {
+function notReady({ check, what }: CheckLine, isUpdate: boolean): ViewPart {
+  if (check === "name" && isUpdate)
+    return what === null ? says("update.name-not") : lines(says("update.name-taken"), identifier(what));
   if (check === "room") return says(isLimit(what) ? ROOM[what] : "check.room-workers");
   if (check === "sign_in") {
     const why = reasonOf(what);
@@ -170,6 +185,7 @@ function mendOf(flow: Flow, state: State, { check }: CheckLine): ViewPart {
       "acts",
       button("check.sign_in-ask", "allow.go-means", () => flow.asksPermission()),
     );
+  if (check === "name" && state.kept.does === "update") return null;
   if (check === "name") {
     const free = freeName(state.kept.name, flow.copies);
     return layout(
@@ -217,6 +233,7 @@ function lineSaid(flow: Flow, state: State, one: CheckLine): View {
   const { check, is, what, at } = one;
   const { word, as } = IS[is];
   const isNot = is === "not_ready";
+  const isUpdate = state.kept.does === "update";
   return row({
     key: `${check} ${what ?? ""}`,
     words: strong(says(TITLES[check])),
@@ -224,10 +241,12 @@ function lineSaid(flow: Flow, state: State, one: CheckLine): View {
     says: layout(
       "stack",
       isNot
-        ? notReady(one)
+        ? notReady(one, isUpdate)
         : check === "plan" && what !== null
           ? foreign(what)
-          : says(is === "ready" ? `check.${check}-ready` : "check.unknown-says"),
+          : is !== "ready"
+            ? says("check.unknown-says")
+            : says(check === "name" && isUpdate ? "update.name-ready" : `check.${check}-ready`),
       isNot && at !== null ? layout("acts", linkBeside(at, says("check.open"), { as: "button" })) : null,
       isNot ? mendOf(flow, state, one) : null,
     ),
@@ -270,7 +289,7 @@ function found(flow: Flow, state: State, checked: Checked): ViewPart {
   const missing = missingSaid(checked);
   return [
     layout("sheet", ...lines.map((one) => lineSaid(flow, state, one))),
-    layout("note", says(ready ? "check.all-ready" : "check.not-all")),
+    layout("note", says(ready ? "check.all-ready" : state.kept.does === "update" ? "update.not-all" : "check.not-all")),
     ...left.map((name) => layout("note", says("check.left", { name }))),
     strange.length === 0 ? null : layout("note", says("check.strange"), list(strange.map((name) => identifier(name)))),
     section(own("check.costs"), [list(costs.map(costSaid)), layout("note", says("check.cost-included"))]),
@@ -285,20 +304,35 @@ export function check(flow: Flow, state: State): ViewPart {
   const isAddress = fault !== null && fault !== "unreached" && fault.code === "address_name_refused";
   const checks = (word: "check.press" | "check.again", tone?: "primary"): View =>
     button(word, "check.press-means", () => flow.check(), tone === undefined ? {} : { tone });
+  const isUpdate = kept.does === "update";
+  const runs = flow.copies.find(({ name }) => name === kept.name)?.version;
   return [
-    heading(own("purpose"), own("check.heading"), says("check.says")),
+    heading(own(isUpdate ? "update.purpose" : "purpose"), own("check.heading"), says("check.says")),
     layout("note", says("check.in-account", { account: kept.account?.name ?? "", name: kept.name })),
+    isUpdate
+      ? layout(
+          "note",
+          runs?.known === true
+            ? says("update.from", { before: runs.value, version: kept.version ?? "" })
+            : says("update.from-unknown", { version: kept.version ?? "" }),
+        )
+      : null,
     isAddress ? null : faultSaid(fault),
     checked === null ? null : found(flow, state, checked),
     layout(
       "acts",
       checked?.ready === true
-        ? button("check.install", "check.install-means", () => flow.install(), { tone: "primary" })
+        ? isUpdate
+          ? button("update.install", "update.install-means", () => flow.install(), { tone: "primary" })
+          : button("check.install", "check.install-means", () => flow.install(), { tone: "primary" })
         : null,
       checked === null
         ? checks("check.press", "primary")
         : checks("check.again", checked.ready ? undefined : "primary"),
-      back(flow, "choices"),
+      isUpdate && (fault !== null || checked?.ready === false)
+        ? button("update.open", "update.open-means", () => flow.opensInstaller(), { tone: "quiet" })
+        : null,
+      back(flow, isUpdate ? "update" : "choices"),
       others(flow, state),
       leaves(flow),
     ),
