@@ -3779,6 +3779,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.run": { en: "run" },
   "screen.question.said-before": { en: "It said:" },
   "screen.question.said-beside": { en: "To be said beside it:" },
+  "screen.question.said-not-against": { en: "Doesn't speak against the claim of “{version}”" },
   "screen.question.say-how": { en: "Say which it is" },
   "screen.question.says-nothing": { en: "it says nothing" },
   "screen.question.second-look": { en: "Needs a second look" },
@@ -3909,6 +3910,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.question.suggested": { en: "Something waiting to be looked over may bear on this question: {count}" },
   "screen.question.suggested-by": { en: "suggested by" },
+  "screen.question.suggested-held": { en: "Held documents suggested for this question" },
   "screen.question.suggested-says": {
     en: "A machine noticed these. Nothing is cited or approved by it: open one, look it over, and judge for yourself.",
   },
@@ -6842,15 +6844,14 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.themes.placed-least": { en: "Placed: {count} or more" },
   "screen.themes.purpose": { en: "Your team's themes, and what belongs in each." },
-  "screen.themes.rejected-by": { en: "Rejected by {member}" },
   "screen.themes.search": { en: "Search themes" },
   "screen.themes.search-means": { en: "Lists the themes whose name or test holds the words you typed." },
   "screen.themes.take-out": { en: "Take it out" },
   "screen.themes.taken-out": { en: "Taken out" },
   "screen.themes.taken-out-by": { en: "Taken out by {member}" },
-  "screen.themes.taken-out-cut": { en: "More was taken out than is shown here. These are the latest." },
+  "screen.themes.taken-out-cut": { en: "More may have been taken out than is shown here. These are the latest." },
   "screen.themes.taken-out-means": {
-    en: "What a member took out of this theme, and the hunches a member rejected, latest first, with who did it, when and why. Documents you can't see are left out.",
+    en: "What a member took out of this theme, latest first, with who did it, when and why. Documents you can't see are left out.",
   },
   "screen.themes.taken-out-no-reason": { en: "No reason was given." },
   "screen.themes.test-help": {
