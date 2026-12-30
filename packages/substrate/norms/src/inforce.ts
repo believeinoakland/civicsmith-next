@@ -73,16 +73,18 @@ const notWithdrawn = (state: NormsState, id: unknown) =>
 /** A temporal relation's end of a version: the band of last days it may leave the version in force (`first` the
  *  earliest, `last` the latest, `null` where the band is open), or the event with no date it rests on. One that `moves` it
  *  ends nothing: the version goes on at another place, and from then on it can't be told here whether it stands. `at` is
- *  the portion that it acts on, `null` for the whole. */
+ *  the portion that it acts on, `null` for the whole; `by`, the norm that does it; and `repeals`, whether it repeals. */
 type RelationEnd =
   | {
       readonly id: string;
+      readonly by: string;
       readonly at: string | null;
       readonly moves: boolean;
+      readonly repeals: boolean;
       readonly first: string | null;
       readonly last: string | null;
     }
-  | { readonly id: string; readonly undated: EventId };
+  | { readonly id: string; readonly by: string; readonly undated: EventId };
 
 /** Whether a relation is of a kind that moves a law to another place and ends nothing. */
 function isMove(state: NormsState, row: Row): boolean {
@@ -113,15 +115,17 @@ function relationEnds(
     if (!notWithdrawn(state, row.id) || !relationSeen(state, ctx, row)) continue;
     const role = state.kindInfo.get(text(row.kind) as RelationshipKindName)?.role;
     const out = reach === "all" || (reach === "within" && role !== "amends") ? ends : doubts;
-    const [id, at, moves] = [text(row.id), textOrNull(row.to_path), isMove(state, row)];
+    const [id, by, at] = [text(row.id), text(row.from_norm), textOrNull(row.to_path)];
+    const did = { id, by, at, moves: isMove(state, row), repeals: role === "repeals" };
     const effective = row.effective === null ? null : json<{ date?: string; event?: EventId }>(row.effective);
     if (effective?.date !== undefined) {
       const last = addDays(effective.date, -1);
-      out.push({ id, at, moves, first: last, last });
+      out.push({ ...did, first: last, last });
     } else if (effective?.event !== undefined) {
       const days = eventDays(state, ctx, effective.event);
-      if (days === null || (days.earliest === null && days.latest === null)) out.push({ id, undated: effective.event });
-      else out.push({ id, at, moves, first: dayBefore(days.earliest), last: dayBefore(days.latest) });
+      if (days === null || (days.earliest === null && days.latest === null))
+        out.push({ id, by, undated: effective.event });
+      else out.push({ ...did, first: dayBefore(days.earliest), last: dayBefore(days.latest) });
     }
   }
   return { ends, doubts };
@@ -133,7 +137,8 @@ const isPast = (one: RelationEnd, date: string): boolean => "first" in one && (o
 /** What ends a version, or a portion of it: its period's end as read, the relations that end it, and over both the band
  *  of last days they may leave it in force (`first` the earliest, `last` the latest, `null` where none is known), whether
  *  one of them is a band with no earliest day, so that it may have ended on any day before (`open`), and the relation
- *  that gives the latest, `null` where the period's end does. A move gives a first day and never a last; nor does an end
+ *  that gives the latest, `null` where the period's end does; and `repealed` and `stops`, the last day that a repeal
+ *  leaves it, and that its stated end does, each `null` where none does for certain. A move gives a first day and never a last; nor does an end
  *  that may come with a move, of a part of it too, since a law that is recodified is repealed where it stood on the day it
  *  goes on elsewhere. Nor does the end of a section from which what is asked, or a portion that holds it, may have been
  *  moved by then: it had left. What only leaves a doubt (`relationEnds`) stands apart, or the days before it would read as though
@@ -146,6 +151,8 @@ type Ending = {
   readonly last: string | null;
   readonly open: boolean;
   readonly boundBy: string | null;
+  readonly repealed: string | null;
+  readonly stops: string | null;
 };
 
 /** What ends the version, or what is asked of it: the one place it is worked out, for a call or with no sight. */
@@ -174,20 +181,25 @@ function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked): Ending
     );
   // A source may give as its last day the very day of the move.
   const isMoved = "days" in stated && isOfMove(dayBefore(stated.days.earliest), stated.days.latest);
-  let last: string | null = "days" in stated && !isMoved ? stated.days.latest : null;
+  const stops = "days" in stated && !isMoved ? stated.days.latest : null;
+  let last: string | null = stops;
+  let repealed: string | null = null;
   let first: string | null = "days" in stated ? stated.days.earliest : null;
   let open = "days" in stated && first === null;
   let boundBy: string | null = null;
   for (const one of relations)
     if ("first" in one) {
-      if (one.last !== null && (last === null || one.last < last) && !isOfMove(one.first, one.last) && !hasLeft(one)) {
-        last = one.last;
-        boundBy = one.id;
+      if (one.last !== null && !isOfMove(one.first, one.last) && !hasLeft(one)) {
+        if (one.repeals && (repealed === null || one.last < repealed)) repealed = one.last;
+        if (last === null || one.last < last) {
+          last = one.last;
+          boundBy = one.id;
+        }
       }
       if (one.first === null) open = true;
       else if (first === null || one.first < first) first = one.first;
     }
-  return { stated, relations, doubts, first, last, open, boundBy };
+  return { stated, relations, doubts, first, last, open, boundBy, repealed, stops };
 }
 
 /** Whether the latest day on which what ends a version may leave it in force is before the date. */
@@ -360,21 +372,105 @@ function bearingOn(
   ];
 }
 
+/** The corrections of a version that the call may see, step after step to the last: each norm that supersedes the one
+ *  before and is declared its correction, or doesn't start later. */
+// canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+function correctionsOf(state: NormsState, ctx: CallContext, row: Row): readonly Row[] {
+  const found: Row[] = [];
+  for (let one = row; ; ) {
+    const id = successorOf(state, ctx, text(one.id));
+    const next = id === null ? null : state.normRow(ctx, id);
+    if (next === null || (Number(next.corrects) !== 1 && laterThan(state, ctx, next, one) !== "no")) return found;
+    found.push(next);
+    one = next;
+  }
+}
+
+/** The versions that one supersedes, step after step: none of them is later than it. */
+function supersededBy(state: NormsState, ctx: CallContext, row: Row): readonly Row[] {
+  const found: Row[] = [];
+  for (let one = row; one.supersedes !== null; ) {
+    const before = state.normRow(ctx, one.supersedes);
+    if (before === null) break;
+    found.push(before);
+    one = before;
+  }
+  return found;
+}
+
+/** Whether a relation whose event has no day may have come by the date: not before the first day on which the norm that
+ *  makes it may have started. */
+function undatedMayHaveCome(state: NormsState, ctx: CallContext, one: RelationEnd, date: string): boolean {
+  if (!("undated" in one)) return false;
+  const from = startOfActing(state, ctx, one);
+  return from === null || date >= from;
+}
+/** The first day on which the norm that makes a relation may have started, `null` where that can't be told. */
+function startOfActing(state: NormsState, ctx: CallContext, { by }: RelationEnd): string | null {
+  const norm = state.normRow(ctx, by);
+  return norm === null ? null : (startDays(state, ctx, norm)?.earliest ?? null);
+}
+
+/** Whether a version, or what is asked of it, had ended by a date, by its own declaration: for certain by a repeal, or by
+ *  its stated last day, unless a later version may have begun, since that one ends the stated period of the one before
+ *  and may say the same still. Whatever else may have ended or changed it leaves that open. `among` are the versions
+ *  that are no later ones: its corrections, each asked by itself, and what it superseded. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+function endedAt(
+  state: NormsState,
+  ctx: CallContext,
+  row: Row,
+  asked: Asked,
+  date: string,
+  among: ReadonlySet<string>,
+): C.VersionInForce["ended"] {
+  const ending = endingOf(state, ctx, row, asked);
+  if (ending.repealed !== null && date > ending.repealed) return "yes";
+  if (revisionsOf(state, ctx, row, date).some(({ by, ended }) => ended !== "no" && !among.has(by))) return "not_known";
+  if (ending.stops !== null && date > ending.stops) return "yes";
+  if ("undated" in ending.stated || ending.open || (ending.first !== null && date > ending.first)) return "not_known";
+  if (ending.doubts.some((one) => isPast(one, date))) return "not_known";
+  if ([...ending.relations, ...ending.doubts].some((one) => undatedMayHaveCome(state, ctx, one, date)))
+    return "not_known";
+  const isDisplaced = [...overridesOn(state, ctx, row, asked, date)].some(
+    ({ own, ends }) => own !== "not_in_force" && !ends.some(({ ended }) => ended === "yes"),
+  );
+  return isDisplaced ? "not_known" : "no";
+}
+
+/** The same of the version and of each of its corrections, that can't be told where they differ. */
+function endedOf(state: NormsState, ctx: CallContext, row: Row, asked: Asked, date: string): C.VersionInForce["ended"] {
+  const corrections = correctionsOf(state, ctx, row);
+  const among = new Set([row, ...corrections, ...supersededBy(state, ctx, row)].map(({ id }) => text(id)));
+  const [own, ...others] = [row, ...corrections].map((one) =>
+    endedAt(state, ctx, one, one === row ? asked : askedOfCorrection(state, ctx, one, asked), date, among),
+  );
+  return own !== undefined && others.every((one) => one === own) ? own : "not_known";
+}
+/** What is asked of a correction: the portion where it holds that; else its whole, by which something is judged. */
+const askedOfCorrection = (state: NormsState, ctx: CallContext, row: Row, asked: Asked): Asked =>
+  asked.path === null || holdsPortion(state, ctx, row, asked.path) ? asked : { path: null, asRule: true };
+
 /** One version's own answer on a date, with the known-through records and the later versions it rests on. */
 export function versionInForce(
   norms: C.Norms,
   ctx: CallContext,
-  ask: { readonly norm: C.NormId; readonly date: string },
-): Outcome<C.VersionInForce, C.NormUnknown | C.DateMalformed> {
+  ask: Parameters<typeof C.versionInForce>[2],
+): ReturnType<typeof C.versionInForce> {
   const state = NormsState.of(norms).serve();
   if (!calendarDate(ask.date)) return refuse("date_malformed");
   const row = state.normRow(ctx, ask.norm);
   if (row === null) return refuse("norm_unknown");
-  const answer = versionAt(state, ctx, row, WHOLE, ask.date);
+  const { path = null, asRule = false } = ask;
+  if (path !== null && !holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
+  const asked = { path, asRule };
+  const answer = versionAt(state, ctx, row, asked, ask.date);
   const isKnown = "knownThrough" in answer.reason;
   const past = answer.answer === "in_force" ? pastThrough(state, ctx, row, ask.date) : null;
   return accept({
-    answer: withRemoved(state, ctx, () => bearingOn(state, ctx, [row], WHOLE, ask.date), answer),
+    answer: withRemoved(state, ctx, () => bearingOn(state, ctx, [row], asked, ask.date), answer),
+    ended: endedOf(state, ctx, row, asked, ask.date),
     knownThrough: isKnown
       ? knownRows(state, ctx, row)
           .filter((one) => text(one.through) >= ask.date)
@@ -390,14 +486,18 @@ export function versionInForce(
 export type HeldOver = "in" | "out" | "undetermined";
 
 /** The days on which `boundedAt`'s answer for a version, or a portion of it, may change: where its start's band begins
- *  and ends, the same of its captures, and the day after each last day its end, a relation, any known-through record or
+ *  and ends, the same of its captures, the first day of a norm that acts on it at an event with no day, and the day after each last day its end, a relation, any known-through record or
  *  a current-through date leaves it. Every known-through record counts, not the latest alone: whoever leaves one out
  *  falls back on an earlier. */
 function turns(state: NormsState, ctx: CallContext, row: Row, asked: Asked): readonly string[] {
   const start = readBound(state, ctx, periodSeen(state, ctx, row).start);
   const { stated: end, relations, doubts } = endingOf(state, ctx, row, asked);
   const captured = captureDays(state, ctx, row);
-  const begins = [...("days" in start ? [start.days.earliest, start.days.latest] : []), captured?.through ?? null];
+  const begins = [
+    ...("days" in start ? [start.days.earliest, start.days.latest] : []),
+    captured?.through ?? null,
+    ...[...relations, ...doubts].flatMap((one) => ("undated" in one ? startOfActing(state, ctx, one) : [])),
+  ];
   const lasts = [
     captured?.after ?? null,
     ...("days" in end ? [end.days.earliest, end.days.latest] : []),
@@ -661,6 +761,15 @@ export const inForceTurns: typeof C.inForceTurns = (norms, ctx, { norm, path, as
     const asked = path === null || holdsPortion(state, ctx, one, path) ? { path, asRule } : WHOLE;
     return [...turns(state, ctx, one, asked), ...overrideTurns(state, ctx, one, asked)];
   });
+  // Whether it had ended turns on its corrections too, of another key or none, and on when a norm that supersedes it starts.
+  for (const one of correctionsOf(state, ctx, row)) {
+    const asked = askedOfCorrection(state, ctx, one, { path, asRule });
+    days.push(...turns(state, ctx, one, asked), ...overrideTurns(state, ctx, one, asked));
+  }
+  for (const one of [row, ...correctionsOf(state, ctx, row)].flatMap((version) => revisionRows(state, ctx, version))) {
+    const start = startDays(state, ctx, one);
+    days.push(...[start?.earliest ?? [], start?.latest ?? []].flat());
+  }
   // The day after the last a calendar holds is none.
   return accept({ days: [...new Set(days.filter(calendarDate))].sort() });
 };

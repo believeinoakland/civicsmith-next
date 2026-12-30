@@ -1257,25 +1257,27 @@ export const inForce: (
  *  basis and copy `normOf` and `relationsAt` give: where its reason is a known-through record, every standing one whose
  *  source the call may see that names that date or a later one, any of which gives the answer, the latest first; and
  *  where it is in force past the date its codifier's copy is current through, the versions of its instrument the call
- *  may see that start after it, any of which allows it. Each list is empty otherwise. */
+ *  may see that start after it, any of which allows it. Each list is empty otherwise. `ended`: `yes` past a repeal, or
+ *  its stated last day; `not_known` once it may have ended, or was amended, moved, overridden or changed in part, or a
+ *  later version may have begun, or where its correction differs; else `no`, though no end is stated. */
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
 // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
 export type VersionInForce = {
   readonly answer: InForceAnswer;
+  readonly ended: "yes" | "not_known" | "no";
   readonly knownThrough: readonly KnownThrough[];
   readonly laterVersions: readonly Norm[];
 };
 
-/** Answers whether a version, the whole of it, was in force on a date,
- *  read alone, as `binds` of `substrate/norm-binding` reads it: another version of its instrument that covers the date
- *  too, by which `inForce` is undetermined, changes nothing. A text kept inside the team is read as `inForce`
- *  reads it. For a package that keeps an answer resting on it, and shows that only to who may see what states it. */
+/** Answers whether a version, or a portion of it, was in force on a date,
+ *  read alone, as `binds` of `substrate/norm-binding` reads it: another version of its instrument changes `ended`
+ *  alone. A text kept inside the team is read as `inForce` reads it. For a package that keeps an answer resting on it, and shows that only to who may see what states it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const versionInForce: (
   norms: Norms,
   ctx: CallContext,
-  ask: { readonly norm: NormId; readonly date: string },
-) => Outcome<VersionInForce, NormUnknown | DateMalformed> = inforce.versionInForce;
+  ask: Partial<Pick<InForceAsk, "path" | "asRule">> & { readonly norm: NormId; readonly date: string },
+) => Outcome<VersionInForce, NormUnknown | PortionUnknown | DateMalformed> = inforce.versionInForce;
 
 /** Takes the handle, the context, a norm and a portion's path (`null` for the whole), and answers, in order, each day
  *  on which what `inForce`, `versionInForce` or `overridesAt` answers of it, or of another version of its instrument,
