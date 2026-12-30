@@ -55,6 +55,7 @@ import {
   rowQuoted,
   type SearchLevel,
   type TimelineItem,
+  thingsUnnamed,
 } from "@civicsmith/slice-case-facts";
 import type {
   CaseDetermination,
@@ -1110,6 +1111,7 @@ function determinations(teller: Teller): readonly Block[] {
     ...doc.determinations.flatMap((one, place) => {
       const { determination, act, rests, norms, rules, by, at } = one;
       const who = { credit: creditWords(say, by), at: momentWords(say, at) };
+      const more = thingsUnnamed(act.named);
       return [
         heading(say("label.cite_determination", { item: place + 1 })),
         list([
@@ -1118,6 +1120,7 @@ function determinations(teller: Teller): readonly Block[] {
             what: act.what,
             when: whenWords(say, act.when),
           }),
+          ...(more.length === 0 ? [] : [say("determination.act_more", { names: more.join("; ") })]),
           say("label.record_id", { document: determination }),
           ...(act.actedBy.length === 0 ? [] : [say("determination.acted_by", { names: act.actedBy.join("; ") })]),
           ...rests.map((on) => determinedOn(teller, on)),

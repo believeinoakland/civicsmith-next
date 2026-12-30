@@ -181,6 +181,36 @@ test("a machine's draft is labeled and offered for the account alone, and an own
   assert.deepEqual(waits.acts, []);
 });
 
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+test("a draft that was set aside stands apart and can still be taken up, and what was said of a sentence only read", () => {
+  const of = { project: given.PROJECT, draft: given.DRAFT };
+  const account = { ...of, is: "account", framing: "in_time", sentences: [sentence("A.")] };
+  const flags = { ...of, is: "flags", over: "s1", flags: [{ sentence: 0, why: "It says more." }] };
+  const aside = { by: "dev", at: AT, reason: null };
+  const apart = (proposal: object) =>
+    at({ suggestedAside: yes([{ id: "PR-1", request: null, machine: true, by: "agent", at: AT, proposal, aside }]) });
+  const { acts, says } = apart(account);
+  assert.ok(says("screen.shell.aside-count") && says("screen.shell.aside-no-reason"));
+  assert.deepEqual([count(acts, "take_up_drafting"), count(acts, "set_drafting_aside")], [1, 0]);
+  assert.ok(apart(flags).says("screen.case.sentence-at") && count(apart(flags).acts, "take_up_drafting") === 0);
+  assert.ok(at({ suggestedAside: refused("failed") }).says("screen.case.aside-unread"));
+});
+
+test("what was suggested for a draft is asked again as time passes, those set aside too", () => {
+  const address = { subject: given.PROJECT, within: given.DRAFT, secret: null };
+  const asks = theCase.asks(address, theCase.memory, null, null, () => Date.parse(AT));
+  const isLive = (ask: unknown): boolean => (ask as { readonly live: boolean }).live;
+  assert.deepEqual([asks.suggested, asks.suggestedAside].map(isLive), [true, true]);
+});
+
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+test("every suggestion that names something gone can be removed at once, and that nobody is shown one is said", () => {
+  const removing = JSON.stringify({ at: "proposals_of_gone" });
+  assert.ok(at().says("screen.project.remove-gone"));
+  const { acts, says } = at({}, { removing });
+  assert.ok(says("screen.case.remove-gone-says") && count(acts, "expunge_from_case_draft") === 1);
+});
+
 // canon:343836 — A write over a stale base is never silently applied
 test("what somebody else changed since the member began to write is said, before anything is written over it", () => {
   const [mine, theirs] = [sentence("The lease.", [], "own_reason"), sentence("The rents.", [], "own_reason")];

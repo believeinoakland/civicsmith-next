@@ -74,6 +74,7 @@ import {
 } from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
 import { startFollowingFamily } from "@civicsmith/world-following";
+import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { startStandingActsFamily } from "@civicsmith/world-standing-acts";
 
 /** A handle of a package this world doesn't start yet: whoever asks anything of it is told so. */
@@ -180,7 +181,7 @@ const preparingOf = starter("slice-case-preparation", (w) => {
       ...{ items: own.items(CASE_PREPARATION_ITEMS), evidencing: {} as never, checking: {} as never },
       ...{ caseDrafts: draftsOf(w), copies: {} as never, publication: publicationOf(w) },
       ...{ contribute: authority.contribute, position: authority.position, activeMember: authority.activeMember },
-      ...{ everyProject: authority.everyProject, demandKinds: w.demandKinds },
+      ...{ everyProject: authority.everyProject, owners: authority.owners, demandKinds: w.demandKinds },
       ...{ clock: w.clock, randomness: w.randomness },
     }),
   );
@@ -246,6 +247,7 @@ export const filingsOf = starter("slice-filings", (w) => {
   const { capturing, withholding } = captureFamilyOf(w);
   const filings = value(
     startFilings({
+      likeCases: likeCasesOf(w),
       store: own.store,
       ops: own.ops,
       record: own.record(FILINGS_TYPES),

@@ -49,6 +49,7 @@ import {
   writeDocketEntry,
 } from "@civicsmith/slice-public-docket";
 import { CASE_KIND, editionAsSigned, editionsOf, publishedEdition } from "@civicsmith/slice-publication";
+import { isWebAddress } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { entriesOf } from "./entries.ts";
 import { pointsToOriginal } from "./originals.ts";
@@ -129,7 +130,7 @@ export type Gathered = {
 };
 
 /** What of the docket's, or of the team's own record, an entry would show. */
-function toPublish(asked: C.EntryAsked): ToPublish | null {
+function toPublish(asked: C.EntryAsked, signer: Actor): ToPublish | null {
   switch (asked.place) {
     case "filing":
       return { filing: asked.filing, as: "whole" };
@@ -138,7 +139,7 @@ function toPublish(asked: C.EntryAsked): ToPublish | null {
     case "response_withdrawn":
       return { filing: asked.filing, as: "withdrawn" };
     case "disclosure":
-      return asked.document === null ? null : { ...asked.document, case: asked.case };
+      return asked.document === null ? null : { ...asked.document, case: asked.case, by: signer };
     default:
       return null;
   }
@@ -161,7 +162,7 @@ export async function gather(
     answers = await answersOwed(state, ctx, edition, asked.answers);
     if (answers === null) return refuseWith("nothing_owed", [fact("edition", asked.edition)]);
   }
-  const what = toPublish(asked);
+  const what = toPublish(asked, signer);
   if (what === null) return accept({ asked, brings: null, answers });
   // Last, so that nothing else is waited for between this and the entry's being composed.
   const weighed = await weigh(state.given.docket, ctx, what);
@@ -242,6 +243,16 @@ export function given(field: string, value: string, most: number, isLine = false
   if (!shows(value) || CONTROL.test(value) || (isLine && /[\n\r\u2028\u2029]/u.test(value)))
     return refuseWith("text_malformed", [fieldFact(field)]);
   return accept(value);
+}
+/** Where an owner says that anybody can get their document, as the docket takes it (`HomeDetailsPrinted`). */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+function placeGiven(printed: HomeDetailsPrinted | null): Result<true> {
+  if (printed?.is !== "public") return accept(true);
+  const { where } = printed;
+  if ("address" in where)
+    return isWebAddress(where.address) ? accept(true) : refuseWith("text_malformed", [fieldFact("public_at")]);
+  const office = given("public_at", where.office, DOCKET_TEXT_MAX.origin, true);
+  return office.ok ? accept(true) : office;
 }
 /** Why something is done, which is public for good. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
@@ -406,6 +417,8 @@ function ofTheOwners(
       const from = given("origin", origin, DOCKET_TEXT_MAX.origin);
       if (!from.ok) return from;
     }
+    const placed = placeGiven(asked.document?.printed ?? null);
+    if (!placed.ok) return placed;
     const shown = brings === null ? null : published(state, ctx, of, brings);
     if (shown !== null && !shown.ok) return shown;
     const captured = shown?.value.captured ?? null;

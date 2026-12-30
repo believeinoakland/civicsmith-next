@@ -22,14 +22,15 @@
 // | How a date was worked out, for whoever is told of it | `worked-out.ts` |
 //
 // What goes through states here, each as data in one place: a date and a reminder, by the tables of the contract's head;
-// and a proposal, `held`, then `taken` or `aside` for good, by its row in `proposal`:
+// and a proposal, `held`, `aside` or `taken`, by its row in `proposal`:
 //
 // | A proposal is | Moved on by |
 // |---|---|
 // | `held` | `acceptForAction`: `taken`; `setActionProposalAside`: `aside` |
-// | `taken`, `aside` | nothing |
+// | `aside` | `acceptForAction`: `taken`; that it had been set aside, by whom, when and why, stays |
+// | `taken` | nothing |
 //
-// One held that names a thing since gone, or kept from the call, reads as unknown to that call, and stays held.
+// One held that names a thing since gone, or kept from the call, reads as unknown to that call, and stays as it is.
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {

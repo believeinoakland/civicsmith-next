@@ -17,6 +17,8 @@
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-instance": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-action": "workspace:*",
+    "@civicsmith/slice-action-dates": "workspace:*",
     "@civicsmith/slice-breach-effects": "workspace:*",
     "@civicsmith/slice-case-preparation": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",

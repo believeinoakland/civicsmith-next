@@ -8,6 +8,7 @@ import type { EntryKept, StatementKept } from "@civicsmith/slice-action-keeping"
 import { type citeLeg, concludeQuestion } from "@civicsmith/slice-citing";
 import { type FindingAsked, statementOf } from "@civicsmith/slice-determinations";
 import { readQuestion } from "@civicsmith/slice-question-reading";
+import { addIdentifier } from "@civicsmith/substrate-entities";
 import { holdEventFound } from "@civicsmith/substrate-time";
 import { type ArgsOf, at, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
@@ -15,6 +16,7 @@ import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, opened as asked, cited } from "@civicsmith/world/slice-inquiry";
 import { PART } from "@civicsmith/world/stated-cases";
+import { entity } from "@civicsmith/world/substrate-entities";
 import { determinationsOf, preparedOf } from "@civicsmith/world-actions";
 import type { OneOfEach } from "@civicsmith/world-actions/cases";
 import type { SentenceMark, SentenceShown, TextId } from "../../contract.ts";
@@ -24,6 +26,32 @@ import { Eyes, textSeen } from "../../src/sight.ts";
 import { type BlankKept, keepVersion, makeText } from "../../src/write.ts";
 import { stateOf, writing } from "./kept.ts";
 import { words, wrote } from "./world.ts";
+
+/** A paper that nobody gave. */
+export async function nobodys(w: World, text: string) {
+  const { document } = await bring(w, text);
+  const said = { document, arrived: arrivedAt(w, document), giver: "no_one", reason: "It lay there." } as const;
+  await w.done("ann", recordGiver, said);
+  return { document, extent: paragraph(0) };
+}
+/** Gives a thing a number that such a paper has. */
+export async function numbered(w: World, its: string, space: string, value: string) {
+  const basis = await nobodys(w, `It has the number ${value}.`);
+  await w.done("ann", addIdentifier, { entity: its, space, value, valid: null, basis } as never);
+  return basis.document;
+}
+/** An award, on the day of `oneOfEach` where no other is said, by a paper that nobody gave, and of a contract whose number another such gives. */
+export async function awarded(w: World, label: string, number: string, on = "2026-05-01") {
+  const contract = await entity(w, "contract", label);
+  const numberIn = await numbered(w, contract, "contract", number);
+  const passage = await nobodys(w, `${label} was awarded on ${on}.`);
+  const value = { value: on, precision: "day", zone: "America/Halifax" };
+  const { id: event } = await w.done("ann", holdEventFound, {
+    ...{ kind: "award", status: "scheduled", passage, directness: "direct", where: null, concerns: [contract] },
+    ...{ within: null, date: { passage, kind: "issued", value, method: "read" } },
+  } as never);
+  return { event, numberIn };
+}
 
 type Rests = ArgsOf<typeof citeLeg>["rests"];
 const PREPARATION = id("PREP-2026-aaaaaaaaaaaaaaaa");

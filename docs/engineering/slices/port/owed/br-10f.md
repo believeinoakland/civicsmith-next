@@ -11,12 +11,6 @@ Unit 10f of [`screens-answers.md`](../../contracts/screens-answers.md) §2.4 and
 
 ## Owes
 
-With `ui/action`:
-
-- Attaching an action to the stage (`attach_action`, `before_attaching`), with the purposes of the last stage, and what the profile offers as legal tools (`action_kinds`).
-- Judging a reply (`evaluate_response`): the page tells how many wait and what was found of earlier ones.
-- "Start a letter". An attached action is named already, and its name leads to its page once a screen opens the kind `action`.
-
 With a contract beneath:
 
 - A cure by which the office undid its act goes into no case, and the page says so, until the form of a case has words for it ([`br-6b2.md`](br-6b2.md)).

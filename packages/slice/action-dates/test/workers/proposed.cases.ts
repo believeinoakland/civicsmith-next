@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { layOutReply } from "@civicsmith/slice-action";
 import { declareProgression } from "@civicsmith/substrate-calendar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, TIPS, type Who } from "@civicsmith/world";
+import { aiIn, DUES, TIPS, type Who } from "@civicsmith/world";
 import { PART } from "@civicsmith/world/stated-cases";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
@@ -181,6 +181,18 @@ export const Cases = casesObject({
     const aside = await propose();
     const answer = await w.done("ann", setActionProposalAside, { proposal: aside, reason: "Too soon." });
     assert.deepEqual([answer.by, answer.reason], ["ann", "Too soon."]);
+    // It stands apart, and is taken up by the same act, once: both acts are told from then on.
+    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+    assert.equal(await w.refused("bo", setActionProposalAside, { proposal: aside, reason: null }), "proposal_unknown");
+    const apart = async (who: Who, about: string[] | null = null) =>
+      (await w.done(who, openActionProposals, { ...OPEN, aside: true, about })).map((one) => [
+        ...[one.id, one.aside?.by, one.aside?.reason, one.taken?.by],
+      ]);
+    assert.deepEqual(await w.done("ann", openActionProposals, OPEN), []);
+    assert.deepEqual(await apart("ann"), [[aside, "ann", "Too soon.", undefined]]);
+    assert.deepEqual([await apart("cy"), await apart("ann", [DUES])], [[], []]);
+    await w.done("bo", acceptForAction, take(aside));
+    assert.deepEqual(await apart("ann", [TIPS]), [[aside, "ann", "Too soon.", "bo"]]);
     await over(aside);
     // What it names is gone, and is back for nobody: it is unknown, as one that never was.
     const stale = await propose();
@@ -188,7 +200,7 @@ export const Cases = casesObject({
     await over(stale);
     await over("proposal-00000000000000000000000000000000" as never);
     const by = { project: null, action, owedBy: null, stands: null, after: null, limit: 9 };
-    assert.equal((await w.done("ann", clocks, by)).items.length, 1);
+    assert.equal((await w.done("ann", clocks, by)).items.length, 2);
     // What can't be done is refused as it is sent, with what is wrong.
     const send = async (proposal: object) =>
       w.refused(AI, proposeForAction, { request: null, proposal: { action, why: "It is so.", ...proposal } as never });
@@ -232,7 +244,10 @@ export const Cases = casesObject({
     const asked = states(office, { claimsBreach: true });
     const countedFrom = { starts: "received", at: day("2026-12-21") };
     const told = await w.done("ann", beforeStarting, { states: asked, countedFrom });
-    assert.deepEqual(told.refusedFor, ["breach_ungrounded"]);
+    assert.deepEqual(
+      told.refusedFor.map(({ code }) => code),
+      ["breach_ungrounded"],
+    );
     assert.deepEqual(told.openWithOffice, [first]);
     const [date] = told.dates;
     assert.ok(date !== undefined && "due" in date.due);
@@ -256,6 +271,17 @@ export const Cases = casesObject({
     assert.deepEqual([told.states, stating.refusedFor], [[], []]);
     assert.deepEqual(stating.states, [{ ...of, gave: "not_followed", part: PART, stands: "stands" }]);
     assert.deepEqual([stating.rests, stating.discloses], [carried.rests, carried.discloses]);
+    // Of two that it can't carry each is told by what it is of, and why: an action of no project carries none.
+    const wrong = { ...of, norm: "NORM-2026-none" };
+    const none = states(office, { project: null, states: [wrong, of] });
+    const { refusedFor } = await w.done("ann", beforeStarting, { states: none, countedFrom });
+    assert.deepEqual(
+      refusedFor.map(({ code, items, facts }) => [code, items, facts?.find((one) => one.name === "reason")?.code]),
+      [
+        ["statement_unknown", [determination, wrong.norm], undefined],
+        ["no_statement", [determination, of.norm], "another_project"],
+      ],
+    );
     const from = { starts: "received", event: "EVT-2026-none" };
     assert.equal(await w.refused("ann", beforeStarting, { states: asked, countedFrom: from }), "event_unknown");
     // A day is the start of what the member says it is, and of no other rule's time.

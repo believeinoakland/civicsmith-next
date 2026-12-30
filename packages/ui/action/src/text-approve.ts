@@ -1,0 +1,314 @@
+// A text as it stands: what is said of the version read, what would keep it from being approved with each way on, the
+// approval of whoever will send it, the stamp, the file they take away, and a partner's signature.
+
+import { codeWord } from "@civicsmith/edge-words";
+import {
+  act,
+  called,
+  field,
+  fold,
+  form,
+  identifier,
+  layout,
+  link,
+  list,
+  type Missing,
+  moment,
+  type Phrase,
+  paragraph,
+  type RefusalShown,
+  refusal,
+  row,
+  said,
+  screenAddress,
+  section,
+  state,
+  strong,
+  subsection,
+  tag,
+  together,
+  toKeep,
+  type View,
+  written,
+} from "@civicsmith/ui-shell";
+import { labelsHere } from "./action-says.ts";
+import type { Action } from "./action-seen.ts";
+import { creditField, creditGiven } from "./credit.ts";
+import { heldGiven, heldSaid, holdingFields } from "./holding.ts";
+import { OPS } from "./ops.ts";
+import { creditSaid, documentsNamed, fileText, lineShown, printed, stamped } from "./outgoing.ts";
+import {
+  AT,
+  asked,
+  courtBefore,
+  line,
+  maybe,
+  note,
+  small,
+  space,
+  subjectNamed,
+  valueOf,
+  worded,
+  wordsOf,
+} from "./parts.ts";
+import { statingTier } from "./started.ts";
+import { blankSaid, documentWords, nameToCome, prose } from "./text-parts.ts";
+import { type Approval, shownText, type Text, type TextView, TURNED } from "./text-seen.ts";
+
+const missing = (key: Phrase): Missing => ({ missing: key });
+type Judged = NonNullable<ReturnType<typeof judgingOf>>["refusedFor"][number];
+const judgingOf = (view: TextView) => valueOf(maybe(valueOf(shownText(view))?.more.judging));
+
+const APPROVE = { name: OPS.approveText.name, owner: "@civicsmith/slice-filings" } as unknown as NonNullable<
+  RefusalShown["op"]
+>;
+/** Why one can't be approved, with the sentences and blanks it is about, and the way on where that is on another page. */
+// canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
+function refused(view: TextView, action: Action, { code, sentences, blanks }: Judged): View {
+  const isOfAction = code === "statement_not_current" || code === "action_over";
+  return layout(
+    "stack",
+    refusal({ refusal: { code }, op: APPROVE }),
+    sentences.length === 0 ? null : list(sentences.map((one) => written(one))),
+    blanks.length === 0 ? null : list(blanks.map((one) => said(blankSaid(one)))),
+    code === "risk_unstated" ? statingTier(action, view.readings.court) : null,
+    !isOfAction
+      ? null
+      : layout(
+          "links",
+          link(
+            screenAddress(AT.action, { subject: String(action.action) }),
+            said(code === "action_over" ? "screen.start-action.go-action" : "screen.send.go-states"),
+          ),
+        ),
+  );
+}
+
+/** Approving the latest version, by the member who will send it. */
+// canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export function approving(view: TextView, action: Action, text: Text): View | null {
+  const { me, readings, memory, remember } = view;
+  if (text.sent !== null) return null;
+  if (text.version !== text.latest) return null;
+  const mine = standingOf(text).find(({ by }) => String(by) === me?.member);
+  if (mine !== undefined && !text.basisMoved) return null;
+  const before = courtBefore(readings.court, OPS.approveText.name);
+  const isChanged = memory.changing || Object.keys(memory.marks).length > 0;
+  return section(
+    "screen.send.approve",
+    layout(
+      "stack",
+      note(said("screen.send.approve-says")),
+      text.approvedBy.length === 0 || mine !== undefined ? null : small(said("screen.send.approve-too")),
+      text.basisMoved ? layout("box", said("screen.send.moved")) : null,
+      isChanged
+        ? small(said("screen.send.approve-keep-first"))
+        : state(asked(maybe(valueOf(shownText(view))?.more.judging)), ({ refusedFor }) =>
+            refusedFor.length > 0
+              ? together(
+                  strong(said("screen.send.cannot-approve")),
+                  ...refusedFor.map((one) => refused(view, action, one)),
+                )
+              : form(
+                  small(said("screen.send.nothing-stops")),
+                  creditField(view, action.project !== null, "screen.send.credit", "screen.send.credit-help"),
+                  before.note,
+                  act(OPS.approveText, {
+                    tone: "primary",
+                    args: (given) => {
+                      const credit = creditGiven(view, given);
+                      return credit === null
+                        ? missing("screen.send.credit-needed")
+                        : { text: String(text.text), seen: text.seen, credit };
+                    },
+                    ...before.after,
+                    then: () => remember({ ...TURNED, text: String(text.text) }),
+                  }),
+                ),
+          ),
+    ),
+  );
+}
+
+// ---- what was approved ----
+
+export const standingOf = ({ approvals }: Text): readonly Approval[] =>
+  approvals.filter(({ replaced, takenBack }) => !replaced && takenBack === null);
+
+/** What is left of a file some of whose words went. */
+const leftOf = (view: TextView, { gone, left }: Approval): View | null =>
+  gone === null
+    ? null
+    : together(
+        small(
+          said(
+            gone === "statement_moved"
+              ? codeWord("filings", gone)
+              : gone === "withheld"
+                ? "screen.send.file-withheld"
+                : "screen.send.file-gone",
+          ),
+        ),
+        left === null
+          ? null
+          : layout(
+              "passage",
+              ...left.words.map((one) =>
+                typeof one === "string"
+                  ? together(...prose(one))
+                  : together(
+                      strong(said(codeWord("filings", one.why))),
+                      one.at === null ? null : together(space, moment(one.at)),
+                    ),
+              ),
+              ...left.lines.map((one) => paragraph(lineShown(printed(one, documentWords(view))))),
+            ),
+      );
+
+/** Whether it is a records request, whose first line stands above everything in the file; and whether counsel files, when
+ *  none is given to take away. */
+// canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
+type Leaving = { readonly isRequest: boolean; readonly isCounsels: boolean };
+/** One approval: whose, when, the stamp as it is written, and the file to send while the text wasn't sent. */
+// canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
+function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, isCounsels }: Leaving): View {
+  const { me, readings } = view;
+  const isMine = String(one.by) === me?.member;
+  const stands = !one.replaced && one.takenBack === null;
+  const file = fileText(one, documentWords(view), isRequest);
+  const toCome = nameToCome(view, documentsNamed(one));
+  const before = courtBefore(readings.court, OPS.takeBackApproval.name);
+  return row({
+    key: String(one.approval),
+    words: line(
+      strong(said({ key: "screen.send.approved-by-member", values: { member: String(one.by) } })),
+      moment(one.at),
+      one.replaced ? tag("screen.send.approval-replaced") : null,
+      one.takenBack === null ? null : tag("screen.send.approval-back"),
+    ),
+    beneath: together(small(said("screen.send.credited"), space, lineShown([creditSaid(one.stamp.author)]))),
+    says: layout(
+      "stack",
+      one.takenBack === null
+        ? null
+        : small(
+            said("screen.send.back-why"),
+            space,
+            wordsOf(one.takenBack.why),
+            called(" · "),
+            moment(one.takenBack.at),
+          ),
+      layout("box", strong(said("screen.send.stamp")), ...stamped(one).map((bits) => small(lineShown(bits)))),
+      one.fingerprint === null
+        ? null
+        : fold(
+            `fingerprint-${one.approval}`,
+            "screen.send.fingerprint",
+            layout("stack", small(said("screen.send.fingerprint-says")), identifier(String(one.fingerprint))),
+          ),
+      leftOf(view, one),
+      file === null || !stands || isCounsels
+        ? null
+        : fold(
+            `file-${one.approval}`,
+            "screen.send.file",
+            layout(
+              "stack",
+              note(said("screen.send.file-says")),
+              toCome !== undefined
+                ? state(toCome, () => null)
+                : toKeep({ text: file, file: `letter-${one.version}.txt` }),
+            ),
+          ),
+      !isMine || !stands || text.sent !== null
+        ? null
+        : together(
+            before.note,
+            act(OPS.takeBackApproval, {
+              key: String(one.approval),
+              args: ({ reason }) => ({ text: String(text.text), version: one.version, reason: worded(reason) }),
+              ...before.after,
+            }),
+          ),
+    ),
+  });
+}
+/** Everybody's approval of the version read. */
+export const approvals = (view: TextView, text: Text, leaving: Leaving): View | null =>
+  text.approvals.length === 0
+    ? null
+    : subsection(
+        "screen.send.approvals",
+        layout("sheet", ...text.approvals.map((one) => approvalShown(view, text, one, leaving))),
+      );
+
+// ---- those who sign with the team ----
+
+/** The organizations that sign the same words, each by its own act there, which is recorded here. */
+// canon:7etyts — A joint text is approved by each team's own sending act, its fingerprint matching in each
+export function signing(view: TextView, action: Action, text: Text, may: boolean): View | null {
+  const { partners } = action;
+  const labels = labelsHere(view);
+  if (partners.length === 0 && text.signatories.length === 0) return null;
+  const before = courtBefore(view.readings.court, OPS.recordSignatory.name);
+  const left = partners.filter(({ of }) => text.signatories.every((one) => one.of !== of));
+  return section(
+    "screen.send.signatories",
+    layout(
+      "stack",
+      note(said("screen.send.signatories-say")),
+      text.signatories.length === 0
+        ? null
+        : layout(
+            "sheet",
+            ...text.signatories.map((one) =>
+              row({
+                key: String(one.of),
+                words: subjectNamed(maybe(valueOf(shownText(view))?.more.labels), String(one.of)),
+                beneath: line(
+                  said({ key: "screen.send.recorded-by", values: { member: String(one.by) } }),
+                  moment(one.at),
+                ),
+                says: heldSaid(one.held, (id) => maybe(valueOf(shownText(view))?.more[`document:${id}`])),
+              }),
+            ),
+          ),
+      !may || left.length === 0 || text.approvals.length === 0
+        ? null
+        : fold(
+            "signature",
+            "screen.send.signature-record",
+            form(
+              field({
+                name: "signer",
+                label: "screen.send.signature-whose",
+                takes: { one: left.map(({ of }) => ({ value: String(of), words: subjectNamed(labels, String(of)) })) },
+                choices: "plain",
+              }),
+              field({
+                name: "signer-fingerprint",
+                label: "screen.send.fingerprint",
+                help: "screen.send.signature-fingerprint-help",
+                takes: "line",
+                most: 100,
+              }),
+              holdingFields(view, "signature"),
+              before.note,
+              act(OPS.recordSignatory, {
+                args: (given) => {
+                  const of = given.chosen("signer");
+                  const fingerprint = given.typed("signer-fingerprint").trim();
+                  if (of === null) return missing("screen.send.signature-whose-needed");
+                  if (fingerprint === "") return missing("screen.send.signature-fingerprint-needed");
+                  const held = heldGiven(view, "signature", given);
+                  return "missing" in held ? held : { text: String(text.text), of, fingerprint, ...held };
+                },
+                ...before.after,
+                then: () => view.remember({ holding: { of: "", by: "", document: null } }),
+              }),
+            ),
+          ),
+    ),
+  );
+}

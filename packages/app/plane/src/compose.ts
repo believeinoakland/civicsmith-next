@@ -421,7 +421,7 @@ import {
   startFollowing,
 } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, registerRulesCheck, startGuides } from "@civicsmith/slice-guides";
-import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
+import { IMPORT_PACKAGE, outcomesAccepted, startImport } from "@civicsmith/slice-import";
 import {
   IMPORT_ARRIVALS_PACKAGE,
   IMPORT_ITEMS,
@@ -788,6 +788,7 @@ import {
   type LinesConcerning,
   lineKinds,
   lineReader,
+  lineSeenBy,
   linesConcerning,
   linesOutside,
   linesResting,
@@ -872,7 +873,7 @@ import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { plansReaders, shortReader } from "./planning.ts";
-import { casesAccepted, casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
+import { casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
 import { SCREENS } from "./screens.ts";
@@ -1747,13 +1748,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       obligations,
       norms,
       bindings,
+      lineSeenBy: (line) => lineSeenBy(organisations, line),
       policies,
       captures: captureReader(safety),
       keptFrom: (ctx) => keptFrom(text, ctx),
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
     }),
   );
-  kept(
+  const likeCases = kept(
     startLikeCases({
       ops: holds(LIKE_CASES_PACKAGE).ops,
       ...{ datasets, analysis, entities, time, dimensions, jurisdiction: common.jurisdiction },
@@ -2356,6 +2358,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
       organisations,
       analysis,
+      likeCases,
       money,
       capturing,
       held: heldCases,
@@ -2416,7 +2419,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       sources,
       cases: later(() => (casesMade === null ? undefined : casesStating(casesMade.preparing))),
-      accepted: casesAccepted(importKeeping.held, importing),
+      accepted: () => outcomesAccepted(importing),
       stances,
       profiles: jurisdiction,
     }),
@@ -2572,7 +2575,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(CASE_CHECKS_PACKAGE),
       ...common,
       ...{ gathering, withholding, safety, text, sources, provenance, contents, renditions, registers, looks },
-      ...{ entities, organisations, ties, time, money, analysis, norms, bindings, standards, obligations },
+      ...{ entities, organisations, ties, time, money, analysis, likeCases, norms, bindings, standards, obligations },
       ...{ evidencing, stances, inquiries, reading, contradictions, importing, network, bias },
       caseDrafts: drafts,
       copies: reviewCopies,
@@ -2677,7 +2680,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       work: workOf(FILINGS_PACKAGE, [FILINGS_WORK]),
       items: itemsOf(FILINGS_PACKAGE, FILINGS_ITEMS),
       ...{ actions, dates, stances, inquiries, reading, publication, importing, publicRead, capturing, contents },
-      ...{ templates, norms, time, analysis, obligations, entities, organisations, withholding },
+      ...{ templates, norms, time, analysis, likeCases, obligations, entities, organisations, withholding },
       holds: litigation,
       determinations: determining,
       sources,

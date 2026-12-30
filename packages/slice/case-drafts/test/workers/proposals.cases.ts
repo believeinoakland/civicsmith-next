@@ -264,6 +264,23 @@ export const Cases = casesObject({
       (await open(w)).map((one) => one.id),
       [hidden],
     );
+    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+    // Set aside, it stands apart by the same sight, and may be taken up later, once, both acts being kept.
+    assert.equal((await aside(hidden, "ann")).ok, true);
+    const apart = async (given: object = {}) =>
+      (await open(w, "bo", { aside: true, ...given })).map((one) => [one.id, one.aside?.by, one.taken?.by]);
+    assert.deepEqual([await open(w), await apart({ about: [MINE] })], [[], []]);
+    assert.deepEqual(await apart(), [
+      [hidden, "ann", undefined],
+      [plain, "bo", undefined],
+    ]);
+    w.copies.hidden.add("CALC-SECRET");
+    assert.deepEqual(await apart({ about: [TIPS] }), [[plain, "bo", undefined]]);
+    assert.deepEqual(await take(w, draft, hidden, AS_PROPOSED), { ok: false, code: "drafting_unknown" });
+    assert.equal((await take(w, draft, plain, AS_PROPOSED, "account", "ann")).ok, true);
+    assert.deepEqual(await apart(), [[plain, "bo", "ann"]]);
+    assert.equal((await open(w, "bo", { aside: true }))[0]?.aside?.reason, "It says too little.");
+    assert.deepEqual(await take(w, draft, plain, AS_PROPOSED), { ok: false, code: "drafting_unknown" });
   },
 
   // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites

@@ -6,14 +6,17 @@ import {
   act,
   called,
   fold,
+  form,
   layout,
   list,
   madeBy,
+  origin,
   type Phrase,
   press,
   row,
   said,
   section,
+  setAside,
   state,
   strong,
   thing,
@@ -22,11 +25,13 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
+import { LISTED } from "./choosing-seen.ts";
 import { dateShown } from "./dates.ts";
 import { emptyRow, type Making, namedByComparisons, piecesLaid, WHOLE } from "./making-seen.ts";
 import type { MatterView } from "./matter-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, asText, byWhom, choosingAtOnce, joined, line, small, space, wentFrom } from "./parts.ts";
+import { asked, asText, byWhom, choosingAtOnce, joined, line, small, space, valueIn, wentFrom } from "./parts.ts";
+import { groundOf, grounds } from "./removing.ts";
 import { entityNamed, eventNamed, normNamed, pieceShown, type Things, thingsOf, whenIt } from "./things.ts";
 
 // ---- a contradiction ----
@@ -154,65 +159,149 @@ const compared = (
       : together(strong(said("screen.matter.unanswered")), list(unanswered.map((one) => written(one)))),
   );
 
-/** Those that wait for this project, each to be begun from or set aside. Beginning from one takes over the act, the rules
- *  and the passages, and lays none of them. */
+/** What one compares: the act and whose it was. */
+const comparedAct = (things: Things, { proposal: { event, office } }: Waiting): View =>
+  strong(line(eventNamed(things, event, office), entityNamed(things, office)));
+/** What one says, folded, and whether the form below was begun from it. */
+const comparedWhole = (view: MatterView, making: Making, things: Things, one: Waiting): View =>
+  together(
+    fold(`compared-${one.id}`, "screen.matter.see-compared", compared(view, things, one)),
+    making.comparison === String(one.id) ? small(said("screen.matter.begun-from-this")) : null,
+    one.proposal.withheld ? small(said("screen.projects.some-withheld")) : null,
+  );
+/** Beginning from one takes over the act, the rules and the passages, and lays none of them. */
+const beginning = (view: MatterView, making: Making, things: Things, one: Waiting): View =>
+  press({
+    key: `from-${one.id}`,
+    label: "screen.matter.begin-from",
+    means: "screen.matter.begin-from-means",
+    does: () => view.remember({ making: begunFrom(making, one, things) }),
+  });
+
+/** Those of this project that members set aside, apart, each still to be begun from. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function comparisonsAside(view: MatterView, making: Making, takesPart: boolean): View | null {
+  const reading = view.readings.comparisonsAside;
+  if (reading === undefined) return null;
+  return state(asked(reading), (all) => {
+    const things = thingsOf(all, namedByComparisons);
+    return setAside(
+      "comparisons",
+      all.given.map((one) => {
+        const { id, by, machine, at, aside, taken } = one;
+        return {
+          key: String(id),
+          ...(machine && { mark: origin({ by: "machine" }) }),
+          words: comparedAct(things, one),
+          by: aside === undefined ? null : { who: called(String(aside.by)), at: aside.at },
+          reason: aside?.reason ?? null,
+          says: together(
+            machine ? null : small(said("screen.question.suggested-by"), space, byWhom(String(by), at)),
+            comparedWhole(view, making, things, one),
+          ),
+          ...(taken !== undefined && { taken: { by: called(String(taken.by)), at: taken.at } }),
+          ...(takesPart && { act: layout("acts", beginning(view, making, things, one)) }),
+        };
+      }),
+      { rest: all.given.length >= LISTED ? small(said("screen.shell.aside-more")) : null },
+    );
+  });
+}
+
+const GONE = "comparisons-gone";
+/** Removing for good every comparison of the project that names something since gone. Nobody can be shown one, so that is
+ *  said, and never whether there is any. */
+// canon:2fvj3r — Expunging
+function removingGone(view: MatterView, project: string): View | null {
+  if (!view.offers(OPS.expungeFromDeterminations)) return null;
+  const { ground } = view.memory;
+  return fold(
+    GONE,
+    "screen.project.remove-gone",
+    form(
+      layout("note", said("screen.matter.remove-gone-says")),
+      grounds(ground, GONE, (to) => view.remember({ ground: to })),
+      small(said("screen.intake.reason-stays")),
+      layout(
+        "acts",
+        act(OPS.expungeFromDeterminations, {
+          key: GONE,
+          reason: "asked",
+          args: (given) => {
+            const why = groundOf(ground, GONE, given);
+            return "missing" in why ? why : { what: [{ comparisonsOfGone: project }], ...why, reason: given.reason };
+          },
+          then: () => view.remember({ ground: null }),
+        }),
+      ),
+    ),
+  );
+}
+
+/** Those that wait for this project, each to be begun from or set aside; those set aside; and removing what nobody can be
+ *  shown any more. */
 // canon:dwfzth — An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export function waitingComparisons(view: MatterView, making: Making, project: string, takesPart: boolean): View | null {
   const reading = view.readings.comparisons;
   if (reading === undefined) return null;
-  return state(asked(reading), (all) => {
-    const things = thingsOf(all, namedByComparisons);
-    const mine = all.given.filter(({ proposal }) => proposal.project === project);
-    if (mine.length === 0) return null;
-    return section(
-      "screen.matter.compared-already",
-      layout(
-        "stack",
-        layout("note", said("screen.matter.compared-already-says")),
-        ...mine.map((one) => {
-          const id = String(one.id);
-          const { proposal } = one;
-          const shown = layout(
-            "stack",
-            layout(
-              "sheet",
-              row({
-                key: id,
-                words: strong(
-                  line(eventNamed(things, proposal.event, proposal.office), entityNamed(things, proposal.office)),
-                ),
-                beneath: one.machine ? null : byWhom(String(one.by), one.at),
-              }),
-            ),
-            fold(`compared-${id}`, "screen.matter.see-compared", compared(view, things, one)),
-            making.comparison === id ? small(said("screen.matter.begun-from-this")) : null,
-            proposal.withheld ? small(said("screen.projects.some-withheld")) : null,
-            !takesPart
-              ? null
-              : layout(
-                  "acts",
-                  press({
-                    key: `from-${id}`,
-                    label: "screen.matter.begin-from",
-                    means: "screen.matter.begin-from-means",
-                    does: () => view.remember({ making: begunFrom(making, one, things) }),
-                  }),
-                  act(OPS.setComparisonAside, {
-                    key: id,
-                    reason: "asked",
-                    args: ({ reason }) => ({ proposal: id, reason: reason.trim() || null }),
-                    then: () => {
-                      if (making.comparison === id) view.remember({ making: { ...making, comparison: null } });
-                    },
-                  }),
-                ),
-          );
-          return one.machine ? madeBy({ by: "machine" }, shown) : shown;
-        }),
-      ),
+  const foot = together(comparisonsAside(view, making, takesPart), takesPart ? removingGone(view, project) : null);
+  const open = asked(reading);
+  const apart = asked(view.readings.comparisonsAside);
+  const isUnread = [open, apart].some(({ is }) => is === "refused" || is === "unreached");
+  // What stands apart, and what couldn't be read, is told under the heading too, or nothing says what it is of.
+  const isHeaded = isUnread || (valueIn(apart)?.given.length ?? 0) > 0;
+  // Those set aside aren't lost with the open ones where those can't be read.
+  if (open.is !== "read") {
+    const rest = layout(
+      "stack",
+      state(open, () => null),
+      foot,
     );
-  });
+    return isHeaded ? section("screen.matter.compared-already", rest) : rest;
+  }
+  const things = thingsOf(open.value, namedByComparisons);
+  const { given } = open.value;
+  if (given.length === 0 && !isHeaded) return layout("stack", foot);
+  return section(
+    "screen.matter.compared-already",
+    layout(
+      "stack",
+      layout("note", said("screen.matter.compared-already-says")),
+      ...given.map((one) => {
+        const id = String(one.id);
+        const shown = layout(
+          "stack",
+          layout(
+            "sheet",
+            row({
+              key: id,
+              words: comparedAct(things, one),
+              beneath: one.machine ? null : byWhom(String(one.by), one.at),
+            }),
+          ),
+          comparedWhole(view, making, things, one),
+          !takesPart
+            ? null
+            : layout(
+                "acts",
+                beginning(view, making, things, one),
+                act(OPS.setComparisonAside, {
+                  key: id,
+                  reason: "asked",
+                  args: ({ reason }) => ({ proposal: id, reason: reason.trim() || null }),
+                  then: () => {
+                    if (making.comparison === id) view.remember({ making: { ...making, comparison: null } });
+                  },
+                }),
+              ),
+        );
+        return one.machine ? madeBy({ by: "machine" }, shown) : shown;
+      }),
+      given.length >= LISTED ? small(said("screen.shell.aside-more")) : null,
+      foot,
+    ),
+  );
 }
 function begunFrom(making: Making, { id, proposal }: Waiting, things: Things): Making {
   const event = things.read("event", proposal.event);

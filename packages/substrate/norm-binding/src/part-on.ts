@@ -10,7 +10,7 @@ type May = { readonly earliest: string | null; readonly latest: string | null };
 const ANY: May = { earliest: null, latest: null };
 
 const DAY_MS = 86_400_000;
-const beside = (day: string, days: number): string =>
+export const beside = (day: string, days: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
 /** The days that a date may be. An instant names no zone, and may be the day before or after wherever it was; one known
@@ -58,6 +58,15 @@ function read(line: PartLine): Read {
   const until = (day: string): boolean => last === null || (last.earliest !== null && day <= last.earliest);
   const days = [first?.latest ?? null, last?.earliest ?? null, line.shownOn];
   return { line, first, last, shows: days.filter((day): day is string => day !== null && since(day) && until(day)) };
+}
+
+/** The days on which what a line tells may turn: each day that its first or its last may be at the latest or earliest, its
+ *  paper's own day, and the day after each. Between two of these it tells the same on every day. */
+export function turnsOf(line: PartLine): readonly string[] {
+  const { first, last } = read(line);
+  return [first?.earliest, first?.latest, last?.earliest, last?.latest, line.shownOn].flatMap((day) =>
+    day != null && calendarDate(day) ? [day, beside(day, 1)] : [],
+  );
 }
 
 /** Whether the line surely had not begun on the day, or had surely ended; never of one that ends before it begins. */

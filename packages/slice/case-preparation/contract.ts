@@ -34,6 +34,22 @@
 //   | `undetermined` | something could not be read, or moved with a bearing on the case that is not worked out yet (`CaseMoved.untold`) | the next read; or its preparer's act (`settlePrepared`), or signing (`recheck`) |
 //   | `held` | otherwise, with no limit of time | any of the above |
 //
+// Rule: the owners' agreement. Every owner agrees to what a case holds before one of them signs it. Asked are the
+// project's owners whose membership is active, but for whoever prepared the case, who agrees by signing it; so a sole
+// owner is asked nothing more. It is worked out at each read: one who becomes an owner, or active again, is asked from
+// then on, and one who is an owner or active no more isn't. A prepared case has one text for good, so an agreement is to
+// that text: it stands while the draft's words change, and ends with the case. Another preparation asks everybody anew.
+// The last act of an owner on a case says where they stand:
+//
+//   | Reads | When | Leaves it by |
+//   |---|---|---|
+//   | `agreed` | they agreed | `withholdAgreement` |
+//   | `objects` | they said what they object to, whether or not they had agreed before | `agreeToCase` |
+//   | `asked` | otherwise: their agreement is awaited. What keeps an owner from agreeing they alone are told, as their act is refused; everybody else is told only that it is awaited | either |
+//
+// Of a case that is void or published nobody is asked any more: it tells who had agreed or objected last, and when, as
+// history. That a case waits for its owners is no state of its own: it is held all the while, without limit of time.
+//
 // Rule: the text. It is kept while the case is held or undetermined. From the instant it is neither, or something it
 // quotes was expunged, no read gives it, and the consumer clears it for good. Under a litigation hold on the project or
 // the case it is kept until the hold is released, and still no read gives it, but what an expunging removes that goes
@@ -50,6 +66,7 @@ import type {
   NotAnOwner,
   NotASession,
   PositionReader,
+  ProjectReader,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
@@ -115,6 +132,7 @@ import type { EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket
 import type { OwedFile, Publication } from "@civicsmith/slice-publication";
 import type { DemandKindReader, ReviewCopies } from "@civicsmith/slice-review-copies";
 import {
+  agreeToCase as agreeToCaseImpl,
   CASE_PREPARATION_PACKAGE as CASE_PREPARATION_PACKAGE_IMPL,
   checkCase as checkCaseImpl,
   endHold as endHoldImpl,
@@ -124,6 +142,7 @@ import {
   preparedCases as preparedCasesImpl,
   readPrepared as readPreparedImpl,
   settlePrepared as settlePreparedImpl,
+  withholdAgreement as withholdAgreementImpl,
 } from "./src/declare.ts";
 import {
   preparationHoldReleased as preparationHoldReleasedImpl,
@@ -132,6 +151,7 @@ import {
 } from "./src/ending.ts";
 import { preparationsExpungedUnderHold as preparationsExpungedUnderHoldImpl } from "./src/expunging.ts";
 import { CASE_PREPARATION_ITEMS as CASE_PREPARATION_ITEMS_IMPL } from "./src/items.ts";
+import { agreedCasesOf as agreedCasesOfImpl, ownersAwaited as ownersAwaitedImpl } from "./src/owners.ts";
 import {
   CASE_PREPARATION_READINGS as CASE_PREPARATION_READINGS_IMPL,
   casePreparationRebuild as casePreparationRebuildImpl,
@@ -157,8 +177,9 @@ import { startCasePreparation as startCasePreparationImpl } from "./src/start.ts
 // ---- starting ----
 
 /** What this package declares to the store and to ops: its name, a project's scope, its tables, its id kind and its
- *  dependencies. The checks that were made, with what each pinned, when and why each ended, and the ids drawn for a
- *  draft are exported; which materials' sources each withholds, by digest, for administrators only. Each digest
+ *  dependencies. The checks that were made, with what each pinned, when and why each ended, which owner agreed to each
+ *  or objected, when and in what words, and the ids drawn for a draft are exported; which materials' sources each
+ *  withholds, by digest, for administrators only. Each digest
  *  among these, of a text, a file or a material withheld, is kept so that only a secret of its case reads it, which goes
  *  along for administrators only: so once a document is expunged, nobody without it can show by the file that the team
  *  held it. The text of a case not signed never is exported, nor how far what moved was dealt with. None of its tables is
@@ -186,7 +207,7 @@ export type Preparing = Branded<object, "Preparing">;
 /** What this package is given at startup: its store handle, which names no project yet; its holds on ops, by which it
  *  also calls `attestTies` of `substrate/organisations`, the scheduler and items, bound with `CASE_PREPARATION_ITEMS`;
  *  the handles of `slice/case-evidence`, `slice/case-checks`, the drafts, their copies and the published record;
- *  authority's readers; the kinds of lawful demand; the clock and the randomness. */
+ *  authority's readers, that of a project's owners among them; the kinds of lawful demand; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type CasePreparationStart = {
   readonly store: ProjectScopes;
@@ -202,6 +223,7 @@ export type CasePreparationStart = {
   readonly position: PositionReader;
   readonly activeMember: ActiveMemberReader;
   readonly everyProject: EveryProjectReader;
+  readonly owners: ProjectReader;
   readonly demandKinds: DemandKindReader;
   readonly clock: Clock;
   readonly randomness: Randomness;
@@ -366,13 +388,29 @@ export type HeldState =
   | { readonly is: "published"; readonly as: EditionRef }
   | { readonly is: "undetermined" };
 
+/** Where one owner stands to a prepared case (rule: the owners' agreement): whether they agreed or object, and since
+ *  when, or are asked, `at` then `null`; and `seesAll`, whether they may see all that it rests on, without which nobody
+ *  can agree, by the projects they have joined (`maySeeCase` of `slice/case-checks`). That is told of a case still to be signed, and only to an owner who may see all of it themself, so that
+ *  they can share what is missing or leave it out; it is `null` to everybody else, and where it can't be told, as of a case
+ *  that states an act of the team's or a determination and holds nothing else out of their sight. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type OwnerStands = {
+  readonly owner: Actor;
+  readonly stands: "agreed" | "objects" | "asked";
+  readonly at: Instant | null;
+  readonly seesAll: boolean | null;
+};
+
 /** A prepared case as it is listed: its id; the draft; the case and the edition it would be; who prepared it and when,
  *  by the instant read before anything of its text was, so that whatever moved while it was composed moved since; the
  *  digest of its text, which a signature would be over, `null` once the case is void, whose text may quote what was
  *  expunged since; each finding the caller may see, at the version it pins, with
  *  its role; `unseen`, whether the case rests on anything the caller may not see, and no more of it; how far the
  *  project's thinking would be opened; whether the draft's words have changed since, which leaves this text and its
- *  check as they are, and is said so that nobody signs the older words unawares; and where it stands. */
+ *  check as they are, and is said so that nobody signs the older words unawares; where it stands; and where each owner
+ *  does who is asked to agree, in order of handle, or who had answered, of one void or published. That list is empty
+ *  where nobody but its preparer is asked. */
 // canon:v3y5jf — An owner may run a case through every publication check and hold it unsigned
 // canon:cva6z9 — Publishing pins versions; a finding changed after publication becomes a new version
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
@@ -394,6 +432,7 @@ export type PreparedShown = {
   readonly opens: OpenedTo;
   readonly draftMoved: boolean;
   readonly state: HeldState;
+  readonly owners: readonly OwnerStands[];
 };
 
 /** Takes a draft, how far the project's thinking would be opened, the check as it was read, and the owner's word that
@@ -446,7 +485,11 @@ export const preparedCases: Op<
 
 /** Takes a prepared case, and answers it with its text exactly as it would be signed, `null` once the check is void or
  *  the edition is published, and `null` to a member who may not see all that it rests on (`unseen`); and what an owner
- *  is shown before signing it, `null` to whoever is no owner, or may not see all of it. That is judged over this text
+ *  is shown before signing it or agreeing to it, all of it `null` to whoever is no owner, or may not see all of it: what
+ *  it warns of and each document; the project's bar, `null` for none too, and each finding against it (`weighed`), so
+ *  that every owner sees the strengths the signer does, of this text and not of what the draft would be as they prepare
+ *  it; and what each owner who objects says, `words` being `null` once they were expunged. All but the last is judged
+ *  over this text
  *  as the record stands at this read, by the same function as `checkCase` (`judgeCase` of `slice/case-checks`), and not
  *  as it stood when the case was prepared: the weeks it would open, what is to be looked at again, a timestamp that is
  *  due and what turns on the day are today's. The text says what a stranger would read, so a source it withholds is
@@ -464,6 +507,9 @@ export const readPrepared: Op<
     readonly text: string | null;
     readonly notices: readonly CaseNotice[] | null;
     readonly documents: readonly DocumentShown[] | null;
+    readonly bar: CaseJudged["bar"];
+    readonly weighed: CaseJudged["findings"] | null;
+    readonly objections: readonly { readonly by: Actor; readonly at: Instant; readonly words: string | null }[] | null;
   },
   ArgumentsMalformed | NotASession | PreparationUnknown,
   "look"
@@ -501,10 +547,52 @@ export const endHold: Op<
   "authored"
 > = endHoldImpl;
 
+// ---- the owners' agreement ----
+
+/** Whoever prepared a case agrees to it by signing it, and by no other act. One who would not have it published leaves
+ *  it unsigned, or ends its hold. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+export type AgreesBySigning = "agrees_by_signing";
+/** The case rests on something this owner may not see (`unseen` of `PreparedShown`), so they weren't shown what the
+ *  signer is, and can't agree until it is shared with them or left out. They can say what they object to. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+export type CaseUnseen = "case_unseen";
+
+/** Takes a prepared case, and records that this owner agrees to it as it would be published, answering it as it then
+ *  stands. It is asked of a case that reads `held`, of an owner who may see all of it; one that can't be told is settled
+ *  first. It ends an objection of theirs. One who agrees already changes nothing. It asks no key and no password, since
+ *  nothing is published by it. Admitted to a session of an owner other than whoever prepared it, and to no
+ *  administrator in their place. Rung: reversible. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+// canon:cg6zej — Publication ceremony
+export const agreeToCase: Op<
+  { readonly project: string; readonly preparation: string },
+  PreparedShown,
+  ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | AgreesBySigning | NotHeld | CaseUnseen,
+  "authored"
+> = agreeToCaseImpl;
+
+/** Takes a prepared case and what this owner objects to, and records that they don't agree, answering the case as it
+ *  then stands: not to agree and to take an agreement back are one act. From that instant the case can't be signed, and
+ *  one that is signed and not yet public stops (`ownersAwaited`), until all agree and it is signed again. The other
+ *  owners who may see all of it read the words. It is taken of a case that is held or can't be told, also from an owner
+ *  who may not see all of it. Said again, the later words take the place of the earlier. Admitted to a session of an
+ *  owner other than whoever prepared it. Rung: reasoned. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+// canon:cg6zej — Publication ceremony
+export const withholdAgreement: Op<
+  { readonly project: string; readonly preparation: string; readonly objection: string },
+  PreparedShown,
+  ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | AgreesBySigning | NotHeld | TextMalformed,
+  "authored"
+> = withholdAgreementImpl;
+
 // ---- removing what may not be held ----
 
-/** Takes a project, the prepared cases of which the reason their hold was ended for is to go, the ground and why, and
- *  removes it for good, leaving that it was done, on what ground, by whom and when; and answers how many it dealt with.
+/** Takes a project, the prepared cases of which the reason their hold was ended for is to go, with everything that
+ *  owners said they object to in them, the ground and why, and removes it all for good, leaving who objected and when,
+ *  that it was done, on what ground, by whom and when; and answers how many it dealt with.
  *  The text of a prepared case is no place of its own: it goes when what it quotes does (`expungeFromEvidence` of
  *  `slice/case-evidence`, `expungeFromChecks` of `slice/case-checks`, and the expunging of a document, a question or a
  *  draft's words where each is kept), or by `endHold`. A published edition does not change. Under a litigation hold on
@@ -573,11 +661,12 @@ export const preparationsExpungedUnderHold: (
 /** A prepared case, whole, for the package that signs and publishes it: what is listed of it, with its project; its
  *  text, and the case document that text is. Every text a further signature is over is made from the document. How far
  *  the publisher chose to open the project's thinking is `opens`; what is opened to the public stands in the text, and
- *  opening it to the team is that package's to do. */
+ *  opening it to the team is that package's to do. Where its owners stand isn't in it, since that is asked in the turn
+ *  that goes by it (`ownersAwaited`). */
 // canon:cva6z9 — Publishing pins versions; a finding changed after publication becomes a new version
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:zy2tx8 — The case document is signed first; a finding is signed only at the version a signed case names
-export type PreparedCase = Omit<PreparedShown, "state" | "unseen" | "sha256"> & {
+export type PreparedCase = Omit<PreparedShown, "state" | "unseen" | "sha256" | "owners"> & {
   readonly sha256: Sha256Hex;
   readonly project: Id<string>;
   readonly text: string;
@@ -599,11 +688,13 @@ export const preparedFor: (
 ) => Outcome<PreparedCase, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld> = preparedForImpl;
 
 /** What a prepared case withholds, for the package that signs to compare what may be shown of a project's thinking:
- *  where the case stands; whether it rests on anything the caller may not see; and, by the record's own digest, every
+ *  where the case stands; which of its findings the caller may see, and whether it rests on anything they may not; and,
+ *  by the record's own digest, every
  *  document and observation whose source its text withholds, each once, or `null` where that can't be read. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export type PreparedWithheld = {
   readonly stands: HeldState;
+  readonly findings: readonly QuestionId[];
   readonly unseen: boolean;
   readonly withheld: readonly Sha256Hex[] | null;
 };
@@ -669,6 +760,37 @@ export const lastLook: (
   prepared: PreparedCase,
 ) => Outcome<true, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld | CaseNotReady, RecheckDetail> =
   lastLookImpl;
+
+/** Takes the handle, a project, a prepared case and the instant it was signed, `null` before that, and returns at once
+ *  whose agreement stands in the way: each owner asked who hasn't agreed; and, of one that was signed, whoever took
+ *  their agreement back at that instant or since, though they have agreed again. `null` where there is no such case,
+ *  which is no agreement either. Only an empty answer lets a case be signed, and be published, so it is asked in the
+ *  very turn that does either. It takes no call, so that it can be asked where nobody is signed in. Internal: it
+ *  applies no sight, for the package that signs. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+// canon:ybm701 — The publisher is the owner whose signature commits the case
+// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+export const ownersAwaited: (
+  preparing: Preparing,
+  project: Id<string>,
+  preparation: Id<string>,
+  since: Instant | null,
+) => readonly Actor[] | null = ownersAwaitedImpl;
+
+/** Takes the handle, a project and a member, and returns each case that they prepared there and that is held, to which
+ *  every owner asked has agreed, with when the last of them did; none to which nobody else was asked. It is for the
+ *  package that signs to tell them. It writes nothing. Internal: it applies no sight. */
+// canon:cg6zej — Publication ceremony
+export const agreedCasesOf: (
+  preparing: Preparing,
+  project: Id<string>,
+  member: Actor,
+) => readonly {
+  readonly preparation: PreparationId;
+  readonly draft: CaseDraftId;
+  readonly as: EditionRef;
+  readonly at: Instant;
+}[] = agreedCasesOfImpl;
 
 /** The prepared case carries no such file. */
 export type FileNotOwed = "file_not_owed";
@@ -790,7 +912,8 @@ export const heldMovedAfter: (
 export const preparationsResting: (preparing: Preparing) => RestingReader = preparationsRestingImpl;
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns which of the
- *  project's prepared cases a member worked on since, in order: by preparing one, ending its hold or expunging from it.
+ *  project's prepared cases a member worked on since, in order: by preparing one, agreeing to it or saying what they
+ *  object to, ending its hold or expunging from it.
  *  It is for whoever counts the weeks in which a project's members worked, as `draftsWorkedAfter` of
  *  `slice/case-drafts` is, and says nothing of who did or what; what members did to make a case ready,
  *  `evidenceMovedAfter` of `slice/case-evidence` and `acknowledgedAfter` of `slice/case-checks` tell. Internal: it
@@ -856,6 +979,11 @@ export type CheckVoidCode = Exclude<VoidCause, "replaced" | "ended">;
 /** What an item says to whoever wrote a calculation's method note: a case being prepared would publish it as it is. */
 export type NoteTravelsCode = "method_note_in_a_case";
 
+/** What an item says to an owner whose agreement a prepared case waits for. */
+export type AgreementAskedCode = "agreement_asked";
+/** What an item says to the other owners of a case that one of them doesn't agree to. */
+export type OwnerObjectsCode = "owner_objects";
+
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog.
  *
  *  A Status for a check that came to be void other than by an owner's own act, to the project's owners, seen by who has
@@ -866,9 +994,20 @@ export type NoteTravelsCode = "method_note_in_a_case";
  *  case is prepared, so before it can be signed. One who has not joined the project is told that a case some project
  *  has not published would carry the note, and nothing else, as `askForCredits` of `slice/case-evidence` tells an
  *  author. It leaves by itself once the case is published; for a member who has joined, also once no case would carry
- *  the note. */
+ *  the note.
+ *
+ *  A To-do for each owner whom a held case asks to agree, told to them alone, saying who prepared it. It leaves as they
+ *  agree or object, and with the case.
+ *
+ *  A Status for the other owners, told to them alone, for each owner who objects, saying who and never the words, which
+ *  the case gives to whoever may read them (`readPrepared`). It leaves as that owner agrees, and with the case. */
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
-export const CASE_PREPARATION_ITEMS: readonly [ItemKind<CheckVoidCode>, ItemKind<NoteTravelsCode>] =
-  CASE_PREPARATION_ITEMS_IMPL;
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+export const CASE_PREPARATION_ITEMS: readonly [
+  ItemKind<CheckVoidCode>,
+  ItemKind<NoteTravelsCode>,
+  ItemKind<AgreementAskedCode>,
+  ItemKind<OwnerObjectsCode>,
+] = CASE_PREPARATION_ITEMS_IMPL;

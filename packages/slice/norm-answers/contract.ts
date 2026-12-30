@@ -24,7 +24,7 @@
 // | what puts it in force, makes it bind the office or overrides it, on the act's day | the same: shown not in force, or not to bind, it reads `asked_nothing`; not known, `undetermined` | the same |
 // | a release corrects its list | the same, by the new version, in every copy alike | the same |
 // | a list ships for a norm that had none | reads by it for the first time, every question not known until something is laid | the same |
-// | what the office is part of on the act's day | reads by the list then found, or by none | the same |
+// | what the office is part of on the act's day, or a paper that shows it | reads by the list then found, or by none; and binds the office, or isn't known to, by what then holds for it | the same |
 // | any of these, and the outcome is the one it had | no history | `answered`, of the first alone |
 //
 // An outcome is noted by each act here and at the consumer's next firing. One that came and went between two of these
@@ -136,13 +136,19 @@
 // while it is canceled or its new day not known; nor one by a copy without a capture letter, which is evidence of nothing.
 // While a paper was read anew and no longer gives its day, or a machine alone read it, none is known; nor while one with an open end, as "after 10 March", says that it wasn't on these days; and one less exact, within which a more exact one lies, adds nothing.
 // One that is of another event is split off (`splitEvent` of `substrate/time`). Each is a day of the zone of the list's
-// place. The norm is then read on both, and is not known where the two differ. What the norm said on the day of the act
+// place. The norm is then read on both, and whether it binds on each day between on which that may turn too, as where the
+// office was part of a body, or outside it, for a while (`daysToAsk` of `substrate/norm-binding`); and is not known where
+// any two differ. What the norm said on the day of the act
 // as it is shown (`NormThen`) is read on the day the event gives (`dateGiven` of `substrate/time`), in the team's zone,
-// at both ends where that is less exact, and undetermined where they differ or there is none.
+// so too where that is less exact, and undetermined where any two differ or there is none.
 //
 // Rule: whether it binds, for the outcome. By `binds` of `substrate/norm-binding`: `binds` is a yes; a benchmark is a
-// no only by a record which shows that the norm doesn't reach the office; one by a member's declaration alone, and
-// undetermined, are not known, with that reason. How the act compares is stated beside it (`compares`).
+// no only by a record which shows that the norm doesn't reach the office, which is one of the office as outside it
+// (`outside`); one by a member's declaration alone, and
+// undetermined, are not known, with that reason. Each fact on which it turns, an adoption by a body that the office is
+// part of among them, and each line by which it is part of one, counts by the document that it was read in, and a reliance
+// by its decision's too; it is asked with those that don't count here left out (`bindsWithout`). So an office recorded as
+// outside by a paper that doesn't count here is bound here as any other, and nothing says that there is one. How the act compares is stated beside it (`compares`).
 //
 // Rule: which list. By `ruleListFor` of `found/jurisdictions`, asked with the words of the norm, or of the portion at
 // issue; its citation, with the portion's path written after it, a blank between, where a portion is; and the office
@@ -897,7 +903,7 @@ export const normsHeld: (
  *  context of the call in which it is asked, `null` for none; and returns whether the norm was in force and bound the
  *  office on the act's days, by what counts in the project and may go, whatever list it has or lacks; `by`, the norm's own
  *  answers that this was told by, as they read with nothing else in the record, one for each day asked, none where no day
- *  of the act is known, so that its ground can be put into words; `overriddenBy`, how each rule is cited that overrode it
+ *  of the act is known, and of one between the act's first and last, on which whether it binds is asked alone, no `inForce`, so that its ground can be put into words; `overriddenBy`, how each rule is cited that overrode it
  *  then and that its list doesn't name, `null` where it has no list or that can't be told; and, whether they may go or not, the documents that
  *  count there by which that is told, those of the act's days among them (`rests`), and those of every line `part_of` of
  *  the office that count there, one that no longer held among them, by which its list is found or isn't (`partOf`); and

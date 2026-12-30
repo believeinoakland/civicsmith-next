@@ -28,14 +28,14 @@ export const says = (words: string) => ({ words, drafted: null });
  *  half a minute for the end of one event. */
 export const rested = () => new Promise<void>((done) => setTimeout(done, 0));
 
-export const event = async (w: World, date: JsonValue) => {
+export const event = async (w: World, date: JsonValue, concerns: readonly string[] = []) => {
   await rested();
   const held = await w.done("ann", holdEvent, {
     kind: "award",
     status: "scheduled",
     attestation: { testimony: { basis: "I was there.", date } },
     where: null,
-    concerns: [],
+    concerns,
     within: null,
   });
   return held.id as string;
@@ -199,7 +199,7 @@ export async function breach(w: World, datedIn: string | null = null) {
   const documents = [its.document, its.by.document, minutes.document as string, ...dating(act)];
   const shown = { adopting: its.by.norm, documents };
   return {
-    office,
+    ...{ office, withdraw: its.withdraw },
     ...{ id, act, findings, determined, kept, shown, dating, found, minutes },
     ...{ norm: its.norm, citation: its.citation, case: found.edition.case as string },
   };

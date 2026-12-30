@@ -4,7 +4,7 @@ import type { Composed, DraftComposer } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
 import { findingKey } from "./chain.ts";
 import { composeCase, compositionOf, editionOf } from "./compose.ts";
-import { coveredByForm, mayShowCited, restsMade, seesCited, standsStill } from "./copied.ts";
+import { coveredByForm, goneCited, mayShowCited, restsMade, seesCited, standsStill } from "./copied.ts";
 import { judgeCase } from "./judge.ts";
 import type { State } from "./state.ts";
 import { NOWHERE } from "./texts.ts";
@@ -32,6 +32,7 @@ export const composerOf = (state: State): DraftComposer => ({
   // What can't be told may not be shown.
   stands: (rests) => orElse(() => standsStill(state, rests), false),
   sees: (ctx, project, cites) => seesCited(state, ctx, project, cites),
+  gone: (project, cites) => goneCited(state, project, cites),
   mayShow: (project, cites) => mayShowCited(state, project, cites),
 });
 /** Every fault and want of a case composed, each with who may be told it; a want as the check it would fail, where the

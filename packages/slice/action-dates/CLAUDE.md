@@ -41,7 +41,7 @@ What members did is only added to (`src/tables.ts`): `clock`, `deed`, `taken`, `
 
 An act that writes in two packages opens the transaction here, and `slice/action` joins it (`src/letters.ts`, `src/write.ts`, `src/proposals.ts`, `src/expunging.ts`).
 
-**What is proposed** (`src/proposals.ts`) is judged by one function, `judged`, as it is sent, whenever it is listed and as it is decided on: what no longer passes names a thing that is gone or kept from the call, and is unknown to it. Its row says how it stands; its content is a row of its own, which goes as it is taken up, or by an expunging.
+**What is proposed** (`src/proposals.ts`) is judged by one function, `judged`, as it is sent, whenever it is listed and as it is decided on: what no longer passes names a thing that is gone or kept from the call, and is unknown to it. Its row says how it stands; its content is a row of its own, which goes as an open one is taken up, or by an expunging. Of one taken up after it was set aside it stays, to be told with both acts, and goes with the words that the taking up wrote (`wrote`, `src/expunging.ts`).
 
 **The dates of a place's rules** (`src/proposed.ts`) count from the letters that each rule is about (`lettersOf`): a rule that a records law names as its answer, or any that the body owes on another kind, from each request; the one on the decision of an appeal, told by the citation that the law gives that stage, from each letter asking to reconsider; and any other from no letter, so that it wants its start. A rule nobody can place is never counted from a letter it may not be about.
 

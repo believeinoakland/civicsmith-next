@@ -4,6 +4,7 @@ import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
+import { agreeRun, withholdRun } from "./agreeing.ts";
 import { checkRun } from "./checking.ts";
 import { consumer } from "./consumer.ts";
 import * as D from "./declare.ts";
@@ -52,6 +53,8 @@ export const startCasePreparation: typeof C.startCasePreparation = (start) => {
     provide(D.preparedCases, PARSE.preparedCases, listRun),
     provide(D.readPrepared, PARSE.readPrepared, readRun),
     provide(D.settlePrepared, PARSE.settlePrepared, settleRun),
+    provide(D.agreeToCase, PARSE.agreeToCase, agreeRun),
+    provide(D.withholdAgreement, PARSE.withholdAgreement, withholdRun),
     provide(D.endHold, PARSE.endHold, endRun),
     provide(D.expungeFromPreparation, PARSE.expungeFromPreparation, expungeRun),
   ];

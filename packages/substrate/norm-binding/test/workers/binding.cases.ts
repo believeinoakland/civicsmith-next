@@ -622,17 +622,22 @@ export const Cases = casesObject({
     const own = await adopted(near, board);
     const elsewhere = await adopted(asked, other);
     const turns = (...bodies: readonly string[]) =>
-      value(bindingTurnsOn(w.bindings, w.ctx.ann, asked.id, (body) => bodies.includes(body)));
+      value(bindingTurnsOn(w.bindings, w.ctx.ann, asked.id, (body) => bodies.includes(body), []));
     type Ids = readonly string[];
-    const on = ({ id }: Norm, facts: Ids = [], laws: Ids = [], events: Ids = []) => ({
+    type Fact = { readonly id: string; readonly body: string; readonly imposed?: true };
+    const on = ({ id }: Norm, facts: readonly Fact[] = [], laws: Ids = [], events: Ids = []) => ({
       norm: id,
-      facts,
+      facts: facts.map(({ id: fact, body, imposed: is }) => ({
+        ...{ fact, is: is === undefined ? "adoption" : "imposition", body, allOf: null, document: doc },
+      })),
+      lines: [],
+      days: [],
       laws,
       events,
     });
-    const boards = [on(near, [own.id], [], [start, vote]), on(far, [imposed.id], [law.id])];
+    const boards = [on(near, [own], [], [start, vote]), on(far, [{ ...imposed, imposed: true }], [law.id])];
     assert.deepEqual(turns(board), [on(asked), ...boards]);
-    const adoptedElsewhere = on(asked, [elsewhere.id], [], [start, vote]);
+    const adoptedElsewhere = on(asked, [elsewhere], [], [start, vote]);
     assert.deepEqual(turns(other), [adoptedElsewhere, on(near), on(far)]);
     assert.deepEqual(turns(board, other), [adoptedElsewhere, ...boards]);
 
@@ -699,8 +704,10 @@ export const Cases = casesObject({
         assert.equal(value(bindsWithout(w.bindings, w.ctx.ann, ask, new Set([left]))).answer, "undetermined");
       const byIssue = { ...ask, norm: issued.id };
       assert.equal(value(bindsWithout(w.bindings, w.ctx.ann, byIssue, new Set([former]))).answer, "undetermined");
-      const turns = value(bindingTurnsOn(w.bindings, w.ctx.ann, imposed.id, (body) => body === office));
-      assert.deepEqual(turns[0]?.facts, [its.id]);
+      const turns = value(bindingTurnsOn(w.bindings, w.ctx.ann, imposed.id, (body) => body === office, []));
+      assert.deepEqual(turns[0]?.facts, [
+        { fact: its.id, is: "imposition", body: former, allOf: null, document: letter },
+      ]);
       const adoptions = (body: EntityId) =>
         value(adoptionsOf(w.bindings, w.ctx.ann, adopted.id, body)).map(({ adoption }) => adoption.body);
       assert.deepEqual(

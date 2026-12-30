@@ -10,6 +10,7 @@ export type { CasesEnv } from "@civicsmith/workers-test/cases";
 export * from "./case.ts";
 export { publishOurs } from "./ours.ts";
 export { type Body, Publisher } from "./publisher.ts";
+export { ruledCase } from "./ruled.ts";
 export { stated } from "./using.ts";
 export {
   actor,

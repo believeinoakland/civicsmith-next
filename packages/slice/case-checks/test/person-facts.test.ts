@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { combine, get, profileId } from "@civicsmith/found-jurisdictions";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { contactsTold } from "../src/person-facts.ts";
+import { addressGiven } from "../src/quoted.ts";
 
 const HOME = "1221 Oak Street";
 const says = `She lives at ${HOME}.`;
@@ -68,4 +69,18 @@ test("an address is found in each place where a member wrote, and in no quotatio
     rule({ worked: { reads: [{ gave: [{ sentences: [says] }] }] } }),
   ])
     assert.deepEqual(told(its), [], JSON.stringify(its));
+});
+
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+test("a private link to what a case shows in part is given only where the record or a member says that it is open", () => {
+  const link = "https://www.dropbox.com/scl/roll.txt?rlkey=f7";
+  const given = (publicBy: object | null, sealed = true) =>
+    addressGiven({ sealed, covers: { publicBy } } as never, link) === link;
+  const by = "ann";
+  assert.deepEqual([given(null), given({ by, where: { office: "The clerk" } })], [false, false]);
+  assert.equal(given({ by, where: { address: "https://city.example.org/roll" } }), false);
+  assert.deepEqual(
+    [given({ by, where: { address: link } }), given({ by: "record" }), given(null, false)],
+    [true, true, true],
+  );
 });

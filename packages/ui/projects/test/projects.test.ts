@@ -8,6 +8,7 @@ import * as withholding from "@civicsmith/intake-withholding";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as members from "@civicsmith/kernel-members";
+import * as actionDates from "@civicsmith/slice-action-dates";
 import * as aspirationsOf from "@civicsmith/slice-aspirations";
 import * as assistant from "@civicsmith/slice-assistant";
 import * as bias from "@civicsmith/slice-bias";
@@ -59,6 +60,7 @@ test("each op is asked for by its own name", () => {
     ...{ ...review, ...authority, ...instance, ...aspirationsOf, ...bias, ...caseDrafts, ...docketSigning, ...find },
     ...{ ...inquiry, ...journal, ...stancesOf, ...projectsOf, ...reading, ...stepsOf, ...entities, ...ties },
     ...{ readProgression: calendar.readProgression, timeline: time.timeline, readFeed: feed.readFeed },
+    actions: actionDates.actions,
     ...{ openReadingProposals: interpretation.openReadingProposals, finds: assistant.finds, plans: plansOf.plans },
     ...{ openRecommendations: conflicts.openRecommendations, openTheories: packets.openTheories },
     ...{ openSuggestedResponses: inbox.openSuggestedResponses, openFollowProposals: following.openFollowProposals },

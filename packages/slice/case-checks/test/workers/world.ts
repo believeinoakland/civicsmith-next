@@ -1,6 +1,7 @@
 // The world of this package's tests: what it rests on, started by the shared starters where there is one and by hand
 // where there is none, `slice/case-evidence` over it for real, and itself over all of that. The two slots are filled by
 // hand, with what a test puts in `SLOTS`.
+
 import { registerRegisterFiles } from "@civicsmith/intake-text";
 import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
 import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "@civicsmith/slice-case-evidence";
@@ -52,6 +53,7 @@ import {
   reviewCopiesOf,
 } from "@civicsmith/world-drafts";
 import { stancesOf } from "@civicsmith/world-stances";
+import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { docketOf, docketSigningOf, importingOf } from "@civicsmith/world-stances/reevaluating";
 import * as C from "../../contract.ts";
 
@@ -204,6 +206,8 @@ export type Slots = {
   gone: boolean;
   /** The words of the second slot that a case was last asked about by. */
   words: readonly object[];
+  /** What a case told of its acts when it was last asked whether it moved. */
+  acts: readonly { readonly determination: string; readonly fitted: boolean }[];
   /** What each determination and outcome rests on. */
   restsOn: ReturnType<C.DeterminationsForCases["restsOn"]>[number];
   /** What is told went of each determination and outcome. */
@@ -230,6 +234,7 @@ export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
   against: [],
   unmentioned: [],
   unbroken: [],
+  acts: [],
   causeless: [],
   shownNoMore: [],
 };
@@ -248,6 +253,7 @@ export const slotsOf = starter(
     moved: { outward: 0, determined: 0 },
     gone: false,
     words: [],
+    acts: [],
     restsOn: [],
     removed: [],
     hides: false,
@@ -270,6 +276,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
   );
   const checking = value(
     C.startCaseChecks({
+      likeCases: likeCasesOf(w),
       store: own.store,
       ops: own.ops,
       evidencing: evidenceOf(w),
@@ -367,7 +374,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
         slots.published.push([project, carried, as]);
       },
       movedAfter: (project, of, after) => {
-        slots.words = of.words;
+        [slots.words, slots.acts] = [of.words, of.acts];
         slots.asked.movedAfter = of.rules;
         return movedAfter("determined")(project, of, after);
       },

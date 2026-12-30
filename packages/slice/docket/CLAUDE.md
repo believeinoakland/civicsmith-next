@@ -38,7 +38,7 @@ Each fact has one holder: the table at the head of `src/tables.ts` names it, for
 
 The rest:
 
-- `src/held.ts`: a filing as it is held, and the one place that says whether a call sees it (`seesFiling`) and is told its words (`wordsTold`, by the document they were said on). `documentTold` names no document that a purge took. Whatever reads a filing goes by these.
+- `src/held.ts`: a filing as it is held, and the one place that says whether a call sees it (`seesFiling`) and is told its words (`wordsTold`, by the document they were said on). `documentTold` names no document that a purge took. `publicSaid` tells who first said where anybody can get the document in force, which whoever restates the rest only repeats. Whatever reads a filing goes by these.
 - What an expunging takes stands in the table `words` alone, and what stays in `stated`: `parted` divides what is stated, and `statedTo` puts it together.
 - `src/judge.ts`: every refusal for the form of what is stated or rested on. Filing, restating and an outline share it; `statedRefused` takes what a filing states already, which isn't judged again.
 - `src/filing.ts`: `foreseeFiling` waits, for what was taken out of a copy; `fileFor` judges all again and writes. Every act on a filing is written by `writeAct`, and what one states by `writeStated`.

@@ -1,5 +1,6 @@
 // The world of this package's tests: what it rests on, started by the shared starters, and itself over it. The prepared
 // cases, whose package has no code yet, are stood in for here by what a test sets.
+
 import { combine, get } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { writesSoFar } from "@civicsmith/kernel-store";
@@ -19,6 +20,7 @@ import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { bindingsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { stancesOf } from "@civicsmith/world-stances";
+import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { importingOf, reevaluatingOf } from "@civicsmith/world-stances/reevaluating";
 import {
   COMPARISON_WORK,
@@ -94,6 +96,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
   const prepared = preparedOf(w);
   return value(
     startDeterminations({
+      likeCases: likeCasesOf(w),
       store: own.store,
       ops: own.ops,
       record: own.record(DETERMINATIONS_TYPES),

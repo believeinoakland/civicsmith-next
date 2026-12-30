@@ -1485,6 +1485,14 @@ export const REFUSALS = {
     "Another owner prepared this case, and its text names them as its publisher.",
     "Ask them, or prepare it again under your own name.",
   ],
+  agrees_by_signing: [
+    "You prepared this case, so you agree to it by signing it.",
+    "Sign it once every other owner agrees. If you don't want it published, leave it unsigned, or end it.",
+  ],
+  owners_not_agreed: [
+    "Not every owner of the project agrees to this case, and nobody can sign it until they do.",
+    "See who is still asked and what they object to. Once all agree, sign it again.",
+  ],
   ties_unattested: [
     "You haven't said that you have no undeclared tie to anyone this case concerns.",
     "Declare any tie you have, then say so.",
@@ -1586,6 +1594,10 @@ export const REFUSALS = {
   amount_malformed: [
     "One of these amounts isn't a plain number, the most is less than the least, or the currency isn't a three-letter code.",
     "Write each amount in figures, the least first, and a currency such as USD.",
+  ],
+  calculation_for_team: [
+    "This calculation goes by a table of what an office did, or whether it does can't be told now, and no case, letter or filing can carry that yet.",
+    "Keep it for your team, and choose another here.",
   ],
   calculation_stale: [
     "This calculation was made too long ago to be read back whole.",
@@ -4254,8 +4266,12 @@ export const OWNERS_REFUSALS = {
       "This case has its check no more: it was ended or voided, or it is published.",
       "Prepare it again if you need it.",
     ],
+    case_unseen: [
+      "This case rests on something you can't see, so you can't agree to it.",
+      "Ask an owner who can see all of it to share it with you, or to leave it out. You can also say what you object to.",
+    ],
     nothing_there: [
-      "There is no such reason that you can see, or it is already gone.",
+      "There is no such reason or objection that you can see, or it is already gone.",
       "Reload the page to see what is still there.",
     ],
     text_malformed: REASON_TEXT_MALFORMED,
