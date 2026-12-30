@@ -15,7 +15,7 @@ For the first session on a new Claude account. It finds what is missing for Civi
 3. Walk him through the changes **one at a time**, in the order A to G, but gather all that goes in the environment's settings (B to F) into one visit there. For each: what it is for, where he clicks, what he enters, how it will be seen to work. He edits no file and types no command. Wait for him to say that it is done.
 4. Before giving clicks, read the current steps with the tool `read_documentation` (topics `github.access`, `environment.secrets`, `environment.network`, `environment.setup_script`): that shows him a button to the page too. The product changes; those pages govern over the clicks written here.
 5. Test again what can be tested at once. GitHub's connection, a network secret and an allowed host work in the running session within a minute or so. **A variable, the setup script, and another environment reach only a new session:** when all of those are entered, tell him to start a new session in the environment `Civicsmith`, on this repository, with the same prompt.
-6. It is done when the script says `READY` in a session of that environment and the list below is right too. Then say so in one line, and give him the three starting prompts, word for word from the end of `NEXT-SESSION-PROMPT.md`, Arch's first. Start no development.
+6. It is done when the script says `READY` in a session of that environment and the list below is right too. Then say so in one line, and give him the three starting prompts, word for word from the end of `NEXT-SESSION-PROMPT.md`, Arch's first. Start no development. Where this session is Arch #35 itself, it goes on by its own prompt instead, and Bob then starts the other two.
 
 **Never** ask for a secret's value in chat, print one, or write one to a file. He enters each himself, in the settings. Bob's saved rules are private: they are never copied into this repository, which is public.
 
@@ -35,12 +35,13 @@ For the first session on a new Claude account. It finds what is missing for Civi
 | `CLOUDFLARE_ACCOUNT_ID` | the id of the Cloudflare account of harvest map §6 item 97 | the record of passed tests. He finds it in that account's dashboard, or in the old environment's variables |
 | `CIVICSMITH_ADMIN_TOKEN` | a GitHub token with administration of this repository | optional: only to change the repository's settings and rulesets. Without it such a change waits for him |
 
-**C and D. Network secrets.** Two, each with the header `Authorization` and the word `Bearer` before the value:
+**C and D. Network secrets.** Two, each with the header `Authorization` and the word `Bearer` before the value; and a third, only for AI runs, which waits until Bob allows one (harvest map §6 items 1135 and 1303):
 
 | Host | Value |
 |---|---|
 | `civicsmith-canon.believeinoakland.workers.dev` | the canon's session token: the same as the secret `SESSION_TOKEN` of the Worker `civicsmith-canon` |
 | `api.cloudflare.com` | an API token of that Cloudflare account that may read and edit Workers scripts, D1 and R2 storage |
+| `gateway.ai.cloudflare.com`, **only for AI runs** | a token of that account that may only run its AI gateway; its header is `cf-aig-authorization`, with the word `Bearer` |
 
 Neither can be read back from where it is kept, so he takes it from where he stored it.
 
@@ -57,7 +58,7 @@ Neither can be read back from where it is kept, so he takes it from where he sto
 
 The session looks at these with its own tools:
 
-- **The environment,** with `get_environment`: it is named `Civicsmith` and isn't the Default; its allowed hosts are those of `allowed-hosts.txt` (compare the whole list, and name only what is lacking); both network secrets are listed; the repository stands among its repositories.
+- **The environment,** with `get_environment`: it is named `Civicsmith` and isn't the Default; its allowed hosts are those of `allowed-hosts.txt` (compare the whole list, and name only what is lacking); the first two network secrets are listed; the repository stands among its repositories.
 - **The session,** with `get_session` and no id: the model is Opus, its context 1,000,000 tokens (`max_tokens`), and compaction is at about 95% of it or later. The permission mode is Auto; if not, he picks it in the menu beside the prompt box, for this session and for the next.
 - **The tools:** `Agent` and `Workflow` for the runs, `SendMessage`, and those of `claude-code-remote` (`create_session`, `send_message`, `get_session`). Name any that isn't there: without `Workflow` no unit can be run as the scripts have it.
 - **The account:** nothing shows its weekly allowance. Ask him whether it is an Ultra account with its week still ahead.
