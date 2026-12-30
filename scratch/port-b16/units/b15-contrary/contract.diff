@@ -1,0 +1,983 @@
+diff --git a/packages/slice/citing/contract.ts b/packages/slice/citing/contract.ts
+index de1f8a41a..772d1281e 100644
+--- a/packages/slice/citing/contract.ts
++++ b/packages/slice/citing/contract.ts
+@@ -1,8 +1,8 @@
+ // The contract of `slice/citing`: what members do with a question's evidence. A member cites a leg and withdraws it,
+-// says which sets of legs are enough by themselves, clears a hunch, applies a statement of bias, narrows a leg to the
+-// words that matter and moves it to a newer copy; writes and judges alternative accounts of the support, those the
+-// assistant suggests among them; and concludes a question outside any project, divides it, and has removed from it what
+-// may not be held. Here too are the questions that other packages open.
++// says which sets of legs are enough by themselves, clears a hunch, applies a statement of bias, narrows a leg and moves
++// it to a newer copy; writes and judges other accounts of the support, those the assistant suggests among them; and
++// concludes a question outside any project, divides it, and removes what may not be held. Here too are the questions
++// that other packages open.
+ //
+ // The question itself is kept and written by `slice/question-keeping`: every act here reads it, judges, and writes it
+ // by `writeHeld` or `openHeld` in its own transaction, whole or not at all. What a leg may rest on and has earned, and
+@@ -13,6 +13,8 @@
+ // A question the call may not see answers exactly as one that does not exist, in every item that takes a context. Of a
+ // leg on what the caller may not see nothing is told but that something is withheld, and of a project they may not
+ // learn of nothing at all, not even in a refusal.
++//
++// `limited`, of an act, says that something limited is cited knowingly: `false`, or left out where it may be, no.
+ 
+ import type { Jurisdiction } from "@civicsmith/found-civil-time";
+ import type { ContentAddress, Extent } from "@civicsmith/found-passages";
+@@ -180,6 +182,7 @@ import {
+   openSuggestedVersions as openSuggestedVersionsImpl,
+   readVersion as readVersionImpl,
+   restoreLeg as restoreLegImpl,
++  sayWhetherAgainst as sayWhetherAgainstImpl,
+   setAsideSuggestedVersion as setAsideSuggestedVersionImpl,
+   statementsBearing as statementsBearingImpl,
+   suggestedAgainst as suggestedAgainstImpl,
+@@ -210,11 +213,12 @@ export type { ChangedFirst, ExpungedPlace, NothingThere } from "@civicsmith/slic
+ // ---- binding ----
+ 
+ /** What this package declares to the store and to ops: its name, the meaning scope, its tables and its dependencies.
+- *  It keeps the accounts the assistant suggested until a member takes one up, and those set aside, one taken up since
+- *  among them, each with the project its run was over; the pairings of a leg and a newer copy, with what was answered; which citations are
+- *  still to be interpreted; and what was removed under a litigation hold. All of it leaves with a copy of either
+- *  kind but what is still to be interpreted. A suggestion held to a project that the copy doesn't name is then told
+- *  to nobody. None is a source's. */
++ *  It keeps the accounts the assistant suggested until a member takes one up, and those set aside, one taken up
++ *  since among them, each with the project its run was over; what owners said of whether one speaks against a claim;
++ *  the pairings of a leg and a newer copy, with what was answered; which citations are still to be interpreted; and
++ *  what was removed under a litigation hold. All of it leaves with a copy of either kind but what is still to be
++ *  interpreted. A suggestion held to a project that the copy doesn't name is then told to nobody. None is a
++ *  source's. */
+ // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
+ // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+ export const CITING_PACKAGE: PackageDeclaration<MeaningScope> = CITING_PACKAGEImpl;
+@@ -228,13 +232,12 @@ export type Citing = Branded<object, "Citing">;
+ /** What it is given at startup: its store handle; its holds on ops, the scheduler, work, bound with `VERSION_WORK`,
+  *  and items, bound with `CITING_ITEMS`; the two handles of `slice/question-keeping`, and those of `slice/inquiry`
+  *  and `slice/question-reading`; what exploring found against a question (`FindsAgainstReader`), and what an AI had
+- *  read as it proposed a version (`ProposalsReadReader`), which may be bound after the start and are asked of only by a
+- *  call; the handles by which a passage, a newer copy, a reading and a lens are read, and by which what is cited is
+- *  interpreted; authority's readers, with whether a project is hidden; the kinds of lawful
+- *  demand; the place by whose language a member's words are read (`accusingUnlessGiven` of `found/rule-questions`); the
+- *  clock and the randomness; and the scheduler's own context, admitted by the composition root once the
+- *  whole Durable Object is started, under which nothing is written in a member's name and nothing read is shown to
+- *  whoever may not see it. */
++ *  read as it proposed a version (`ProposalsReadReader`), which may be bound after the start and are asked of only
++ *  by a call; the handles by which a passage, a newer copy, a reading and a lens are read, and by which what is
++ *  cited is interpreted; authority's readers, with whether a project is hidden; the kinds of lawful demand; the
++ *  place by whose language a member's words are read (`accusingUnlessGiven` of `found/rule-questions`); the clock
++ *  and the randomness; and the scheduler's own context, once the whole Durable Object is started, under which
++ *  nothing is written in a member's name or shown to whoever may not see it. */
+ // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+ export type CitingStart = {
+   readonly store: PackageStore;
+@@ -330,17 +333,17 @@ type ActRefused =
+ // that becomes one so comes off. The statements recorded with a leg stay through a narrowing or an adoption, since a
+ // leg must not read stronger for being moved; a member takes one off by `applyStatement`.
+ //
+-//   the act                   set of reasons               letters          hunch           note, its mark   whose it is     statements
+-//   `restoreLeg`              none                         as withdrawn     by F            kept             this member's   if in force
+-//   `changeLeg`               kept; none if it now cuts    as given         as given        as given         this member's   kept
+-//                               against the claim
+-//   `clearHunch`, evidenced   kept                         none             off             kept             this member's   kept
+-//   `narrowLeg`,              kept                         off              kept, or by F   kept             this member's   kept
++//   the act                  set of reasons             letters       hunch          note, its mark  whose it is     statements
++//   `restoreLeg`             none                       as withdrawn  by F           kept            this member's   if in force
++//   `changeLeg`              kept; none if it now cuts  as given      as given       as given        this member's   kept
++//                              against the claim
++//   `clearHunch`, evidenced  kept                       none          off            kept            this member's   kept
++//   `narrowLeg`,             kept                       off           kept, or by F  kept            this member's   kept
+ //     `adoptNewerCopy`
+-//   into a version            as asked                     kept             kept, or by F   kept             its author's    kept
+-//   taken up as proposed      none                         none             by F            a draft's, if    its proposer's  none
+-//                                                                                           the machine's
+-//   into a part of a          none                         kept             kept            kept             its author's    kept
++//   into a version           as asked                   kept          kept, or by F  kept            its author's    kept
++//   taken up as proposed     none                       none          by F           a draft's, if   its proposer's  none
++//                                                                                    the machine's
++//   into a part of a         none                       kept          kept           kept            its author's    kept
+ //     question divided
+ //
+ // The set of reasons is the one the leg has at the write. A leg of the machine's that a member carries into a version
+@@ -363,12 +366,11 @@ export type LegsOver = "legs_over";
+ export const LEGS_MAX: 500 = LEGS_MAXImpl;
+ 
+ /** Takes a question, what the leg rests on, whether it supports the claim or cuts against it, the letters stated,
+- *  whether it is a hunch, a note or `null`, the mark of a machine's draft of the note, and whether something limited is
+- *  cited knowingly; and adds the leg to the live basis, answering it with what it earned. The role is always the
+- *  member's to say. The leg stands in no set of reasons, so that every reading needs it until a member groups it. An
+- *  unearned leg is written, named as counting for nothing, and never refused for it. A leg on another question rests on
+- *  what that question claims. What the question held as a hunch that was withdrawn and never cleared is cited again as
+- *  a hunch, in either role.
++ *  whether it is a hunch, a note or `null`, the mark of a machine's draft of the note, and `limited`; and adds the
++ *  leg to the live basis, answering it with what it earned. The role is always the member's to say. The leg stands
++ *  in no set of reasons, so that every reading needs it until a member groups it. An unearned leg is written, named
++ *  as counting for nothing, and never refused for it. A leg on another question rests on what that question claims.
++ *  What the question held as a hunch that was withdrawn and never cleared is cited again as a hunch, in either role.
+  *
+  *  A passage is made content first and the leg written after, so that a call stopped between them leaves a passage
+  *  nobody cites. Nothing the assistant marked or read is part of the question until this act names it, and it loses
+@@ -422,10 +424,10 @@ export const withdrawLeg: Op<
+   "authored"
+ > = withdrawLegImpl;
+ 
+-/** Takes a question, a leg withdrawn from it, the role it is to have, whether something limited is cited knowingly,
+- *  and why, and puts it back as a leg this member cites now, judged as a new one is, in no set of reasons. One
+- *  withdrawn as a hunch comes back as one until what it names was cleared, and so does any on what the question has
+- *  come to hold as a hunch, a letter stated on it coming off. Rung: reasoned. */
++/** Takes a question, a leg withdrawn from it, the role it is to have, `limited`, and why, and puts it back as a leg
++ *  this member cites now, judged as a new one is, in no set of reasons. One withdrawn as a hunch comes back as one
++ *  until what it names was cleared, and so does any on what the question has come to hold as a hunch, a letter
++ *  stated on it coming off. Rung: reasoned. */
+ // canon:nemf46 — A hunch is declared, never tacit, and carries its author and date
+ // canon:1zq178 — A retired object is not citable by any path
+ export const restoreLeg: Op<
+@@ -498,7 +500,6 @@ export type HunchUncleared = "hunch_uncleared";
+ export type NotAHunch = "not_a_hunch";
+ /** Without the hunch no supporting leg is left in the basis, or none in its set of reasons, so the claim does not hold
+  *  without it. */
+-// canon:crekvg — Clearing a hunch means the case still holds without it
+ export type NeedsTheHunch = "needs_the_hunch";
+ /** The record earns the leg no connection to the question, so nothing shows what the hunch supposed. */
+ // canon:wg4kft — A hunch or bias is graded as true only when the evidence supports it through solid reasoning
+@@ -535,7 +536,6 @@ export const clearHunch: Op<
+ // ---- sets of reasons ----
+ 
+ /** The legs were grouped before, or said to be all needed, and no reason is given for changing that. */
+-// canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
+ export type RegroupingUnexplained = "regrouping_unexplained";
+ /** Takes a question, how the member saw it, the sets of reasons they assert are each enough by themselves, and why the
+  *  grouping changes, or `null` where nobody has said yet, and writes the grouping of the live basis whole. A supporting
+@@ -581,12 +581,13 @@ export const VERSIONS_MAX: 200 = VERSIONS_MAXImpl;
+  *  `null` where there is none or that one was expunged; who wrote it and when; its state, with who moved it there,
+  *  when and why, `null` where nobody has, the reason being `null` where none was given or it was expunged since;
+  *  whether it is hidden, which is a matter of display alone; that its legs were grouped otherwise than its origin's,
+- *  by whom, when and why; the mark of a machine's draft; for one that was suggested, its proposal, the run that
+- *  made it, `null` where there is none or the caller may not learn of its project, and how a member took it up,
+- *  `null` while none has; whether a leg was left behind, here or in a version it comes from, because its author
+- *  might not see it, which is said to everybody alike, since the account may read stronger for it; the digest by
+- *  which a project pins it; and the words of its claim and its sets of reasons for which nobody can conclude on it as
+- *  the call reads it, none where nothing that it is shown stands in the way (rule: words that accuse). */
++ *  by whom, when and why; the mark of a machine's draft; for one that was suggested, its proposal, the run that made
++ *  it, `null` where there is none or the caller may not learn of its project, and how a member took it up, `null`
++ *  while none has, and of a machine's what owners of projects whose work the call may read `said` of whether it
++ *  speaks against a claim, oldest first (rule: another answer); whether a leg was left behind, here or in a version
++ *  it comes from, because its author might not see it, said to everybody alike, since it may read stronger for it;
++ *  the digest by which a project pins it; and the words of its claim and its sets of reasons for which nobody can
++ *  conclude on it, as far as the call is shown them (rule: words that accuse). */
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+ // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
+@@ -610,6 +611,7 @@ export type VersionListed = {
+     readonly proposal: WorkProposalId;
+     readonly run: RunId | null;
+     readonly uptake: Uptake<JsonValue>["uptake"] | null;
++    readonly said: readonly WhetherAgainst[];
+   } | null;
+   readonly legLeftBehind: boolean;
+   readonly digest: Sha256Hex;
+@@ -661,14 +663,13 @@ export type VersionLegless = "version_legless";
+ /** Takes a question, how the member saw it, the version it is derived from, or `null` for the live basis, a name,
+  *  what this account is and why it differs, its claim or `null`, the legs it takes from there, their sets of
+  *  reasons, why they are grouped otherwise than there, or `null` where they are not, the mark of a machine's draft,
+- *  and whether something limited is cited knowingly, not said where it is left out; and writes the version, at
+- *  `considering`. It is frozen from then on, and a member who would change it writes another. Words that say whether a
+- *  rule was followed are told (`accuses`) and not refused. Each leg comes as it
+- *  stands there, a hunch as a hunch, and is judged again as cited now. One on what the question holds as a hunch, or
+- *  withdrew as one never cleared, is written as a hunch, a letter stated on it coming off. One taken from the
+- *  machine's version becomes this member's, its role with it. What it takes word for word of what a machine drafted
+- *  there keeps that mark, said or not. A leg they may not see is not taken, and `legLeftBehind` says so. Rung:
+- *  reversible, since it can be rejected and hidden. */
++ *  and `limited`; and writes the version, at `considering`. It is frozen from then on, and a member who would change
++ *  it writes another. Words that say whether a rule was followed are told (`accuses`) and not refused. Each leg
++ *  comes as it stands there, a hunch as a hunch, and is judged again as cited now. One on what the question holds as
++ *  a hunch, or withdrew as one never cleared, is written as a hunch, a letter stated on it coming off. One taken
++ *  from the machine's version becomes this member's, its role with it. What it takes word for word of what a machine
++ *  drafted there keeps that mark, said or not. A leg they may not see is not taken, and `legLeftBehind` says so.
++ *  Rung: reversible, since it can be rejected and hidden. */
+ // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
+ // canon:crekvg — Clearing a hunch means the case still holds without it
+ // canon:trfjmv — A hunch carries no grade and counts for nothing in any strength reading
+@@ -718,10 +719,10 @@ export type VersionUndecided = "version_undecided";
+ export type SuggestionSetAside = "suggestion_set_aside";
+ 
+ /** Takes a question, a version, the state it is to be in, why, or `null` where it is to be considered or accepted,
+- *  and whether something limited is cited knowingly, not said where it is left out, and moves it, back and forth as
+- *  often as members judge. A project that stands on it stays where it stands. One that comes back from `rejected`,
+- *  or is accepted, has its legs judged again as cited now. None that has as evidence what the question holds as a
+- *  hunch is accepted (`hunch_uncleared`). A suggestion is decided on by its own acts first. Rung: reversible. */
++ *  and `limited`, and moves it, back and forth as often as members judge. A project that stands on it stays where it
++ *  stands. One that comes back from `rejected`, or is accepted, has its legs judged again as cited now. None that
++ *  has as evidence what the question holds as a hunch is accepted (`hunch_uncleared`). A suggestion is decided on by
++ *  its own acts first. Rung: reversible. */
+ // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
+ // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
+ export const moveVersion: Op<
+@@ -778,6 +779,19 @@ export type VersionProposal = {
+   }[];
+ };
+ 
++/** Why a version can't be proposed, or taken up, with what it holds. */
++type AccountRefused =
++  | QuestionDivided
++  | QuestionEarlier
++  | VersionUnknown
++  | VersionNameRefused
++  | VersionLegless
++  | VersionsOver
++  | TargetRefused
++  | LegHeld
++  | LegsOver
++  | TextMalformed;
++
+ /** Takes a proposed version and holds it as a suggestion, listed among the question's versions at `suggested` and
+  *  labeled the machine's, or as the member's who proposed it themselves, or refuses it whole. One made in a run over a
+  *  hidden project is seen in that project alone until a member takes it up. It is apart from the question's document,
+@@ -789,18 +803,7 @@ export type VersionProposal = {
+ export const suggestVersion: Op<
+   Proposed<VersionProposal>,
+   ProposalHeld,
+-  | ArgumentsMalformed
+-  | QuestionUnknown
+-  | QuestionDivided
+-  | QuestionEarlier
+-  | VersionUnknown
+-  | VersionNameRefused
+-  | VersionLegless
+-  | VersionsOver
+-  | TargetRefused
+-  | LegHeld
+-  | LegsOver
+-  | TextMalformed,
++  ArgumentsMalformed | QuestionUnknown | AccountRefused,
+   "propose"
+ > = suggestVersionImpl;
+ 
+@@ -832,20 +835,21 @@ export const openSuggestedVersions: Op<
+   "look"
+ > = openSuggestedVersionsImpl;
+ 
+-/** The suggestion is not held, was taken up already or, for setting it aside, set aside already, was made in a run over a project whose thinking the call may
+- *  not read, or names something the call may not see; all alike. */
++/** The suggestion is not held, was taken up already or, to set aside, set aside already, was made in a run over a project
++ *  whose thinking the call may not read, or names something the call may not see; all alike. */
+ export type SuggestionUnknown = "suggestion_unknown";
+ 
+-/** Takes a suggested version, one set aside too, and how it is taken up, and writes it to the question at `accepted`; of
+- *  one set aside, that it was, by whom, when and why, stays kept beside who took it up. As proposed, the version stays its proposer's, the machine's marked so, accepted by this member; edited or in their own words, it is
+- *  a version of this member's. Every leg is judged again as it now stands, and one on what the question holds as a
+- *  hunch, or withdrew as one never cleared, is written as a hunch. A document limited since it was suggested is cited
+- *  knowingly only where the content taken marks it so. What the machine wrote of it, its notes and its account, is
+- *  marked as its draft, and stays marked wherever a member carries it on. The record keeps how it was taken up, and
+- *  the version is from then on seen by whoever sees the question, without the project its run was over. One held to a
+- *  hidden project that fewer see than see the question is refused (`opens_to_team`), since taking it up would show it
+- *  to the others for good. Taken up without something that it said cuts against, and that the question holds nowhere so,
+- *  the suggestion also stands as it stood, open or set aside, until that is decided on. Rung: reversible. */
++/** Takes a suggested version, one set aside too, and how it is taken up, and writes it to the question at
++ *  `accepted`; of one set aside, that it was, by whom, when and why, stays kept beside who took it up. As proposed,
++ *  the version stays its proposer's, the machine's marked so, accepted by this member; edited or in their own words,
++ *  it is a version of this member's. Every leg is judged again as it now stands, and one on what the question holds
++ *  as a hunch, or withdrew as one never cleared, is written as a hunch. A document limited since it was suggested is
++ *  cited knowingly only where the content taken marks it so. What the machine wrote of it is marked as its draft,
++ *  and stays so wherever a member carries it on. The record keeps how it was taken up, and whoever sees the question
++ *  sees the version from then on, without the project its run was over. One held to a hidden project that fewer see
++ *  than see the question is refused (`opens_to_team`): the others would see it for good. Taken up without something
++ *  that it said cuts against, and that the question holds nowhere so, the suggestion also stands as it stood, open
++ *  or set aside, until that is decided on. Rung: reversible. */
+ // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
+@@ -853,49 +857,20 @@ export type SuggestionUnknown = "suggestion_unknown";
+ export const acceptSuggestedVersion: Op<
+   Acceptance<VersionProposal>,
+   QuestionWritten & { readonly version: VersionListed },
+-  | ArgumentsMalformed
+-  | NotASession
+-  | CapabilityMissing
+-  | SuggestionUnknown
+-  | OpensToTeam
+-  | QuestionDivided
+-  | QuestionEarlier
+-  | VersionUnknown
+-  | VersionNameRefused
+-  | VersionLegless
+-  | VersionsOver
+-  | TargetRefused
+-  | LegHeld
+-  | LegsOver
+-  | TextMalformed,
++  ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown | OpensToTeam | AccountRefused,
+   "authored"
+ > = acceptSuggestedVersionImpl;
+ /** Takes a suggested version seen only in the hidden project its run was over, how it is taken up, and why; and
+- *  takes it up as `acceptSuggestedVersion` does, and by that opens it to everybody who sees the question: its claim,
+- *  its legs, its notes and what the assistant wrote of it are read by them from then on, and nothing undoes it. It
+- *  says nothing of the project, and what a leg names keeps its own sight. The reason is kept in the question's
+- *  history. Rung: reasoned; it can never be undone. */
++ *  takes it up as `acceptSuggestedVersion` does, and by that opens all of it to everybody who sees the question, and
++ *  nothing undoes it. It says nothing of the project, and what a leg names keeps its own sight. The reason is kept
++ *  in the question's history. Rung: reasoned; it can never be undone. */
+ // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+ // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ export const acceptSuggestedForTeam: Op<
+   Acceptance<VersionProposal> & { readonly reason: string },
+   QuestionWritten & { readonly version: VersionListed },
+-  | ArgumentsMalformed
+-  | NotASession
+-  | CapabilityMissing
+-  | SuggestionUnknown
+-  | NotLimited
+-  | QuestionDivided
+-  | QuestionEarlier
+-  | VersionUnknown
+-  | VersionNameRefused
+-  | VersionLegless
+-  | VersionsOver
+-  | TargetRefused
+-  | LegHeld
+-  | LegsOver
+-  | TextMalformed,
++  ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown | NotLimited | AccountRefused,
+   "authored"
+ > = acceptSuggestedForTeamImpl;
+ 
+@@ -911,21 +886,32 @@ export const setAsideSuggestedVersion: Op<
+ 
+ // ---- what is suggested against a question's claim, and not connected to it ----
+ 
+-// Rule: suggested against a claim. What counts is a suggested version with a leg that cuts against, or a find that does,
+-// where the question doesn't hold the thing as cutting against already: in its live basis, withdrawn from it, or in a
+-// version of it, since a member has connected that; a find on a document is held where such a leg is on any part of it. A
+-// thing held as support alone is no answer to it, so it stays to be decided on. It is open while no member
+-// has decided on it, and then taken up, which ends it here once the question holds each such leg of it, or set aside.
+-// Of the open ones only an AI's are told, since a member's own holds nothing up. A question that the call may not see is
+-// left out, and so, without a word or a number, is a suggestion that rests on anything the call may not see: a thing it
+-// names, a hidden project that it was made for, or what its AI had read as it made it, or was at work on, of which its
+-// words may tell though no leg names it; and so is one that rests on a document expunged since.
++// Rule: suggested against a claim. What counts is a find that cuts against, or a suggested version with a leg that does
++// and the finding's claim word for word, where the question doesn't hold the thing so already: in its live basis,
++// withdrawn from it, or in a version; a find on a document is held where such a leg is on any part of it. A
++// thing held as support alone doesn't end it. It is open while no member has decided on it, and then taken up, which
++// ends it once the question holds each such leg so, or set aside. Of the open ones only an AI's are told, since a
++// member's own holds nothing up. A question that the call may not see is left out, and so, without a word or a number,
++// is a suggestion that rests on anything the call may not see: a thing it names, a hidden project it was made for, or
++// what its AI had read, or was at work on, as it made it, of which its words may tell though no leg names it; and so is
++// one that rests on a document expunged since.
++//
++// Rule: another answer. A version that an AI suggested and nobody took up, open or set aside, is another answer than a
++// finding's where its claim isn't word for word that of the version the finding stands on (one without a claim is
++// another too), and what supports it isn't all held as cutting against that claim: in the live basis, withdrawn from
++// it, or in a version that states the claim. What cuts against it says nothing of that claim. An owner of the case's
++// project says whether it speaks against the claim (`sayWhetherAgainst`). Until one has, it is undecided, one set aside
++// too. Said to, it is suggested against the claim: undecided while open, until what supports it is so held or it is set
++// aside; and taken up, its evidence counts against the claim (`takenUp`). Said not to, it is in none of the three
++// reads. The project's last word holds, for that claim in whichever version states it word for word; in another project
++// or of another claim it is asked anew, and so once the version it was said of is expunged. A word of a project whose
++// work the call may not read counts as not said.
+ 
+ /** What exploring found that cuts against a question, as its owner tells the call: the find; the question; the thing
+- *  found; how it was judged, or `null` where those words went; what the AI had read as it judged it, any of which those
+- *  words and the reason may quote; whether something of this is missing, since it went or was not kept; when; and who set
+- *  it aside, when and why, or `null`. One that rests on what the call may not see is not given at all. Given at the
+- *  start, since `slice/assistant`, which keeps finds, is above this package. */
++ *  found; how it was judged, or `null` where those words went; what the AI had read as it judged it, any of which
++ *  those words and the reason may quote; whether something of this is missing, since it went or was not kept; when;
++ *  and who set it aside, when and why, or `null`. One that rests on what the call may not see is not given at all.
++ *  Given at the start, since `slice/assistant` is above this package. */
+ // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+ export type FindAgainst = {
+   readonly find: string;
+@@ -940,22 +926,64 @@ export type FindAgainst = {
+ /** Answers the finds on these questions that cut against them. */
+ export type FindsAgainstReader = (ctx: CallContext, questions: readonly QuestionId[]) => readonly FindAgainst[];
+ 
+-/** Answers of each suggested version, by its proposal's id and in turn, all that its AI had read as it proposed it, any of
+- *  which its claim and notes may quote, with `cut` where that is not kept or some of it gave way since; or `null` where
+- *  the call may not see all of it, or what that AI was at work on. Given at the start, as `FindsAgainstReader` is. */
++/** Answers of each suggested version, by its proposal's id and in turn, all that its AI had read as it proposed it,
++ *  any of which its claim and notes may quote, with `cut` where that is not kept or some of it gave way since; or
++ *  `null` where the call may not see all of it, or what that AI was at work on. Given as `FindsAgainstReader` is. */
+ // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+ export type ProposalsReadReader = (
+   ctx: CallContext,
+   proposals: readonly string[],
+ ) => readonly ({ readonly read: readonly Id<string>[]; readonly cut: boolean } | null)[];
+ 
++/** A finding of a case: its question, and the version whose claim the case makes. Of one not held, every answer is
++ *  another. */
++export type FindingAsked = { readonly question: string; readonly version: string };
++/** What an owner said of another answer: whether it speaks against the claim of that version. It is for whoever may read
++ *  the project's work and see the answer; no case tells of it. */
++// canon:2x4bv8 — Why the evidence is shared and the thinking is not
++export type WhetherAgainst = {
++  readonly project: Id<string>;
++  readonly version: string;
++  readonly against: boolean;
++  readonly by: Actor;
++  readonly at: Instant;
++};
++/** It isn't another answer (the rule of that name). */
++export type NotAnotherAnswer = "not_another_answer";
++/** The opposite was said in the project, which `instead` alone replaces. */
++export type SaidOtherwise = "said_otherwise";
++/** Takes a project, a version whose claim its case makes, another answer to that question, whether it speaks against the
++ *  claim, and whether this replaces the opposite, not said where it is left out; keeps it as this owner's word, and
++ *  answers the one that holds. The same said again writes nothing. One out of the caller's sight is
++ *  `suggestion_unknown`, and so is one taken up of which nothing was said here. Rung: reversible. */
++// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
++export const sayWhetherAgainst: Op<
++  {
++    readonly project: string;
++    readonly version: string;
++    readonly proposal: string;
++    readonly against: boolean;
++    readonly instead?: boolean;
++  },
++  WhetherAgainst,
++  | ArgumentsMalformed
++  | NotASession
++  | CapabilityMissing
++  | PositionCode
++  | SuggestionUnknown
++  | VersionUnknown
++  | NotAnotherAnswer
++  | SaidOtherwise,
++  "authored"
++> = sayWhetherAgainstImpl;
++
+ /** Which kind of suggestion it is: a suggested version, or a find. */
+ export type AgainstFrom = "suggested_version" | "exploring";
+ /** One thing that an AI suggested cuts against a question: from which kind of suggestion; the proposal's id or the
+  *  find's, the same for each such leg of one version; the thing its page opens by (for a passage its document, for a
+- *  derived connection the end it goes from) and the place in it, or `null`; the claim it was suggested against, `null`
+- *  for the question's own, since a version may claim otherwise; the note given with it, or `null`; when; and `cut`, as in
+- *  `WholeSuggestion`, which an owner is told. */
++ *  derived connection the end it goes from) and the place in it, or `null`; the claim it was suggested against,
++ *  `null` for the question's own; the note given with it, or `null`; when; and `cut`, as in `WholeSuggestion`, which
++ *  an owner is told. */
+ // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+ export type SuggestionAgainst = {
+   readonly from: AgainstFrom;
+@@ -967,47 +995,50 @@ export type SuggestionAgainst = {
+   readonly at: Instant;
+   readonly cut: boolean;
+ };
+-/** Of a question: what an AI suggested against it and no member has decided on, oldest first, the first 200; whether
+- *  there is more; how many suggestions, an AI's or a member's, stand set aside, each counted once; and `others`, by the same
+- *  rules of sight, oldest first and the first 200, the versions an AI suggested that no member has decided on and that
+- *  aren't among those against it, as one whose evidence all supports a contrary claim. `others` counts toward nothing
+- *  here: neither in a number, nor in `suggestionsAgainst`, nor in `undecidedAgainst`. What an owner does about them
+- *  before signing is Bob's to decide (`qrpw1x5ws`). */
++/** Of a finding: what an AI suggested against it and no member has decided on, oldest first, the first 200; whether
++ *  there is more; how many suggestions, an AI's or a member's, stand set aside, each counted once; and `others`,
++ *  oldest first and the first 200, each other answer still undecided: whether it is set `aside`, so that the word
++ *  alone is missing, and whether it was said to speak `against`, so that it is to be connected or set aside.
++ *  `readVersion` answers one by its id. */
+ export type SuggestedAgainst = {
+   readonly question: QuestionId;
+   readonly open: readonly SuggestionAgainst[];
+   readonly more: boolean;
+   readonly setAside: Readonly<Record<AgainstFrom, number>>;
+   readonly others: {
+-    readonly items: readonly Pick<SuggestionAgainst, "id" | "claim" | "at" | "cut">[];
++    readonly items: readonly (Pick<SuggestionAgainst, "id" | "claim" | "at" | "cut"> & {
++      readonly aside: boolean;
++      readonly against: boolean;
++    })[];
+     readonly more: boolean;
+   };
+ };
+-/** Takes 1 to 20 questions, and answers of each, in the order given, what is suggested against it, for an owner to decide
+- *  on before a case that rests on it is signed: by citing the thing or taking the version up, or by setting the
+- *  suggestion aside (rule: suggested against a claim). */
++/** Takes a project and 1 to 20 findings of its case, and answers of each, in the order given, what is suggested against
++ *  it, for an owner to decide on before the case is signed, by the two rules above. */
+ // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+ // canon:m3nb22 — A count is a disclosure
+ export const suggestedAgainst: Op<
+-  { readonly questions: readonly string[] },
++  { readonly project: string; readonly findings: readonly FindingAsked[] },
+   readonly SuggestedAgainst[],
+   ArgumentsMalformed,
+   "look"
+ > = suggestedAgainstImpl;
+ 
+-/** A suggestion against a question, whole: from which kind; its id; its claim, `null` for the question's own; whether an
+- *  AI made it, or a member; when; `aside`, when and why it was set aside, or `null` while it is open; every leg it has,
+- *  those that support the claim too, each with its side, its note and whether a member has connected the thing on that side;
+- *  `names`, the ids of what its legs name and of all that its AI had read, each document among them, any of which its
+- *  claim, a note or the reason may quote; and `cut`, whether something of it went or was not kept, so that this is not all it
+- *  said or rested on, and whether all of that is open to the caller can't be told. `cut` is for the owners alone, before
+- *  they sign, and never for a case's text, which says nothing of such a suggestion. */
++/** A suggestion against a question, whole: from which kind; its id; its claim, `null` for the question's own;
++ *  whether an AI made it, or a member; when; `against`, `false` for another answer of which nobody has said;
++ *  `aside`, when and why it was set aside, or `null` while it is open; every leg it has, each with its side, its
++ *  note and whether a member has connected the thing on that side, or for another answer as cutting against;
++ *  `names`, the ids of what its legs name and of all that its AI had read, each document among them, any of which
++ *  its claim, a note or the reason may quote; and `cut`, whether something of it went or was not kept, so that this
++ *  is not all, and whether all it rests on is open to the caller can't be told. `cut` is for the owners alone,
++ *  before they sign: a case's text says nothing of such a suggestion. */
+ export type WholeSuggestion = {
+   readonly from: AgainstFrom;
+   readonly id: string;
+   readonly claim: string | null;
+   readonly machine: boolean;
+   readonly at: Instant;
++  readonly against: boolean;
+   readonly aside: Omit<SetAside, "by"> | null;
+   readonly legs: readonly {
+     readonly opens: Id<string>;
+@@ -1019,53 +1050,59 @@ export type WholeSuggestion = {
+   readonly names: readonly Id<string>[];
+   readonly cut: boolean;
+ };
+-/** Of a question, every such suggestion that is an AI's and open, or that stands set aside, an AI's or a member's, oldest
+- *  first; and `mark`, one digest over them all, another once one is added, set aside, taken up, connected in any leg,
+- *  expunged or out of sight. It is made of ids, instants and what is missing, and of no words. */
++/** Of a finding, every such suggestion that is an AI's and open, or that stands set aside, an AI's or a member's,
++ *  and each other answer of which nobody has said, oldest first; a case names those alone that are set aside and
++ *  `against`. `takenUp`: those said to speak against the claim and taken up since, as they were suggested: what their
++ *  supporting legs rest on is evidence against it, in the case or named as left out. `mark` is one digest over those
++ *  `against` and `takenUp`: another once one is added, by an owner's word too, set aside, taken up, connected in any
++ *  leg, said not to be, expunged or out of sight; and the same as an answer comes of which nobody has said, or that
++ *  is then said not to be. It is made of ids, instants and what is missing, and of no words. */
+ // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+ export type SuggestionsAgainst = {
+   readonly question: QuestionId;
+   readonly suggestions: readonly WholeSuggestion[];
++  readonly takenUp: readonly WholeSuggestion[];
+   readonly mark: Sha256Hex;
+ };
+-/** Takes the handle, a context and questions, and returns this of each the context sees (rule: suggested against a
+- *  claim): for `slice/case-checks`, which gives a context of the project's own sight, so that what a case names is the
+- *  same whoever signs, and one known to rest on anything not open to the whole project is never among them; of one that
+- *  is `cut` that can't be known. That there is such a one is told to nobody by this: `undecidedAgainst` tells it to an
+- *  owner who may see it. It says who set none aside. What of it may be published is for its caller to judge. */
++/** Takes the handle, a context, the case's project and its findings, and returns this of each the context sees: for
++ *  `slice/case-checks`, which gives a context of the project's own sight, so that what a case names is the same
++ *  whoever signs, and one known to rest on anything not open to the whole project is never among them; of one that
++ *  is `cut` that can't be known. It doesn't say who set one aside. What of it may be published is for its caller to
++ *  judge. */
+ // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+ // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+ export const suggestionsAgainst: (
+   citing: Citing,
+   ctx: CallContext,
+-  questions: readonly QuestionId[],
++  project: Id<string>,
++  findings: readonly FindingAsked[],
+ ) => readonly SuggestionsAgainst[] = suggestionsAgainstImpl;
+ 
+-/** Takes the handle, the context of one owner, in a call of theirs or while they are away, and questions, and returns
+- *  whether an AI suggested something against one of them that this owner may see and no member has decided on (rule:
+- *  suggested against a claim): while it is so, that owner can't agree to the edition. The answer is that owner's alone.
+- *  Whoever tells anybody else says no more than that this owner's agreement is awaited. One that no owner may see is
+- *  answered to none of them, so it holds nothing up and nothing tells of it. */
++/** Takes the handle, the context of one owner, in a call of theirs or while they are away, the case's project and
++ *  its findings, and returns whether one suggestion of an AI's that this owner may see is undecided (the two rules
++ *  above), however many there are: while it is so, that owner can't agree to the edition. The answer is that owner's
++ *  alone: others are told no more than that this agreement is awaited. One that no owner may see holds nothing up,
++ *  and nothing tells of it. */
+ // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+ // canon:m3nb22 — A count is a disclosure
+-export const undecidedAgainst: (citing: Citing, ctx: CallContext, questions: readonly QuestionId[]) => boolean =
+-  undecidedAgainstImpl;
++export const undecidedAgainst: (
++  citing: Citing,
++  ctx: CallContext,
++  project: Id<string>,
++  findings: readonly FindingAsked[],
++) => boolean = undecidedAgainstImpl;
+ 
+ // ---- narrowing, and a newer copy ----
+ 
+ /** The leg does not rest on a passage of a document, so it has no part to narrow or to look for elsewhere. */
+ export type NoPassage = "no_passage";
+ /** The place is not strictly inside the one the leg cites, or it cannot be told. */
+-// canon:k73qpv — Narrow
+ export type NotNarrower = "not_narrower";
+ 
+ /** Which basis an act on one leg writes to. In the live basis the leg is replaced, and what it was stays in the
+  *  history. A version is frozen, so another is written beside it, derived from it and alike in all but that leg, by
+  *  the name and description given here, at `considering`, its other legs judged again as cited now, each written as
+- *  a hunch where the question owes one there, as `writeVersion` does; and `limited` says whether something limited
+- *  is cited knowingly by those others, not said where it is left out. */
+-// canon:rc826r — Narrowing is a member's act that writes a new version of the basis, one leg narrower
+-// canon:tkrc1g — A version is frozen once written, and editing makes a new version
++ *  a hunch where the question owes one there, as `writeVersion` does; `limited` is of those others. */
+ export type LegIn =
+   | { readonly in: "live" }
+   | {
+@@ -1083,7 +1120,6 @@ type LegInRefused = VersionUnknown | VersionUndecided | VersionNameRefused | Ver
+  *  there than was read, or may; `wordsWider`, whether those words are of a wider place than the part; and what the
+  *  document's words may be used for, `null` where nothing limits it. It is worked out as it is asked for, is labeled as
+  *  the machine's work, and judges nothing. */
+-// canon:fjkdhm — The machine may propose candidate passages for narrowing, and never narrows
+ // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+ // canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
+ export type NarrowerPart = {
+@@ -1115,10 +1151,22 @@ export const narrowerParts: Op<
+   "look"
+ > = narrowerPartsImpl;
+ 
+-/** Takes a question, a leg, where it is, a place strictly inside its passage, and whether something limited is cited
+- *  knowingly by the leg, not said where it is left out; and narrows the leg to it. The narrower leg states no letter
+- *  and has only what its own words earn; it stays in its set of reasons, and a hunch stays a hunch, as does any on
+- *  what the question holds as one. Rung: reversible; no machine narrows. */
++/** Why a leg can't be moved to another place. */
++type LegMoveRefused =
++  | QuestionDivided
++  | LegUnknown
++  | NoPassage
++  | LegInRefused
++  | LegHeld
++  | HeldUnmarked
++  | NotCitableNow
++  | PlaceRefused
++  | TextMalformed;
++
++/** Takes a question, a leg, where it is, a place strictly inside its passage, and `limited`, of the leg; and narrows
++ *  the leg to it. The narrower leg states no letter and has only what its own words earn; it stays in its set of
++ *  reasons, and a hunch stays a hunch, as does any on what the question holds as one. Rung: reversible; no machine
++ *  narrows. */
+ // canon:rc826r — Narrowing is a member's act that writes a new version of the basis, one leg narrower
+ // canon:k73qpv — Narrow
+ // canon:1v4qxp — A citation of a portion refers only to that portion, and earns only from what is in it
+@@ -1131,17 +1179,7 @@ export const narrowLeg: Op<
+     readonly limited?: boolean;
+   },
+   QuestionWritten & { readonly leg: LegShown; readonly version: string | null },
+-  | ActRefused
+-  | QuestionDivided
+-  | LegUnknown
+-  | NoPassage
+-  | NotNarrower
+-  | LegInRefused
+-  | LegHeld
+-  | HeldUnmarked
+-  | NotCitableNow
+-  | PlaceRefused
+-  | TextMalformed,
++  ActRefused | NotNarrower | LegMoveRefused,
+   "authored"
+ > = narrowLegImpl;
+ 
+@@ -1167,10 +1205,9 @@ export type NotANewerCopy = "not_a_newer_copy";
+ export type NothingToKeep = "nothing_to_keep";
+ 
+ /** Takes a question, a leg, where it is, a newer copy of its document (or its own document, read again since), the
+- *  place there, and whether something limited is cited knowingly, and moves the leg to it: the earlier citation
+- *  stays readable, any letter stated comes off, the leg stays in its set of reasons, and a hunch stays a hunch, as
+- *  does any on what the question holds as one. It closes the notice of that pairing. Rung: reversible; no machine
+- *  adopts. */
++ *  place there, and `limited`, and moves the leg to it: the earlier citation stays readable, any letter stated comes
++ *  off, the leg stays in its set of reasons, and a hunch stays a hunch, as does any on what the question holds as
++ *  one. It closes the notice of that pairing. Rung: reversible; no machine adopts. */
+ // canon:x3v5c1 — The member adopts or keeps; either act closes the notice, and a machine may do neither
+ // canon:ge2m5x — The record never moves an authored edge's target without a member's act, even when the passage is byte-identical
+ // canon:rmtb4v — Silence is earned, and only a member re-points a reference
+@@ -1184,18 +1221,7 @@ export const adoptNewerCopy: Op<
+     readonly limited: boolean;
+   },
+   QuestionWritten & { readonly leg: LegShown; readonly version: string | null },
+-  | ActRefused
+-  | QuestionDivided
+-  | LegUnknown
+-  | NoPassage
+-  | NotANewerCopy
+-  | LegInRefused
+-  | LegHeld
+-  | HeldUnmarked
+-  | TargetLimited
+-  | NotCitableNow
+-  | PlaceRefused
+-  | TextMalformed,
++  ActRefused | NotANewerCopy | TargetLimited | LegMoveRefused,
+   "authored"
+ > = adoptNewerCopyImpl;
+ 
+@@ -1268,11 +1294,10 @@ export type LensUntold = "lens_untold";
+ 
+ // ---- what a conclusion's words never say ----
+ 
+-// A conclusion says what happened and what shows it. No member is asked, as they conclude or at any other time, whether
+-// it is a finding against an office, whether a rule applied or whether it was broken. The evidence decides whether a
+-// rule was followed, and Civicsmith states what the evidence shows, in a determination (`slice/determinations`); this
+-// package holds nothing of it, and says nothing of it. Why something came about, and what came of it, are questions of
+-// their own, each with its evidence; what should be done is an action.
++// A conclusion says what happened and what shows it. No member is asked, then or at any other time, whether it is a
++// finding against an office, whether a rule applied or whether it was broken. The evidence decides that, and Civicsmith
++// states what it shows, in a determination (`slice/determinations`); this package holds and says nothing of it. Why
++// something came about, and what came of it, are questions of their own; what should be done is an action.
+ //
+ // Rule: words that accuse. A conclusion is refused while words that a member adopts or writes in it say that somebody
+ // violated, broke or failed to follow a rule, or that they followed one (`accusingUnlessGiven` of
+@@ -1293,17 +1318,17 @@ export type LensUntold = "lens_untold";
+ // So whatever of a conclusion a case states is judged here as the case judges it (`words_accuse` of
+ // `slice/case-judging`), but that the case is asked once more, over what it quotes itself.
+ //
+-// Rule: what a conclusion quotes. Words in quotation marks aren't held against the member where they stand in what a leg
+-// of the version cites, of either role, as the call reads it: a passage of a document, or a portion of a law, a policy
+-// or a standard (`wordsCited` of `slice/question-reading`). A member's own account gives none, since "I saw them break
+-// the rule" is a member's word wherever it stands; nor does anything whose words can't be read, or that is withheld from
+-// the caller, of which the refusal tells nothing. It is never let pass in doubt: the case would refuse the same words
+-// later. Whoever quotes truly cites the passage itself, or leaves the conclusion to somebody who sees it.
++// Rule: what a conclusion quotes. Words in quotation marks aren't held against the member where they stand in what a
++// leg of the version cites, of either role, as the call reads it: a passage of a document, or a portion of a law, a
++// policy or a standard (`wordsCited` of `slice/question-reading`). A member's own account gives none, since "I saw
++// them break the rule" is a member's word wherever it stands; nor does anything that can't be read or is withheld
++// from the caller, of which the refusal tells nothing. It is never let pass in doubt: the case would refuse the same
++// words later. Whoever quotes truly cites the passage itself, or leaves the conclusion to somebody who sees it.
+ //
+-// Rule: nobody is left with a version that can't be concluded on. A version is frozen once written, and writing one is
+-// thinking, so it is never refused for its words. But each version tells whoever reads it which of them stand in the way
+-// (`VersionListed.accuses`), in the answer of the very act that writes it. Another is then written from it
+-// (`writeVersion`, `derivedFrom`) with its legs and other words, by any member who may write one, and concluded on.
++// Rule: nobody is left with a version that can't be concluded on. One is never refused for its words, since writing it
++// is thinking, and is frozen then. But each tells whoever reads it which of them stand in the way
++// (`VersionListed.accuses`), in the answer of the very act that writes it. Another is written from it (`writeVersion`,
++// `derivedFrom`) with its legs and other words, by any member who may write one, and concluded on.
+ 
+ /** Which words of a conclusion accuse: the claim; the name or the statement of a set of reasons; what would overturn it;
+  *  or what is said beside it. */
+@@ -1315,12 +1340,11 @@ export type AccusingIn = "claim" | "reasons" | "falsifier" | "beside";
+ // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+ // canon:kg2pxq — That a rule was broken is stated only in a determination, which belongs to Action
+ export type WordsAccuse = "words_accuse";
+-/** A set of reasons whose legs are all withheld from the caller stands in the way: it is judged too, since a case
+- *  would state it, by those of the version's legs that are withheld, so that a quotation the caller can't check
+- *  doesn't stop them, and nothing they do with a leg they see changes the answer. They are told that something they
+- *  can't see keeps this version from being concluded on, and neither what it is nor why; and only where nothing they
+- *  can see stands in the way. A version they write from this one is without that set, and can be concluded on; or
+- *  somebody who sees all of it writes the other. */
++/** A set of reasons whose legs are all withheld from the caller stands in the way: a case would state it, so it is judged
++ *  too, by the version's withheld legs alone, so that a quotation the caller can't check doesn't stop them, and nothing
++ *  they do with a leg they see changes the answer. They are told that something they can't see keeps this version from
++ *  being concluded on, not what or why, and only where nothing they can see does. A version they write from this one is
++ *  without that set, and can be concluded on; or somebody who sees all of it writes the other. */
+ // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+ export type ReasonsWithheld = "reasons_withheld";
+ /** What a package that concludes a version by its own act has a member say with it: what would overturn it, `null` where
+@@ -1344,28 +1368,46 @@ export const judgeConclusionWords: (
+ // ---- concluding outside any project ----
+ 
+ /** The version is neither accepted nor the member's own. */
+-// canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
+ export type VersionNotAccepted = "version_not_accepted";
+ /** The version states no claim. */
+ // canon:bs97ph — A conclusion requires a claim and at least one leg
+ export type ClaimMissing = "claim_missing";
+ /** The question belongs to a package that concludes it by its own act, as a contradiction's does, until that package
+  *  hands it back (`handBack`). */
+-// canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
+ export type ConcludedElsewhere = "concluded_elsewhere";
+ 
++/** Why a question can't be concluded so. */
++type ConclusionRefused =
++  | QuestionDivided
++  | QuestionAside
++  | QuestionMoved
++  | ConclusionStands
++  | ConcludedElsewhere
++  | VersionUnknown
++  | VersionNotAccepted
++  | ClaimMissing
++  | VersionLegless
++  | LegUncitable
++  | HunchUncleared
++  | PersonUnacknowledged
++  | FalsifierUnaccounted
++  | FalsifierMalformed
++  | WordsAccuse
++  | ReasonsWithheld
++  | TextMalformed;
++
+ /** Takes a question, how the member saw it, the version concluded on, what would overturn it, stated or said to be
+- *  absent, the mark of a machine's draft of that, the persons they mean to name, and whether something limited is
+- *  cited knowingly, neither of these two said where it is left out; and concludes the question outside any project, adopting that
+- *  version's claim word for word. A version the member wrote themselves is accepted by the same act, its legs judged
+- *  again as cited now. No strength, bar, hunch or project stands in the way: what is enough depends on what is to be
+- *  done with it. Only a version that has as evidence what the question holds as a hunch is refused
+- *  (`hunch_uncleared`), accepted before or not, and one with words that accuse (`words_accuse`, `reasons_withheld`). The
+- *  conclusion is answered with whether anything for it counts (`OwnConclusion.support`), since a finding with nothing
+- *  that does can't stand in a case. It moves no project's stance, and no project's conclusion moves it. It never reverts by itself. A question nobody had asked is asked by the member who concludes it, who is warned of
+- *  the persons it names as `takeUpQuestion` of `slice/inquiry` does; of any other question it warns of nobody.
+- *  `againstOffice` is asked of nobody, read by nobody and kept nowhere: it may be left out, and goes once nothing sends
+- *  it. Rung: reasoned; no machine concludes. */
++ *  absent, the mark of a machine's draft of that, the persons they mean to name, or none where that is left out, and
++ *  `limited`; and concludes the question outside any project, adopting that version's claim word for word. A version
++ *  the member wrote themselves is accepted by the same act, its legs judged again as cited now. No strength, bar,
++ *  hunch or project stands in the way: what is enough depends on its use. Only a version that has as evidence what
++ *  the question holds as a hunch is refused (`hunch_uncleared`), accepted before or not, and one with words that
++ *  accuse (`words_accuse`, `reasons_withheld`). The conclusion is answered with whether anything for it counts
++ *  (`OwnConclusion.support`), since a finding with nothing that does can't stand in a case. It and a project's
++ *  stance never move each other, and it never reverts by itself. A question nobody had asked is asked by the member
++ *  who concludes it, who is warned of the persons it names as `takeUpQuestion` of `slice/inquiry` does; of any other
++ *  question it warns of nobody. `againstOffice` is read by nobody and kept nowhere, and goes once nothing sends it.
++ *  Rung: reasoned; no machine concludes. */
+ // canon:pz65rc — Concluding
+ // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
+ // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
+@@ -1390,24 +1432,7 @@ export const concludeQuestion: Op<
+     readonly limited?: boolean;
+   },
+   QuestionJudged & { readonly conclusion: OwnConclusion },
+-  | ActRefused
+-  | QuestionDivided
+-  | QuestionAside
+-  | QuestionMoved
+-  | ConclusionStands
+-  | ConcludedElsewhere
+-  | VersionUnknown
+-  | VersionNotAccepted
+-  | ClaimMissing
+-  | VersionLegless
+-  | LegUncitable
+-  | HunchUncleared
+-  | PersonUnacknowledged
+-  | FalsifierUnaccounted
+-  | FalsifierMalformed
+-  | WordsAccuse
+-  | ReasonsWithheld
+-  | TextMalformed,
++  ActRefused | ConclusionRefused,
+   "authored"
+ > = concludeQuestionImpl;
+ 
+@@ -1423,25 +1448,21 @@ export type PartAsked = {
+   readonly legs: readonly string[];
+ };
+ /** Fewer than two questions are to come of it, or more than 20. */
+-// canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
+ export type PartsMiscounted = "parts_miscounted";
+ /** A question to come of it takes no leg. */
+-// canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
+ export type PartLegless = "part_legless";
+ /** A live leg is given to none of them, one that cuts against the claim included. A leg the member may not see is
+  *  never named: they are told of it by this code alone. */
+-// canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
+-// canon:qrbnq1 — Dividing needs an authored reason, and the parent records where every leg went
+ export type LegUnplaced = "leg_unplaced";
+ 
+ /** Takes a question, how the member saw it, why, the persons they mean to name, the questions it is really made of
+- *  with the legs each takes, and whether something limited is cited knowingly, not said where it is left out, and
+- *  divides it: the questions and the divided one land together or not at all. Each is open, seen by whom the divided
+- *  one was, with its asker, who is whoever the division makes so where nobody had asked it (`QuestionListed` of
+- *  `slice/question-reading`), and names it and the others; its legs come as they were cited, a hunch as a hunch,
+- *  judged again as cited now, and as all needed, for how they belong together is another matter in another question.
+- *  A leg may go to more than one. The divided question keeps its versions, records where every leg went, and is
+- *  closed for good; a conclusion of its own stands no longer. A machine divides nothing. Rung: terminal. */
++ *  with the legs each takes, and `limited`, and divides it: the questions and the divided one land together or not
++ *  at all. Each is open, seen by whom the divided one was, with its asker, who is whoever the division makes so
++ *  where nobody had asked it (`QuestionListed` of `slice/question-reading`), and names it and the others; its legs
++ *  come as they were cited, a hunch as a hunch, judged again as cited now, and as all needed, for how they belong
++ *  together is another matter in another question. A leg may go to more than one. The divided question keeps its
++ *  versions, records where every leg went, and is closed for good; a conclusion of its own stands no longer. A
++ *  machine divides nothing. Rung: terminal. */
+ // canon:nk4zry — An inquiry can be divided into two or more
+ // canon:qrbnq1 — Dividing needs an authored reason, and the parent records where every leg went
+ // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
+@@ -1483,18 +1504,18 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
+ /** Takes a question in any state, how the member saw it, what is to go of what it shows now, the ground and why, and
+  *  removes that for good, with all that the question holds and shows no longer: every earlier state of its words,
+  *  notes and reasons, a divided one's among them. With no place named, all that goes, and nothing that it shows now
+- *  goes: so a member who has reworded a question removes what it said before. It leaves a tombstone that says which act, on
+- *  what ground, by whom and when.
++ *  goes: so a member who has reworded a question removes what it said before. It leaves a tombstone that says which
++ *  act, on what ground, by whom and when.
+  *
+  *  A version goes whole: no read answers it, and those derived from it stand unchanged and are answered as derived
+  *  from none. To that end the name of one that a version held was derived from stays held, and is not given again;
+- *  where that name itself may not be held, the versions derived from it are named with it, and it goes too. A name that
+- *  no version held was derived from goes with its version, and may be given again. A project that stood on one stands
+- *  on nothing it can read, and is told. Under a litigation hold the confidential ground waits, and the other three go
+- *  on. No published edition changes. The removal of a suggestion that not everybody who sees the question may see, being
+- *  held to a hidden project or resting on something limited, is told in a line of the history that only those who
+- *  could see it are given; and where such suggestions alone are named, nothing else of the question goes, what it shows no
+- *  longer included. Rung: terminal; it can never be undone. */
++ *  where that name itself may not be held, the versions derived from it are named with it, and it goes too. A name
++ *  that no version held was derived from goes with its version, and may be given again. A project that stood on one
++ *  stands on nothing it can read, and is told. Under a litigation hold the confidential ground waits, and the other
++ *  three go on. No published edition changes. The removal of a suggestion that not everybody who sees the question
++ *  may see is told in a line of the history that only those who could see it are given; and where such alone are
++ *  named, nothing else of the question goes, what it shows no longer included. Rung: terminal; it can never be
++ *  undone. */
+ // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+ // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+ // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+@@ -1556,13 +1577,13 @@ export type CitationMovedCode =
+  *  only by who may see the question and all it names.
+  *
+  *  A Noticed item for each pairing of a leg and a newer copy of its document, or its own document's new reading, or
+- *  its text cleared, that leaves the passage changed, not found or undetermined, to one member, once: who cited it, or,
+- *  for a leg of a version taken up as the machine proposed it, who took that up; where they have left the team, the
+- *  question's asker; and where the asker has too, every member who sees the question. While the passage stands, nothing
+- *  is said. Its doors are `adoptNewerCopy` and `keepCited`; of a text cleared the second alone, since nothing can be
+- *  adopted until the document is read anew. A leg is of the live basis or of a version neither rejected nor hidden. A
+- *  published case is not told of here. Of several newer copies held already as a leg is cited, the newest alone is
+- *  paired with it, and so is each that comes in later. */
++ *  its text cleared, that leaves the passage changed, not found or undetermined, to one member, once: who cited it,
++ *  or, for a leg of a version taken up as the machine proposed it, who took that up; where they have left the team,
++ *  the question's asker; and where the asker has too, every member who sees the question. While the passage stands,
++ *  nothing is said. Its doors are `adoptNewerCopy` and `keepCited`; of a text cleared the second alone, until the
++ *  document is read anew. A leg is of the live basis or of a version neither rejected nor hidden. No published case
++ *  is told of here. Of several newer copies held already as a leg is cited, the newest alone is paired with it, and
++ *  so is each that comes in later. */
+ // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
+ // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
+ // canon:rmtb4v — Silence is earned, and only a member re-points a reference
+@@ -1610,10 +1631,10 @@ export const versionStanding: (
+ ) => Outcome<VersionStanding, QuestionUnknown | VersionUnknown> = versionStandingImpl;
+ 
+ /** Takes the handle, the open transaction of the package that acts, in the meaning scope, or `null` where the act is
+- *  in another, the context of a member's own act, a question, one of its versions the member wrote, and whether
+- *  something limited is cited knowingly, and accepts the version as that member's act, its legs judged again as
+- *  cited now, so that one act of theirs both accepts and concludes; or refuses. One already accepted stays so, and
+- *  is judged by `unmarkedHunch` of `VersionStanding`. */
++ *  in another, the context of a member's own act, a question, one of its versions the member wrote, and `limited`,
++ *  and accepts the version as that member's act, its legs judged again as cited now, so that one act of theirs both
++ *  accepts and concludes; or refuses. One already accepted stays so, and is judged by `unmarkedHunch` of
++ *  `VersionStanding`. */
+ // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
+ export const acceptOwnVersion: (
+   citing: Citing,
+@@ -1703,8 +1724,8 @@ export type OpenedFor = {
+  *  `surfaceQuestion` of `slice/inquiry` does; or refuses. A question a member's act opens is opened as
+  *  `openQuestion` of `slice/inquiry` opens one, and warns as it does, its legs landing with it, cited by that member
+  *  in no set of reasons, or refused where what one names moved since it was made ready, was taken out of use or was
+- *  limited to projects with nobody having said so knowingly; one the machine raises is surfaced as that act surfaces
+- *  one. One already opened keeps the legs it has and is given none. */
++ *  limited to projects with nobody having said so knowingly; one the machine raises is surfaced as that act does.
++ *  One already opened is given no legs. */
+ // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+ // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
+ // canon:3k3wbp — A requirement can become a question, one question per requirement
+@@ -1751,27 +1772,7 @@ export const concludeFor: (
+   },
+ ) => Outcome<
+   { readonly seen: Seen; readonly conclusion: ConclusionMade },
+-  | QuestionUnknown
+-  | QuestionDivided
+-  | QuestionAside
+-  | QuestionMoved
+-  | ConclusionStands
+-  | ConcludedElsewhere
+-  | VersionUnknown
+-  | VersionNotAccepted
+-  | ClaimMissing
+-  | VersionLegless
+-  | LegUncitable
+-  | HunchUncleared
+-  | PersonUnacknowledged
+-  | FalsifierUnaccounted
+-  | FalsifierMalformed
+-  | WordsAccuse
+-  | ReasonsWithheld
+-  | QuestionOver
+-  | TextMalformed
+-  | NotASession
+-  | CapabilityMissing,
++  QuestionUnknown | QuestionOver | NotASession | CapabilityMissing | ConclusionRefused,
+   OffendingItems
+ > = concludeForImpl;
+ /** Takes a package's hold, its open transaction, the context of its call, the scheduler's among them, and a question

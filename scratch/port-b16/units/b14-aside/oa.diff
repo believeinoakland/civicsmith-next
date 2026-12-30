@@ -1,0 +1,284 @@
+diff --git a/packages/substrate/office-acts/contract.ts b/packages/substrate/office-acts/contract.ts
+index 1b7f2b2b7..bbd53db66 100644
+--- a/packages/substrate/office-acts/contract.ts
++++ b/packages/substrate/office-acts/contract.ts
+@@ -118,8 +118,8 @@ import type {
+ import type {
+   Acceptance,
+   OpenProposal,
+-  OpenProposalsAsked,
+   ProposalSetAside,
++  ProposalsAsked,
+   Proposed,
+   SettingAside,
+   WorkHold,
+@@ -601,24 +601,27 @@ export const proposeToOfficeActs: Op<
+ > = proposeToOfficeActsImpl;
+ 
+ /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+- *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work; one
+- *  whose act or document the call may not see, or whose words are kept from it, is neither listed nor counted. */
++ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
++ *  it and whether it is machine work; one whose act or document the call may not see, or whose words are kept from it,
++ *  is neither listed nor counted. By `about`, those alone of runs over projects named. */
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ export const openOfficeActsProposals: Op<
+-  OpenProposalsAsked,
++  ProposalsAsked,
+   Page<OpenProposal<StatementProposal>>,
+   ArgumentsMalformed | PositionMalformed,
+   "look"
+ > = openOfficeActsProposalsImpl;
+ 
+-/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see. */
++/** No proposal of that id is held, it is already taken up, or set aside where the act is to set it aside, or it names
++ *  something the caller may not see. */
+ export type ProposalUnknown = "proposal_unknown";
+ 
+-/** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and holds the statement as the
+- *  member's own, judged and refused as `stateOfAct` does, at most once, the proposal and how it was taken up kept beside
+- *  it. An edit that names another act or another part is `arguments_malformed`: that is another statement. Never routed to the machine.
+- *  Rung: reversible, by `withdrawStatement`. */
++/** Takes the acceptance of a proposal, set aside or not (as proposed, edited, or in the member's own words), and holds
++ *  the statement as the member's own, judged and refused as `stateOfAct` does, at most once, the proposal and how it
++ *  was taken up kept beside it. An edit that names another act or another part is `arguments_malformed`: that is
++ *  another statement. Never routed to the machine. Rung: reversible, by `withdrawStatement`. */
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+ export const acceptOfficeActsProposal: Op<
+@@ -628,10 +631,11 @@ export const acceptOfficeActsProposal: Op<
+   "authored"
+ > = acceptOfficeActsProposalImpl;
+ 
+-/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes nothing
+- *  the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept with who set
+- *  it aside, when and why. It doesn't say that the document states nothing: that is `stateNoneOfAct`. A reason that
+- *  begins with a web address is `text_malformed`; any other that isn't taken is `arguments_malformed`. */
++/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
++ *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept with who set it aside,
++ *  when and why, apart, until a member takes it up. It doesn't say that the document states nothing: that is
++ *  `stateNoneOfAct`. A reason that begins with a web address is `text_malformed`; any other that isn't taken is
++ *  `arguments_malformed`. */
+ // canon:3c03sk — Proposal
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ export const setAsideOfficeActsProposal: Op<
+diff --git a/packages/substrate/office-acts/src/declare.ts b/packages/substrate/office-acts/src/declare.ts
+index 14be83e1b..ec7f0828e 100644
+--- a/packages/substrate/office-acts/src/declare.ts
++++ b/packages/substrate/office-acts/src/declare.ts
+@@ -19,7 +19,7 @@ import {
+   declareWorkKind,
+   type Proposed,
+   parseAcceptance,
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
+   type WorkKind,
+@@ -181,7 +181,7 @@ export const proposeToOfficeActs: typeof C.proposeToOfficeActs = must(
+ 
+ export const openOfficeActsProposals: typeof C.openOfficeActsProposals = lookOp(
+   "open_office_acts_proposals",
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+ );
+ 
+ export const acceptOfficeActsProposal: typeof C.acceptOfficeActsProposal = authoredOp(
+diff --git a/packages/substrate/office-acts/src/proposals.ts b/packages/substrate/office-acts/src/proposals.ts
+index 6206c2017..4068847bd 100644
+--- a/packages/substrate/office-acts/src/proposals.ts
++++ b/packages/substrate/office-acts/src/proposals.ts
+@@ -10,9 +10,10 @@ import {
+   type OpenProposal,
+   type ProposalSetAside,
+   parseAcceptance,
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
++  type SetAside,
+   type WorkProposalId,
+ } from "@civicsmith/kernel-work";
+ import type { Page } from "@civicsmith/substrate-entities";
+@@ -26,7 +27,7 @@ import { type ActsState, isMember, runIn, seesProject } from "./state.ts";
+ import { partBarred, stated } from "./stating.ts";
+ import { PROPOSAL } from "./tables.ts";
+ import { actsThere } from "./there.ts";
+-import { isOpen } from "./uptake.ts";
++import { isOpen, isUntaken } from "./uptake.ts";
+ 
+ type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
+ 
+@@ -84,23 +85,45 @@ function proposedIn(ctx: CallContext, sight: Sight, row: Row | undefined): C.Sta
+   return isShown ? proposal : null;
+ }
+ 
+-/** The open proposal held under an id, where the call may see all it names, its act among it; else `null`. */
+-async function openProposal(state: ActsState, ctx: CallContext, id: string): Promise<C.StatementProposal | null> {
++/** The proposal held under an id and as an act needs it, where the call may see all it names, its act among it; else
++ *  `null`. */
++async function proposalAs(
++  state: ActsState,
++  ctx: CallContext,
++  id: string,
++  isSo: (row: Row | undefined) => row is Row,
++): Promise<C.StatementProposal | null> {
+   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
+-  const proposal = isOpen(row) ? proposedIn(ctx, sightOf(state, ctx), row) : null;
++  const proposal = isSo(row) ? proposedIn(ctx, sightOf(state, ctx), row) : null;
+   if (proposal === null) return null;
+   return typeof (await actsThere(state, ctx)(proposal.act)) === "string" ? null : proposal;
+ }
+ 
++/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
++ *  did. */
++const asideOf = (row: Row): Pick<OpenProposal<C.StatementProposal>, "aside" | "taken"> => ({
++  aside: {
++    by: row.aside_by as SetAside["by"],
++    at: text(row.aside_at) as Instant,
++    reason: textOrNull(row.aside_reason),
++  },
++  ...(row.taken_as === null
++    ? {}
++    : { taken: { by: row.taken_by as SetAside["by"], at: text(row.taken_at) as Instant } }),
++});
++
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ export async function openRun(
+   state: ActsState,
+   ctx: CallContext,
+   input: unknown,
+ ): Answer<Page<OpenProposal<C.StatementProposal>>, "arguments_malformed" | "position_malformed"> {
+-  const args = parseOpenProposalsAsked(input);
++  const args = parseProposalsAsked(input);
+   if (!args.ok) return args;
+-  const { request, after, limit } = args.value;
++  const { request, after, limit, aside, about } = args.value;
++  // Nothing is proposed on a question here, so an id that is no project the call sees finds nothing.
++  const projects = about?.filter((id) => seesProject(ctx, id)) ?? null;
+   const sight = sightOf(state, ctx);
+   let position = 0;
+   if (after !== null) {
+@@ -111,8 +134,9 @@ export async function openRun(
+   const there = actsThere(state, ctx);
+   const items: OpenProposal<C.StatementProposal>[] = [];
+   for (const row of state.rows(
+-    sql`SELECT * FROM ${PROPOSAL} WHERE seq > ${position} AND taken_as IS NULL AND aside_by IS NULL AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
++    sql`SELECT * FROM ${PROPOSAL} WHERE seq > ${position} AND iif(${aside ? 1 : 0}, aside_by IS NOT NULL, taken_as IS NULL AND aside_by IS NULL) AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+   )) {
++    if (projects !== null && !projects.includes(String(row.project))) continue;
+     const proposal = proposedIn(ctx, sight, row);
+     if (proposal === null || typeof (await there(proposal.act)) === "string") continue;
+     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
+@@ -123,6 +147,7 @@ export async function openRun(
+       by: row.proposer as CallContext["caller"],
+       machine: Number(row.machine) === 1,
+       at: text(row.made_at) as Instant,
++      ...(aside ? asideOf(row) : {}),
+     });
+   }
+   return accept({ items, next: null });
+@@ -137,7 +162,7 @@ export async function acceptRun(
+   const args = parseAcceptance<C.StatementProposal>(input);
+   if (!args.ok) return args;
+   if (!isMember(ctx)) return refuse("not_a_member");
+-  const held = await openProposal(state, ctx, args.value.proposal);
++  const held = await proposalAs(state, ctx, args.value.proposal, isUntaken);
+   if (held === null) return refuse("proposal_unknown");
+   const uptake = judgeUptake(OFFICE_ACTS_WORK_KIND, args.value.taken);
+   if (!uptake.ok) throw new TypeError(`office-acts: an uptake was refused (${uptake.code})`);
+@@ -166,7 +191,7 @@ export async function setAsideRun(
+   const { proposal, reason } = args.value;
+   const why = reason === null ? null : memberReason(reason);
+   if (why !== null && !why.ok) return why;
+-  if ((await openProposal(state, ctx, proposal)) === null) return refuse("proposal_unknown");
++  if ((await proposalAs(state, ctx, proposal, isOpen)) === null) return refuse("proposal_unknown");
+   return state.transact(ctx, (tx) => {
+     const [row] = runIn(tx, sql`SELECT * FROM ${PROPOSAL} WHERE id = ${proposal}`);
+     if (!isOpen(row)) return refuse("proposal_unknown");
+diff --git a/packages/substrate/office-acts/src/tables.ts b/packages/substrate/office-acts/src/tables.ts
+index dc9f841ec..d112d76ca 100644
+--- a/packages/substrate/office-acts/src/tables.ts
++++ b/packages/substrate/office-acts/src/tables.ts
+@@ -32,7 +32,8 @@ export const SAID = table("said", (t) => [
+ 
+ /** Proposals, each held apart under its own id: the request it answers (`NULL` for none), what is proposed, the project
+  *  its run was over, by whom, whether machine work, and, once decided, as what it was taken up and how, or who set it
+- *  aside, when and why. What is proposed is the JSON `null` once the document that a decided one cites is gone. */
++ *  aside, when and why; or both, of one taken up after it was set aside. What is proposed is the JSON `null` once the
++ *  document that a decided one cites is gone. */
+ // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+ export const PROPOSAL = table("proposal", (t) => [
+   sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, project TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, taken_as TEXT, uptake TEXT, taken_by TEXT, taken_at TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
+diff --git a/packages/substrate/office-acts/src/uptake.ts b/packages/substrate/office-acts/src/uptake.ts
+index 314a63726..9ba07b1ce 100644
+--- a/packages/substrate/office-acts/src/uptake.ts
++++ b/packages/substrate/office-acts/src/uptake.ts
+@@ -11,17 +11,20 @@ import { PROPOSAL } from "./tables.ts";
+ /** A proposal being taken up: its id, and the uptake kept with it. */
+ export type Taking = { readonly id: WorkProposalId; readonly document: string; readonly uptake: JsonValue };
+ 
++/** Whether a proposal's row may be taken up: it wasn't yet, set aside or not. */
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++export const isUntaken = (row: Row | undefined): row is Row => row !== undefined && row.taken_as === null;
++
+ /** Whether a proposal's row waits for a member still: neither taken up nor set aside. */
+-export const isOpen = (row: Row | undefined): row is Row =>
+-  row !== undefined && row.taken_as === null && row.aside_by === null;
++export const isOpen = (row: Row | undefined): row is Row => isUntaken(row) && row.aside_by === null;
+ 
+-/** Marks the proposal as what the act made, by the caller; or answers `false` for one decided or gone meanwhile, or
++/** Marks the proposal as what the act made, by the caller; or answers `false` for one taken up or gone meanwhile, or
+  *  whose file gave way while the act waited, which undoes the act with it: else words that a removal takes out would be
+  *  held anew, as if read since. */
+ // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+ export function takeUp(state: ActsState, tx: Transaction, ctx: CallContext, taking: Taking, made: string): boolean {
+   const [row] = runIn(tx, sql`SELECT * FROM ${PROPOSAL} WHERE id = ${taking.id}`);
+-  if (!isOpen(row)) return false;
++  if (!isUntaken(row)) return false;
+   const proposed = json<StatementProposal | null>(row.proposal);
+   if (proposed === null || !state.stands(proposed.cites.document, text(row.made_at) as Instant)) return false;
+   runIn(
+diff --git a/packages/substrate/office-acts/test/workers/sight.cases.ts b/packages/substrate/office-acts/test/workers/sight.cases.ts
+index eb29b71a5..c71a963ba 100644
+--- a/packages/substrate/office-acts/test/workers/sight.cases.ts
++++ b/packages/substrate/office-acts/test/workers/sight.cases.ts
+@@ -153,7 +153,34 @@ export const Cases = casesObject({
+     refusedWith(await accept(w.ctx.ann), "proposal_unknown");
+     await wrote(w, setAsideOfficeActsProposal, { proposal: aside, reason: null });
+     assert.deepEqual(await open(w.ctx.ann), []);
++    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++    const decided = async (ctx: CallContext) =>
++      (await looked(w, openOfficeActsProposals, { request: null, after: null, limit: 9, aside: true }, ctx)).items.map(
++        (one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by],
++      );
++    const { caller } = w.ctx.ann;
++    assert.deepEqual([await decided(w.ctx.ann), await decided(w.ctx.bo)], [[[aside, caller, null, undefined]], []]);
++    refusedWith(await act(w, setAsideOfficeActsProposal, { proposal: aside, reason: "Again." }), "proposal_unknown");
++    const reworded = { ...said(of, document), words: "Read again.", why: "It does say why." };
++    await wrote(w, acceptOfficeActsProposal, { proposal: aside, taken: { uptake: "edited", content: reworded } });
++    refusedWith(
++      await act(w, acceptOfficeActsProposal, { proposal: aside, taken: { uptake: "as_proposed" } }),
++      "proposal_unknown",
++    );
++    assert.deepEqual([await open(w.ctx.ann), await decided(w.ctx.ann)], [[], [[aside, caller, null, caller]]]);
+     const forBo = (await read(w, of, w.ctx.bo)).reason;
+-    assert.deepEqual(forBo.is === "stated" && forBo.statements.map(({ proposal }) => proposal), [null, null]);
++    assert.deepEqual(forBo.is === "stated" && forBo.statements.map(({ proposal }) => proposal), [null, null, null]);
++    // One whose document is gone is in neither, and isn't taken up.
++    const third = await propose();
++    assert.ok(third.ok);
++    await wrote(w, setAsideOfficeActsProposal, { proposal: third.value.proposal, reason: "Not this act." });
++    later(w, 1);
++    await expunged(w, document);
++    await fireOnce(w);
++    assert.deepEqual([await open(w.ctx.ann), await decided(w.ctx.ann)], [[], []]);
++    refusedWith(
++      await act(w, acceptOfficeActsProposal, { proposal: third.value.proposal, taken: { uptake: "as_proposed" } }),
++      "proposal_unknown",
++    );
+   },
+ });

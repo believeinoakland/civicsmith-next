@@ -1,0 +1,47 @@
+cl-test.ods refuse {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> removal_unproven/still_shown 
+cl-test.ods allow {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> ok 
+lo-controls.odt refuse {"kind":"doc-para","ref":"¶26","para":25} "Added by the clerkand kept." ok -> ok tracked_changes,thumbnails|tracked_changes,thumbnails
+lo-openpyxl.ods allow {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> ok 
+lo-writer.ods allow {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"G3"} "Percy Bodine" removal_unproven/copy_differs -> ok 
+lo-writer.ods allow {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"A26"} "Percy Bodine" removal_unproven/copy_differs -> ok 
+{
+  'cl-test.ods same removal_unproven/still_shown': 3,
+  'cl-test.ods same ok': 7,
+  'cl-test.ods DIFF removal_unproven/copy_differs -> removal_unproven/still_shown': 1,
+  'cl-test.ods DIFF removal_unproven/copy_differs -> ok': 1,
+  'controls.docx same ok': 3,
+  'corpus-city-workbook.xlsx same ok': 9,
+  'corpus-city-workbook.xlsx same removal_unproven/still_shown': 1,
+  'corpus-external-link.xlsx same ok': 9,
+  'corpus-external-link.xlsx same removal_unproven/still_shown': 1,
+  'corpus-hyperlink.xlsx same ok': 12,
+  'corpus-nofa-implicit-intersection.xlsx same ok': 8,
+  'corpus-nofa-implicit-intersection.xlsx same removal_unproven/still_shown': 2,
+  'corpus-nofa-implicit-intersection.xlsx same place_unknown/place_kind': 2,
+  'corpus-program-budget.xlsx same ok': 10,
+  'corpus-redistricting-evaluation.xlsx same ok': 9,
+  'corpus-redistricting-evaluation.xlsx same removal_unproven/still_shown': 1,
+  'corpus-site-list.xlsx same ok': 6,
+  'corpus-site-list.xlsx same removal_unproven/still_shown': 4,
+  'corpus-zoning-fees-iterating.xlsx same ok': 9,
+  'corpus-zoning-fees-iterating.xlsx same removal_unproven/still_shown': 1,
+  'idxexample.odt same ok': 3,
+  'lo-controls.docx same ok': 3,
+  'lo-controls.odt same ok': 2,
+  'lo-controls.odt DIFF ok -> ok': 1,
+  'lo-openpyxl.ods same ok': 10,
+  'lo-openpyxl.ods same removal_unproven/still_shown': 1,
+  'lo-openpyxl.ods DIFF removal_unproven/copy_differs -> ok': 1,
+  'lo-openpyxl.xlsx same ok': 11,
+  'lo-openpyxl.xlsx same removal_unproven/still_shown': 1,
+  'lo-writer.ods same ok': 8,
+  'lo-writer.ods same removal_unproven/still_shown': 2,
+  'lo-writer.ods DIFF removal_unproven/copy_differs -> ok': 2,
+  'lo-writer.xlsx same ok': 10,
+  'lo-writer.xlsx same removal_unproven/still_shown': 2,
+  'openpyxl.xlsx same removal_unproven/still_shown': 2,
+  'openpyxl.xlsx same ok': 10,
+  'plain.docx same ok': 3,
+  'writer.xlsx same ok': 10,
+  'writer.xlsx same removal_unproven/still_shown': 2
+}
