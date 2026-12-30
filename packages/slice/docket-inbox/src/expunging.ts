@@ -28,6 +28,7 @@ import {
   DECIDED_WORDS,
   EXPUNGED,
   SUGGESTION,
+  TAKEN,
   TO_EXPUNGE,
   WENT,
 } from "./tables.ts";
@@ -193,7 +194,7 @@ export const filingExpunged =
   (open, { filing, ground, by, at, hold }) => {
     const tx = joinTransaction(open, state.given.store);
     const rows = state.rows(
-      sql`SELECT d.* FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE d.filing = ${filing}`,
+      sql`SELECT d.* FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE d.filing = ${filing} OR d.suggestion IN (SELECT suggestion FROM ${TAKEN} WHERE filing = ${filing})`,
     );
     for (const one of suggestionsHeld(state, DECIDED_WORDS, rows)) {
       const left = expunge(tx, DECIDED_WORDS, { suggestion: one.thing }, ground, by, hold);

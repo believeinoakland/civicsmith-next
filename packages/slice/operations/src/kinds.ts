@@ -34,8 +34,8 @@ import type { WatchFields } from "./looking.ts";
 import { accept } from "./outcome.ts";
 import { paceOf } from "./schedule.ts";
 import { fieldsOf, seesDocument, seesHeldProject } from "./sight.ts";
-import { add, type OperationsState } from "./state.ts";
-import { DECLINED, SOURCE } from "./tables.ts";
+import type { OperationsState } from "./state.ts";
+import { DECLINED_WHY, SOURCE } from "./tables.ts";
 import { idOf, textOrNull } from "./values.ts";
 
 type Barred = GroundIncomplete | HoldInPlace | HoldUnknown;
@@ -133,18 +133,11 @@ function specsOf(state: OperationsState): readonly ActKindSpec[] {
 // ---- words of others ----
 
 /** Why an owner declined to have a document watched. That they did stays, so it is not proposed again. */
-const declinedHeld = (
-  state: OperationsState,
-  { document = null, project = null, by = null, at = null }: Row,
-): WordsHeld => ({
+const declinedHeld = (state: OperationsState, document: string, project: string): WordsHeld => ({
   project: idOf(project),
   act: null,
-  take: (open, ground, member, hold) => {
-    const tx = state.join(open);
-    const barred = removeRow(tx, DECLINED, { document, project }, ground, member, hold);
-    if (barred === null) add(tx, DECLINED, { document, project, by, at, reason: "" });
-    return barred;
-  },
+  take: (open, ground, member, hold) =>
+    removeRow(state.join(open), DECLINED_WHY, { document, project }, ground, member, hold),
 });
 
 /** Registers the two kinds of act, and the words held here, or refuses. */
@@ -160,9 +153,9 @@ export function registerKinds(state: OperationsState): Outcome<true, SlotFilled>
     find: (ctx, { declined: document, project }) => {
       if (!seesHeldProject(state, ctx, project) || !seesDocument(state, ctx, document)) return null;
       const row = state.row(
-        sql`SELECT * FROM ${DECLINED} WHERE document = ${document} AND project = ${project} AND reason <> ''`,
+        sql`SELECT 1 AS held FROM ${DECLINED_WHY} WHERE document = ${document} AND project = ${project}`,
       );
-      return row === null ? null : declinedHeld(state, row);
+      return row === null ? null : declinedHeld(state, document, project);
     },
     under: () => [],
   });

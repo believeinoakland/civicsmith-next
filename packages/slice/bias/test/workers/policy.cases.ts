@@ -352,7 +352,9 @@ export const Cases = casesObject({
 
   // canon:3c03sk — Proposal
   // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
-  "a proposal set aside is kept with who and why, is open no longer and is never taken up": async (state) => {
+  "a proposal set aside is open no longer, stands apart with who and why, and may be taken up, both acts kept": async (
+    state,
+  ) => {
     const w = await world(state);
     const [id, ours, other] = [await held(w), await held(w, { project: OVERSIGHT }, w.ctx.inRun), await held(w)];
     const aside = (proposal: string, reason: string | null = "We wrote our own.", ctx = w.ctx.ann) =>
@@ -372,7 +374,28 @@ export const Cases = casesObject({
       [ours],
     );
     refusedWith(await aside(id), "proposal_unknown");
-    refusedWith(await take(w, id, { uptake: "edited", content: written() }), "proposal_unknown");
     assert.deepEqual(value(await act(w, biasSets, { project: null, after: null, limit: 5 })).items, []);
+    value(await aside(ours, "Not of ours."));
+    const apart = async (ctx = w.ctx.ann, about: readonly string[] | null = null) =>
+      value(
+        await act(w, openStatementProposals, { request: null, after: null, limit: 9, aside: true, about }, ctx),
+      ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
+    const [first, second, third] = [
+      [id, "ann", "We wrote our own.", undefined],
+      [ours, "ann", "Not of ours.", undefined],
+      [other, "ann", null, undefined],
+    ];
+    assert.deepEqual(
+      [await apart(), await apart(w.ctx.bo)],
+      [
+        [first, second, third],
+        [first, third],
+      ],
+    );
+    assert.deepEqual([await apart(w.ctx.ann, [OVERSIGHT]), await apart(w.ctx.bo, [OVERSIGHT])], [[second], []]);
+    const edited = { uptake: "edited", content: written() };
+    value(await take(w, id, edited, w.ctx.bo));
+    refusedWith(await take(w, id, edited), "proposal_unknown");
+    assert.deepEqual([(await open(w)).items, (await apart())[0]], [[], [id, "ann", "We wrote our own.", "bo"]]);
   },
 });

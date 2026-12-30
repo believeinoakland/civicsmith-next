@@ -23,7 +23,7 @@ import {
   openProposalsShape,
   type Proposed,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -210,7 +210,7 @@ export const PARSE = {
   policyVersions: parser<ArgsOf<typeof C.policyVersions>>({ policy: text, after: orNull(text), limit: number }),
   askForFollow: parser<ArgsOf<typeof C.askForFollow>>({ want: text, project: orNull(text) }),
   proposeFollow: proposedParser,
-  openFollowProposals: parseOpenProposalsAsked,
+  openFollowProposals: parseProposalsAsked,
   acceptFollow: acceptanceParser,
   declineFollow: parseSettingAside,
 };
