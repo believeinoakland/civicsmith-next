@@ -732,6 +732,11 @@ export type CaseNotice =
    *  no basis for them; whether it means them is the owner's to judge. */
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   | ({ readonly notice: "name_in_small_letters"; readonly name: string } & FaultPlace)
+  /** A claim, the title, something left out, or words on a contradiction or a calculation say this, which nothing they are
+   *  held to holds, and no program can tell whether that shows it (`wordsToCheck` of `slice/case-judging`): the owner
+   *  judges it, and changes the words where nothing does. A claim beneath a finding that they may not see is not told of. */
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  | ({ readonly notice: "words_to_check"; readonly says: string } & FaultPlace)
   /** Something was left out of the case because it would tell the hour (`leaveOutOfCase` of `slice/case-evidence`). */
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   | { readonly notice: "left_out"; readonly document: Id<string>; readonly what: LeavesOut }
@@ -822,7 +827,7 @@ export type CaseNotice =
    *  until whoever carried it withdraws it or it holds again; or the case doesn't state that the rule was not followed, or,
    *  of a cure, that the later act followed it on every part that was broken (`breach_not_stated`), and it stays carried: so it is too where the owners
    *  put that rule into no case, since an outcome brings none in by itself; or
-   *  nothing that the case carries shows it, though the record holds what does (`not_carried`), and it stays carried: a
+   *  nothing that the case carries shows it, or of a success only the team's own acts do, though the record holds what does (`not_carried`), and it stays carried: a
    *  finding of the case that cites one of the papers that show it brings it in. That what showed it was removed for good is
    *  told by `shown_no_more`. */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome

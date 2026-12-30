@@ -53,7 +53,10 @@ const isAmong = (all: readonly string[], one: CaseNotice): boolean => all.includ
 
 const documentHere = materialNamed;
 /** Where a name stands in the case, by the finding of the evidence, the part and the sentence. */
-const placeHere = (view: CeremonyView, one: Extract<CaseNotice, { readonly notice: "name_in_small_letters" }>): View =>
+const placeHere = (
+  view: CeremonyView,
+  one: Extract<CaseNotice, { readonly notice: "name_in_small_letters" | "words_to_check" }>,
+): View =>
   placeSaid({ ...one, hour: null, name: null }, evidenceOf(view), (finding) => {
     const question = questionByKey(view, finding);
     return question === null ? said("screen.case.a-finding") : findingHere(view, question);
@@ -180,6 +183,8 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
       return small(joined(one.names.map((name) => called(name))));
     case "name_in_small_letters":
       return small(line(called(one.name), placeHere(view, one)));
+    case "words_to_check":
+      return small(line(called(one.says), placeHere(view, one)));
     case "left_out":
       return small(said(codeWord("case-evidence", one.what)));
     case "released_from_hold":
@@ -251,7 +256,10 @@ function noticeRow(view: CeremonyView, one: CaseNotice, at: number): View {
     beneath: line(
       "document" in one ? documentHere(view, one.document) : null,
       // Where a name stands is told by the case's own keys (`placeHere`), and not by its questions.
-      one.notice !== "name_in_small_letters" && "finding" in one && typeof one.finding === "string"
+      one.notice !== "name_in_small_letters" &&
+        one.notice !== "words_to_check" &&
+        "finding" in one &&
+        typeof one.finding === "string"
         ? findingHere(view, one.finding)
         : null,
     ),

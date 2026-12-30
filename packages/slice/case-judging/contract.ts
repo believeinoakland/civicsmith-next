@@ -26,6 +26,7 @@ import type {
   CaseFormatUnknown,
   CaseTooLarge,
   Cite,
+  HeldText,
   Sentence,
   SentenceEvidence,
   StatementKind,
@@ -51,6 +52,7 @@ import {
 import { recordsNamed as recordsNamedImpl } from "./src/records.ts";
 import { checkStated as checkStatedImpl, readStatedParts as readStatedPartsImpl } from "./src/rules.ts";
 import { checkSentences as checkSentencesImpl } from "./src/sentences.ts";
+import { wordsToCheck as wordsToCheckImpl } from "./src/untold.ts";
 
 // ---- sentences ----
 
@@ -457,15 +459,13 @@ export type DocumentCheck =
   // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
   | "sentence_framed"
   /** A finding's claim states a quotation, a date, a figure or a name that none of its legs holds, nor what a document
-   *  of one says of itself (`textsHeld` of `slice/case-document`): told as of a sentence that cites the finding. It isn't
-   *  judged of a finding with a leg on another edition, whose claim the case doesn't state. The member concludes on a
-   *  version that says what its legs show, or that has a leg that shows it. */
+   *  of one says of itself (`textsHeld` of `slice/case-document`). What can't be told of it is no fault (`wordsToCheck`).
+   *  The member concludes on a version that says what its legs show, or that has a leg that shows it. */
   // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
   // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
   | "claim_not_shown"
-  /** The same of the title, by the relied-on findings; of an exclusion, by all that the case holds, unless it says that
-   *  the team doesn't have what it names or left it out, told by a closed list of English words; of the publisher's words
-   *  on a contradiction; or of what is said of a calculation, which is then named. The writer changes the words. */
+  /** The same of the title, by the relied-on findings; of the publisher's words on a contradiction; or of what is said of
+   *  a calculation, which is then named. The writer changes the words. */
   // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
   // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
   // canon:kz6rn4 — The disclosure is stated and attributed
@@ -790,8 +790,8 @@ export type HourToldBy =
 
 /** One fault a check found, and where: the finding by its key, the leg by its place, the document or observation, the
  *  calculation, the determination and the outcome, each by its place, the axis, the statement or account, and the
- *  sentence, the exclusion or the contradiction whose words are at fault, each `null` where it is not that, and all of
- *  them for the title; and, of `hour_told` alone, what tells the hour. What a check finds of a
+ *  sentence, the contradiction whose words are at fault, and the exclusion, of which `wordsToCheck` alone tells, each
+ *  `null` where it is not that, and all of them for the title; and, of `hour_told` alone, what tells the hour. What a check finds of a
  *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation.
  *  `calculation_undisclosed` is told at each relied-on leg that rests on one, and names the calculation beside it. */
 export type CheckFault = {
@@ -823,6 +823,18 @@ export type CheckFault = {
 // canon:36t8tj — The checks before signing
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export const checkCaseDocument: (document: CaseDocument) => readonly CheckFault[] = checkCaseDocumentImpl;
+
+/** Takes a case document and returns each thing that a claim, the title, an exclusion or words on a contradiction or a
+ *  calculation state that nothing they are held to holds, where a program can't tell that it isn't so, with the text and
+ *  the words: an amount rounded without saying so, a count under a hundred, an amount that may be added up or a share that
+ *  may be worked out from what is held; a rule's number; an office by its common name, or a name of which its last word or
+ *  its word for an office stands there; a name that another part of the case holds; anything in an exclusion, unless it
+ *  says that the team doesn't have what it names or left it out, or in a claim with a leg on another edition. It refuses
+ *  nothing: an owner is shown each, and judges it. A text with something that is refused is not among them. Never throws. */
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+export const wordsToCheck: (document: CaseDocument) => readonly { readonly is: HeldText; readonly says: string }[] =
+  wordsToCheckImpl;
 
 // ---- the evidence's text ----
 

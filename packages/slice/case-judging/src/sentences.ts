@@ -4,7 +4,7 @@
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { Cite, Evidence, NormJudged, Sentence, SentenceEvidence } from "@civicsmith/slice-case-document";
 import type { SentenceFault } from "../contract.ts";
-import { type Held, heldIn, namesHeld, notHeld, plain, statedIn } from "./stated.ts";
+import { allNotHeld, type Held, heldIn, namesHeld, plain, statedIn } from "./stated.ts";
 
 // ---- what a sentence says of a claim ----
 
@@ -220,24 +220,23 @@ function misstated(own: string, cited: readonly Evidence[]): readonly number[] {
 // ---- whether a sentence is of what the team says ----
 
 const TEAM =
-  "we|(?:the|this|our) (?:team|project|case|edition|publisher)|(?:first|last|earlier|previous|older) edition|edition \\d+";
+  "we|(?:the|this|our|its) (?:team|project|case|edition|publisher|calculation|workbook|count|sample|search)|(?:first|last|earlier|previous|older) edition|edition \\d+";
 const TELLS =
-  "sa(?:y|ys|id)|stat(?:e|es|ed)|claim(?:s|ed)?|wrote|writes?|written|hold|holds|held|leav(?:e|es|ing) out|left(?: \\p{L}+){0,8} out|omit(?:s|ted)?|exclud(?:e|es|ed)|not (?:included?|have|get|receive|reach|find)|never (?:had|got|received|reached|found)|lacks?|search(?:es|ed)?|look(?:s|ed)?|sought|seek|ask(?:s|ed)?|request(?:s|ed)?|disclos(?:e|es|ed)|declar(?:e|es|ed)|explain(?:s|ed)?|not(?:e|es|ed)";
+  "sa(?:y|ys|id)|stat(?:e|es|ed)|claim(?:s|ed)?|wrote|writes?|written|hold|holds|held|leav(?:e|es|ing) out|left(?: \\p{L}+){0,8} out|omit(?:s|ted)?|exclud(?:e|es|ed)|(?:could|can|did|do|does|has|have|had|is|are|was|were) not|no|nothing|never|lacks?|search(?:es|ed)?|look(?:s|ed)?|sought|seek|ask(?:s|ed)?|request(?:s|ed)?|tried|wanted|chose|decided|corrected|changed|removed|withheld|kept|disclos(?:e|es|ed)|declar(?:e|es|ed)|explain(?:s|ed)?|not(?:e|es|ed)|counts?|counted|covers?|covered|measures?|measured|takes?|took|includes?|included";
 const OF_THE_TEAM = [
   new RegExp(`(?<!\\p{L})(?:${TEAM})(?!\\p{L}).*(?<!\\p{L})(?:${TELLS})(?!\\p{L})`, "isu"),
-  /(?<!\p{L})(?:(?:is|are|was|were|been|being) (?:left out|omitted|excluded|not included))(?!\p{L})/iu,
+  /(?<!\p{L})(?:(?:is|are|was|were|been|being) (?:left out|omitted|excluded|not included)|not in (?:the|this|our) case)(?!\p{L})/iu,
 ];
-/** Whether a sentence says of itself that it is of what the team says, sought or left out, by a closed list of English
- *  words. */
+/** Whether a sentence says of itself that it is of what the team says, counted, sought or left out, by a closed list of
+ *  English words. */
 const isOfTheTeam = (own: string): boolean => {
   const read = plain(own).replace(/n't\b/gi, " not");
   return OF_THE_TEAM.some((form) => form.test(read));
 };
 
-const LACKED =
-  /(?<!\p{L})(?:left out|leave out|omit(?:s|ted)?|exclud(?:e|es|ed)|(?:do|does|did|has|have|had|could|was|were|is|are) not (?:yet )?(?:have|get|got|receive|received|include|included|reach|reached|obtain|obtained|see|seen|find|found|given|released|public)|never (?:got|had|came|received|reached|sent|given|released|saw|answered)|withh(?:o|e)lds?|refus(?:e|es|ed)|missing|unavailable|den(?:y|ied)|sealed|(?:waiting|still wait) for|asked us)(?!\p{L})/iu;
-/** Whether an exclusion says that the team doesn't have what it names, or keeps it out. */
-export const isOfWhatIsLacked = (text: string): boolean => LACKED.test(plain(text).replace(/n't\b/gi, " not"));
+/** Whether a sentence says that a search came to nothing: `The archive holds nothing on Acme`. */
+const cameToNothing = (own: string): boolean =>
+  /(?<!\p{L})(?:no|not|nothing|none|nobody|never)(?!\p{L})/iu.test(plain(own));
 
 // ---- how a sentence reads what it cites ----
 
@@ -336,7 +335,8 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
         continue;
       }
       held.push(found.held);
-      if (isTheirs && found.theirs !== null) theirs.push(found.theirs);
+      if (found.theirs !== null && (isTheirs || (cite.to === "look" && cameToNothing(stated.own))))
+        theirs.push(found.theirs);
       cited.push(found.evidence);
       if (contradicts(own, found)) faults.push(fault("sentence_contradicted", cite, null));
     }
@@ -347,8 +347,8 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
       // Members' words alone show nothing that happened.
       if (sentence.as === "fact" && !isTheirs && cited.every((one) => one.texts.length === 0 && one.membersWords))
         faults.push(...sentence.cites.map((cite) => fault("sentence_unsupported", cite, null)));
-      const missing = notHeld(stated, [...held, ...theirs], names);
-      if (missing !== null) faults.push(fault("sentence_fact_not_cited", null, missing));
+      const [missing] = allNotHeld(stated, [...held, ...theirs], names);
+      if (missing !== undefined) faults.push(fault("sentence_fact_not_cited", null, missing.said));
     }
     return faults;
   });

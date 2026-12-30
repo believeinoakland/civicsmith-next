@@ -1,7 +1,7 @@
 // What each cite of a case holds, for its sentences to be checked against.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CASE_FORMAT, type Cite, caseEvidence, fixedWords } from "../contract.ts";
+import { CASE_FORMAT, type Cite, caseEvidence, fixedWords, textsHeld } from "../contract.ts";
 import {
   ANA,
   CLAIM,
@@ -117,10 +117,18 @@ test("each cite of a case holds what the document states of it and nothing furth
     [{ to: "contradiction", item: 0 }, "We think the minutes are right"],
     [{ to: "previous_edition" }, "The lease was rushed"],
     [{ to: "calculation", calculation: workbook().calculation }, "What was paid for dredging?"],
+    [{ to: "action", item: 3 }, "It had ended"],
   ] as const) {
     assert.ok(words !== undefined && of(cite)?.membersWords?.includes(words), `${cite.to} ${words}`);
     assert.ok(!of(cite)?.texts.includes(words), cite.to);
   }
+  // A claim is held to what its finding rests on and never to itself, though a sentence may say it again.
+  const [claim] = textsHeld(everyForm());
+  assert.ok(claim !== undefined && of({ to: "finding", finding: "lease" })?.texts.includes(claim.text));
+  assert.ok(claim.text === CLAIM && !claim.texts.includes(CLAIM) && claim.onlyTold === "all");
+  // Of a title in capitals only what stands in the relied-on findings is a name that any sentence may use.
+  const inCapitals = caseEvidence({ ...everyForm(), title: "What Dee Fox Gave The Port" }).names.join("\n");
+  assert.ok(!inCapitals.includes("Fox") && /\bPort\b/.test(inCapitals));
   // The page says nothing of a cause where no act fell short, so neither does the evidence.
   const unstated = fixed["determination.cause_not_established"];
   assert.ok(!texts({ to: "determination", item: 1 }).includes(unstated));
