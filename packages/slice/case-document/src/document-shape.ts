@@ -98,6 +98,8 @@ import type {
   DraftablePart,
   FindingRole,
   JudgedRef,
+  LeftOutOfCase,
+  LeftOutThing,
   LensStatement,
   MachineDraft,
   NamedPerson,
@@ -114,7 +116,7 @@ import type {
   StatementWriter,
   TieAttestation,
 } from "../contract.ts";
-import { ruleShape, rulesLeftOut } from "./rule-shape.ts";
+import { ruleShape, rulesNamed } from "./rule-shape.ts";
 import {
   chosen,
   count,
@@ -836,7 +838,7 @@ const contradiction: Shape<DisclosedContradiction> = tagged<DisclosedContradicti
   not_shown: object({ ...disclosed, standing: word("not_shown"), sides: oneSide }),
 });
 const personFields = {
-  name: text,
+  name: orNull(text),
   basis: oneOf<NamedPerson["basis"]>({
     act: true,
     position: true,
@@ -848,9 +850,11 @@ const personFields = {
   }),
   cites: list(cite),
 };
-const person = chosen<NamedPerson>((row) =>
-  has(row, "beside") ? object({ ...personFields, beside: text }) : (object(personFields) as Shape<NamedPerson>),
-);
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+const person = chosen<NamedPerson>((row) => {
+  const said = { ...(has(row, "title") && { title: text }), ...(has(row, "beside") && { beside: text }) };
+  return object({ ...personFields, ...said } as Parameters<typeof object<NamedPerson>>[0]);
+});
 const personFact: Shape<PersonFact> = object({ fact: text, why: text, cites: list(cite) });
 /** What a case calls material of people: one that calls nothing so leaves it out. */
 const personFacts: Shape<readonly PersonFact[]> = (value, at) =>
@@ -938,9 +942,45 @@ const teamSlug = matching<TeamSlug>((value) => parseTeamSlug(value).ok);
 const caseFormat = oneOf<CaseFormat>({ "civicsmith-case/1": true });
 const caseId = id("CASE");
 
+const things = {
+  document: object({ is: word("document"), title: text, sha256: digest, place: orNull(extent) }),
+  rule: object({ is: word("rule"), norm: id<string>(), title: text, citedAs: text, portion: orNull(text) }),
+  published_finding: object({
+    is: word("published_finding"),
+    case: caseId,
+    edition: ordinal,
+    finding: id("INQ"),
+    address: text,
+  }),
+} satisfies Readonly<Record<LeftOutThing["is"], unknown>>;
+const thing: Shape<LeftOutThing> = tagged<LeftOutThing, "is">("is", things);
+const leftOutNamed: Shape<LeftOutOfCase> = object<LeftOutOfCase>({
+  rules: rulesNamed,
+  evidence: list(object({ finding: text, thing })),
+  suggestions: list(
+    object({
+      finding: text,
+      by: oneOf<LeftOutOfCase["suggestions"][number]["by"]>({ ai: true, member: true }),
+      claim: orNull(text),
+      things: list(object({ thing, says: orNull(text) })),
+      reason: orNull(text),
+    }),
+  ),
+  others: flag,
+  othersAside: flag,
+});
+/** The shape of what was left out though it points the other way: something, or it isn't there. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+const leftOut: Shape<LeftOutOfCase> = (value, at) => {
+  const bad = leftOutNamed(value, at);
+  if (bad !== null) return bad;
+  const { rules, evidence, suggestions, others, othersAside } = value as LeftOutOfCase;
+  return rules.length + evidence.length + suggestions.length === 0 && !others && !othersAside ? at : null;
+};
+
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
 // canon:ta68p1 — A case document without its manifest block is refused
-const always: Fields<Omit<CaseDocument, "rulesLeftOut" | "personFacts">> = {
+const always: Fields<Omit<CaseDocument, "leftOut" | "personFacts">> = {
   format: caseFormat,
   language: word("en"),
   method: object({
@@ -991,7 +1031,7 @@ const always: Fields<Omit<CaseDocument, "rulesLeftOut" | "personFacts">> = {
 const fields = chosen<CaseDocument>((row) =>
   object({
     ...always,
-    ...(has(row, "rulesLeftOut") ? { rulesLeftOut } : {}),
+    ...(has(row, "leftOut") ? { leftOut } : {}),
     ...(has(row, "personFacts") ? { personFacts } : {}),
   } as Fields<CaseDocument>),
 );

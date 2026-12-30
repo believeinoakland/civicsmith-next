@@ -12336,6 +12336,11 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.exclusion-why-needed": { en: "Say why it is left out." },
   "screen.case.explain": { en: "Explain it" },
+  "screen.case.in-conflict-words": { en: "What you say of contradiction {n}" },
+  "screen.case.in-exclusion": { en: "Left out, number {n}" },
+  "screen.case.not-recomputed": {
+    en: "This workbook wasn't worked out again here, and the case says so. You may add the team's own words on it.",
+  },
   "screen.case.explain-help": {
     en: "For whoever reads the case. If the case can't show the other side, name neither that record nor who holds it.",
   },
@@ -12373,6 +12378,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.left-out": { en: "Left out:" },
   "screen.case.left-out-help": {
     en: "A case that is silent about its limits claims to cover everything. Say what it doesn't cover.",
+  },
+  "screen.case.contradicted-where": {
+    en: "The contradiction stands there, or on the page of a question that this finding rests on.",
   },
   "screen.case.left-out-means": { en: "What this case doesn't cover, so that readers know its limits." },
   "screen.case.left-out-none": {
@@ -12432,7 +12440,24 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.part-not-drawn": {
     en: "This isn't worked out for the draft as it now stands. Draw the evidence again under Findings and their roles.",
   },
-  "screen.case.people-means": { en: "Everybody the case calls by name, and what allows it." },
+  "screen.case.people-means": { en: "Everybody the case tells of, by name or by title, and what allows it." },
+  "screen.case.person-told": { en: "How the case tells of them" },
+  "screen.case.person-told-help": {
+    en: "The owners choose. What they did stays in the case either way. If you choose nothing, they are named, or stay as they were.",
+  },
+  "screen.case.person-by-name": { en: "By name" },
+  "screen.case.person-by-title": { en: "By title only" },
+  "screen.case.person-by-both": { en: "By name and title" },
+  "screen.case.person-title": { en: "Their title or role" },
+  "screen.case.person-title-help": {
+    en: "As readers should read it, such as the head of the building department, and without the name. It has to be the one they had when they did what the case tells of. If only the title is shown, the name stays inside your team, though a document that the case carries may still give it. Only an owner can change that. Civicsmith looks for the name in what you write, but it can't find a nickname, a misspelling, initials alone, or part of the name in small letters. Read the case for those yourself.",
+  },
+  "screen.case.person-told-needed": {
+    en: "You wrote a title. Choose whether readers are told the title only, or the name and the title.",
+  },
+  "screen.case.person-title-needed": { en: "Write the title first, or choose to tell of them by name." },
+  "screen.case.person-told-title": { en: "Readers are told only the title:" },
+  "screen.case.person-told-both": { en: "Readers are told the name and the title:" },
   "screen.case.people-none": { en: "The case names nobody yet." },
   "screen.case.people-say": { en: "Every person a case names needs a reason that is on record, with what shows it." },
   "screen.case.person-add": { en: "Name this person" },
@@ -12659,6 +12684,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Yes. The case may name it as support for a finding, and quotes nothing from it.",
   },
   "screen.case.home-lists-no": { en: "No" },
+  "screen.case.home-lists-before": { en: "Whoever looked through it last answered:" },
+  "screen.case.home-lists-before-yes": { en: "It does." },
+  "screen.case.home-lists-before-no": { en: "It doesn't." },
   "screen.case.home-unchecked": { en: "No member has looked through it yet as it stands." },
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },
@@ -12701,6 +12729,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-cannot": { en: "No copy can be made in which all of this is covered." },
   "screen.case.home-copy": { en: "A copy goes along, in which this is covered:" },
   "screen.case.home-copy-left-out": { en: "The copy also leaves out:" },
+  "screen.case.home-copy-followed": {
+    en: "In these places the copy may show it more closely. Someone who suspects a few words could check which one fits:",
+  },
+  "screen.case.home-copy-followed-do": {
+    en: "If it is in a table, cover all of the table.",
+  },
   "screen.case.home-copy-unread": { en: "Look at these places in it, whose words nobody could read:" },
   "screen.case.sold-open": { en: "Open this document first, and everything attached to it." },
   "screen.case.sold-what": { en: "What of a standard that is sold is in it?" },
@@ -12725,6 +12759,12 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.contact-of-document": {
     en: "The team's own words on this document hold this, or a member's signed account of it. If it is where somebody lives or their own number, whoever wrote them writes them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+  },
+  "screen.case.person-observed": {
+    en: "A member's own account names this person, and the case carries that account whole. List them among the people of the case, by name or by title, with the reason. Or that member writes another account without the name, and the finding rests on that one.",
+  },
+  "screen.case.person-of-document": {
+    en: "The team's own words on this document name this person, or a member's signed account of it. List them among the people of the case, with the reason for naming them. Or whoever wrote the words writes them again without the name.",
   },
   "screen.case.contact-told": {
     en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
@@ -12787,7 +12827,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Why the case names them beside their race, sex, age or the like",
   },
   "screen.case.person-beside-help": {
-    en: "Only an owner writes this. The published case gives it with their name, and it can't be taken back. A document that the finding rests on has to state the fact in its own words. Leave it empty if the case doesn't tell such a fact about them.",
+    en: "Only an owner writes this. The published case gives it with their name, and it can't be taken back. A document that the finding rests on has to state the fact in its own words: cite that passage above. Leave it empty if the case doesn't tell such a fact about them.",
   },
   "screen.case.person-beside-is": {
     en: "Why they are named beside their race, sex, age or the like:",
@@ -12884,6 +12924,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.review-copy.entry-at": { en: "Entry {n}" },
   "screen.review-copy.covered-contact": {
     en: "If it belongs to an office, an organization or a place, list it on the page of the case among the addresses of offices, and it is shown.",
+  },
+  "screen.review-copy.covered-name": {
+    en: "Write the title in place of the name, or choose on the page of the case to tell of this person by name.",
   },
   "screen.review-copy.covered-cites": {
     en: "Write the sentence differently, or take out what it cites, and it is shown.",
@@ -13098,6 +13141,59 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.nothing": { en: "Nothing can be published yet: this project has no open draft of a case." },
   "screen.publish.nothing-here": { en: "None of the drafts read here can be published. There may be more." },
   "screen.publish.notices": { en: "Good to know before you sign" },
+  "screen.publish.against": { en: "Suggested against the case" },
+  "screen.publish.against-means": {
+    en: "What an AI suggested against something that this case claims, and that nobody has decided on yet.",
+  },
+  "screen.publish.against-say": {
+    en: "Decide on each before you prepare the case. The case can't be signed until then, and one owner's decision is enough.",
+  },
+  "screen.publish.against-none": { en: "Nothing waits for your decision." },
+  "screen.publish.against-not-known": {
+    en: "This can be told once the evidence of the draft has been drawn. Draw it on the page of the case.",
+  },
+  "screen.publish.against-again": {
+    en: "Preparing the case again brings in what you decide after it was prepared.",
+  },
+  "screen.publish.against-connected": {
+    en: "What you connect stands on the question as evidence against the claim. The case says that it leaves it out until the question is concluded again with it.",
+  },
+  "screen.publish.against-claim": { en: "The case claims:" },
+  "screen.publish.against-connect": { en: "Connect as evidence against" },
+  "screen.publish.against-connect-there": { en: "Connect it on the question's page" },
+  "screen.publish.against-reason": {
+    en: "If you set it aside, the published case may name it as set aside, with the reason you give.",
+  },
+  "screen.publish.against-cut": { en: "Something that this suggestion rested on is missing now." },
+  "screen.publish.against-case": { en: "A published case" },
+  "screen.publish.against-thing": { en: "Something in the record" },
+  "screen.publish.against-answers": { en: "Another answer to this question:" },
+  "screen.publish.against-no-claim": { en: "Another answer to this question, which makes no claim" },
+  "screen.publish.against-whole": { en: "See it whole on the question's page" },
+  "screen.publish.against-asks": { en: "Does this speak against the claim?" },
+  "screen.publish.against-no": { en: "No" },
+  "screen.publish.against-yes": { en: "Yes" },
+  "screen.publish.against-said-yes": {
+    en: "An owner said that it speaks against the claim. Set it aside, or connect what it rests on as evidence against the claim, on the question's page.",
+  },
+  "screen.publish.against-said": { en: "What owners said of other answers" },
+  "screen.publish.against-does": { en: "It speaks against the claim" },
+  "screen.publish.against-does-not": { en: "It doesn't speak against the claim" },
+  "screen.publish.against-does-after-all": { en: "It does speak against the claim" },
+  "screen.publish.against-does-not-after-all": { en: "It doesn't speak against the claim after all" },
+  "screen.publish.against-aside-already": { en: "Set aside already" },
+  "screen.publish.against-more": { en: "There are more. They show once you have decided on these." },
+  "screen.publish.against-aside": { en: "Suggestions against the case's claims that were set aside: {count}" },
+  "screen.publish.against-aside-of": { en: "Set aside: {count}" },
+  "screen.publish.against-aside-way": { en: "To the question" },
+  "screen.publish.left-owners": { en: "What you, as an owner, should know of what is left out" },
+  "screen.publish.left-named": { en: "The case names it." },
+  "screen.publish.left-unnamed": {
+    en: "The case doesn't name it. It says only that something was left out.",
+  },
+  "screen.publish.left-way": { en: "Connect it again on the question's page, and conclude again" },
+  "screen.publish.support-left": { en: "Once connected in support of a claim, and left out: {count}" },
+  "screen.publish.support-not-named": { en: "A case may not name it, so don't name it in what you left out." },
   "screen.publish.notices-means": { en: "None of this stops you. You decide whether it matters." },
   "screen.publish.open-public": { en: "Open the public page" },
   "screen.publish.opens": { en: "What opens of the rest of your project's thinking" },
@@ -13115,7 +13211,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.owners": { en: "Only an owner can sign" },
   "screen.publish.owners-means": { en: "A case is published under the signature of an owner of its project." },
   "screen.publish.owners-say": {
-    en: "Everything written here stays as it is. An owner prepares the case and signs it.",
+    en: "Everything written here stays as it is. An owner prepares the case and signs it. Where the project has several owners, each of the others agrees to it first.",
   },
   "screen.publish.permanent": { en: "What becomes permanent" },
   "screen.publish.permanent-means": { en: "What anyone can read from then on, for good." },
@@ -13139,6 +13235,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Preparing publishes nothing. The case is held, checked and unsigned, until you sign it or end it.",
   },
   "screen.publish.prepare-not-yet": { en: "The case can be prepared once nothing stands in the way any more." },
+  "screen.publish.prepare-undecided": {
+    en: "Something suggested against the case still waits for your decision. If you decide after preparing, you may have to prepare the case again.",
+  },
   "screen.publish.prepare-replaces": {
     en: "A case was prepared for this edition before. Preparing it again takes its place, and what was prepared before is gone.",
   },
@@ -13230,6 +13329,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.sign-files": {
     en: "A case with very many or very large files needs several steps. Then keep Civicsmith open, or come back within 24 hours.",
   },
+  "screen.publish.sign-decide-first": {
+    en: 'Something suggested against the case waits for your decision before you can sign. It stands above, under "Suggested against the case".',
+  },
+  "screen.publish.sign-awaits": { en: "The agreement of these owners is still awaited before anybody can sign:" },
   "screen.publish.sign-first": { en: "You can sign once you have prepared the case and it is held." },
   "screen.publish.sign-hour": {
     en: "An unnamed source's material last came in on a day that isn't over. Published before that day ends, the case shows that the material was in by then. To avoid that, sign later than",

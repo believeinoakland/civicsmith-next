@@ -22,6 +22,7 @@
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
     "@civicsmith/slice-action-keeping": "workspace:*",
+    "@civicsmith/slice-assistant": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-case-check-forms": "workspace:*",

@@ -16,8 +16,9 @@ import {
   sayHowTheyKnow,
 } from "@civicsmith/slice-case-evidence";
 import { checkCase, type PreparedShown, prepareCase, preparedFor } from "@civicsmith/slice-case-preparation";
+import { suggestVersion } from "@civicsmith/slice-citing";
 import { editionsOf } from "@civicsmith/slice-publication";
-import { type ArgsOf, at, SECOND, STRANGER, TIPS, bytesOf as utf8, value, type World } from "@civicsmith/world";
+import { type ArgsOf, aiIn, at, SECOND, STRANGER, TIPS, bytesOf as utf8, value, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { type Key, keyOf, sign } from "@civicsmith/world/keys";
@@ -26,6 +27,7 @@ import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { draftOn } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
+import { checkedText } from "../../../case-checks/test/workers/checked-text.ts";
 import * as C from "../../contract.ts";
 import { hooksOf, preparationOf } from "./world.ts";
 
@@ -97,6 +99,7 @@ export async function answered(w: World, question: string): Promise<void> {
 async function concludedOn(w: World, document: string) {
   await pause();
   const question = await opened(w, "Was the lease put to a vote?");
+  await checkedText(w, document, paragraph(0));
   await cited(w, question, { document, place: paragraph(0) });
   await answered(w, question);
   return { question, document };
@@ -185,8 +188,13 @@ async function drafted(w: World, { by = "ann", of, word = "minutes", text, rests
   await w.done(by, readyEvidence, { ...on(draft), after: null });
   return { draft, rests: on1 };
 }
-export const credited = (w: World, draft: string, what: "publishing" | { readonly attested: string }, by: string) =>
-  w.done(by, chooseCredit, { on: { ...on(draft), for: what }, credit: { level: "team" }, reason: "It is the team's." });
+export const credited = (
+  w: World,
+  draft: string,
+  what: "publishing" | { readonly attested: string },
+  by: string,
+  level: "team" | "name" = "team",
+) => w.done(by, chooseCredit, { on: { ...on(draft), for: what }, credit: { level }, reason: "So it is to be told." });
 /** Answers each thing that a case is found to want, as an owner does. */
 async function answerWants(w: World, draft: string, opens: string, by: string): Promise<void> {
   const { wants } = await w.done(by, checkCase, { ...on(draft), opens } as ArgsOf<typeof checkCase>);
@@ -198,8 +206,9 @@ async function answerWants(w: World, draft: string, opens: string, by: string): 
       await w.done(by, sayHowTheyKnow, { ...on(draft), material: want.material, knows: { notSafeToSay: true } });
     else if (want.want === "knows_source")
       for (const source of unnamedOf(w)) await w.done(by, sayKnowsSource, { source, knows: true });
+    // Vouched for by the team alone, a source who isn't named would bear out no finding by itself.
     else if (want.want === "credit" && typeof want.for === "object" && "attested" in want.for)
-      await credited(w, draft, { attested: want.for.attested }, by);
+      await credited(w, draft, { attested: want.for.attested }, by, "name");
 }
 /** A case prepared from a draft of its own, as an owner prepares one. */
 export async function prepared(w: World, its: Its = {}): Promise<Case> {
@@ -289,6 +298,15 @@ export function atFile(w: World, nth: number, act: () => unknown): void {
     hooksOf(w).files = undefined;
     await act();
   };
+}
+/** Has the AI suggest another answer to the question that a case relies on, and answers the suggestion's id. */
+export async function answeredOtherwise(w: World, { rests: { question, document } }: Case): Promise<string> {
+  const legs = [{ rests: { document, place: paragraph(0) }, role: "supports", note: null, limited: false }] as const;
+  const account = { question, derivedFrom: null, name: "Voted on", description: "What the minutes show.", legs };
+  const sent = { request: null, proposal: { ...account, claim: "The lease was put to a vote" } };
+  const { proposal } = await w.done(aiIn(TIPS as Id<string>), suggestVersion, sent);
+  if (proposal === null) throw new Error("nothing was held");
+  return proposal;
 }
 /** Whether the public store can be written to. */
 export function storeStands(w: World, isUp: boolean): void {

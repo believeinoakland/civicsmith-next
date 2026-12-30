@@ -152,6 +152,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const its = await breach(w);
       const given = caseOf(w, its.found);
+      given.cites.all = true;
       const shown = await piece(w, "The minutes: the lease was put to a vote.");
       const { success } = await recorded(w, stating({ determination: its.id }, [shown.given]));
       const part = await harm(w, its);
@@ -170,15 +171,24 @@ export const Cases = casesObject({
       assert.ok(read);
       assert.deepEqual(given.faults(read), []);
       assert.deepEqual([read.carried, read.ended, read.waiting], [[first, second, third], [last], []]);
+      // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+      given.cites.all = false;
+      const bare = await given.read();
+      assert.deepEqual([bare?.carried.includes(first), bare?.unshown.includes(first)], [false, true]);
+      assert.equal(bare?.outcomes.length, bare?.carried.length);
+      given.cites.all = true;
       const breached = { determination: 0, norm: 0 };
-      const whole = { says: "The board put it right.", shownBy: [{ notCarried: true }] } as const;
+      const says = "The board put it right.";
+      assert.ok(
+        read.outcomes.every(({ shownBy }) => shownBy.length > 0 && !shownBy.some((one) => "notCarried" in one)),
+      );
       const on = new Date(w.clock.now()).toISOString().slice(0, 10);
       assert.deepEqual(
-        read.outcomes.map(({ carriedBy, carriedAt: _, ...one }) => [one, carriedBy]),
+        read.outcomes.map(({ carriedBy, carriedAt: _, shownBy: __, ...one }) => [one, carriedBy]),
         [
-          { is: "success", success, on: "2026-04-01", ...whole },
-          { is: "harm_addressed", consequence: part, breach: breached, how: "compensated", on, ...whole },
-          { is: "cure", breach: breached, curedBy: { determination: 1, norm: 0 }, on, ...whole },
+          { is: "success", success, on: "2026-04-01", says },
+          { is: "harm_addressed", consequence: part, breach: breached, how: "compensated", on, says },
+          { is: "cure", breach: breached, curedBy: { determination: 1, norm: 0 }, on, says },
         ].map((one) => [one, { level: "name", name: "bo" }]),
       );
       assert.deepEqual(
@@ -221,6 +231,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const its = await breach(w);
     const given = caseOf(w, its.found);
+    given.cites.all = true;
     const prepared = preparedOf(w);
     const preparation = "PREP-1" as Id<"PREP">;
     const as = its.found.edition;
@@ -280,6 +291,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const its = await breach(w);
     const given = caseOf(w, its.found);
+    given.cites.all = true;
     assert.equal(await given.read("dee"), null);
     assert.equal(await given.offices("dee"), null);
     assert.equal(await given.read("ann", "PROJ-none" as Id<string>), null);
@@ -325,6 +337,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const its = await breach(w);
       const given = caseOf(w, its.found);
+      given.cites.all = true;
       const rule = { norm: its.norm, document: its.shown.documents[0] as string };
       const of = { event: await event(w, day("2024-09-10")), office: its.office, findings: its.findings, rule };
       await rested();

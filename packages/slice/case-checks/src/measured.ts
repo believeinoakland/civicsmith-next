@@ -11,7 +11,13 @@ import {
   outsideAll,
 } from "@civicsmith/substrate-norm-binding";
 import type { NormId } from "@civicsmith/substrate-norms";
-import { lineSeenBy, linesAboveMark, officeReadAs, officesReadAlike } from "@civicsmith/substrate-organisations";
+import {
+  lineSeenBy,
+  linesAboveMark,
+  officeReadAs,
+  officesReadAlike,
+  officesReadAlikeSince,
+} from "@civicsmith/substrate-organisations";
 import { eventListed, ownDaysOf } from "@civicsmith/substrate-time";
 import { turnsOn } from "./bound.ts";
 import type { Pins } from "./pins.ts";
@@ -102,23 +108,25 @@ export function bearsOnMeasured(
   const read = officeReadAs(given.organisations, entry.body);
   return read === body || above.includes(read);
 }
-/** Whether a correction made since, or one taken back, bore on it: of a body above it or one that it is outside all of; one
- *  by which a body on whose account the standard may bind was, for a part of the time, any of these or the body itself; or
- *  one by which another office is read as the body or as one above it now, whose lines lead up from there too. `readings`
- *  gives each office that one was read as since, the one it was read as then first. */
+/** Whether a correction made since, or one taken back, bore on it, though it was undone since: of a body above it or one
+ *  that it is outside all of; of an office that was read as the body or as one above it, whose lines lead up from there no
+ *  more; one by which another office came to be read as one of these, whose lines led up from there too; or one by which a
+ *  body on whose account the standard may bind was, for a part of the time, any of these or the body itself. `readings`
+ *  gives each office that one was read as since `officeAct`, the one it was read as then first. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
 export function isTurned(
-  state: State,
+  { given }: State,
   { body, by, above, outside, from }: MeasuredPin,
+  officeAct: number,
   readings: (office: string) => readonly string[],
 ): boolean {
-  const near = [...above, ...outside];
   return (
-    near.some((one) => readings(one).length > 1) ||
+    [...outside, ...from].some((one) => readings(one).length > 1) ||
+    [body, ...above].some((one) => officesReadAlikeSince(given.organisations, one as EntityId, officeAct).length > 0) ||
     by.some((one) => {
       const read = readings(one);
-      return read.length > 1 && [body, ...near].some((other) => read.includes(other));
-    }) ||
-    alikeOf(state, [body, ...above]).some((one) => !from.includes(one))
+      return read.length > 1 && [body, ...above, ...outside].some((other) => read.includes(other));
+    })
   );
 }

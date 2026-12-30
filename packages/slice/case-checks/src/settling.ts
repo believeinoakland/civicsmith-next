@@ -317,6 +317,7 @@ export function carriedIn(
       if (its !== null && its !== "waits") gives(read.passage);
       return its;
     },
+    toldAs: (person) => making.telling.as(person),
     ruleWords: (norm, portion) => {
       const held = normOf(given.norms, given.whole(), norm as NormId);
       if (!held.ok) return null;

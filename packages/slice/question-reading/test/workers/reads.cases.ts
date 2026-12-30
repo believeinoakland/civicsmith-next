@@ -11,6 +11,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   basesHeld,
   citedReader,
+  evidenceOn,
   flagOf,
   purposeWordsReader,
   QUESTION_READING_PACKAGE,
@@ -118,6 +119,18 @@ export const Cases = casesObject({
       const legs = live.legs.filter((one) => one.leg !== leg.leg);
       await t.write(asked.id, { live: { ...live, legs }, cleared: [...cleared, gone] }, { did: "hunch_cleared" });
     }
+    // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+    const connected = async (who: CallerName) =>
+      value(evidenceOn(t.w.reading, await t.w.as(who), asked.id)).map((one) => [
+        one.from,
+        one.leg,
+        one.seen,
+        one.went !== null,
+      ]);
+    const without = (leg: string, seen: boolean) => ["held_without", leg, seen, true];
+    const live = ["basis", open.leg, true, false];
+    assert.deepEqual(await connected("ann"), [live, without(own.leg, true), without(kept.leg, true)]);
+    assert.deepEqual(await connected("bo"), [live, without(own.leg, true), without(kept.leg, false)]);
     const after = async (who: CallerName) => {
       const { hunches, hunchesCleared } = await t.done(who, readQuestion, { question: asked.id });
       return [hunches, hunchesCleared.map((one) => one.leg)];
@@ -322,6 +335,15 @@ export const Cases = casesObject({
     );
     const stray = basesHeld(t.w.reading, await t.w.as("bo"), id, "no position", 1);
     assert.ok(!stray.ok && stray.code === "position_malformed");
+    // What was withdrawn is still told, beside the version that has it.
+    const ever = value(evidenceOn(t.w.reading, await t.w.as("bo"), id));
+    assert.deepEqual(
+      ever.map((one) => [one.from, one.version, one.claim, one.state, one.leg]),
+      [
+        ["version", "First", "Acme signed it.", "accepted", leg.leg],
+        ["withdrawn", null, null, null, leg.leg],
+      ],
+    );
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later

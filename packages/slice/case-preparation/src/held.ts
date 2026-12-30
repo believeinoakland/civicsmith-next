@@ -5,6 +5,7 @@ import {
   type CaseComposed,
   type CaseKept,
   type CaseMoved,
+  claimsOf,
   type MovedMark,
   whatMoved,
 } from "@civicsmith/slice-case-checks";
@@ -92,6 +93,14 @@ function heldOf(state: State, row: Row): Held {
     ended: voided === undefined ? null : { why: fromJson(voided.causes), findings: fromJson(voided.findings) },
     closed: ended.some(({ became }) => became === "published"),
   };
+}
+/** Each finding whose claim a prepared case states, those beneath its own among them, `null` where that can't be told.
+ *  It is asked before each part of a file that is carried, so nothing else of the case is read. */
+// canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+export function claimsHeld(state: State, project: string, preparation: string): ReturnType<typeof claimsOf> {
+  const pinned = pieces(state, PINNED, project, preparation);
+  const secret = secretOf(state, project, preparation) ?? "";
+  return pinned === null ? null : claimsOf(fromJson<Pinned>(veiled(secret, "pinned", pinned)).pins);
 }
 const all = (state: State, project: string, statement: Statement): readonly Held[] =>
   state.rows(project, statement).map((row) => heldOf(state, row));

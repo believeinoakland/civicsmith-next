@@ -26,6 +26,7 @@ import type {
   CaseFormatUnknown,
   CaseTooLarge,
   Cite,
+  HeldText,
   Sentence,
   SentenceEvidence,
   StatementKind,
@@ -42,7 +43,11 @@ import {
   readManifest as readManifestImpl,
   writeManifest as writeManifestImpl,
 } from "./src/case-file.ts";
-import { CHECKS as CHECKSImpl, checkCaseDocument as checkCaseDocumentImpl } from "./src/checks.ts";
+import {
+  CHECKS as CHECKSImpl,
+  checkCaseDocument as checkCaseDocumentImpl,
+  wordOfOne as wordOfOneImpl,
+} from "./src/checks.ts";
 import {
   checkPassage as checkPassageImpl,
   checkPassages as checkPassagesImpl,
@@ -51,11 +56,13 @@ import {
 import { recordsNamed as recordsNamedImpl } from "./src/records.ts";
 import { checkStated as checkStatedImpl, readStatedParts as readStatedPartsImpl } from "./src/rules.ts";
 import { checkSentences as checkSentencesImpl } from "./src/sentences.ts";
+import { wordsToCheck as wordsToCheckImpl } from "./src/untold.ts";
 
 // ---- sentences ----
 
-/** The sentence states a fact and cites nothing, wherever it stands, or what it cites is not in the evidence. The
- *  member ties it to evidence or removes it. */
+/** The sentence states a fact and cites nothing, wherever it stands, or what it cites is not in the evidence; or it
+ *  cites nothing but what members wrote (`Evidence.membersWords`), and doesn't say that it is of what the team says,
+ *  sought or left out. The member ties it to evidence or removes it. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 export type SentenceUnsupported = "sentence_unsupported";
@@ -143,6 +150,14 @@ export type DocumentCheck =
   /** A relied-on finding does not reach the bar; the fault names the axis. */
   // canon:k1dpv8 — Every load-bearing finding of a case meets the project's bar
   | "finding_below_bar"
+  /** A finding of the case, a supporting one too, has no leg that supports it and has an earned grade on some axis
+   *  (`supportOf` of `slice/basis`), whatever the bar and where none is set; one whose legs' grades can't be told has
+   *  none. Weak evidence is enough. No reading of a text has a measured grade of itself, so a passage counts only once
+   *  a member has said that its text matches the page (`attestText` of `slice/content`). The owners have one compared so,
+   *  add a leg that counts, or leave the finding out. */
+  // canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+  // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
+  | "finding_unsupported"
   /** A finding's stated strength is not what its facts give under the version named. */
   // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
   | "strength_differs"
@@ -331,13 +346,19 @@ export type DocumentCheck =
    *  document left out of it, that `questions` doesn't tell, or one is told twice; one whose words are given has neither an
    *  outcome, nor rows, nor a reason of `WhyUntold`, of which nobody but the team's record can say that it is the right
    *  one; or a row is blank, or what was done there is shown by nothing. Or something is said to be left out though it
-   *  points the other way (`RulesLeftOut`) than a determination that states no rule as followed or not followed, or where
-   *  none does, or than one that states that very rule; or it is said twice, or with the rule left blank. */
+   *  points the other way (`RulesLeftOut`) than a determination that states no rule as followed or not followed, or than
+   *  one that states that very rule; or it is said twice, or with the rule left blank. */
   // canon:zx7qjw — A determination rests on published, held or accepted findings
   // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
   // canon:nh6ewp — The published form of an obligation-against-act finding
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   | "determination_unsupported"
+  /** Of a finding, something is wrongly said to be left out as evidence against it, or suggested against it and set aside
+   *  (`LeftOutOfCase`): the case has no such finding, one of its legs rests on that very thing, it is said twice, a suggestion
+   *  names nothing, or something is blank. That nothing more was left out only the publisher's record can
+   *  say. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | "left_out_inconsistent"
   /** An act is found noncompliant with a norm that does not bind the office, or of which that is undetermined; what was
    *  done is not stated, and the outcome is not unclear; an unclear outcome names no question, or another names one; or
    *  a cause is given though no norm was found noncompliant. Of a rule: `worked` names another list or version than
@@ -349,7 +370,7 @@ export type DocumentCheck =
   // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
   // canon:nh6ewp — The published form of an obligation-against-act finding
   | "determination_overstated"
-  /** An outcome is blank, is stated twice, or is shown by nothing or by a part the case does not have; or a success is
+  /** An outcome is blank, is stated twice, or is shown by nothing that the case carries, or by a part it does not have; or a success is
    *  shown by the team's own acts alone. A harm addressed or a cure names a breach that no determination of the case
    *  finds; or a cure is no other determination that an act of the same office complied with the same norm and
    *  portion, or its act came before the breach by the dates of both. A breach is a rule that reads `not_followed` too,
@@ -382,8 +403,8 @@ export type DocumentCheck =
    *    or why it was released from a hold;
    *  - in the team's own words of what it did and chose, such a day with a time of day beside it, or a time of day
    *    where the thing told of is itself dated within a day of one: its own acts, what came of a search, what a hop of
-   *    other material did, a comment, an exclusion, a stake, a tie, a reason, one that a norm binds or was in force
-   *    included, a set of reasons' statement, what would overturn a finding, a bias statement, what a calculation
+   *    other material did, a comment, an exclusion, what a suggestion set aside says and why it was, a
+   *    stake, a tie, a reason, one that a norm binds or was in force included, a set of reasons' statement, what would overturn a finding, a bias statement, what a calculation
    *    counts, its method note and what is disclosed of it, what work it accepted lacks or leaves open, why another
    *    document's author is undetermined, the publisher's words on a contradiction, the cause and the effect a determination gives, why a
    *    document was left out of a question, an
@@ -401,10 +422,13 @@ export type DocumentCheck =
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   | "hour_told"
-  /** A relied-on calculation differs or is unbound, one of a workbook's bindings and what recomputing it found
-   *  included, and that is not disclosed. */
+  /** A calculation of the case, relied on or not, differs or is tied to no source, one of a workbook's bindings and what
+   *  recomputing it found included, whether or not that is disclosed. The owners correct it, tie it to its source or leave
+   *  it out. A workbook that was not recomputed is none: the page says so. */
+  // canon:v9cwcd — A calculation that differs or is tied to no source isn't published, disclosed or not
   // canon:s6dgdk — Checks other parts assign to publication run with these
-  | "calculation_undisclosed"
+  // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+  | "calculation_not_borne_out"
   /** A level's outcome is not the one its counts give, its counts do not add up, or a subject at the documents level is
    *  said to be never looked at. */
   // canon:aj2v3q — A leg whose referent cannot be resolved is counted as unidentified, and caps the level at partial
@@ -421,10 +445,10 @@ export type DocumentCheck =
   /** Outside its sentences and its findings, the document names something it does not hold: a contradiction's finding,
    *  or what one of its sides cites; what is cited for naming a person; the source of an item of the timeline; or what
    *  a calculation's input is not carried for, which is a document or observation here that the input was read from and
-   *  that does not travel whole. A person with no name, or named for an act, a position, a tie or an interest
-   *  with nothing cited for it, is one too. So is a fact about people that is blank, has no reason or names no finding
-   *  that it is material to; a reason for naming somebody beside such a fact that is blank, or stands in a case that
-   *  calls none material; and a contradiction that bears on no finding, a side of one that says
+   *  that does not travel whole. A person with neither name nor title, or with a blank one, or told of for an act, a
+   *  position, a tie or an interest, or as a private party, with nothing cited for it, is one too. So is a fact about people
+   *  that is blank, has no reason or names no finding that it is material to; a reason for naming somebody beside such a fact that is blank,
+   *  or stands in a case that calls none material; and a contradiction that bears on no finding, a side of one that says
    *  nothing, or one acknowledged under a blank name. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   // canon:kz6rn4 — The disclosure is stated and attributed
@@ -433,6 +457,12 @@ export type DocumentCheck =
   // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
   // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
   | "reference_unlisted"
+  /** A person is named beside their race, ethnicity, sex, age or the like (`NamedPerson.beside`), and nothing cited for
+   *  them is a leg that supports its finding and quotes a document's words, which a member's own account isn't. Which of
+   *  those state the fact no program reads: the owner cites the passage that does, and a reader of the case sees it with
+   *  the reason. */
+  // canon:23w6jr — A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
+  | "person_fact_not_quoted"
   /** The title, whom the case is addressed to and for what, the area of government, the words of a stake declared, what
    *  an outward act was, or the words, a reason stated or a name in what is opened of the project's thinking is empty. */
   // canon:2cw2bn — Every published work product carries the standard metadata
@@ -455,6 +485,18 @@ export type DocumentCheck =
    *  sentences on why teams declare bias are that disclosure and never trip this. */
   // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
   | "sentence_framed"
+  /** A finding's claim states a quotation, a date, a figure or a name that none of its legs holds, nor what a document
+   *  of one says of itself (`textsHeld` of `slice/case-document`). What can't be told of it is no fault (`wordsToCheck`).
+   *  The member concludes on a version that says what its legs show, or that has a leg that shows it. */
+  // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  | "claim_not_shown"
+  /** The same of the title, by the relied-on findings; of the publisher's words on a contradiction; or of what is said of
+   *  a calculation, which is then named. The writer changes the words. */
+  // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+  // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+  // canon:kz6rn4 — The disclosure is stated and attributed
+  | "words_not_shown"
   | SentenceUnsupported
   | SentenceFactNotCited
   | SentenceContradicted;
@@ -597,12 +639,23 @@ export type RecordCheck =
   | "actions_misstated"
   /** What is stated of an act and its rules is not what the record gives now: one is stated otherwise than it is, that
    *  something shows it which the case does carry included; one stated reads undetermined, or was superseded; or what is
-   *  said to be left out though it points the other way (`RulesLeftOut`) isn't what comes out now. That a rule was left
+   *  said to be left out though it points the other way (`LeftOutOfCase.rules`) isn't what comes out now. That a rule was left
    *  out otherwise is its owners' choice, and no fault. */
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   | "determination_misstated"
+  /** What the case says was left out though it points the other way, but for rules, or was set aside (`LeftOutOfCase`),
+   *  isn't what the record now gives: something is left unsaid, or said that isn't so. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+  | "left_out_misstated"
+  /** A finding's conclusion, or what it rests on, stands in a conflict of the record that isn't resolved, one that is
+   *  only explained and not shown among them, with something that was connected against its claim, or against that of a
+   *  finding it rests on, and that the case leaves out, whether the case names that or not. It
+   *  is brought in as evidence against, the conclusion is worded anew, the finding dropped, or the conflict resolved. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | "conclusion_contradicted"
   /** The outcomes are not those that members carried to this case: one that holds and waits for no publication is left
    *  out, one is stated that nobody carried or that holds no more, or otherwise than the record has it; or one says
    *  that the team's own action brought the change about, on nothing but evidence that is the team's own act. */
@@ -670,7 +723,8 @@ export type StatedCheck =
   /** Words that a member wrote say that somebody violated, broke or failed to follow a rule, or that they followed
    *  one (`accusingUnlessGiven`): in the
    *  title, whom the case is addressed to and for what, the area, a finding's claim, falsifier or a ground's statement, a
-   *  member's form of a finding against an office, a sentence however it is stated, an exclusion, a reason, a stake, a tie, the publisher's words on a contradiction, a
+   *  member's form of a finding against an office, a sentence however it is stated, an exclusion, what a suggestion set aside says, an AI's too, and why it
+   *  was, a reason, a stake, a tie, the publisher's words on a contradiction, a
    *  comment by a member, a calculation's terms or disclosure, an outward act, an item of the timeline,
    *  what is opened of the project's thinking but the words of a question, which says nothing, also where they stand for a conclusion that `why` says is left out, why a sum of money is another one, a bias statement printed, what a determination says the act was, was done, was the cause or came of it, why a
    *  document was left out, what a rule's force or binding rests on, how a source knows or what shows a document genuine,
@@ -775,9 +829,10 @@ export type HourToldBy =
 
 /** One fault a check found, and where: the finding by its key, the leg by its place, the document or observation, the
  *  calculation, the determination and the outcome, each by its place, the axis, the statement or account, and the
- *  sentence, each `null` where it is not that; and, of `hour_told` alone, what tells the hour. What a check finds of a
+ *  sentence, the contradiction whose words are at fault, and the exclusion, of which `wordsToCheck` alone tells, each
+ *  `null` where it is not that, and all of them for the title; and, of `hour_told` alone, what tells the hour. What a check finds of a
  *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation.
- *  `calculation_undisclosed` is told at each relied-on leg that rests on one, and names the calculation beside it. */
+ *  `calculation_not_borne_out` is told at each leg that rests on one, and names the calculation beside it. */
 export type CheckFault = {
   readonly check: DocumentCheck;
   readonly finding: string | null;
@@ -789,6 +844,8 @@ export type CheckFault = {
   readonly axis: Axis | null;
   readonly part: "account" | StatementKind | null;
   readonly sentence: number | null;
+  readonly exclusion: number | null;
+  readonly contradiction: number | null;
   readonly hour: HourToldBy | null;
 };
 
@@ -796,12 +853,38 @@ export type CheckFault = {
  *  case that passes them. A relied-on finding's chain is judged to its whole depth. A supporting finding may stand
  *  below the bar, and an axis the bar leaves unset is never asked. Its sentences are judged by `checkSentences` over
  *  `caseEvidence`; one of the account given as the team's own reason is judged as a fact. So are the words of an
- *  outcome, and of what a determination says was asked, was done and was the cause, by all that shows them, the names
- *  the act gives among those they may use; but where something the case does not carry shows them too, only that they
- *  contradict nothing is judged, and the rest needs the record. Never throws. */
+ *  outcome, and of what a determination says was asked, was done, was the cause and came of it, by all that shows them,
+ *  the names the act gives among those they may use. What the case does not carry shows no outcome, cause or effect;
+ *  where it shows what was asked or done, only that the words contradict nothing is judged, and the rest needs the
+ *  record. In a statement of the case about itself, what a member wrote shows what the statement is of: a search for
+ *  the scope, an exclusion for what was left out, a bias statement for the acknowledgment, and the edition before for
+ *  what changed. Never throws. */
 // canon:36t8tj — The checks before signing
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export const checkCaseDocument: (document: CaseDocument) => readonly CheckFault[] = checkCaseDocumentImpl;
+/** Takes a case document, and what takes whom a paper of it names as its author or its source and returns the one name of
+ *  a person whom the case tells of by title alone, `null` for anybody else; and returns each leg that the case says is
+ *  apart from another though both are that person's word. The document can't show it, so `independence_overstated` doesn't
+ *  find it, and to say so tells who the person is: it is for the case's owners alone. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export const wordOfOne: (
+  document: CaseDocument,
+  called: (written: string) => string | null,
+) => readonly { readonly finding: string; readonly leg: number }[] = wordOfOneImpl;
+
+/** Takes a case document and returns each thing that a claim, the title, an exclusion or words on a contradiction or a
+ *  calculation state that nothing they are held to holds, where a program can't tell that it isn't so, with the text and
+ *  the words: an amount rounded without saying so, a count under a hundred, an amount that may be added up or a share that
+ *  may be worked out from what is held; a rule's number; an office by its common name, or a name of which its last word or
+ *  its word for an office stands there; a name that another part of the case holds, though for a finding's claim not where
+ *  another claim alone does; a day that is given in two places, or a quotation, a day or a figure of what a member
+ *  wrote of a calculation; the names of what is said of a calculation, and of a title in capitals, where any word may be
+ *  one; anything in an exclusion, or in a claim with a leg on another edition. It refuses nothing: an owner is shown each,
+ *  and judges it. A text with something that is refused is not among them. Never throws. */
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+export const wordsToCheck: (document: CaseDocument) => readonly { readonly is: HeldText; readonly says: string }[] =
+  wordsToCheckImpl;
 
 // ---- the evidence's text ----
 

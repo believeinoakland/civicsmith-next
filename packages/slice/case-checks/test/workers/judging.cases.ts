@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CaseFault } from "@civicsmith/slice-case-check-forms";
-import { nameDraft } from "@civicsmith/slice-case-drafts";
+import { nameDraft, proposeDrafting, setDraftingAside } from "@civicsmith/slice-case-drafts";
 import { readyEvidence } from "@civicsmith/slice-case-evidence";
 import { recordObservation } from "@civicsmith/slice-content";
 import { sayHowTheyDiffer } from "@civicsmith/slice-contradiction-acts";
@@ -27,6 +27,7 @@ import { caseDraftsOf, reviewCopiesOf } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
 import type { State } from "../../src/state.ts";
+import { checkedText } from "./checked-text.ts";
 import { composed, drafted, finding, judged, kept, normOf, wants, worded, written } from "./support.ts";
 import { checksOf, slotsOf, world } from "./world.ts";
 
@@ -48,6 +49,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      await checkedText(w, document, paragraph(0));
       const question = await finding(w, [{ document, place: paragraph(0) }]);
       const draft = await drafted(w, [question], [document], { role: "relied_on" });
       const why = await relied(w, draft, document, "The Board publishes nothing else.");
@@ -179,7 +181,9 @@ export const Cases = casesObject({
       await w.pass(SECOND);
       const made = await composed(w, draft);
       assert.deepEqual([wants(made), (await judged(w, kept(made))).wants], [[], []]);
-      const people = [{ key: "a", name: "Dana Ruiz", basis: "private_party", beside: null, cites: [] }];
+      const people = [
+        { key: "a", name: "Dana Ruiz", basis: "private_party", told: { is: "by_name" }, beside: null, cites: [] },
+      ];
       const named = await composed(w, draft, {}, "ann", { people });
       assert.deepEqual(wants(named), ["own_matter_stated"]);
       const { faults } = await judged(w, named);
@@ -188,6 +192,35 @@ export const Cases = casesObject({
         [["Dana Ruiz", "owners"]],
       );
     },
+
+  // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+  "whom the owners tell of by title stands so in the case, and their name in its own words holds it back": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+    const question = await finding(w, [document]);
+    const draft = await drafted(w, [question], [document]);
+    const cites = [{ to: "finding", question }];
+    const told = { is: "by_title", title: "a speaker" };
+    const dana = { key: "a", name: "Dana Ruiz", told, basis: "act", beside: null, cites };
+    await written(w, draft, { people: [{ ...dana, key: null }] });
+    const namedFaults = ({ faults }: Awaited<ReturnType<typeof judged>>) =>
+      faults.flatMap(({ check, name }) => (check === "person_without_basis" ? [name] : []));
+    const named = async (title: string) =>
+      namedFaults(await judged(w, await composed(w, draft, {}, "ann", { title, people: [dana] })));
+    const { document: made } = await composed(w, draft, {}, "ann", { people: [dana] });
+    assert.deepEqual([made?.people[0]?.name, made?.people[0]?.title], [null, "a speaker"]);
+    assert.deepEqual(await named("What a speaker said"), []);
+    assert.deepEqual(await named("What Ruiz, Dana said"), ["Ruiz, Dana"]);
+    // Another choice ends a case prepared by this one.
+    const held = kept(await composed(w, draft, {}, "ann", {}));
+    assert.deepEqual(namedFaults(await judged(w, held)), []);
+    const both = { ...dana, key: null, told: { is: "by_both", title: "a speaker" } };
+    await written(w, draft, { people: [both] });
+    assert.deepEqual(namedFaults(await judged(w, held)), ["a speaker"]);
+  },
 
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   "an address in the case's own words holds it back, though a public document prints it, unless it is an office's":
@@ -239,7 +272,7 @@ export const Cases = casesObject({
       const question = await finding(w, [document]);
       const draft = await drafted(w, [question], [document]);
       const cites = [{ to: "finding", question }];
-      const dana = { key: "a", name: "Dana Ruiz", basis: "act", beside: null, cites };
+      const dana = { key: "a", name: "Dana Ruiz", basis: "act", told: { is: "by_name" }, beside: null, cites };
       const race = [{ key: "f", fact: "Race", why: "The rule is of it.", cites }];
       const made = (words: object) => composed(w, draft, {}, "ann", { ...words });
       assert.deepEqual(wants(await made({ people: [dana] })), []);
@@ -319,7 +352,14 @@ export const Cases = casesObject({
         ["home_detail_told", "123 Elm Street", "owners"],
       ]);
       const people = [
-        { key: "a", name: "Dana Ruiz", basis: "act", beside: null, cites: [{ to: "finding", question }] },
+        {
+          key: "a",
+          name: "Dana Ruiz",
+          basis: "act",
+          told: { is: "by_name" },
+          beside: null,
+          cites: [{ to: "finding", question }],
+        },
       ];
       assert.deepEqual(await found({ ...says, title: "Dana Ruiz and the lease", people }), []);
 
@@ -381,6 +421,41 @@ export const Cases = casesObject({
     for (const one of ["came_in_today", "no_timestamp_to_show"]) assert.ok(told.includes(one as never), one);
     assert.doesNotMatch(JSON.stringify([notices, faults]), /clerk at the counter/);
   },
+
+  // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+  "an owner is told of each open flag on the account, and of what no program can tell; neither refuses the case":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const draft = await drafted(w, [question], [document]);
+      const words = worded(question);
+      const exclusions = [{ key: null, what: "A letter of the Harbor Union", why: "It is of another lease" }];
+      const left_out = { ...(words["left_out"] as object), exclusions };
+      await written(w, draft, { ...words, left_out });
+      const { stamp } = (await composed(w, draft)).asked.draft.parts.account;
+      const why = "The minutes don't say that nobody voted.";
+      const flags = { project: TIPS, draft, is: "flags", over: stamp, flags: [{ sentence: 0, why }] } as const;
+      const { proposal } = await w.done("bo", proposeDrafting, { request: null, proposal: flags });
+      const told = async () => {
+        const { notices, faults } = await judged(w, await composed(w, draft));
+        assert.ok(!faults.some(({ check }) => check === "words_not_shown"));
+        return notices.flatMap((one) =>
+          one.notice === "flag_open"
+            ? [[one.part, one.sentence, one.says, one.machine]]
+            : one.notice === "words_to_check"
+              ? [[one.exclusion, one.says]]
+              : [],
+        );
+      };
+      const named = [0, "Harbor Union"];
+      assert.deepEqual(await told(), [named, ["account", 0, why, false]]);
+      await w.done("ann", setDraftingAside, {
+        ...{ project: TIPS, reason: null },
+        proposal: proposal ?? assert.fail("it was not held"),
+      });
+      assert.deepEqual(await told(), [named]);
+    },
 
   // canon:0pq0q9 — The check covers every place a case names someone
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
@@ -475,6 +550,7 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+    await checkedText(w, document, paragraph(0));
     const question = await finding(w, [{ document, place: paragraph(0) }]);
     const draft = await drafted(w, [question], [document], { role: "relied_on" });
     await w.done("ann", readyEvidence, { project: TIPS, draft, after: null });
@@ -510,6 +586,7 @@ export const Cases = casesObject({
           key: name,
           name,
           basis: "act",
+          told: { is: "by_name" },
           beside: null,
           cites: [{ to: "finding", question }],
         }));
@@ -566,6 +643,7 @@ export const Cases = casesObject({
         w.done("ann", declareTie, { entity, kind: "holds", capacity, note: "I keep its books.", attribution });
       await declared("employee", "team");
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      await checkedText(w, document, null);
       const question = await finding(w, [document], { about: [{ entity }] as never });
       const draft = await drafted(w, [question], [document]);
       await w.pass(SECOND);

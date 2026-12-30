@@ -45,6 +45,8 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     over: "because it doesn't hold any more",
     breach_not_stated:
       "because the case doesn't state that the rule was not followed, or that the later act followed it on every part that was broken",
+    not_carried:
+      "because nothing in the case shows it. Its own page names what does: cite one of those in a finding of the case, and it comes in.",
     replaced:
       "because another determination took the place of this one. Choose that one instead if the case is to say it.",
     not_of_case: "because it rests on no finding of the case, or the act isn't set beside this rule any more",
@@ -104,6 +106,8 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
   actions_changed: "The team's actions, or how much harm a wrong filing could do, have changed.",
   determination_changed:
     "Something that Civicsmith's statement of a rule was worked out from has changed, or an outcome carried to the case has, or which acts of the record fit what it says of an act has, or a release corrected its list of questions or its calendar. Prepare the case again.",
+  left_out_changed:
+    "What is held or was suggested against a claim of the case has changed. Prepare the case again, so that it says what it leaves out.",
   edition_overtaken: "Another edition was published that this one doesn't take account of.",
   material_deleted: "A document was deleted for cause from the public record.",
   check_fails: "A check the case passed doesn't hold any more. Its owners can see which.",
@@ -147,6 +151,14 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
   team_address: "The team has no public address yet, which every case gives.",
 });
 
+/** How something that the case leaves out stood on its question, or left it, for the owners alone. */
+export const caseChecksLeftFrom = vocabulary<Codes<At<CheckForms.CaseNotice, "from">>>()({
+  basis: "On the question, but not in the version that this case states",
+  version: "In another version of the answer",
+  withdrawn: "Withdrawn since",
+  held_without: "Cleared, since the claim holds without it",
+});
+
 /** What an owner is shown before they prepare a case, and before they sign it. */
 export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "notice">>>()({
   republishes: "The case publishes these documents in full. Whether it may, copyright included, is yours to judge.",
@@ -164,8 +176,12 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   no_timestamp_to_show: "The case has no timestamp it can show for this document, and says so.",
   judge_by_reading: "Read this yourself: whether it tells who the source is, or when, no check can say.",
   names_in_a_row: "A row of a register holds what may be a person's name.",
+  flag_open:
+    "This sentence was flagged as not borne out by what it cites, and nobody has answered. Change it, cite what shows it, or set the flag aside.",
+  words_to_check:
+    "The evidence for this doesn't have these words as they stand, and a program can't tell whether they are right. They may be a rounded amount, a total you worked out, another name for an office, or something the case doesn't include. Check them against the evidence, or change them.",
   name_in_small_letters:
-    "This may be a person's name, and the case gives no basis for naming them. If it is one, say why the case names them.",
+    "This may be the name of a person whom the case doesn't name. If it is, say why the case names them, or write it without the name. What a member signed or observed only that member can write anew.",
   left_out: "This is left out, since it would tell the hour.",
   released_from_hold: "The safety check once held this file, and it was released.",
   not_included: "This is not included in the case, which gives its fingerprint alone.",
@@ -184,13 +200,17 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
     "What the case may say of this act would fit another act too. A document that gives a detail by which they differ would tell them apart.",
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
   outcome_left_out:
-    "This outcome doesn't hold any more, or the case doesn't state what it is an outcome of, so the case leaves it out.",
+    "This outcome doesn't hold any more, or the case doesn't state what it is an outcome of or carry what shows it, so the case leaves it out.",
   rule_not_stated:
     "The case states no outcome of this rule, and says why, or that the rule's words aren't given. This sentence could point to a source. You can publish with it, or take the rule out and publish the facts alone.",
   rule_held_by: "This is behind what the case says of this rule. The case tells no more than its own sentence.",
   rule_not_given: "The draft sets this rule beside the act, and the case leaves it out.",
   left_out_others:
     "The case says that something that points the other way was left out, and not what. This sentence could point to a source. It stays while what it speaks of is left out.",
+  evidence_left_out:
+    "Somebody once connected this to the question as evidence against the finding, and the case leaves it out. Where it may be named the case names it; else it says that something was left out. To bring it in, connect it as evidence against, and conclude again.",
+  support_left_out:
+    "Somebody once connected this to the question as evidence for the finding, and the case leaves it out. The case doesn't say so by itself. Where it may be named, you can name it among what you left out. To bring it in, connect it as support, and conclude again.",
   left_out_against:
     "The case leaves out what Civicsmith states of this act by this rule, though it points the other way than what the case does state. The case says so while it stays out.",
   rule_reads_otherwise: "An earlier edition said otherwise of this rule.",

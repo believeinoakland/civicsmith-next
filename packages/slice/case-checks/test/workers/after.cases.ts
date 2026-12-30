@@ -35,6 +35,7 @@ import { composerOf } from "../../src/composer.ts";
 import { standingOf } from "../../src/standing.ts";
 import { runIn, State } from "../../src/state.ts";
 import { ACKNOWLEDGED, ACKNOWLEDGED_SALT, TABLES } from "../../src/tables.ts";
+import { checkedText } from "./checked-text.ts";
 import {
   calculated,
   column,
@@ -56,6 +57,7 @@ const project = TIPS as Id<string>;
  *  finding rests on, and the document that is in. */
 async function relied(w: World, also: { readonly sheet: string; readonly target: object } | null = null) {
   const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+  await checkedText(w, document, paragraph(0));
   const rests = also === null ? [] : [{ target: also.target } as never];
   const question = await finding(w, [{ document, place: paragraph(0) }, ...rests]);
   const documents = also === null ? [document] : [document, also.sheet];

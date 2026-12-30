@@ -47,6 +47,14 @@
 //   | `objects` | they said what they object to, whether or not they had agreed before | `agreeToCase` |
 //   | `asked` | otherwise: their agreement is awaited. What keeps an owner from agreeing they alone are told, as their act is refused; everybody else is told only that it is awaited | either |
 //
+// An owner agrees only once nothing that an AI suggested against a claim of the case, and that they may see, waits for a
+// decision (`undecidedAgainst` of `slice/citing`): the claims are those of the case's own findings and of each finding
+// beneath them that it states (`claimsOf` of `slice/case-checks`). Where
+// something comes to wait after they agreed they read `asked` until an owner has decided on it, and then `agreed` again,
+// unless the case itself changed with it. Whoever prepared the case can't sign until then either. That it is so, what it
+// is and that they had agreed before are told to nobody else, and a case that no owner may see such a thing against
+// waits for nothing.
+//
 // Of a case that is void or published nobody is asked any more: it tells who had agreed or objected last, and when, as
 // history. That a case waits for its owners is no state of its own: it is held all the while, without limit of time.
 //
@@ -68,6 +76,7 @@ import type {
   PositionReader,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
+import type { AwayCredentials } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
@@ -126,6 +135,7 @@ import type {
   ProjectUnknown,
   TextMalformed,
 } from "@civicsmith/slice-case-evidence";
+import type { Citing } from "@civicsmith/slice-citing";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type { OpenedTo } from "@civicsmith/slice-project-stances";
 import type { EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
@@ -151,7 +161,11 @@ import {
 } from "./src/ending.ts";
 import { preparationsExpungedUnderHold as preparationsExpungedUnderHoldImpl } from "./src/expunging.ts";
 import { CASE_PREPARATION_ITEMS as CASE_PREPARATION_ITEMS_IMPL } from "./src/items.ts";
-import { agreedCasesOf as agreedCasesOfImpl, ownersAwaited as ownersAwaitedImpl } from "./src/owners.ts";
+import {
+  agreedCasesOf as agreedCasesOfImpl,
+  ownersAwaited as ownersAwaitedImpl,
+  ownersLooked as ownersLookedImpl,
+} from "./src/owners.ts";
 import {
   CASE_PREPARATION_READINGS as CASE_PREPARATION_READINGS_IMPL,
   casePreparationRebuild as casePreparationRebuildImpl,
@@ -207,7 +221,9 @@ export type Preparing = Branded<object, "Preparing">;
 /** What this package is given at startup: its store handle, which names no project yet; its holds on ops, by which it
  *  also calls `attestTies` of `substrate/organisations`, the scheduler and items, bound with `CASE_PREPARATION_ITEMS`;
  *  the handles of `slice/case-evidence`, `slice/case-checks`, the drafts, their copies and the published record;
- *  authority's readers, that of a project's owners among them; the kinds of lawful demand; the clock and the randomness. */
+ *  `slice/citing`, for what waits for an owner's decision; `awayCredentials`, by which it looks at that as an owner who is
+ *  away may see it, and at nothing else (rule: the owners' agreement); authority's readers, that of a project's owners
+ *  among them; the kinds of lawful demand; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type CasePreparationStart = {
   readonly store: ProjectScopes;
@@ -219,6 +235,8 @@ export type CasePreparationStart = {
   readonly caseDrafts: CaseDrafts;
   readonly copies: ReviewCopies;
   readonly publication: Publication;
+  readonly citing: Citing;
+  readonly away: AwayCredentials;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly activeMember: ActiveMemberReader;
@@ -389,10 +407,11 @@ export type HeldState =
   | { readonly is: "undetermined" };
 
 /** Where one owner stands to a prepared case (rule: the owners' agreement): whether they agreed or object, and since
- *  when, or are asked, `at` then `null`; and `seesAll`, whether they may see all that it rests on, without which nobody
- *  can agree, by the projects they have joined (`maySeeCase` of `slice/case-checks`). That is told of a case still to be signed, and only to an owner who may see all of it themself, so that
- *  they can share what is missing or leave it out; it is `null` to everybody else, and where it can't be told, as of a case
- *  that states an act of the team's or a determination and holds nothing else out of their sight. */
+ *  when, or are asked, `at` then `null`, also of one who had agreed and has something left to decide on since; and
+ *  `seesAll`, whether they may see all that it rests on, without which nobody can agree, by the projects they have joined
+ *  (`maySeeCase` of `slice/case-checks`). That is told of a case still to be signed, and only to an owner who may see
+ *  all of it themself, so that they can share what is missing or leave it out; it is `null` to everybody else, and where
+ *  it can't be told, as of a case that states an act of the team's or a determination and holds nothing else out of their sight. */
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type OwnerStands = {
@@ -406,7 +425,8 @@ export type OwnerStands = {
  *  by the instant read before anything of its text was, so that whatever moved while it was composed moved since; the
  *  digest of its text, which a signature would be over, `null` once the case is void, whose text may quote what was
  *  expunged since; each finding the caller may see, at the version it pins, with
- *  its role; `unseen`, whether the case rests on anything the caller may not see, and no more of it; how far the
+ *  its role; `beneath`, the same of each finding that the case states since one of those rests on it, whose claim is the
+ *  case's too, as whoever asks what is suggested against the case needs them; `unseen`, whether the case rests on anything the caller may not see, and no more of it; how far the
  *  project's thinking would be opened; whether the draft's words have changed since, which leaves this text and its
  *  check as they are, and is said so that nobody signs the older words unawares; where it stands; and where each owner
  *  does who is asked to agree, in order of handle, or who had answered, of one void or published. That list is empty
@@ -428,6 +448,7 @@ export type PreparedShown = {
     readonly version: string;
     readonly role: FindingRole;
   }[];
+  readonly beneath: readonly { readonly finding: QuestionId; readonly version: string }[];
   readonly unseen: boolean;
   readonly opens: OpenedTo;
   readonly draftMoved: boolean;
@@ -559,17 +580,31 @@ export type AgreesBySigning = "agrees_by_signing";
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export type CaseUnseen = "case_unseen";
 
+/** Something that an AI suggested against a claim of the case, and that this owner may see, waits for an owner's
+ *  decision: to connect it or set it aside, or to say whether another answer speaks against the claim. What it is
+ *  `suggestedAgainst` of `slice/citing` tells them. They can say what they object to all the same. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:m3nb22 — A count is a disclosure
+export type SuggestionUndecided = "suggestion_undecided";
+
 /** Takes a prepared case, and records that this owner agrees to it as it would be published, answering it as it then
- *  stands. It is asked of a case that reads `held`, of an owner who may see all of it; one that can't be told is settled
- *  first. It ends an objection of theirs. One who agrees already changes nothing. It asks no key and no password, since
- *  nothing is published by it. Admitted to a session of an owner other than whoever prepared it, and to no
- *  administrator in their place. Rung: reversible. */
+ *  stands. It is asked of a case that reads `held`, of an owner who may see all of it and has nothing left to decide on;
+ *  one that can't be told is settled first. It ends an objection of theirs. One who agrees already changes nothing. It
+ *  asks no key and no password, since nothing is published by it. Admitted to a session of an owner other than whoever
+ *  prepared it, and to no administrator in their place. Rung: reversible. */
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 // canon:cg6zej — Publication ceremony
 export const agreeToCase: Op<
   { readonly project: string; readonly preparation: string },
   PreparedShown,
-  ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | AgreesBySigning | NotHeld | CaseUnseen,
+  | ArgumentsMalformed
+  | NotASession
+  | PreparationUnknown
+  | NotAnOwner
+  | AgreesBySigning
+  | NotHeld
+  | CaseUnseen
+  | SuggestionUndecided,
   "authored"
 > = agreeToCaseImpl;
 
@@ -761,12 +796,22 @@ export const lastLook: (
 ) => Outcome<true, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld | CaseNotReady, RecheckDetail> =
   lastLookImpl;
 
-/** Takes the handle, a project, a prepared case and the instant it was signed, `null` before that, and returns at once
- *  whose agreement stands in the way: each owner asked who hasn't agreed; and, of one that was signed, whoever took
- *  their agreement back at that instant or since, though they have agreed again. `null` where there is no such case,
- *  which is no agreement either. Only an empty answer lets a case be signed, and be published, so it is asked in the
- *  very turn that does either. It takes no call, so that it can be asked where nobody is signed in. Internal: it
- *  applies no sight, for the package that signs. */
+/** What each active owner of a project may see, taken at one instant, for `ownersAwaited` to ask in a turn that waits for
+ *  nothing. It is good for the call that took it, right before that turn, and is kept nowhere. */
+export type OwnersLooks = Branded<object, "OwnersLooks">;
+/** Takes the handle and a project, and takes those looks. Internal: nothing of them is told to anybody. */
+// canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
+export const ownersLooked: (preparing: Preparing, project: Id<string>) => Promise<OwnersLooks> = ownersLookedImpl;
+
+/** Takes the handle, a project, a prepared case, the instant it was signed, `null` before that, and the owners' looks,
+ *  and returns at once whose agreement stands in the way: each owner asked who hasn't agreed or has something left to
+ *  decide on (rule: the owners' agreement); whoever prepared it, where they have; and, of one that was signed, whoever
+ *  took their agreement back at that instant or since, though they have agreed again. Why it is awaited isn't said, and
+ *  is told to nobody but the owner it is of. With `null` for the looks it goes by the owners' acts alone, for one who
+ *  can wait for nothing and only asks when to look again: an empty answer then lets nothing be signed. It answers `null`
+ *  where there is no such case, which is no agreement either. Else only an empty answer lets a case be signed, and be
+ *  published, so it is asked in the very turn that does either. It takes no call, so that it can be asked where nobody
+ *  is signed in. Internal, for the package that signs. */
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 // canon:ybm701 — The publisher is the owner whose signature commits the case
 // canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
@@ -775,22 +820,25 @@ export const ownersAwaited: (
   project: Id<string>,
   preparation: Id<string>,
   since: Instant | null,
+  looks: OwnersLooks | null,
 ) => readonly Actor[] | null = ownersAwaitedImpl;
 
 /** Takes the handle, a project and a member, and returns each case that they prepared there and that is held, to which
- *  every owner asked has agreed, with when the last of them did; none to which nobody else was asked. It is for the
+ *  every owner asked agrees, with when the last of them did; none to which nobody else was asked. It is for the
  *  package that signs to tell them. It writes nothing. Internal: it applies no sight. */
 // canon:cg6zej — Publication ceremony
 export const agreedCasesOf: (
   preparing: Preparing,
   project: Id<string>,
   member: Actor,
-) => readonly {
-  readonly preparation: PreparationId;
-  readonly draft: CaseDraftId;
-  readonly as: EditionRef;
-  readonly at: Instant;
-}[] = agreedCasesOfImpl;
+) => Promise<
+  readonly {
+    readonly preparation: PreparationId;
+    readonly draft: CaseDraftId;
+    readonly as: EditionRef;
+    readonly at: Instant;
+  }[]
+> = agreedCasesOfImpl;
 
 /** The prepared case carries no such file. */
 export type FileNotOwed = "file_not_owed";
@@ -997,7 +1045,7 @@ export type OwnerObjectsCode = "owner_objects";
  *  the note.
  *
  *  A To-do for each owner whom a held case asks to agree, told to them alone, saying who prepared it. It leaves as they
- *  agree or object, and with the case.
+ *  agree or object, and with the case; and is back while something waits for their decision, though they had agreed.
  *
  *  A Status for the other owners, told to them alone, for each owner who objects, saying who and never the words, which
  *  the case gives to whoever may read them (`readPrepared`). It leaves as that owner agrees, and with the case. */

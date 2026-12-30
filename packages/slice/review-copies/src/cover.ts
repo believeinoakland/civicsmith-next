@@ -1,7 +1,7 @@
 // What of a draft's own words a reader outside the team is not shown, judged as the copy is read: a sentence that
 // cites what may not be shown now, and a telephone number or a street address that no member said is an office's.
 import { contactFinder, type View } from "@civicsmith/found-jurisdictions";
-import type { DraftCite, DraftHeld, DraftPart } from "@civicsmith/slice-case-drafts";
+import { type DraftCite, type DraftHeld, type DraftPart, nameFinder, namesInside } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
 import { cited, PARTS, SPOKEN, sentencesIn } from "./parts.ts";
 import type { CopiesState } from "./state.ts";
@@ -39,7 +39,8 @@ function fieldsIn({ parts }: DraftHeld): readonly Field[] {
     for (const field of ["to", "for"] as const) add("addressed", { entry: null, field }, addressed[field]);
   each("related_work", parts.related_work.words, ["team", "title", "address"]);
   each("disclosures", parts.disclosures.words, ["says"]);
-  parts.people.words?.forEach(({ beside }, entry) => {
+  parts.people.words?.forEach(({ told: how, beside }, entry) => {
+    if (how.is !== "by_name") add("people", { entry, field: "title" }, how.title);
     if (beside !== null) add("people", { entry, field: "beside" }, beside);
   });
   each("person_facts", parts.person_facts.words, ["fact", "why"]);
@@ -88,6 +89,20 @@ export function contactsOutside(view: View, offices: readonly string[]): (text: 
   return (text) => outside(finder.in(text), text, offices).map((one) => told(text, one).trim());
 }
 
+/** Every name of those whom a draft tells of by title alone, its own and the record's others; `null` where that can't be
+ *  told, when none of its words are shown. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+function insideOf(state: CopiesState, { parts }: DraftHeld): readonly string[] | null {
+  const people = parts.people.words ?? [];
+  const own = namesInside(people);
+  if (own.length === 0) return [];
+  try {
+    return state.composer === null ? null : [...own, ...state.composer.names(people)];
+  } catch {
+    return null;
+  }
+}
+
 /** A draft's words as a reader outside is shown them. */
 export type Cover = {
   /** What is covered, and where. */
@@ -118,17 +133,24 @@ export function coverOf(state: CopiesState, held: DraftHeld): Cover {
   };
   const finder = contactFinder(state.given.jurisdiction().view);
   const contactsIn = (text: string): readonly Stretch[] => outside(finder.in(text), text, offices.words ?? []);
+  const inside = insideOf(state, held);
+  const given = (held.parts.people.words ?? []).flatMap(({ name, told }) => (told.is === "by_title" ? [] : [name]));
+  const namesIn = nameFinder(inside ?? [], given);
   const states = (text: string): string => {
+    if (inside === null) return COVER_MARK;
     let [shown, at] = ["", 0];
-    for (const { from, to } of contactsIn(text)) {
-      shown += text.slice(at, from) + COVER_MARK;
-      at = to;
+    for (const { from, to } of [...contactsIn(text), ...namesIn(text)].sort((a, b) => a.from - b.from)) {
+      if (from >= at) shown += text.slice(at, from) + COVER_MARK;
+      at = Math.max(at, to);
     }
     return shown + text.slice(at);
   };
   const whole = new Set<string>();
   const covered = fields.flatMap(({ part, place, text, cites }): C.WordsCovered[] => {
-    if (cites.every(isShown)) return contactsIn(text).length > 0 ? [{ part, place, why: "contact" }] : [];
+    if (inside !== null && cites.every(isShown)) {
+      if (namesIn(text).length > 0) return [{ part, place, why: "name_inside" }];
+      return contactsIn(text).length > 0 ? [{ part, place, why: "contact" }] : [];
+    }
     whole.add(keyOf([part, place]));
     return [{ part, place, why: "not_shown" }];
   });

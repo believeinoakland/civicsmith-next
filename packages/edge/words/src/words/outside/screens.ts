@@ -1072,6 +1072,26 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.person-fact": {
     en: "A fact about people that this case gives, since its owners say it matters to it:",
   },
+  "screen.published.left_out-title": { en: "What Civicsmith states is not in it" },
+  "screen.published.left_out-whose": {
+    en: "Civicsmith works this out from the team's record and states it itself. The case's author didn't write it.",
+  },
+  "screen.published.left_out-against": { en: "Against" },
+  "screen.published.left_out-place": { en: "At {place}" },
+  "screen.published.left_out-portion": { en: "Its portion {portion}" },
+  "screen.published.left_out-published": { en: "A finding of the published case {case}, edition {edition}" },
+  "screen.published.left_out-evidence": {
+    en: "Somebody on the team once connected it to this question as evidence against the finding. This case doesn't set it against the finding.",
+  },
+  "screen.published.left_out-by_ai": { en: "An AI suggested this, and the team set it aside." },
+  "screen.published.left_out-by_member": { en: "A member of the team suggested this, and the team set it aside." },
+  "screen.published.left_out-claims": { en: "It claims:" },
+  "screen.published.left_out-says": { en: "The suggestion says of it:" },
+  "screen.published.left_out-reason": { en: "The reason given for setting it aside:" },
+  "screen.published.left_out-no_reason": { en: "No reason was given for setting it aside." },
+  "screen.published.left_out-others_aside": {
+    en: "Something suggested against a claim of this case was set aside.",
+  },
   "screen.published.leg-of": { en: "leg {n}" },
   "screen.published.leg-published": { en: "A finding of another published edition" },
   "screen.published.lens": { en: "The lens this case was produced under" },

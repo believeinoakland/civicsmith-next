@@ -40,5 +40,5 @@ export function drawn<R, M>(
     now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
-  return { keys, acts, says: (key: string) => keys.includes(key) };
+  return { view, keys, acts, says: (key: string) => keys.includes(key) };
 }

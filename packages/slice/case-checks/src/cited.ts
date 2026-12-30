@@ -9,7 +9,7 @@ import { canonicalJson, type Id, instantAt, parseId, type Sha256Hex, sha256 } fr
 import { call } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import { type ConnectionBehind, connectionBehind } from "@civicsmith/slice-case-evidence";
+import { amountsBehind, type ConnectionBehind, connectionBehind } from "@civicsmith/slice-case-evidence";
 import type {
   CitedConnection,
   CitedOccurrence,
@@ -81,7 +81,7 @@ function statedAll(making: Making, documents: readonly string[]): readonly Sha25
  *  for one the call may not see. */
 export const labelOf = (making: Making, id: string): string | null => {
   const read = entityOf(making.state.given.entities, making.ctx, making.readAs(id));
-  return read.ok ? read.value.label : null;
+  return read.ok ? making.calls(read.value) : null;
 };
 
 /** Keeps for the owner what went of what a leg states (`Making.restsOnLeft`). */
@@ -288,10 +288,13 @@ export async function occurrenceStated(
   const { obligor, obligee, performance } = held.fields;
   const { source, trigger } = read.value;
   const { due, triggerRemoved, matchRemoved, derivation } = read.value.occurrence;
+  const amounts = amountsBehind(making.state.given.evidencing, making.ctx, read.value);
+  if (amounts === null) return null;
   legLeft(making, at, [...triggerRemoved, ...matchRemoved, ...forceLeft(derivation.sourceInForce)]);
   const heldIn = statedAll(
     making,
-    [...source.passages, ...(trigger?.passages ?? [])].map(({ document }) => document),
+    // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+    [...[...source.passages, ...(trigger?.passages ?? [])].map(({ document }) => document), ...amounts],
   );
   const [owedBy, owedTo] = [labelOf(making, obligor), obligee === null ? null : labelOf(making, obligee)];
   if (heldIn === null || owedBy === null || (owedTo === null && obligee !== null)) return null;

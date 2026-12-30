@@ -7,7 +7,7 @@ import { bytesOf } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
 import { type Held, isOpen, keptOf } from "./held.ts";
 import { againstOf, judgedNow, settled, weigh } from "./settling.ts";
-import { reached, shownOf } from "./shown.ts";
+import { caseShown, reached } from "./shown.ts";
 import { pieces, State } from "./state.ts";
 import { WITHHELD } from "./tables.ts";
 import { accept, fromJson, refuse, text } from "./values.ts";
@@ -43,7 +43,7 @@ export const preparedFor: typeof C.preparedFor = (preparing, ctx, project, prepa
   const state = State.of(preparing);
   const door = doorOf(state, ctx, { project, preparation }, "preparer");
   if (!door.ok) return door;
-  const { state: stands, unseen, owners: _, ...shown } = shownOf(state, ctx, door.value);
+  const { state: stands, unseen, ...shown } = caseShown(state, ctx, door.value);
   const { text: words, sha256 } = door.value;
   // One who may no longer see all of it is not whom the text attests for, whatever the feeds have told by now.
   if (stands.is !== "held" || unseen || words === null) return refuse("not_held");
@@ -57,7 +57,7 @@ export const preparedWithheld: typeof C.preparedWithheld = (preparing, ctx, proj
   const state = State.of(preparing);
   const door = doorOf(state, ctx, { project, preparation }, "owner");
   if (!door.ok) return door;
-  const { state: stands, unseen, findings } = shownOf(state, ctx, door.value);
+  const { state: stands, unseen, findings } = caseShown(state, ctx, door.value);
   const { draft, preparation: of } = door.value;
   const kept = pieces(state, WITHHELD, draft.project, of);
   const secret = secretOf(state, draft.project, of);

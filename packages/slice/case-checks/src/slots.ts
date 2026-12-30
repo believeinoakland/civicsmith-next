@@ -19,7 +19,7 @@ import { orElse } from "./values.ts";
 type Read = NonNullable<Awaited<ReturnType<C.DeterminationsForCases["read"]>>>;
 export type OfRules = Pick<
   Read,
-  | ("otherwise" | "unstated" | "unmentioned" | "unbroken" | "causeless" | "shownNoMore")
+  | ("otherwise" | "unstated" | "unmentioned" | "unbroken" | "unshown" | "causeless" | "shownNoMore")
   | ("notGiven" | "leftOut" | "against" | "acts" | "determinations")
 >;
 export type SlotsRead = Readonly<
