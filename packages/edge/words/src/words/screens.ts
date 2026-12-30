@@ -10492,6 +10492,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.part-own": { en: "Which provision of this law does it?" },
   "screen.standard.part-own-help": { en: "Where something was renumbered or moved, choose its new place." },
   "screen.standard.part-own-policy": { en: "Which provision of this rule carries it out?" },
+  "screen.standard.part-own-untold": { en: "The record will name this rule, and not which provision of it." },
   "screen.standard.part-passage": { en: "It is cited by the passage that this provision was entered with:" },
   "screen.standard.part-taking-in": { en: "Which provision of that law takes it in?" },
   "screen.standard.part-text": {

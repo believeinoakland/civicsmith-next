@@ -151,18 +151,18 @@ export function adopted(view: StandardView, norm: Norm, held: Held): View {
           if (takes === null) return { missing: "screen.standard.takes-needed" };
           if (edition !== null && !mode) return { missing: "screen.standard.mode-needed" };
           const source = memory.source.adopt.chosen;
-          const said =
+          const shown =
             by === "rule"
               ? section.given()
               : source === null
                 ? { missing: "screen.subject.source-needed" as const }
                 : { path: null, cites: source.passage };
-          if ("missing" in said) return said;
+          if ("missing" in shown) return shown;
           return {
             norm: norm.id,
             body: by === "event" ? (memory.whom.adopt.chosen?.id ?? null) : null,
-            act: by === "rule" ? { norm: law?.id ?? "", path: said.path } : { event: event ?? "" },
-            cites: said.cites,
+            act: by === "rule" ? { norm: law?.id ?? "", path: shown.path } : { event: event ?? "" },
+            cites: shown.cites,
             from: from === "" ? { event: event ?? "" } : { date: from },
             takes,
             detail: adoptionDetail(edition, mode),

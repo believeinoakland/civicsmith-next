@@ -188,7 +188,12 @@ export function doneBy(
                 one !== null
                   ? citedBy("screen.standard.part-passage", one, names)
                   : stands === UNTOLD || stands === WHOLE
-                    ? together(stands === UNTOLD ? note("screen.standard.part-unlisted-says") : null, search)
+                    ? together(
+                        stands === UNTOLD
+                          ? note(whole ? "screen.standard.part-own-untold" : "screen.standard.part-unlisted-says")
+                          : null,
+                        search,
+                      )
                     : null,
               )
             : together(note("screen.standard.part-none"), ruleOf(view, key), search),
