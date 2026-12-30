@@ -11,6 +11,7 @@ import * as preparation from "@civicsmith/slice-case-preparation";
 import * as contents from "@civicsmith/slice-content";
 import * as counselPackets from "@civicsmith/slice-counsel-packets";
 import * as determining from "@civicsmith/slice-determinations";
+import * as templating from "@civicsmith/slice-filing-templates";
 import * as filing from "@civicsmith/slice-filings";
 import * as finding from "@civicsmith/slice-find";
 import * as guides from "@civicsmith/slice-guides";
@@ -32,7 +33,7 @@ import { actions } from "../src/actions.ts";
 import { OPS } from "../src/ops.ts";
 import { whenDay } from "../src/parts.ts";
 import { startAction } from "../src/start-action.ts";
-import { action, clock, drawn, OWN, page, UNREAD, yes } from "./drawn.ts";
+import { action, clock, drawn, judged, OWN, page, UNREAD, yes } from "./drawn.ts";
 
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
@@ -48,6 +49,7 @@ test("each op is asked for by its own name", () => {
     ...determining,
     ...finding,
     ...filing,
+    ...templating,
     ...guides,
     ...inquiry,
     ...holds,
@@ -154,6 +156,7 @@ const JUDGED = {
   kind: null,
   dates: [],
   rests: [],
+  states: [],
   discloses: [],
   openWithOffice: [],
 };
@@ -184,19 +187,25 @@ test("whoever is only invited to the project, or may not contribute, is offered 
   assert.deepEqual(reader.acts, []);
 });
 
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
 // canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
-test("a claim that no determination carries is refused beforehand, with every way on", () => {
-  const { says } = drawn(startAction, {
-    subject: OWN.project,
-    readings: { ...READINGS, judged: yes({ given: { ...JUDGED, refusedFor: ["breach_ungrounded"] }, each: [] }) },
-    memory: { kind: "other", claims: true },
-  });
-  assert.ok(says("screen.start-action.breach-leave"));
-  assert.ok(says("screen.start-action.breach-determine"));
-  assert.ok(says("screen.start-action.ground-deadline"));
-  assert.ok(says("screen.start-action.ground-act"));
-  assert.ok(!says("screen.start-action.judged-nothing"));
+test("a statement of Civicsmith's is put on it whole or not at all, and one that can't go is told beforehand with every way on", () => {
+  const starting = (reads: object, refusedFor: readonly string[] = []) =>
+    drawn(startAction, {
+      subject: OWN.project,
+      readings: {
+        ...READINGS,
+        ...{ judged: yes({ given: { ...JUDGED, refusedFor }, each: [] }) },
+        "stated:DET-1": yes({ determination: judged(reads) }),
+      },
+      memory: { kind: "other", rests: [{ id: "DET-1", kind: "determination", name: "", as: "rests_on" }] },
+    });
+  const offered = starting({});
+  assert.ok(offered.says("screen.matter.states") && offered.says("screen.start-action.state-on"));
+  assert.ok(!starting({ says: null }).says("screen.start-action.state-on"));
+  const refused = starting({}, ["no_statement"]);
+  assert.ok(refused.says("screen.start-action.statement-leave") && refused.says("screen.start-action.statement-case"));
+  assert.ok(!refused.says("screen.start-action.judged-nothing"));
 });
 
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry

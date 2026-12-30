@@ -5,12 +5,12 @@ import test from "node:test";
 import { startAndSend as screen } from "../src/send.ts";
 import { EMPTY_TEXT, type Text } from "../src/text-seen.ts";
 import { marksFor } from "../src/text-sentences.ts";
-import { drawn, OWN, page, whole, words, yes } from "./drawn.ts";
+import { CARRIED, drawn, OWN, page, STATED, whole, words, yes } from "./drawn.ts";
 
 const AT = "2026-10-04T16:12:00.000Z";
 const LETTER = "To the {{addressee_role}}: The city closed 40 reports. Write to {{contact}}.";
 const sentence = (text: string, more: object = {}) => ({
-  ...{ words: text, as: "fact", cites: [], faults: [], pointed: [], resolved: null },
+  ...{ words: text, as: "fact", cites: [], faults: [], pointed: [], accuses: [], resolved: null },
   ...more,
 });
 /** A letter as its page reads it: a filing's draft, made from a template that was reviewed, with nothing left open. */
@@ -18,6 +18,7 @@ const letter = (more: object = {}) => ({
   ...{ text: "OUTG-1", action: "ACTN-1", project: OWN.project, is: "filing", purpose: { for: "action" } },
   ...{ version: 1, by: "mai", at: AT, approvedBy: [], sent: null },
   words: { act: "FA-1", words: LETTER, gone: null, drafted: null },
+  statements: [],
   sentences: [sentence("The city closed 40 reports.")],
   blanks: [{ name: "addressee_role", value: "City Clerk", from: ["ENT-1"] }],
   template: { template: "clerk-request", version: 1, since: "current", needsReview: false },
@@ -38,6 +39,7 @@ const APPROVAL = {
   file: {
     format: "civicsmith-outgoing/1",
     words: "The city closed 40 reports.",
+    statements: [],
     language: "en",
     lines: [],
     exhibits: [],
@@ -51,9 +53,13 @@ const APPROVAL = {
 };
 const APPROVED = letter({ approvedBy: ["ana"], approvals: [APPROVAL] });
 const nothing = yes({ refusedFor: [] });
-const shown = (text: object | null, more: { readonly readings?: object; readonly refusedFor?: object } = {}) =>
+const shown = (
+  text: object | null,
+  more: { readonly readings?: object; readonly refusedFor?: object; readonly memory?: object } = {},
+) =>
   drawn(screen, {
     subject: "ACTN-1",
+    ...(more.memory !== undefined && { memory: more.memory }),
     readings: {
       ...{ own: yes([OWN]), court: yes({ tell: false, told: [] }), zone: yes({ zone: "America/Los_Angeles" }) },
       ...{ letters: yes({ given: page(), more: {} }), clocks: yes(page()), proposed: yes({ dates: [] }) },
@@ -67,15 +73,30 @@ const shown = (text: object | null, more: { readonly readings?: object; readonly
   });
 const TIER_3 = { ofKind: "undetermined", stated: "not_without_counsel", governs: "not_without_counsel" };
 
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-test("a claim that nothing established carries stands before the letter", () => {
-  const override = {
-    ground: { ground: "legal_deadline", cites: words("Gov. Code § 54960.1"), day: "2026-10-20" },
-    ...{ reason: words("The day is near."), by: "ana", at: AT, carriedSince: false },
+// canon:eaw7h9 — Where Civicsmith's statement in a letter already sent has changed since, the letter's page shows both, and nobody has to write again
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+test("what Civicsmith states in a letter stands beside what it states now, and words that accuse have no way of standing", () => {
+  const placed = {
+    ...CARRIED,
+    says: STATED,
+    stands: "moved",
+    now: "Otherwise.",
+    statedBy: null,
+    from: [],
+    withheld: false,
   };
-  const { says, keys } = shown(letter(), { readings: { whole: whole({ claimsBreach: true, override }) } });
-  assert.ok(says("screen.action.unestablished"));
-  assert.ok(keys.indexOf("screen.action.unestablished") < keys.indexOf("screen.send.the-letter"));
+  assert.ok(shown(letter({ statements: [placed] })).says("screen.send.states-now"));
+  assert.ok(
+    !shown(letter({ statements: [{ ...placed, stands: "stands", now: STATED }] })).says("screen.send.states-now"),
+  );
+  const pointed = [{ for: "asserts_breach", phrase: "broke", by: "list" }];
+  const saying = (accuses: readonly string[]) =>
+    shown(letter({ sentences: [sentence("The city broke the law.", { pointed, accuses })] }), {
+      memory: { sentence: "The city broke the law." },
+    });
+  assert.ok(saying(["broke the law"]).says("screen.send.accuses-instead"));
+  assert.ok(!saying(["broke the law"]).says("screen.send.it-stands"));
+  assert.ok(saying([]).says("screen.send.it-stands"));
 });
 
 // canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages

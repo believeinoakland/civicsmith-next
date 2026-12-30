@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { action as screen } from "../src/action.ts";
-import { clock, drawn, OWN, page, whole, words, yes } from "./drawn.ts";
+import { CARRIED, clock, drawn, judged, OWN, page, STATED, whole, words, yes } from "./drawn.ts";
 
 const DAY = { value: "2026-10-02", precision: "day", zone: "America/Los_Angeles" };
 const letter = (more: object) => ({
@@ -49,15 +49,23 @@ test("a hold is told, and one that can't be told of is never told as none", () =
   assert.ok(shown({ readings: { whole: whole({ held: null }) } }).says("screen.action.hold-untold"));
 });
 
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-test("a claim that nothing established carries is said first, with its ground", () => {
-  const override = {
-    ground: { ground: "legal_deadline", cites: words("Gov. Code § 54960.1"), day: "2026-10-20" },
-    ...{ reason: words("The day is near."), by: "ana", at: "2026-10-04T16:12:00.000Z", carriedSince: false },
-  };
-  const { says, keys } = shown({ readings: { whole: whole({ claimsBreach: true, override }) } });
-  assert.ok(says("screen.action.unestablished"));
-  assert.ok(keys.indexOf("screen.action.unestablished") < keys.indexOf("screen.action.about"));
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+test("what Civicsmith states in it stands whole with how that stands now, and nothing where it is withheld", () => {
+  const carrying = (more: object, says: string | null = STATED) =>
+    shown({
+      readings: {
+        whole: whole(
+          { states: [{ ...CARRIED, gave: "not_followed", part: null, stands: "stands", ...more }] },
+          { "determination:DET-1": yes({ given: { determination: judged({ says }) }, more: {} }) },
+        ),
+      },
+    });
+  const stands = carrying({});
+  assert.ok(stands.says("screen.matter.states") && stands.says("action.stands"));
+  assert.ok(carrying({ stands: "moved" }).says("action.moved"));
+  assert.ok(!carrying({ gave: null, stands: null }).says("screen.matter.states"));
+  assert.ok(!carrying({ stands: "gone" }, null).says("screen.matter.states"));
 });
 
 // canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response

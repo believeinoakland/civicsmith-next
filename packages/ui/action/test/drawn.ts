@@ -65,6 +65,13 @@ export const clock = (more: object) => ({
   ...{ proposed: null, statedBy: "ana", at: AT, reminder: null, withheld: false },
   ...more,
 });
+/** One of Civicsmith's statements as an action carries it, and the determination it is of, as that is read. */
+export const CARRIED = { determination: "DET-1", norm: "NORM-1", portion: null };
+export const STATED = "The evidence shows that the award wasn't put on the agenda.";
+export const judged = (more: object = {}) => ({
+  ...{ determination: "DET-1", act: { event: null, office: "ENT-1" }, standing: { is: "live" }, rests: [] },
+  norms: [{ norm: "NORM-1", portion: null, says: STATED, withheld: false, reads: "not_followed", ...more }],
+});
 /** An action of the project that awaits a reply. */
 export const action = (more: object) => ({
   ...{ action: "ACTN-1", project: OWN.project, kind: "other", name: words("Letter on the lease") },
@@ -74,13 +81,21 @@ export const action = (more: object) => ({
   ...more,
 });
 /** The action as its page reads it. */
-export const whole = (more: object = {}) =>
+export const whole = (more: object = {}, beside: object = {}) =>
   yes({
     given: {
       action: {
         ...action({}),
         ...{ asks: words("The logs"), copied: [], partners: [], contact: null, press: null, laws: [], rests: [] },
-        ...{ claimsBreach: false, override: null, discloses: [], thanksFor: null, seeks: [], replyOwed: null },
+        ...{
+          states: [],
+          claimsBreach: false,
+          override: null,
+          discloses: [],
+          thanksFor: null,
+          seeks: [],
+          replyOwed: null,
+        },
         ...{
           stake: null,
           follows: null,
@@ -94,5 +109,5 @@ export const whole = (more: object = {}) =>
         ...more,
       },
     },
-    more: { kinds: yes({ kinds: [] }), labels: yes([]) },
+    more: { kinds: yes({ kinds: [] }), labels: yes([]), ...beside },
   });
