@@ -11,13 +11,14 @@ import {
   heldQuestion,
   targetsSeen,
 } from "@civicsmith/slice-question-keeping";
-import { factOf, MONEY_FACT_ID } from "@civicsmith/substrate-money";
+import { factOf, MONEY_FACT_ID, type MoneyFactId } from "@civicsmith/substrate-money";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { dutyTold } from "./duties.ts";
 import { Look } from "./earns.ts";
 import { Gone, oneEach } from "./gone.ts";
 import { FOR_THE_TEAM, type LegRead } from "./legs.ts";
-import { amountsOf, type Raised, staleTold } from "./now.ts";
+import { amountsOf, staleTold } from "./now.ts";
 import { State } from "./state.ts";
 import { orNull } from "./values.ts";
 import { basisNamed, strengthIn, type Walked, walk } from "./walk.ts";
@@ -72,7 +73,7 @@ const isThroughWithheld = (question: HeldQuestion, { earns }: LegRead): boolean 
       question.about.some((one) => !one.seen && JSON.stringify(one.subject) === JSON.stringify(subject)),
   );
 /** Whether the call may see what a condition would tell of, or an amount. */
-const isToldOf = (state: State, ctx: CallContext, id: Raised["tells"][number]): boolean => {
+const isToldOf = (state: State, ctx: CallContext, id: Id<"STD"> | MoneyFactId): boolean => {
   const fact = parseId(MONEY_FACT_ID, id);
   return (fact.ok ? factOf(state.given.money, ctx, fact.value) : normOf(state.given.norms, ctx, id as Id<"STD">)).ok;
 };
@@ -92,17 +93,18 @@ export const isWithheld = (
       amountsOf(state, one.earns.now, one.earns.occurrence).some((fact) => !isToldOf(state, ctx, fact)),
   );
 
-/** The conditions of a leg that the call is told: one that would tell of a later norm, or an amount, it may not see is
- *  left out; and that a calculation went stale is told as it did to this call. */
-export const conditionsTold = (
+/** The conditions of a leg that the call is told: one that would tell of a later norm it may not see is left out; and that
+ *  a calculation went stale, or that a duty stands otherwise or is none any more, is told as it did to this call. */
+export const conditionsTold = async (
   state: State,
   ctx: CallContext,
   { held, conditions }: Pick<LegRead, "held" | "conditions">,
-): readonly C.LegCondition[] => [
+): Promise<readonly C.LegCondition[]> => [
   ...conditions
     .filter((one) => one.tells.every((id) => isToldOf(state, ctx, id)))
     .map(({ what, since, move }) => ({ what, since, move })),
   ...staleTold(state, ctx, held),
+  ...(await dutyTold(state, ctx, held)),
 ];
 
 /** A leg as it is read, for a call that may see it: the question as that call read it, and the leg read whole in a walk
@@ -138,7 +140,7 @@ async function legShown(
     inherits: inheritsShown(walked, facts.inherits),
     cited: held.stood?.cited ?? null,
     applied: held.applied,
-    conditions: conditionsTold(state, ctx, read),
+    conditions: await conditionsTold(state, ctx, read),
     readInPart: piece?.readInPart ?? false,
     wordsWider: piece?.wordsWider ?? false,
     removed: await gone.ofLeg(question, read),

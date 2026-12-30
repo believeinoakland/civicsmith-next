@@ -246,7 +246,8 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
 //                                                                      `substrate/analysis`), at each firing
 //     later_edition (`superseded`), edition_withdrawn                  `movesAfter`, `importChangesAfter`
 //     acceptance_ended                                                 `importChangesAfter`
-//     obligation_revised, _withdrawn, occurrence_moved                 `obligationsChangedAfter`
+//     obligation_revised, _withdrawn, occurrence_moved, and gone of
+//       a duty, the last two to each by the change told to them         `obligationsChangedAfter`
 //     underived                                                        in turn
 //   what else is read, and what one move is
 //     flagged: the open flags on the edition; the flag                 `importChangesAfter`
@@ -270,8 +271,9 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
 /** The id of a cause, opaque: the same move of the same thing under the same question has the same id at every reading,
  *  and a later move has another. It is made of the question, the code, the thing and the move, never of a leg, a
  *  version or a role, so that one move reached by three legs is one cause; and it is the same whoever asks, since whether
- *  a call is told of a cause is judged by what it may see, and the id never is. Only a calculation may be stale to one
- *  reader from another day than to another, by papers that not both may see: each is then told a cause of their own, and
+ *  a call is told of a cause is judged by what it may see, and the id never is. Only a calculation may be stale, or a
+ *  duty stand otherwise or be none any more, to one reader from another day than to another, by papers that not both may
+ *  see: each is then told a cause of their own, and
  *  an act that closes one leaves the other standing. For a strength, each fall is counted by
  *  the letters everybody is given, as `reevaluation-moves` meets it; one that came and went between two of its looks
  *  isn't known. Of the two causes that end in `_unseen` the move is a name drawn at random for it, so that by its id
@@ -413,9 +415,10 @@ export type CauseCode = Cause["why"];
 /** A cause a member closed: with who, when and what they noted. It stays closed until what it is about moves again. It
  *  is told only to a call that would be told of every cause which that re-evaluation closed, had they stood, since the
  *  note may speak of them all. That a calculation went stale is so told to whoever closed it, and to whoever sees now
- *  all that it was marked by on that day (`markedStale` of `substrate/analysis`), though it reads as before again. Words
- *  of a member's in a cause, as why a side was found wrong, are read where they are kept at each reading, so that once
- *  expunged they are here no more. */
+ *  all that it was marked by on that day (`markedStale` of `substrate/analysis`), though it reads as before again; and
+ *  that a duty moved, or is none any more, to whoever closed it and to whoever is told of that change of it
+ *  (`transitionsFor` of `substrate/obligations`). Words of a member's in a cause, as why a side was found wrong, are read
+ *  where they are kept at each reading, so that once expunged they are here no more. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 export type CauseClosed = {
   readonly cause: Cause;
