@@ -1,0 +1,25 @@
+# `br-words-8`: an AI's own words in a question it raises, an account it suggests and a step it proposes rest on all that its run had read
+
+Step 4 of item [1261](../../../../harvest/rulings/1261.md) for `slice/question-keeping` with `slice/inquiry`, `slice/citing` and `slice/steps` ([`b16-why`](b16-why.md) lists the packages).
+
+## Met
+
+- `slice/question-keeping` (`nxe15x6rz`, `nzpvgt1n2`), with `slice/inquiry`'s `surfaceQuestion`: the five things of the rule "on what a machine's words rest" of `kernel/work`. The question is what is proposed, and why it was raised stands beside. `slice/question-reading` tells the history by `actsTold`.
+- `slice/citing` (`n9zbpp4n4`, `np6c252g0`): the same. An account's name, what it is and its claim are the suggestion itself, and a leg's note stands beside.
+- `slice/steps` (`nstm884w3`, `nt75ne5vq`): the same. The work is the step itself, and why stands beside.
+- The pages that show these words, `ui/question` and `ui/projects`, say "No explanation is shown." already.
+
+## Owes
+
+- `slice/understanding`: a constant for `surfaceNoticed`, whose words `slice/question-keeping` judges here, so that `app/plane` can give it with the tool as `free`.
+
+## Must act
+
+- `slice/question-keeping` `QuestionKeepingStart` -> none: `work`, bound with no kind, is given by `app/plane` and `tools/world-questions` here.
+- `slice/question-keeping` `heldQuestion`, `targetsSeen`, `slice/inquiry` `questionOf` -> none: a question that stands in an AI's words is answered as unknown, and a leg on it as withheld, to whoever may not be told them, as one limited to a project is.
+- `slice/question-keeping` `MachineRaised` -> none: why a question was raised is `null` where it isn't told too, which every page says already.
+- `slice/question-keeping` `SuggestionActed`, `HeldActDone` -> none: `made` is new, and given and read by `slice/citing` and `slice/question-reading` here.
+- `slice/question-keeping` `raisedWordsExpungedUnderHold` -> none: new, and given by `app/plane` here.
+- `slice/question-keeping` `actsTold`, `questionSeen`, `slice/inquiry` `questionSeen` -> none: new. Whoever names a question to a caller by its id asks `questionSeen` and not the record, as `slice/steps` does here.
+- `slice/question-keeping` `QUESTION_FREE_WORDS`, `slice/citing` `VERSION_FREE_WORDS`, `slice/steps` `STEP_FREE_WORDS` -> none: new, and given by `app/plane` here.
+- `slice/question-reading` `questionHistory`, `slice/citing` *, `slice/steps` * -> none: what the caller isn't told of answers as what was never there, as before for what names something hidden from them.
