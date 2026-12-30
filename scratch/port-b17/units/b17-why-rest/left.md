@@ -7,9 +7,9 @@
 - substrate/office-acts (on main since 1305, without it): beside `why`; its list, taking up, forgetter; it must take a text of nothing from a machine (src/shapes.ts), and its statement made keeps no why.
 
 **Before the pull request**
-- Read by three; the third (read-3.md) found no further leak, made the rule hold by the types (`freeWordsOf`) and ran what was due: SUITES
+- Read by three; the third (read-3.md) found no further leak, made the rule hold by the types (`freeWordsOf`) and ran all that was due, green: kernel/work, money, norm-binding, ties, organisations, policies, obligations, app/plane, analysis-proposals, review, interpretation, edge/words. Nothing is left to run here.
 - `canon merged --dry-run` raises no notice; `canon package-keys --check` passes; types of the changed packages and app/plane pass.
-- Coordinator reads: HASHES (all rows of one kind; the values of the constants are as they were).
+- Coordinator reads: 3191be8fb, b9bf723d0, 9bb4a3414 (all rows of one kind; the values of the constants are as they were).
 
 **What a successor needs**
 - Make the constant by `freeWordsOf<Proposal>({...})`, a row for each place where a text may stand; let the types name the places, then look up what holds each `null` in the code. Ends (its second type argument) for what is free words whole, as a recipe. words-table.md is an example. `intake/withholding`'s constant may follow when somebody is in it.

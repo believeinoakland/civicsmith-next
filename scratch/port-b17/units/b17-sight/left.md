@@ -1,11 +1,8 @@
 # Left by b17-sight, for the coordinator
 
-## To run (each once, when the reader's findings are mended)
+## To run
 
-packages/substrate/analysis, packages/substrate/obligations, packages/substrate/obligation-forms, packages/substrate/datasets, packages/edge/words (new types in contracts), and, since `staleSince` or a `dueDate` tells otherwise behind the same item: packages/slice/question-reading, packages/slice/reevaluation, packages/slice/case-checks, packages/slice/breach-effects, packages/substrate/analysis-proposals (its world is analysis's `support.ts`).
-packages/substrate/calendar has passed whole, once, and nothing it rests on changed since but its CLAUDE.md.
-Nothing of this has run yet: the fourth reader mended real leaks too (read-4.md), so `7fee9aed7` is to be read first: `figuresMarked` in `analysis/src/read-apart.ts` alone. `analysis/test/stale-for.test.ts` (16 cases) passed by itself after the mends, and needs no run of its own.
-Types are green for all named here. The old cases of analysis, and those of the slices that name a stale calculation or a line `part_of`, were read against the change: I found none that it makes untrue. main hands analysis `lineSeenBy` since, so `organisations` was taken out of `AnalysisStart` again; `app/plane` and `tools/world-analysis` are as on main.
+Nothing. All ten suites passed once at 6e0c86e2c (read-5.md), and calendar before.
 
 ## 1. The upper half of nsb2171rz: `substrate/obligations` (nothing of it is built)
 
@@ -38,3 +35,7 @@ A mark that concerns everybody is `null` to `obligations`, so a change recorded 
 ## 6. Joined lightly with claude/sm-b17-obligations
 
 Both touch `obligation-forms/contract.ts` (I add at its end, and imports) and `obligations/src/rests.ts` (two import lines).
+
+## 7. Up to an hour too long, left and said in pr.md and the contract
+
+A mark names neither an event's paper nor one by which it only came to stand on, and a duty can come overdue by a mark that a letter has just undone (read-5.md).

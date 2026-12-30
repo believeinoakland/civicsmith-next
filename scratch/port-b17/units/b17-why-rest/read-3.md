@@ -1,6 +1,6 @@
 # Third new reader, 50b7a0ab7 and the rule as a whole (30 December 2026)
 
-Verdict: no further real leak in what a machine sends, but for an extent's texts (n8qqnrppr). One mend, of construction and not of a leak: PENDING
+Verdict: no further real leak in what a machine sends, but for an extent's texts (n8qqnrppr). One mend, of construction and not of a leak: 3191be8fb, with b9bf723d0 (edge/words) and 9bb4a3414 (docs).
 
 ## 50b7a0ab7
 - `proposalsTold`: right. The caller of a run is the run, so no run is told a member's reason as its own; `ties` tells the same by `one.aside`; a forgetter still takes the reason for good, whoever wrote it.
@@ -20,3 +20,6 @@ Two rows worth knowing: `machine.function` and `version` of a reading are any te
 - Between: told all, then a document limited, then taken up "as proposed": judged anew at the act, so what they are no longer told isn't theirs (`uptakeKept`).
 - organisations marks an uptake before `createEntity` answers and takes it back if refused: in that moment a name set aside before is told as a member's. It is what a success would tell; left.
 
+
+## Runs (each once, `pnpm check`; log in suites.log)
+All passed: kernel/work, money, norm-binding, ties, organisations, policies, obligations, app/plane; and, since my mend changed them, analysis-proposals, review, interpretation. edge/words failed once and passed after its line for `TextPlaces`: avoidable, since worker.md says that every new type of texts must be listed there. Types of the changed packages, biome, `package-keys --check` pass; the dry run raises no notice. No old case was untrue. Not run: withholding, judgments and others above whose own files are the same (ci).

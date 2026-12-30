@@ -3,3 +3,4 @@ closes: none
 raised: n8qqnrppr (flaw, found/passages ExtentBase; stays open)
 stays open: the flaw notice on kernel/work, until office-acts, obligations and the slice packages ask the judge and step 5 is in
 branch: claude/sm-b17-why-rest
+head: 9bb4a3414, pushed; read by three, all due suites green

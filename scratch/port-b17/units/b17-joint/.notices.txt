@@ -1,0 +1,450 @@
+#### kernel/work
+nd8q50g4p  requirement  hq0m7w  A page too poor for ordinary text recognition is read by AIs of two makers, and where they differ the member decides  (open)
+  change ccc1b34m1: Harvest map §6 item 1120 (Bob, 28 December 2026, in the viewer, on qpz5bz8py: "As recommended."): a page too poor for ordinary text recognition is read by two AIs of different makers where the team has both, and what they read differently is marked for a member.
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+  new entry:
+    title:
+      A page too poor for ordinary text recognition is read by AIs of two makers, and where they differ the member decides
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One AI seldom marks what it misreads, and AIs of different makers seldom misread the same thing alike.
+    body:
+      Where a page's text can't be had by ordinary text recognition and the team has AIs of two makers, both copy the page out. The program compares the two, and marks each line on which they differ as uncertain, with both readings beside the page's picture; a member settles it. A figure in a table is compared together with the row and column it stands in.
+      Lines on which the two agree are shown as read, and keep the grade of any text that an AI read from a picture until a member checks them. That the two agree is never shown as proof that a line is right.
+      A team with the AI of one maker alone may still have such a page read, with a plain warning that a misread digit wouldn't be marked.
+      This holds whatever an administrator has set about scanned pages that seem to hold a table.
+  cited at: (nowhere in this package)
+ndcgpp9s7  flaw  registerRunQuestions  (open)
+  from: report by vm:7740 2026-12-30T03:38:17.599Z
+      The free words of an AI's proposal (`why` and the like) may draw on every document that its run read, and only the project, the document cited and what the proposal names are judged when it is shown. So whoever may not see another of the documents read can learn of it from those words. Found by reading the code, not by a run; no real AI works for a team yet.
+      Three paths. (1) A document that the run read is limited to a project after the hand-over (`72kdx3`): the proposal's words are still told to those who no longer see it. (2) Such a document is expunged: the words that draw on it stay kept, shown and exported, since each owner of proposals follows the document cited alone. (3) At the hand-over already: a run over a discoverable project gives suggested versions (`slice/citing`), steps (`slice/steps`), responses to a case (`slice/docket-inbox`) and surfaced questions (`slice/question-keeping`) to the whole team, though they may quote material limited to that project.
+      It goes against `gkb9v6` and `b386fv` (every member who may see what it rests on), and for (2) `2fvj3r`.
+      To mend: `slice/assistant` keeps what each run read. A slot of `kernel/work`, filled by it, answers whether a member may see all that the run read, and which runs read a document; every package that keeps an AI's proposals asks the first before it shows, lists or takes one up, and takes away the words of the second when a document goes for good. The count of what a run proposed goes by the same. It stands for every kind of proposal, so this notice closes only when each package that receives one asks.
+#### kernel/passages
+(no open notices)
+#### intake/review
+(no open notices)
+#### intake/interpretation
+(no open notices)
+#### substrate/money
+(no open notices)
+#### substrate/norm-binding
+n1j6g2fpr  requirement  qnyhyj  Benchmarks, and whom a norm binds  (open)
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+    body before:
+      A policy or standard that does not bind a body is held and shown as a labeled benchmark, and a departure from it is a comparison; a law is never a benchmark by default. Every norm's read lists whom it binds and the commitments made to it under contracts.
+    body now:
+      A policy or standard that does not bind a body is held and shown as a labeled benchmark, and a departure from it is a comparison; that the body hasn't taken on a widely accepted one may itself be the issue; a law is never a benchmark by default. Every norm's read lists whom it binds and the commitments made to it under contracts.
+  cited at: (nowhere in this package)
+nkvjshza1  requirement  t76grp  A widely accepted standard or policy that a body hasn't taken on may be what a case is about  (open)
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  new entry:
+    title:
+      A widely accepted standard or policy that a body hasn't taken on may be what a case is about
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A widely accepted standard or policy that a body hasn't taken on may be set beside what the body does, and beside the policy it has or follows. The difference may itself be what a question, a finding or a case is about.
+  cited at: (nowhere in this package)
+nmts5e5jf  requirement  3j42t4  That a body should take on a standard is said only as an action a member proposes  (open)
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  new entry:
+    title:
+      That a body should take on a standard is said only as an action a member proposes
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Showing how a body's policy differs from an accepted one takes no position on what the policy should be. That the body should take the standard on is said only as an action that a member proposes.
+  cited at: (nowhere in this package)
+nvv9ygtc6  requirement  dvv8xn  An accepted standard is shown with who issued it and who has taken it on, each cited  (open)
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  new entry:
+    title:
+      An accepted standard is shown with who issued it and who has taken it on, each cited
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A standard or policy that a body hasn't taken on is shown with who issued it and who has taken it on, each cited, so that "widely accepted" is shown and never merely asserted. Beside it stand:
+      - that the body hasn't taken it on, or that this is undetermined;
+      - whether a document shows that the body was sent it, was shown it or turned it down;
+      - where the two differ;
+      - what is documented to have followed.
+      Where a case shows nobody else who has taken the standard on, it says so, and states nothing against an office by it.
+  cited at: (nowhere in this package)
+n7jzz2hrq  contract  substrate/norms.inForceTurns  (open)
+  from: report by ci 2026-12-30T05:52:52.687Z
+      In the contract of xcrk91:
+      Its author says who must act, and how (merge 4e4eacbbf33f): `substrate/norms` `inForceTurns` -> `substrate/norm-binding`: let the days of `BindingTurnsOn` take in those of the norm and of each law that imposes it, but not before `slice/determinations` keeps no day among what it pins.
+ntzp06hcb  flaw  Imposition  (open)
+  from: report by vm:24909 2026-12-30T06:37:49.674Z; report by vm:924 2026-12-30T06:42:49.885Z
+      An imposition names the portion of the law that imposes the norm (`Imposition.by.path`), but whether it binds is asked of the whole law: `groundsOf` in src/binding.ts asks `versionInForce` of `by.norm` and never looks at `path`. Where that section alone was repealed or amended away and the rest of the law stands, the norm still reads as binding the office, and an act can be told as "not followed" falsely. The other way, a section that began later than the law reads as imposing from the law's own start. Found by reading the code, not by a run.
+      To mend: where the imposition names a portion, ask what bounds that portion too (its temporal relations, with those of the portions around it, by `portionRelation` of `found/passages`), so that it binds by none of the days on which that section didn't stand, and is undetermined where that can't be told. `bindingTurnsOn` then gives `inForceTurns` of that portion, not of the whole law alone. An override of that section is to be thought through with it.
+      More to the flaw that whether a law's section still stood isn't asked where it imposes. Found by reading the code, not by a run.
+      (1) Asking about the portion that the imposition names (`by.path`) isn't enough: the form by which a member records one always gives `path: null` (`impose` in ui/subjects src/standard-forms.ts), and so does the one that relates laws (`related`), though the passage cited lies in one section. So of an imposition with no portion, the portions of the law whose passage holds the passage cited are to be asked too; where the law's end or an override is recorded on a portion and it can't be told whether the passage lies in it, whether it binds is undetermined.
+      (2) The same with an incorporation: `incorporating` and `workedOut` (src/binding.ts) never look at `from.path` of the relation. Where the section of a bylaw that takes a standard in was repealed or overridden and the bylaw stands, the standard still reads as binding.
+      (3) Who reads on what an answer turns must hear of the portion as well: `BindingTurnsOn.laws` gives norms alone, so what is kept of an answer (slice/determinations `ownOf`, slice/success-records `versionRests`, slice/norm-answers `ruleDocuments`) looks at the bounds of the whole law. It is a contract change for those three.
+npv72r13j  flaw  Adoption  (open)
+  from: report by vm:936 2026-12-30T06:42:50.259Z
+      An adoption never ends. It is made by a held norm or an event (`Adoption.act`), and `startedBy` (src/standing.ts) asks alone whether its start has come. Where the office's own ordinance or resolution that adopted a standard has since been repealed, or was replaced by one that adopts another edition, `binds` still answers "binds" by it on every later day, for the office and for what is part of it, and an act can be told as "not followed" falsely. The only way out is to withdraw the adoption, which takes it away for the days on which it did hold too. Found by reading the code, not by a run. Older than the unit that found it.
+      What it breaks: `m2h4y2`, by which a norm binds on a date when, on that date, the adoption puts it in force. No entry says when an adoption ends; `docs/engineering/substrate/port/standards-port.md`, Q2, left it to `binds`, which doesn't answer it.
+      To mend, once the canon says so: of an adoption by a held norm, past the day on which a stated bound or a relation surely ended that norm (`not_in_force`, `excludedBy: "end"`), it is not known whether the adoption holds; an adopting norm whose end isn't stated changes nothing, since few resolutions state one. `bindingTurnsOn` then takes in the days of the adopting norm (`inForceTurns`) and names it, since an adoption can then end between two days; its comment in `withDayBefore` says today that it can't. The edition in force (`qseccr`, `substrate/standards`) reads the same.
+#### substrate/ties
+(no open notices)
+#### substrate/analysis-proposals
+(no open notices)
+#### substrate/organisations
+nzaxfgg19  flaw  officesReadAlike  (open)
+  from: report by Port B #15 (first reader of claude/sm-b14-binds) 2026-12-30T01:56:24.730Z
+      Found by reading claude/sm-b14-binds (unit 8b, item 1240), 30 December 2026; no run was made.
+      Nothing here tells which offices were read as a given one for a while. `officesReadAlike` answers by the corrections that stand now, `officeReadings` goes from an office whose id the caller has, and `lastOfficeAct` says only that some office was acted on. So a package that keeps what an office is part of can't tell that another office, with lines of its own, was corrected to it and that this was taken back between two looks.
+      What it breaks: `4v8k5m` (a held check is void as soon as anything it covered changes, and stays void though the change is undone). In `slice/case-checks` (`isTurned` of `src/measured.ts`) a prepared case whose standard bound the body otherwise for that while isn't ended. No case can be signed on the wrong answer by it, since signing asks again; the case only stands where it should have ended.
+      What to do: an answer of every office that was read as this one by an act after a place given (`officesReadAlike` with a place, or beside it), from the same acts. `isTurned` then asks that in place of `alikeOf` as it stands, and `unsteadyBodies` and `turnedSince` of `slice/determinations` may ask it too.
+#### substrate/obligations
+nyrzdebv5  flaw  occurrencesOf  (open)
+  from: report by vm:10903 2026-12-30T04:05:30.846Z
+      Two ways by which whether a duty was owed is judged wrongly over an act's or an occurrence's days. Found by reading the code, not by a run.
+      (1) The force of the rule is asked at both ends (src/force.ts): a second version that covers some days in between isn't seen, and the duty reads as owed where that isn't known. To mend: it is asked on each day that `inForceTurns` of `substrate/norms` gives (with `n98e54kzd`).
+      (2) An override by a policy that doesn't bind the office or body displaces the duty for it all the same, so nothing reads as owed. To mend: whether the overriding norm binds the one who owes is asked; where it doesn't, or that isn't known, the duty isn't dropped.
+nhsc7w00f  flaw  changeSeen  (open)
+  from: report by vm:26707 2026-12-30T04:41:04.004Z
+      A change of a duty is taken from everybody once a document that only some could see is expunged, where that document said whether the duty's law was in force. Read in the code on 30 December 2026; nothing was run. It is so on `main`, with and without harvest map item 1265.
+      What goes wrong: a change that several readings come to alike is recorded once, with the answer of its source as those read it who see the most, and with the documents that this answer cites (`recordPart` of `src/transitions.ts`, `daysFrom` of `src/behind.ts`). Whoever can't see one of these documents is told their own answer in its place (`restsSeen` of `src/rests.ts`). Once that document is expunged, the change goes with it for them too, and the next pass records it anew.
+      Example: a duty is overdue for all. A letter of Ann's project alone says until what day its law is in force, and is cited in the answer recorded. The letter is expunged. Bo's "Overdue" goes, and he is noticed of the same lapse a second time an hour later: from that he can tell that something he can't see went.
+      What it breaks: `8vc2p7`, `m3nb22`, and `6t0dsw` (once).
+      What to do: as is done for a contract's period since item 1265 (`Rests.own`): record the answer as whoever sees the least of those told reads it, with its documents alone, and tell each their own beside it.
+n3nmrzcw6  flaw  matchOccurrence  (open)
+  from: report by port-b16-duties-read 2026-12-30T04:55:27.758Z
+      A duty reads "met" by something that hasn't happened yet. Read in the code on 30 December 2026; nothing was run. It is so on `main`, with and without harvest map item 1265.
+      What goes wrong: `metState` of src/occurrences.ts holds the day of what met a duty against its due date alone, never against the instant that the state is asked of. An event with a day still to come, matched by a direct call of `matchOccurrence`, or an accepted calculation whose terms say that it measures such a day (`measuresOn`), makes the duty "met" at once, on its page and in its recorded changes. The page that matches events offers none after today, and no page names a calculation as evidence yet, so only a direct call brings it about.
+      Example: a report is due on 1 March. On 10 February a meeting set for the 20th is matched to it: "met", ten days before anything was done.
+      What it breaks: `nee22w`, `kqg8pf`; and a member is told that a duty was kept which nobody has kept yet.
+      What to do: where the first day of what met it lies after the instant, the duty stands as without it until that day has come, with the match kept and shown beside it.
+np6b94b4k  contract  substrate/norms.inForceTurns  (open)
+  from: report by ci 2026-12-30T05:52:51.706Z
+      In the contract of xcrk91:
+      Its author says who must act, and how (merge 4e4eacbbf33f): `substrate/norms` `inForceTurns` -> `substrate/obligations`: ask whether the source was in force on the first day, the last, and each of these between, in place of every day up to 366 and of the shortcut for a whole text.
+n6hv17szk  flaw  occurrenceAt  (open)
+  from: report by port-b17-obligations 2026-12-30T06:11:05.498Z
+      An override by a norm that doesn't bind whoever owes takes the duty away from them all the same. Read in the code on 30 December 2026; nothing was run. It was part (2) of the flaw notice on `occurrencesOf` (`nyrzdebv5`), whose part (1) is mended by claude/sm-b17-obligations; it holds of every read of an occurrence, of `powersOf` and of `bindingReader`, and stands on this item so that the other can close.
+      What goes wrong: `inForceOn` (`src/held.ts`) hands on what `inForce` of `substrate/norms` answers of a portion, which applies every standing override to everybody. `holdsBy` (`src/force.ts`) makes "overridden" a no, and there is no occurrence. Nobody asks whether the overriding norm binds the body or office that owes.
+      Example: a city policy is displaced by an order of the police department. The library's duty under that policy is gone too, though the order says nothing to the library.
+      What it breaks: `q8750j` with `m2h4y2`, and `8ghvb1`.
+      What to do, once `claude/ui-action` is on main (it brings the document of each fact of a binding, its days, and that a norm of a body binds its departments; without these the mend would tell some what others can't see, or bring back duties with a false doubt):
+      - An override displaces a duty only where its norm `binds` the obligor on the day. One whose norm is a `benchmark` by an `outside` record counts as none. A `benchmark` by a member's declaration alone, an undetermined answer and a refusal leave it not known: the duty stands with the doubt beside it. All overrides are asked, not the first.
+      - It is asked in `inForceOn` alone, with the obligor of the version that stood. "Without them" needs an optional `without` in `InForceAsk` of `substrate/norms`, in one change with `nh6e832yy`.
+      - `limitsBehind` and `forceBehind` name what the binding turned on, and over several days the days of the binding are asked too.
+      - `whyUntold` of `ui/subjects` names the other rule.
+#### substrate/analysis
+nk11dd1v5  flaw  CalculationKind  (open)
+  from: report by vm:12116 2026-12-29T20:49:28.692Z
+      What is missing: the tables of what offices did are whole since item 1221 (`freezeUses`, `freezeOccurrences`, `frozenStands` and `actsOfTable` of `substrate/datasets`), but nobody can measure like cases by them yet.
+      - No recipe: `consistency`, `outcome_share`, `before_after`, `reasons_missing`, `reasons_repeated` and `waiver_share` of `substrate/analysis` are names of calculations without a recipe of their own.
+      - No screen: none freezes the uses of a power or a duty's acts, says what makes two cases alike, or shows those that ended otherwise; and `edge/words` has no words for the tables' columns and the codes in their cells (`covered`, `reason_said`, `decision_said`, `decision`, `state`).
+      What it breaks: `9pqt3j`. A member can't learn from the record whether like cases were treated alike, nor what those treated otherwise have in common.
+      What to do: units 4 (`substrate/like-cases`, its contract is on paper) and 5 (the screens, `ui/subjects`, with the words) of docs/engineering/slices/port/owed/like-cases.md. Before unit 4 is built, its contract is brought in line with the tables, as docs/engineering/slices/contracts/like-cases-units-3-4.md says.
+      It takes the place of notice n33c4cax9, whose columns are filled.
+nxec5g4wx  flaw  staleSince  (open)
+  from: report by port-b16-duties-read-2 2026-12-30T05:00:41.682Z
+      Whoever comes to read a calculation's figures otherwise, after somebody else did by a paper hidden from them, is told the day that it became stale for that other, or is told nothing. Read in the code on 30 December 2026; nothing was run. It is so on `main`, with and without harvest map item 1265.
+      What goes wrong: that a calculation's figures would now be judged otherwise is marked once, under one name for every reason and every reader (`judged:` and the calculation's id, `JUDGED` of src/calculations.ts). Whether the mark holds for a call is asked as the call reads the figures now (`causeSeen`, `judgedOtherwise`). A second reason, while the first stands, makes no new mark. So a mark made for the one is taken over by the other.
+      Example: a calculation counts an amount. On the 5th a letter of Ann's confidential project corrects it; the hourly pass marks the calculation. On the 20th an open letter corrects it too. Bo, who sees only the open one, is now answered by `staleSince` that it was marked on the 5th. If he had read the list on from a later mark, he is never told. The same holds between two projects that each hold a letter of their own.
+      The other way: once the correction is withdrawn, the mark holds for nobody, those included who were told by it.
+      What rests on it: `substrate/obligations` tells who reads a calculation as stale by such a cause (`MeasuredEvidence.stalings`), so where that calculation met a duty, Bo reads "Overdue" as of the 5th, and Ann's "Overdue" goes from her list once the correction is withdrawn. A table that took another's place has no such fault: its cause names two declarations and stays the same.
+      What it breaks: `m3nb22`, `8vc2p7`, `r2pxqg` (told once), and `6t0dsw` beside it.
+      What to do: a mark for each thing that makes the figures read otherwise, named by what it is, as a superseding table is: the document or the act that says so. It then holds for whoever sees that thing, whether it stands or not, and one that comes later is marked anew. `substrate/obligations` needs no change for it: it goes by the causes as they are answered.
+nzffn05w9  flaw  TargetReading  (open)
+  from: report by port-b17-obligations 2026-12-30T06:11:06.018Z
+      A figure is judged against a limit that another rule displaced on that day, and nothing says so. Read in the code on 30 December 2026; nothing was run.
+      What goes wrong: `src/compute.ts:271` asks `inForce` of the portion that states the limit, and refuses only "not in force". An answer "overridden" passes, and so does "undetermined". `targetReading` then asks whether the limit's own norm binds the body, and answers "met" or "not met". Whether the overriding norm binds that body is asked by nobody. `targetRemoved` (`src/compute.ts:595`) asks `inForce` the same way, and so tells nothing of what went of the overriding norm's binding.
+      Example: an order that binds the office sets another limit for a year. A figure of that year is told "not met" against the limit that didn't hold for it.
+      What it breaks: `q8750j`, `m8xvcm`, `8ghvb1`. A duty measured by such a calculation reads "met" by it (`MeasuredEvidence.meets`).
+      What to do: where the portion is overridden on the period's last day by a norm that binds the body measured, the reading doesn't say "met" or "not met" against it. Where the overriding norm is known not to bind the body, the limit counts. Where that, or whether the portion was in force, isn't known, the reading is undetermined and says why. The rule for which binding displaces is that of the notice on `occurrenceAt` of `substrate/obligations`, and is mended best after it.
+#### substrate/calendar
+nsb2171rz  flaw  dueDate  (open)
+  from: report by vm:26693 2026-12-30T04:41:03.597Z; report by vm:25686 2026-12-30T06:19:02.321Z
+      Where the calendar that a due date is counted on is found through a line between offices that a member may not see, the recorded changes and what is noticed tell that member a due date counted by it. Read in the code on 30 December 2026; nothing was run. It is so on `main`, with and without harvest map item 1265.
+      What goes wrong: an office with no calendar of its own is counted on that of the nearest office above it, found by walking the lines with the call's sight (`governingOffice` of `substrate/calendar`, src/due.ts). A line that was read in a document limited to a project is answered to that project alone (`lineView` of `substrate/organisations`, src/lines.ts). The consumer of `substrate/obligations` derives with the sight of the whole record, so the closed days of the office at the end of a hidden line move the due date that it records, and the change is told to who can't see that line: nothing in the change rests on it (`Rests` of src/rests.ts).
+      Example: a letter of Ann's confidential project says that an office is part of another, whose closed days move a due date from Friday to Monday. Bo's page counts Friday and says "Overdue" on Saturday; his recorded change says Monday, and comes on Tuesday.
+      What it breaks: `8vc2p7`, `m3nb22`, and `6t0dsw` by some days. The state told is wrong for him only between the two days.
+      What to do: `dueDate` of `substrate/calendar` first says by which lines it found the calendar. Then `substrate/obligations` counts the limits of these lines (`lineSeenBy` of `substrate/organisations`) among those that make readings, and derives each reading's due date by its own sight, as the day that sets a duty off is since item 1265.
+      A due date is told as certain where the way to its calendar isn't. Read in the code on 30 December 2026; nothing was run. It is so on `main`, before and after the pull request for `nsb2171rz`, which leaves it as it is. The open notice `nsb2171rz` on the same item is another matter: whom a line may be told to.
+      What goes wrong, in `governingOffice` of `substrate/calendar` (src/due.ts), by which an office with no calendar of its own is counted on that of the nearest office above it:
+      1. A line of which it isn't known whether it holds on the day counts as holding. `neighboursOf` of `substrate/organisations` answers lines "holding or undetermined at the moment", and the walk says so of each (`Hop.undetermined`, `Path.undetermined`: "never shown as holding"). Calendar doesn't ask. So a line whose end nobody knows moves a due date for certain.
+      2. A walk that is refused, cut short (`truncated`) or that meets a body with too many lines (`hubs`) falls back to the place's calendar, and nothing says so.
+      Example: an organisation chart of 2019 says that the Records Desk is part of the Port, closed on Fridays, and nothing says since whether it still is. The desk's answer, due on a Friday, reads as due on Monday, without a word that it may be Friday.
+      What it breaks: `n8z056` (a missing end is "not stated", never "current"), `8ghvb1` and `swbmf2`.
+      What to do: not to call every such date undetermined. Every line with no end stated is undetermined by `validAt`, and that is how an organisation chart is read: nearly every duty of an office found through a line would never come overdue, and what is owed would go silent (`slice/norm-answers` met the same, `linesThen`). Instead, count by each calendar that may govern, with such a line and without it. Where the days are the same, that day stands. Where not, both are candidates, so that it is overdue only after the later (`rctqk2`), and the answer says why. For the second, which is rare, "undetermined" is right. This needs an answer of two counts, with words for it, and moves what is recorded for everybody, so it is a unit of its own.
+#### substrate/datasets
+(no open notices)
+#### substrate/obligation-forms
+(no open notices)
+#### ui/shell
+(no open notices)
+#### ui/question
+(no open notices)
+#### ui/document
+(no open notices)
+#### ui/ai
+nbb07ee9z  requirement  a77h97  AI providers  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+    body before:
+      Administrators set up the team's AI. How things stand, the accounts in use in order with their status, health and listing, the catalog folded and grouped by provider then plan and type, budgets and alerts, the seven privacy and origin checks Civicsmith suggests and any the team has written, none required until chosen, what members may use, and every change with who, when and at which level.
+      **Acts:** Connect a plan; Test an AI that isn't listed; Read results other teams sent; Move an account up or down; Switch an account on or off; Remove an account; Set a budget or an alert; Choose the checks the whole team requires; Write a check of the team's own; Say whether an AI meets it; Choose what members may use.
+    body now:
+      Administrators set up the team's AI. How things stand, the accounts in use in order with their status, health and listing, the catalog folded and grouped by provider then plan and type, budgets and alerts, the seven privacy and origin checks Civicsmith suggests and any the team has written, none required until chosen, what members may use, whether scanned pages that seem to hold a table are read by AIs too (on unless turned off), and every change with who, when and at which level.
+      **Acts:** Connect a plan; Test an AI that isn't listed; Read results other teams sent; Move an account up or down; Switch an account on or off; Remove an account; Set a budget or an alert; Choose the checks the whole team requires; Write a check of the team's own; Say whether an AI meets it; Choose what members may use; Say whether scanned tables are read by AIs too.
+  cited at: packages/ui/ai/CLAUDE.md (package), packages/ui/ai/contract.ts ((file)), packages/ui/ai/src/able.ts (reaching), packages/ui/ai/src/accounts.ts (accountRow), packages/ui/ai/src/attention.ts ((file)), packages/ui/ai/src/attention.ts ((file)), packages/ui/ai/src/changes.ts (changesPart), packages/ui/ai/src/listed.ts (aiOf), packages/ui/ai/src/listed.ts (planShown), packages/ui/ai/src/listed.ts (catalogShown), packages/ui/ai/src/listed.ts ((file)), packages/ui/ai/src/providers.ts ((file)), packages/ui/ai/test/ai.test.ts (an administrator orders, switches, sets and removes the team's accounts; a member reads them with no act), packages/ui/ai/test/ai.test.ts (how an account stands is said with what to do about it), packages/ui/ai/test/ai.test.ts (what waits has its own act or way, and what is of an account that isn't the team's leads elsewhere), packages/ui/ai/test/ai.test.ts (two forms saved at the same moment both begin anew), packages/ui/ai/test/ai.test.ts (an administrator sets what binds the team's AI and sees its use and changes; a member reads the rest with no act)
+nqn23z0zv  requirement  jyarfw  The assistant panel  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change ctsdcmajh: Harvest map §6 item 1179 (Bob, 29 December 2026, typed in chat to Arch #30): "We should record what we've learned about speech to text capabilities, but not plan on adding that to the product at this point." How far it reaches is the session's reading, for him to overturn.
+    body before:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A voice transcription for correction before it becomes anything.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed: the evidence decides that, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+    body now:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed, except as an AI's proposal, marked as one, with all the evidence for and against and a member's agreement still to be asked. The evidence decides it, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+  cited at: packages/ui/ai/CLAUDE.md (package), packages/ui/ai/contract.ts ((file)), packages/ui/ai/src/asking.ts (quoteShown), packages/ui/ai/src/conversation.ts ((file)), packages/ui/ai/src/conversation.ts (restsShown), packages/ui/ai/src/conversation.ts ((file)), packages/ui/ai/src/panel.ts (servedBy), packages/ui/ai/src/panel.ts (draw), packages/ui/ai/src/stated.ts (statedShown), packages/ui/ai/test/ai.test.ts (an answer shows what each sentence rests on and at whose request it was made, and judging it is offered), packages/ui/ai/test/ai.test.ts (a kept answer of a standing question's reading is no work that goes on, and the newest stands first), packages/ui/ai/test/ai.test.ts (under an answer stands what Civicsmith states of an act, whole, and nothing where nothing is)
+#### ui/find
+(no open notices)
+#### ui/projects
+ne7h0j42p  requirement  12mkqr  Suggestions set aside in a project  (open)
+  change cqt2fm97a: Harvest map §6 items 1240, 1247, 1250 and 1157 (sessions, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull request 1304: what is recorded of an office as outside now decides whom a rule binds; every owner agrees before one signs; a document on a docket, what was set aside, and suggestions whose ground is gone; and a case that says exactly which act it speaks of. What is built is no longer called unbuilt.
+    body before:
+      The project's notes of what members once set aside, to look back at and reconsider later in the investigation. It opens from the project's page. Nothing in it counts for the project or is rested on.
+      **Acts:** Open a suggestion where it stands, and take it up there, as one that is still open.
+      **It must show:**
+      - By kind, each suggestion that was set aside in the project or on one of its questions: a suggested answer, a hunch, a placement in a theme, a figure, a date, a duty, a draft of the case's account, and every other kind.
+      - For each, what was suggested, whether an AI or a member suggested it, who set it aside, when, and why, or that no reason was given.
+      - For one taken up since, both acts: that it was set aside, by whom, when and why, and who took it up and when. It is marked as taken up, and isn't counted among those set aside.
+      - A held document that was suggested for one of the project's questions and turned down, and the proposal to watch a source that an owner declined.
+      - That nothing that this member can see was set aside, where that is so. Where a kind couldn't be read, it says that, and never that there is none.
+      - A number only where all of them were counted, and only of those that this member may see.
+      - Where no page takes up a kind once it was set aside, that this is so.
+      Not built yet: drafts of a case's account, dates of an action and comparisons of an act with a rule aren't listed, and the list says so. Many kinds can't be taken up on any page yet.
+      Where a member sets aside a suggestion that may speak against a claim, they are told before they write a reason that a published case may name the suggestion, with that reason. That is so of each answer that an AI suggested to a question, of an answer in which something is marked as cutting against, and of something that exploring found and the assistant judges to cut against. Of any other suggestion a case says nothing, so nothing is told there.
+      **It must never show or do:**
+      - A suggestion to a member who may not see all that it rests on, nor that one was left out for that.
+      - A suggestion as if it were part of the project.
+      - A held document that was turned down, to a member who may not see it or who has turned such suggestions off. Since these never appear during a signing, the signing leads to the questions' pages and never to this list.
+      - A pattern that Civicsmith noticed, a step of a plan or a question that was set aside, or a sentence pointed out in a filing: each keeps its own place.
+      - What was suggested for the whole team, and neither in work on a project nor on a question, such as a reading of a document: it stands on its own page.
+    body now:
+      The project's notes of what members once set aside, to look back at and reconsider later in the investigation. It opens from the project's page. Nothing in it counts for the project or is rested on.
+      **Acts:** Open a suggestion where it stands, and take it up there, as one that is still open.
+      **It must show:**
+      - By kind, each suggestion that was set aside in the project or on one of its questions: a suggested answer, a hunch, a placement in a theme, a figure, a date, a duty, a draft of the case's account, and every other kind.
+      - For each, what was suggested, whether an AI or a member suggested it, who set it aside, when, and why, or that no reason was given.
+      - For one taken up since, both acts: that it was set aside, by whom, when and why, and who took it up and when. It is marked as taken up, and isn't counted among those set aside.
+      - A held document that was suggested for one of the project's questions and turned down, and the proposal to watch a source that an owner declined.
+      - That nothing that this member can see was set aside, where that is so. Where a kind couldn't be read, it says that, and never that there is none.
+      - A number only where all of them were counted, and only of those that this member may see.
+      - Where no page takes up a kind once it was set aside, that this is so.
+      Not built yet: drafts of a case's account, dates of an action and comparisons of an act with a rule aren't listed, and the list says so; they stand on the pages of the case, the action and the matter, and are taken up there. Many other kinds can't be taken up on any page yet.
+      Where a member sets aside a suggestion that may speak against a claim, they are told before they write a reason that a published case may name the suggestion, with that reason. That is so of each answer that an AI suggested to a question, of an answer in which something is marked as cutting against, and of something that exploring found and the assistant judges to cut against. Of any other suggestion a case says nothing, so nothing is told there.
+      **It must never show or do:**
+      - A suggestion to a member who may not see all that it rests on, nor that one was left out for that.
+      - A suggestion as if it were part of the project.
+      - A held document that was turned down, to a member who may not see it or who has turned such suggestions off. Since these never appear during a signing, the signing leads to the questions' pages and never to this list.
+      - A pattern that Civicsmith noticed, a step of a plan or a question that was set aside, or a sentence pointed out in a filing: each keeps its own place.
+      - What was suggested for the whole team, and neither in work on a project nor on a question, such as a reading of a document: it stands on its own page.
+  cited at: packages/ui/projects/CLAUDE.md (package), packages/ui/projects/contract.ts ((file)), packages/ui/projects/src/aside-kinds.ts ((file)), packages/ui/projects/src/aside.ts (all), packages/ui/projects/src/aside.ts ((file)), packages/ui/projects/test/aside.test.ts (each kind stands with who set one aside and who took it up since, and a number only where all of it came)
+#### ui/intake
+(no open notices)
+#### slice/case-checks
+nv691neya  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+  cited at: packages/slice/case-checks/contract.ts (DeterminationsForCases), packages/slice/case-checks/src/notices.ts (NOTICES.cause_not_shown)
+n56bnm5wb  requirement  wg6dga  Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change c3g7949x3: Harvest map §6 item 1185 (Bob, 29 December 2026, 16:55:20 UTC, "option 3", in the viewer, on q5yg5ktfk): where a private person's race is material to the case, the case may name that person beside it, where the case's owners say why. It governs as the later over item 973 for a person so named.
+  change c8b4hse5n: Harvest map §6 item 1207 (Bob, 29 December 2026, 18:59:54 UTC, his own words in the viewer, on q94ddrd3g): where the original document was public, nothing justifies hiding what it says of people in a published case. It governs as the later over item 984, and over the readings of items 1180 and 1185 on what is covered in a list, for a document that was public. That home addresses and telephone numbers stay covered (item 756), what counts as public, and that a list that wasn't public doesn't leave until it can surely be covered, are the session's readings, for him to overturn.
+  change ctrmgyjc0: Harvest map §6 item 1218 (Bob, 29 December 2026, about 19:29 UTC, his own words in chat): "a home address that a public document itself prints may be left in sight in the case's copy of the document." It governs as the later over item 756 for the copy of a document that was public, and replaces reading 1 of item 1216 and reading 2 of item 1207. That telephone numbers go the same way is the session's reading, for him to overturn.
+  new entry:
+    title:
+      Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Where people are compared by race, ethnicity, sex, age or the like, whatever goes outside the team gives those facts only anonymized, aggregated as figures, or both. That holds for a published case, a review copy, a filing and an export shared with others. Anonymized means that nothing beside the fact lets a reader recognize the person. One person's case may be told so too. The one exception is a private person whom a published case names beside such a fact, where it is material to the case and the case's owners say why.
+      A document that was public, and that the comparison rests on, isn't covered for this: a published case carries it as it is.
+  cited at: packages/slice/case-checks/src/calculations.ts (calculationStated), packages/slice/case-checks/test/workers/beneath.cases.ts (Cases.a count over a frozen table of acts is stated in no case, which says so and brings no file of it, and one over another table is)
+nf8zpwcbh  requirement  rh116q  Outside the team, a group of fewer than ten people is given as "fewer than ten"  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change csafdxazd: Harvest map §6 item 1211 (29 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): how numbers of people by race or the like are told outside the team, as slice/use-counts was built (pull request 1253). Readings of his item 1109 ("option 2") and of item 973, for him to overturn.
+  change cn3rfsxc0: Harvest map §6 item 1057, as brought up to date on 29 December 2026 (sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what substrate/like-cases gives, by its contract on paper for unit 4, and that how often like cases ended alike isn't told outside the team by a column of people. The latter is a reading of his items 973 and 1109, for him to overturn.
+  change c0a1crxze: Harvest map §6 items 1057 and 1058, as brought up to date on 29 December 2026 (sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), asked by Port B #14: what of like cases and repeated reasons is told outside the team, a reading of items 1109 and 1214; and which acts a count's period holds. Both are for him to overturn.
+  change c05k27r28: Harvest map §6 items 1231 and 1238 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1271: how often reasons are repeated is told outside the team, a reading of Bob's items 1109 and 1214 for him to overturn; the measures are built; and of what is asked of the public registers only a search in the member's own words is the asker's alone.
+  new entry:
+    title:
+      Outside the team, a group of fewer than ten people is given as "fewer than ten"
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      In a comparison of people by race, ethnicity, sex, age or the like, a group of fewer than ten is given outside the team only as "fewer than ten". Nothing beside it lets that number be worked out, nor any other number of one to nine people, nor to which group somebody belongs. The ten is of different people, also where the numbers told are of acts. Each number told of a group goes by the same rule, such as how many of its people were refused. Groups told together for that are named as such, and none is called fewer than ten that isn't.
+      People alike in all their acts cover one another: of each group they are none, or ten or more, and they are of two groups at least. Where somebody has several acts and few others are like them, such as a vendor with three contracts, numbers are given only where all the acts of such people together would fit into either of two groups with ten to spare.
+      Where this can't be kept, no numbers by that column are given. If none are public before, the edition doesn't mention it, and only the team sees that they were kept back.
+      How often like cases ended alike isn't given outside the team at all where such a column is among what makes them alike, nor by a column that sorts people, nor of one group alone: a case names the acts and how each ended, so that one number could tell somebody's group. How often reasons are repeated is told outside the team only where the acts whose reason is another's too, and the rest, are each none or of ten different people or more; and beside another such share of any of the same acts or people, only the very same one. Not built yet: no case, review copy or letter gives a measure of like cases or of repeated reasons.
+  cited at: (nowhere in this package)
+njtb640mn  requirement  23w6jr  A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change cdagt0xr0: Harvest map §6 item 984 (Bob, 27 December 2026, "As recommended.", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays.
+  change cy7evfw0c: Harvest map §6 item 1180 (Bob, 29 December 2026, 15:56:59 UTC, his own words in the viewer, on qy8bfg5vf): race, gender, ethnicity, age and other factors are mentioned when they are material to the case, and may not be mentioned at all when they aren't. It governs as the later over item 984 as to the race that stays. Who says that it is material, and that a list's column is covered too, are the session's readings, for him to overturn.
+  change c3g7949x3: Harvest map §6 item 1185 (Bob, 29 December 2026, 16:55:20 UTC, "option 3", in the viewer, on q5yg5ktfk): where a private person's race is material to the case, the case may name that person beside it, where the case's owners say why. It governs as the later over item 973 for a person so named.
+  new entry:
+    title:
+      A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      The rule on comparisons changes nothing of whom a case names. A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and a document's own words that the finding rests on state it. A private person is named beside such a fact only where the case's owners also say why.
+  cited at: packages/slice/case-checks/src/notices.ts (NOTICES.person_facts)
+n7w54kcyf  requirement  c4q48b  A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+  change c9mm51nkg: Harvest map §6 item 1010 (27 December 2026, a session, under Bob's delegation, items 208 and 243): how an escalation ends, now that the evidence decides whether a rule was broken (Bob, items 990, 991 and 995). A new determination of the same act can only show that there was no breach; a cure alone shows that one was put right.
+  change csy192gka: Harvest map §6 item 1014 (27 December 2026, the discussion session, while Bob is away; question qxq2d4wdk stays open): an act that the office itself undid, shown by its own document in the record, is a cure too, told as "undone" and never as "followed".
+    body before:
+      A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome. A harm addressed or a cure names a breach that the case states, and a case states no determination that a later one replaced. So once the team has judged that the norm is now kept, the harm put right is told by a success record, which needs no breach.
+    body now:
+      A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome. A harm addressed or a cure names a breach that the case states. A breach that was cured can still be stated, with its cure, told as what it was: the norm followed by a later act, or the act undone by the office, never one as the other. Where the evidence comes to show that there was no breach, the case states none, and neither a harm addressed nor a cure is told of it.
+  cited at: packages/slice/case-checks/contract.ts ((file)), packages/slice/case-checks/contract.ts (DeterminationsForCases), packages/slice/case-checks/test/workers/after.cases.ts (Cases.a published case ends what was acknowledged for its draft, and its outcomes are told until whoever keeps them heard)
+nsfajy57q  requirement  8g2s0y  Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more  (open)
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change chzbpmer1: Harvest map §6 item 1109 (Bob, 28 December 2026, "option 2" on qcg4d7rms): other numbers by race or the like over the same acts are given only where nobody can be singled out.
+  change csafdxazd: Harvest map §6 item 1211 (29 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): how numbers of people by race or the like are told outside the team, as slice/use-counts was built (pull request 1253). Readings of his item 1109 ("option 2") and of item 973, for him to overturn.
+  new entry:
+    title:
+      Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One number less another that shares its acts is a small one, and could tell who a person is.
+    body:
+      Once a published edition of the team, whichever project's, has given numbers by race, ethnicity, sex, age or the like, a later one gives other numbers that share an act or a person with them only where nobody can be singled out by setting them side by side. Over the same acts, every number told of a group is the same as before or differs by ten people or more. So the number of a group's people may stay the same while what came of them changed. The ten holds of each part by itself: of the people who came, of those who dropped out and of those put right in one way, each group has none, or ten or more, and they are of two groups at least. Numbers by another such column, or with other groups told together over the same acts, aren't given beside the earlier ones.
+      The same numbers of the same acts may be given again; the later edition says so and leads there. Where the earlier numbers were wrong, the new edition says so, whatever the right ones come to, and takes them out of what the case rests on. Where it gives no new ones, it says why, with one reason, whichever part of this rule stood in the way.
+      Every edition that is public is compared, those that hang together only through another among them, and so is what the same edition tells already. One that says it gives no numbers is compared as if it had given them, since that too tells of people. Nothing else is looked at. Where nothing of the kind is public before it, an edition doesn't mention numbers that it can't give; only the team sees that they were kept back. That another project has such numbers in a draft or in a review copy is told to nobody.
+  cited at: (nowhere in this package)
+nthppr2g9  requirement  s6dgdk  Checks other parts assign to publication run with these  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      Two further checks before signing are assigned to publication by other parts of the work and run with these: a relied-on calculation that differs or is unbound and is not disclosed as such is refused; and each publishing member attests that they have no undeclared tie, vendors named in the case's money facts included.
+    body now:
+      Two further checks before signing are assigned to publication by other parts of the work and run with these: a calculation that differs or is tied to no source is refused, disclosed or not; and each publishing member attests that they have no undeclared tie, vendors named in the case's money facts included.
+  cited at: packages/slice/case-checks/contract.ts (LateDisclosureCode), packages/slice/case-checks/src/calculations.ts ((file))
+ntg62x554  requirement  w6sevv  A conflict with a hidden project that remains at publication is stated and highlighted, never naming it  (open)
+  change c3mexemmd: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): the member has the final say on what goes into a case. Three rules on conflicts put something into a case and don't say that its owners may leave the finding out, or decide on the naming. Findings 11 and 12 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content.
+    body now:
+      If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content. The owners are warned before signing that the sentence may point to a source, and may leave the finding out instead.
+  cited at: packages/slice/case-checks/src/conflicts.ts (conflictStated), packages/slice/case-checks/src/notices.ts (NOTICES.conflict_stated), packages/slice/case-checks/test/workers/told.cases.ts (Cases.a conflict with what a hidden project asked for itself is one with a record not shown, whoever composes the case)
+n88tsgtw8  requirement  1ps0f1  Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it  (open)
+  change cg1kebpy5: Harvest map §6 item 1088 (Bob, 28 December 2026, 00:41 UTC, on qj2p463ad, typed in chat): "Check, then publisher". Civicsmith checks a case that its publisher has edited, and the publisher confirms that its two kinds of content are properly marked.
+  new entry:
+    title:
+      Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+    kind:
+      rule
+    standing:
+      settled
+#### found/redaction
+najfz6f92  flaw  redactFile  (open)
+  from: report by vm:9328 2026-12-30T01:54:45.185Z; report by vm:20479 2026-12-30T05:26:38.091Z; report by vm:15291 2026-12-30T06:54:46.683Z
+      The contract of `found/redaction` says under `program_data` that "the cells it kept of other workbooks" go from a covered copy. That is true of XLSX only: an OpenDocument sheet keeps the cells of another workbook as an ordinary sheet (`table:table-source`), which a program shows and which is read and searched as any other sheet, so it stays. Mend the sentence with the next change of the package: say which of the two formats it speaks of. No covered address leaves by it, since those cells are searched as all others.
+      On a covered copy of a PDF, a form's field that has a value and no drawing of its own can lose letters: a reader's program shows it in the form's font, and where the page's text uses that same font, carried in the file, the font is cut to the letters that the pages show, so that the field's other letters come out blank. Seen in two programs on a made-up file ("Zebra puck" lost most of its letters). So the copy can say something else than the paper. It is rare, and was so on main before harvest map item 1264, which widens it to fonts that lost no letter of the page.
+      To mend: the letters of such a field's value count among those that the font still shows, or the field is drawn by the copy itself before the font is cut.
+      `redactFile` promises a covered copy of a PDF. It refuses one (`font_tells`) where a letter was covered in a simple font of the older kinds (Type 1, Type 1C) that is carried in the file and still shows, in what is left, a glyph without a plain Latin name: "Th" as one glyph, a hyphen named by its Unicode number, Greek, a letter of Central Europe.
+      Why: the program of such a font isn't written anew, but left out, and a reader shows the letters in a font of its own by their names; a glyph without such a name can't be asked for so. Leaving the font as it was isn't open, since it would tell which letters were covered.
+      Whom it meets: as far as is known without a file of each at hand, PDFs from InDesign and pdfTeX, and OpenType fonts as LibreOffice and macOS (Quartz) carry them. A city's brochures and reports are often made so. Where no such glyph is left the copy is given, in a font of the reader's, and says so (`fonts`).
+      To mend: write a Type 1C program (FontFile3 of a simple font) anew as the compact programs of composite fonts already are (`src/pdf/compact.ts`): its glyphs found by their names through the program's charset and the standard names, or by the program's own encoding where the font states none; written out by code, and named in the font's encoding by their letters. About 120 lines and two cases. A Type 1 program (FontFile, pdfTeX) needs a reader of its own, and can follow.
+nv6zyxj29  flaw  RedactDetail  (open)
+  from: report by vm:15703 2026-12-30T06:54:55.417Z
+      Raised here, on the item that says why no copy is given (`font_tells`), so that it stands by itself: the same text on `redactFile` was added by the command to the open notice najfz6f92, which the change of `claude/sm-b17-low-flaws` closes for its own two causes.
+      `redactFile` promises a covered copy of a PDF. It refuses one (`font_tells`) where a letter was covered in a simple font of the older kinds (Type 1, Type 1C) that is carried in the file and still shows, in what is left, a glyph without a plain Latin name: "Th" as one glyph, a hyphen named by its Unicode number, Greek, a letter of Central Europe.
+      Why: the program of such a font isn't written anew, but left out, and a reader shows the letters in a font of its own by their names; a glyph without such a name can't be asked for so. Leaving the font as it was isn't open, since it would tell which letters were covered.
+      Whom it meets: as far as is known without a file of each at hand, PDFs from InDesign and pdfTeX, and OpenType fonts as LibreOffice and macOS (Quartz) carry them. A city's brochures and reports are often made so. Where no such glyph is left the copy is given, in a font of the reader's, and says so (`fonts`).
+      To mend: write a Type 1C program (FontFile3 of a simple font) anew as the compact programs of composite fonts already are (`src/pdf/compact.ts`): its glyphs found by their names through the program's charset and the standard names, or by the program's own encoding where the font states none; written out by code, and named in the font's encoding by their letters. About 120 lines and two cases. A Type 1 program (FontFile, pdfTeX) needs a reader of its own, and can follow.
+#### found/formats-pdf
+nq48rw1h9  flaw  pageShowsText  (open)
+  from: report by vm:20039 2026-12-30T04:37:24.927Z
+      The reader of a PDF's text doesn't give back the font and the spacing that a saved state (`q`) had when it is restored (`Q`): only the place on the page is (src/text.ts, `case "Q"`). A file that sets another font between the two and doesn't tell the first again, which the format allows, is then read on with the wrong font, and its words can come out letter by letter ("w h o h a d"). Seen on a copy made by `found/redaction` from a print by Chromium; that copy tells the font again since item 1264, but a file from elsewhere may do the same.
+      To mend: what the format says is saved with the state (the font, its size, the spacings, the rise, the mode) is given back with it.

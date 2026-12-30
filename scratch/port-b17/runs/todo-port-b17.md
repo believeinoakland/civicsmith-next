@@ -58,3 +58,11 @@
 - Port: with 1266 step 2 turnsOf (norms) must give the end of 5(a) by the repeal of 5; passed to the portions worker
 - sight FOURTH reader: leaks only past four projects / limits changed later (7fee9aed7); FIFTH reader going (read-5.md), runs suites if sound
 - fonts: 0256a3f63 mended one leak; FINAL reader going (read-fonts-3.md), runs the suite; I read their mends. Raised nv6zyxj29 (Type 1/1C refused): leave open
+- portions BUILT (1266 step 2, 1272) on claude/sm-b17-portions, contains obligations+binding+why-rest; MERGES ONLY AFTER Port's claude/br-every-day; READER going (read-1.md). Port told of its three points and of 1275/1276
+- why-rest SOUND (3 readers; 3191be8fb read by me). JOINT claude/sm-b17-joint (worktree sm-b17-joint) = why-rest + binding + obligations + why-screens, merged clean on main 1fe6bacbe; types running. STILL TO MERGE IN: sight, low-flaws, once their last readers are done. Then: a short reader of the joining (with 1274's commit 6b879f261, and obligations' suites still due), PR, bg.sh. portions stays out (waits for Port's br-every-day)
+- COUNT avoidable runs: 11 (edge/words, a new type not listed)
+- DRAWER of 1275+1276 going -> b17-ends/paper.md; then a blind reader (#18), builder on top of portions
+- sight SOUND (5 readers), suites green (6e0c86e2c read by me); to be merged into the joint after its type run
+- low-flaws SOUND (7 readers; 3ba53f46d read by me); every file of found/redaction green. Into the joint now with sight (one conflict: obligations src/rests.ts)
+- COUNT avoidable runs: 13 (pdf-lines' old case, twice)
+- JOINT f52db75c9 has all six; types + joining reader going (b17-joint/read.md; pr.md by joint17.py; ids.txt). Then open17.sh joint, bg.sh. Writing the handover (branch claude/sm-b17-handover)

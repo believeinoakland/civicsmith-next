@@ -1,10 +1,4 @@
-To run (the last reader, once, after all mends):
-- pnpm check packages/found/redaction. Not run whole since the fonts are written anew. pdf-fonts-anew passed on 0256a3f63 and counts. All old cases of
-  pdf.test.ts, pdf-lines.test.ts, pdf-fields and pdf-shared-fonts that touch fonts were read against 0256a3f63 and hold; none needed a change.
-- Left to ci: slice/renditions (copy-text and its workers' tests make copies of small PDFs: a plain Helvetica, a composite font that isn't
-  carried; neither expects anything of a font's entries) and app/plane (src/outside.ts passes redactFile on; no test of it looks into a font).
-  edge/words passed before; no code of a contract changed since.
-
-0256a3f63 mends one more real leak (read-fonts-2.md, 1) and takes out what stood as it was, so it is to be read once more: `git show 0256a3f63`.
-
+Nothing left to run here: every test file of found/redaction passed on 3ba53f46d (178 cases by `pnpm check`, then pdf-lines by `pnpm once`).
+Left to ci: slice/renditions and app/plane, which use redactFile (neither expects anything of a font's entries); edge/words (no code changed).
+To be read by the coordinator: `git show 3ba53f46d` (some 25 lines of code).
 Not to be closed by this pull request: nv6zyxj29 (a simple Type 1C font written anew). ids.txt has the two that are.
