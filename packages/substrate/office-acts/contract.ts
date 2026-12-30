@@ -125,6 +125,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   ProposalSetAside,
   ProposalsAsked,
@@ -153,6 +154,7 @@ import { officeActsWorkStands as officeActsWorkStandsImpl } from "./src/asking.t
 import {
   acceptOfficeActsProposal as acceptOfficeActsProposalImpl,
   askForOfficeActs as askForOfficeActsImpl,
+  OFFICE_ACTS_FREE_WORDS as OFFICE_ACTS_FREE_WORDSImpl,
   OFFICE_ACTS_PACKAGE as OFFICE_ACTS_PACKAGEImpl,
   OFFICE_ACTS_WORK_KIND as OFFICE_ACTS_WORK_KINDImpl,
   openOfficeActsProposals as openOfficeActsProposalsImpl,
@@ -217,7 +219,9 @@ export type OfficeActsStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; provides every op below; and returns the handle, or refuses. Called once, at
- *  startup, after `startObligations` and before the first call is served. It registers no kind of record to be searched
+ *  startup, after `startObligations` and before the first call is served. It gives `kernel/work` what removes an AI's own
+ *  words once something that its run had read is expunged (`WordsForgetter`): why it proposed, and why that was set
+ *  aside; the rest of a proposal is its document's own and stays. It registers no kind of record to be searched
  *  for, or walked to: the words are found where they stand, in their document. */
 export const startOfficeActs: (
   start: OfficeActsStart,
@@ -228,10 +232,13 @@ export const startOfficeActs: (
 > = startOfficeActsImpl;
 
 /** Takes the handle and this package's hold on the scheduler, and registers what takes out of it, once a document is
- *  expunged, or a file of it gave way, what was read there, which nobody is shown by then: of a statement its words, the
- *  passage, whose words they were, the decision and the day; of a member's word that a document states none, that it was
- *  one; of either, why it was withdrawn; and a proposal that cites it, whole. What stays says of which act and part it
- *  was, the document's id, who made it and when, and is answered to nobody. What was read in the copy stays. Called once, at startup. */
+ *  expunged, or a file of it gave way, what was read there, which nobody is shown by then: of a statement its words,
+ *  the passage, whose words they were, the decision and the day; of a member's word that a document states none, that
+ *  it was one; of either, why it was withdrawn; and what was proposed from it, with why it was set aside, of which one
+ *  not decided leaves nothing. Of a proposal taken up in an edit that cites it goes what the member wrote, and with it
+ *  why an AI had proposed it, where the edit had left that as it was. What stays says of which act and part it was,
+ *  the document's id, who made it and when, and is answered to nobody. What was read in the copy stays. Called once,
+ *  at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const officeActsFollowExpunged: (
@@ -243,7 +250,8 @@ export const officeActsFollowExpunged: (
 /** A position in what `officeActsExpungedUnderHold` tells. */
 export type OfficeActsUnderHold = Branded<number, "OfficeActsUnderHold">;
 
-/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+/** What so went though a hold stood, an AI's own words with it, which go by the hold's answer for the whole store and are
+ *  told over no document, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const officeActsExpungedUnderHold: (
   acts: OfficeActs,
@@ -367,8 +375,9 @@ export type StatementId = Branded<string, "StatementId">;
 export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly reason: string };
 
 /** One statement of an office on an act, as a member read it: its id, the act, the part and what is said of it, the
- *  source's words with their passage, whether they are the office's own or reported, the member and the instant, and the proposal it was taken up from, or `null`, which
- *  it is too for a call that may not see that proposal. A document that gives two reasons has two statements. */
+ *  source's words with their passage, whether they are the office's own or reported, the member and the instant, and
+ *  the proposal it was taken up from, or `null`, which it is too for a call that may not see that proposal's project,
+ *  its document or its words, and once those are gone. A document that gives two reasons has two statements. */
 export type Statement = StatedPart &
   SourceWords & {
     readonly id: StatementId;
@@ -428,7 +437,7 @@ export type ActRead = {
 export type ArgumentsMalformed = "arguments_malformed";
 /** The words, or a reason of the member's own, are blank or over 4,000 characters, or such a reason begins with a web
  *  address; the detail names it (`field`: `words` or `reason`), with the `size` and the `bound` of one too long. Of a
- *  longer reason the part that gives it is quoted, or each part apart. */
+ *  longer reason the part that gives it is quoted, or each part apart. Why an AI proposes something may be blank. */
 export type TextMalformed = "text_malformed";
 /** The part, the decision or whose words they are is not one of its list; the detail names the list (`field`: `part`,
  *  `decided` or `said`). */
@@ -641,9 +650,10 @@ export const officeActsWorkStands: (
 
 // ---- what the assistant proposes ----
 
-/** A statement proposed from a document: the act, what is said of the part, whose document it is (rule: who
- *  says it), the source's words, their passage, and why it is taken for that. A member may correct each but the act as
- *  they take it up. That a document states none is never proposed: it is a member's word on what they read. */
+/** A statement proposed from a document: the act, what is said of the part, whose document it is (rule: who says it),
+ *  the source's words, their passage, and why it is taken for that, a text of nothing where an AI gives no reason or
+ *  the call isn't told it. A member may correct each but the act and the part as they take it up. That a document
+ *  states none is never proposed: it is a member's word on what they read. */
 // canon:g666ab — The machine never names an unstated reason
 // canon:0qkhff — That an office stated no reason is a member's word on a document they read
 export type StatementProposal = {
@@ -655,14 +665,18 @@ export type StatementProposal = {
   readonly why: string;
 };
 
-/** Receives a proposal from the work route that did the asking's work (`askForOfficeActs` makes the request), and holds it apart under its own new id, labeled,
- *  until a member's act decides; it replaces no other, and the same sent twice is held twice. It is judged as
- *  `stateOfAct` judges a statement, but for whether the same is said already, which its uptake asks. Words that are kept
- *  from the assistant it can't have read, so a passage of such a text is refused to it as `passage_unknown`; and words of
- *  its own finding that the text doesn't hold are `words_not_there`, and `texts_unreadable` where that can't be told (rule:
- *  whose words they are). A `why` that
- *  a member gives in their own session and that begins with a web address is `text_malformed`; the assistant's own is
- *  taken. One of the assistant's is told, taken up and set aside only by a call that sees the project its run is over. A
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`): why, beside it. All else is held
+ *  to the document cited, to what is held, or to a list or a form. */
+export const OFFICE_ACTS_FREE_WORDS: FreeWords = OFFICE_ACTS_FREE_WORDSImpl;
+
+/** Receives a proposal from the work route that did the asking's work (`askForOfficeActs` makes the request), and
+ *  holds it apart under its own new id, labeled, until a member's act decides; it replaces no other, and the same sent
+ *  twice is held twice. It is judged as `stateOfAct` judges a statement, but for whether the same is said already,
+ *  which its uptake asks. Words that are kept from the assistant it can't have read, so a passage of such a text is
+ *  refused to it as `passage_unknown`; and words of its own finding that the text doesn't hold are `words_not_there`,
+ *  and `texts_unreadable` where that can't be told (rule: whose words they are). A `why` that a member gives in their
+ *  own session and that begins with a web address is `text_malformed`; the assistant's own is taken, a blank one too.
+ *  One of the assistant's is told, taken up and set aside only by a call that sees the project its run is over. A
  *  proposal is in no read above, and counts for nothing: a part of which something is only proposed is
  *  `not_looked_for`. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
@@ -678,8 +692,11 @@ export const proposeToOfficeActs: Op<
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
  *  it and whether it is machine work; one whose act or document the call may not see, or whose words are kept from it,
- *  is neither listed nor counted. By `about`, those alone of runs over projects or questions named; by `of`, those alone
- *  on acts of the power or the other obligation of that id, none for one that the call may not see. */
+ *  is neither listed nor counted, nor a place to read on from. Of an AI's, `why`, and why another member set it aside,
+ *  are told by `proposalsTold` of `kernel/work` alone, and nothing says that either was left out; why, left as it was
+ *  in an edit, counts as the member's own only to a call that sees the document that the edit cites. By `about`, those
+ *  alone of runs over projects or questions named; by `of`, those alone on acts of the power or the other obligation
+ *  of that id, none for one that the call may not see. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -696,8 +713,9 @@ export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal, set aside or not (as proposed, edited, or in the member's own words), and holds
  *  the statement as the member's own, judged and refused as `stateOfAct` does, at most once, the proposal and how it
- *  was taken up kept beside it. An edit that names another act or another part is `arguments_malformed`: that is
- *  another statement. Never routed to the machine. Rung: reversible, by `withdrawStatement`. */
+ *  was taken up kept beside it. What is taken up is what the caller was told: where they were told no `why`, one that
+ *  they send is not kept, and isn't judged. An edit that names another act or another part is `arguments_malformed`:
+ *  that is another statement. Never routed to the machine. Rung: reversible, by `withdrawStatement`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptOfficeActsProposal: Op<

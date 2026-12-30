@@ -12,10 +12,11 @@ import { eventDocuments } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseRead } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { actAsked, json, TERMS, text, textOrNull } from "./shapes.ts";
-import { ActsState, seesProject } from "./state.ts";
+import { actAsked, json, TERMS, text } from "./shapes.ts";
+import { ActsState } from "./state.ts";
 import { EXPUNGED, PROPOSAL, SAID } from "./tables.ts";
 import { type Act, actsHeld, actsThere } from "./there.ts";
+import { proposedIn } from "./told.ts";
 
 /** The most acts that `readOfficeActs` takes, and `saidOfActs`. */
 const ASKED_MAX = 200;
@@ -80,7 +81,7 @@ export function rowsOf(state: ActsState, acts: readonly Act[]): (act: Act) => re
   const byKey = new Map<string, Row[]>();
   if (events.size + keys.size > 0)
     for (const row of state.rows(
-      sql`SELECT s.*, (SELECT p.project FROM ${PROPOSAL} p WHERE p.id = s.proposal) AS project FROM ${SAID} s WHERE s.event IN (SELECT value FROM json_each(${canonicalJson([...events])})) OR (s.event IS NULL AND s.occurrence IN (SELECT value FROM json_each(${canonicalJson([...keys])}))) ORDER BY s.seq`,
+      sql`SELECT s.*, p.project AS proposed_for, p.proposal AS proposed, p.made_at AS proposed_at FROM ${SAID} s LEFT JOIN ${PROPOSAL} p ON p.id = s.proposal WHERE s.event IN (SELECT value FROM json_each(${canonicalJson([...events])})) OR (s.event IS NULL AND s.occurrence IN (SELECT value FROM json_each(${canonicalJson([...keys])}))) ORDER BY s.seq`,
     )) {
       const [among, key] = row.event === null ? [byKey, text(row.occurrence)] : [byEvent, text(row.event)];
       among.set(key, [...(among.get(key) ?? []), row]);
@@ -118,11 +119,16 @@ export function saidFrom(ctx: CallContext, sight: Sight, act: C.ActHeld, row: Ro
         ...(row.unchecked === null ? {} : { unchecked: json<Required<Unchecked>["unchecked"]>(row.unchecked) }),
       }
     : { words: null, cites: null, document, membersOnly: true };
-  const project = textOrNull(row.project);
-  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-  const proposal = project === null || seesProject(ctx, project) ? (row.proposal as C.Statement["proposal"]) : null;
+  const proposal = isProposalTold(ctx, sight, row) ? (row.proposal as C.Statement["proposal"]) : null;
   return { ...statedPartOf(row), ...words, id, act, said: row.said_by as C.SaidBy, by, at, proposal };
 }
+
+/** Whether the call may see the proposal that a statement was taken up from, while that stands. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+const isProposalTold = (ctx: CallContext, sight: Sight, row: Row): boolean =>
+  row.proposal !== null &&
+  proposedIn(ctx, sight, { project: row.proposed_for, proposal: row.proposed, made_at: row.proposed_at } as Row) !==
+    null;
 
 function statedPartOf(row: Row): C.StatedPart {
   const part = row.part as C.ActPart;

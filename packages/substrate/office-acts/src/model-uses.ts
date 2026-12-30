@@ -62,7 +62,9 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
           document: text("The document's id."),
           extent: json("Where in it, exactly as a read answered the extent."),
         }),
-        why: text("Why these words are taken for that, in words before any web address."),
+        why: text(
+          "Why these words are taken for that, in words before any web address; an empty text where there is nothing to say.",
+        ),
       }),
     ),
   },

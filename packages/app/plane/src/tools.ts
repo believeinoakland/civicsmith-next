@@ -113,7 +113,12 @@ import {
   proposeToObligations,
   readObligation,
 } from "@civicsmith/substrate-obligations";
-import { openOfficeActsProposals, proposeToOfficeActs, readOfficeActs } from "@civicsmith/substrate-office-acts";
+import {
+  OFFICE_ACTS_FREE_WORDS,
+  openOfficeActsProposals,
+  proposeToOfficeActs,
+  readOfficeActs,
+} from "@civicsmith/substrate-office-acts";
 import {
   careerOf,
   holderAt,
@@ -639,6 +644,7 @@ const PROPOSALS: readonly Proposal[] = [
     {
       ...{ parts: [], quotes: ["words"], ofAsk: ofActsAsked },
       worded: 'Say why as what the words show: "It says why the fee was waived."',
+      free: OFFICE_ACTS_FREE_WORDS,
     },
   ],
   [proposeToTime, "propose_reading", listed(openTimeProposals), { parts: [] }],
