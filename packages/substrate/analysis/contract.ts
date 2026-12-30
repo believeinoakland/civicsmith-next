@@ -1155,8 +1155,11 @@ export type Staled = {
  *  however many causes came or went while it stayed so, and again only where it was marked anew after its mark was
  *  lifted; and once more each that went with an expunged document, or with a file that gave way, to whoever could see
  *  all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
- *  when a document's date is marked stale; until then the calculation reads as stale. With the position to read after:
- *  the one given where nothing it may see was marked since. */
+ *  when a document's date is marked stale, or the figures read as before; until then, up to an hour, the calculation reads
+ *  as stale, to whoever comes to be concerned meanwhile too, and a duty that it is evidence of can come overdue by that. A
+ *  mark goes at once for whoever doesn't see each paper by which it was made. A paper that an event or a line alone is seen
+ *  by, or by which the figures came to read otherwise after the mark was made, is none of these, and is asked by the pass.
+ *  With the position to read after: the one given where nothing it may see was marked since. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const staleSince: (
   analysis: Analysis,
