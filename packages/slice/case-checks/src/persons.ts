@@ -1,6 +1,7 @@
 // Whom a case names. A person the record knows is found by any name it holds of them, wherever the team's own words
 // stand; what a document says in words quoted from it is that document's.
 import type { CaseDocument } from "@civicsmith/slice-case-document";
+import { isMembersText } from "@civicsmith/slice-case-judging";
 import { type Entity, entitiesNamed } from "@civicsmith/substrate-entities";
 import type { State } from "./state.ts";
 import { textsOf, type Where } from "./texts.ts";
@@ -38,9 +39,26 @@ const SAID_OF_A_DOCUMENT: ReadonlySet<string> = new Set([
 const isItsWords = (path: readonly string[]): boolean =>
   path[0] === "materials"
     ? SAID_OF_A_DOCUMENT.has(path.slice(1).join("."))
-    : !path.some((field) => NOT_ITS_WORDS.has(field)) &&
-      (path[0] === "stakes" || !path.includes("team")) &&
-      !(path.at(-1) === "text" && path.includes("standard"));
+    : // Of a person named, why the owners name them beside their race or the like is the owners' own.
+      path[0] === "people"
+      ? path[1] === "beside"
+      : !path.some((field) => NOT_ITS_WORDS.has(field)) &&
+        (path[0] === "stakes" || !path.includes("team")) &&
+        !(path.at(-1) === "text" && path.includes("standard"));
+
+/** The case's own words that no law, list or document says. Of a document, a standard and a rule they are what the one table
+ *  over the type of a case calls a member's (`isMembersText`), which a new field doesn't compile without. Everywhere else
+ *  they are all but what is named above as another's, so that a new field is read there. */
+export const itsWords = (path: readonly string[]): boolean => {
+  const [part, within] = path;
+  if (isMembersText(path)) return true;
+  if (part === "people") return within === "name";
+  const isOfRecord =
+    ["materials", "rulesLeftOut"].includes(part ?? "") ||
+    path.includes("standard") ||
+    (part === "determinations" && (within === "rules" || within === "norms"));
+  return !isOfRecord && isItsWords(path);
+};
 
 // ---- how a name is written ----
 

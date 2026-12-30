@@ -71,20 +71,25 @@ function unshownIn(parts: DraftParts, { kept }: Evidence): C.ReviewCopy["unshown
   const areDisclosuresShown = disclosures.every(({ of }) =>
     isThere(!isUnseen(of) && "calculation" in of ? "calculations" : "contradictions"),
   );
-  const arePeopleShown = (parts.people.words ?? []).length === 0 || isThere("people");
+  const people = [...(parts.people.words ?? []), ...(parts.person_facts.words ?? [])];
+  const arePeopleShown = people.length === 0 || isThere("people");
   return [...(areDisclosuresShown ? [] : ["disclosures" as const]), ...(arePeopleShown ? [] : ["people" as const])];
 }
 
 /** The evidence with what the draft says of the things it discloses, which stands there, as a reader outside is shown
  *  it. */
 function coveredEvidence({ facts, undrawn }: C.CopyEvidence, { states }: Cover): C.CopyEvidence {
-  const { contradictions, calculations } = facts;
+  const { contradictions, calculations, people, personFacts } = facts;
   const orNull = (text: string | null) => (text === null ? null : states(text));
   return {
     facts: {
       ...facts,
       contradictions: contradictions?.map((one) => ({ ...one, publisherSays: orNull(one.publisherSays) })) ?? null,
       calculations: calculations?.map((one) => ({ ...one, disclosed: orNull(one.disclosed) })) ?? null,
+      people: people?.map((one) => (one.beside === undefined ? one : { ...one, beside: states(one.beside) })) ?? null,
+      ...(personFacts == null
+        ? {}
+        : { personFacts: personFacts.map((one) => ({ ...one, fact: states(one.fact), why: states(one.why) })) }),
     },
     undrawn,
   };

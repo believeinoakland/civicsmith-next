@@ -68,7 +68,7 @@ const fromStanding = tagged<Extract<EntryFrom, { who: "subject" | "holder" }>, "
 
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 const copy: Shape<EntryCopy> = tagged<EntryCopy, "as">("as", {
-  photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: digest, covered: flag }),
+  photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: orNull(digest), covered: flag }),
   cleaned_copy: object({ as: word("cleaned_copy"), copy: digest, nothingToClean: flag }),
 });
 const captureFields: Fields<EntryCapture> = {

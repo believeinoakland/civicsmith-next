@@ -21,7 +21,8 @@ import type {
   Stretch,
 } from "../contract.ts";
 import { filledOf, Table } from "./beside.ts";
-import { lettersOf, readRange } from "./cells.ts";
+import { readRange } from "./cells.ts";
+import { lettersOf } from "./formulas.ts";
 import { unreadPictures } from "./office.ts";
 import { findInPdf } from "./pdf/find.ts";
 import { type Piece, readWhole } from "./reading.ts";
@@ -143,7 +144,7 @@ const at = <T extends Stretch>(piece: Piece, found: readonly T[]): FoundPlace<T>
   found.map((of) => ({ of, ...wordsAt(piece, of), places: takingOut(piece, of) }));
 
 /** The characters of an element, by each run of it they stand in. */
-const takingOut = ({ runs }: Piece, { from, to }: Stretch): readonly Place[] =>
+const takingOut = ({ runs }: Pick<Piece, "runs">, { from, to }: Stretch): readonly Place[] =>
   runs.flatMap((run): Place[] =>
     run.from < to && run.to > from
       ? [
@@ -164,11 +165,20 @@ async function cellsOf(
   return read;
 }
 
-/** A filled cell of a row as it is looked at: its text, and the places it goes by, all of them together. */
-type RowCell = { readonly text: string; readonly at: readonly [Extent, ...Extent[]] };
+/** A filled cell of a row as it is looked at: its text, and the runs that it is made of. */
+type RowCell = Pick<Piece, "text" | "runs">;
+/** The characters of a cell, by its runs, without those that hold no more than blanks, which are no place. */
+const takingOutOf = (cell: RowCell, stretch: Stretch): readonly Place[] =>
+  takingOut(
+    {
+      runs: cell.runs.filter(({ from, to }) =>
+        /\S/.test(cell.text.slice(Math.max(from, stretch.from), Math.min(to, stretch.to))),
+      ),
+    },
+    stretch,
+  );
 
-/** What stands in the cells of a sheet, each looked at by itself, and then each row whole, for what stands in several. A
- *  cell goes whole. */
+/** What stands in the cells of a sheet, each looked at by itself, and then each row whole, for what stands in several. */
 function* inRows<T extends Stretch>(look: Look<T>, sheet: string, read: CellsRead): Generator<FoundPlace<T>> {
   const table = new Table();
   for (const [i, row] of read.rows.entries()) {
@@ -176,18 +186,20 @@ function* inRows<T extends Stretch>(look: Look<T>, sheet: string, read: CellsRea
     const beside = table.next(filledOf(row));
     const cells = row.map((text, column): RowCell | null => {
       const cell = `${lettersOf(read.firstColumn + column)}${number}`;
-      return text === null ? null : { text, at: [{ kind: "sheet-cell", ref: `${sheet}!${cell}`, sheet, cell }] };
+      const place: Extent = { kind: "sheet-cell", ref: `${sheet}!${cell}`, sheet, cell };
+      return text === null ? null : { text, runs: [{ place, from: 0, to: text.length }] };
     });
-    for (const [column, cell] of cells.entries())
-      for (const of of cell === null ? [] : look(cell.text, "passage", beside.get(column) ?? null, cell.at[0])) {
-        const [at] = (cell as RowCell).at;
-        yield { of, words: (cell as RowCell).text.slice(of.from, of.to), at, places: [{ at: "extent", extent: at }] };
-      }
+    for (const [column, cell] of cells.entries()) {
+      const at = cell?.runs[0]?.place;
+      if (cell === null || at === undefined) continue;
+      for (const of of look(cell.text, "passage", beside.get(column) ?? null, at))
+        yield { of, words: cell.text.slice(of.from, of.to), at, places: takingOutOf(cell, of) };
+    }
     yield* inRow(look, cells);
   }
 }
 
-/** What stands in several cells of a row, which go whole. */
+/** What stands in several cells of a row: of each goes what of it stands there. */
 function* inRow<T extends Stretch>(look: Look<T>, row: readonly (RowCell | null)[]): Generator<FoundPlace<T>> {
   const cells: (RowCell & Stretch)[] = [];
   let line = "";
@@ -196,14 +208,16 @@ function* inRow<T extends Stretch>(look: Look<T>, row: readonly (RowCell | null)
     if (cell !== null) cells.push({ ...cell, from: line.length, to: line.length + cell.text.length });
     line += cell?.text ?? "";
   }
-  const [begun] = cells;
+  const begun = cells[0]?.runs[0]?.place;
   if (begun === undefined || cells.length < 2) return;
-  for (const of of look(line, "row", null, begun.at[0])) {
+  for (const of of look(line, "row", null, begun)) {
     const within = cells.filter((cell) => cell.from < of.to && cell.to > of.from);
-    const [first] = within;
-    if (first === undefined || within.length < 2) continue;
-    const places = within.flatMap(({ at }) => at.map((extent): Place => ({ at: "extent", extent })));
-    yield { of, words: line.slice(of.from, of.to).replaceAll("\t", " "), at: first.at[0], places };
+    const at = within[0]?.runs[0]?.place;
+    if (at === undefined || within.length < 2) continue;
+    const places = within.flatMap((cell) =>
+      takingOutOf(cell, { from: Math.max(0, of.from - cell.from), to: Math.min(cell.text.length, of.to - cell.from) }),
+    );
+    yield { of, words: line.slice(of.from, of.to).replaceAll("\t", " "), at, places };
   }
 }
 
@@ -383,10 +397,13 @@ function besideIn(pieces: readonly Piece[]): Told {
     for (const row of table.filter(Array.isArray)) {
       const cells = Array.from(row, (held: readonly number[] | undefined): RowCell | null => {
         const paragraphs = (held ?? []).flatMap((i) => pieces[i] ?? []);
-        const [first, ...rest] = paragraphs.flatMap(({ runs }) => runs.map(({ place }) => place));
-        return first === undefined
-          ? null
-          : { text: paragraphs.map(({ text }) => text).join(" "), at: [first, ...rest] };
+        let begins = 0;
+        const runs = paragraphs.flatMap((one) => {
+          const before = begins;
+          begins += one.text.length + 1;
+          return one.runs.map(({ place, from, to }) => ({ place, from: before + from, to: before + to }));
+        });
+        return runs.length === 0 ? null : { text: paragraphs.map(({ text }) => text).join(" "), runs };
       });
       const said = down.next(filledOf(cells.map((one) => one?.text)));
       let last = 0;

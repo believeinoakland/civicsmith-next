@@ -12528,6 +12528,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-money':
+        specifier: workspace:*
+        version: link:../../substrate/money
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
@@ -12589,9 +12592,6 @@ importers:
       '@civicsmith/substrate-datasets':
         specifier: workspace:*
         version: link:../../substrate/datasets
-      '@civicsmith/substrate-money':
-        specifier: workspace:*
-        version: link:../../substrate/money
       '@civicsmith/substrate-policies':
         specifier: workspace:*
         version: link:../../substrate/policies
@@ -20696,6 +20696,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../packages/substrate/entities
+      '@civicsmith/substrate-money':
+        specifier: workspace:*
+        version: link:../../packages/substrate/money
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../packages/substrate/norms

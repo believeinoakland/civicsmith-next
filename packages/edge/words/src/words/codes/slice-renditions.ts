@@ -14,23 +14,27 @@ type Met = Codes<
 >;
 
 export const renditions = vocabulary<Met>()({
-  unchecked: "Nobody has looked yet whether parts have to be covered.",
+  unchecked: "A member still has to look at it.",
+  public: "It was public, so it is shown as it is.",
   marked: "Parts are marked to be covered.",
   nothing_to_obscure: "A member found nothing to cover.",
   person: "Somebody who is not part of the finding",
   plate: "A license plate",
+  home_details: "Where a person lives, or their telephone number",
   staff: "City staff at work",
   held: "Its document is being held back.",
   waiting: "Waiting",
   cannot: "It can't be made.",
   jpeg: "JPEG picture",
   png: "PNG picture",
+  gif: "GIF picture",
+  webp: "WebP picture",
   whole: "The whole document",
-  photo_copy: "A copy of the photo with parts covered",
+  photo_copy: "A copy of the photo, without the camera's details",
   cleaned_copy: "A copy cleaned of hidden details",
   covered_copy: "A copy with something covered",
   register_extract: "The rows relied on alone",
-  private_list: "Not at all: it lists private persons, and isn't known to have been public",
+  private_list: "It lists private persons and isn't known to have been public, so nothing of it is published.",
   not_fetched: "It was not fetched from its publisher.",
   holds_a_picture: "It holds a picture that can't be cleaned of hidden details.",
   contents_unknown: "It isn't known what is in it.",
@@ -64,7 +68,8 @@ export const renditionsPhotoCopyStandsIs = vocabulary<
 >()(
   {
     made: "Made",
-    unmarked: "Nobody has marked anything yet.",
+    unmarked: "There is no copy for publishing yet.",
+    private_list: "There is no copy for publishing.",
   },
   { renditions: ["held", "waiting", "cannot"] },
 );

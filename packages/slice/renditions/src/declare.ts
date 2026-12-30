@@ -60,6 +60,11 @@ const fields =
 
 /** A list no longer than any here may be: how many is too many is refused by its own code. */
 const LIST_MOST = 10_000;
+const flag: Check = (value) => typeof value === "boolean";
+/** An office by its name. */
+const office: Check = (value) => text(value) && /\S/.test(String(value)) && String(value).length <= OFFICE_MAX;
+const OFFICE_MAX = 300;
+const whereToGet: Check = (value) => fields({ address: text })(value) || fields({ office })(value);
 const area = fields({ box: list(number, LIST_MOST), shows: text, reason: orNull(text) });
 
 // ---- ops ----
@@ -123,7 +128,7 @@ export const markPhoto: typeof C.markPhoto = authoredOp({
   rung: "reversible",
   effectOutside: false,
   on: DOCUMENT_KIND,
-  args: { document: text, areas: list(area, LIST_MOST) },
+  args: { document: text, areas: list(area, LIST_MOST), lists: orNull(flag), publicAt: orNull(whereToGet) },
 });
 export const withdrawMark: typeof C.withdrawMark = authoredOp({
   name: "withdraw_photo_mark",

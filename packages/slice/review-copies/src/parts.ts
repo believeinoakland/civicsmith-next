@@ -17,9 +17,10 @@ const ORDER: Readonly<Record<DraftPart, number>> = {
   what_changed: 11,
   disclosures: 12,
   people: 13,
-  related_work: 14,
-  comments: 15,
-  offices: 16,
+  person_facts: 14,
+  related_work: 15,
+  comments: 16,
+  offices: 17,
 };
 export const PARTS: readonly DraftPart[] = Object.freeze(
   (Object.keys(ORDER) as DraftPart[]).sort((a, b) => ORDER[a] - ORDER[b]),

@@ -61,7 +61,8 @@ export const caseChecker = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     stated_not_compared: "What is said about it was not compared with anything.",
     input_not_compared: "A figure the calculation uses was not compared with its source.",
     container_not_opened: "The archive it came in was not opened.",
-    photo_bytes_differ: "The photo is a copy with parts covered, so it differs from the original.",
+    photo_bytes_differ:
+      "The photo's file is not the one the case lists: it was saved again since. Its picture is checked by itself.",
     key_not_compared: "The key was not compared with the one the team publishes.",
     key_revoked: "The key it was signed with has been revoked.",
     edition_not_checked: "The other edition it rests on was not checked.",
