@@ -765,6 +765,8 @@ function copyMade(one: Redaction, limitedTo: HeldDocument["limitedTo"]): View {
           documentAt(approved.document),
         )
       : together(
+          // Said of every copy, since it could be listed of nearly every place in running text.
+          layout("note", said("screen.document.copy-line-ends")),
           layout("links", fileWith(document, copy, "screen.document.copy-look")),
           heldFrom !== null
             ? layout("note", said("screen.document.copy-waits"), space, heldWhy(heldFrom))

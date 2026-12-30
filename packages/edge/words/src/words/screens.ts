@@ -4249,6 +4249,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.contradicts-why-needed": { en: "Say how they disagree first." },
   "screen.document.copy-approved": { en: "{member} approved this copy. It is a document of its own:" },
   "screen.document.copy-left-out": { en: "The copy also leaves out:" },
+  "screen.document.copy-line-ends": {
+    en: "Where a line ends can still show roughly how long the covered words were. You can cover a larger area by hand.",
+  },
   "screen.document.copy-look": { en: "Look at the copy" },
   "screen.document.copy-look-first": {
     en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own.",
