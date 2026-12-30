@@ -127,6 +127,7 @@ const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
   lens_inconsistent: ["chain", "lens"],
   machine_drafts_inconsistent: ["chain"],
   reference_unlisted: [...RESTS, "contradictions", "people", "timeline"],
+  person_fact_not_quoted: ["chain", "people"],
   metadata_missing: [],
   previous_edition_missing: ["previous"],
   statement_missing: [],
