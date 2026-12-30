@@ -281,6 +281,13 @@ export const NORMS_WORK_KIND: WorkKind<JsonValue, C.NormsProposal> = must(
   "the work kind norms_proposal",
 );
 
+/** Where a machine's own words stand in what it proposes. A citation and an issuer's name are held to no document here,
+ *  and a norm may be proposed with none; what a relation's detail says is its layer's to know. */
+export const NORMS_FREE_WORDS: typeof C.NORMS_FREE_WORDS = Object.freeze({
+  whole: ["norm.citation", "norm.issuer.name", "relation.write.detail"],
+  beside: ["*.why", "relation.write.reason"],
+});
+
 // ---- reads ----
 
 export const readNorm: typeof C.readNorm = lookOp("read_norm", parseNormArgs);
