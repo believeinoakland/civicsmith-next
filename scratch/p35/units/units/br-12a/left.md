@@ -1,8 +1,9 @@
-# Left of 12a (30 December, after the fifth reading; findings-5.md)
-Branch claude/br-12a, pushed. In it: origin/main at a632f5adb (1293; 1287 too) and all of origin/claude/ui-action as it stood at 03:08 UTC, which another worker lands and may still push to: fetch it, and merge it again before the first run. NO test was run. Whole typecheck, biome and the key lists are clean.
+# Left of 12a (30 December, after the sixth reading; findings-6.md)
+Branch claude/br-12a, pushed. In it: origin/main at a632f5adb (1293; 1287 too) and all of origin/claude/ui-action as it stood at 03:08 UTC, which another worker lands and may still push to: fetch it, and merge it again before the first run. NO test was run. Looked again after the sixth reading: neither had moved. Whole typecheck, biome and the key lists are clean.
 
 ## Read by nobody but their writer
-- The fifth reading's mends: ffed228c0 (ui/published, ui/case: a member's reason stands outside the AI's mark), 5150661ab (ui/case: `awaits`, taking a "No" back, two versions of one question, a moved finding), eb652f75d (the file on a phone).
+- The sixth reading's mend: 6a95ea206 (ui/case: an AI's other answer is marked as one where owners' words of it stand; a version is looked up among versions alone; made-up answers of against.test.ts). Small.
+ffed228c0, 5150661ab and eb652f75d were read: findings-6.md; one flaw in 5150661ab (an AI's claim without its mark), mended.
 27f2184af, 125bdb55c and caad8b4ef were read: findings-5.md, two serious in caad8b4ef, mended.
 8bb4c4d10, 061b58509 and bd9f77ae9 were read: findings-4.md, nothing serious.
 

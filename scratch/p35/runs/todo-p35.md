@@ -17,3 +17,17 @@
 - 03:13 br-names READ (4th), not clean; mended 474d78e14, c85ba7445, 8b4b7b802. FIFTH READER STARTED: rule by shape; ends with the small once files. Lander told of act-named.md line 72.
 - 12a's pages READ, two serious mended (eb652f75d); SECOND READER STARTED (ffed228c0, 5150661ab, eb652f75d). Owed to Port B: ui/question shows not who else said what.
 - 03:27 PORT B #16 = session_012hdw2UhKGLR6eqitpZgtGS. AGREED BY MESSAGE: its screens (sm-b15-joint-ui) land first; the joint takes them in before edge/words and ui/ run. TELL IT when the joint is on main (1252, 1254).
+- 03:35 br-names READ (5th) 28529b745: rule in two sentences, 8 small files passed by once. STARTED: a reader holds the code to the rule (limits are listed, not widened), then builds claude/br-joint-36 = br-12a (with 11) + br-names, one list of runs in units/br-joint-36.
+- For Bob from names (body.md): once a name is kept inside, only an owner may list somebody whose name shares a word; an organization's label with the whole name can't be reworded.
+- PLAN SCREEN part 2 WRITTEN d66334d34 (its two small files passed). BLIND READER STARTED. Next free worker: wizards part A (design read blind first).
+- 03:32 PORT B: its screens are 1294; merge REFUSED by its permission check, it asked Bob; NOT to be merged by me. Joint no longer waits for it (lander told).
+- 03:34 12a READ TO THE END: 6a95ea206 (read by me, sound). br-joint-36 takes it in at its end.
+- WIZARDS part A STARTED: claude/ui-wizards ON claude/ui-plans, worktree ui-wizards. Running now: lander (joint), joiner (br-joint-36), plan reader, wizards A.
+- 03:36 PORT B: nnbgwg4fx, n82xza9xd added to the joint's ids.txt (its gate meets them). It builds the read of nzaxfgg19 in substrate/organisations; OUR isTurned in slice/case-checks uses it AFTER the joint is in. NOT MET, ours: n7wa04dfy (slice/action src/stated.ts:155), nrt61pq9r (ui/matter src/standing.ts:284): both hy2tqr, another team's case named with edition and stake: next unit of actions' notices.
+- 03:41 PLAN SCREEN READ d08f85235; NEEDLESS RUN: test/plan, test/plan-laid ran twice (told Arch and Bob). STARTED: reader of d08f85235 with notices n0b0rxd7m, nrt61pq9r, nmc8rysr5. Asked Arch numbers for the plan screen and the wizards.
+- 03:42 ARCH: 1262 = plan screen, 1263 = wizards; next free 1264. 1261 = PORT B's: who is shown the free words of an AI's proposal; rule in kernel/work, some twenty packages, some ours: DON'T mend it in ours, they agree it with us.
+- ny66qm0q0 (ui/case, preselected answer) given to the joiner of br-joint-36. OPEN, ours: nsf5b1t4j (slice/determinations src/acting.ts:160, 302-309: nothing says that a thing that can't be named is missing).
+- JOINT: 13 of 31 passed; slice/case-checks once FAILED 03:37; lander finds the cause.
+- 03:46 JOINT: slice/case-checks' once passes after e0ca36cad (a made-up act in a test lacked details); its check runs.
+- For isTurned (slice/case-checks, nzaxfgg19), AFTER the joint and Port B's low joint PR (claude/sm-b16-offices 0e7066aa6): officesReadAlikeSince(organisations, office, act): isTurned = [body, ...above].some((one) => officesReadAlikeSince(given.organisations, one, officeAct).length > 0), pins.officeAct handed in, don't filter by `from`. Look too: an office of `from` parted and staying so isn't caught (compare `from` with officesReadAlike).
+- nv8y23w3r's sentence (home-copy-followed-do) changed by the joiner: cover the whole table, column or page.

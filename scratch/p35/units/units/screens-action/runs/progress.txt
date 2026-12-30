@@ -31,3 +31,11 @@
 03:20:10 slice/docket-signing begins
 03:20:56 slice/docket-signing once passed
 03:25:02 slice/review-copies check passed
+03:29:38 slice/docket-signing check passed
+03:29:38 slice/case-check-forms begins
+03:33:24 slice/case-check-forms check passed
+03:33:24 slice/case-checks begins
+03:37:22 slice/case-checks once FAILED 1
+03:37:22 ended: 13 of 31 passed; failed slice/case-checks
+03:42:12 slice/case-checks begins
+03:43:30 slice/case-checks once passed

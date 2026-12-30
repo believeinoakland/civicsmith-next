@@ -1,0 +1,18 @@
+(node:20693) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-plans
+> node --no-warnings tools/build-cache/src/cli.ts once test/plan.test.ts
+
+✔ a plan offers its acts to whoever joined its project, and once it is closed only what tidies up (23.719574ms)
+✔ an empty part of a plan of which something is withheld never says that there is none (5.298637ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 644.078526
+ran and passed: packages/ui/matter/test/plan.test.ts
+exit 0
