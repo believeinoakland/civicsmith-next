@@ -111,6 +111,7 @@ import type {
   OpNameTaken,
   OpNotOwned,
   PackageOps,
+  WouldRefuse,
 } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
@@ -834,7 +835,9 @@ export const courseOf: (
 /** Takes what an action states, and a day or an event with what it is the start of (`starts`), by the profile's word
  *  for what a rule counts from, as the `due` of a date that wants one names it, or `null` where the member names none;
  *  and answers what starting it would do, before anything is written, as `judgeStated` of `slice/action` judges it:
- *  every code it would be refused with, not the first alone; its kind, as it is offered for that office; each date a
+ *  everything it would be refused for, not the first alone, each with what it concerns and why, as the act itself would
+ *  tell it (rule: what a refusal tells), so of a statement that can't go on it its determination and norm, and the
+ *  reason; its kind, as it is offered for that office; each date a
  *  profile's rule would propose, counted from there where the rule counts from that start and else undetermined, which
  *  shows how long the law leaves, whether or not there is a statement of Civicsmith's to carry; how each thing it rests on
  *  stands, with what went of a determination's grounds since (`removed`); each statement it would carry, with the outcome
@@ -842,6 +845,7 @@ export const courseOf: (
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:tz8j21 — Bias is factored out of the action options, and a hunch is never shown as an option's support
+// canon:xqks2a — Start and send
 export const beforeStarting: Op<
   {
     readonly states: ActionAsked;
@@ -851,7 +855,7 @@ export const beforeStarting: Op<
       | null;
   },
   {
-    readonly refusedFor: readonly StatedRefused[];
+    readonly refusedFor: readonly WouldRefuse<StatedRefused>[];
     readonly kind: KindOffered | null;
     readonly dates: readonly ClockProposed[];
     readonly rests: readonly BasisShown[];

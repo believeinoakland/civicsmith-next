@@ -219,6 +219,10 @@ export const Cases = casesObject({
     await w.settle();
     assert.equal(composer.stands(drawn.rests), false);
     assert.deepEqual(composer.mayShow(project, cites), [false, false, false, true, false, false]);
+    // The question that rested on it is held still, and so is not gone.
+    const [paper, , , level, ...none] = cites;
+    const those = [paper, { to: "finding", question }, level, ...none] as readonly DraftCite[];
+    assert.deepEqual(composer.gone(project, those), [true, false, false, true, true]);
   },
 
   // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't

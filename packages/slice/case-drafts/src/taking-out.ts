@@ -28,6 +28,12 @@ function goingAt(ctx: CallContext, shelf: Shelf, draft: C.CaseDraftId, place: C.
   switch (place.at) {
     case "proposal":
       return proposalAt(ctx, shelf, draft, place.proposal);
+    case "proposals_of_gone": {
+      const eyes = new Eyes(shelf, ctx);
+      return proposalsOf(shelf, draft).flatMap((id) =>
+        proposalAt(ctx, shelf, draft, id, (cites) => eyes.missesOnlyGone(cites)),
+      );
+    }
     case "part": {
       const { part } = place;
       const held = partsOf(shelf, draft)[part];
@@ -54,31 +60,40 @@ const keptGoing = (shelf: Shelf, version: string): Going => ({
 /** Every proposal that flags sentences of the account, open or decided: with the account gone each names a sentence that
  *  is not there, and says why in words that may repeat it. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-function flagsOf(ctx: CallContext, shelf: Shelf, draft: C.CaseDraftId): readonly Going[] {
-  const { project } = shelf;
-  return shelf
-    .rows(
-      sql`SELECT proposal FROM ${PROPOSAL} WHERE project = ${project} AND draft = ${draft} AND proposes = 'flags' UNION ALL SELECT proposal FROM ${DECIDED} WHERE project = ${project} AND draft = ${draft} AND proposes = 'flags'`,
-    )
-    .flatMap(({ proposal }) => proposalAt(ctx, shelf, draft, String(proposal)));
-}
+const flagsOf = (ctx: CallContext, shelf: Shelf, draft: C.CaseDraftId): readonly Going[] =>
+  proposalsOf(shelf, draft, "flags").flatMap((id) => proposalAt(ctx, shelf, draft, id));
 
-/** A proposal, open or decided, which goes whole. */
+/** Every proposal for a draft, open or decided, or those alone that propose one thing. */
+const proposalsOf = (shelf: Shelf, draft: C.CaseDraftId, is: C.Drafting["is"] | null = null): readonly string[] =>
+  shelf
+    .rows(
+      sql`SELECT proposal FROM ${PROPOSAL} WHERE project = ${shelf.project} AND draft = ${draft} AND (${is} IS NULL OR proposes = ${is}) UNION ALL SELECT proposal FROM ${DECIDED} WHERE project = ${shelf.project} AND draft = ${draft} AND (${is} IS NULL OR proposes = ${is})`,
+    )
+    .map(({ proposal }) => String(proposal));
+
+/** A proposal, open or decided, which goes whole: one of which the call sees all that it cites, unless `goes` says by
+ *  that which do. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-function proposalAt(ctx: CallContext, shelf: Shelf, draft: C.CaseDraftId, id: string): readonly Going[] {
+function proposalAt(
+  ctx: CallContext,
+  shelf: Shelf,
+  draft: C.CaseDraftId,
+  id: string,
+  goes: (cites: readonly C.DraftCite[]) => boolean = (cites) => !new Eyes(shelf, ctx).sees(cites).includes(false),
+): readonly Going[] {
   const { project } = shelf;
   const key = { project, owner: id };
-  const isSeen = (proposal: C.Drafting) => !new Eyes(shelf, ctx).sees(citesIn(proposal)).includes(false);
+  const isToGo = (proposal: C.Drafting) => goes(citesIn(proposal));
   const held = heldProposal(shelf, id);
   if (held !== null) {
-    if (held.draft !== draft || !isSeen(held.proposal)) return [];
+    if (held.draft !== draft || !isToGo(held.proposal)) return [];
     const mark = (tx: Transaction) => {
       runIn(tx, sql`DELETE FROM ${PROPOSAL} WHERE project = ${project} AND proposal = ${id}`);
     };
     return [{ table: PROPOSAL_WORDS, key, mark }];
   }
   const decided = decidedProposal(shelf, draft, id);
-  if (decided === null || !isSeen(decided)) return [];
+  if (decided === null || !isToGo(decided)) return [];
   // Why it was set aside may quote it, and goes with it.
   const mark = (tx: Transaction) => {
     runIn(tx, sql`UPDATE ${DECIDED} SET reason = NULL, aside = NULL WHERE project = ${project} AND proposal = ${id}`);

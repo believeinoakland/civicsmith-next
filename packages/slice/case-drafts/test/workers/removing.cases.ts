@@ -101,6 +101,48 @@ export const Cases = casesObject({
     noWordOf(state, "Vera Holt");
   },
 
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "the proposals that name something since gone go, open and decided, though nobody is shown one": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const draft = await w.start();
+    const held = async (text: string, ...calculations: readonly string[]) => {
+      const cites = calculations.map((calculation) => ({ to: "calculation", calculation }));
+      const sentences = [says(text, { as: "fact", cites })];
+      const proposal = { project: TIPS, draft, is: "account", framing: "in_time", sentences };
+      return String((await w.done("run", C.proposeDrafting, { request: null, proposal } as never)).proposal);
+    };
+    const decided = await held("Vera Holt added it up.", "CALC-GONE");
+    await w.done("bo", C.setDraftingAside, { project: TIPS, proposal: decided, reason: "Vera Holt again." } as never);
+    await held("Vera Holt added it twice.", "CALC-GONE", "CALC-HELD");
+    const hidden = await held("Rosa Lind added it too.", "CALC-GONE", "CALC-SECRET");
+    const seen = await held("Rosa Lind added this.", "CALC-HELD");
+    const sweep = () => w.takeOut(draft, [{ at: "proposals_of_gone" }]);
+    const nothing = { code: "nothing_there", place: 0 };
+    // What is hidden from the member alone, or can't be told, is not gone.
+    w.copies.hidden.add("CALC-SECRET");
+    assert.deepEqual(await sweep(), nothing);
+    w.copies.gone.add("CALC-GONE");
+    w.copies.canTell = false;
+    assert.deepEqual(await sweep(), nothing);
+    w.copies.canTell = true;
+    assert.deepEqual(await w.takeOut(draft, [{ at: "proposal", proposal: decided }]), nothing);
+    assert.deepEqual([await sweep(), await sweep()], ["gone", nothing]);
+    noWordOf(state, "Vera Holt");
+    // The one that names a hidden thing too is there for whoever may see that.
+    w.copies.hidden.clear();
+    assert.deepEqual([await sweep(), await sweep()], ["gone", nothing]);
+    assert.deepEqual(await w.takeOut(draft, [{ at: "proposal", proposal: hidden }]), nothing);
+    const asked = { project: TIPS, request: null, after: null, limit: 10 };
+    assert.deepEqual(
+      (await w.done("bo", C.openDraftings, asked)).map((one) => String(one.id)),
+      [seen],
+    );
+  },
+
   "a purge of one project leaves no draft of it, and every other project's": async (state, env) => {
     const w = await world(state, env);
     const draft = await w.start({ title: "The harbor lease" });

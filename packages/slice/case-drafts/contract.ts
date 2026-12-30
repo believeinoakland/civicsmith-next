@@ -1150,7 +1150,10 @@ export type LinksEnd =
  *  - `comments`: of each id given, whether it is of a comment on this draft that still has its words. What isn't is
  *    `comment_unknown`.
  *  - `sees`: of each cite, whether this caller may see what it names, `false` where it names nothing or that can't be
- *    told. A question, a level, an exclusion and the edition before are judged here and never asked. */
+ *    told. A question, a level, an exclusion and the edition before are judged here and never asked.
+ *  - `gone`: of each cite, a question's too, whether it is known that nobody at all may see what it names any more, as
+ *    where that was removed, or is a bias statement in force no longer; `false` where somebody may, and where that can't
+ *    be told. It asks no caller. A keeper that can't tell leaves it out, and then nothing is taken for gone. */
 // canon:fef1ad — The outside reviewer
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -1163,6 +1166,7 @@ export type CopyKeeper = {
   readonly endLinks: (tx: Transaction, of: DraftAt, how: LinksEnd) => number;
   readonly comments: (of: DraftAt, asked: readonly string[]) => readonly boolean[];
   readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
+  readonly gone?: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
 };
 
 /** The keeper of copies is registered already. */
@@ -1273,12 +1277,14 @@ export type NothingThere = "nothing_there";
  *  litigation hold covers the case, and the version kept is then named by itself (rule: what a refusal tells). */
 export type ChangedFirst = "changed_first";
 
-/** A place in a draft whose words may go in an expunging: a proposal, open or decided; one of its parts, once a case
- *  was published from it, with every version kept of that part; or one version kept under a litigation hold, by its
- *  stamp. */
+/** A place in a draft whose words may go in an expunging: a proposal, open or decided; every proposal for the draft,
+ *  open or decided, that names something since gone (`proposals_of_gone`, `CopyKeeper.gone`), which no read shows to
+ *  anybody and whose ids nobody need know; one of its parts, once a case was published from it, with every version kept
+ *  of that part; or one version kept under a litigation hold, by its stamp. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type WordsPlace =
   | { readonly at: "proposal"; readonly proposal: string }
+  | { readonly at: "proposals_of_gone" }
   | { readonly at: "part"; readonly part: DraftPart }
   | { readonly at: "kept_version"; readonly version: string };
 
@@ -1287,8 +1293,10 @@ export type WordsPlace =
  *  check answered (`askHold` of `kernel/store`); and removes for good what stands there, leaving tombstones and, at a
  *  part, that it was done (`PartShown.removed`); or refuses, `place` telling which of the places given, from 0. With
  *  the account go the flags on its sentences, open and decided. A proposal that names what the caller may not see is as
- *  one not there. Where a part goes, the copy is dated by it, as a change of words; else the caller says what changed
- *  (`copyJoined`). Whether the member may expunge and whether the ground is complete and listed, the caller judges
+ *  one not there, by its id, whether that is hidden from them or gone. Of `proposals_of_gone` go those alone of which
+ *  the caller may see all that isn't gone (`CopyKeeper.gone`): one that names a hidden thing too stays, untold, for
+ *  somebody who may see that; and where none goes there is nothing there. Where a part goes, the copy is dated by it, as
+ *  a change of words; else the caller says what changed (`copyJoined`). Whether the member may expunge and whether the ground is complete and listed, the caller judges
  *  first, and the caller takes the evidence away, which `CopyKeeper` is not asked to do from here. A throw or a refusal
  *  undoes the whole act. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

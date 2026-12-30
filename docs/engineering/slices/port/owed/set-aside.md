@@ -199,3 +199,9 @@ Goes in: `n2qxdsb3z` (this), `n5eqfrx7p` (`y3drm9`, the placement of 1237, which
 - `slice/determinations` `openComparisons`, `setComparisonAside`, `ComparisonUnknown` -> `ui/matter`: shows the comparisons set aside in a place of their own, each to be drawn on still (item 1228, the third pull request of this unit).
 - `slice/determinations` * -> none: the other items' comments promise the same.
 - `slice/action-dates` `openActionProposals`, `acceptForAction`, `setActionProposalAside`, `ProposalUnknown` -> none: as those of `slice/guides`; no screen shows these proposals yet.
+- `slice/action-dates` `beforeStarting` -> `ui/action`: takes each of `refusedFor` with its `code`, `items` and `facts`, no more a code alone, and says beside the statement it is of the reason and the way on from that.
+- `slice/case-drafts` `WordsPlace`, `takeOutWords` -> none: `slice/review-copies` takes the new place here.
+- `slice/review-copies` `ExpungedPlace` -> `ui/case`: offers, where the draftings set aside are shown, to remove for good every suggestion for the draft that names something since gone (`proposals_of_gone`), saying that nobody can be shown them.
+- `slice/case-drafts` `CopyKeeper` -> none: `slice/review-copies` tells what is `gone`; a keeper that leaves it out is as before.
+- `slice/case-drafts` * -> none: of the other items only words were changed.
+- `slice/review-copies` * -> none: `slice/case-checks` gives `gone` of `DraftComposer` here.

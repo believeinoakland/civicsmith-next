@@ -244,7 +244,10 @@ export const Cases = casesObject({
     const asked = states(office, { claimsBreach: true });
     const countedFrom = { starts: "received", at: day("2026-12-21") };
     const told = await w.done("ann", beforeStarting, { states: asked, countedFrom });
-    assert.deepEqual(told.refusedFor, ["breach_ungrounded"]);
+    assert.deepEqual(
+      told.refusedFor.map(({ code }) => code),
+      ["breach_ungrounded"],
+    );
     assert.deepEqual(told.openWithOffice, [first]);
     const [date] = told.dates;
     assert.ok(date !== undefined && "due" in date.due);
@@ -268,6 +271,17 @@ export const Cases = casesObject({
     assert.deepEqual([told.states, stating.refusedFor], [[], []]);
     assert.deepEqual(stating.states, [{ ...of, gave: "not_followed", part: PART, stands: "stands" }]);
     assert.deepEqual([stating.rests, stating.discloses], [carried.rests, carried.discloses]);
+    // Of two that it can't carry each is told by what it is of, and why: an action of no project carries none.
+    const wrong = { ...of, norm: "NORM-2026-none" };
+    const none = states(office, { project: null, states: [wrong, of] });
+    const { refusedFor } = await w.done("ann", beforeStarting, { states: none, countedFrom });
+    assert.deepEqual(
+      refusedFor.map(({ code, items, facts }) => [code, items, facts?.find((one) => one.name === "reason")?.code]),
+      [
+        ["statement_unknown", [determination, wrong.norm], undefined],
+        ["no_statement", [determination, of.norm], "another_project"],
+      ],
+    );
     const from = { starts: "received", event: "EVT-2026-none" };
     assert.equal(await w.refused("ann", beforeStarting, { states: asked, countedFrom: from }), "event_unknown");
     // A day is the start of what the member says it is, and of no other rule's time.
