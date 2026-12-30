@@ -8,6 +8,7 @@ import {
   acceptMoneyProposal,
   attestFigure,
   BALANCE_FAMILIES,
+  documentUnder,
   factsChangedAfter,
   proposeToMoney,
   readFact,
@@ -34,6 +35,7 @@ import {
   supplier,
   value,
   valueOf,
+  whole,
   world,
   wrote,
   ZONE,
@@ -953,6 +955,18 @@ export const Cases = casesObject({
       tableRow: { ...source.tableRow, use: "undetermined" },
     });
     refusedWith(await act(w, readFact, { fact: id }, w.ctx.bo), "fact_unknown");
+    // The document that it rests on in the end is told once its binding names it, to whoever sees the fact.
+    const [onIt, ledger] = [await fact(w, document(w), { source: { fact: id } }), document(w)];
+    const under = (ctx = w.ctx.ann) => [id, onIt].map((one) => documentUnder(w.money, ctx, one as never));
+    assert.deepEqual(under(), [null, null]);
+    w.bindings.set(`${hex("a")}:${hex("b")}`, { by: "ann", seenBy: ["ann"], passage: whole(ledger) });
+    assert.deepEqual(
+      [under(), under(w.ctx.bo)],
+      [
+        [ledger, ledger],
+        [null, null],
+      ],
+    );
     const unread = await world(s, { bindingResolver: false });
     refusedWith(await act(unread, recordFact, factArgs(document(unread), { source })), "bindings_unreadable");
   },

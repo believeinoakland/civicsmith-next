@@ -171,6 +171,7 @@ import { factsChangedAfter as factsChangedAfterImpl } from "./src/feed.ts";
 import { statesOf as statesOfImpl } from "./src/figures.ts";
 import { MONEY_FIND_FIELDS as MONEY_FIND_FIELDSImpl, MONEY_LOOK_MAX as MONEY_LOOK_MAXImpl } from "./src/find.ts";
 import {
+  documentUnder as documentUnderImpl,
   factOf as factOfImpl,
   factsListed as factsListedImpl,
   factsOfParty as factsOfPartyImpl,
@@ -231,8 +232,7 @@ export const MONEY_PACKAGE: PackageDeclaration<MeaningScope> = MONEY_PACKAGEImpl
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const MONEY_READINGS: OwnerReadings = MONEY_READINGSImpl;
 
-/** Money's handle: given by the composition root to the packages that depend on money, and through which the slots
- *  below are filled. */
+/** Money's handle: given by the composition root to the packages that depend on money, and used to fill the slots. */
 export type Money = Branded<object, "Money">;
 
 /** The fiscal year a team itself states, kept by `kernel/instance` beside its time zone: the first day (`MM-DD`) and
@@ -241,9 +241,9 @@ export type Money = Branded<object, "Money">;
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 export type TeamFiscalYearReader = () => { readonly start: string; readonly namedBy: "start" | "end" } | null;
 
-/** Whether the call's caller holds the contribute capability: given by the composition root, from `kernel/authority`,
- *  to the packages above that own a project's switch, as `substrate/money-sums` does. Money itself asks it nothing.
- *  Whether they have joined a project is `PositionReader`'s to answer. */
+/** Whether the caller holds the contribute capability: given by the composition root, from `kernel/authority`, to the
+ *  packages above that own a project's switch, as `substrate/money-sums`. Money itself never asks. Whether they have
+ *  joined a project is `PositionReader`'s to answer. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 export type ContributeReader = (ctx: CallContext) => boolean;
 
@@ -338,27 +338,25 @@ export type SlotClosed = "slot_closed";
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Extent) => boolean) | null;
 
-/** Takes the handle and the reader of what is kept inside the team, and registers it. Filled once at
- *  startup. Until it is, the words of every source are kept from everybody but a member, signed in or away, and the
- *  scheduler's own call (rule: what is kept inside the team). */
+/** Registers the reader of what is kept inside the team, once, at startup. Until then the words of every source are
+ *  kept from everybody but a member, signed in or away, and the scheduler's own call (rule: what is kept inside the
+ *  team). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const registerKeptReader: (money: Money, kept: KeptReader) => Outcome<true, SlotClosed> = registerKeptReaderImpl;
 
-/** Whether a line is held, standing, and visible to the call's sight: organisations' judgment, which money holds no
- *  table of. `false` for an id that names no line. */
+/** Whether a line is held, standing, and seen by the call, as organisations judges; `false` for an id of no line. */
 export type LineReader = (ctx: CallContext, line: Id<string>) => boolean;
 
-/** Takes the handle and the line reader, and registers it. Filled once at startup by the composition
- *  root with `substrate/organisations`' reader (`lineReader`), which money imports not. A fact may concern a line only
- *  where the reader finds it, and a line among what a fact concerns is shown only where the reader finds it for the
- *  call; until it is filled, no fact may concern a line. */
+/** Registers the line reader, once, at startup: the composition root gives `substrate/organisations`' (`lineReader`),
+ *  which money imports not. A fact may concern a line only where the reader finds it, and that line is shown only where
+ *  it finds it for the call; until it is registered, no fact may concern a line. */
 // canon:7y270s — Money does not depend on the people records or on obligations
 export const registerLineReader: (money: Money, reader: LineReader) => Outcome<true, SlotClosed> =
   registerLineReaderImpl;
 
-/** Answers the caller's position in a project as participation, never as sight, or `null` where the caller cannot see
- *  the project or the id names none: an administrator who sees a project they never joined is `uninvited`. The same
- *  shape as `kernel/authority`'s `PositionReader`, which money imports not. */
+/** The caller's position in a project, as participation and never as sight; `null` where the caller cannot see the
+ *  project or the id names none. An administrator who sees a project they never joined is `uninvited`. Shaped as
+ *  `kernel/authority`'s `PositionReader`, which money imports not. */
 // canon:9vkpjy — Every act on a project checks the actor's own position
 export type PositionReader = (
   ctx: CallContext,
@@ -398,29 +396,28 @@ export type AdoptedBinding = {
   readonly at: Instant;
 };
 
-/** Datasets' read of how a table is bound: takes the call's context, a table's key and a binding's key, and answers
- *  the binding a member adopted, or `null` when none of that key is adopted for that table the call may see; or
- *  refuses with datasets' own code. The binding only proves a member adopted it: a fact's source stays the table's
- *  row. */
+/** Datasets' read of how a table is bound: answers the binding of that key that a member adopted for the table, or
+ *  `null` where the call may see none; or refuses with datasets' own code. The binding only proves that a member adopted
+ *  it: a fact's source stays the table's row. */
 export type BindingResolver = (
   ctx: CallContext,
   table: TableKey,
   binding: BindingKey,
 ) => Outcome<AdoptedBinding | null, ForeignCode>;
 
-/** Takes the handle and the resolver, and registers it. Filled once at startup by the composition root
- *  with `substrate/datasets`' resolver. Until it is filled, no fact whose source is a table's row is written or seen. */
+/** Registers the resolver, once, at startup: the composition root gives `substrate/datasets`'. Until then no fact whose
+ *  source is a table's row is written or seen. */
 // canon:9t1783 — A money fact's source is never a calculation
 // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
 export const registerBindingResolver: (money: Money, resolver: BindingResolver) => Outcome<true, SlotClosed> =
   registerBindingResolverImpl;
 
-/** Whether an id names a hypothesis: the inquiry's own judgment, which money holds no table of. */
+/** Whether an id names a hypothesis, as the inquiry judges. */
 export type HypothesisTest = (id: Id<string>) => boolean;
 
-/** Takes the handle and the test, and registers it. Filled once at startup by the composition root with
- *  `slice/understanding`'s test, which judges an id by its form alone and reads no row. No fact, check's parameter or
- *  detector names a hypothesis in any field; until the test is filled, none of them is written. */
+/** Registers the test, once, at startup: the composition root gives `slice/understanding`'s, which judges an id by its
+ *  form alone and reads no row. No fact, check's parameter or detector names a hypothesis in any field; until the test
+ *  is registered, none of them is written. */
 // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
 export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
@@ -1039,10 +1036,9 @@ export type RowWritten =
 export type RowsOver = "rows_over";
 
 /** Takes a table, the binding a member adopted for it and its rows (at most 500), and writes a fact from each row whose
- *  payer and payee each resolve through an identifier, citing its row, attributed to the machine and marked
- *  machine-written; a row already written is listed with its held fact. Called by `substrate/datasets` at a member's
- *  request, never on its own; reading a financial document writes nothing by itself. It carries no rung, on the ground
- *  of machinery. */
+ *  payer and payee each resolve through an identifier, citing its row, attributed to the machine and marked so; a row
+ *  already written is listed with its held fact. Called by `substrate/datasets` at a member's request alone: reading a
+ *  financial document writes nothing by itself. It carries no rung, on the ground of machinery. */
 // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
 // canon:pww726 — A ledger stays a captured table, and becomes money facts only at a member's request
 // canon:eme5kh — A check over unread rows is a calculation, and writes money facts only when a member asks
@@ -1082,8 +1078,8 @@ export type FactListed = MoneyFact & {
 };
 
 /** Takes an entity (a party, a fund, or a thing the facts concern), an optional period, kinds and phases (each `null`
- *  for all), whether withdrawn facts are listed, a position and a limit (at most 500), and answers a page of facts, as
- *  the call's sight allows, oldest period first, and in a period the states of one figure together, the latest by their
+ *  for all), whether withdrawn facts are listed, a position and a limit (at most 500), and answers a page of the facts
+ *  that the call may see, oldest period first, and in a period the states of one figure together, the latest by their
  *  sources' own dates leading and those out of order last (`FigureState`), each naming the others. A fact whose period
  *  is undetermined can't be shown to lie outside any, so it is listed under each, after the placed facts, and says so;
  *  but beside a state of its figure that is placed there, where there is one. It answers facts, never a total. The
@@ -1152,8 +1148,7 @@ export type FactLabel = {
 };
 
 /** Takes up to 500 ids of any kind, more being malformed, and answers for each, in the order given, what a short name of
- *  that fact is made of, or `null` for an id that names no fact the call may see: one that is not held and one that the
- *  call may not see are told alike. */
+ *  that fact is made of, or `null`, alike for one that is not held and one that the call may not see. */
 // canon:m6svhy — A money fact follows its source's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const factLabelsOf: Op<
@@ -1174,6 +1169,12 @@ export const factOf: (
   id: unknown,
   words?: "all",
 ) => Outcome<MoneyFact, ArgumentsMalformed | FactUnknown> = factOfImpl;
+
+/** Takes the handle, the call's context and a fact's id, and answers the document the fact rests on in the end: its
+ *  passage's, that of the fact it rests on, or the one its table was read from; `null` where the table's binding names
+ *  none, or the call may not see the fact. The one way to learn a table's document, which `FactSource` doesn't tell. */
+// canon:m6svhy — A money fact follows its source's visibility
+export const documentUnder: (money: Money, ctx: CallContext, id: Id<string>) => Id<string> | null = documentUnderImpl;
 
 /** Takes the handle and a function that gives the scheduler's own context, and returns the reader by which is told what
  *  here rests on documents that are about to be limited to some projects, by no edge of the record. A fact goes with
@@ -1242,10 +1243,10 @@ export type FactChanged = {
 };
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and returns
- *  in order each fact recorded, in whatever way it entered, and each withdrawal, a fact withdrawn being told twice; and
- *  `next`, the position to read after: the one given where nothing followed. No fact is
- *  removed but by a purge of the whole store, so none is told as gone; that a document a fact rests on was expunged or
- *  limited is told by the record and by `intake/capture`, never here. Internal: it applies no sight. */
+ *  in order each fact recorded, in whatever way it entered, and each withdrawal, so one withdrawn is told twice; and
+ *  `next`, the position to read after: the one given where nothing followed. Only a purge of the whole store removes a
+ *  fact, so none is told as gone; that a document a fact rests on was expunged or limited is told by the record and by
+ *  `intake/capture`, never here. Internal: it applies no sight. */
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
 export const factsChangedAfter: (
   money: Money,
@@ -1255,8 +1256,8 @@ export const factsChangedAfter: (
 
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
  *  answers a page of the standing facts the call may see, in the order of their ids as text, whatever the call's class:
- *  for the rendering of an export, which cites each by its id. One it may not see, and one withdrawn, is passed over
- *  and not said to be; one recorded behind the position while the listing goes on is not in it. */
+ *  for an export's rendering, which cites each by its id. One it may not see, or withdrawn, is passed over unsaid; one
+ *  recorded behind the position while the listing goes on is not in it. */
 // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
 export const factsListed: (
@@ -1266,11 +1267,10 @@ export const factsListed: (
   limit: number,
 ) => Outcome<Page<MoneyFact>, ArgumentsMalformed | PositionMalformed> = factsListedImpl;
 
-/** Takes the handle, the call's context, an entity, its side (payer, payee or either), an optional period (one whose
- *  period is undetermined is refused as malformed), a limit and, for what follows a read cut at it, the fact to read
- *  after (one that the read does not list is refused as malformed), and answers the standing facts naming it there,
- *  oldest period first, a fact whose period is undetermined listed under every period, last, with whether more were
- *  held. */
+/** Takes the handle, the call's context, an entity, its side, an optional period, a limit and, for what follows a read
+ *  cut at it, the fact to read after, and answers the standing facts naming the entity there, oldest period first, one
+ *  whose period is undetermined listed under every period, last; and whether more were held. A period that is itself
+ *  undetermined, and a fact that the read does not list, are refused as malformed. */
 // canon:ttn97y — Money a person gave or received is a money fact with that person as payer or payee
 export const factsOfParty: (
   money: Money,
@@ -1430,9 +1430,8 @@ export const setsIncluding: (
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const moneyMoved: (money: Money, whole: () => CallContext) => string = moneyMovedImpl;
 
-/** Takes the handle and what an act was given, and judges by the hypothesis test registered here that no text in it, at
- *  any depth, is a hypothesis's id; the detail of `hypothesis_cited` names it (`items`), so
- *  that the test is registered once. */
+/** Takes the handle and what an act was given, and judges by the test registered here, so that it is registered once, that
+ *  no text in it, at any depth, is a hypothesis's id; the detail of `hypothesis_cited` names it (`items`). */
 // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
 export const hypothesisNamed: (
   money: Money,
@@ -1609,18 +1608,17 @@ export type AuthorityChain = {
   readonly removed: readonly RemovedNote[];
 };
 
-/** Takes a fact, and answers its chain of authority, walking upward the `authorizes` relations `substrate/time` holds
- *  on each event the fact concerns, through traverse's `walk` within its bounds: only from an event authorized to the
- *  event authorizing it. */
+/** Takes a fact, and answers its chain of authority: the `authorizes` relations that `substrate/time` holds, walked by
+ *  traverse's `walk` within its bounds from each event the fact concerns, and only up, to what authorized it. */
 // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
 export const authorityChain: Op<{ readonly fact: string }, AuthorityChain, ArgumentsMalformed | FactUnknown, "look"> =
   authorityChainImpl;
 
 /** Takes the entity a flow is followed from, the entity it must reach (or `null` for every flow within the depth), a
- *  moment within the accounting period followed, and a depth (or `null` for traverse's default), and answers
- *  traverse's `walk` over the flow kind alone, as of that moment: money's preset of the one exploration, each hop a
- *  money fact cited and graded. The flow kind's only read is money's own, which refuses
- *  nothing, so a walk refused with a foreign code or as nonconforming is a defect and throws. */
+ *  moment within the accounting period followed, and a depth (or `null` for traverse's default), and answers traverse's
+ *  `walk` over the flow kind alone, as of then: the one exploration, preset, each hop a money fact cited and graded. The
+ *  flow kind's only read is money's own, which refuses nothing, so a walk refused with a foreign code or as
+ *  nonconforming is a defect and throws. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
 export const followFlow: Op<
@@ -1636,9 +1634,8 @@ export const followFlow: Op<
 export type FundTypeAbsent = "fund_type_absent";
 
 /** Takes a fund (an entity of kind `fund`), a type and the passage that states it (or `null` for the member's own
- *  word), and sets the fund's type in money's own table, as the caller's act; the latest act governs, every earlier one
- *  kept. It carries no rung, on the ground of an
- *  observation. */
+ *  word), and sets the fund's type, as the caller's act; the latest governs, and each is kept. It carries no rung, on
+ *  the ground of an observation. */
 // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
 export const setFundType: Op<
   { readonly fund: string; readonly type: string; readonly basis: PassageAsked | null },
