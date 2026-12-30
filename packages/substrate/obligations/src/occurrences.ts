@@ -674,7 +674,8 @@ export type Standing = {
  *  derivation says beside it that it can't, with why: a deadline is never dropped for want of a record of its source, since "overdue" only asks. Where the
  *  source is known to have ended before the due date, on every day that this may be, and by the instant, nothing is owed
  *  any more, and the derivation says the last day it was in force; but what was met stays met. Once the obligation is
- *  withdrawn, nothing falls due after that: whether it is overdue, or its source ended first, is asked of that instant. */
+ *  withdrawn, nothing falls due after that: whether it is overdue, or its source ended first, is asked of that instant, and
+ *  what met it late stands as it did then, unless it was overdue by then. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -731,6 +732,11 @@ export function deriveOccurrence(
         ask: { obligation: obligation as ObligationId, version, occurrence: key, trigger, due: due as never },
       };
     }
+  }
+  // What was still to come when the obligation was withdrawn is called late by nothing that was done, or found, since.
+  if (state_?.state === "met_late" && until !== asOf) {
+    const value = dueValue(due);
+    if (value !== null && overdueOn({ due: value, at: until, side: "body" }) !== "overdue") state_ = null;
   }
   if (state_ === null) {
     const value = dueValue(due);
