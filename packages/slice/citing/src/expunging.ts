@@ -6,6 +6,7 @@ import {
   type ExpungedPlace,
   expungeHeld,
   type HeldQuestion,
+  legsLimit,
   type QuestionPosition,
   seenByAll,
   suggestionGone,
@@ -14,7 +15,7 @@ import {
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import { actRefused, isEarlier, isLegHeld, onQuestion, runIn, State } from "./state.ts";
-import { forgetOrigins, lineOf, type Suggested } from "./suggested.ts";
+import { forgetOrigins, keptSince, lineOf, type Suggested } from "./suggested.ts";
 import { PAIRED, SUGGESTED, TO_INTERPRET, UNDER_HOLD } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 import { versionNamed } from "./versions.ts";
@@ -60,6 +61,14 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     const reason = textJudged(args.reason, "reason");
     return reason.ok ? accept({ before: before.value, reason: reason.value }) : reason;
   };
+  /** Removes the row of an account suggested. */
+  const goes = (tx: Transaction, proposal: string, question: string, hold: HoldAnswer) => {
+    const gone = expunge(tx, SUGGESTED, { proposal, question }, ground, ctx.caller, hold);
+    if (gone.ok) return accept(true);
+    const { code } = gone;
+    if (code === "ground_incomplete" || code === "hold_in_place" || code === "hold_unknown") return refuse(code);
+    throw new TypeError(`citing: an account's expunging was refused (${code})`);
+  };
   const write = (tx: Transaction, hold: HoldAnswer) => {
     const judged = judge();
     if (!judged.ok) return judged;
@@ -67,11 +76,8 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     const { held, suggested } = sorted(state, ctx, before, places);
     const [by, at] = [ctx.caller, state.instant()];
     for (const { proposal } of suggested) {
-      const gone = expunge(tx, SUGGESTED, { proposal, question: before.id }, ground, by, hold);
-      if (gone.ok) continue;
-      const { code } = gone;
-      if (code === "ground_incomplete" || code === "hold_in_place" || code === "hold_unknown") return refuse(code);
-      throw new TypeError(`citing: an account's expunging was refused (${code})`);
+      const gone = goes(tx, proposal, before.id, hold);
+      if (!gone.ok) return gone;
     }
     // What was removed of an account that not everybody who sees the question may see is told in a line that only those
     // who could see it are given; whatever else goes has a line of its own, which tells nothing of the other.
@@ -90,10 +96,23 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
       if (!written.ok) return written;
       now = written.value;
     }
-    const names = before.versions
-      .map(({ name }) => name)
-      .filter((name) => !now.versions.some((one) => one.name === name));
-    if (names.length > 0) forgetOrigins(tx, before.id, names);
+    const versions = before.versions.filter(({ name }) => !now.versions.some((one) => one.name === name));
+    if (versions.length > 0)
+      forgetOrigins(
+        tx,
+        before.id,
+        versions.map(({ name }) => name),
+      );
+    // What is still kept of one of which a version was made says again what the version said, or a note, and why it was set
+    // aside may quote either.
+    const notes = held.flatMap((place) => (place.at === "note" ? [String(place.leg)] : []));
+    for (const one of keptSince(tx, before)) {
+      const isOfVersion = versions.some(({ suggested }) => suggested?.proposal === one.proposal);
+      if (!isOfVersion && !one.legs.some(({ leg, note }) => note !== null && notes.includes(leg))) continue;
+      const kept = goes(tx, one.proposal, before.id, hold);
+      if (!kept.ok) return kept;
+      suggestionGone(state.given.writing, tx, before.id, one.proposal, legsLimit(state.given.held, one.legs));
+    }
     forgetLegs(tx, now);
     // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
     if (hold.stands !== false)

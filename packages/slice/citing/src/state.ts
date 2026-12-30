@@ -25,6 +25,7 @@
 //   whose a leg's notice is; which are open for it         `noticed`, `openPairs` of `pairings.ts`
 //   what a name names: a version, or an account suggested  `versionNamed` of `versions.ts`
 //   may the call see an account suggested; who sees it     `suggestedSeen`, `isFewerSee` of `suggested.ts`
+//   what is suggested against it, and not connected        `suggestedOn` of `against.ts`
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";

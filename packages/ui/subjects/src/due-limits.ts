@@ -48,7 +48,20 @@ import { choicesOf, KINDS, PHASES, STAGES } from "./money-forms.ts";
 import { amountOf, type FactLabels, type Known, LABELS_MOST, sourceSaid, unread } from "./money-page.ts";
 import { figureNamed } from "./money-states.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, gapless, inLine, menu, menuAtOnce, moneyAt, note, timelineOf, utcDay } from "./parts.ts";
+import {
+  askEvent,
+  atTimes,
+  type EventHeld,
+  gapless,
+  inLine,
+  menu,
+  menuAtOnce,
+  moneyAt,
+  note,
+  only,
+  timelineOf,
+  utcDay,
+} from "./parts.ts";
 
 /** The two limits that a condition may have. */
 const ENDS = ["from", "upTo"] as const;
@@ -105,24 +118,50 @@ export const askLimits = ({ isLimiting, limitSource }: LimitsMemory): object =>
         }),
       );
 
-/** The times a duty falls due, with what the amounts are called by which each lies within its limits or doesn't. */
-export type Times = Occurrences & { readonly labels?: Reading<FactLabels> };
-export const askTimes = (args: {
-  readonly obligation: string;
-  readonly asOf: string;
-  readonly from: string | null;
-  readonly to: string | null;
-}): Ask<Times> =>
-  taken(
-    each(look(OPS.occurrencesOf, args), ({ occurrences, undated, outside }) => {
-      const ids = new Set([
-        ...[...occurrences, ...undated].flatMap(({ derivation }) => derivation.heldAgainst?.facts ?? []),
-        ...outside.flatMap(({ heldAgainst }) => heldAgainst),
-      ]);
-      return ids.size === 0 ? [] : [look(OPS.factLabelsOf, { ids: [...ids].slice(0, LABELS_MOST) })];
+/** The times a duty falls due, with what the amounts are called by which each lies within its limits or doesn't; and, of
+ *  the one that is shown alone, the event matched to it. */
+export type Times = Occurrences & {
+  readonly labels?: Reading<FactLabels>;
+  readonly matched?: Reading<EventHeld>;
+};
+export const askTimes = (
+  args: {
+    readonly obligation: string;
+    readonly asOf: string;
+    readonly from: string | null;
+    readonly to: string | null;
+  },
+  /** The key of the one shown alone. */
+  shown: string | null = null,
+): Ask<Times> => {
+  const amounts = ({ occurrences, undated, outside }: Occurrences): readonly MoneyFactId[] => [
+    ...new Set([
+      ...[...occurrences, ...undated].flatMap(({ derivation }) => derivation.heldAgainst?.facts ?? []),
+      ...outside.flatMap(({ heldAgainst }) => heldAgainst),
+    ]),
+  ];
+  type Beside = { readonly labels: FactLabels } | { readonly matched: EventHeld };
+  return taken(
+    each(look(OPS.occurrencesOf, args), (times): readonly Ask<Beside>[] => {
+      const ids = amounts(times);
+      const event = [...times.occurrences, ...times.undated].find(({ key }) => key === shown)?.match?.event ?? null;
+      return [
+        ...(ids.length === 0
+          ? []
+          : [taken(look(OPS.factLabelsOf, { ids: ids.slice(0, LABELS_MOST) }), (labels) => ({ labels }))]),
+        ...(event === null ? [] : [taken(askEvent(event, 0), (matched) => ({ matched }))]),
+      ];
     }),
-    ({ given, each: [labels] }) => ({ ...given, ...(labels !== undefined && { labels }) }),
+    ({ given, each: came }) => {
+      const [labels, matched] = amounts(given).length === 0 ? [undefined, came[0]] : came;
+      return {
+        ...given,
+        ...(labels !== undefined && { labels: only(labels, (one) => ("labels" in one ? one.labels : null)) }),
+        ...(matched !== undefined && { matched: only(matched, (one) => ("matched" in one ? one.matched : null)) }),
+      };
+    },
   );
+};
 
 // ---- what it says ----
 
