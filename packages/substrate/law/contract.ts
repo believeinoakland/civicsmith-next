@@ -151,17 +151,24 @@ export const lawKinds: (law: Law) => Readonly<Record<LawRole, RelationshipKindNa
 
 /** One address a provision has been held under: the instrument's key and the portion's path, the norm that held it,
  *  and the renumbering or recodification that moved it there with its effective date or event (`null` for the
- *  address asked from). */
+ *  address asked from).
+ *
+ *  `holds`: what lies there, by how the numbers of what was moved and of what was asked stand to each other
+ *  (`portionRelation` of `found/passages`). `provision`: the provision itself. `more`: a section, or a whole law, that it
+ *  lay in when that was moved; the provision's own number there isn't stated. `part`: a part of the provision, at least.
+ *  `undetermined`: it can't be told that any of it was held there, since the numbering doesn't say so, or since a part
+ *  of what was moved had a move of its own that may have been the provision's. */
 // canon:psn3md — Recodification is followed across addresses, and a provision answers every key and portion it was held under
 export type Address = {
   readonly instrument: InstrumentKey | null;
   readonly path: PortionPath | null;
   readonly norm: NormId;
   readonly movedBy: Relation | null;
+  readonly holds: "provision" | "more" | "part" | "undetermined";
 };
 
 /** The addresses a provision has been held under, the one asked from first, at most `ADDRESSES_MAX`, and whether the
- *  walk stopped there with addresses unread (`truncated`). */
+ *  walk stopped there with addresses unread (`truncated`). Those of which it can't be told come last. */
 // canon:psn3md — Recodification is followed across addresses, and a provision answers every key and portion it was held under
 // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
 export type Addresses = { readonly addresses: readonly Address[]; readonly truncated: boolean };
@@ -171,7 +178,7 @@ export const ADDRESSES_MAX: 50 = ADDRESSES_MAXImpl;
 
 /** Takes a norm and a portion's path (or `null` for the whole), and answers every key and portion the provision has
  *  been held under, following renumbering and recodification both ways, each with the relation that moved it, up to
- *  the bound. A notice that cited law changed follows the provision across these addresses. */
+ *  the bound. A move of what the provision lies in moves it too, and one of a part of it that part. A notice that cited law changed follows the provision across these addresses. */
 // canon:psn3md — Recodification is followed across addresses, and a provision answers every key and portion it was held under
 // canon:m2e783 — A notice that cited law changed follows the provision across addresses
 export const addressesOf: Op<
@@ -225,18 +232,22 @@ export const ranks: Op<
 
 /** What may limit a reading of a provision, which a machine's explanation states: the in-force answer is not "in
  *  force" (versions not held, codifier lag, two versions covering the date); no definition is linked to it
- *  (`law_defines`; the record does not hold which terms a provision uses, so it cannot tell a term undefined); or an
- *  exception or a definition read with it lies in a provision not answered in force at its own version on the date
- *  (undetermined, or another version of its instrument in force), so it may not apply. An exception or a definition
- *  whose provision is answered not in force, or overridden, on the date is not read with it. */
+ *  (`law_defines`; the record does not hold which terms a provision uses, so it cannot tell a term undefined); or
+ *  something read with it may not apply, or not to all of it: an exception or a definition that lies in a provision not
+ *  answered in force at its own version on the date (undetermined, or another version of its instrument in force; of one
+ *  recorded of a whole law, what was done to a part of that counts), or one recorded on a part of the provision, or any
+ *  relation whose place the numbering doesn't tell. An exception or a definition whose provision is answered not in
+ *  force, or overridden, on the date is not read with it. */
 // canon:z7mmxa — A machine's explanation of a rule quotes the provision, states its limits, and is legal information, not legal advice
 export type ReadingLimit = "not_in_force_answered" | "no_definition_linked" | "related_undetermined";
 
 /** A provision as read on a date: the norm and path, the version in force and its answer, the provision's quoted
  *  requirements, and, each read with it, its exceptions (`law_excepts` to it) and the definitions that apply to it
  *  (`law_defines` to it) from provisions not answered out of force on the date, its cross-references (`law_refers_to`
- *  from the version read, part of its words), and the limits on the reading. The
- *  record's words only: never "the law is", a member's rights, a likely outcome, or what to file.
+ *  from the version read, part of its words), and the limits on the reading. What is recorded on the whole law, on the
+ *  provision or on one that it lies in is read with it, and so is what is recorded on a part of it, or where the numbering
+ *  doesn't tell (`portionRelation` of `found/passages`); each relation names its place. The record's words only: never
+ *  "the law is", a member's rights, a likely outcome, or what to file.
  *
  *  `relatedRemoved` tells whoever may see a letter, or could see a document since gone, that something read there was removed, and the day, that bore on
  *  whether an exception or a definition was in force on the date (`InForceAnswer.removed`), as its repeal: so one may

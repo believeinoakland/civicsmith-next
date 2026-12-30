@@ -1,6 +1,6 @@
 // Reading a provision on a date: the version in force with its answer, the provision's quoted requirements, and, read
 // with it, its exceptions, the definitions that apply to it and its cross-references, with the limits of the reading.
-import type { PortionPath } from "@civicsmith/found-passages";
+import { type PortionPath, portionRelation } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
@@ -19,9 +19,16 @@ import { accept, refuse } from "./outcome.ts";
 import { calendarDate, pathOrWhole } from "./shapes.ts";
 import type { LawState } from "./state.ts";
 
-/** Whether a relation's end at the norm stands for the provision: an end at the provision, or at the whole norm. */
-const at = (end: Relation["to"], norm: NormId, path: PortionPath): boolean =>
-  end.norm === norm && (end.path === null || end.path === path);
+/** How a relation's end at the norm bears on the provision: `all` of it, where it is the provision, or what holds it, or
+ *  the whole norm; `part`, where it lies in the provision; `unsettled`, where the paths don't say; `null`, not at all. */
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
+function bearing(end: Relation["to"], norm: NormId, path: PortionPath): "all" | "part" | "unsettled" | null {
+  if (end.norm !== norm) return null;
+  if (end.path === null) return "all";
+  const relation = portionRelation(end.path, path, true);
+  if (relation === "apart") return null;
+  return relation === "around" ? "part" : relation === "unsettled" ? "unsettled" : "all";
+}
 
 /** How an exception or a definition stands, and what the call is told went of what bears on that. */
 type Standing = { readonly stands: "read" | "limited" | "out"; readonly removed: readonly RemovedNote[] };
@@ -36,10 +43,10 @@ function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
 /** How an exception or a definition stands on the date, by the in-force answer for the provision it lies in: read
  *  with the provision where that provision is in force at its own version; read with a limit where the answer is
  *  undetermined, names another version of its instrument, or cannot be given; not read where it is not in force or is
- *  overridden. */
+ *  overridden. One recorded of a whole law may lie in any part of it, so what was done to a part counts (`asRule`). */
 // canon:s6q2d5 — Law is held at the version in force on the date of an act, at section level, with the standing of the copy
 function standing(state: LawState, ctx: CallContext, relation: Relation, date: string): Standing {
-  const answered = inForce(state.norms, ctx, { norm: relation.from.norm, path: relation.from.path, date });
+  const answered = inForce(state.norms, ctx, { ...relation.from, date, asRule: true });
   if (!answered.ok) return { stands: "limited", removed: [] };
   const { answer, version, removed = [] } = answered.value;
   if (answer === "not_in_force" || answer === "overridden") return { stands: "out", removed };
@@ -97,13 +104,23 @@ export async function readProvisionRun(
     if (stands === "limited") limited = true;
     return stands !== "out";
   };
-  const exceptions = relations.filter(
-    (one) => one.kind === kinds.excepts && at(one.to, read.norm, path) && onTheDate(one),
-  );
-  const definitions = relations.filter(
-    (one) => one.kind === kinds.defines && at(one.to, read.norm, path) && onTheDate(one),
-  );
-  const references = relations.filter((one) => one.kind === kinds.refers_to && at(one.from, read.norm, path));
+  const isRead = (one: Relation): boolean => {
+    const bears = bearing(one.to, read.norm, path);
+    if (bears === null || !onTheDate(one)) return false;
+    // One to a part of the provision doesn't reach all of it, and one whose place isn't known may not reach it.
+    if (bears !== "all") limited = true;
+    return true;
+  };
+  // "5(b)", which is an exception to "5", is none to itself.
+  const isOwn = ({ from, to }: Relation): boolean =>
+    from.path !== null && bearing(from, read.norm, path) === "all" && bearing(to, read.norm, from.path) === "all";
+  const exceptions = relations.filter((one) => one.kind === kinds.excepts && !isOwn(one) && isRead(one));
+  const definitions = relations.filter((one) => one.kind === kinds.defines && isRead(one));
+  const references = relations.filter((one) => {
+    const bears = one.kind === kinds.refers_to ? bearing(one.from, read.norm, path) : null;
+    if (bears === "unsettled") limited = true;
+    return bears !== null;
+  });
   const limits: C.ReadingLimit[] = [];
   if (answer.answer !== "in_force") limits.push("not_in_force_answered");
   // The record cannot tell which terms a provision uses, so a reading with no definition linked says so.
