@@ -352,6 +352,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const its = await breach(w);
       const given = caseOf(w, its.found);
+      given.cites.all = true;
       // Judged on a finding of another case, so that only the cure brings the later act into this one.
       const other = await foundPublished(w, "Was the vote recorded?");
       const on = [{ from: "published", ...other.edition, finding: other.question }] as const;
