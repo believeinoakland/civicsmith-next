@@ -43,7 +43,8 @@ export function tellingTo(state: State, ctx: CallContext): (held: HeldProposal) 
 }
 /** Whether a word of what would be followed went, as a member's own does where a hold keeps the AI's beside it: none that is
  *  proposed is a text of nothing. */
-const isBare = ({ subject }: C.FollowProposal): boolean => JSON.stringify(subject).includes('""');
+const isBare = ({ subject }: C.FollowProposal): boolean =>
+  Object.values(subject).some((one) => one === "" || (Array.isArray(one) && one.includes("")));
 const ANY_WORDS = { proposal: { why: "any" } };
 /** Whether a call may be told whatever words a proposal holds. */
 export const readsAllOf = (state: State, ctx: CallContext, held: HeldProposal): boolean =>

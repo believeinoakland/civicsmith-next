@@ -45,7 +45,8 @@ type Under = { readonly ground: ExpungeGround; readonly hold: HoldAnswer; readon
 type Barred = "hold_in_place" | "hold_unknown" | "ground_incomplete";
 /** Takes the words of one proposal, named or beside something named, and returns who may be told that they went, `null`
  *  where none did. Where such words stay, those that a member made theirs go, and why whoever named it had set it aside; the
- *  rest stays in silence, but where it is named by a member who is told all of it: that is refused. */
+ *  rest stays in silence, but where the member is told all of it: that is refused, so that nobody is told that words went
+ *  which they can still read. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function takeWords(
   state: State,
@@ -64,7 +65,7 @@ export function takeWords(
   // What stayed as they removed it is as gone to them, so it is passed over like that.
   if (isNamed && Number(row.machine) === 1 && !isToldAll && removedBy(state, ctx, row)) return accept(null);
   const isLeft = staying !== null && isResting(row);
-  if (isLeft && isNamed && isToldAll) return refuse(staying);
+  if (isLeft && isToldAll) return refuse(staying);
   const audience = audienceOf(row);
   const content = jsonOf<JsonValue>(row.content);
   const left = isLeft ? withoutTheirs(content, madeOf(row)) : null;

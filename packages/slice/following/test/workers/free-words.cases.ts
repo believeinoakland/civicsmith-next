@@ -201,13 +201,18 @@ export const Cases = casesObject({
       ];
       const own = await sent(w, "ann", council("The clerk asked."));
       for (const proposal of [kept, gone]) await w.done("bo", declineFollow, { proposal, reason: "It came late." });
+      const followed = await sent(w, AI, council("Zanzibar once more."));
+      const taken = { uptake: "edited", content: council("It sets the budget.") } as const;
+      const { follow } = await w.done("bo", acceptFollow, { proposal: followed, taken });
       w.here.blind.add("bo");
-      const removes = (who: Who, proposal: WorkProposalId) =>
-        w.refused(who, expungeFollowWords, { item: { proposal }, ground: { ground: "confidential" } });
+      const removing = (who: Who, item: FollowWordsItem) =>
+        w.refused(who, expungeFollowWords, { item, ground: { ground: "confidential" } });
+      const removes = (who: Who, proposal: WorkProposalId) => removing(who, { proposal });
       const stands = (...says: readonly string[]) => says.map((one) => w.keeps(FOLLOWING_PACKAGE, one).length > 0);
 
       w.here.hold = "elsewhere";
       assert.equal(await removes("ann", open), "hold_in_place");
+      assert.equal(await removing("ann", { follow }), "hold_in_place", "beneath a follow too");
       assert.equal(await removes("ann", own), "accepted");
       assert.equal(await removes("bo", kept), "accepted");
       w.here.hold = false;

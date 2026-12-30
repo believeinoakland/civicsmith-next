@@ -1516,8 +1516,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  from none. The name of one that a version held was derived from stays held, and is not given again;
  *  where that name itself may not be held, the versions derived from it are named with it, and it goes too. A name
  *  that no version held was derived from goes with its version, and may be given again. A project that stood on one
- *  stands on nothing it can read, and is told. Under a litigation hold the confidential ground waits, and the other
- *  three go on; of an AI's own words, under any in the team: beside what is named they stay then, untold. No published
+ *  stands on nothing it can read, and is told. Under a litigation hold the confidential ground waits;
+ *  of an AI's own words, under any in the team: beneath what is named they bar it if told the caller, else stay
+ *  untold. No published
  *  edition changes. The removal of a suggestion that not everybody who sees the question
  *  may see, as of any in an AI's words, or of why an AI raised the question, is told in a line of the history that only
  *  those who could see it, and whoever removed it, are given; and where such suggestions alone are named, nothing else

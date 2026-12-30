@@ -314,7 +314,9 @@ export const Cases = casesObject({
       const kept = (...says: readonly string[]) => says.map((one) => w.keeps(ACTION_DATES_PACKAGE, one).length > 0);
       assert.equal(await removes("ann", { proposal: risky }), "hold_in_place");
       assert.equal(await removes("ann", { proposal: own }), "accepted");
-      assert.equal(await removes("ann", { act: wrote.act }), "accepted");
+      // Beneath what Ann made hers the AI's words stay: she, who is told them, is refused, and Bo isn't told that there are any.
+      assert.equal(await removes("ann", { act: wrote.act }), "hold_in_place");
+      assert.equal(await removes("bo", { act: wrote.act }), "accepted");
       assert.deepEqual(kept("The clerk said so.", "the child", "the lease"), [false, false, true]);
       // Bo's own reason goes; that the AI's words stay beneath is told to nobody but whoever may read them.
       for (const _ of [1, 2]) assert.equal(await removes("bo", { proposal: aside }), "accepted");

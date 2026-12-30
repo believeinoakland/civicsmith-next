@@ -92,6 +92,12 @@ export function tellingTo(
   };
 }
 
+const ANY_NOTE = { proposal: { legs: [{ note: "any" }] } };
+/** Whether a call may be told whatever words an account holds. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const readsAllOf = (state: State, ctx: CallContext, { by, machine, at }: Suggested): boolean =>
+  proposalsTold(state.given.work, ctx, VERSION_FREE_WORDS)({ by, machine, at }, ANY_NOTE) === ANY_NOTE;
+
 const everyNote = (legs: readonly HeldLeg[]) => legs.map(({ note }) => note);
 const EVERY_PLACE = [...VERSION_FREE_WORDS.whole, ...VERSION_FREE_WORDS.beside];
 /** An account without the words that a member made theirs by the version it became, or without those of its notes alone:

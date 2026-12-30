@@ -116,13 +116,13 @@ const proposalStands = (state: State, proposal: string): boolean =>
  *  had read, which may be anything in the team. */
 const isResting = ({ machine, says }: ProposalKept): boolean =>
   machine && (says?.sentences.some(({ why }) => why !== "") ?? false);
-/** Whether such words are named, or go with a version named. */
-function rests(state: State, { from, slots, proposals }: Removal): boolean {
+/** The proposals that hold such words, named or of a version named. */
+function resting(state: State, { from, slots, proposals }: Removal): readonly ProposalKept[] {
+  if (from === null) return [];
   const named = proposals.flatMap((proposal) => proposalHeld(state, proposal) ?? []);
-  if (from === null || named.some(isResting)) return from !== null;
   const acts = new Set(slots().map(({ act }) => act));
   const versions = new Set(versionsHeld(state, from).flatMap((one) => (acts.has(one.act) ? [one.version] : [])));
-  return proposalsHeld(state, from).some((one) => versions.has(one.version) && isResting(one));
+  return [...named, ...proposalsHeld(state, from).filter((one) => versions.has(one.version))].filter(isResting);
 }
 /** Whether anything of it is still held: what is gone already is passed over, and no hold is asked of it. */
 const anythingLeft = (state: State, one: Removal): boolean =>
@@ -145,18 +145,24 @@ function take(
 }
 
 /** Removes what each names, one text or template after another, each in one commit; `judge` is asked again in each. While
- *  a hold covers one, or can't be asked, the confidential ground takes nothing of any; and so where a proposal in a
- *  machine's own words is named, while any hold stands in the team. Beside a version named, such words are kept then, and
- *  nothing says so. */
+ *  a hold covers one, or can't be asked, the confidential ground takes nothing of any; and so, while any hold stands in
+ *  the team, where a machine's own words of which the caller is told (`isTold`) are named or are of a version named. Any
+ *  other such words are kept then, and nothing says so: nor where another package's words are copied here, whose act
+ *  names nothing of a text. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 async function removeAll<K extends string>(
   state: State,
   ctx: CallContext,
-  asked: { readonly removals: readonly Removal[]; readonly ground: ExpungeGround; readonly reason: string },
+  asked: {
+    readonly removals: readonly Removal[];
+    readonly ground: ExpungeGround;
+    readonly reason: string;
+    readonly isTold?: (one: ProposalKept) => boolean;
+  },
   judge: () => Outcome<unknown, K, OffendingItems>,
 ): Promise<Outcome<true, K | HoldInPlace | HoldUnknown, OffendingItems>> {
   const { store } = state.given;
-  const { ground, reason } = asked;
+  const { ground, reason, isTold = () => false } = asked;
   const whole = { form: "whole" } as const;
   const over = (from: Removal["from"]) => (from === null ? whole : ({ form: "bundle", bundle: from } as const));
   /** Why nothing goes from one under what its hold answered; which, as far as the caller may know of it. */
@@ -170,12 +176,8 @@ async function removeAll<K extends string>(
     const held = await askHold(store, over(from), ({ stands }) => kept(from, stands));
     if (!held.ok) return held;
   }
-  const namesResting = ({ proposals }: Removal) =>
-    proposals.some((proposal) => {
-      const one = proposalHeld(state, proposal);
-      return one !== null && isResting(one);
-    });
-  for (const one of left.filter(namesResting)) {
+  const isBarred = (one: Removal) => resting(state, one).some(isTold);
+  for (const one of left.filter(isBarred)) {
     const held = await askHold(store, whole, ({ stands }) => kept(one.from, stands));
     if (!held.ok) return held;
   }
@@ -185,7 +187,7 @@ async function removeAll<K extends string>(
       state.transact(ctx, (tx): Done => {
         const judged = judge();
         if (!judged.ok) return judged;
-        const held = kept(one.from, stays && namesResting(one) ? null : hold.stands);
+        const held = kept(one.from, stays && isBarred(one) ? null : hold.stands);
         if (!held.ok) return held;
         if (!anythingLeft(state, one)) return accept(true);
         const why = { ground, by: ctx.caller, reason, hold };
@@ -194,7 +196,7 @@ async function removeAll<K extends string>(
         return accept(true);
       });
     // An answer for the whole team covers the text too. Where it lets what is confidential go, all does.
-    const isAll = rests(state, one);
+    const isAll = resting(state, one).length > 0;
     let done: Done | null = null;
     if (isAll)
       done = await askHold(store, whole, (hold) => (kept(one.from, hold.stands).ok ? remove(false)(hold) : null));
@@ -550,7 +552,7 @@ export async function expungeRun(
   if (!reason.ok) return reason;
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   if (beginsWithAddress(reason.value)) return refuse("text_malformed", { facts: [{ name: "field", code: "reason" }] });
-  const asked = { removals: removals.value, ground: args.ground, reason: reason.value };
+  const asked = { removals: removals.value, ground: args.ground, reason: reason.value, isTold: whyTold(state, ctx) };
   const done = await removeAll(state, ctx, asked, () => removalsOf(state, ctx, args.what));
   return done.ok ? accept({ expunged: true as const }) : done;
 }

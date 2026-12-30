@@ -151,7 +151,7 @@ function removeIn(
   }
   // What was proposed about an entry goes with it, open, set aside or taken up; and of one set aside and taken up later
   // the words stand here still, and go with those it wrote on the action. No line tells of either, since that of those
-  // words does; nor of what a machine wrote and a hold elsewhere keeps.
+  // words does; nor of what a machine wrote and a hold elsewhere keeps, which the call isn't told.
   let isAnyTaken = false;
   const beside = besideOf(state, action, { dates, acts, entries }).filter((proposal) => !proposals.has(proposal));
   for (const proposal of [...proposals, ...beside]) {
@@ -248,8 +248,9 @@ export async function expungeRun(
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   const staying = stayingBy(ground, await askHold(state.given.store, TEAM, (hold) => hold.stands));
   if (staying !== null)
-    for (const [action, { proposals }] of found)
-      if (anyRests(state, ctx, proposals)) return refuse(staying, { items: [action as ActionId] });
+    for (const [action, of] of found)
+      if (anyRests(state, ctx, [...of.proposals, ...besideOf(state, action, of)]))
+        return refuse(staying, { items: [action as ActionId] });
   for (const [id, of] of found) {
     const action = id as ActionId;
     const theirs = { action, acts: [...of.acts], entries: [...of.entries], ground, reason };

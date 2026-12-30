@@ -136,15 +136,17 @@ export const Cases = casesObject({
       const own = await propose("bo", SECOND, "It reads as a charge.");
       runsOf(w).seesAll = (caller) => caller === "ann";
       w.here.hold = "elsewhere";
-      const removes = (what: { readonly act: string } | { readonly proposal: string }) =>
-        w.refused("ann", expungeFromFilings, {
+      const removes = (what: { readonly act: string } | { readonly proposal: string }, who: Who = "ann") =>
+        w.refused(who, expungeFromFilings, {
           ...{ what: [what], ground: { ground: "confidential" }, reason: "It is secret." },
         });
       const kept = (...says: readonly string[]) => says.map((one) => w.keeps(FILINGS_PACKAGE, one).length > 0);
       assert.equal(await removes({ proposal: byAi }), "hold_in_place");
       assert.equal(await removes({ proposal: own }), "accepted");
-      // The version goes, and beneath it nothing says that the AI's words stay.
-      assert.equal(await removes({ act: versionOf(w, text, 1).act }), "accepted");
+      // The AI's words are of the version too: Ann, who is told them, is refused, and Bo isn't told that there are any.
+      const version = { act: versionOf(w, text, 1).act };
+      assert.equal(await removes(version), "hold_in_place");
+      assert.equal(await removes(version, "bo"), "accepted");
       assert.deepEqual(kept(FIRST, "It reads as a charge.", "zanzibar"), [false, false, true]);
       w.here.hold = false;
       assert.equal(await removes({ proposal: byAi }), "accepted");

@@ -1306,7 +1306,8 @@ export const openFilingsProposals: Op<
  *
  *  While a litigation hold reaches the text, by its action, an entry of it or its project, or that can't be told, the
  *  confidential ground waits and the other three go on; for a template, and for why a machine proposed something, while
- *  any hold stands in the team. Beside a version named, such a why is kept then, and shown with no sentence. What is of
+ *  any hold stands in the team. Of a version named, such a why bars the act then where
+ *  the caller is told it, and is else kept, shown with no sentence, and nothing says so. What is of
  *  several goes one by one, each in one commit, every hold asked before anything goes. What is gone already is
  *  passed over, so the act is repeated after a stop. Its reason can't be cut later: one that begins with a web address
  *  is `text_malformed`. It asks for the password. Rung: terminal, and never undone. */

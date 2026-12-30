@@ -120,6 +120,15 @@ function replaced(of: Removing, { id, isOpen }: HeldProposal, left: HeldProposal
   if (gone.ok && left !== null && row !== undefined) putBack(of.tx, row, left);
   return gone;
 }
+/** Whether a member names a follow that was taken up from an AI's words all of which they may be told: a hold anywhere in
+ *  the team bars what is confidential then, so that nobody is told that words went which they can still read. */
+const isBeneathTold = (state: State, ctx: CallContext, item: C.FollowWordsItem): boolean =>
+  "follow" in item &&
+  seenBy(state, ctx, item.follow) !== null &&
+  state
+    .rows(sql`SELECT * FROM ${DECIDED} WHERE bundle = ${item.follow}`)
+    .map((row) => heldIn(row, false))
+    .some((held) => isResting(held) && readsAllOf(state, ctx, held));
 /** What is left of proposals to go by the hold's answer for the whole team, since it rests on what an AI's run had read:
  *  the row whole where the member may be told all of it, and else the words alone. Whoever isn't told them then finds the
  *  same whether they went or a hold keeps them. */
@@ -202,6 +211,11 @@ export async function expungeRun(
     if (ground.ground === "lawful_demand" && !state.given.demandKnown(ground.demandKind))
       return refuse("demand_kind_unlisted");
     const { over } = asked.value;
+    // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+    if (ground.ground === "confidential" && isBeneathTold(state, ctx, item)) {
+      const stands = await askHold(state.given.store, { form: "whole" }, (hold) => hold.stands);
+      if (stands !== false) return refuse(stands === null ? "hold_unknown" : "hold_in_place");
+    }
     const done = await askHold(
       state.given.store,
       over === null ? { form: "whole" } : { form: "bundle", bundle: over },
@@ -217,7 +231,7 @@ export async function expungeRun(
     if (done.ok) {
       const { isTaken, left, remains } = done.value;
       const rest = left.length === 0 ? done : await restGone(state, ctx.caller, ground, left);
-      // Where something went, that an AI's own words stay is said to nobody; the caller was told of them where nothing did.
+      // Whoever is told an AI's words was refused above; to any other nothing says that they stay.
       if (!rest.ok && !isTaken) return rest;
       return accept({ expunged: true as const, remains });
     }

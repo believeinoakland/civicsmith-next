@@ -192,18 +192,22 @@ export const Cases = casesObject({
       await w.done("ann", acceptSuggestedVersion, { proposal: taken, taken: { uptake: "edited", content } });
       const own = await suggested(w, "ann", question, legsOn(document, "The mayor wrote it."), { name: "Own" });
 
-      const removes = async (...versions: readonly string[]) =>
-        w.refused("ann", expungeFromQuestion, {
+      const removesAs = async (who: "ann" | "bo", ...versions: readonly string[]) =>
+        w.refused(who, expungeFromQuestion, {
           ...{ question, seen: (await w.read(question)).seen, reason: "It is secret." },
           places: versions.map((version) => ({ at: "version", version }) as const),
           ground: { ground: "confidential" },
         });
+      const removes = (...versions: readonly string[]) => removesAs("ann", ...versions);
       const kept = (...says: readonly string[]) => says.map((one) => JSON.stringify(TABLES.map(w.rows)).includes(one));
       w.here.hold = "elsewhere";
       assert.equal(await removes(open), "hold_in_place");
       assert.equal(await removes(own), "accepted");
-      // What she made theirs goes with her version; the note that she changed is the AI's, and stays.
-      assert.equal(await removes("Taken"), "accepted");
+      // What she made hers would go with her version; the note that she changed is the AI's, and stays. She is told it, so
+      // she is refused, and Bo isn't told that there is any.
+      assert.equal(await removes("Taken"), "hold_in_place");
+      w.here.blind.add("bo");
+      assert.equal(await removesAs("bo", "Taken"), "accepted");
       assert.deepEqual(kept("The mayor", "Taken", "Zanzibar"), [false, false, true]);
       assert.deepEqual(await told(w, "ann", question), [["Open", "Zanzibar wrote it."]]);
       assert.deepEqual(await told(w, "ann", question, true), [["", "Zanzibar wrote it.", null]]);
