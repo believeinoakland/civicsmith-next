@@ -49,7 +49,7 @@ export const Cases = casesObject({
       const place = { document: memo, place: paragraph(0) };
       const leg = await cited(w, question, place);
       await w.pass(SECOND);
-      await w.done("ann", withdrawLeg, { question, leg, reason: REASON } as never);
+      await w.done("ann", withdrawLeg, { question, leg, reason: REASON });
       await cited(w, question, { document, place: null });
       const limited = async (project: Id<string>, name: string) =>
         (await bring(w, `No vote was taken, as ${name} has it.`, { name, limitedTo: [project] })).document;

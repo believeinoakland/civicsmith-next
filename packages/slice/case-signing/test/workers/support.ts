@@ -293,14 +293,10 @@ export function atFile(w: World, nth: number, act: () => unknown): void {
 }
 /** Has the AI suggest another answer to the question that a case relies on, and answers the suggestion's id. */
 export async function answeredOtherwise(w: World, { rests: { question, document } }: Case): Promise<string> {
-  const legs = [{ rests: { document, place: paragraph(0) }, role: "supports", note: null, limited: false }];
+  const legs = [{ rests: { document, place: paragraph(0) }, role: "supports", note: null, limited: false }] as const;
   const account = { question, derivedFrom: null, name: "Voted on", description: "What the minutes show.", legs };
   const sent = { request: null, proposal: { ...account, claim: "The lease was put to a vote" } };
-  const { proposal } = await w.done(
-    aiIn(TIPS as Id<string>),
-    suggestVersion,
-    sent as unknown as ArgsOf<typeof suggestVersion>,
-  );
+  const { proposal } = await w.done(aiIn(TIPS as Id<string>), suggestVersion, sent);
   if (proposal === null) throw new Error("nothing was held");
   return proposal;
 }

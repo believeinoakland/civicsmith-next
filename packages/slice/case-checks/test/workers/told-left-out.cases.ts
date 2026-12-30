@@ -51,7 +51,7 @@ export const Cases = casesObject({
       await cited(w, question, { document: memo, place: paragraph(0) }, { role: "cuts_against" });
       const legs = [
         { rests: { document: letter, place: paragraph(0) }, role: "cuts_against", note: null, limited: false },
-      ];
+      ] as const;
       const name = {
         question,
         derivedFrom: null,
@@ -60,10 +60,10 @@ export const Cases = casesObject({
         legs,
         claim: CLAIM,
       };
-      const { proposal } = await w.done("ann", suggestVersion, { request: null, proposal: name } as never);
+      const { proposal } = await w.done("ann", suggestVersion, { request: null, proposal: name });
       await w.pass(SECOND);
       const reason = "Davis says it is of another lease.";
-      await w.done("ann", setAsideSuggestedVersion, { proposal, reason } as never);
+      await w.done("ann", setAsideSuggestedVersion, { proposal: proposal ?? assert.fail("it was not held"), reason });
 
       assert.deepEqual(await leftOut({ is: "by_both", title: "the head" }), [1, [reason], false, false]);
       assert.deepEqual(await leftOut({ is: "by_title", title: "the head" }), [0, [], true, true]);

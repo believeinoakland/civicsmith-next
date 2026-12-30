@@ -2,6 +2,7 @@
 // conclusion conflicts with it, and that a case or a copy prepared before stands no more once any of it moved or went.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
+import type { LegRole } from "@civicsmith/slice-basis";
 import type { LeftOutOfCase } from "@civicsmith/slice-case-document";
 import {
   expungeFromQuestion,
@@ -15,7 +16,7 @@ import { sayHowTheyDiffer } from "@civicsmith/slice-contradiction-acts";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { type ArgsOf, aiIn, DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
@@ -43,16 +44,16 @@ function readNothingMore(w: World): void {
 const AI = aiIn(TIPS as Id<string>);
 type Leg = { readonly document: string; readonly at: number; readonly note: string | null };
 /** Has somebody suggest an account of a question by one passage, and answers the proposal's id. */
-async function suggested(w: World, who: Who, question: string, role: string, claim: string | null, leg: Leg) {
+async function suggested(w: World, who: Who, question: string, role: LegRole, claim: string | null, leg: Leg) {
   const { document, at, note } = leg;
   const legs = [{ rests: { document, place: paragraph(at) }, role, note, limited: false }];
   const account = { question, derivedFrom: null, name: `Account ${at}`, description: "What it shows.", legs, claim };
-  const { proposal } = await w.done(who, suggestVersion, { request: null, proposal: account } as never);
+  const { proposal } = await w.done(who, suggestVersion, { request: null, proposal: account });
   await w.pass(SECOND);
   return proposal ?? assert.fail("it was not held");
 }
 const aside = (w: World, proposal: string, reason: string | null = REASON) =>
-  w.done("ann", setAsideSuggestedVersion, { proposal, reason } as never);
+  w.done("ann", setAsideSuggestedVersion, { proposal, reason });
 /** A finding that rests on the minutes, a draft of its case, and that case composed as often as is asked. */
 async function begun(w: World) {
   const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
@@ -111,7 +112,7 @@ export const Cases = casesObject({
         const leg = await cited(w, question, place, { role: "cuts_against" });
         await w.pass(SECOND);
         assert.deepEqual(moved(w, before), [true, false]);
-        await w.done("ann", withdrawLeg, { question, leg, reason: REASON } as never);
+        await w.done("ann", withdrawLeg, { question, leg, reason: REASON });
       }
       const last = C.judgeCaseNow(checksOf(w), await w.as("ann"), before, null);
       assert.ok(last.faults.some(({ check }) => check === "left_out_misstated"));
@@ -159,18 +160,18 @@ export const Cases = casesObject({
 
       // Its words removed for good, whatever gives them stands no more, and what only names the memo does until that goes.
       const { seen } = await w.done("ann", readQuestion, { question });
-      const places = [{ at: "version", version: proposal }];
+      const places = [{ at: "version", version: proposal }] as const;
       await w.done("ann", expungeFromQuestion, {
         question,
         seen,
         places,
         ground,
         reason: "It names a child.",
-      } as never);
+      });
       await w.settle();
       assert.deepEqual([next(), moved(w, later)], [false, [true, true]]);
       assert.deepEqual([copy(), moved(w, held)[1]], [true, false]);
-      await w.done("ann", expungeDocument, { document: memo, ground, reason: "It names a child." } as never);
+      await w.done("ann", expungeDocument, { document: memo, ground, reason: "It names a child." });
       await w.settle();
       assert.deepEqual([copy(), moved(w, held)], [false, [true, true]]);
     },
@@ -184,9 +185,9 @@ export const Cases = casesObject({
       const { document: letter } = await capture(w, "https://port.example.gov/letter", "One was of pier two.");
       const beneath = await finding(w, [document], {}, CLAIM);
       const other = await finding(w, [document], {}, "It was put to a vote");
-      const on = { target: { kind: "inquiry", inquiry: beneath } } as never;
+      const on = { target: { kind: "inquiry", inquiry: beneath } };
       const above = await finding(w, [on], {}, "The lease does not bind the port");
-      const onThat = { target: { kind: "inquiry", inquiry: above } } as never;
+      const onThat = { target: { kind: "inquiry", inquiry: above } };
       const top = await finding(w, [onThat], {}, "The port may leave the lease");
       const conclusion = { conclusion: { question: beneath, project: TIPS } };
       const candidate = await conflict(w, conclusion, { claim: { question: other, version: "first" } });
@@ -205,7 +206,7 @@ export const Cases = casesObject({
       assert.deepEqual(await refused(), []);
 
       // An unpublished question can't be named, so all that is said is that something was left out.
-      const against = { target: { kind: "inquiry", inquiry: other } } as never;
+      const against = { target: { kind: "inquiry", inquiry: other } };
       await cited(w, beneath, against, { role: "cuts_against" });
       const contradicted = [beneath, above, top].map((one) => ["conclusion_contradicted", "owners", findingKey(one)]);
       assert.deepEqual(await refused(), contradicted);
@@ -213,10 +214,10 @@ export const Cases = casesObject({
       assert.deepEqual((await composed(w, draft)).evidence.facts.leftOut, { ...NOTHING, others: true });
 
       // That a member says how the two differ, with nothing that shows it, changes nothing; what shows it does.
-      const differ = (shownBy: readonly object[]) => {
-        const respects = [{ respect: "scope", accepted: null, shownBy }];
+      const differ = (shownBy: ArgsOf<typeof sayHowTheyDiffer>["respects"][number]["shownBy"]) => {
+        const respects = [{ respect: "scope", accepted: null, shownBy }] as const;
         const said = { a: "Of pier one.", b: "Of pier two." };
-        return w.done("ann", sayHowTheyDiffer, { candidate, respects, words: "One was of pier two.", said } as never);
+        return w.done("ann", sayHowTheyDiffer, { candidate, respects, words: "One was of pier two.", said });
       };
       await differ([]);
       assert.deepEqual(await refused(), contradicted);
@@ -266,7 +267,7 @@ export const Cases = casesObject({
       const prepared = kept(waiting);
       assert.deepEqual(leftOut(waiting)?.suggestions, []);
       const word = { project: TIPS, version: "first", proposal: answer, against: true };
-      await w.done("ann", sayWhetherAgainst, word as never);
+      await w.done("ann", sayWhetherAgainst, word);
       assert.deepEqual(moved(w, prepared), [true, false]);
       assert.deepEqual(leftOut(await compose())?.suggestions, [], "one still to be decided on is told of nowhere");
       await aside(w, answer, null);

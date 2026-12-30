@@ -433,8 +433,8 @@ export const Cases = casesObject({
       await written(w, draft, { ...words, left_out });
       const { stamp } = (await composed(w, draft)).asked.draft.parts.account;
       const why = "The minutes don't say that nobody voted.";
-      const flags = { project: TIPS, draft, is: "flags", over: stamp, flags: [{ sentence: 0, why }] };
-      const { proposal } = await w.done("bo", proposeDrafting, { request: null, proposal: flags } as never);
+      const flags = { project: TIPS, draft, is: "flags", over: stamp, flags: [{ sentence: 0, why }] } as const;
+      const { proposal } = await w.done("bo", proposeDrafting, { request: null, proposal: flags });
       const told = async () => {
         const { notices, faults } = await judged(w, await composed(w, draft));
         assert.ok(!faults.some(({ check }) => check === "words_not_shown"));
@@ -448,7 +448,10 @@ export const Cases = casesObject({
       };
       const named = [0, "Harbor Union"];
       assert.deepEqual(await told(), [named, ["account", 0, why, false]]);
-      await w.done("ann", setDraftingAside, { project: TIPS, proposal, reason: null } as never);
+      await w.done("ann", setDraftingAside, {
+        ...{ project: TIPS, reason: null },
+        proposal: proposal ?? assert.fail("it was not held"),
+      });
       assert.deepEqual(await told(), [named]);
     },
 
