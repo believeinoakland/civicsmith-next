@@ -148,15 +148,16 @@ export type LeftOut =
  *
  * `followed` lists, by their index, the places of a PDF given by a rectangle of the page's own space by which the page
  * still shows how wide the words were, or may, so that whoever knows them for one of a few could measure which. A line's
- * own width is hidden by closing it up (`Place`); listed is what can't be hidden without moving what stays: those on whose
- * line a column begins, or a drawing, a field or a taller note ends it, on either side, since a column or a box may be as
- * wide as the words were; those of a line by which such a thing stands on the rows around it, less than three letters'
- * height from where the line ended: a column that is blank on their own row, the side of a box or of a rule, a number raised
- * beside them; those of a line that begins as a block of its own does, not at the page's margin or in the middle of the page,
- * that is set as only one other line is, or over whose middle or end something is set, as the head of a column is; those that
- * nothing else follows on the line but a low drawing or a note; those with a line drawn beneath them, which a browser breaks
- * where a letter reaches below; and those on a line that isn't level, whose letters stand one beneath another, or that is
- * several lines, where something stays beside them. One is listed whether or not the words did set the width, which nobody can tell. A larger area drawn there by
+ * own width is hidden by closing it up (`Place`). A place is listed unless its line is shown to stand free on the page, so
+ * that nothing which stays there can have been fitted to it; one in a layout that nobody thought of is listed too. Shown is
+ * that by all of these: nothing ends the line, on either side, but the sign before a part of a list; it is level, and its
+ * blanks are as wide as others of the page; it begins at the page's margin as others do, or is set to the right or the middle as two
+ * more are; its letters are as large as some on another line; nothing is drawn beneath the words or raised beside the line;
+ * the words aren't several parts of the file's structure; and on the rows around it, up and down to the first that runs on
+ * past its end as a sentence does, nothing begins behind that end, no column, no word by itself and no side of a drawing, but what is
+ * set by the sheet (to its middle or its right margin) or drawn beneath another line's words. So one in a sentence, a list or a
+ * letter's text is seldom listed; one in a table, a form, a box, a letterhead's block or a page of two columns nearly always
+ * is, whether or not the words did set the width, which nobody can tell. A larger area drawn there by
  * hand hides it: of a column, the whole table or page. Of any other file it is empty.
  *
  * Not looked for: a passage of one word, or of fewer than eight letters or digits, where it is run on to another word
@@ -170,12 +171,11 @@ export type LeftOut =
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
  * such as a total beside the other figures (but for what a workbook's formula gave, `whole_cells`), a sentence about it,
  * the place of a row in a list sorted by it, or, on a page of a PDF, of a place in `followed`, the width of a column, a box
- * or a block. Nor, of any place there: where its line broke, and over how many lines the words ran; the size of its letters,
- * where a program shrank them to fit; whether a gap on it was wider than a letter's height or its letters were set apart by
- * more than a seventh of that; into how many parts of the file's structure the words were marked, one for each word in some;
- * by chance, a line that begins as others do though a block beside it was as wide as it; a column blank on
- * the words' own row, where on every row around it the words end less than a letter's height before it, as words of a
- * sentence do; and what an area drawn
+ * or a block, the size of letters shrunk to fit, or how many words of it were marked. Nor, of any place there: where its
+ * line broke, and over how many lines the words ran; how small a program made a whole page to fit its widest row; whether its
+ * letters were set apart by more than a seventh of their height; by chance, what stands by it just as words of a sentence would: a line that begins as others
+ * do though a block beside it was as wide as it, or a column blank on the words' own row that on the rows around it stands
+ * off, to a sixteenth of a letter's height, by a blank between words; and what an area drawn
  * by hand leaves in sight beside it. Else the page says nothing of how many letters went, where each stood or how far they
  * reached. Nor do the fonts
  * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they

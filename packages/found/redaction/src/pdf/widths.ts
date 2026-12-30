@@ -53,13 +53,17 @@ const BESIDE = 3;
  *  letters behind stand. */
 const LEVEL = 1e-6;
 /** How far across a page its lines begin at most, where that is its margin. */
-const MARGIN = 0.35;
+const MARGIN = 0.2;
+/** How close two blanks of a line are that a program meant to be one, in ems; a font may draw letters nearer by as much. */
+const EVEN = 0.06;
 /** How close two places are that a program meant to be one, in points. */
 const SAME_PLACE = 0.5;
 /** How far off the page letters of a line may stand, in points. */
 const OFF = 1e6;
 /** Signs that a line is filled up with. */
 const FILLS = /^[._\-\u2010-\u2015\u2026\u00b7\u2022]$/;
+/** What stands before each part of a list. */
+const SIGN = /^(?:[^\p{L}\p{N}\s]|\(?(?:\p{N}{1,3}|\p{L}|[ivx]{2,5})[.)]?)$/iu;
 
 /** An annotation, where it lies: whether it is a form's field; one that strikes words out; and one that goes with a line that
  *  is set anew: a link, what marks words by their places, and any low one. */
@@ -132,11 +136,16 @@ interface Run {
   readonly from: number;
   readonly to: number;
 }
+/** What parts two words of a line, from the end of the one to the beginning of the other: `isEven` where another there, or
+ *  most of the page's, is as wide, or half as wide and the one ends a sentence, as a program parts the words of one. */
+interface Blank extends Run {
+  readonly wide: number;
+  readonly isEven: boolean;
+}
 interface Row {
   readonly at: number;
   readonly runs: readonly Run[];
-  /** Where a word begins after another. */
-  readonly words: readonly number[];
+  readonly blanks: readonly Blank[];
   /** Whether something on it is covered, so that its place may rest on that. */
   readonly isCut: boolean;
 }
@@ -144,6 +153,40 @@ interface Row {
 const beginOf = (one: Letter, { along, goes }: Pick<Frame, "along" | "goes">): number => goes * one.em[4 + along]!;
 const endOf = (one: Letter, by: Pick<Frame, "along" | "goes">): number =>
   beginOf(one, by) + Math.abs(one.pen[by.along]);
+
+/** The blanks between letters in their order on a line; `usual` is how wide most of the page's are, in ems. */
+function blanksOf(
+  letters: readonly Letter[],
+  by: Pick<Frame, "along" | "goes">,
+  usual: number | null = null,
+): readonly Blank[] {
+  const all: (Run & { readonly wide: number; readonly isStop: boolean })[] = [];
+  let [to, says] = [Number.POSITIVE_INFINITY, ""];
+  for (const one of letters) {
+    const from = beginOf(one, by);
+    const wide = (from - to) / sizeOf(one.box, by.along);
+    if (wide > BLANK) all.push({ from: to, to: from, wide, isStop: /[.?!:]["'\u201d\u2019)]?$/.test(says) });
+    to = to === Number.POSITIVE_INFINITY ? endOf(one, by) : Math.max(to, endOf(one, by));
+    says = says.slice(-1) + one.says;
+  }
+  return all.map((one) => {
+    const { from, to, wide, isStop } = one;
+    const isAs = (other: number): boolean =>
+      Math.abs(wide - other) <= EVEN || (isStop && Math.abs(wide - 2 * other) <= EVEN);
+    const isShared = (usual !== null && isAs(usual)) || all.some((other) => other !== one && isAs(other.wide));
+    return { from, to, wide, isEven: isShared && wide <= (isStop ? 2 : 1) * APART };
+  });
+}
+/** What most of some blanks measure, in ems. */
+function usualOf(rows: readonly Pick<Row, "blanks">[]): number | null {
+  const all = rows.flatMap(({ blanks }) => blanks.map(({ wide }) => wide)).sort((a, b) => a - b);
+  let [most, usual, from]: [number, number | null, number] = [0, null, 0];
+  for (const [i, wide] of all.entries()) {
+    while (wide - all[from]! > EVEN) from++;
+    if (i - from >= most) [most, usual] = [i - from + 1, (wide + all[from]!) / 2];
+  }
+  return usual;
+}
 
 /** The rows of a page's letters that are written one way. */
 function rowsOf(
@@ -159,18 +202,48 @@ function rowsOf(
     if (row && foot(one) - foot(row[0]!) <= 0.3 * sizeOf(one.box, by.along)) row.push(one);
     else rows.push([one]);
   }
+  for (const row of rows) row.sort((a, b) => beginOf(a, by) - beginOf(b, by));
+  const usual = usualOf(rows.map((row) => ({ blanks: blanksOf(row, by) })));
   return rows.map((row) => {
     const runs: { from: number; to: number }[] = [];
-    const words: number[] = [];
-    for (const one of row.sort((a, b) => beginOf(a, by) - beginOf(b, by))) {
+    const blanks = blanksOf(row, by, usual);
+    const even = new Set(blanks.flatMap(({ to, isEven }) => (isEven ? [to] : [])));
+    for (const one of row) {
       const [last, from, to] = [runs.at(-1), beginOf(one, by), endOf(one, by)];
-      if (last && from - last.to > BLANK * sizeOf(one.box, by.along)) words.push(from);
-      if (last && from - last.to <= APART * sizeOf(one.box, by.along)) last.to = Math.max(last.to, to);
+      if (last && (from - last.to <= APART * sizeOf(one.box, by.along) || even.has(from)))
+        last.to = Math.max(last.to, to);
       else runs.push({ from, to });
     }
-    return { at: foot(row[0]!), runs, words, isCut: row.some((one) => gone.has(one)) };
+    return { at: foot(row[0]!), runs, blanks, isCut: row.some((one) => gone.has(one)) };
   });
 }
+
+/** Of a page's rows those next to a line, up and down, as far as to the first that runs on as a sentence does past where
+ *  something may stand by it (`low` to `high`), or as far as the page's go: what is beyond isn't of one table with it. And how
+ *  far that is. */
+function rowsBy(
+  rows: readonly Row[],
+  { at: foot, size }: Frame,
+  { from: low, to: high }: Run,
+): { readonly by: readonly Row[]; readonly under: number; readonly over: number } {
+  const near = BESIDE * size;
+  const { from: first, to: last } = reachOf(rows);
+  const isPast = ({ runs: [one, ...more], blanks }: Row): boolean =>
+    more.length === 0 &&
+    one!.from <= Math.min(low, Math.max(low - near, first)) + SAME_PLACE &&
+    one!.to >= Math.max(high, Math.min(high + near, last)) - SAME_PLACE &&
+    blanks.every(({ from, to, isEven }) => isEven || to < low - near || from > high + near);
+  // They come from the lowest up.
+  const past = rows.filter(isPast).map(({ at }) => at);
+  const under = past.findLast((at) => at < foot) ?? Number.NEGATIVE_INFINITY;
+  const over = past.find((at) => at > foot) ?? Number.POSITIVE_INFINITY;
+  return { by: rows.filter(({ at }) => at > under && at < over), under, over };
+}
+/** From where to where the rows of a page reach. */
+const reachOf = (rows: readonly Row[]): Run => ({
+  from: Math.min(...rows.map(({ runs }) => runs[0]!.from)),
+  to: Math.max(...rows.map(({ runs }) => runs.at(-1)!.to)),
+});
 
 const isNear = (a: number, b: number): boolean => Math.abs(a - b) <= SAME_PLACE;
 const middleOfRun = ({ from, to }: Run): number => (from + to) / 2;
@@ -185,7 +258,7 @@ function isColumn(
   const gap = high - low;
   if (gap <= BLANK * size) return false;
   let [many, near] = [0, 0];
-  for (const { at, runs, words } of rows) {
+  for (const { at, runs, blanks } of rows) {
     // Another row leaves as much room at the same place.
     if (
       gap > APART * size &&
@@ -203,7 +276,7 @@ function isColumn(
       (gap > WIDE * size && (isNear(one.to, low) || (isNear(one.to, end) && one.from >= low - SAME_PLACE)));
     if (runs.some(isShared)) many++;
     // A table's cells may stand as close as words on some of its rows.
-    else if (Math.abs(at - foot) <= NEARBY * size && words.some((one) => isNear(one, high))) near++;
+    else if (Math.abs(at - foot) <= NEARBY * size && blanks.some(({ to }) => isNear(to, high))) near++;
     if (many === 2 || (many === 1 && near > 0)) return true;
   }
   return false;
@@ -238,8 +311,16 @@ interface Found {
   readonly old: Run;
   /** Whether something that stays ends it, on either side, and whether the words stand on a picture. */
   readonly isEnded: boolean;
+  /** Whether what stands before a part of a list begins it. */
+  readonly isSigned: boolean;
   readonly isScan: boolean;
 }
+/** What ends a line; `isSign` where it is what stands before a part of a list, whose width no words set. */
+type End = Run & { readonly isSign?: boolean };
+
+/** Whether what stands before the first blank of a line is the sign of a part of a list. */
+const isSign = (letters: readonly Letter[], { gone }: Pick<Page, "gone">): boolean =>
+  letters.length < 6 && !letters.some((one) => gone.has(one)) && SIGN.test(letters.map(({ says }) => says).join(""));
 
 /** From the letters of `area` outward, all that stands on their line up to what ends it on either side. */
 function stretchOf(page: Page, area: Area, own: readonly Letter[], frame: Frame): Found {
@@ -282,6 +363,7 @@ function stretchOf(page: Page, area: Area, own: readonly Letter[], frame: Frame)
     page.gone.get(a)?.some((one) => page.gone.get(b)?.includes(one)) ?? false;
   // What ends the line between one letter and the next; each side of it by itself, where it is a drawing.
   const runs = runsOf(items, frame);
+  const blanks = new Map(blanksOf(items, frame).map((one) => [one.to, one]));
   // Between which two letters each side stands, by the first of them.
   let far = Number.NEGATIVE_INFINITY;
   const middles = items.map((one) => (far = Math.max(far, middleOf(one))));
@@ -303,7 +385,9 @@ function stretchOf(page: Page, area: Area, own: readonly Letter[], frame: Frame)
     }
     return to;
   };
-  const endBetween = (i: number): Run | null => {
+  const isDot = ({ of, isLow }: Side): boolean =>
+    isLow && of.to - of.from < size / 2 && !sides.some(({ at }) => at < of.from) && beginOf(items[0]!, frame) > of.to;
+  const endBetween = (i: number): End | null => {
     const [a, b] = [items[i]!, items[i + 1]!];
     if (isTogether(a, b)) return null;
     const run = { from: runs[i]!.reached, to: beginOf(b, frame) };
@@ -315,13 +399,15 @@ function stretchOf(page: Page, area: Area, own: readonly Letter[], frame: Frame)
       { from: runs[i]!.began, to: run.from },
       { from: run.to, to: runs[i + 1]!.ends, firstTo: firstWordTo(i + 1) },
     ];
-    if (!isColumn(rows, before, after, frame)) return null;
+    // A blank as wide as others parts words, unless the rows next to it say otherwise.
+    const by = blanks.get(run.to)?.isEven ? rowsBy(rows, frame, run).by : rows;
+    if (!isColumn(by, before, after, frame)) return null;
     const at = run.to - Math.min(gap / 2, SPACE * size);
-    return { from: at, to: at };
+    return { from: at, to: at, isSign: isSign(items.slice(0, i + 1), page) };
   };
   const [one, last] = [items.indexOf(own[0]!), items.indexOf(own.at(-1)!)];
   let [i, k] = [Math.min(one, last), Math.max(one, last)];
-  let [before, after]: [Run | null, Run | null] = [null, null];
+  let [before, after]: [End | null, End | null] = [null, null];
   while (i > 0 && !(before = endBetween(i - 1))) i--;
   while (k < items.length - 1 && !(after = endBetween(k))) k++;
   const here = items.slice(i, k + 1);
@@ -335,6 +421,7 @@ function stretchOf(page: Page, area: Area, own: readonly Letter[], frame: Frame)
     outer.filter(({ at }) => (isAfter ? at > top : at < low)).sort((a, b) => (isAfter ? a.at - b.at : b.at - a.at))[0];
   const [left, right] = [before ? undefined : nearest(false), after ? undefined : nearest(true)];
   const [first, end] = [before?.to ?? left?.at ?? null, after?.from ?? right?.at ?? null];
+  const isSigned = before?.isSign ?? (left !== undefined && left.of.to === left.at && isDot(left));
   const [from, to] = [first ?? whole.from - OFF, end ?? whole.to + OFF];
   const shows = [Math.max(from, whole.from), Math.min(to, whole.to)] as const;
   const covered = here.flatMap((x) => page.gone.get(x) ?? []);
@@ -347,7 +434,8 @@ function stretchOf(page: Page, area: Area, own: readonly Letter[], frame: Frame)
     },
     items: here,
     old: { from: begins, to: ends },
-    isEnded: first !== null || end !== null,
+    isEnded: (first !== null && !isSigned) || end !== null,
+    isSigned,
     isScan,
   };
 }
@@ -438,7 +526,7 @@ function beginningOf(
   wide: number,
   rows: readonly Row[],
   sheet: Run,
-): { readonly at: number; readonly isPages: boolean; readonly isWeak: boolean } {
+): { readonly at: number; readonly isBegun: boolean; readonly isWeak: boolean } {
   const within = rows.flatMap(({ runs, isCut }) =>
     isCut ? [] : [runs.filter((one) => one.from >= from - SAME_PLACE && one.to <= to + SAME_PLACE)],
   );
@@ -463,44 +551,95 @@ function beginningOf(
   const isHeaded =
     !others.some((one) => isBegun(one) && isNear(one.to, items.to)) &&
     others.some((one) => !isBegun(one) && (isNear(one.to, items.to) || isNear(middleOfRun(one), middleOfRun(items))));
-  const isBlocks =
-    items.from > sheet.from + MARGIN * (sheet.to - sheet.from) ||
-    (isLongest && isNear(middleOfRun(items), middleOfRun(sheet))) ||
-    isHeaded;
+  const isMiddle = [sheet, ...(rows.length > 0 ? [reachOf(rows)] : [])].some((one) =>
+    isNear(middleOfRun(items), middleOfRun(one)),
+  );
+  const isBlocks = items.from > sheet.from + MARGIN * (sheet.to - sheet.from) || (isLongest && isMiddle) || isHeaded;
   const most = Math.max(...ways.map(({ many }) => many));
   const way = isPages ? 0 : ways.findIndex(({ many }) => many === most);
-  if (most === 0) return { at: Number.isFinite(least) ? least : from + (to - from) / 10, isPages, isWeak: false };
+  if (most === 0)
+    return { at: Number.isFinite(least) ? least : from + (to - from) / 10, isBegun: false, isWeak: false };
   const { at } = ways[way]!;
-  return { at: at - [0, wide, wide / 2][way]!, isPages, isWeak: isPages ? isBlocks : way === 0 || most === 1 };
+  return { at: at - [0, wide, wide / 2][way]!, isBegun: way === 0, isWeak: way === 0 ? isBlocks : most === 1 };
 }
 
-/** Whether something that stays by a line, and not on it, stands as it does because of how long the line was, or may: what is
- *  raised beside it, a column of the rows around it that begins where it ends, and the side of a drawing there; and the like
- *  before it, where it doesn't begin as the page does. */
-function isBeside(
+/** Whether a line is shown to stand free on its page, so that nothing around it may stand as it does because of how long the
+ *  line was. Up and down from it each row is looked at, to the first that runs on past its end as a sentence does: on none of
+ *  them does anything begin behind that end, or, where the line doesn't begin as others do (`isBegun`), end before it did.
+ *  And past such rows too no column, and no side of a drawing, is near either. */
+function isFree(
   page: Page,
-  { stretch, old }: Pick<Found, "old"> & { readonly stretch: Stretch },
+  { stretch, old, items }: Pick<Found, "old" | "items"> & { readonly stretch: Stretch },
   frame: Frame,
-  isPages: boolean,
+  isBegun: boolean,
   shapes: readonly Rect[],
 ): boolean {
   const { along, goes, at: foot, size } = frame;
   const across = along === 0 ? 1 : 0;
-  const isAtEnd = (at: number): boolean => at >= old.to - SAME_PLACE && at <= old.to + BESIDE * size;
-  const isAtStart = (at: number): boolean => !isPages && at <= old.from + SAME_PLACE && at >= old.from - BESIDE * size;
-  const isColumns = page
-    .rows(frame)
-    .filter(({ at }) => Math.abs(at - foot) <= NEARBY * size && !isOwn(at, frame))
-    .some(({ runs }) => runs.some((one, i) => i > 0 && (isAtEnd(one.from) || isAtStart(runs[i - 1]!.to))));
-  return (
-    isColumns ||
-    isRaisedBy(page, old, frame) ||
-    shapes.some((box) => {
-      if (box[across] > foot + NEARBY * size || box[across + 2]! < foot - NEARBY * size) return false;
-      if (goesWith(stretch, box)) return false;
-      return [goes * box[along], goes * box[along + 2]!].some((at) => isAtEnd(at) || isAtStart(at));
-    })
+  const near = BESIDE * size;
+  const isAfter = (at: number): boolean => at >= old.to - SAME_PLACE;
+  const isBefore = (at: number): boolean => !isBegun && at <= old.from + SAME_PLACE;
+  const isAtEnd = (at: number): boolean => isAfter(at) && at <= old.to + near;
+  const isAtStart = (at: number): boolean => isBefore(at) && at >= old.from - near;
+  const rows = page.rows(frame).filter(({ at }) => !isOwn(at, frame));
+  const isColumns = ({ runs, blanks }: Row): boolean =>
+    runs.some((one, i) => i > 0 && (isAtEnd(one.from) || isAtStart(runs[i - 1]!.to))) ||
+    blanks.some((one) => !one.isEven && (isAtEnd(one.to) || isAtStart(one.from)));
+  if (rows.some((row) => Math.abs(row.at - foot) <= NEARBY * size && isColumns(row))) return false;
+  // Shorter words of a column set to the right begin behind these and end with them, though the next column stands no further
+  // off than a word: so on the next row, up or down, that goes on past the line.
+  const isSetRight = ({ runs, blanks }: Row): boolean =>
+    runs[0]!.from > old.from + SAME_PLACE && blanks.some((one) => isNear(one.from, old.to));
+  const onward = rows.filter(({ runs }) => runs.at(-1)!.to > old.to + size);
+  if (
+    [onward.findLast(({ at }) => at < foot), onward.find(({ at }) => at > foot)].some((row) => row && isSetRight(row))
+  )
+    return false;
+  // What is set to the middle of the page, or to its right margin, goes by the sheet.
+  const middle = middleOfRun(sheetRun(page.sheet, frame));
+  const text = reachOf(rows);
+  const isSheets = (one: Run): boolean =>
+    Math.abs(middleOfRun(one) - middle) < size / 3 ||
+    (isNear(one.to, text.to) && Math.abs(middleOfRun(text) - middle) < size / 3);
+  const { by, under, over } = rowsBy(rows, frame, isBegun ? { from: old.to, to: old.to } : old);
+  const isLoose = (row: Row): boolean =>
+    !(row.runs.length === 1 && isSheets(row.runs[0]!)) && row.runs.some((one) => isAfter(one.from) || isBefore(one.to));
+  if (by.some((row) => isColumns(row) || isLoose(row))) return false;
+  // Nor may the side of a drawing that isn't the sheet's, nor beneath or behind some words of another line.
+  const isOfWords = (box: Rect, { from, to }: Run): boolean =>
+    rows.some(
+      ({ at, runs, blanks }) =>
+        at >= box[across] - size &&
+        at <= box[across + 2]! + size &&
+        (runs.some((one) => isNear(one.from, from)) || blanks.some((one) => isNear(one.to, from))) &&
+        (runs.some((one) => isNear(one.to, to)) || blanks.some((one) => isNear(one.from, to))),
+    );
+  const isDrawnBy = (box: Rect): boolean => {
+    if (goesWith(stretch, box)) return false;
+    const [a, b] = [goes * box[along], goes * box[along + 2]!];
+    const one = { from: Math.min(a, b), to: Math.max(a, b) };
+    const isOn = (low: number, high: number): boolean => box[across + 2]! >= low && box[across]! <= high;
+    if (isOn(foot - NEARBY * size, foot + NEARBY * size) && [a, b].some((at) => isAtEnd(at) || isAtStart(at)))
+      return true;
+    return isOn(under, over) && (isAfter(one.to) || isBefore(one.from)) && !isSheets(one) && !isOfWords(box, one);
+  };
+  const own = new Set(items);
+  // A program that shrinks words to fit their cell tells by their size how long they were.
+  const isSized = page.letters.some(
+    (one) =>
+      !own.has(one) &&
+      goesAlong(one.em, frame) &&
+      Math.abs(sizeOf(one.box, along) - sizeOf(items[0]!.box, along)) < size / 200,
   );
+  const isEven = blanksOf(items, frame, usualOf(page.rows(frame))).every(
+    (one) =>
+      one.isEven ||
+      isSign(
+        items.filter((letter) => beginOf(letter, frame) < one.from),
+        page,
+      ),
+  );
+  return isSized && isEven && !shapes.some(isDrawnBy);
 }
 /** Whether a letter raised or lowered too far to be of a line stands by some of it, as the number of a note may. */
 function isRaisedBy({ letters }: Page, { from, to }: Run, frame: Frame): boolean {
@@ -681,6 +820,8 @@ export async function withBlack(
       );
     });
   };
+  // Of words that are parts of the file's structure by themselves the empty parts stay, and tell how many went.
+  const isMarkedApart = (own: readonly Letter[]): boolean => new Set(own.map(({ mark }) => mark)).size > 1;
   const sidesBeside = [...shapes, ...cellsOf(clips)];
   const told = new Set<number>();
   // By each letter covered what became of its stretch: several places may stand in one.
@@ -694,6 +835,7 @@ export async function withBlack(
     }
     const { rect } = area;
     const { along, goes, own, isHeld, frame } = line;
+    if (isMarkedApart(own)) told.add(i);
     if (frame) {
       let had = done.get(own[0]!);
       if (!had) {
@@ -704,13 +846,15 @@ export async function withBlack(
         const whole = sheetRun(sheet, frame);
         const others = all.rows(frame).filter((row) => !isOwn(row.at, frame));
         // Where nothing ends the line it may stand anywhere on the sheet.
-        const { isPages, isWeak } = beginningOf(whole, found.old, 0, others, whole);
+        const { isBegun, isWeak } = beginningOf(whole, found.old, 0, others, whole);
         const isTold =
           found.isEnded ||
           isWeak ||
+          (found.isSigned && !isBegun) ||
           isUnderlined(own, frame) ||
+          isRaisedBy(all, found.old, frame) ||
           !own.every((one) => isLevel(one, along)) ||
-          isBeside(all, { stretch: to, old: found.old }, frame, isPages, sidesBeside);
+          !isFree(all, { ...found, stretch: to }, frame, isBegun, sidesBeside);
         had = { stretch: to, isTold, isAlone };
         for (const one of found.items) if (gone.has(one)) done.set(one, had);
       }
@@ -740,9 +884,9 @@ export async function withBlack(
       if (one[along] < rect[along]) from = Math.max(from, Math.min(one[along + 2]!, rect[along]));
       else to = Math.min(to, Math.max(one[along], rect[along + 2]!));
     }
-    // On a line that isn't level, on several or with letters one beneath another, nothing is closed up.
-    const isUnset = own.length > 0 && !isHeld && ends.length > 0;
-    if (isUnset || isSlanted(rect, along, own) || isFollowed(rect, line, onLine, beside)) told.add(i);
+    // On a line that isn't level, on several or with letters one beneath another, nothing is closed up or shown.
+    if ((own.length > 0 && !isHeld) || isSlanted(rect, along, own) || isFollowed(rect, line, onLine, beside))
+      told.add(i);
     const black: Rect = along === 0 ? [from, rect[1], to, rect[3]] : [rect[0], from, rect[2], to];
     out.push({ ...area, line: { along, goes, black } });
   }

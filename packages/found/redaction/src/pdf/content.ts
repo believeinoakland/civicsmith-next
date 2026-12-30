@@ -105,6 +105,8 @@ export interface Letter {
   readonly order: number;
   readonly isSeen: boolean;
   readonly isLayered: boolean;
+  /** The innermost mark it stands in that a copy keeps though it holds nothing, by a number of its own. */
+  readonly mark: number | null;
   readonly as: AsWritten | null;
 }
 /** Something painted that is no letter. */
@@ -208,6 +210,10 @@ export class Walk {
   readonly written = new Set<Stretch>();
   /** Whether each layer being painted in may be hidden, for a walk that is asked of its letters. */
   readonly layers: boolean[] = [];
+  /** For such a walk, the marks that a letter stands in, each by a number of its own; one that a copy drops where it holds
+   *  nothing (`isPlainMark`) by that of the one around it. */
+  readonly marks: (number | null)[] = [];
+  marked = 0;
   /** Whether a shape or a small picture reached past an area it was in. */
   cutShapes = false;
   /** Whether a removed passage's descriptions were taken out of the content. */
@@ -503,7 +509,7 @@ export class Shown {
     from: readonly [number, number],
     to: readonly [number, number],
     within: Rect | null = null,
-    more: Pick<Letter, "em" | "isSeen" | "isLayered" | "as"> | null = null,
+    more: Pick<Letter, "em" | "isSeen" | "isLayered" | "mark" | "as"> | null = null,
   ): void {
     this.room.take((this.placed || this.marks ? PLACED_WEIGHT : LETTER_WEIGHT) + 2 * letters.length);
     const gap = this.end ? Math.hypot(from[0] - this.end[0], from[1] - this.end[1]) : 0;
@@ -966,9 +972,11 @@ class Content {
         layers.push(
           nameOf(o.args[0]) === "OC" && (this.shown.asks?.isHidden(this.resource("Properties", o.args[1])) ?? false),
         );
+        walk.marks.push(isPlainMark(this.plain.subarray(o.from, o.to)) ? (walk.marks.at(-1) ?? null) : ++walk.marked);
         return;
       case "emc":
         layers.pop();
+        walk.marks.pop();
     }
   }
 
@@ -1108,7 +1116,12 @@ class Content {
   }
 
   // What a letter is, for a walk that is asked.
-  private more(c: Code, font: PdfValue, em: Matrix, box: Rect): Pick<Letter, "em" | "isSeen" | "isLayered" | "as"> {
+  private more(
+    c: Code,
+    font: PdfValue,
+    em: Matrix,
+    box: Rect,
+  ): Pick<Letter, "em" | "isSeen" | "isLayered" | "mark" | "as"> {
     const { mode, clip, ink, line } = this.state;
     const [x, y] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
     const isClipped = clip !== null && (x < clip[0] || y < clip[1] || x > clip[2] || y > clip[3]);
@@ -1124,6 +1137,7 @@ class Content {
       em,
       isSeen: mode !== 3 && mode !== 7 && !isClipped,
       isLayered: this.walk.layers.includes(true),
+      mark: this.walk.marks.at(-1) ?? null,
       as: this.shown.asks?.isWanted(box) ? as() : null,
     };
   }
@@ -1269,7 +1283,7 @@ class Content {
       text.clip = both(own.clip, box);
       this.shown.bound(box);
     }
-    const { length: layered } = this.walk.layers;
+    const [layered, marked] = [this.walk.layers.length, this.walk.marks.length];
     this.walk.layers.push(this.shown.asks?.isHidden(x.dict.OC) ?? false);
     if (sight && look) text.look = sight.within(look, x.dict, ctm);
     const layers = sight?.enters(x.dict);
@@ -1286,6 +1300,7 @@ class Content {
     );
     if (layers !== undefined) sight?.leaves(layers);
     this.walk.layers.length = layered;
+    this.walk.marks.length = marked;
     if (!again.changed) return use(null);
     this.changed = true;
     const { Metadata: _m, PieceInfo: _p, ...rest } = x.dict;

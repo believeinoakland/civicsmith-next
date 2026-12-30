@@ -182,22 +182,35 @@ test("a line set to the right or to the middle stays so, by the lines beside it"
 
 test("a line read upward or upside down is closed up as any", async () => {
   const set = (matrix: string, words: string): string => `BT /F1 10 Tf ${matrix} Tm (${words}) Tj ET\n`;
-  await same("upward", (a) => set("0 1 -1 0 300 100", `Seen at ${a}, Oakland`), "Seen at , Oakland");
-  await same("upside down", (a) => set("-1 0 0 -1 400 700", `Seen at ${a}, Oakland`), "Seen at , Oakland");
+  const [one, other] = ["The council met in May", "to hear the matter"];
+  await same(
+    "upward",
+    (a) =>
+      set("0 1 -1 0 260 100", one) + set("0 1 -1 0 272 100", other) + set("0 1 -1 0 300 100", `Seen at ${a}, Oakland`),
+    `${SAID} Seen at , Oakland`,
+  );
+  await same(
+    "upside down",
+    (a) =>
+      set("-1 0 0 -1 500 660", one) +
+      set("-1 0 0 -1 500 672", other) +
+      set("-1 0 0 -1 500 700", `Seen at ${a}, Oakland`),
+    `${SAID} Seen at , Oakland`,
+  );
 });
 
 test("a page's structure and its places to go to don't say how wide an address was", async () => {
   await same(
     "the structure, and a place behind",
     (a, wide) => ({
-      content: `/P <</MCID 0>> BDC\n${line(100, 700, a)}EMC\n`,
+      content: `${OTHERS}/P <</MCID 0>> BDC\n${line(100, 700, a)}EMC\n`,
       more: {
         100: "<</Type /StructTreeRoot /K 101 0 R>>",
         101: `<</Type /StructElem /S /TD /P 100 0 R /Pg 10 0 R /K 0 /A <</O /Layout /Width ${wide} /BBox [1 1 ${wide} 9]>>>>`,
       },
       catalog: `/StructTreeRoot 100 0 R /Dests <</note [10 0 R /XYZ ${100 + wide} 710 null]>>`,
     }),
-    "",
+    SAID,
   );
 });
 
@@ -257,6 +270,24 @@ test("what stands off a line and may be fitted to it is told of, and stays where
       `${OTHERS}100 735 ${wide} 0.5 re f 100 680 ${wide} 0.5 re f\n${at(100, 712, "Oak")}${at(100, 700, a)}`,
     "a number raised far beside it": (a, wide) => OTHERS + at(100, 700, a) + at(100 + wide, 707, "2", 6),
     "a line drawn beneath": (a, wide) => `${OTHERS}100 698 ${wide} 0.5 re f\n${at(100, 700, a)}`,
+    "a column blank beside it, as close as a word": (a, wide) =>
+      OTHERS +
+      [724, 712].map((y, i) => at(100, y, ["9 Oak", "3 Bay St"][i]!) + at(103 + wide, y, "700")).join("") +
+      at(100, 700, a),
+    "a column blank beside it, far off": (a, wide) =>
+      OTHERS + at(100, 712, "9 Oak") + at(180 + wide, 712, "700") + at(100, 700, a),
+    "a column set to the right, blank beside it": (a, wide) =>
+      OTHERS + at(100 + wide - wideOf("9 Oak"), 712, "9 Oak") + at(102.78 + wide, 712, "700") + at(100, 700, a),
+    "rules that reach far past it": (a, wide) => `${OTHERS}100 735 ${wide + 60} 0.5 re f\n${at(100, 700, a)}`,
+    "words shrunk to fit": (a, wide) => OTHERS + at(100, 700, a, 300 / wide),
+    "each word a part of the file's structure": (a) => {
+      let x = 100;
+      const words = `Seen at ${a}, Oakland`.split(" ").map((word, i) => {
+        x += wideOf(word) + 2.78;
+        return `/Span <</MCID ${i}>> BDC ${at(x - wideOf(word) - 2.78, 700, word)}EMC\n`;
+      });
+      return OTHERS + words.join("");
+    },
     "a line that leans a little": (a) => `${OTHERS}BT /F1 10 Tf 1 0.008 -0.008 1 100 700 Tm (At ${a}, Oakland) Tj ET\n`,
   };
   for (const [how, by] of Object.entries(layouts))
@@ -270,6 +301,26 @@ test("what stands off a line and may be fitted to it is told of, and stays where
   const copy = await copyOf(table, LONG);
   assert.deepEqual(copy.followed, [0]);
   assert.ok(holds(copy.bytes).includes(`${Number((103 + wideOf(LONG)).toFixed(3))} 700 Tm`));
+});
+
+test("a sentence by a table and a part of a list are shown to stand free, and aren't told of", async () => {
+  const layouts: Readonly<Record<string, By>> = {
+    "a sentence, with a table over it and a signature beneath": (a) =>
+      at(100, 748, "Oak") +
+      at(145, 748, "500") +
+      at(100, 736, "Bay") +
+      at(145, 736, "700") +
+      at(100, 712, "The council met in May to hear the matter of the owner,") +
+      at(100, 700, `who lives at ${a}.`) +
+      at(100, 688, "The council met again in June, when nobody else spoke.") +
+      at(300, 640, "John Smith"),
+    "a part of a list": (a) =>
+      ["Oak said no", `Ann Lee, ${a}, spoke`, "Bay said so too, and went home when the noon recess was called"]
+        .map((words, i) => at(100, 724 - 12 * i, "-") + at(112, 724 - 12 * i, words))
+        .join(""),
+  };
+  for (const [how, by] of Object.entries(layouts))
+    for (const address of [SHORT, LONG]) assert.deepEqual((await copyOf(by, address)).followed, [], how);
 });
 
 test("what follows a line set anew is read word by word as before, and a page's own clip is no box", async () => {
@@ -286,7 +337,7 @@ test("what follows a line set anew is read word by word as before, and a page's 
 
 test("a line that can't be set anew goes under the black whole", async () => {
   const scan: By = (a) => ({
-    content: `q 600 0 0 800 0 0 cm /Im Do Q\nBT 3 Tr ET ${line(100, 700, `Seen at ${a}, Oakland`)}`,
+    content: `q 600 0 0 800 0 0 cm /Im Do Q\nBT 3 Tr ET ${OTHERS}${line(100, 700, `Seen at ${a}, Oakland`)}`,
     resources: "/XObject <</Im 100 0 R>>",
     more: {
       100: {
@@ -295,7 +346,7 @@ test("a line that can't be set anew goes under the black whole", async () => {
       },
     },
   });
-  assert.deepEqual(blackOn(await same("on a picture", scan, "")), ["0.0 600.0"]);
+  assert.deepEqual(blackOn(await same("on a picture", scan, SAID)), ["0.0 600.0"]);
   const struck: By = (a) => `${OTHERS}${line(100, 700, `Seen at ${a}`)}99 702.5 24 0.5 re f\n`;
   assert.deepEqual(blackOn(await same("words struck out", struck, SAID)), ["0.0 600.0"]);
   const rest = "the hearing on the matter that the council had put off ".repeat(3);
