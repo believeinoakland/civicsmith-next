@@ -476,9 +476,10 @@ export const planTimeline: Op<
  *  ids of what it named, so that whom it was withheld from is told no more of it. One that was adopted has no words
  *  here but why it had been set aside before, which goes so; the others go by `expungeFromPlan` of `slice/plans`, with
  *  the option. What the member isn't told, a reason too, is `nothing_there`. A litigation hold is asked of the proposal's
- *  plan, and counts as it does there; but where an AI's proposal is among a plan's, the confidential ground waits for any
- *  hold in the team, since those words may rest on anything. Every hold is asked
- *  before anything goes, and what is gone already is passed over, so the act is repeated after an interruption. A
+ *  plan, and counts as it does there; but an AI's proposal goes by any hold in the team, since its words may rest on
+ *  anything: the confidential ground waits for each, and the other three go on, with that recorded and told
+ *  (`optionWordsExpungedUnderHold`). Every hold is asked before anything goes, and what
+ *  is gone already is passed over, so the act is repeated after an interruption. A
  *  reason that begins with a web address can't be cut later, and is `text_malformed`. It asks for the member's
  *  password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -580,8 +581,8 @@ export const replyFollower: (replies: PlanReplies) => ReplyFollower = replyFollo
  *  held or set aside, has a date that cites one of the documents. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const proposalsResting: (replies: PlanReplies) => RestingReader = proposalsRestingImpl;
-/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
- *  expungings that went on under a hold, `over` being the plan, for `slice/litigation-holds`
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings of members'
+ *  own proposals that went on under a hold, `over` being the plan, for `slice/litigation-holds`
  *  (`registerRemovedUnderHold`). Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const proposalsExpungedUnderHold: (
@@ -589,7 +590,8 @@ export const proposalsExpungedUnderHold: (
   after: string | null,
   limit: number,
 ) => ReturnType<RemovedUnderHoldSource> = proposalsExpungedUnderHoldImpl;
-/** The same of an AI's words that went since something that their run had read was expunged. */
+/** The same of an AI's words, `over` being nothing: that went by name, or since something that their run had read was
+ *  expunged. One for each proposal. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const optionWordsExpungedUnderHold: (
   replies: PlanReplies,

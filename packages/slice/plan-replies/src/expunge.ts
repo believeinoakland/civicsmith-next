@@ -10,12 +10,18 @@ import { REMOVAL, WORDS } from "./tables.ts";
 import { accept, limitOf, refuse, refuseField, refuseOf, refuseText, wordsOf } from "./values.ts";
 
 type Asked = { readonly proposals: readonly string[]; readonly ground: ExpungeGround; readonly reason: string };
-type Removing = { readonly plan: PlanId; readonly project: string | null; readonly held: readonly Held[] };
+/** What goes in one commit, by one hold's answer: of one plan, an AI's proposals apart from members' own. */
+type Removing = {
+  readonly plan: PlanId;
+  readonly project: string | null;
+  readonly machine: boolean;
+  readonly held: readonly Held[];
+};
 
-/** What the member may remove of what they named, plan by plan. One whose words are its option's has none here, but
- *  why it had been set aside before, where a reason was given and they are told it. */
+/** What the member may remove of what they named, in the turns it goes in. One whose words are its option's has none
+ *  here, but why it had been set aside before, where a reason was given and they are told it. */
 function judged(state: State, ctx: CallContext, proposals: readonly string[]) {
-  const byPlan = new Map<PlanId, Removing>();
+  const turns = new Map<string, Removing>();
   const missing: string[] = [];
   const telling = tellingTo(state, ctx);
   for (const proposal of new Set(proposals)) {
@@ -33,19 +39,22 @@ function judged(state: State, ctx: CallContext, proposals: readonly string[]) {
       continue;
     }
     if (!at.acts.may) return refuse(at.acts.why);
-    const others = byPlan.get(at.plan)?.held ?? [];
-    byPlan.set(at.plan, { plan: at.plan, project: at.project, held: [...others, held] });
+    const { plan, project } = at;
+    const { machine } = held;
+    const turn = `${machine ? "ai" : "own"}/${plan}`;
+    turns.set(turn, { plan, project, machine, held: [...(turns.get(turn)?.held ?? []), held] });
   }
-  return missing.length > 0 ? refuseOf("nothing_there", missing) : accept([...byPlan.values()]);
+  return missing.length > 0 ? refuseOf("nothing_there", missing) : accept([...turns.values()]);
 }
 
-/** What the hold is asked of: the plan; but on the ground of confidentiality the whole team where an AI's proposal is
- *  among them, whose words, and why it was set aside, may rest on anything that its run had read. */
+/** What the hold is asked of: the plan of a member's own; but of an AI's the whole team, whatever the ground, since its
+ *  words, and why it was set aside, may rest on anything that its run had read. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-const over = ({ plan, held }: Removing, { ground }: ExpungeGround) =>
-  ground === "confidential" && held.some(({ machine }) => machine)
-    ? ({ form: "whole" } as const)
-    : ({ form: "bundle", bundle: plan } as const);
+const over = ({ plan, machine }: Removing) =>
+  machine ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: plan } as const);
+/** Whether a hold stood, as `REMOVAL` keeps it: where the whole team was asked, in a word of its own. */
+const stoodOf = ({ machine }: Removing, stands: boolean | null): string | null =>
+  stands === false ? null : `${stands === null ? "unknown" : "in_place"}${machine ? "_in_team" : ""}`;
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -62,14 +71,14 @@ export async function expungeRun(state: State, ctx: CallContext, { proposals, gr
   if (why === null || beginsWithAddress(why)) return refuseText("reason", reason, PLAN_MAX.note);
   if (ground.ground === "confidential")
     for (const of of first.value) {
-      const stands = await askHold(store, over(of, ground), (hold) => hold.stands);
+      const stands = await askHold(store, over(of), (hold) => hold.stands);
       if (stands !== false) return refuseOf(stands === null ? "hold_unknown" : "hold_in_place", [of.plan]);
     }
   for (const of of first.value) {
     const { plan } = of;
-    const removed = await askHold(store, over(of, ground), (hold) =>
+    const removed = await askHold(store, over(of), (hold) =>
       state.transact(ctx, (tx) => {
-        // This plan's alone: one of another that was adopted has nothing left here once its turn came.
+        // This turn's alone: one of another that was adopted has nothing left here once its turn came.
         const its = of.held.map(({ proposal }) => proposal);
         const now = judged(state, ctx, its);
         if (!now.ok) return now;
@@ -83,11 +92,10 @@ export async function expungeRun(state: State, ctx: CallContext, { proposals, gr
           else if (left.code !== "nothing_to_expunge")
             throw new TypeError(`plan-replies: an expunging was refused (${left.code})`);
         }
-        const stood = hold.stands === false ? null : hold.stands === null ? "unknown" : "in_place";
         if (gone > 0)
           runIn(
             tx,
-            sql`INSERT INTO ${REMOVAL} (plan, project, ground, reason, by_actor, at, hold) VALUES (${plan}, ${one?.project ?? null}, ${ground.ground}, ${why}, ${ctx.caller}, ${state.instant()}, ${stood})`,
+            sql`INSERT INTO ${REMOVAL} (plan, project, ground, reason, by_actor, at, hold) VALUES (${plan}, ${one?.project ?? null}, ${ground.ground}, ${why}, ${ctx.caller}, ${state.instant()}, ${stoodOf(of, hold.stands)})`,
           );
         return accept(true);
       }),
@@ -98,10 +106,13 @@ export async function expungeRun(state: State, ctx: CallContext, { proposals, gr
 }
 
 const REMOVED_AT_ONCE = 200;
+/** Of members' own alone: what went by the whole team's answer is told, over no one plan, by `optionWordsExpungedUnderHold`,
+ *  from the tombstones. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const proposalsExpungedUnderHold: typeof C.proposalsExpungedUnderHold = (handle, after, limit) => {
   const from = after === null ? 0 : Number(after);
   const rows = State.of(handle).rows(
-    sql`SELECT * FROM ${REMOVAL} WHERE hold IS NOT NULL AND n > ${from} ORDER BY n LIMIT ${limitOf(limit, REMOVED_AT_ONCE)}`,
+    sql`SELECT * FROM ${REMOVAL} WHERE hold IN ('in_place', 'unknown') AND n > ${from} ORDER BY n LIMIT ${limitOf(limit, REMOVED_AT_ONCE)}`,
   );
   const last = rows.at(-1);
   return {

@@ -21,6 +21,7 @@ import {
   optionProposals,
   optionWordsExpungedUnderHold,
   PLAN_REPLIES_PACKAGE,
+  proposalsExpungedUnderHold,
   proposeOption,
   setOptionProposalAside,
 } from "../../contract.ts";
@@ -220,6 +221,36 @@ export const Cases = casesObject({
         [whole, null, null, null],
         [own, null, null],
       ]);
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "an AI's proposal removed by name as unlawful goes under a hold anywhere in the team, which is told of; a member's by its plan's":
+    async (state, env) => {
+      const { w, replies } = world(state, env);
+      const { question } = await oneOfEach(w);
+      const { plan, says } = await planOn(w, question, "Have the leases published");
+      const other = await planOn(w, await opened(w, "Who signed it?"), "Another");
+      const first = [await sent(w, AI, says("Ask zanzibar")), await sent(w, "ann", says("Ask the quagga"))];
+      const second = [await sent(w, AI, says("Phone zanzibar")), await sent(w, "ann", says("Phone the quagga"))];
+      const stand = async () => (await told(w, "ann", plan)).each.map(([, summary]) => summary);
+      const lines = () => [
+        proposalsExpungedUnderHold(replies, null, 10).removed.map(({ over, by, hold }) => [over, by, hold]),
+        optionWordsExpungedUnderHold(replies, null, 10).expunged.map(({ over, by, hold }) => [over, by, hold]),
+      ];
+      w.here.hold = other.plan;
+      assert.equal(
+        await w.refused("ann", expungeOptionProposal, { proposals: [...first].reverse(), ...CONFIDENTIAL }),
+        "hold_in_place",
+      );
+      assert.deepEqual(await stand(), ["Ask zanzibar", "Ask the quagga", "Phone zanzibar", "Phone the quagga"]);
+      await w.done("ann", expungeOptionProposal, { proposals: first, ...UNLAWFUL });
+      const anywhere = [null, "ann", "in_place"];
+      assert.deepEqual(await stand(), [null, null, "Phone zanzibar", "Phone the quagga"]);
+      assert.deepEqual(lines(), [[], [anywhere]]);
+      w.here.hold = plan;
+      await w.done("ann", expungeOptionProposal, { proposals: second, ...UNLAWFUL });
+      assert.deepEqual(await stand(), [null, null, null, null]);
+      assert.deepEqual(lines(), [[[plan, "ann", "in_place"]], [anywhere, anywhere]]);
     },
 
   // canon:2fvj3r — Expunging
