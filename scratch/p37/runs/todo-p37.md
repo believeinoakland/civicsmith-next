@@ -56,3 +56,7 @@
 - 12:21 JOINT 38 = PR 1322 9e4550af52: 22 packages passed whole; 3 avoidable runs of a test file (new cases' own worlds) + one check of norm-answers stopped on types; test-only mends read by Port #37. merge26 runs, 16 ids. THEN PR of installer 8, handover.
 - 12:44 1322 NOT MERGED: ci failed.
 - 12:47 1322: ci's one failure was an older case of ui/subjects (no reason in an answer): AVOIDABLE, 4 in all. Mended by Port #37, the lander reads it. merge26 again -> merge-1322b.log
+- 12:50 1322 ON MAIN 49214d666 (joint 38), 16 notices closed. 1286's hold ended.
+- 12:52 INSTALLER 8 = PR 1323; merge26 runs -> merge-1323.log
+- 12:56 1323 ON MAIN 12e74ce7f (installer 8: all units of the installer are in). HANDOVER PR next; then Port #38 is started.
+- 12:58 1324 ON MAIN (handover). Port #37 STOPS; Port #38 follows (started by Port #37).

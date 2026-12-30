@@ -14,6 +14,8 @@ The contract: `InstallerBuild` gains `maker`, how the two programs that make ima
 
 Not tried: the two real Dockerfiles, and a Debian base; a small image was made and read back by hand.
 
+No test was run here, so none that could be avoided: `ci` runs the suites of `dist/installer` and `edge/words`.
+
 Item 1279.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
