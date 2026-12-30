@@ -667,6 +667,16 @@ function overrideDocuments(state: State, { norm, portion }: Pick<Rule, "norm" | 
   ]);
 }
 
+/** A rule, and the same portion of each other version that its own answers on an act's days name. */
+function withNamed(state: State, rule: Rule, days: Days): readonly Rule[] {
+  const answers = daysInForce(state, rule, days).flatMap((date) => {
+    const read = forceHeld(state, { norm: rule.norm, path: rule.portion as PortionPath | null, date });
+    return read.ok ? [[read.value.reason, read.value.version]] : [];
+  });
+  const named = new Set([rule.norm, ...idsIn(answers, "STD")]);
+  return [...named].map((norm) => ({ ...rule, norm: norm as NormId }));
+}
+
 /** The documents that count here and by which it is told how the rule stood: of its words, of what bounds it or
  *  another version of it in time, of what overrides it or another law of the list, of what makes it, or what overrides it, bind, of the list's other laws, and of the bodies by which the list was found. */
 export function ruleDocuments(
@@ -681,7 +691,8 @@ export function ruleDocuments(
   const withVersions = (of: readonly string[]) =>
     [...new Set(of.flatMap((one) => [one, ...besideIt(state, one, days)]))].flatMap((one) => timeDocuments(state, one));
   // What overrides a rule displaces it for the office by binding it.
-  const over = days === null ? [] : [pair, ...laws].flatMap((rule) => overriders(state, rule));
+  const rules = days === null ? [] : [pair, ...laws].flatMap((rule) => withNamed(state, rule, days));
+  const over = rules.flatMap((rule) => overriders(state, rule));
   const leads = [...new Set([norm, ...over])].flatMap((one) => {
     const read = turnsOnHeld(state, one, office);
     return read.ok ? read.value : [];
@@ -689,7 +700,7 @@ export function ruleDocuments(
   const all = [
     ...shownBy,
     ...withVersions([norm, ...laws.map((law) => law.norm)]),
-    ...(days === null ? [] : [pair, ...laws]).flatMap((rule) => overrideDocuments(state, rule)),
+    ...rules.flatMap((rule) => overrideDocuments(state, rule)),
     ...leads.flatMap(({ norm: one, facts, lines, laws: imposing, events }) => [
       ...withVersions([one, ...imposing]),
       ...facts.map(({ document }) => document),
