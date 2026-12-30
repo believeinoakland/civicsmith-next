@@ -1,4 +1,4 @@
-# Port B: where it stands (30 December 2026, 07:44 UTC)
+# Port B: where it stands (30 December 2026, 15:10 UTC)
 
 For a session that starts with nothing but this repository. Port B #17 (`session_012hdw2SyeiPDhzh9xSavtvd`) followed Port B #16, beside the main chain ([`HANDOFF.md`](HANDOFF.md)), and stops with this page at half its context (item [1137](rulings/1137.md)). Nothing here waits for Bob's word (item [1160](rulings/1160.md)) but what its reading (4) keeps held: asking an AI model (item [1135](rulings/1135.md)), money and accounts, the trial installation, and what CLAUDE.md reserves. Read heads, notices and pull requests again: what is said here is of the hour above.
 
@@ -12,35 +12,34 @@ For a session that starts with nothing but this repository. Port B #17 (`session
 
 ## What is left, in order
 
-**A. In hand**
+**Port B wasn't running from 07:45 to 15:00 UTC, and Port #37 and #38 built most of what this page listed.** On `main` by 1322: 1266 step 2, 1272, 1275, 1276 and 1277, so claude/sm-b17-portions and claude/sm-b17-ends are done with and never merged. The split below is by messages of Arch #34 and Port #38 (`session_012hdw2SAo9v3jTJQdTHoPjC`) of 30 December, 15:04 UTC.
 
-1. **claude/sm-b17-portions** (`b17-portions`: `read-1.md`, `left.md`, `pr.md`, `ids.txt`; head `7da207067`): 1266 step 2, what was done to "5" for "5(a)" (`nh6e832yy`), and 1272, an override drops a duty only where its norm is shown to bind whoever owes it (`n6hv17szk`). Read by one; that reader's mends (`f9bd2e6e1`, `7da207067`) are still to be read by another, and its suites are due. **It waits for Port's claude/br-joint-37**, which holds claude/br-every-day (1268): Port #36 tells when that is on `main`. Then `main` is taken in, and by Port's word we make two small changes in `slice/norm-answers` there: `displacing` (`src/list.ts`) goes by `own` of `overridesAt`, or a doubtful override would read as sure; and a rule judged whole is asked with `asRule`. After that a reading, the suites once, and the merge.
-2. **claude/sm-b17-ends** (`b17-ends`), on top of it: section B.
-3. Both decide what is said of a government: they are read by somebody new until a reading finds nothing that weighs. They land together, so that the suites run once.
+**First of all** Port #38 is asked, in one message, what it has begun since. **No code and no `pnpm-lock.yaml` goes onto `main` until joint 39 (claude/br-joint-39) is merged;** Arch or Port tells. Documents may.
 
-**B. Before the first walk, by Arch #34 (items 1275 and 1276; `b17-ends`: `arch.md`)**
+All open notices are sorted in `scratch/p38/units/units/notices/sorted-38.md` on claude/p38-scratch, in units U1 to U12: it governs over `b17-notices/high.md`. What readers of 1261 kept finding stands beside it, in `findings.md` of the units br-contra-words, br-case-words and br-words-gone: read before a line of 1261 is written.
 
-By both, Civicsmith can say falsely on `main` that a rule was broken: an adoption never ends though the act that made it was repealed (`npv72r13j`), and a repealed section of an imposing law still binds (`ntzp06hcb`). Drawn, read blind (`paper-read.md` governs over `paper.md`) and built on claude/sm-b17-ends (f30c67544); types are clean and its own new cases green. Read by nobody else yet, and no whole suite has run: `left.md` lists what is due, and the one case that isn't proved. A vote taken back by a later vote counts as a sign that the adoption ended (Arch's point). The contract of `substrate/norms` has 21 bytes left. It stands on top of claude/sm-b17-portions. The sections by which a rule is imposed, taken in or adopted stand in one new field, `provisions` of `BindingTurnsOn`, which Port's `slice/norm-answers`, `determinations`, `success-records` and `case-checks` take up afterwards; the two-place mend that lets `determinations` compile is ours. Port has been told the form. The canon texts of both go to Arch with the merge.
+**A. Free for Port B, from the lowest layer up**
 
-Then **item 1277** (`n10egwgh5`, `substrate/standards` `incorporate`), by Arch before the walk too: a law that takes in one chapter of a standard makes the whole standard bind. Only the part that the law takes in binds; where the record doesn't tell which, it is undetermined, and never "not followed". Paper and blind reading first. The next free number was 1282.
+1. **1261 in `substrate/office-acts`** (`npew2w5we`, `nsdaxann7`; the page Power says "No explanation is shown." already). Arch took it to be Port's; Port says that it is free: said once more in the first message.
+2. **`nagh8xrps` and `nb0k0387x`** (U6: `substrate/time`, `norms`, `norm-binding`, then the feed in `slice/determinations` and `success-records`, by agreement): from `main` only once joint 39 is merged, since it changes the same packages. The contract of `substrate/time` stands at 99,974 bytes.
+3. **1261 in U10:** `slice/plans`, `slice/plan-replies`, `slice/counsel-packets` (with `nzwg3fyp6`) and `slice/assistant`. The contracts of `slice/plans` and `slice/assistant` are shortened first.
+4. **1261 in U11:** `slice/register-imports` and `slice/wizard-scripts`; of the latter first whether any AI is given its op.
+5. **`n9405thrp`** (U12: `ui/subjects`, `ui/projects`), after joint 39, which opens `ui/subjects`.
+6. **`n3d4cwks4`** (U7, `substrate/analysis`), only once joint 40 is merged.
 
-**C. Begun and drawn**
+**B. Port #38's, not to be built again**
 
-1. **1261, an AI's free words rest on all that its run had read** (`b16-why`: `paper-read.md`, `arch-answers.md`; `b17-why-rest`: `left.md`, `read-3.md`). Steps 1, 2 and 3 are built but for two packages: `substrate/office-acts` (the page Power then needs "No explanation is shown.") and `substrate/obligations`. Use `freeWordsOf` and `uptakeKept` of `kernel/work`. Then step 4, `slice/`: **`n10tadk81` (`slice/contradiction`) and `n0dxbgh4n` (`slice/docket-inbox`) first**, by Arch's wish; Port gave us both. `contributes` of understanding's hunches is such a text too. Port's four: `determinations`, `action-dates`, `filings`, `case-drafts`. Last step 5, the lock. An extent's `ref` holds any text (`n8qqnrppr`, `found/passages`): it closes before a real AI works for a team. Port's screens have their notices (`n7942f30c`, `ng6dx70pb`, `n0sfgaq6d`).
-2. **The lower half of `nsb2171rz`** (`substrate/obligations`; `b17-sight/left.md`, part 1; `b17-low-flaws/paper-calendar-read.md`): a due date counted by a line that the reader can't see. One worker does it with the obligations' share of 1261. Part 9, a line not known to hold counts as holding, was joined to the same notice by the canon and is raised anew when that closes (`b17-sight/notice-due.md`).
-3. **`n9405thrp`** (`ui/subjects`, `ui/projects`, `edge/words`; 150 to 200 lines): a suggestion of a calculation that was set aside has no way back on its page. Ours, by Port's word, and free now.
+- In joint 39: `n10tadk81`, `n0dxbgh4n`, an AI's words in `substrate/obligations`, `nv6zyxj29`, `nvcx3pchz`, `n5rb96yaq`, `nfy8859cq`, `nrmexe8ck`, `nzffn05w9`, `nj7eampt8`, `n2455b02g`, `n3b5fymw3`, `npfx2etvf`, `n623vknvb`.
+- In joint 40 (claude/br-joint-40, br-words-8, br-words-9): `nsb2171rz` whole; 1297 (`nrjqw7mwz`); 1261 in `question-keeping`, `inquiry`, `citing`, `steps`, `understanding`, `following`, `sweeps` and `guides`; `n8ycqs9v9`.
+- **`substrate/obligations`, `substrate/calendar` and `substrate/analysis` are left alone until joint 40 is on `main`.**
 
-**D. Flaws raised and not begun, lowest first**
+**C. Waiting, with its reason**
 
-`nv6zyxj29` (`found/redaction`: a covered copy of a file with Type 1 or Type 1C fonts, as from InDesign, LaTeX or OpenType fonts of LibreOffice and macOS, is refused where it shows a glyph without a plain Latin name; the mend writes Type 1C anew, some 120 lines); `nvcx3pchz`, `n5rb96yaq` (`substrate/law`) and `nfy8859cq` (`substrate/judgments`), of parts of a rule, as 1266; `nagh8xrps` (`substrate/time`, `relateEvents`: no feed tells that a later vote took an earlier one back, so kept answers aren't told; what is asked anew is right); `nzffn05w9` (`substrate/analysis`, `TargetReading`: an override is asked no binding); the delays of up to an hour in telling that a calculation is stale (`n3d4cwks4`); `n3b5fymw3` (`slice/question-reading`, `LegCondition`: somebody is told that an input changed by a letter that they can't see); `n2455b02g` (`ui/subjects`, 350 to 450 lines, after 1266's step 2 is on main and never before; it weighs more now, since no page can record a section of a law or its repeal, which is the cure for the doubts of 1276); `nb0k0387x` (`substrate/norm-binding`, `bindsWithout`; it makes nothing falsely firm). `nk11dd1v5` waits for unit 5d after the walk (Arch): unbuilt, no fault. For Arch: the rule on what labels a number ("page 3") stands twice, in `found/ai-gate` and `slice/answer-check`.
+`n8qqnrppr` (`found/passages`, an extent's `ref` holds any text): after the walk, by Arch, but before a real AI works for a team and before a first case is published. Step 5 of 1261, the lock, comes last of 1261. `nk11dd1v5` waits for unit 5d after the walk: unbuilt, no fault. What else waits is in section D of `sorted-38.md` and in `b15-notices/work.md`.
 
-**Contracts at their bound:** `substrate/norms` 99,979 bytes on claude/sm-b17-ends (split before its next item), `substrate/obligations` 98,869, and `slice/assistant` 102,235, which is past it: its next change needs a cut first.
+**D. After the first internal walk (item 1255):** the rest of like cases and of what a government is held to, by [`like-cases.md`](../engineering/slices/port/owed/like-cases.md) and [`held-to.md`](../engineering/slices/port/owed/held-to.md): duties step 4 (`nk11dd1v5`), the count in a project (9b: `b13-papers/unit-9b.md`; `nd557aecj`), rules asked of the assistant (`nn913fa1k`), 10a, 10b, 6, 11, 12, 13.
 
-**E. The sorted notices.** All layers are sorted: `b16-notices` (`low.md`, `mid.md`) and `b17-notices/high.md`. Of 247 open in the upper layers 214 are on Port's packages and 33 ours, of which 23 wait with their reasons. What waits by Arch's decisions, and is no part of "done" for the walk, stands in `b15-notices/work.md`.
-
-**F. After the first internal walk (item 1255):** the rest of like cases and of what a government is held to, by [`like-cases.md`](../engineering/slices/port/owed/like-cases.md) and [`held-to.md`](../engineering/slices/port/owed/held-to.md): duties step 4 (`nk11dd1v5`), the count in a project (9b: `b13-papers/unit-9b.md`; `nd557aecj`), rules asked of the assistant (`nn913fa1k`), 10a, 10b, 6, 11, 12, 13. An override that reaches only some offices can't be recorded yet (`nx4h7x`; Arch: it may wait). `na7yv3akp`, `n6xr883vv`, `nnmmqe64a`, `n7hc53vkf`, AIs that read poor pages and the proposed determination: as `b15-notices/work.md` has them.
-
-**With Port #36** (`session_012hdw2RmZueQtGHr6jm3b8v`): merges are told as each lands. Told to it for `slice/norm-answers`: go by `portionRelation` in its own `turnsOf`, heed `own` of an override, ask a rule judged whole with `asRule`. Its joint 36 closes `nzaxfgg19`, and joint 37 brings the wizards, 1268 and 1270. Comments in `determinations`, `case-checks` and `filings` still say "a frozen table of acts" alone.
+**With Port #38:** short messages about whose files are whose, and what has landed; all else through Arch.
 
 **What the assistant and its panel don't do yet** stands under "Owes" of [`ui-ai-panel.md`](../engineering/slices/port/owed/ui-ai-panel.md); no real AI has been called. `looksTested` stays `false` until its test (Arch's) and Bob's word on `mhtmea`.
 
@@ -89,3 +88,4 @@ Then **item 1277** (`n10egwgh5`, `substrate/standards` `incorporate`), by Arch b
 - **A worker past 400,000 tokens is told to stop at a clean point:** two passed 550,000 before that was seen. `runs/ctx.sh` every half hour.
 - **A coordinator's prompt can contradict its own paper:** name the paper that governs, and don't retell the rule.
 - **Two branches that change one table in Markdown conflict by its padding alone:** squeeze the blanks, merge the three by `git merge-file`, and let the formatter pad it again.
+- **A page written in the morning is no guide in the afternoon:** a handover was brought up to date by a message hours old, and told the next session to build what was on `main` already. Before a page or a prompt is given out: the hour, `git log --first-parent origin/main`, `list_sessions`, and one question each to Arch and Port.
