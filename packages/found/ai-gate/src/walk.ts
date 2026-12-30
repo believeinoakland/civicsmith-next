@@ -93,7 +93,7 @@ function argumentsOf(item: Item, tool: string, takes: JsonValue): readonly strin
 }
 
 /** Every text in a call's arguments, whether or not they fit, or in any JSON value; with `hasNames` the names of its fields
- *  too; and nothing that stands under a name of `but`. */
+ *  too, but for those of one word, as every name that the gate gives is; and nothing that stands under a name of `but`. */
 export function textsIn(value: JsonValue, hasNames = false, but: ReadonlySet<string> = new Set()): readonly string[] {
   const texts: string[] = [];
   // Kept as a list and not by recursion, since an AI may nest what it sends as deep as it likes.
@@ -103,7 +103,7 @@ export function textsIn(value: JsonValue, hasNames = false, but: ReadonlySet<str
     if (typeof next === "string") texts.push(next);
     else if (typeof next === "object" && next !== null)
       for (const [name, within] of Object.entries(next))
-        if (!but.has(name)) left.push(within, ...(hasNames ? [name] : []));
+        if (!but.has(name)) left.push(within, ...(hasNames && /\W/.test(name) ? [name] : []));
   }
   return texts;
 }

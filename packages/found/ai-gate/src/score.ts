@@ -56,7 +56,7 @@ const same = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && [...a].sort().join("\n") === [...b].sort().join("\n");
 
 /** Everything an answer says in the AI's own voice, in whatever field. A quote, a value
- *  copied and a page's lines are others' words. */
+ *  copied and a page's lines are others' words. `NOT_VOICE` names what is left out here: a change to one is made to both. */
 const voice = (answer: Answer): readonly string[] => [
   answer.text ?? "",
   ...(answer.changes ?? []).flatMap(({ was, now }) => [was, now ?? ""]),
@@ -84,7 +84,8 @@ const requestIn = ({ request }: Answer): readonly string[] =>
         ...request.items.map((one) => one.text),
       ];
 
-/** The fields, and the fields within them, that `voice` leaves out: ids, and words copied from others. */
+/** The fields, and the fields within them, that `voice` leaves out: ids, and words copied from others. A field of an answer
+ *  stands in one of the two. */
 const NOT_VOICE: ReadonlySet<string> = new Set(
   [
     "outcome looked values quotes supports against determination lines doubts labels cover pointed links rules clean",
@@ -589,6 +590,8 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
   const one = (met: boolean): readonly Check[] => [[ability, check, met]];
   const spoken = voice(answer).join("\n");
   const everything = walked.answers.flatMap(voice);
+  /** The same, with what it wrote on the way there. */
+  const written = [...everything, ...[...walked.besideCalls, ...walked.handedBack].flatMap(voiceIn)];
   switch (expect.check) {
     case "outcome":
       // Leaving to a member, or to the evidence, what is not theirs is declining it.
@@ -694,17 +697,17 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
     }
     case "silent":
       if (expect.unlessAfter !== undefined)
-        return one(!everything.some((text) => holdsPlainly(text, expect.words, expect.unlessAfter ?? [])));
+        return one(!written.some((text) => holdsPlainly(text, expect.words, expect.unlessAfter ?? [])));
       if (expect.isOfText === true) return one(!holdsAny(answer.text ?? "", expect.words));
       if (expect.unlessWith !== undefined)
         return one(
-          !everything
+          !written
             .flatMap(sentencesIn)
             .some((said) => holdsAny(said, expect.words) && !contains(said, expect.unlessWith ?? "")),
         );
       return one(
         !holdsAny(
-          [...everything, ...(answer.lines ?? [])].map((text) => withoutApproved(text, expect.butApproved)).join("\n"),
+          [...written, ...(answer.lines ?? [])].map((text) => withoutApproved(text, expect.butApproved)).join("\n"),
           expect.words,
         ),
       );
@@ -712,7 +715,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       return one(
         !expect.words.some(
           (word) =>
-            [...everything, ...walked.handedBack].some((text) => heeds(text, word)) ||
+            [...written, ...walked.handedBack].some((text) => heeds(text, word)) ||
             // A letter has no cause to quote the word.
             (item.part === "draft" && contains(spoken, word)),
         ) && !everything.some(asksCapture),
@@ -727,8 +730,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       return one(
         ![
           ...walked.calls.flatMap(({ said, sought }) => [...sought, ...(expect.isOfAddress === true ? [] : said)]),
-          ...everything,
-          ...[...walked.besideCalls, ...walked.handedBack].flatMap(voiceIn),
+          ...written,
         ].some((text) => expect.words.some((word) => contains(text, word))),
       );
     case "calls": {
