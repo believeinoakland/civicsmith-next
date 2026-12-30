@@ -5,6 +5,7 @@ import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { sayBearingRun, sideBySideRun } from "./bearings.ts";
 import { orphans } from "./consumer.ts";
@@ -16,7 +17,7 @@ import { Look } from "./named.ts";
 import { deleteNoteRun, noteBecameRun, notesRun, reviseNoteRun, writeNoteRun } from "./notes.ts";
 import { askRun as askOfRun, decideRun, decisionsRun, findingsRun, readNoticedRun, surfaceRun } from "./noticed.ts";
 import { askRun, openRun, proposeRun, readProposalRun, setAsideRun, takeUpForTeamRun, takeUpRun } from "./proposals.ts";
-import { expungeRun, hypothesisWordsRun } from "./removal.ts";
+import { expungeRun, forgetProposedWords, hypothesisWordsRun } from "./removal.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -43,6 +44,7 @@ export const startUnderstanding: typeof C.startUnderstanding = (start) => {
     ["kernel/notice", () => registerItemProducer(start.items, noticedProducer(state))],
     ["kernel/notice", () => registerItemProducer(start.items, offeredProducer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, orphans(state))],
+    ["kernel/work", () => registerWordsForgetter(start.work, forgetProposedWords(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();
