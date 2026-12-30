@@ -1,0 +1,10 @@
+# small-p34-2: what is left
+
+Branch claude/small-p34-2, on claude/br-joint-34 (as of 0cf0bd9a05) and origin/main (98b23fce0a). No pull request.
+
+1. **Not run, since claude/br-joint-34 changes them:** the checks of slice/docket, slice/docket-signing, slice/case-drafts, ui/case, edge/words. All typecheck, app/plane and ui/matter too. Once that branch is on main: origin/main in, then for each file changed under test/ first `pnpm -w once` (slice/docket test/publishing.test.ts; slice/docket-signing test/preparing-filings.test.ts; slice/case-drafts test/proposals.test.ts and test/removing.test.ts, or as the file that runs those cases is called; ui/case test/docket.test.ts), then `pnpm check` of the five. New or changed cases in these have never run.
+2. **Nobody but the builder has read any commit of this branch.** To read with most care: `publicSaid` and `goes` in slice/docket; what a person sees in `openRun`/`isAbout` (slice/action-dates), `asideSeen` (slice/determinations), `heldAfter` (slice/case-drafts); the expunging of a proposal's words with those it wrote (slice/action-dates/src/expunging.ts).
+3. **For Arch, to fold in `6mfsp9`:** the last sentence ("And on a case's docket nobody can say where anybody can get a document, so one that isn't found public counts as not public there.") is no longer so. `nxc8sps1a`, `npccwqyzk`, `nkff4rsbg` (slice/docket) and `nq6wz0hav` (slice/docket-signing) are not this unit's; see whether claude/br-joint-34 closes them.
+4. **Must act** (set-aside.md): ui/case and ui/matter show what was set aside, with the act that takes one up. Not built here: part 3 of set-aside, as is the project's list (Port B's).
+5. **Seen, not changed:** in slice/case-drafts a proposal that cites a thing since gone is shown to nobody, and so can't be named in an expunging of words either (`proposalAt`, src/taking-out.ts): it stays stored, its reason too. Older than this unit. Reading alone, not proven; whoever takes the package up should settle whether it is a flaw.
+6. slice/docket's contract is at 99,147 bytes of 100,000.

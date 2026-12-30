@@ -29,3 +29,6 @@
 - 00:37 8b's mends READ (findings-2.md): two more to mend, Port B told.
 - 00:37 small-p34-1 = PR 1284 (1246): reader's three commits being read by me; then merge26.
 - 00:38 1284's three commits READ by me, sound; merge26 runs (merge1284.log). STARTED: ui/action brought up to main (claude/ui-action, part 1); small-p34-2 on br-joint-34 (slice/docket ny9m7gf7q; 'aside' of openDraftings, openActionProposals, openComparisons).
+- 00:41 PORT B: 1244 = PR 1285, in ci. For 12a reread slice/citing's rules 'suggested against a claim', 'another answer', WhetherAgainst, acceptSuggestedVersion: a thing held as cutting against ANOTHER claim doesn't count as decided for this one.
+- 00:54 ui/action PART 1 WRITTEN (47a83343b; plan-34.md, left.md in units/screens-action); flaw n7jtqhner raised. PART 2 STARTED (and part 3's packet/hold as far as it goes).
+- 00:56 ARCH #33 = session_012hdw2UzW88ENrdk9TnxQ8e; told 1246-1249; next free 1250, numbers from it; one line at each merge with item and entries.
