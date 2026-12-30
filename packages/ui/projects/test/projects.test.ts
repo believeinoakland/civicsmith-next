@@ -319,8 +319,8 @@ test("a hunch rejected in a theme is set aside, to be placed all the same; what 
     ...{ placement: placement(standing, "ana", "p1"), ended, endedByHandle: "ana", endedAt: AT, reason, ...over },
   });
   const withdrawn = oneWith([], [], [out("member", "withdrawn", null)]);
-  for (const key of ["taken-out", "taken-out-by", "taken-out-no-reason"])
-    assert.ok(withdrawn.says(`screen.themes.${key}`), key);
+  for (const key of ["screen.themes.taken-out", "screen.themes.taken-out-by", "screen.shell.no-explanation"])
+    assert.ok(withdrawn.says(key), key);
   assert.ok(!withdrawn.says("screen.shell.aside-count"));
   assert.deepEqual(withdrawn.acts, []);
   const rejected = oneWith([], [], [out("hunch", "rejected", null)]);
