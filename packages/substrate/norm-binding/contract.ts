@@ -44,7 +44,8 @@
 //
 // Rule: by which section, and until when. A law imposes a norm, a norm takes another in, and a held norm adopts one, by
 // the section that says so: the portion named, or, where none is, each portion held whose passage covers the one cited,
-// the innermost; and where none does, by the whole, so that whatever was done to any part of it since bears. What a law
+// the innermost, or each of two entered with one passage, though one lies within the other, and where these stand
+// differently that isn't known; and where none does, by the whole, so that whatever was done to any part of it since bears. What a law
 // imposes or a norm takes in holds by its section while that is in force, and not once it was repealed, though the law
 // stands; once it was amended, displaced, or followed by a later version, or where that can't be told otherwise, neither
 // can whether it holds: the new text may say the same still.

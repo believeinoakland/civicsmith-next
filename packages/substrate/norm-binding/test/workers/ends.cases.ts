@@ -109,9 +109,11 @@ async function harbour(s: Parameters<typeof world>[0]) {
         ...{ cites, effective: null, detail: { edition: "2018" }, reason, proposal: null },
       }),
     ).id;
-  const holds = async (its: Made, sections: readonly (readonly [string, number])[]) => {
-    for (const [path, at] of sections)
-      await wrote(w, holdPortion, { norm: its.norm.id, path, passage: page(its.doc, at), requires: [] });
+  const holds = async (its: Made, sections: readonly (readonly [string, number | null])[]) => {
+    for (const [path, at] of sections) {
+      const passage = at === null ? whole(its.doc) : page(its.doc, at);
+      await wrote(w, holdPortion, { norm: its.norm.id, path, passage, requires: [] });
+    }
   };
   const adopted = (
     its: Norm,
@@ -188,10 +190,14 @@ export const Cases = casesObject({
       const [five, nested] = [
         [["5", 4]],
         [
-          ["5", 4],
+          ["5", null],
           ["5(a)", 4],
           ["5(b)", 5],
         ],
+      ] as const;
+      const alike = [
+        ["5", 4],
+        ["5(a)", 4],
       ] as const;
       const twice = [
         ["5", 4],
@@ -212,6 +218,9 @@ export const Cases = casesObject({
         ["beside the item cited", nested, 4, null, [["repeals", "5(b)"]], BINDS],
         ["the item cited", nested, 4, null, [["repeals", "5(a)"]], NOTHING],
         ["what holds the item cited", nested, 4, null, [["repeals", "5"]], NOTHING],
+        ["the item, entered with the passage of what holds it", alike, 4, null, [["repeals", "5(a)"]], FORCE],
+        ["what holds it, entered with its passage", alike, 4, null, [["repeals", "5"]], NOTHING],
+        ["two entered with one passage, of which nothing changed", alike, 4, null, [], BINDS],
         ["one of two that hold the page", twice, 4, null, [["repeals", "6"]], FORCE],
         [
           "both that hold the page",
