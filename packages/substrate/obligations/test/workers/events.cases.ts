@@ -132,7 +132,11 @@ export const Cases = casesObject({
       );
       assert.deepEqual(more, [], "the date and the due date counted from it are Ann's alone");
       assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.bo, null, 10)).items, []);
-      assert.deepEqual(value(liveDeadlines(w.obligations)(w.ctx.bo)), []);
+      assert.deepEqual(
+        value(liveDeadlines(w.obligations)(w.ctx.bo)).map((one) => one.deadline),
+        [asBo?.occurrence],
+        "it is live to him by what he sees, which gives no day",
+      );
       assert.equal(value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items.length, 1);
       assert.equal(value(liveDeadlines(w.obligations)(w.ctx.ann)).length, 1);
       // Bo's own read, through time's windowed read, derives no occurrence from an event it cannot place in time.

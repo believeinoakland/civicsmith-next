@@ -180,6 +180,7 @@ export const Cases = casesObject({
     await firePass(w);
     await pass(w, "2026-03-01T17:00:00Z");
     await pass(w, "2026-03-04T16:00:00Z");
+    // The one without a day is live too, with no day to tell.
     const live = (ctx: CallContext) => value(liveDeadlines(w.obligations)(ctx)).length;
     assert.deepEqual(
       [await told(w, moved), await told(w, off), await told(w, undated), live(w.ctx.ann), live(w.ctx.bo)],
@@ -187,8 +188,8 @@ export const Cases = casesObject({
         ["pending", 0, "pending overdue", 1],
         ["discharged", 0, "pending overdue", 1],
         ["undetermined", 0, "undetermined", 0],
-        1,
         2,
+        3,
       ],
     );
     const held = rowsHeld(s);

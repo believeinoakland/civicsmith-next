@@ -474,6 +474,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  value(registerRestrictionJudge(intakeHold, "document" as ObjectTypeName, () => true));
   const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const provenance = value(
     startProvenance(
@@ -867,7 +868,6 @@ export function captured(w: World, restricted: boolean | Id<string> = false, cit
 /** Limits documents that the team holds to project A, as whoever received them in confidence does afterwards. */
 export function limitedSince(w: World, documents: readonly string[]): void {
   const { hold: docs, store } = w.intake;
-  value(registerRestrictionJudge(docs, "document" as ObjectTypeName, () => true));
   value(
     transact(store, { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") }, (tx) =>
       restrictBundles(docs, tx, w.ctx.ada, {
