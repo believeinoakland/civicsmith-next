@@ -9,7 +9,7 @@ Step 4 of item [1261](../../../../harvest/rulings/1261.md) for `slice/contradict
 
 ## Owes
 
-- Nothing of its own. The page of a case's docket says "No explanation is shown." since `br-case-words`; that of a conflict did before.
+- Nothing of its own. The page of a case's docket says "No explanation is shown." since [`br-case-words`](br-case-words.md); that of a conflict did before.
 
 ## Must act
 

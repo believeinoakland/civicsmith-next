@@ -10,7 +10,7 @@ Step 4 of item [1261](../../../../harvest/rulings/1261.md) for `slice/case-draft
 
 ## Owes
 
-- `slice/docket-inbox`: a response's own words are still told by what the suggestion names alone; its page is ready for a text of nothing.
+- Nothing: `slice/docket-inbox` tells a response's own words so since [`br-contra-words`](br-contra-words.md).
 
 ## Must act
 

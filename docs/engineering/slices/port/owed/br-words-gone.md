@@ -1,6 +1,6 @@
 # `br-words-gone`: whoever isn't told an AI's words can't remove them, nor learn that they went
 
-Three flaws that the reading of `br-contra-words` found, in `slice/action-dates` and `slice/filings`, under item [1261](../../../../harvest/rulings/1261.md).
+Three flaws that the reading of [`br-contra-words`](br-contra-words.md) found, in `slice/action-dates` and `slice/filings`, under item [1261](../../../../harvest/rulings/1261.md).
 
 ## Met
 

@@ -1702,7 +1702,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
   },
   "substrate/law": {
-    between_packages: ["LawReferentialRole"],
+    between_packages: ["Address", "LawReferentialRole"],
     starting: ["RegistrationRefused"],
   },
   "substrate/money": {
