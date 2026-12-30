@@ -13,7 +13,7 @@ import { bytesToCodes, type Font, FontCache, loadFont, nameOfIn } from "./fonts.
 import { FORM_DEPTH_LIMIT, matrixOf, type PageContent, pageContent, pageResources, showsText } from "./pages.ts";
 import { readProducer } from "./producer.ts";
 import { Scope } from "./scope.ts";
-import { isRef, isStream } from "./values.ts";
+import { isArr, isRef, isStream, type Obj } from "./values.ts";
 
 /** The most work a region's compute does before it gives the thread back, in units: a content token is one, a font's
  *  code-map entries an eighth each, 64 characters counted one. A count, never a time. */
@@ -54,6 +54,19 @@ const CHAR_WEIGHT = 4;
 const PLACED_MAX = 250_000;
 
 type Matrix = readonly number[];
+
+/** What `q` saves and `Q` gives back of the state text is shown by (ISO 32000-1 §8.4.1, §9.3.1). The text's own matrices
+ *  are no part of it. */
+interface TextState {
+  readonly ctm: Matrix;
+  readonly curFont: Font | null;
+  readonly curFontName: string | null;
+  readonly tfs: number;
+  readonly tc: number;
+  readonly tw: number;
+  readonly th: number;
+  readonly leading: number;
+}
 const IDENTITY: Matrix = Object.freeze([1, 0, 0, 1, 0, 0]);
 
 /** `a` then `b`, the order every PDF operator composes in (ISO 32000-1 §8.3.3). */
@@ -253,11 +266,14 @@ export async function extractPageText(
   // a cache slot with a same-named direct font on the page.
   let curFontDict = fontDict;
   let curXObjects = resources ? doc.dictOf(resources.XObject) : null;
+  let curStates = resources ? doc.dictOf(resources.ExtGState) : null;
   let scopeTag = "";
   const getFont = async (name: string): Promise<Font | null> => {
     if (!curFontDict || !(name in curFontDict)) return null;
-    const ref = curFontDict[name];
-    const key = isRef(ref) ? `r${ref.n}` : `n${scopeTag}${name}`;
+    return fontAt(curFontDict[name], `n${scopeTag}${name}`);
+  };
+  const fontAt = async (ref: Obj | undefined, own: string): Promise<Font | null> => {
+    const key = isRef(ref) ? `r${ref.n}` : own;
     const had = fontCache.get(key);
     if (had !== undefined) return had;
     const f = await loadFont(doc, ref);
@@ -267,7 +283,9 @@ export async function extractPageText(
   };
 
   let ctm: Matrix = IDENTITY;
-  const ctmStack: Matrix[] = [];
+  // The states saved and not given back, and how many of them were saved before the form that is being painted.
+  const saved: TextState[] = [];
+  let savedBefore = 0;
   let tlm: Matrix = IDENTITY;
   let leading = 0;
   let lineY: number | null = null;
@@ -277,6 +295,10 @@ export async function extractPageText(
   let tc = 0;
   let tw = 0;
   let th = 1;
+  const textState = (): TextState => ({ ctm, curFont, curFontName, tfs, tc, tw, th, leading });
+  const giveBack = (was: TextState): void => {
+    ({ ctm, curFont, curFontName, tfs, tc, tw, th, leading } = was);
+  };
   // `softAt` is `pieces.length` just after the last separator inserted here; the ink's end is held in device space so
   // it survives `ET`, `Q` and `BT` (a producer writing one `BT … ET` a run with its own `cm` would otherwise measure
   // every gap from its origin); `inkEm` is one em of the text last shown, the text a gap follows.
@@ -478,7 +500,7 @@ export async function extractPageText(
     expanded += size;
     if (expanded > pageBound) throw new PageOverBound(expanded, pageBound);
   };
-  const scope = new Scope(doc, pageMap, resources, ["Font", "XObject"]);
+  const scope = new Scope(doc, pageMap, resources, ["Font", "XObject", "ExtGState"]);
   let formBytesHeld = 0;
   const formData = new Map<number, Uint8Array | null>();
   let paintsImage = false;
@@ -552,12 +574,25 @@ export async function extractPageText(
         }
         case "q":
           grow(SAVED_WEIGHT);
-          ctmStack.push(ctm);
+          saved.push(textState());
           break;
         case "Q":
-          if (ctmStack.length > 0) expanded -= SAVED_WEIGHT;
-          ctm = ctmStack.pop() ?? ctm;
+          // A form gives back no state that was saved outside it.
+          if (saved.length <= savedBefore) break;
+          expanded -= SAVED_WEIGHT;
+          giveBack(saved.pop()!);
           break;
+        case "gs": {
+          const nameTok = lastOfType("name");
+          const named = nameTok && curStates ? doc.dictOf(curStates[nameTok.v]) : null;
+          const font = named ? doc.resolve(named.Font) : null;
+          if (!isArr(font)) break;
+          curFontName = null;
+          curFont = await fontAt(font.items[0], `n${scopeTag}gs:${nameTok!.v}`);
+          const size = doc.resolve(font.items[1]);
+          if (typeof size === "number") tfs = size;
+          break;
+        }
         case "cm": {
           const m = numArgs(6);
           if (m) ctm = matMul(m, ctm);
@@ -667,48 +702,33 @@ export async function extractPageText(
       if (!isAgain && depth < FORM_DEPTH_LIMIT) doc.noteHeavy();
       return;
     }
-    const saved = {
-      ctm,
+    const outer = {
+      state: textState(),
       curFontDict,
       curXObjects,
+      curStates,
       scopeTag,
-      curFont,
-      curFontName,
-      tfs,
-      tc,
-      tw,
-      th,
-      leading,
       tlm,
       tmat,
       penKnown,
+      savedBefore,
     };
+    savedBefore = saved.length;
     ctm = matMul(matrixOf(doc, st.dict.Matrix) ?? IDENTITY, ctm);
     const formRes = entered.resources;
     if (formRes) {
       curFontDict = doc.dictOf(formRes.Font);
       curXObjects = doc.dictOf(formRes.XObject);
+      curStates = doc.dictOf(formRes.ExtGState);
       scopeTag = `f${key ?? `?${depth}`}:`;
     }
     try {
       await run(tokenize(data), depth + 1, key !== null ? [...chain, key] : chain);
     } finally {
-      ({
-        ctm,
-        curFontDict,
-        curXObjects,
-        scopeTag,
-        curFont,
-        curFontName,
-        tfs,
-        tc,
-        tw,
-        th,
-        leading,
-        tlm,
-        tmat,
-        penKnown,
-      } = saved);
+      expanded -= SAVED_WEIGHT * (saved.length - savedBefore);
+      saved.length = savedBefore;
+      giveBack(outer.state);
+      ({ curFontDict, curXObjects, curStates, scopeTag, tlm, tmat, penKnown, savedBefore } = outer);
       scope.leave(entered.held);
     }
   };
