@@ -5,6 +5,7 @@ import type { Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import {
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   type OpenProposal,
@@ -122,8 +123,6 @@ export async function openRun(
   const args = parseProposalsAsked(input);
   if (!args.ok) return args;
   const { request, after, limit, aside, about } = args.value;
-  // Nothing is proposed on a question here, so an id that is no project the call sees finds nothing.
-  const projects = about?.filter((id) => seesProject(ctx, id)) ?? null;
   const sight = sightOf(state, ctx);
   let position = 0;
   if (after !== null) {
@@ -136,7 +135,8 @@ export async function openRun(
   for (const row of state.rows(
     sql`SELECT * FROM ${PROPOSAL} WHERE seq > ${position} AND iif(${aside ? 1 : 0}, aside_by IS NOT NULL, taken_as IS NULL AND aside_by IS NULL) AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
   )) {
-    if (projects !== null && !projects.includes(String(row.project))) continue;
+    const made = { by: text(row.proposer), project: textOrNull(row.project) };
+    if (!isMadeAbout(state.given.work, ctx, made, about)) continue;
     const proposal = proposedIn(ctx, sight, row);
     if (proposal === null || typeof (await there(proposal.act)) === "string") continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
