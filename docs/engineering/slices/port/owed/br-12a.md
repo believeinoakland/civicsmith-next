@@ -4,7 +4,7 @@
 
 ## Owed by others
 
-- `kernel/credentials`: the comments of `AwayCredentials` name `slice/case-preparation` among those that are given it, and what it looks at.
+Nothing: the comments of `AwayCredentials` and `awayCredentials` name `slice/case-preparation` since this change.
 
 ## Owes
 
@@ -25,6 +25,7 @@
 - `slice/case-signing` * -> none: the other items say when a signing stops for it.
 - `slice/question-reading` * -> none: `evidenceOn` is new, for `slice/case-checks`, which is this unit's.
 - `edge/words` * -> none: words are added.
+- `kernel/credentials` `AwayCredentials`, `awayCredentials` -> none: their comments name one more that is given it.
 - `ui/case` `ceremony` -> none: its comment says what an owner decides on first.
 - `slice/case-document` `CaseDocument` -> none: `rulesLeftOut` became `leftOut` (`LeftOutOfCase`), in every package that reads it, by this change.
 - `slice/case-document` * -> none: the new types and fixed words are read by no other package yet.
