@@ -109,11 +109,13 @@ const asideAfter = (state: State, { suggestion = null, request = null, from = nu
     .map(readDecided);
 /** Those of at most 200 that the call may see. One that an AI made of a file of its document that gave way since,
  *  as a letter's does once a passage is taken out of it, may quote what went: from that moment nobody sees it, and the
- *  consumer removes it. */
+ *  consumer removes it. Nor one whose name went as somebody expunged it, though a litigation hold keeps what the AI wrote
+ *  beneath. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 const openOnes = (state: State, ctx: CallContext, all: readonly Held[]): readonly Held[] =>
   suggestionsSeen(state, ctx, all).filter(
-    ({ machine, document, at }) => machine !== 1 || !readBefore(state.given.record, document, at),
+    ({ machine, document, at, proposal }) =>
+      machine !== 1 || (proposal.from.name !== WENT && !readBefore(state.given.record, document, at)),
   );
 const openAs = (state: State, suggestion: string): readonly Held[] =>
   state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE suggestion = ${suggestion}`).map(readOpen);
@@ -138,15 +140,19 @@ const decidedOf = (state: State, ids: readonly string[]): readonly Held[] =>
  *  on. One of which no word is held any more is known by nothing but its id, and tells nothing. */
 export const isTold = (state: State, ctx: CallContext, suggestion: string): boolean =>
   toldOf(state, ctx, suggestion) !== null;
-/** Whether any word that is held of it is told the call. Of one of which only why it was set aside is held still, that is
- *  the one. */
+/** Whether any word that is held of it is told the call: of one whose name went, what is held still of the rest. */
 export function isWordTold(state: State, ctx: CallContext, suggestion: string): boolean {
   const told = toldOf(state, ctx, suggestion);
-  return told != null && (told.proposal.from.name !== WENT || (told.aside?.reason ?? null) !== null);
+  if (told == null) return false;
+  const { from, why, summary } = told.proposal;
+  return from.name !== WENT || why !== WENT || summary !== null || (told.aside?.reason ?? null) !== null;
 }
+/** A suggestion as it is held, whoever may see it; `undefined` where no word of it is. */
+export const heldOf = (state: State, suggestion: string): Held | undefined =>
+  [...openAs(state, suggestion), ...decidedOf(state, [suggestion])][0];
 /** The suggestion of an id as the call is told it; `null` where it isn't, `undefined` where no word of it is held. */
 function toldOf(state: State, ctx: CallContext, suggestion: string): Held | null | undefined {
-  const [one] = [...openAs(state, suggestion), ...decidedOf(state, [suggestion])];
+  const one = heldOf(state, suggestion);
   if (one === undefined) return undefined;
   return suggestionsSeen(state, ctx, [one]).length === 0 ? null : tellingTo(state, ctx)(one);
 }
