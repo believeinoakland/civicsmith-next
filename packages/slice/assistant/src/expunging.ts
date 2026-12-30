@@ -98,11 +98,12 @@ export async function removesWeb(
 }
 
 type Judged = Outcome<
-  { readonly run: Run } | { readonly find: string },
+  { readonly run: Run } | { readonly find: string; readonly as: "told" | "aside" },
   "not_a_session" | "capability_missing" | C.NothingThere
 >;
 /** Who may remove what: a run its member alone; a find whoever sees its question and what was found, and is told its words
- *  or set it aside with a reason that still stands. To anybody else there is nothing, whether any stood or not. */
+ *  (`told`); or their own reason alone, whoever set it aside with one that still stands (`aside`). To anybody else there is
+ *  nothing, whether any stood or not. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 function judge(state: State, ctx: CallContext, what: ExpungeAsked["what"]): Judged {
@@ -114,8 +115,8 @@ function judge(state: State, ctx: CallContext, what: ExpungeAsked["what"]): Judg
   }
   const row = findSeen(state, ctx, what.find);
   if (row === null) return refuse("nothing_there");
-  const isTold = restsFor(state, ctx, what.find)?.seen === true || ownReason(state, ctx, row) !== null;
-  return isTold ? accept({ find: what.find }) : refuse("nothing_there");
+  if (restsFor(state, ctx, what.find)?.seen === true) return accept({ find: what.find, as: "told" });
+  return ownReason(state, ctx, row) === null ? refuse("nothing_there") : accept({ find: what.find, as: "aside" });
 }
 /** Why the caller themselves set a find aside, while that is held; `null` for anybody else. */
 export function ownReason(state: State, ctx: CallContext, row: Row): string | null {
@@ -259,8 +260,14 @@ export async function expunges(
       state.transact(ctx, (tx) => {
         const now = judge(state, ctx, what);
         if (!now.ok) return now;
+        const isOwnAlone = "as" in now.value && now.value.as === "aside";
+        const [words] = isOwnAlone ? runIn(tx, sql`SELECT * FROM ${FIND_WORDS} WHERE find = ${find}`) : [];
+        const { question = null, how = null } = words ?? {};
         const removed = removes(tx, FIND_WORDS, { find }, { ground, by, hold });
         if (!removed.ok) return removed;
+        // The AI's words stay where the caller isn't told them, and nothing says that any do.
+        if (how !== null)
+          runIn(tx, sql`INSERT INTO ${FIND_WORDS} (find, question, how) VALUES (${find}, ${question}, ${how})`);
         if (removed.value) keepExpunged(state, tx, find, null, { ground, by, hold }, reason);
         return accept({ expunged: true } as const);
       }),

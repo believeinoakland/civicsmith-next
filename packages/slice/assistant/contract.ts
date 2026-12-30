@@ -1075,8 +1075,8 @@ export type NothingThere = "nothing_there";
  *  searched for, found and answered, or how the find was judged and why it was set aside. It leaves a tombstone, and a
  *  verdict on an answer, which holds no words, still counts. A run that had not ended ends, as stopped by its member.
  *  With a run for a request go the words of every other the member had for it, since each was asked the same; where the
- *  run named is kept by a hold, none does. Those of a find go by whoever may see all that its AI had read, or set it
- *  aside with a reason that stands; where nothing says what was read, by the latter alone.
+ *  run named is kept by a hold, none does. Those of a find go by whoever may see all that its AI had read; whoever else
+ *  set it aside removes their own reason alone, and is told no more.
  *
  *  The confidential ground waits, and the other three go on, while a litigation hold covers the project that the run is
  *  over; for a run over none and for a find, which belong to no project, while any stands; and for each where that
