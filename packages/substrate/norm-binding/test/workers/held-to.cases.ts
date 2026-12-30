@@ -12,6 +12,8 @@ import {
   bindsWithout,
   bodiesAbove,
   bodiesBound,
+  declareBenchmark,
+  outsideAll,
   recordAdoption,
   recordImposition,
   recordOutside,
@@ -169,7 +171,8 @@ export const Cases = casesObject({
         norm: policy.id,
         facts: [fact(reliance.id, "reliance"), fact(record.id, "outside", town)],
         lines: ["L1"],
-        days: ["2000-01-01", "2023-01-01", "2024-12-31", "2030-12-31"].flatMap((day) => [day, after(day)]),
+        // And the day before the record begins, up to which a county's adoption, begun since, would still bind it.
+        days: ["2000-01-01", "2022-12-31", "2024-12-31", "2030-12-31"].flatMap((day) => [day, after(day)]),
         laws: [],
         events: [decision.id],
       });
@@ -194,11 +197,55 @@ export const Cases = casesObject({
       const statute = await made("statute", "Harbour Act s. 9", { name: "The State" });
       await adopts(statute, town, "2021-01-01");
       assert.deepEqual([told(w, statute, board)[0], told(w, law, board)[0]], ["not_recorded", "benchmark"]);
+      // Nor does it where it cuts the way to the city, and a member declared the law a benchmark: that rests on the member's word.
+      part(w, "L5", board, town);
+      assert.deepEqual(told(w, statute, board), ["not_recorded", "outside", "kindDefault"]);
+      const declared = await wrote(w, declareBenchmark, { norm: statute.id, body: board, reason });
+      assert.deepEqual(read(w, statute, board).restsOn, [{ benchmark: declared.id }]);
+      assert.deepEqual(
+        outsideAll(w.bindings, w.ctx.ann).map(({ fact, body, allOf, kinds }) => [fact, body, allOf, kinds]),
+        [
+          [record.id, port, town, ["policy"]],
+          [apart.id, board, town, null],
+        ],
+      );
       const all = value(bodiesBound(w.bindings, w.ctx.ann, policy.id));
       assert.deepEqual(
         [town, port, division].map((body) => all.find((one) => one.body === body)?.binds),
         [true, true, undefined],
       );
+    },
+
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  // canon:84kats — An imprecise date is held as a band, graded, and never guessed
+  "of an office recorded as outside since a year or until a month it can't be told on the days between, but where another record or another way decides":
+    async (s) => {
+      const { w, town, port, division, made, outside } = await city(s);
+      const policy = await made("policy", "HSO 4/21");
+      const board = await entity(w, "body", "Library Board");
+      part(w, "L1", port, town);
+      const its = { from: "2023", to: "2024-06" };
+      const { id } = await outside(port, its);
+      await outside(board, its);
+      const on = (body: EntityId, ...days: Ids) => days.map((day) => told(w, policy, body, day)[0]);
+      const days = ["2022-12-31", "2023-01-01", "2023-12-31", "2024-06-01", "2024-06-02", "2024-07-01"];
+      const [open, outsideThen] = ["date_undetermined", "benchmark"];
+      assert.deepEqual(on(port, ...days), ["binds", open, outsideThen, outsideThen, open, "binds"]);
+      assert.deepEqual(on(board, ...days), ["not_recorded", open, outsideThen, outsideThen, open, "not_recorded"]);
+      const by = { outside: { fact: id, lines: [] } };
+      const above = { partOf: { body: town, lines: ["L1"], by: { issued: true } } };
+      assert.deepEqual(read(w, policy, port, "2023-03-01").restsOn, [above, by]);
+      const [turns] = value(bindingTurnsOn(w.bindings, w.ctx.ann, policy.id, (body) => body === port, []));
+      assert.deepEqual(
+        turns?.days,
+        ["2022-12-31", "2023-12-30", "2024-06-01", "2024-06-30"].flatMap((day) => [day, after(day)]),
+      );
+      part(w, "L2", division, port);
+      assert.deepEqual(on(division, "2023-03-01"), [open]);
+      part(w, "L3", division, town);
+      assert.deepEqual(on(division, "2023-03-01"), ["binds"]);
+      await outside(port, { of: { norm: policy.id } });
+      assert.deepEqual(on(port, "2023-03-01"), [outsideThen]);
     },
 
   // canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others

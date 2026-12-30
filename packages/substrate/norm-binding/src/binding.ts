@@ -26,10 +26,9 @@ import type * as C from "../contract.ts";
 import { type Walked, walked } from "./bodies-above.ts";
 import { parseBindsAt, parseNormArgs, parseOutsideOf } from "./declare.ts";
 import { adoptionFrom, benchmarkFrom, impositionFrom, outsideFrom, relianceFrom, rowSeen } from "./facts.ts";
-import { type AskedOf, adoptionsAbove, fromAbove, isCarried } from "./from-above.ts";
+import { type AskedOf, adoptionsAbove, fromAbove, isCarried, outsideTurns } from "./from-above.ts";
 import type { Ground } from "./grounds.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { withNext } from "./part-on.ts";
 import { proposalRow } from "./proposal-sight.ts";
 import { bindingRemoved, held, listRemoved, oneEach, outsideHeldAt, outsideHeldOf } from "./removed.ts";
 import { calendarDate, json, text, textOrNull } from "./shapes.ts";
@@ -257,12 +256,16 @@ function bindsOf(
     "outside" in basis && !named.has(basis.outside.fact) ? [basis] : [],
   );
   if (outside.is === "not_known")
-    return answered({ answer: "undetermined", why: "part_undetermined", restsOn: [...restsOn, ...byOutside] });
+    return answered({ answer: "undetermined", why: outside.why, restsOn: [...restsOn, ...byOutside] });
   const benchmarks = standing(state, ctx, "benchmark", norm.id, isBody).map((one) => ({
     benchmark: text(one.id) as C.BindingFactId,
   }));
-  if (outside.is === "yes" || benchmarks.length > 0)
-    return answered({ answer: "benchmark", restsOn: [...restsOn, ...byOutside, ...benchmarks] });
+  if (outside.is === "yes" || benchmarks.length > 0) {
+    // A record that only cuts the way by which another's law would reach the body doesn't show that it isn't bound by it.
+    const showing = new Set(outside.by.flatMap(({ basis }) => ("outside" in basis ? [basis.outside.fact] : [])));
+    const own = restsOn.filter((one) => !("outside" in one) || showing.has(one.outside.fact));
+    return answered({ answer: "benchmark", restsOn: [...own, ...byOutside, ...benchmarks] });
+  }
   return answered({
     answer: "undetermined",
     why: "not_recorded",
@@ -409,12 +412,7 @@ export function bindingTurnsOn(
         ...facts("outside", outside),
       ],
       lines: [...new Set(ways.flatMap(({ lines }) => lines))],
-      days: [
-        ...new Set([
-          ...ways.flatMap(({ days }) => days),
-          ...outside.flatMap((row) => withNext([textOrNull(row.first_day), textOrNull(row.last_day)])),
-        ]),
-      ].sort(),
+      days: [...new Set([...ways.flatMap(({ days }) => days), ...outside.flatMap(outsideTurns)])].sort(),
       laws: [...new Set(impositions.map((row) => text(row.by_norm) as NormId))],
       events: [
         ...new Set([...adoptions.flatMap(adoptionEvents), ...reliances.map((row) => text(row.decision) as EventId)]),
@@ -526,6 +524,23 @@ export async function outsideOfRun(
     removed: listRemoved(state, ctx, "outside", { of: body, about: "party" }, () => rows),
   });
 }
+
+/** Each standing record the call sees that an office is outside all of a body. */
+export const outsideAll: typeof C.outsideAll = (bindings, ctx) => {
+  const state = BindingState.of(bindings).serve();
+  return outsideHeldOf(state, () => true).flatMap((row) =>
+    row.all_of === null || !rowSeen(state, ctx, "outside", row)
+      ? []
+      : [
+          {
+            fact: text(row.id) as C.BindingFactId,
+            body: text(row.body) as EntityId,
+            allOf: text(row.all_of) as EntityId,
+            kinds: row.kinds === null ? null : json<readonly Norm["kind"][]>(row.kinds),
+          },
+        ],
+  );
+};
 
 /** An adoption as it is held, with the local days it may have started. */
 function adoptionHeld(state: BindingState, ctx: CallContext, row: Row): C.AdoptionHeld {

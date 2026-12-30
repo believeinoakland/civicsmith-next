@@ -8,8 +8,9 @@ import type * as C from "../contract.ts";
 import { leadsThrough, type Walked, wayTo } from "./bodies-above.ts";
 import { rowSeen } from "./facts.ts";
 import type { Ground } from "./grounds.ts";
+import { beside } from "./part-on.ts";
 import { outsideHeldAt } from "./removed.ts";
-import { text, textOrNull } from "./shapes.ts";
+import { boundDays, text } from "./shapes.ts";
 import { adoptionEvents, standing, startedBy } from "./standing.ts";
 import { type BindingState, isDecision } from "./state.ts";
 
@@ -56,8 +57,32 @@ function holdersOf(state: BindingState, ctx: CallContext, norm: Norm, asked: Ask
   return { issuer: by, holders: [...issued, ...adopted] };
 }
 
-/** A standing record that an office is outside the norm on the day: outside what every body holds of it, or `of` one. */
-type Outside = { readonly fact: C.BindingFactId; readonly office: EntityId; readonly of: EntityId | null };
+/** Whether the days of a record that an office is outside hold one, each of the two known to a day, a month or a year:
+ *  between what a bound may be and what it surely is, that isn't known. */
+// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+function heldOn({ first_day, last_day }: Row, day: string): "yes" | "not_known" | "no" {
+  const [from, to] = [boundDays(first_day), boundDays(last_day)];
+  if ((from !== null && day < from.first) || (to !== null && to.last < day)) return "no";
+  return (from === null || from.last <= day) && (to === null || day <= to.first) ? "yes" : "not_known";
+}
+/** The days on which that turns, and the day before each: so between two of them it is one all the while, and was asked at
+ *  both ends, whatever starts in between. */
+export const outsideTurns = ({ first_day, last_day }: Row): readonly string[] => {
+  const [from, to] = [boundDays(first_day), boundDays(last_day)];
+  return [
+    ...(from === null ? [] : [from.first, from.last].flatMap((day) => [beside(day, -1), day])),
+    ...(to === null ? [] : [to.first, to.last].flatMap((day) => [day, beside(day, 1)])),
+  ];
+};
+
+/** A standing record that an office is outside the norm on the day, or, not `sure`, may be: outside what every body holds
+ *  of it, or `of` one. */
+type Outside = {
+  readonly fact: C.BindingFactId;
+  readonly office: EntityId;
+  readonly of: EntityId | null;
+  readonly sure: boolean;
+};
 
 // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
 function outsideOn(
@@ -71,19 +96,17 @@ function outsideOn(
   const from = new Set(holders.filter((one) => one.started || one.unsure).map(({ body }) => body));
   if (issuer !== null) from.add(issuer);
   return outsideHeldAt(state, norm, (body) => from.has(readAs(body)))
-    .filter((row) => {
-      const [first, last] = [textOrNull(row.first_day), textOrNull(row.last_day)];
-      return (
-        (first === null || first <= date) &&
-        (last === null || date <= last) &&
+    .filter(
+      (row) =>
         ![text(row.id), text(row.body)].some((one) => without.has(one)) &&
-        rowSeen(state, ctx, "outside", row)
-      );
-    })
+        rowSeen(state, ctx, "outside", row) &&
+        heldOn(row, date) !== "no",
+    )
     .map((row) => ({
       fact: text(row.id) as C.BindingFactId,
       office: readAs(text(row.body)),
       of: row.all_of === null ? null : readAs(text(row.all_of)),
+      sure: heldOn(row, date) === "yes",
     }));
 }
 
@@ -92,20 +115,30 @@ function outsideOn(
  *  norm, or that can't be told, whatever holds it, with the grounds that show it. */
 export type FromAbove = {
   readonly grounds: readonly Ground[];
-  readonly outside: { readonly is: "yes" | "not_known" | "no"; readonly by: readonly Ground[] };
+  readonly outside:
+    | { readonly is: "yes" | "no"; readonly by: readonly Ground[] }
+    | { readonly is: "not_known"; readonly why: C.BindingUndetermined; readonly by: readonly Ground[] };
 };
 
+const [UNTOLD_PART, UNTOLD_DATE] = ["part_undetermined", "date_undetermined"] as const;
 const NOTHING: FromAbove = { grounds: [], outside: { is: "no", by: [] } };
 
 /** The bodies that hold a norm above the one asked about, each with the way there that no record of an office as outside
- *  cuts; and those records. */
+ *  cuts, and why it can't be told whether there is one, or `null`; and those records. */
 function waysOf(state: BindingState, ctx: CallContext, norm: Norm, asked: AskedOf) {
   const all = holdersOf(state, ctx, norm, asked);
   const outside = outsideOn(state, ctx, norm, asked, all);
   const above = all.holders.filter(({ body }) => !asked.isAsked(body));
   const ways = above.map((holder) => {
     const cuts = outside.filter(({ of }) => of === null || of === holder.body);
-    return { holder, cuts, way: wayTo(asked.walk(), holder.body, new Set(cuts.map(({ office }) => office))) };
+    const by = (all: readonly Outside[]) => wayTo(asked.walk(), holder.body, new Set(all.map(({ office }) => office)));
+    const way = by(cuts.filter(({ sure }) => sure));
+    if (way.part !== "yes") return { holder, cuts, way, doubt: way.part === "no" ? null : UNTOLD_PART };
+    // A way that only a record which may not hold on the day would cut is there for certain only where another is.
+    const surely = by(cuts);
+    return surely.part === "yes"
+      ? { holder, cuts, way: surely, doubt: null }
+      : { holder, cuts, way: { ...way, part: "not_known" as const }, doubt: UNTOLD_DATE };
   });
   return { ways, outside };
 }
@@ -124,13 +157,15 @@ export function fromAbove(state: BindingState, ctx: CallContext, norm: Norm, ask
       return [one, { part, ground }] as const;
     }),
   );
-  const holding = ways.flatMap(({ holder: { body, by, started, unsure }, way: { part, lines } }): readonly Ground[] => {
-    if (part === "no") return [];
-    const basis = { partOf: { body, lines, by } };
-    if (!started && !unsure) return [{ basis, holds: false, unsure: null }];
-    if (part === "not_known") return [{ basis, holds: false, unsure: "part_undetermined" }];
-    return [{ basis, holds: started, unsure: unsure ? "date_undetermined" : null }];
-  });
+  const holding = ways.flatMap(
+    ({ holder: { body, by, started, unsure }, way: { part, lines }, doubt }): readonly Ground[] => {
+      if (part === "no") return [];
+      const basis = { partOf: { body, lines, by } };
+      if (!started && !unsure) return [{ basis, holds: false, unsure: null }];
+      if (doubt !== null) return [{ basis, holds: false, unsure: doubt }];
+      return [{ basis, holds: started, unsure: unsure ? UNTOLD_DATE : null }];
+    },
+  );
   // A record is named where some way to a body that holds the norm leads through the office.
   const cutting = outside.filter((one) =>
     ways.some(
@@ -138,20 +173,20 @@ export function fromAbove(state: BindingState, ctx: CallContext, norm: Norm, ask
         (holder.started || holder.unsure) && cuts.includes(one) && leadsThrough(walk, one.office, holder.body),
     ),
   );
-  const those = (part: "yes" | "not_known") => outside.filter((one) => told.get(one)?.part === part);
   const groundsOf = (all: readonly Outside[]) => all.flatMap((one) => told.get(one)?.ground ?? []);
   // That an office is outside all of a body doesn't show that a law or a policy which another issued, and that body only
   // adopted, doesn't bind it: whether it does by the issuer isn't told by that.
   const issuer = "entity" in norm.issuer ? asked.readAs(norm.issuer.entity) : null;
   const settles = ({ of }: Outside): boolean => of === null || !isCarried(norm) || of === issuer;
-  const [shown, perhaps] = [those("yes").filter(settles), those("not_known").filter(settles)];
-  return {
-    grounds: [...holding, ...groundsOf(cutting)],
-    outside:
-      shown.length > 0
-        ? { is: "yes", by: groundsOf(shown) }
-        : { is: perhaps.length > 0 ? "not_known" : "no", by: groundsOf(perhaps) },
-  };
+  const isPart = (one: Outside): boolean => told.get(one)?.part === "yes";
+  const settling = outside.filter((one) => settles(one) && told.get(one)?.part !== "no");
+  const shown = settling.filter((one) => one.sure && isPart(one));
+  const [first] = settling;
+  const grounds = [...holding, ...groundsOf(cutting)];
+  if (shown.length > 0) return { grounds, outside: { is: "yes", by: groundsOf(shown) } };
+  if (first === undefined) return { grounds, outside: { is: "no", by: [] } };
+  const why = isPart(first) ? UNTOLD_DATE : UNTOLD_PART;
+  return { grounds, outside: { is: "not_known", why, by: groundsOf(settling) } };
 }
 
 /** The standing adoptions of a norm by the bodies above the one asked about that may hold for it, each with the way

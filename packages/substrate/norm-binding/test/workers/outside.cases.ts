@@ -124,7 +124,10 @@ export const Cases = casesObject({
         [{ of: { allOf: city, kinds: ["policy", "policy"] } }, "arguments_malformed"],
         [{ of: { allOf: city, kinds: ["rule"] } }, "arguments_malformed"],
         [{ from: "2025-02-01", to: "2025-01-31" }, "period_inverted"],
+        [{ from: "2025-03", to: "2025-02" }, "period_inverted"],
         [{ from: "2025-02-30" }, "date_malformed"],
+        [{ to: "2025-13" }, "date_malformed"],
+        [{ from: "2025?" }, "date_malformed"],
         [{ of: { norm: policy.id, allOf: city, kinds: null } }, "arguments_malformed"],
         [{ of: { allOf: "ENT-2026-9999", kinds: null } }, "entity_unknown"],
         [{ of: { norm: "STD-2026-9999" } }, "norm_unknown"],
@@ -142,6 +145,8 @@ export const Cases = casesObject({
       const day = { from: "2025-02-01", to: "2025-02-01" };
       const held = await wrote(w, recordOutside, { ...outside, ...day });
       assert.deepEqual([held.of, held.from, held.to], [{ norm: policy.id }, day.from, day.to]);
+      const span = await wrote(w, recordOutside, { ...outside, from: "2025", to: "2025-02" });
+      assert.deepEqual([span.from, span.to], ["2025", "2025-02"], "as exact as the passage has them");
     },
 
   // canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it

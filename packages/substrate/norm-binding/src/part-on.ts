@@ -10,7 +10,7 @@ type May = { readonly earliest: string | null; readonly latest: string | null };
 const ANY: May = { earliest: null, latest: null };
 
 const DAY_MS = 86_400_000;
-const beside = (day: string, days: number): string =>
+export const beside = (day: string, days: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
 /** The days that a date may be. An instant names no zone, and may be the day before or after wherever it was; one known
@@ -64,11 +64,10 @@ function read(line: PartLine): Read {
  *  paper's own day, and the day after each. Between two of these it tells the same on every day. */
 export function turnsOf(line: PartLine): readonly string[] {
   const { first, last } = read(line);
-  return withNext([first?.earliest, first?.latest, last?.earliest, last?.latest, line.shownOn]);
+  return [first?.earliest, first?.latest, last?.earliest, last?.latest, line.shownOn].flatMap((day) =>
+    day != null && calendarDate(day) ? [day, beside(day, 1)] : [],
+  );
 }
-/** Each of these days that is one, and the day after it. */
-export const withNext = (days: readonly (string | null | undefined)[]): readonly string[] =>
-  days.flatMap((day) => (day != null && calendarDate(day) ? [day, beside(day, 1)] : []));
 
 /** Whether the line surely had not begun on the day, or had surely ended; never of one that ends before it begins. */
 function isOutside({ first, last }: Read, day: string): boolean {

@@ -29,8 +29,12 @@
 // binds it, or may, the record shows that the norm doesn't: that is a benchmark, of a law too, and whether the office is
 // part of the body needs no telling then. That it is outside all of a body shows that of what the body issued, and of a
 // standard that it adopted; never of a law or a policy that another issued and the body adopted, which its adoption then
-// doesn't make bind, and of which nothing is recorded else (`not_recorded`). But whether one is part of that office does: where that isn't known, neither
-// is whether it is outside with it (`part_undetermined`).
+// doesn't make bind, and of which nothing is recorded else (`not_recorded`, or a benchmark by a member's declaration alone).
+// But whether one is part of that office does: where that isn't known, neither is whether it is outside with it
+// (`part_undetermined`). A first or a last day that the passage states as a month or a year may be any of its days: on
+// each on which the record may hold or not, whether the office is bound can't be told (`date_undetermined`), but where
+// something else binds it, or shows it to be outside.
+// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
 //
 // Rule: reliance. An office that relied on a policy or a commitment to justify one of its decisions is held to that very
@@ -166,6 +170,7 @@ import {
   bindsWithout as bindsWithoutImpl,
   bodiesBound as bodiesBoundImpl,
   daysToAsk as daysToAskImpl,
+  outsideAll as outsideAllImpl,
 } from "./src/binding.ts";
 import { bodiesAbove as bodiesAboveImpl } from "./src/bodies-above.ts";
 import { bindingChangesSeen as bindingChangesSeenImpl } from "./src/changes-seen.ts";
@@ -518,9 +523,9 @@ export const recordReliance: Op<
 /** That an office is outside a norm, or outside all that a body issues, passes and adopts, though it is part of the body:
  *  its id; of which, and with a body the kinds of norm that the passage names, `null` for every one, among which a court's
  *  or an agency's decision never counts; the office; the passage that shows it, of the norm's own text or of any document;
- *  the first and the last day it is so, each `null` where the passage states none, and then every day on that side counts,
- *  however long before or after the document; of a year or a month, the first day of all that it surely holds: its last
- *  for `from`, its first for `to`; the member, the instant, the reason, and its withdrawal or `null`. */
+ *  the first and the last day it is so, each a day, a month or a year (`2023-03-01`, `2023-03`, `2023`) as the passage
+ *  states it, or `null` where it states none, and then every day on that side counts, however long before or after the
+ *  document; the member, the instant, the reason, and its withdrawal or `null`. */
 // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
 // canon:ynygee — Where a policy says whom it covers, that governs
 export type Outside = {
@@ -610,7 +615,8 @@ export const declareBenchmark: Op<
  *  reliance on it; that it is part of a body, by these lines, which issued the norm or adopted it (`partOf`); that it, or
  *  a body it is part of by these lines, none for its own, is recorded as outside (`outside`), named only where the norm
  *  would else hold by the rule of the parts of a body, or where the answer is a benchmark by it, or can't be told since
- *  the body is only perhaps a part of that office; a
+ *  the body is only perhaps a part of that office, or the record only perhaps holds on that day. A benchmark names those
+ *  alone that show it not to bind: never one that only keeps away another's law which the body above adopted; a
  *  benchmark declaration, or, as `kindDefault`, that nothing recorded puts it in force, whatever its kind. An incorporating norm carries, as
  *  `restsOn`, what its own answer for the body on the date rests on: its issue, adoptions, impositions, reliances,
  *  incorporations, what it is part of and what cuts that; and never a benchmark or `kindDefault`, by which nothing incorporated comes to bind, so that it
@@ -642,7 +648,7 @@ export type BindingBasis =
 
 /** Why a binding answer is undetermined: nothing recorded puts the norm in force for the body on the date, whatever its
  *  kind, as where it had ended by then or an adoption starts later, which `restsOn` still names; a date or an adoption
- *  needed to decide is undetermined; it can't be told whether the body was then part of one that issued or adopted it
+ *  needed to decide is undetermined, a day among them on which an office may be outside the norm or not; it can't be told whether the body was then part of one that issued or adopted it
  *  (`part_undetermined`), or of an office that is outside it, which `restsOn` names with the lines; or it can't be told whether the norm was in force on the
  *  date. */
 // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
@@ -818,8 +824,8 @@ export type BindingFact = {
  *  body's reliances on it, what records the body, or one above it, as outside, and the adoptions by a body that one is
  *  outside all of, since that record bears on the norm by these alone where the body didn't issue it; `lines`, each on a way to a body above
  *  that issued or adopted it, or to an office above that is outside it; `days`, in order, each
- *  on which whether it binds may turn by those lines and by the days of such records, and the day after: between two of
- *  them the answer turns by neither (`daysToAsk`); `laws`, each that imposes it so, on whose own force that rests; and `events`, each at which
+ *  on which whether it binds may turn by those lines and by the days of such records, and the day after, or, of
+ *  one on which such a record begins, before: between two of them the answer turns by neither (`daysToAsk`); `laws`, each that imposes it so, on whose own force that rests; and `events`, each at which
  *  such an adoption starts or by which it was made, or that is the decision of such a reliance. How a norm, a law, a line
  *  or an event stands is their owners' to tell, and nothing of it is said here. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
@@ -831,6 +837,22 @@ export type BindingTurnsOn = {
   readonly laws: readonly NormId[];
   readonly events: readonly EventId[];
 };
+
+/** Takes the handle and the call's context, and answers at once each standing record that an office is outside all of a
+ *  body: its id, the office, the body, and the kinds of norm it covers, `null` for every one. For a package that keeps an
+ *  answer: once that body is corrected to one that issued or adopted a norm of such a kind, or a correction of either is
+ *  taken back, the answer may be another (rule: one body), which no feed here tells. */
+// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const outsideAll: (
+  bindings: NormBindings,
+  ctx: CallContext,
+) => readonly {
+  readonly fact: BindingFactId;
+  readonly body: EntityId;
+  readonly allOf: EntityId;
+  readonly kinds: readonly NormKind[] | null;
+}[] = outsideAllImpl;
 
 /** Takes the handle, the call's context, a norm and what tells whether a body is the one meant, which is asked of the body
  *  that something was recorded for, and, where that isn't it, of the one read in its place (rule: one body); and the
