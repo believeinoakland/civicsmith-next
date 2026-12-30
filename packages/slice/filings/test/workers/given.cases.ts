@@ -35,10 +35,6 @@ const ACCOUNT: TextPurpose = { for: "account", audience: "the_office" };
 const resting = (...determinations: readonly string[]): Partial<ActionSays> => ({
   rests: determinations.map((one) => ({ on: { determination: one }, as: "rests_on" })) as never,
 });
-const OVERRIDE = {
-  ground: { ground: "legal_deadline", cites: words("P.E.B.L. § 9"), day: "2026-06-30" },
-  reason: words("The meeting comes first."),
-} as unknown as ActionSays["override"];
 const before = async (w: World, action: ActionId, who: Who = "ann", purpose: TextPurpose = ACCOUNT) =>
   value(await w.ask(who, beforePreparing, { action, purpose }));
 /** Each blank by its name: its value, or why it has none. */
@@ -299,8 +295,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const theirs = await oneOfEach(w, { project: DUES });
-      const claims = { ...resting(theirs.determination), claimsBreach: true, override: OVERRIDE };
-      const action = await opened(w, theirs.office, claims, { project: null });
+      const action = await opened(w, theirs.office, resting(theirs.determination), { project: null });
       const held = { from: "held", ...heldIn(theirs) } as never;
       const imported = {
         kind: "imported_finding",

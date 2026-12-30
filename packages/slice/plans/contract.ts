@@ -931,7 +931,7 @@ export const startOption: Op<
     readonly plan: string;
     readonly seen: string;
     readonly option: string;
-    readonly states: Omit<ActionAsked, "project" | "claimsBreach" | "override">;
+    readonly states: Omit<ActionAsked, "project">;
     readonly whyFirst: Reason | null;
   },
   { readonly action: ActionId; readonly dates: readonly OptionDate[] },

@@ -16,7 +16,7 @@ import { contradiction, document } from "@civicsmith/ui-document";
 import { ask, explore, find, findIn, registers } from "@civicsmith/ui-find";
 import { elsewhere, glossary, home, more, queue, recordsRequests, spotChecks } from "@civicsmith/ui-home";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
-import { matter } from "@civicsmith/ui-matter";
+import { actionPlan, matter } from "@civicsmith/ui-matter";
 import { dashboard, objective, project, projects, setAside, themes } from "@civicsmith/ui-projects";
 import { question } from "@civicsmith/ui-question";
 import {
@@ -46,6 +46,7 @@ import {
   standard,
   timeline,
 } from "@civicsmith/ui-subjects";
+import { wizards } from "@civicsmith/ui-wizards";
 import { ENTRY_SCREENS } from "./entry.ts";
 import { PUBLISHED_SCREENS } from "./published.ts";
 
@@ -94,6 +95,7 @@ export const SCREENS: readonly AnyScreen[] = [
   docket,
   importedCase,
   // `ui/matter`
+  actionPlan,
   matter,
   // `ui/subjects`
   people,
@@ -119,6 +121,8 @@ export const SCREENS: readonly AnyScreen[] = [
   updates,
   translations,
   bias,
+  // `ui/wizards`
+  wizards,
   // `ui/action`
   actions,
   startAction,

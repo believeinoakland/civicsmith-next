@@ -15,6 +15,7 @@ import { aboveOf } from "@civicsmith/world-stances";
 import { lay, leaveOut, normStatement, normsHeld } from "../../contract.ts";
 import { anew, checked, onPage, onScan, reader, scan } from "./scans.ts";
 import {
+  adopts,
   BYLAW,
   begun,
   COMPLAINTS,
@@ -262,6 +263,8 @@ export const Cases = casesObject({
       const held = at === undefined ? {} : { text: at };
       const law = await declared(w, document, "2010-01-01", undefined, citation, undefined, held);
       const by = await portion(law, "1", document, at);
+      // It displaces the section for the city, which it binds.
+      await adopts(w, law, whole.office);
       const cites = at ?? { document, extent: paragraph(0) };
       return w.done("ann", recordOverride, { by, target, until, cites, reason: "It says so." } as never);
     };
@@ -269,7 +272,7 @@ export const Cases = casesObject({
       const { reads, shows } = await read(w, of);
       return [reads, "none" in shows ? shows.none : null];
     };
-    // One that was over by then overrides nothing, where a paper that counts here says so.
+    // One that was over by then overrides nothing, where a paper that counts here says so; else it isn't known.
     const until = async (words: string, limits: object) =>
       eventOn(w, (await bring(w, words, limits)).document, "2026-02-01");
     const over = await until("The quay is open from 1 February 2026.", {});
@@ -279,7 +282,7 @@ export const Cases = casesObject({
     const { id: fact } = await overrides("Test Stat. § 6.2", "Until the bridge is open a town may sign any contract.", {
       event: hidden,
     });
-    assert.deepEqual(await told(), [null, "overridden"]);
+    assert.deepEqual(await told(), ["undetermined", null]);
     await w.done("ann", withdrawFact, { fact, reason: "It was read wrong." });
     assert.deepEqual(await told(), ["not_followed", null]);
     const named = "A contract between a town and another public body needs no approval by the town's board.";

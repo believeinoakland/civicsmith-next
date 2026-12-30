@@ -29,7 +29,8 @@
     "@civicsmith/ui-question": "workspace:*",
     "@civicsmith/ui-settings": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*",
-    "@civicsmith/ui-subjects": "workspace:*"
+    "@civicsmith/ui-subjects": "workspace:*",
+    "@civicsmith/ui-wizards": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",

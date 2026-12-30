@@ -1,49 +1,22 @@
 // Civicsmith's own statements on an action: which may be put there, what each gives, and what members are told once the
 // evidence shows something else.
 import assert from "node:assert/strict";
-import { recordGiver, recordShownGenuine } from "@civicsmith/intake-sources";
+import { recordShownGenuine } from "@civicsmith/intake-sources";
 import { readNormAnswers } from "@civicsmith/slice-norm-answers";
 import { askForDate, attest, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, MINE, TIPS, value, type World } from "@civicsmith/world";
-import { arrivedAt, bring, limit } from "@civicsmith/world/intake-capture";
+import { bring, limit } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { PART, stateInCase } from "@civicsmith/world/stated-cases";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
 import { ACTION_PACKAGE, type ActionAsked, createAction, judgeStated, type StatesAsked } from "../../contract.ts";
+import { open, rested, statementOn, type Told, told } from "./opening.ts";
 import { actionsOf, change, code, shown, started, states, words, world } from "./world.ts";
 
-const statementOn = ({ determination, norm }: Pick<OneOfEach, "determination" | "norm">): StatesAsked => ({
-  ...{ determination, norm, portion: null },
-});
 const EVERYONE = { is: "audience", described: words("Everyone who uses the pier") } as const;
-type Told = { readonly items?: readonly string[]; readonly facts?: readonly { name: string; code?: string }[] };
-/** What a refusal tells beside its code: the reason, and what it names. */
-const told = (refused: object) => {
-  const { items = [], facts = [] } = refused as Told;
-  return [facts.find(({ name }) => name === "reason")?.code ?? null, items];
-};
-/** Lets the runtime write what was stored: it gives up a write that waits half a minute for the end of one event. */
-const rested = () => new Promise<void>((done) => setTimeout(done, 0));
-/** Says of every paper that a statement rests on that no one gave it: of one that nobody said it of, it isn't known whether
- *  its giver may be told, and so it may not stand outside. And has a case state the rule, which what is returned takes back. */
-async function open(w: World, { office }: OneOfEach, of: StatesAsked) {
-  const takenBack = stateInCase(w, of);
-  const ann = await w.as("ann");
-  const inTheWay = () => {
-    const [refused] = value(judgeStated(actionsOf(w), ann, states(office, { states: [of] }))).refusedFor;
-    return ((refused as Told | undefined)?.items ?? []).filter((one) => one.startsWith("INFO-"));
-  };
-  for (const document of inTheWay()) {
-    await rested();
-    const arrived = arrivedAt(w, document);
-    await w.done("ann", recordGiver, { document, arrived, giver: "no_one", reason: "It lay on the counter." });
-  }
-  assert.deepEqual(inTheWay(), []);
-  return takenBack;
-}
 /** A paper that says when the act was, limited to a project that is hidden from everybody else. */
 async function hidden(w: World, event: string) {
   const { when } = await w.done("ann", readEvent, { event });
@@ -115,7 +88,7 @@ export const Cases = casesObject({
     const { action, ...made } = await started(w, one.office, { states: [of] });
     // What the determination has to disclose is disclosed, though it was named by its statement alone.
     assert.deepEqual([made.states, made.rests, made.discloses], [before.states, before.rests, before.discloses]);
-    assert.deepEqual([made.claimsBreach, made.rests.length, made.discloses.length], [false, 1, 1]);
+    assert.deepEqual([made.rests.length, made.discloses.length], [1, 1]);
 
     const elsewhere = [await start({ project: DUES }), await start({ project: null })];
     for (const refused of elsewhere)
@@ -174,11 +147,6 @@ export const Cases = casesObject({
     };
 
     const { action } = await started(w, one.office, { states: [of] });
-    // A member's claim keeps what carries it, though a statement alone had named that.
-    const claimed = await started(w, one.office, { states: [of], claimsBreach: true });
-    assert.equal(code(await change(w, claimed.action, { set: "rests", rests: [] })), "done");
-    assert.equal(code(await change(w, claimed.action, { set: "states", states: [] })), "done");
-    assert.equal((await shown(w, claimed.action)).rests.length, 1);
     // One that counts elsewhere alone is in nobody's way here, and is named to nobody.
     await hidden(w, event);
     assert.equal(await start(), "started");

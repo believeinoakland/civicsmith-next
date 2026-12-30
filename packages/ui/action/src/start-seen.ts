@@ -159,9 +159,6 @@ const onOf = ({ kind, id }: Rest): States["rests"][number]["on"] =>
       : kind === "determination"
         ? { determination: id }
         : { success: id };
-/** No member says that a rule was broken: what the evidence shows of that is Civicsmith's to state. */
-// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-const CLAIMS_NOTHING = { claimsBreach: false, override: null } as const;
 /** The determinations it rests on. */
 export const determinationsOf = ({ rests }: Pick<Memory, "rests">): readonly string[] =>
   rests.filter(({ kind }) => kind === "determination").map(({ id }) => id);
@@ -188,7 +185,6 @@ export function statesOf(
     to,
     rests: memory.rests.flatMap((rest) => (rest.as === null ? [] : [{ on: onOf(rest), as: rest.as }])),
     states: carriedOf(memory),
-    ...CLAIMS_NOTHING,
     replyOwed: memory.owed === "yes" ? true : memory.owed === "no" ? false : null,
     follows: memory.follows === "" ? null : { action: memory.follows, entry: null },
     forStep: null,

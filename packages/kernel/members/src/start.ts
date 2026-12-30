@@ -10,6 +10,8 @@ import type {
   DemandKindsRegistered,
   DepartureWatcher,
   DepartureWatcherRegistered,
+  FoundingAct,
+  FoundingActRegistered,
   MemberSecrets,
   MembersRoot,
   MembersStarted,
@@ -63,6 +65,13 @@ export function registerDemandKinds(root: MembersRoot, reader: DemandKindReader)
 
 export function installClaim(root: MembersRoot, oneTime: unknown): Outcome<true, ClaimSpent | ClaimSecretEmpty> {
   return keepClaim(Members.of(root), oneTime);
+}
+
+export function registerFoundingAct(root: MembersRoot, act: FoundingAct): Outcome<true, FoundingActRegistered> {
+  const auth = Members.of(root);
+  if (auth.founding !== null) return refuse("founding_act_registered");
+  auth.founding = act;
+  return accept(true);
 }
 
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one

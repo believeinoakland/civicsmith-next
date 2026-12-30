@@ -65,6 +65,12 @@
       "path": "../../slice/norm-answers"
     },
     {
+      "path": "../../slice/plan-replies"
+    },
+    {
+      "path": "../../slice/plans"
+    },
+    {
       "path": "../../slice/project-stances"
     },
     {
@@ -90,6 +96,9 @@
     },
     {
       "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
     },
     {
       "path": "../../substrate/organisations"

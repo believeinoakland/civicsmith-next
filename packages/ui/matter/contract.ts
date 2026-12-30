@@ -1,4 +1,5 @@
-// The contract of `ui/matter`: the screen on one act of an office, beside the rules it was under. The evidence decides
+// The contract of `ui/matter`: the screen on one act of an office, beside the rules it was under; and the plan in which a
+// team decides what to do. The evidence decides
 // whether a rule was followed; Civicsmith states what it shows, and the screen draws that statement as it is given. No act
 // here takes an outcome, a yes or a no. It is given to the shell as it is (`InterfaceParts.screens` of `ui/shell`), is met
 // at its address, and keeps nothing once its member has left it. What a machine prepared stands apart and labeled.
@@ -8,6 +9,7 @@
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import { matter as matterImpl } from "./src/matter.ts";
+import { plan as planImpl } from "./src/plan.ts";
 
 // ---- one government act ----
 
@@ -34,3 +36,21 @@ import { matter as matterImpl } from "./src/matter.ts";
  *  case of the project, where it waits for an owner, or is taken back; which of them wait is told beside each. */
 // canon:cyhzyr — Matter
 export const matter: AnyScreen = defineScreen(matterImpl);
+
+// ---- what the team does about it ----
+
+/** A plan of the team's, at `/app/action-plan/<plan>`; and at `/app/action-plan/<id>`, the id being a project's or a
+ *  question's, the plans of it that the reader may see, with opening one, which from a question is about that question.
+ *
+ *  Of a plan it gives what it points out, its matters, its options with their dates and what became of each, what the
+ *  active profiles list beside a legal one, what was suggested and is no option yet, its scenarios with what each phase
+ *  waits for and its checkpoint, what was started, its line of time, its reviews, comments and reports, where it stands and
+ *  its history. Whoever takes part in its project, or contributes where it has none, adds and changes matters, writes
+ *  options and decides on them, asks for options, takes a suggestion up or sets it aside, lays scenarios out and judges
+ *  their checkpoints, takes up what falls due, records a review, comments, keeps a report, pauses the plan and closes it,
+ *  and removes words for good, closed or not. The assistant's suggestions stand under their fixed disclosure, and nothing
+ *  here asks it by itself. An option is started on the page of `ui/action` that a chosen one leads to. What is pointed out
+ *  refuses nothing. No matter's outcome is chosen here, and
+ *  nothing here is published. */
+// canon:mfsxfm — Action plan
+export const actionPlan: AnyScreen = defineScreen(planImpl);

@@ -25,6 +25,7 @@
     { "path": "../question" },
     { "path": "../settings" },
     { "path": "../shell" },
-    { "path": "../subjects" }
+    { "path": "../subjects" },
+    { "path": "../wizards" }
   ]
 }

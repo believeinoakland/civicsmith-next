@@ -302,8 +302,8 @@ export const Cases = casesObject({
     const w = world(state, env);
     const one = await breach(w);
     const hidden = await started(w, one, { project: MINE });
-    const request = await started(w, one, { kind: "records_request", claimsBreach: false });
-    const secret = await started(w, one, { project: MINE, kind: "records_request", claimsBreach: false });
+    const request = await started(w, one, { kind: "records_request" });
+    const secret = await started(w, one, { project: MINE, kind: "records_request" });
     await recorded(w, hidden, "sent", "2026-12-01");
     let at = await answered(w, await open(w, one.determination), "notification");
     assert.deepEqual([at.context.includes(request), at.context.includes(secret)], [true, true]);

@@ -587,7 +587,6 @@
   padding: 1px 7px;
   border: 1.5px solid var(--c-ink);
   border-radius: var(--r-1);
-  white-space: nowrap;
 }
 .mk-ablock .need.quiet {
   color: var(--c-muted);

@@ -10,6 +10,9 @@ const PROGRAM = [process.env.CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/go
   (path) => path !== undefined && existsSync(path),
 );
 
+/** What Chromium answers a question that was under way as its page was left for another, or loaded anew. */
+const LOADED_ANEW = /^(?:Inspected target navigated or closed|Execution context was destroyed\.?)$/;
+
 type Answer = { readonly [key: string]: unknown };
 type Event = { readonly method: string; readonly params: Answer; readonly sessionId?: string };
 
@@ -131,7 +134,13 @@ export async function chromium(): Promise<Chromium> {
         threw,
         async until(expression) {
           const from = Date.now();
-          while (!(await run<boolean>(`Boolean(${expression})`))) {
+          // A page that loads anew, by itself, while it is asked answers nothing: it isn't so yet.
+          const isSo = (): Promise<boolean> =>
+            run<boolean>(`Boolean(${expression})`).catch((error: unknown) => {
+              if (error instanceof Error && LOADED_ANEW.test(error.message)) return false;
+              throw error;
+            });
+          while (!(await isSo())) {
             if (Date.now() - from > 10_000)
               throw new Error(`never: ${expression}\n${threw.join("\n")}\n${await run("document.body.innerText")}`);
             await new Promise((resolve) => setTimeout(resolve, 15));
