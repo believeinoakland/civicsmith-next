@@ -40,7 +40,14 @@ export const Cases = casesObject({
         await ordinance(w, "Harbour orders", ["4", "6"]),
       ];
       const by = { norm: law.norm, path: "4" };
-      await w.done("ann", recordImposition, { norm: rule.norm, body: of.office, by, cites: law.cites, reason });
+      await w.done("ann", recordImposition, {
+        takes: { whole: true },
+        norm: rule.norm,
+        body: of.office,
+        by,
+        cites: law.cites,
+        reason,
+      });
       const repealing = await ordinance(w, "Harbour repeals");
       const repeals = async (its: string, path: string) => {
         const relation = {

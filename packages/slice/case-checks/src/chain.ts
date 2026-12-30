@@ -201,7 +201,7 @@ function officesOf(making: Making, of: OfCase, states: C.FindingStatedAs) {
 function measuredBy(making: Making, finding: FindingUnmeasured, acts: Acts): ChainFinding | null {
   const legs = finding.legs.flatMap((one, leg): CaseLeg[] => {
     if (!("standard" in one)) return [one];
-    const binding = bindingStated(making, one.target.norm, { question: finding.inquiry, leg }, acts);
+    const binding = bindingStated(making, one.target, { question: finding.inquiry, leg }, acts);
     return binding === null ? [] : [{ ...one, standard: { ...one.standard, binding } }];
   });
   return legs.length < finding.legs.length ? null : { ...finding, legs };

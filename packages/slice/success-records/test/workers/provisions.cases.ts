@@ -41,7 +41,14 @@ export const Cases = casesObject({
       const rule = await law(w, "Harbour rules", "2000-01-01", ["2"]);
       const act = await law(w, "P.E.B.L. § 40", "2000-01-01", ["4"], "2024-12-31");
       const by = { norm: act.norm, path: "4" };
-      await w.done("ann", recordImposition, { norm: rule.norm, body: its.office, by, cites: act.cites, reason });
+      await w.done("ann", recordImposition, {
+        takes: { whole: true },
+        norm: rule.norm,
+        body: its.office,
+        by,
+        cites: act.cites,
+        reason,
+      });
       await w.done("ann", holdPortion, { norm: act.norm, path: "6", passage: act.cites, requires: [] });
       const later = await law(w, "P.E.B.L. § 40", "2025-01-01");
       const repeals = async (norm: string, path: string) => {
