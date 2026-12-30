@@ -124,6 +124,7 @@ import type {
   OccurrenceKey,
   PassageUndetermined,
 } from "@civicsmith/substrate-obligations";
+import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Policies } from "@civicsmith/substrate-policies";
 import type { Time } from "@civicsmith/substrate-time";
 import * as above from "./src/above.ts";
@@ -212,7 +213,7 @@ export type Analysis = Branded<object, "Analysis">;
 
 /** What analysis is given at startup: its store handle; its holds on ops, the dimension registry, the record and the
  *  scheduler; the handles of datasets, time, money, obligations, the norms core, the package of whom a norm
- *  binds, and policies; the jurisdiction reader; the reader of a caller's position in a project, which alone says who
+ *  binds, policies, and organisations; the jurisdiction reader; the reader of a caller's position in a project, which alone says who
  *  has joined one; the fence, which says whether what was made in a project may be shown to a caller; the capture
  *  reader; what tells which words are kept inside the team; the spreadsheet worker, or `null`; and the clock. What names a project as its focus is answered, listed,
  *  counted and used as an input only for a caller to whom the fence holds that project open; to any other it is absent.
@@ -231,6 +232,7 @@ export type AnalysisStart = {
   readonly norms: Norms;
   readonly bindings: NormBindings;
   readonly policies: Policies;
+  readonly organisations: Organisations;
   readonly jurisdiction: JurisdictionReader;
   readonly position: PositionReader;
   readonly fence: ProjectFence;
@@ -1141,7 +1143,10 @@ export type Staled = {
 };
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers each
- *  calculation the call may see whole that was marked stale after it, by a cause the call may see, and still is: once,
+ *  calculation the call may see whole that was marked stale after it, by a cause that concerns the call, and still is: a
+ *  table that it sees supersede an input, or that whoever is in its projects came to read the figures otherwise, by what
+ *  they see and from the pass that found it. By their papers four projects are told apart (`APART_MAX` of
+ *  `substrate/obligation-forms`): whoever is in more, and not in all, may be told late. Once,
  *  however many causes came or went while it stayed so, and again only where it was marked anew after its mark was
  *  lifted; and once more each that went with an expunged document, or with a file that gave way, to whoever could see
  *  all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as

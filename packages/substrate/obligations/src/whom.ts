@@ -13,6 +13,7 @@ import {
   overridesAt,
   relationsAt,
 } from "@civicsmith/substrate-norms";
+import { APART_MAX, projectsIn, readingAmong, setsOf } from "@civicsmith/substrate-obligation-forms";
 import { eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
 import type { EvidenceAsk } from "../contract.ts";
 import { documentsIn } from "./behind.ts";
@@ -38,10 +39,6 @@ export type Told = {
 };
 /** The readings of an occurrence, before what is recorded is told to some of them. */
 type Readings = Omit<Told, "on" | "ask">;
-
-/** How many projects are told apart one by one: each more doubles the readings. Whoever sees more of them, and not all,
- *  goes by what the first of them show, so that they may be told otherwise than they read, and never by a document that they can't see. */
-const APART_MAX = 4;
 
 /** Whether more projects are named than are told apart, so that some calls go by a part of theirs. */
 export const isPastApart = ({ projects }: Pick<Told, "projects">): boolean => projects.length > APART_MAX;
@@ -76,31 +73,22 @@ export type Reader = { readonly ctx: CallContext; readonly set?: readonly string
 /** The projects that readings are told apart by. */
 type Among = Omit<Told, "sets" | "on">;
 
-/** Those of the projects given that a call is in. One of these that is kept from it (`Sight.keptAway`) counts as none of
- *  its own, nor does another that a document is limited to beside that one, since the call doesn't see it. */
+/** Those of the projects given that a call is in (`projectsIn`), with what else stands among them. */
 function ownOf(state: ObligationsState, { projects, joint = [], ask }: Among, { ctx, set }: Reader) {
   if (set !== undefined) return projects.filter((one) => set.includes(one));
-  const { projects: sees, keptAway = [] } = ctx.sight;
-  if (sees === "all") return projects.filter((one) => isInMeasured(state, ctx, one, ask) !== false);
-  const isKept = (project: string) => (keptAway as readonly string[]).includes(project);
+  if (ctx.sight.projects === "all") return projects.filter((one) => isInMeasured(state, ctx, one, ask) !== false);
+  const mine = new Set(projectsIn({ projects, joint }, ctx.sight));
   return projects.filter((one) => {
     const match = matchIn(one);
     if (match !== null) return matchSeen(state, ctx, match);
     const isIn = isInMeasured(state, ctx, one, ask);
-    if (isIn !== null) return isIn;
-    return (
-      (sees as readonly string[]).includes(one) &&
-      !isKept(one) &&
-      !joint.some((limit) => limit.includes(one) && limit.some(isKept))
-    );
+    return isIn ?? mine.has(one);
   });
 }
 
 /** The reading, of the projects given, that a call has. */
-function readingOf(state: ObligationsState, of: Among, reader: Reader): readonly string[] {
-  const mine = ownOf(state, of, reader);
-  return mine.length === of.projects.length ? mine : mine.filter((one) => of.projects.indexOf(one) < APART_MAX);
-}
+const readingOf = (state: ObligationsState, of: Among, reader: Reader): readonly string[] =>
+  readingAmong(of.projects, ownOf(state, of, reader));
 
 /** Whether a call is in more of a change's projects than those that its reading goes by. */
 export const isCut = (state: ObligationsState, told: Told, ctx: CallContext): boolean =>
@@ -126,14 +114,6 @@ export const isToldTo = (state: ObligationsState, told: Told, reader: Reader): b
   const mine = canonical(readingOf(state, told, reader));
   return told.sets.some((one) => canonical(one) === mine);
 };
-
-/** The readings that these projects make, the smallest first: by every choice of the first of them, and by all. */
-export function setsOf(projects: readonly string[]): readonly (readonly string[])[] {
-  const apart = projects
-    .slice(0, APART_MAX)
-    .reduce<readonly (readonly string[])[]>((sets, one) => [...sets, ...sets.map((set) => [...set, one])], [[]]);
-  return [...apart, ...(projects.length > APART_MAX ? [projects] : [])].sort((a, b) => a.length - b.length);
-}
 
 /** Every reading of an occurrence, by whom the documents that may tell of its source, then those of the amounts held of its
  *  event, then those of what it was matched to, are limited to, and then by each match and calculation that doesn't tell

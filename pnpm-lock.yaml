@@ -15753,9 +15753,15 @@ importers:
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../norms
+      '@civicsmith/substrate-obligation-forms':
+        specifier: workspace:*
+        version: link:../obligation-forms
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../obligations
+      '@civicsmith/substrate-organisations':
+        specifier: workspace:*
+        version: link:../organisations
       '@civicsmith/substrate-policies':
         specifier: workspace:*
         version: link:../policies
@@ -15775,9 +15781,6 @@ importers:
       '@civicsmith/substrate-office-acts':
         specifier: workspace:*
         version: link:../office-acts
-      '@civicsmith/substrate-organisations':
-        specifier: workspace:*
-        version: link:../organisations
       '@civicsmith/substrate-people':
         specifier: workspace:*
         version: link:../people

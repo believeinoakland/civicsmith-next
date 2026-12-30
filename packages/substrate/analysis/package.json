@@ -34,7 +34,9 @@
     "@civicsmith/substrate-money-sums": "workspace:*",
     "@civicsmith/substrate-norm-binding": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
+    "@civicsmith/substrate-obligation-forms": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",
+    "@civicsmith/substrate-organisations": "workspace:*",
     "@civicsmith/substrate-policies": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*"
   },
@@ -43,7 +45,6 @@
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-office-acts": "workspace:*",
-    "@civicsmith/substrate-organisations": "workspace:*",
     "@civicsmith/substrate-people": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

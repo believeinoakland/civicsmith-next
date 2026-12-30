@@ -34,6 +34,7 @@ import type { Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
+import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Policies } from "@civicsmith/substrate-policies";
 import type { Time } from "@civicsmith/substrate-time";
 import type { AnalysisStart, SheetEngine } from "../contract.ts";
@@ -53,6 +54,7 @@ export class AnalysisState {
   readonly norms: Norms;
   readonly bindings: NormBindings;
   readonly policies: Policies;
+  readonly organisations: Organisations;
   readonly #jurisdiction: () => Jurisdiction;
   readonly position: PositionReader;
   readonly fence: ProjectFence;
@@ -79,6 +81,7 @@ export class AnalysisState {
     this.norms = given.norms;
     this.bindings = given.bindings;
     this.policies = given.policies;
+    this.organisations = given.organisations;
     this.#jurisdiction = given.jurisdiction;
     this.position = given.position;
     this.fence = given.fence;
