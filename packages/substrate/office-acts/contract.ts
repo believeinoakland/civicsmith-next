@@ -102,8 +102,16 @@
 
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type { Branded, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type {
+  CallContext,
+  DryRunMismatch,
+  ForeignCode,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+} from "@civicsmith/kernel-ops";
 import type { despiteHold, OutsideReader, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
@@ -121,10 +129,12 @@ import type {
   ProposalSetAside,
   ProposalsAsked,
   Proposed,
+  RouteAbsent,
   SettingAside,
   WorkHold,
   WorkKind,
   WorkProposalId,
+  WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type {
   AsJson,
@@ -139,8 +149,10 @@ import type {
 } from "@civicsmith/substrate-entities";
 import type { ObligationId, Obligations, OccurrenceKey } from "@civicsmith/substrate-obligations";
 import type { EventId, Time } from "@civicsmith/substrate-time";
+import { officeActsWorkStands as officeActsWorkStandsImpl } from "./src/asking.ts";
 import {
   acceptOfficeActsProposal as acceptOfficeActsProposalImpl,
+  askForOfficeActs as askForOfficeActsImpl,
   OFFICE_ACTS_PACKAGE as OFFICE_ACTS_PACKAGEImpl,
   OFFICE_ACTS_WORK_KIND as OFFICE_ACTS_WORK_KINDImpl,
   openOfficeActsProposals as openOfficeActsProposalsImpl,
@@ -176,10 +188,11 @@ export const OFFICE_ACTS_PACKAGE: PackageDeclaration<MeaningScope> = OFFICE_ACTS
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const OFFICE_ACTS_READINGS: OwnerReadings = OFFICE_ACTS_READINGSImpl;
 
-/** The one kind of work this package asks for, a proposed statement that `proposeToOfficeActs` receives: given by the
+/** The one kind of work this package asks for: what a request states (`OfficeActsWork`, by `askForOfficeActs`), and a
+ *  proposed statement that `proposeToOfficeActs` receives: given by the
  *  composition root to `kernel/work`'s `bindWorkPackage` when it binds this package. Taking one up has no member vouch
  *  for words of their own, since the words are the source's. */
-export const OFFICE_ACTS_WORK_KIND: WorkKind<JsonValue, StatementProposal> = OFFICE_ACTS_WORK_KINDImpl;
+export const OFFICE_ACTS_WORK_KIND: WorkKind<OfficeActsWork, StatementProposal> = OFFICE_ACTS_WORK_KINDImpl;
 
 /** This package's handle: given by the composition root to the packages above that ask what an office said. */
 export type OfficeActs = Branded<object, "OfficeActs">;
@@ -564,6 +577,68 @@ export const readOfficeActs: Op<
 export const saidOfActs: (acts: OfficeActs, ctx: CallContext, of: readonly ActHeld[]) => readonly ActRead[] =
   saidOfActsImpl;
 
+// ---- asking what a document says ----
+
+/** What a member asks for: what one document says of acts that they name, for a project, or `null` for none. */
+export type OfficeActsAsked = {
+  readonly project: string | null;
+  readonly document: string;
+  readonly acts: readonly ActAsked[];
+};
+/** What the request states: the same without the project, which is its subject. */
+export type OfficeActsWork = { readonly document: DocumentId; readonly acts: readonly ActAsked[] };
+
+/** More acts are named than one request takes (20), or one is named twice; the facts name how many (`size`) and the
+ *  limit (`bound`). */
+export type TooMany = "too_many";
+/** The call sees no such project. */
+export type ProjectUnknown = "project_unknown";
+/** The member sees all they named, but a run over that project, or over none, wouldn't: the document or an act is limited
+ *  to another project. */
+export type OutOfReach = "out_of_reach";
+/** Some of the document's text is kept inside the team, so the assistant isn't given it; a member may read it themselves.
+ *  Whether the part that is kept matters to the acts can't be told. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type KeptFromAssistant = "kept_from_assistant";
+
+/** Takes one document, 1 to 20 acts and the project it is for (`null` for none), and asks for what the document says the
+ *  office stated of them, answering the request's id. It writes nothing: the request goes to the member, who does the work
+ *  or starts the assistant on it; what comes back is held apart by `proposeToOfficeActs`. Refused where the call may not
+ *  see the document or an act, which is told as if there were none and without saying which; where the document isn't
+ *  released for use, or has text kept inside the team; and where a run over that project, or over the team's record alone,
+ *  could not read what was named. Rung: reversible. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
+export const askForOfficeActs: Op<
+  OfficeActsAsked,
+  { readonly request: WorkRequestId },
+  | ArgumentsMalformed
+  | NotAMember
+  | TooMany
+  | ProjectUnknown
+  | DocumentUnknown
+  | DocumentNotInUse
+  | KeptFromAssistant
+  | ActUnknown
+  | ActUnread
+  | OutOfReach
+  | RouteAbsent
+  | ForeignCode,
+  "authored"
+> = askForOfficeActsImpl;
+
+/** Takes the handle, the context of the call in which a request made here is handed over, the project its run would be
+ *  over (`null` for none) and what it asks (`OfficeActsWork`), and answers whether all it names is still there for such a
+ *  run to read: some of it may have been removed, limited, kept or held out of use since, or an act be one no more. The
+ *  composition root asks it, for `slice/assistant`'s `mayHandOver`. */
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+export const officeActsWorkStands: (
+  acts: OfficeActs,
+  ctx: CallContext,
+  project: Id<string> | null,
+  ask: unknown,
+) => Promise<boolean> = officeActsWorkStandsImpl;
+
 // ---- what the assistant proposes ----
 
 /** A statement proposed from a document: the act, what is said of the part, whose document it is (rule: who
@@ -580,7 +655,7 @@ export type StatementProposal = {
   readonly why: string;
 };
 
-/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id, labeled,
+/** Receives a proposal from the work route that did the asking's work (`askForOfficeActs` makes the request), and holds it apart under its own new id, labeled,
  *  until a member's act decides; it replaces no other, and the same sent twice is held twice. It is judged as
  *  `stateOfAct` judges a statement, but for whether the same is said already, which its uptake asks. Words that are kept
  *  from the assistant it can't have read, so a passage of such a text is refused to it as `passage_unknown`; and words of
@@ -603,12 +678,13 @@ export const proposeToOfficeActs: Op<
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
  *  it and whether it is machine work; one whose act or document the call may not see, or whose words are kept from it,
- *  is neither listed nor counted. By `about`, those alone of runs over projects or questions named. */
+ *  is neither listed nor counted. By `about`, those alone of runs over projects or questions named; by `of`, those alone
+ *  on acts of the power or the other obligation of that id, none for one that the call may not see. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const openOfficeActsProposals: Op<
-  ProposalsAsked,
+  ProposalsAsked & { readonly of?: string | null },
   Page<OpenProposal<StatementProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"

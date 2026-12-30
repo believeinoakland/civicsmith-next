@@ -10,6 +10,7 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
+import { askForRun } from "./asking.ts";
 import * as D from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { acceptRun, openRun, proposeRun, setAsideRun } from "./proposals.ts";
@@ -50,6 +51,7 @@ export function startOfficeActs(
     provide(D.stateNoneOfAct, stateNoneRun),
     provide(D.withdrawStatement, withdrawRun),
     provide(D.readOfficeActs, readRun),
+    provide(D.askForOfficeActs, askForRun),
     provide(D.proposeToOfficeActs, proposeRun),
     provide(D.openOfficeActsProposals, openRun),
     provide(D.acceptOfficeActsProposal, acceptRun),

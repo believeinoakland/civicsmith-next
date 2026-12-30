@@ -17,6 +17,7 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   declareWorkKind,
+  type ProposalsAsked,
   type Proposed,
   parseAcceptance,
   parseProposalsAsked,
@@ -157,6 +158,15 @@ export const withdrawStatement: typeof C.withdrawStatement = authoredOp(
 export const parseRead = parser<Args<typeof C.readOfficeActs>>({ acts: "list" });
 export const readOfficeActs: typeof C.readOfficeActs = lookOp("read_office_acts", parseRead);
 
+const parseAskFields = parser<Args<typeof C.askForOfficeActs>>({ project: "any", document: "text", acts: "list" });
+export const parseAskFor = (input: unknown): Outcome<Args<typeof C.askForOfficeActs>, "arguments_malformed"> => {
+  const read = parseAskFields(input);
+  if (!read.ok) return read;
+  const { project } = read.value;
+  return project === null || typeof project === "string" ? read : refuse("arguments_malformed");
+};
+export const askForOfficeActs: typeof C.askForOfficeActs = authoredOp("ask_for_office_acts", parseAskFor, REVERSIBLE);
+
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToOfficeActs: typeof C.proposeToOfficeActs = must(
   declareOp<
@@ -179,9 +189,19 @@ export const proposeToOfficeActs: typeof C.proposeToOfficeActs = must(
   "the op propose_to_office_acts",
 );
 
+/** What a read of proposals is sent, with the power or the obligation on whose acts they are to be, or `null`. */
+export function parseOpen(
+  input: unknown,
+): Outcome<Required<ProposalsAsked> & { readonly of: string | null }, "arguments_malformed"> {
+  if (!isObject(input)) return refuse("arguments_malformed");
+  const { of = null, ...rest } = input;
+  if (of !== null && typeof of !== "string") return refuse("arguments_malformed");
+  const read = parseProposalsAsked(rest);
+  return read.ok ? { ok: true, value: { ...read.value, of } } : read;
+}
 export const openOfficeActsProposals: typeof C.openOfficeActsProposals = lookOp(
   "open_office_acts_proposals",
-  parseProposalsAsked,
+  parseOpen,
 );
 
 export const acceptOfficeActsProposal: typeof C.acceptOfficeActsProposal = authoredOp(
@@ -198,7 +218,7 @@ export const setAsideOfficeActsProposal: typeof C.setAsideOfficeActsProposal = a
 
 /** The one kind of work this package asks for. Taking a proposal up has no member vouch for words of their own, since the
  *  words are the source's. */
-export const OFFICE_ACTS_WORK_KIND: WorkKind<JsonValue, C.StatementProposal> = must(
-  declareWorkKind<JsonValue, C.StatementProposal>("office_acts_proposal", proposeToOfficeActs, false),
+export const OFFICE_ACTS_WORK_KIND: WorkKind<C.OfficeActsWork, C.StatementProposal> = must(
+  declareWorkKind<C.OfficeActsWork, C.StatementProposal>("office_acts_proposal", proposeToOfficeActs, false),
   "the work kind office_acts_proposal",
 );

@@ -19472,6 +19472,9 @@ importers:
       '@civicsmith/substrate-law':
         specifier: workspace:*
         version: link:../../substrate/law
+      '@civicsmith/substrate-like-cases':
+        specifier: workspace:*
+        version: link:../../substrate/like-cases
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money

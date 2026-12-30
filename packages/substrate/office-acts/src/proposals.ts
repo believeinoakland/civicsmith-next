@@ -11,7 +11,6 @@ import {
   type OpenProposal,
   type ProposalSetAside,
   parseAcceptance,
-  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   type SetAside,
@@ -20,7 +19,7 @@ import {
 import type { Page } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { cited } from "./citing.ts";
-import { OFFICE_ACTS_WORK_KIND } from "./declare.ts";
+import { OFFICE_ACTS_WORK_KIND, parseOpen } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Sight, sightOf } from "./reading.ts";
 import { canonical, json, memberReason, memberWhy, proposalFrom, text, textOrNull } from "./shapes.ts";
@@ -113,6 +112,9 @@ const asideOf = (row: Row): Pick<OpenProposal<C.StatementProposal>, "aside" | "t
     : { taken: { by: row.taken_by as SetAside["by"], at: text(row.taken_at) as Instant } }),
 });
 
+/** The power that an act used, or the obligation of an occurrence. */
+const ofWhich = (act: C.ActAsked): string => ("power" in act ? act.power : act.obligation);
+
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export async function openRun(
@@ -120,9 +122,9 @@ export async function openRun(
   ctx: CallContext,
   input: unknown,
 ): Answer<Page<OpenProposal<C.StatementProposal>>, "arguments_malformed" | "position_malformed"> {
-  const args = parseProposalsAsked(input);
+  const args = parseOpen(input);
   if (!args.ok) return args;
-  const { request, after, limit, aside, about } = args.value;
+  const { request, after, limit, aside, about, of } = args.value;
   const sight = sightOf(state, ctx);
   let position = 0;
   if (after !== null) {
@@ -138,7 +140,8 @@ export async function openRun(
     const made = { by: text(row.proposer), project: textOrNull(row.project) };
     if (!isMadeAbout(state.given.work, ctx, made, about)) continue;
     const proposal = proposedIn(ctx, sight, row);
-    if (proposal === null || typeof (await there(proposal.act)) === "string") continue;
+    if (proposal === null || (of !== null && ofWhich(proposal.act) !== of)) continue;
+    if (typeof (await there(proposal.act)) === "string") continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: row.id as WorkProposalId,

@@ -2,11 +2,27 @@
 // what a calculation goes by; and who is told nothing.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import type { CalculationId } from "@civicsmith/substrate-analysis";
-import { declareTable, freezeOccurrences, freezeUses, type TableKey } from "@civicsmith/substrate-datasets";
+import type { CalculationId, InputRef } from "@civicsmith/substrate-analysis";
+import {
+  declareTable,
+  freezeOccurrences,
+  freezeSet,
+  freezeUses,
+  recordDraw,
+  type SetKey,
+  type TableKey,
+} from "@civicsmith/substrate-datasets";
 import { addIdentifier } from "@civicsmith/substrate-entities";
 import { stateNoneOfAct, stateOfAct } from "@civicsmith/substrate-office-acts";
-import { askForDate, attest, holdEvent, mergeEvents, relateEvents, setStatus } from "@civicsmith/substrate-time";
+import {
+  askForDate,
+  attest,
+  holdEvent,
+  mergeEvents,
+  readEvent,
+  relateEvents,
+  setStatus,
+} from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, TIPS, value, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -324,6 +340,56 @@ export const Cases = casesObject({
         },
       } as never);
       assert.equal(await w.refused("ann", readMeasure, { of: { calculation: mine.id }, by: null }), "not_a_measure");
+    },
+
+  // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
+  // canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
+  "what is counted over a sample drawn from a table of acts, or over events that a member picked, is told as of acts, and so is what takes it in; one over documents or duties isn't":
+    async (state, env) => {
+      const w = world(state, env);
+      const of = await using(w);
+      const event = await useOf(w, of, "2026-02-01", [await entity(w, "person", "Ann Example")], "denied");
+      const [part] = (await w.done("ann", readEvent, { event })).participants;
+      const { document } = await bring(w, "The fee was not waived.\n");
+      const { key } = (await w.done("ann", freezeUses, USES)).table;
+      const setOf = async (...ids: readonly unknown[]) =>
+        (await w.done("ann", freezeSet, { query: "What was picked.", ids, focus: null } as never)).key;
+      const period = { value: "2026", precision: "edtf", zone: "America/Los_Angeles" };
+      const counted = async (kind: "count" | "estimate", ref: InputRef) =>
+        calculated(w, {
+          ...{ kind, period, inputs: [inputOf("drawn", ref)] },
+          recipe: {
+            method: "bio-calc/1",
+            inputs: [{ name: "drawn", kind: "table" }],
+            steps: [{ as: "n", op: "count", from: "drawn" }],
+            output: "n",
+          },
+        });
+      const estimated = async (from: string) => {
+        const asked = { set: from, n: 1, seed: "s", question: "Was it answered?", focus: null };
+        return counted("estimate", { draw: (await w.done("ann", recordDraw, asked as never)).key });
+      };
+      const overActs = await estimated(key);
+      const takesIt = await calculated(w, {
+        ...{ kind: "difference", period, inputs: [inputOf("one", { calculation: overActs.id })] },
+        recipe: {
+          method: "bio-calc/1",
+          inputs: [{ name: "one", kind: "figure" }],
+          steps: [{ as: "none", op: "difference", a: "one", b: "one" }],
+          output: "none",
+        },
+      });
+      const ctx = await w.as("ann");
+      const ofActs = async ({ id }: { readonly id: string }) =>
+        value(whatItTells(likeCasesOf(w), ctx, id as CalculationId)).ofActs;
+      assert.deepEqual([await ofActs(overActs), await ofActs(takesIt)], [true, true]);
+      const both = async (set: SetKey) => [
+        await ofActs(await counted("count", { set })),
+        await ofActs(await estimated(set)),
+      ];
+      assert.deepEqual(await both(await setOf(document, event)), [true, true]);
+      assert.deepEqual(await both(await setOf(part?.id)), [true, true]);
+      assert.deepEqual(await both(await setOf(document, of.power)), [false, false]);
     },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
