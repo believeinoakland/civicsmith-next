@@ -34,6 +34,9 @@ export type HeldCause = {
   readonly told: boolean;
   /** For a cause about the finding itself: the version it is about, `null` where of the question alone. */
   readonly about: string | null;
+  /** Of a closed cause that a calculation went stale: whether, as it was closed, it was so from the same day to whoever is
+   *  in no project. */
+  readonly openly?: boolean;
 };
 
 export const held = <K extends C.CauseCode>(

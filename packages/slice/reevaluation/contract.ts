@@ -241,7 +241,9 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
 //     out_of_use, gone                                                 `flagged`; `documentsGone`; a purge in turn
 //     account_withdrawn                                                `observationsChangedAfter`
 //     norm_superseded                                                  `normsChangedAfter`
-//     calculation_stale (`stale`)                                      `staleSince`
+//     calculation_stale (`stale`), to each from the day on which it
+//       went stale for them, so that one move may be two causes      how each stands (`standingMark` of
+//                                                                      `substrate/analysis`), at each firing
 //     later_edition (`superseded`), edition_withdrawn                  `movesAfter`, `importChangesAfter`
 //     acceptance_ended                                                 `importChangesAfter`
 //     obligation_revised, _withdrawn, occurrence_moved                 `obligationsChangedAfter`
@@ -268,7 +270,9 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
 /** The id of a cause, opaque: the same move of the same thing under the same question has the same id at every reading,
  *  and a later move has another. It is made of the question, the code, the thing and the move, never of a leg, a
  *  version or a role, so that one move reached by three legs is one cause; and it is the same whoever asks, since whether
- *  a call is told of a cause is judged by what it may see, and the id never is. For a strength, each fall is counted by
+ *  a call is told of a cause is judged by what it may see, and the id never is. Only a calculation may be stale to one
+ *  reader from another day than to another, by papers that not both may see: each is then told a cause of their own, and
+ *  an act that closes one leaves the other standing. For a strength, each fall is counted by
  *  the letters everybody is given, as `reevaluation-moves` meets it; one that came and went between two of its looks
  *  isn't known. Of the two causes that end in `_unseen` the move is a name drawn at random for it, so that by its id
  *  nobody finds, by trying, when or how often a conflict began whose other side they may not see. */
@@ -325,7 +329,7 @@ export type Cause = {
         | "obligation_withdrawn"
         /** The occurrence of the obligation stands otherwise than when it was cited, as one overdue that was then met. */
         | "occurrence_moved"
-        /** An input of the calculation changed. */
+        /** An input of the calculation changed, by papers that the call may see. */
         | "calculation_stale"
         /** The connection no longer derives. */
         | "underived"
@@ -408,7 +412,8 @@ export type CauseCode = Cause["why"];
 
 /** A cause a member closed: with who, when and what they noted. It stays closed until what it is about moves again. It
  *  is told only to a call that would be told of every cause which that re-evaluation closed, had they stood, since the
- *  note may speak of them all; and words of a member's in it, as why a side was found wrong, are read where they are
+ *  note may speak of them all; that a calculation went stale, to whoever closed it, to whom it is stale from the same
+ *  day, and to each where it was so to everybody as it was closed; and words of a member's in it, as why a side was found wrong, are read where they are
  *  kept at each reading, so that once expunged they are here no more. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 export type CauseClosed = {
@@ -620,7 +625,8 @@ export const causesOnEach: (
 /** Takes the handle, the scheduler's context and any questions, and returns of each, in their order, the ids of the
  *  causes that stand on its live basis, whoever may be told of them: a side found wrong by both ids, that for who sees
  *  both sides and that for who sees one. It is for a package that names a finding, to know what stood by then. A flag on
- *  another team's edition isn't among them, since the scheduler is told of none. Internal: it applies no sight. */
+ *  another team's edition isn't among them, since the scheduler is told of none; nor is that a calculation went stale to
+ *  some from another day than to the scheduler, which `Cause.since` tells them. Internal: it applies no sight. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 export const causesStanding: (
   reevaluating: Reevaluating,

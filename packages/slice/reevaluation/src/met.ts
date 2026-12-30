@@ -118,6 +118,12 @@ export function forgetLooked(tx: Transaction, question: string): void {
 export const seenByNobody = (state: State, question: string): readonly string[] =>
   state.rows(sql`SELECT event FROM ${NOBODYS} WHERE question = ${question}`).map(({ event }) => String(event));
 
+/** When a question was last looked at whole. */
+export function lastLook(state: State, question: string): Instant | null {
+  const [row] = state.rows(sql`SELECT at FROM ${LOOKED} WHERE question = ${question}`);
+  return (row?.at ?? null) as Instant | null;
+}
+
 /** The questions on which the record's flag stood as they were last looked at. */
 export const flaggedAtLastLook = (state: State): readonly string[] =>
   state.rows(sql`SELECT question FROM ${LOOKED} WHERE flagged = 1`).map(({ question }) => String(question));

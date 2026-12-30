@@ -12,6 +12,7 @@ import { readFiling } from "@civicsmith/slice-docket";
 import { restingOn } from "@civicsmith/slice-question-reading";
 import type { Written } from "@civicsmith/slice-understanding";
 import type * as C from "../contract.ts";
+import { outside, staleAt } from "./calculations.ts";
 import { type Between, candidateIn, seesBoth } from "./conflicts.ts";
 import type { Closings, EventKey } from "./events.ts";
 import { openFlags } from "./flags.ts";
@@ -96,6 +97,7 @@ export function keepAct(
 export function keepClosed(
   state: State,
   tx: Transaction,
+  ctx: CallContext,
   act: string,
   question: string,
   causes: readonly HeldCause[],
@@ -103,7 +105,13 @@ export function keepClosed(
   between: ReadonlyMap<C.CauseId, Between>,
 ): void {
   for (const one of causes) {
-    const held = { ...one, says: one.code === "found_wrong" ? { ...one.says, reason: null } : one.says };
+    const says = one.code === "found_wrong" ? { ...one.says, reason: null } : one.says;
+    const isStale = one.code === "calculation_stale";
+    const held = {
+      ...one,
+      says,
+      ...(isStale ? { openly: staleAt(state, outside(ctx), one.thing) === one.since } : {}),
+    };
     runIn(
       tx,
       sql`INSERT INTO ${CLOSED} (question, cause, act, code, thing, since, held) VALUES (${question}, ${one.cause}, ${act}, ${one.code}, ${one.thing}, ${one.since}, ${written(held)})`,
@@ -189,6 +197,7 @@ async function toldNow(
   question: string,
   one: HeldCause,
   now: ReadonlyMap<string, boolean>,
+  by: unknown,
 ): Promise<C.Cause | null> {
   const legs: LegHeld[] = [];
   for (const leg of one.legs) {
@@ -221,6 +230,13 @@ async function toldNow(
       return isOwnSession(ctx) && takesPart(state, ctx, String(says.project)) ? shown(again) : null;
     case "conflict_found":
       return (await seesBoth(state, ctx, String(says.candidate))) ? shown(again) : null;
+    // That it was so, and from that day, may be by papers of others: it is told to whoever closed it, and to whom it is
+    // stale from that very day, or was where it was so openly.
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    case "calculation_stale":
+      return one.openly === true || by === ctx.caller || staleAt(state, ctx, one.thing) === one.since
+        ? shown(again)
+        : null;
     case "contested": {
       const filing = await call(state.given.ops, ctx, readFiling, { filing: String(says.filing) });
       return filing.ok ? shown(again) : null;
@@ -273,7 +289,7 @@ export async function actRead(
   if (row === undefined) return null;
   const causes: C.Cause[] = [];
   for (const { held } of state.rows(sql`SELECT held FROM ${CLOSED} WHERE act = ${act} ORDER BY cause`)) {
-    const told = await toldNow(state, ctx, String(row.question), readBack<HeldCause>(held), now);
+    const told = await toldNow(state, ctx, String(row.question), readBack<HeldCause>(held), now, row.by_actor);
     if (told === null) return null;
     causes.push(told);
   }

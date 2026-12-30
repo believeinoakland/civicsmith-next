@@ -112,7 +112,7 @@ export async function recordRun(
     const answered = (look.flag?.events ?? []).flatMap(({ key, by }) =>
       by !== null && isClosed(by) ? [{ key, by }] : [],
     );
-    keepClosed(state, tx, act, question, causes, answered, sides);
+    keepClosed(state, tx, ctx, act, question, causes, answered, sides);
     for (const { code, thing } of causes) {
       if (code !== "rests_on_weaker" && code !== "weakened") continue;
       const read = look.strengths.find(({ strength }) => strength === thing);

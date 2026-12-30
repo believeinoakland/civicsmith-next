@@ -9,6 +9,7 @@
 //   to whom that is limited                                  `limitOf` (`now.ts`), over its `targetLimit`
 //   how a thing named stands with its owner                  `nowOf` (`now.ts`)
 //   what became of it since a leg was written                `raisedOn` (`now.ts`), by the table `CONDITIONS`
+//   whether a calculation went stale since, for a call       `staleTold` (`now.ts`), asked in that call's own sight
 //   what a leg on it earns                                   `earnsOf` (`earns.ts`)
 //   whether a leg may rest there                             `judge.ts`, by `refusalNow`
 //   the facts the grading method is given of a leg           `readLeg` (`legs.ts`)
@@ -46,6 +47,8 @@
 //   told                            a member's act writes the leg anew (`citableStill`)  no: `compared` has it now
 //   told                            its owner tells the move no longer                   no
 //   none, or told                   a later move of its kind                             yes, as another move
+//   That a calculation went stale is told to each from the day on which it did for them, where that is after the leg:
+//   it is worked out for the call, and `compared` has nothing of it.
 import { type Instant, instantAt, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
