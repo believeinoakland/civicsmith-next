@@ -84,6 +84,8 @@ function daysStated(state: State, all: readonly StatedOf[], can: Pick<CarriedInC
 }
 
 export type ActTold = Pick<CaseDetermination["act"], "what" | "named" | "when" | "actedBy">;
+/** What the team is told of an act beside what a case says of it (`ActTold` of `slice/determinations`). */
+export type ActApart = Pick<ReturnType<typeof actNamed>, "lacks" | "from" | "alike" | "mayBeMore">;
 /** What a case may say of the act of a determination. `goes` says of a document whether it may go for any rule of it;
  *  `stated` has its norms. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
@@ -96,18 +98,18 @@ export function actTold(
   can: Pick<CarriedInCase, "asCarried">,
   goes: (document: Id<string>) => boolean,
   stated: readonly StatedOf[],
-): ActTold {
+): { readonly told: ActTold; readonly apart: ActApart } {
   const event = act.event === null ? null : eventIn(state, project, act.event);
   const { given } = state;
   if (event === null) {
-    const { what, named } = actNamed(
+    const { what, named, ...apart } = actNamed(
       given.determinations,
       { project, event: null, office: act.office },
       null,
       UNTOLD,
       () => false,
     );
-    return { what, named, when: null, actedBy: [] };
+    return { told: { what, named, when: null, actedBy: [] }, apart };
   }
   const papers = byDocuments(state, project, event);
   /** What a passage gives is told only where the words stand in what travels as they were read: of a word that is
@@ -150,14 +152,18 @@ export function actTold(
     const read = entityOf(state.given.entities, state.given.whole(), entity);
     return read.ok ? [read.value.label] : [];
   });
-  const called = actNamed(
+  const {
+    what,
+    named: details,
+    ...apart
+  } = actNamed(
     given.determinations,
     { project, event: event.id, office: act.office },
     dated === "several" ? null : dated,
     { kind: isKindTold ? event.kind : null, when },
     mayGo,
   );
-  return { what: called.what, named: called.named, when, actedBy: [...new Set(labels)] };
+  return { told: { what, named: details, when, actedBy: [...new Set(labels)] }, apart };
 }
 
 /** The pieces that show the act of a determination, of those the record holds: those named for it; else those laid
@@ -187,3 +193,25 @@ export const attestedBy = (state: State, project: Id<string>, event: Id<string> 
     ),
   ),
 ];
+/** What tells an act apart in its project, whatever of it a case may say: all that the record gives of it, and each other
+ *  act of its kind and days, by which one that comes to fit it is noticed. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export function actMark(state: State, project: Id<string>, of: { readonly event: string; readonly office: string }) {
+  const { determinations } = state.given;
+  const event = eventIn(state, project, of.event as Id<string>);
+  if (event === null) return null;
+  const act = { project, event: event.id, office: of.office as Id<string> };
+  const [zone, within] = [zoneOf(state), state.within ?? undefined];
+  const dated = zone === null ? null : { zone, days: null };
+  const whole = actNamed(determinations, act, dated, null, () => true, within);
+  const beside = actNamed(
+    determinations,
+    act,
+    dated,
+    { kind: event.kind, when: dateGiven(event) },
+    () => false,
+    within,
+  );
+  return [whole.named, beside.alike, beside.mayBeMore];
+}

@@ -19,7 +19,7 @@ type Read = NonNullable<Awaited<ReturnType<C.DeterminationsForCases["read"]>>>;
 export type OfRules = Pick<
   Read,
   | ("otherwise" | "unstated" | "unmentioned" | "unbroken" | "causeless" | "shownNoMore")
-  | ("notGiven" | "leftOut" | "against")
+  | ("notGiven" | "leftOut" | "against" | "acts" | "determinations")
 >;
 export type SlotsRead = Readonly<
   Record<"risk", CaseDocument["risk"] | null> &
@@ -48,6 +48,14 @@ export type SlotsRead = Readonly<
   /** What the owner who prepares is told of its rules and what it leaves out of them; `null` where nothing was read. */
   readonly ofRules: OfRules | null;
 };
+
+/** The determinations of which the case states an outcome. */
+export const outcomesOf = (determinations: Read["determinations"]): ReadonlySet<string> =>
+  new Set(
+    determinations.flatMap(({ determination, rules = [] }) =>
+      rules.some((rule) => !("none" in rule)) ? [determination] : [],
+    ),
+  );
 
 /** What was determined is read first, since an escalation is told of only beside an outcome that the case states. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
@@ -86,6 +94,13 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
   if (answered?.unseen)
     for (const { key } of making.asked.draft.parts.findings.words ?? [])
       making.want({ want: "in_your_sight", entry: key as EntryKey });
+  const judgedActs = outcomesOf(read?.determinations ?? []);
+  for (const { determination, from, fits } of read?.acts ?? []) {
+    making.actsFrom.set(determination, new Set(from));
+    // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+    // canon:cg6zej — Publication ceremony
+    if (fits !== null && judgedActs.has(determination)) making.want({ want: "act_told_apart", ...fits });
+  }
   read?.determinations.forEach(({ determination }, item) => {
     making.places.set(JSON.stringify(["determination", determination]), { to: "determination", item });
   });

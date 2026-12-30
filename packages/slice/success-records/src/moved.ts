@@ -5,7 +5,7 @@
 //
 // | It is told of | By |
 // |---|---|
-// | a determination of which the case has a rule, another on its findings of the same act, or one that an outcome names | how it stands and, while live, the mark of how it reads, with what is said of another team's work it rests on; `determinationsChangedAfter` |
+// | a determination of which the case has a rule, another on its findings of the same act, or one that an outcome names | how it stands and, while live, the mark of how it reads, with what is said of another team's work it rests on; of one with a rule of the case, what tells its act from others of its kind and day; `determinationsChangedAfter` |
 // | a cure carried | whether it stands, what is held of what shows it, and the mark of both its determinations; `determinationsChangedAfter`, of its breach |
 // | a harm carried | its latest statement, whether it stands, what is held of what shows it, and the mark of its determination |
 // | a success carried | what took its place; what the questions that show it come to, and whether that is more than the team's own acts; `questionsChangedAfter` and `projectChangedAfter`, of each question under it |
@@ -27,6 +27,7 @@ import {
 } from "@civicsmith/slice-determinations";
 import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
+import { actMark } from "./act-told.ts";
 import { thingOf } from "./eyes.ts";
 import { type Carried, carriedHeld, evidenceOf, outcomeShownBy, waitingFor } from "./outcomes.ts";
 import { restsNow, showsOtherwise } from "./own-acts.ts";
@@ -124,7 +125,9 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   for (const id of chosen) {
     if (all.some((one) => one.determination === id)) continue;
     const its = determinationLine(determinations, id as Id<string>).find((one) => one.determination === id);
-    if (its !== undefined) acts.add(actOf(its));
+    if (its === undefined) continue;
+    acts.add(actOf(its));
+    stands.push([id, actMark(state, its.project, its)]);
   }
   for (const one of all) {
     const { determination, standing } = one;
@@ -132,7 +135,9 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     if (!chosen.has(determination) && !acts.has(actOf(one))) continue;
     told.add(determination);
     // Of one that isn't live a case is given its id and no more, so what else it reads counts for nothing.
-    stands.push([determination, standing.is, standing.is === "live" ? one.mark : null]);
+    const isLive = standing.is === "live";
+    const act = isLive && chosen.has(determination) ? actMark(state, project, one) : null;
+    stands.push([determination, standing.is, isLive ? one.mark : null, act]);
   }
   for (const one of of.case === null ? [] : waitingFor(state, project, of.case)) {
     const { carried } = one;

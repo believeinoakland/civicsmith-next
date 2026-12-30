@@ -52,6 +52,25 @@ async function added(w: World, act: string, attestation: Parameters<typeof gover
 const actsOf = (given: Given) => given?.determinations.map(({ act }) => act);
 
 export const Cases = casesObject({
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  // canon:cg6zej — Publication ceremony
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "an act is told apart from what else its project sees, and another of its day that comes to fit what is said voids what was prepared":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const given = caseOf(w, its.found);
+      const alone = await given.read();
+      assert.deepEqual(alone?.acts, [{ determination: its.id, from: [], fits: null }]);
+      await given.moved();
+      await event(w, day("2024-06-04"));
+      assert.equal(await given.moved(), false, "one of another day is nothing to it");
+      const other = await event(w, day("2024-06-03"));
+      assert.equal(await given.moved(), true);
+      const [act] = (await given.read())?.acts ?? [];
+      const lacks = ["concerned", "party", "within"];
+      assert.deepEqual(act?.fits, { determination: its.id, lacks, alike: [other], mayBeMore: false });
+    },
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   "a hidden project's paper moves nothing in the case of another, whether its owner may see that project or not":

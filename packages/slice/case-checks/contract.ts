@@ -133,6 +133,7 @@ import type { Bar, LegTarget } from "@civicsmith/slice-basis";
 import type { Bias } from "@civicsmith/slice-bias";
 import type {
   Acknowledged,
+  ActFits,
   CaseFault,
   CaseNotice,
   CaseWant,
@@ -884,6 +885,9 @@ export type RulesHad = {
  *    `unmentioned`, what was left out of a question and is not mentioned in the case;
  *    `unbroken`, the outcomes carried whose breach the case doesn't state as one, and the cures whose later act it doesn't
  *    state as having followed the rule;
+ *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
+ *    whoever has a document's words left out of a copy; and what of it would fit another act too (`ActFits`), `null` where
+ *    nothing does: whichever other act it is, that one fits is told alike to every call;
  *    `causeless`, the determinations of which a cause is stated that the case can't show, though the record holds what
  *    does; and
  *    `shownNoMore`, what no held document shows any more: a determination left out for its act, or stated without its
@@ -919,7 +923,8 @@ export type RulesHad = {
  *    not changed by it; it is told once it waits no more. Nor is a determination of another act than those of the chosen
  *    rules, since merely made it changes nothing; one of the same act is, as it may have to be named (`RulesLeftOut`).
  *    `words` names each determination the case states with its cause, and each outcome it states, none while it is being composed: `expunged` is of those words. What an outcome was
- *    worked out from is in the mark of its determination, so a thing laid or left out is told though the outcome is the
+ *    worked out from is in the mark of its determination, and what tells the act of a chosen rule from others of its kind
+ *    and day is looked at too, one that came to the record since among them; so a thing laid or left out is told though the outcome is the
  *    same; that a member asked a question for what is missing is not told. It never asks how
  *    a prepared case stands: two held cases would else ask each other without end. `within` is as `settles` takes it. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
@@ -973,6 +978,11 @@ export type DeterminationsForCases = {
     readonly against: readonly (RuleOf & { readonly named: boolean; readonly part: ListPart | null })[];
     readonly unmentioned: readonly (RuleOf & { readonly question: string; readonly document: Id<string> })[];
     readonly unbroken: readonly string[];
+    readonly acts: readonly {
+      readonly determination: Id<string>;
+      readonly from: readonly Id<string>[];
+      readonly fits: ActFits | null;
+    }[];
     readonly causeless: readonly Id<string>[];
     readonly shownNoMore: readonly Extract<CaseNotice, { readonly notice: "shown_no_more" }>["of"][];
   } | null>;

@@ -225,9 +225,11 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
       return one !== null && unlooked.has(String(one.stated)) ? [String(material)] : [];
     }),
   );
-  /** Whether what tells of the act of a determination, its rules apart, was read in such a document, or can't be told. */
+  /** Whether what tells of the act of a determination, its rules apart, was read in such a document, a number of what it
+   *  concerned or the day of the larger event among it, or can't be told. */
   const isActOf = ({ determination }: CaseDetermination): boolean => {
     if (kept.size === 0) return false;
+    if ([...(making.actsFrom.get(determination) ?? [])].some((document) => kept.has(document))) return true;
     const [rests] = making.state.determinations?.restsOn(making.project, [{ determination }], []) ?? [];
     return rests == null || rests.some((on) => "document" in on && kept.has(String(on.document)));
   };

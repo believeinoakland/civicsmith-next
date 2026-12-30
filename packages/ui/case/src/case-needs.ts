@@ -19,6 +19,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { actFits, actOfFits } from "./case-acts.ts";
 import { contribution } from "./case-credits.ts";
 import { checkingAgain, type Fault, faultMended, mending, under } from "./case-mending.ts";
 import {
@@ -189,10 +190,11 @@ export function wantRow(view: CaseView, draft: Draft, want: CaseWant, at: number
         : null,
       "leg" in want ? said({ key: "screen.published.leg-of", values: { n: want.leg + 1 } }) : null,
       want.want === "calculation_stated" ? calculationNamed(want.calculation) : null,
+      want.want === "act_told_apart" ? actOfFits(view, draft, want) : null,
       want.want === "calculation_stated" ? said(codeWord("case-checks", want.why)) : null,
       want.want === "readable" ? said(codeWord("review-copies.evidence-part", want.part)) : null,
     ),
-    says,
+    says: want.want === "act_told_apart" ? layout("stack", actFits(view, want), says) : says,
   });
 }
 

@@ -128,6 +128,8 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
   genuine_stated: "What shows this document to be genuine has to be stated again.",
   person_facts_said:
     "Something in the case may give somebody's race, sex, age or the like, and no owner has said that it doesn't.",
+  act_told_apart:
+    "The case states an outcome of an act, and what it may say of that act would fit another act too. Put a document into the case that gives a detail by which they differ, join the two if they are one act recorded twice, or take the act out of the case.",
   own_matter_stated: "The owner hasn't said that nothing in the case is about a private person in their own matter.",
   acceptance_words: "Something is missing from another team's finding, and nobody has said what in words.",
   in_your_sight:
@@ -176,6 +178,8 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   look_again: "Something this finding rests on has changed since the project concluded it.",
   bias_debt: "The case doesn't say that this finding was concluded under the declared bias now in force.",
   rests_on_another_team: "This finding rests on another team's work.",
+  act_fits_another:
+    "What the case may say of this act would fit another act too. A document that gives a detail by which they differ would tell them apart.",
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
   outcome_left_out:
     "This outcome doesn't hold any more, or the case doesn't state what it is an outcome of, so the case leaves it out.",
