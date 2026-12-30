@@ -1,7 +1,17 @@
 // One due date of several counts: of an office of which it isn't known for certain which body it was part of, counted for
 // each whose calendar may govern (`ways.ts`). The same day by all stands; else it is one of several days, and says why.
-import { bounds, type DateTime, type Due, type DueAnswer, type Observed } from "@civicsmith/found-civil-time";
+import {
+  bounds,
+  type DateTime,
+  type Due,
+  type DueAnswer,
+  type FactOf,
+  type Jurisdiction,
+  type Observed,
+  type Office,
+} from "@civicsmith/found-civil-time";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import { isObject } from "./shapes.ts";
 
 type Counted = Extract<DueAnswer, { readonly due: Due }>;
 /** What a rule, or one's own number of days, was counted as; a day stated is counted for no office. */
@@ -15,6 +25,52 @@ const same = (a: unknown, b: unknown): boolean => canonicalJson(a as JsonValue) 
 const once = <T>(all: readonly T[]): readonly T[] => [
   ...new Map(all.map((one) => [canonicalJson(one as JsonValue), one])).values(),
 ];
+
+/** Whose calendar a date is counted on: the role by which the profiles name an office, `null` for the jurisdiction's own;
+ *  the jurisdiction as it counts for that office alone; and what reads each of its closed days' entries. */
+export type CountedAt = {
+  readonly office: Office | null;
+  readonly jurisdiction: Jurisdiction;
+  readonly factOf: FactOf;
+};
+
+/** A count for one office, and, where it gives no day, or none for a longer time, since the closed days of some year
+ *  aren't known, the same as if none were in that year. */
+export type CountedLeast = { readonly by: DueAnswer; readonly least: DueAnswer | null };
+
+/** The most years that one count is made as if without closed days. */
+const YEARS_MAX = 10;
+
+/** The year, and the list if one is named, whose closed days a count, or its longer time, couldn't go by. */
+function unknownYear(one: DueAnswer): { readonly year: number; readonly list: string | null } | null {
+  const longer = "trace" in one && "extension" in one.trace ? one.trace.extension : undefined;
+  const untold = "undetermined" in one ? one : longer !== undefined && "undetermined" in longer ? longer : null;
+  const fills: { readonly year?: string; readonly list?: string } = untold?.why.fills ?? {};
+  return fills.year === undefined ? null : { year: Number(fills.year), list: fills.list ?? null };
+}
+
+/** The date counted for an office, and beside it the first day that it may be where closed days aren't known: a year of
+ *  which they aren't is counted by its weekends alone, since a day on which an office is closed only makes a time that runs
+ *  forward end later. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function leastBy(at: CountedAt, count: (at: CountedAt) => DueAnswer): CountedLeast {
+  const by = count(at);
+  const open = new Set<unknown>();
+  let [least, view] = [by, at.jurisdiction.view as unknown as { readonly holidays?: unknown }];
+  for (let gap = unknownYear(by); gap !== null && open.size < YEARS_MAX; gap = unknownYear(least)) {
+    const { year, list } = gap;
+    const none = { year, ...(list === null ? {} : { list }), days: [] };
+    const isOfYear = (held: unknown): boolean =>
+      isObject(held) && Number(held.year) === year && (held.list ?? null) === list;
+    const holidays = Array.isArray(view.holidays) ? view.holidays : [];
+    open.add(none);
+    view = { ...view, holidays: [...holidays.filter((held) => !isOfYear(held)), none] };
+    const jurisdiction = { ...at.jurisdiction, view: view as unknown as Jurisdiction["view"] };
+    const factOf: FactOf = (held) => (open.has(held) ? { status: "unconfirmed" } : at.factOf(held));
+    least = count({ ...at, jurisdiction, factOf });
+  }
+  return { by, least: open.size === 0 ? null : least };
+}
 
 /** When a day begins and is over; one that has no end is over last of all. */
 function edges(day: DateTime): readonly [begins: number, ends: number] {
@@ -86,21 +142,28 @@ function readBy(
 
 /** The due date by the counts for every office that may be the nearest, `nearest` those that are by all the lines and
  *  `others` those that are if some don't hold. Where one of the nearest gives no day, the whole has none, with its reason.
- *  Where one of the others gives none, its closed days not being known, it is told from the first day by the rest, and
- *  without an end, so that nothing is overdue by it: that one is late can't be said by a line that may not hold. How it
- *  was counted is told of the first of the nearest, but for the calendar entries, which are those that all of them read. */
+ *  Where one of the others gives none, its closed days not being known, it is told from the first day that it may be
+ *  by any (`leastBy`), and without an end, so that nothing is overdue by it: that one is late can't be said by a line that
+ *  may not hold. A time that runs back begins earlier by each closed day, so there no first day is known either, and it has
+ *  none. How it was counted is told of the first of the nearest, but for the calendar entries, which are those that all of them read. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
-export function countedByAll(nearest: readonly [DueAnswer, ...DueAnswer[]], others: readonly DueAnswer[]): DueAnswer {
+export function countedByAll(
+  nearest: readonly [DueAnswer, ...DueAnswer[]],
+  others: readonly CountedLeast[],
+): DueAnswer {
   const [first, ...alike] = nearest;
   const untold = nearest.find((one) => !isCounted(one));
   if (untold !== undefined) return untold;
   if (!isCounted(first) || "date" in first.trace || (alike.length === 0 && others.length === 0)) return first;
-  const rest = [...alike, ...others].filter(isCounted);
-  const isUntold = others.some((one) => !isCounted(one));
+  const rest = [...alike, ...others.map(({ by }) => by)].filter(isCounted);
+  const open = others.find(({ by }) => !isCounted(by))?.by;
+  if (open !== undefined && first.trace.direction === "backward") return open;
+  const isUntold = open !== undefined;
+  const least = others.flatMap((one) => (one.least !== null && isCounted(one.least) ? [one.least] : []));
   const told = together(
     first.due,
-    rest.map((one) => one.due),
+    [...rest, ...least].map((one) => one.due),
   );
   const due = isUntold ? endless(told) : told;
   const { trace } = first;
@@ -119,7 +182,9 @@ export function countedByAll(nearest: readonly [DueAnswer, ...DueAnswer[]], othe
     extension &&
     together(
       extension.due,
-      rest.flatMap((one) => ("extension" in one && one.extension !== undefined ? [one.extension.due] : [])),
+      [...rest, ...least].flatMap((one) =>
+        "extension" in one && one.extension !== undefined ? [one.extension.due] : [],
+      ),
     );
   const longer = longerTold && (isUntold || !rest.every(isLonger) ? endless(longerTold) : longerTold);
   const extended = trace.extension;

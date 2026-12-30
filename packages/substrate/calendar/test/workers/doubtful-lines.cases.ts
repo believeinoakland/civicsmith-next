@@ -117,13 +117,14 @@ export const Cases = casesObject({
   },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "where the closed days without the line aren't known, the day by it has no last one beside it; where those by it aren't, there is none":
+  "where the closed days without the line aren't known, it is due from the first day by weekends alone, and no last one is told; where those by it aren't, there is none":
     async (s) => {
       const { w, port, desk } = await town(s, false);
       w.lines.push({ from: desk, to: port, ...NO_END });
       const { ann } = w.ctx;
       const lines = ["line-0"];
-      assert.deepEqual(told(w, ann, askOf(desk)), { days: [PORT, `${PORT}/..`], why: ["office_lines_unknown"], lines });
+      // The town may be open on the day on which the port is closed, so it may be due a day before the port's.
+      assert.deepEqual(told(w, ann, askOf(desk)), { days: [TOWN, `${PORT}/..`], why: ["office_lines_unknown"], lines });
       const own: OwnDaysAsk = {
         basis: "rule",
         statedBy: "law",

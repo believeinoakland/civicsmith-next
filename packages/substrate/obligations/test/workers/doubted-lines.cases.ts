@@ -53,12 +53,14 @@ export const Cases = casesObject({
       const { w, clerk, desk, duty } = await town(s, false);
       await partOf(w, desk, clerk, captured(w), null);
       await pass(w, THURSDAY);
-      await pass(w, SUNDAY);
-      await pass(w, SUNDAY, "18");
+      // The town may be open on Friday, so it may have been due then.
+      await pass(w, SATURDAY);
       const { ann } = w.ctx;
       assert.deepEqual(await changesOf(w, duty, ann), BETWEEN);
+      await pass(w, SUNDAY);
+      assert.deepEqual(await changesOf(w, duty, ann), BETWEEN);
       assert.equal((await told(w, duty, ann)).at(-1), "noticed 0");
-      const days = [SATURDAY, `${SATURDAY}/..`];
+      const days = [FRIDAY, `${SATURDAY}/..`];
       assert.deepEqual(await dueNow(w, duty, ann), { days, why: ["office_lines_unknown"] });
     },
 

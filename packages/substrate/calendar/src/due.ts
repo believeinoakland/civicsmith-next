@@ -5,11 +5,11 @@ import {
   bounds,
   type DueAnswer,
   due,
+  type FactOf,
   type Jurisdiction,
   type Lead,
   type LevelGiven,
   localDay,
-  type Office,
   officeLevels,
   setBy,
   type TimeRule,
@@ -54,7 +54,7 @@ import { asJson, isObject, keysAre, memberText, NAME_MAX, passage } from "./shap
 import type { CalendarState } from "./state.ts";
 import { eventIdOf } from "./time.ts";
 import { entryOf, governingOffices, type Loose } from "./ways.ts";
-import { countedByAll } from "./ways-counted.ts";
+import { type CountedAt, countedByAll, leastBy } from "./ways-counted.ts";
 
 /** The rule of that key in the jurisdiction's deadlines, or `null`. */
 function ruleOf(state: CalendarState, key: string): Loose | null {
@@ -127,10 +127,6 @@ const venueUndetermined = (venue: string, anchor: When, asked: SetBy): DueAnswer
 const officeUndetermined = (why: Undetermined["why"], asked: SetBy): DueAnswer =>
   ({ undetermined: true, code: "due_undetermined", why, ...setBy(asked) }) as DueAnswer;
 
-/** Whose calendar a date is counted on: the role by which the profiles name an office, `null` for the jurisdiction's own,
- *  and the jurisdiction as it counts for that office alone. */
-type CountedAt = { readonly office: Office | null; readonly jurisdiction: Jurisdiction };
-
 /** The due date of an entity, counted for each office whose calendar may govern for it (`governingOffices`). */
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -140,6 +136,7 @@ function countedFor(
   entity: EntityId,
   from: When,
   asked: SetBy,
+  factOf: FactOf,
   count: (at: CountedAt) => DueAnswer,
 ): Outcome<DueAnswer, "entity_unknown"> {
   if (entityHeld(state, ctx, entity) === null) return refuse("entity_unknown");
@@ -150,14 +147,14 @@ function countedFor(
     return accept(officeUndetermined({ code: "office_bodies_alike", fills: { offices } }, asked));
   }
   const jurisdiction = jurisdictionGoverned(state);
-  const by = (entry: Loose | null): DueAnswer =>
-    count(
-      entry === null
-        ? { office: null, jurisdiction }
-        : { office: String(entry.role), jurisdiction: onlyOf(jurisdiction, entry) },
-    );
+  const atOf = (entry: Loose | null): CountedAt =>
+    entry === null
+      ? { office: null, jurisdiction, factOf }
+      : { office: String(entry.role), jurisdiction: onlyOf(jurisdiction, entry), factOf };
+  const by = (entry: Loose | null): DueAnswer => count(atOf(entry));
   const [first, ...alike] = governing.nearest;
-  return accept(countedByAll([by(first), ...alike.map(by)], governing.others.map(by)));
+  const others = governing.others.map((entry) => leastBy(atOf(entry), count));
+  return accept(countedByAll([by(first), ...alike.map(by)], others));
 }
 
 /** An answer undetermined because the date counted from is not held. */
@@ -217,11 +214,10 @@ export function dueDateRun(
   // One's own number of days has a passage too, and is counted.
   if ("after" in ask) {
     const { cites, office: entity, ...asked } = ask;
-    const count = (at: CountedAt): DueAnswer =>
-      due({ ...asked, ...at, citation: cites as unknown as JsonValue, factOf });
+    const count = (at: CountedAt): DueAnswer => due({ ...asked, ...at, citation: cites as unknown as JsonValue });
     return entity === null
-      ? accept(count({ office: null, jurisdiction: jurisdictionGoverned(state) }))
-      : countedFor(state, ctx, entity, ask.from, ask, count);
+      ? accept(count({ office: null, jurisdiction: jurisdictionGoverned(state), factOf }))
+      : countedFor(state, ctx, entity, ask.from, ask, factOf, count);
   }
   // A day stated is counted from nothing, so no rule, calendar or event is read for it.
   if ("cites" in ask) {
@@ -247,17 +243,17 @@ export function dueDateRun(
     const countAt =
       (level: LevelGiven) =>
       (at: CountedAt): DueAnswer =>
-        due({ basis: "rule", rule: rule as TimeRule, anchor, ...at, level, factOf });
-    if (ask.office === null) return accept(countAt("unknown")({ office: null, jurisdiction }));
+        due({ basis: "rule", rule: rule as TimeRule, anchor, ...at, level });
+    if (ask.office === null) return accept(countAt("unknown")({ office: null, jurisdiction, factOf }));
     if (typeof ask.office === "object") {
       const held = venueHeld(state, ask.office);
       if (held === "none") return refuse("venue_unknown");
       const office = { venue: ask.office.venue };
       if (held === "kind") return accept(venueUndetermined(office.venue, anchor, ask));
-      return accept(countAt(venueLevel(state, office))({ office, jurisdiction }));
+      return accept(countAt(venueLevel(state, office))({ office, jurisdiction, factOf }));
     }
     const level = levelOf([entryOf(state, ctx, ask.office)?.level]);
-    return countedFor(state, ctx, ask.office, anchor, ask, countAt(level));
+    return countedFor(state, ctx, ask.office, anchor, ask, factOf, countAt(level));
   }
   const held = eventWhen(state, ctx, ask.precedes, "dependency");
   if (typeof held === "string") return refuse(held);

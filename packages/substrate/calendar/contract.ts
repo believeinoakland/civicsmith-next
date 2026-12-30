@@ -958,8 +958,9 @@ export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] }
  *  jurisdiction's own calendar where the lines known to hold lead to none. The same day by all stands; where they give
  *  several, it is uncertain between the first and the last (`office_lines_open`), so nothing is overdue before the last.
  *  Where the closed days of one that governs only if a line doesn't hold aren't known, it is uncertain from the first day by
- *  the rest, and the last has no end, an open interval of EDTF (`office_lines_unknown`), so nothing is overdue by it, as
- *  where one's own days are counted and the closed days aren't known. It is undetermined where one nearest by all the lines gives no day, where two are equally
+ *  any, those of a year not known being counted by its weekends alone, and the last has no end, an open interval of EDTF
+ *  (`office_lines_unknown`), so nothing is overdue by it, as where one's own days are counted and the closed days aren't
+ *  known; and a time that runs back from its day has then no day at all. It is undetermined where one nearest by all the lines gives no day, where two are equally
  *  near by lines known to hold (`office_bodies_alike`), and where a body's lines were refused, cut short or too many, or go
  *  up past eight bodies (`office_lines_unread`). All of it is by the lines that the call sees, and tells of no other.
  *
