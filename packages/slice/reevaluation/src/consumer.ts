@@ -8,6 +8,7 @@ import { purgesSoFar } from "@civicsmith/kernel-store";
 import { basesOf } from "./bases.ts";
 import { calculationMoves, isNewSince, marksUnder } from "./calculations.ts";
 import { causeId } from "./causes.ts";
+import { dutyMoves, isNewDutyMove } from "./duties.ts";
 import { editionsOf } from "./editions.ts";
 import { FEED_NAMES, hasTold, hear } from "./feeds.ts";
 import { flagsOn } from "./heard.ts";
@@ -102,10 +103,12 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
     );
     for (const one of strengths) meetStrength(state, tx, question, one);
     const flagged = flagsMet(state, question, legs);
-    // What went stale to others alone is no cause here, and each of them is told of it by `lookAt` in their own call.
+    // What went stale, or moved a duty, to others alone is no cause here, and each of them is told of it by `lookAt` in their own call.
     const elsewhere = calculationMoves(state, tx, ctx, bases, marks, at);
+    const duties = dutyMoves(state, bases);
+    const last = lastLook(state, question);
     const met = meet(state, tx, question, [...causes, ...flagged, ...unseen], state.instant());
-    if (met.length > 0 || isNewSince(elsewhere.moved, lastLook(state, question)))
+    if (met.length > 0 || isNewSince(elsewhere.moved, last) || isNewDutyMove(duties, last))
       tell(state, tx, "finding_moved", question, null);
     lookedAt(state, tx, question, {
       at,
@@ -114,6 +117,7 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
       newest: [
         ...[...causes, ...flagged].map(({ since }) => since),
         ...elsewhere.stale,
+        ...duties,
         // Neither what couldn't be read nor a conflict whose other side the reader may not see is told with a date.
         ...[...unread, ...unseen].map(() => null),
       ],

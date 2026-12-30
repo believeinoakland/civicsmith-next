@@ -14,6 +14,7 @@ import {
 import type * as C from "../contract.ts";
 import { Look } from "./earns.ts";
 import { hunchesIn } from "./hunches.ts";
+import { isNone } from "./now.ts";
 import { originsWithin } from "./origins.ts";
 import { conditionsTold, goneIn, isWithheld, sightOf } from "./show.ts";
 import { State } from "./state.ts";
@@ -47,6 +48,7 @@ export async function chainRead(
         target: read.held.target,
         by: read.held.by,
         seen: seen.get(id)?.[place] === true,
+        dutyGone: read.held.target.kind === "occurrence" && isNone(read.earns.occurrence),
         conditions: await conditionsTold(state, ctx, read),
       });
     all &&= known !== null && !isWithheld(state, ctx, known, one.legs, seen.get(id) ?? []);

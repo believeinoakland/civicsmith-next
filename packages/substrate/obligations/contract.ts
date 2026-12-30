@@ -121,6 +121,7 @@ import {
   bindingReader as bindingReaderImpl,
   changeLimits as changeLimitsImpl,
   changeSeen as changeSeenImpl,
+  changesAt as changesAtImpl,
   commitmentsReader as commitmentsReaderImpl,
   dutiesEnded as dutiesEndedImpl,
   dutyEnded as dutyEndedImpl,
@@ -1145,6 +1146,13 @@ export const changeSeen: (
   ctx: CallContext,
   change: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
 ) => boolean = changeSeenImpl;
+
+/** Takes the handle, an obligation and an occurrence's key, and answers at once every instant at which a change of its state
+ *  was recorded, whoever is told of it, in order. For a consumer that keeps where to look: a member is shown none of them but
+ *  their own (`transitionsFor`). */
+// canon:m3nb22 — A count is a disclosure
+export const changesAt: (obligations: Obligations, obligation: string, occurrence: string) => readonly Instant[] =
+  changesAtImpl;
 
 /** Who may see a recorded change of state: `limitedTo`, by all it rests on that this package can ask about; and `item`, the
  *  item of a trigger source that set its occurrence running, `null` for a trigger of another kind. Who sees that item is

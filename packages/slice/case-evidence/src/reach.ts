@@ -14,10 +14,11 @@ import { type Chain, chainOf } from "@civicsmith/slice-question-reading";
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import { gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { normDocuments } from "@civicsmith/substrate-norms";
-import { type OccurrenceRead, occurrenceAt } from "@civicsmith/substrate-obligations";
+import type { OccurrenceRead } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { amountsBehind, connectionIn } from "./connections.ts";
 import { heldCredit, remember, wordId } from "./credit.ts";
+import { dutyIn } from "./duties.ts";
 import { goneFor, isLimited } from "./gone.ts";
 import { isSession, type State } from "./state.ts";
 import { json, unique } from "./values.ts";
@@ -66,8 +67,8 @@ function ofCalculation(state: State, who: CallContext, id: Id<"CALC">): Behind |
   };
 }
 /** What a case states of an occurrence, or stands on, and a call may see wrongly: what set it running, when it was due, and
- *  whether its event lies within the limits of its duty. That what it rests on had ended by then, by something the call may
- *  not see, keeps nothing out of its sight: the case itself says that a record not shown tells it otherwise. */
+ *  whether its event lies within the limits of its duty. That what it rests on had ended by then, or before
+ *  the day that set it running, by something the call may not see, keeps nothing out of its sight: the case itself says that a record not shown tells it otherwise. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 const daysOf = ({ occurrence: { derivation } }: OccurrenceRead): string =>
   json([derivation.triggerDate, derivation.dueDate, derivation.heldAgainst?.lies ?? null]);
@@ -79,11 +80,12 @@ const daysOf = ({ occurrence: { derivation } }: OccurrenceRead): string =>
 async function ofOccurrence(
   state: State,
   who: CallContext,
+  project: Id<string>,
   { obligation, occurrence }: Extract<LegTarget, { readonly kind: "occurrence" }>,
 ): Promise<Behind | null> {
   const asOf = instantAt(state.given.clock.now(), "second");
-  const read = await occurrenceAt(state.given.obligations, who, { obligation, occurrence, asOf });
-  const given = await occurrenceAt(state.given.obligations, state.given.whole(), { obligation, occurrence, asOf });
+  const { read } = await dutyIn(state, who, project, { obligation, occurrence, asOf });
+  const { read: given } = await dutyIn(state, state.given.whole(), project, { obligation, occurrence, asOf });
   if (!read.ok) return !given.ok && given.code === "occurrence_unknown" ? NOTHING : null;
   if (!given.ok || daysOf(given.value) !== daysOf(read.value)) return null;
   const passages = [...read.value.source.passages, ...(read.value.trigger?.passages ?? [])];
@@ -113,9 +115,14 @@ type Bringing = Extract<LegTarget, { readonly kind: keyof typeof BY }>;
 const isBringing = (target: LegTarget): target is Bringing => target.kind in BY;
 /** The documents behind a leg that names no document, as a call may see them; `null` where it may not see what the leg
  *  names, or nothing of that name is held. */
-async function behindLeg(state: State, who: CallContext, target: Bringing): Promise<Behind | null> {
+async function behindLeg(
+  state: State,
+  who: CallContext,
+  project: Id<string>,
+  target: Bringing,
+): Promise<Behind | null> {
   if (target.kind === "calculation") return ofCalculation(state, who, target.calculation);
-  if (target.kind === "occurrence") return ofOccurrence(state, who, target);
+  if (target.kind === "occurrence") return ofOccurrence(state, who, project, target);
   if (target.kind === "derived_connection") return ofConnection(state, who, target);
   // The text of a standard, a law or a policy, or the passage that cites it.
   const documents = normDocuments(state.given.norms, who, target.norm);
@@ -308,8 +315,8 @@ export async function reachIn(state: State, ctx: CallContext, asked: C.ReachAske
     }
     if (!seen) withheld = true;
     if (!isBringing(target)) continue;
-    const behind = await behindLeg(state, whole(), target);
-    const shown = seen ? await behindLeg(state, ctx, target) : null;
+    const behind = await behindLeg(state, whole(), project, target);
+    const shown = seen ? await behindLeg(state, ctx, project, target) : null;
     if (target.kind === "calculation") calculations.set(target.calculation, shown !== null);
     if (behind === null) unread.add(target.kind === "calculation" ? "calculations" : "materials");
     else if (behind.unread !== null) unread.add(behind.unread);
