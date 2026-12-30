@@ -39,7 +39,7 @@ import {
   RECOMMENDATION_FREE_WORDS,
   recommendRespects,
 } from "@civicsmith/slice-contradiction-acts";
-import { openTheories, proposeTheory } from "@civicsmith/slice-counsel-packets";
+import { openTheories, proposeTheory, THEORY_FREE_WORDS } from "@civicsmith/slice-counsel-packets";
 import {
   COMPARISON_FREE_WORDS,
   comparisonFrom,
@@ -760,7 +760,7 @@ const PROPOSALS: readonly Proposal[] = [
     listed(openFilingsProposals),
     { repeats: ["sentence"], free: FILINGS_FREE_WORDS },
   ],
-  [proposeTheory, "propose_for_filing", listed(openTheories), { ofProject: forProject }],
+  [proposeTheory, "propose_for_filing", listed(openTheories), { ofProject: forProject, free: THEORY_FREE_WORDS }],
   [proposeStanding, "propose_standing", listed(openStandingProposals), { ofProject: forProject, worded: AS_REASON }],
   [proposeFollow, "propose_standing", listed(openFollowProposals), { ofProject: forProject, worded: AS_REASON }],
   ...ofRegisters<Proposal>([
