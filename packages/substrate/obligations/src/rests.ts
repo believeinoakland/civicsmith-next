@@ -90,7 +90,8 @@ export type EventBeside = {
  *  which the calendar of its due date was found, where that is counted at an office (`lines`, absent from changes recorded
  *  before it was kept); to whom the change is told,
  *  where not to all, by the reading that each has of the source, the amounts and what met it (`told`); that its event was canceled, so that nothing was owed whatever met it (`calledOff`); that the answer of its source, which
- *  decides nothing of it, is another to some, so that each is told their own beside it (`own`); and the
+ *  decides nothing of it, is another to some, so that each is told their own beside it (`own`); that it was undetermined
+ *  since some of the days that it may be due on had passed, and not the last (`between`); and the
  *  measured evidence that counted, with what its source was asked (`null` where none counted), and whether it was one that
  *  the duty's own rule doesn't judge (`bare`). Recorded with each change of state. */
 export type Rests = {
@@ -106,6 +107,7 @@ export type Rests = {
   readonly told?: Told;
   readonly calledOff?: true;
   readonly own?: true;
+  readonly between?: true;
   readonly match: {
     readonly event: EventId | null;
     readonly payment: readonly MoneyFactId[] | null;
@@ -452,18 +454,20 @@ export function takenBack({ amounts, force = null }: Rests): "outside" | "back" 
 }
 
 /** What a change says, for whether it is one from the last before it, and why: its state; for what it says that nothing is
- *  owed, where it does (`takenBack`); how its event lies by its amounts; that its event was canceled; and what met it. */
+ *  owed, where it does (`takenBack`); how its event lies by its amounts; that its event was canceled; that the first of the
+ *  days it may be due on had passed, and not the last; and what met it. */
 export type Said = Pick<Rests, "match" | "evidence"> & {
   readonly state: string;
   readonly ground: ReturnType<typeof takenBack>;
   readonly lies: Lies["lies"] | undefined;
   readonly isCalledOff: boolean;
+  readonly isBetween: boolean;
 };
 const saidBy = (row: Record<string, unknown>): Said => {
-  const { match, evidence, amounts, calledOff, ...rests } = json<Rests>(row.rests);
+  const { match, evidence, amounts, calledOff, between, ...rests } = json<Rests>(row.rests);
   return {
     ...{ state: text(row.state), ground: takenBack({ ...rests, match, evidence, amounts } as Rests) },
-    ...{ lies: amounts?.lies, isCalledOff: calledOff === true },
+    ...{ lies: amounts?.lies, isCalledOff: calledOff === true, isBetween: between === true },
     ...{ match: match?.isTakenBack === true ? null : match, evidence },
   };
 };
@@ -480,7 +484,7 @@ export function isChange(last: Said | undefined, { state, ground }: Pick<Said, "
 /** Why a state changed, from what was told last and what is so now: an amount, where the event lies otherwise by it to the
  *  trigger's condition, or that was given or taken away; its source or its event, where either says that nothing is owed
  *  for one of these; else a match is the cause where the governing match differs from the one the last change rested on,
- *  whatever second it was made in; and that the day passed, though a calculation that isn't judged by the duty's own rule
+ *  whatever second it was made in; and that the day passed, or the first that it may be, though a calculation that isn't judged by the duty's own rule
  *  had been made by then, or something matched of which it can't be told whether it had happened. Where that can't be told
  *  any more of the very match that the last change rested on, what it rests on changed, and nobody matched anything. */
 // canon:35b01g — Transition, of an occurrence
@@ -489,7 +493,9 @@ export function causeOf(last: Said | undefined, now: Said): TransitionCause {
   if (now.ground !== null || last.ground !== null) return "source_changed";
   if (last.lies !== now.lies || last.isCalledOff !== now.isCalledOff) return "source_changed";
   const isPassed = now.state === "overdue" || now.evidence?.bare === true || now.match?.isUnsure === true;
-  if (last.state === "pending" && isPassed) return "due_passed";
+  const isUnmet = ({ match, evidence }: Said) => match === null && evidence === null;
+  if (last.state === "pending" && now.isBetween && isUnmet(now)) return "due_may_have_passed";
+  if ((last.state === "pending" || (last.isBetween && isUnmet(last))) && isPassed) return "due_passed";
   // The same match, of which it can't be told any more: its day moved, or a figure that it was paid by was withdrawn.
   const isDoubted = now.match?.isUnsure === true && last.match !== null && last.match.isUnsure !== true;
   if (isDoubted && sameMatch(now.match, { ...last.match, isUnsure: true })) return "source_changed";

@@ -236,7 +236,8 @@ export const registerInForceResolver: (calendar: Calendar, resolver: InForceReso
 /** Takes the handle and the relationship kinds an office's governing calendar is found through (an office part of a
  *  body, a body part of another), and registers them; there is one set. Filled once at startup by the composition root
  *  with `substrate/organisations`' `part_of` kind. Calendar walks them upward through traverse, as of the date counted,
- *  to the nearest that was made from an entry of the profiles; until filled, an office's own calendar alone is read. */
+ *  to the nearest that was made from an entry of the profiles, with each line of which it isn't known whether it holds
+ *  then and without it (`dueDate`); until filled, an office's own calendar alone is read. */
 export const registerGoverningLines: (
   calendar: Calendar,
   kinds: readonly RelationshipKindName[],
@@ -950,7 +951,20 @@ export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] }
  *  is counted for the level that the profiles give that office, or for the one level that the venue asked at is for.
  *  Where the rule on when an office counts something as received is that office's own, or neither tells the level, a date
  *  that it would move is uncertain between the two days, the earlier first, with the date by the office's own rule
- *  beside it as its practice (`observed` of the answer). Derived on every read and never stored: the owner of the duty or the clock
+ *  beside it as its practice (`observed` of the answer).
+ *
+ *  A line between offices of which it isn't known whether it holds on the date counted from, as one with no end stated,
+ *  isn't taken to hold, nor to have ended: the date is counted for each office that may so be the nearest, and on the
+ *  jurisdiction's own calendar where the lines known to hold lead to none. The same day by all stands; where they give
+ *  several, it is uncertain between the first and the last (`office_lines_open`), so nothing is overdue before the last.
+ *  Where the closed days of one that governs only if a line doesn't hold aren't known, it is uncertain from the first day by
+ *  any, those of a year not known being counted by its weekends alone, and the last has no end, an open interval of EDTF
+ *  (`office_lines_unknown`), so nothing is overdue by it, as where one's own days are counted and the closed days aren't
+ *  known; and a time that runs back from its day has then no day at all. It is undetermined where one nearest by all the lines gives no day, where two are equally
+ *  near by lines known to hold (`office_bodies_alike`), and where a body's lines were refused, cut short or too many, or go
+ *  up past eight bodies (`office_lines_unread`). All of it is by the lines that the call sees, and tells of no other.
+ *
+ *  Derived on every read and never stored: the owner of the duty or the clock
  *  adopts the basis, not the date. It doesn't tell what went from the event with a letter's old file, since an owner may
  *  compare what it answers: whoever hands the date on reads `Event.removed` beside it. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -961,6 +975,8 @@ export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] }
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 // canon:vv62cy — A missed dependency date is a dated fact about sequence, never a violation unless a rule also applies
 // canon:9nx9n3 — An office's own rule on when a request is received doesn't move the law's date: both days are shown, the earlier first
+// canon:n8z056 — A line carries validity in the common form; a missing end date is "not stated", never "current"
+// canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export const dueDate: (
   calendar: Calendar,
   ctx: CallContext,
@@ -968,8 +984,9 @@ export const dueDate: (
 ) => Outcome<DueDate, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale> = dueDateImpl;
 
 /** Takes what `dueDate` takes, and answers the lines by which it finds the office's calendar for the call: those of the
- *  way up to the office whose calendar governs, or to each of those that are equally near; none where the office's own
- *  governs, where no office with one is found, where the date is counted at no office, and where `dueDate` counts none. A line
+ *  way up to each office that it is counted for, or of each equally near, and, where a body's lines couldn't be read whole,
+ *  all that were gone up by; none where the office's own governs, where no office with one is found, where the date is
+ *  counted at no office, and where `dueDate` counts none. A line
  *  read in a limited document is found by some calls alone, so whoever keeps a due date keeps with it whom these lines
  *  are limited to. Internal, for the owner of the duty: it is told to nobody. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

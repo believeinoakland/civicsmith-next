@@ -203,8 +203,12 @@ const RANGES: readonly string[] = [
   "start_may_be_later",
   "business_days_open",
   "office_closures_open",
+  "office_lines_open",
+  "office_lines_unknown",
   "last_day_unknown",
 ];
+/** Those by which it isn't known whose closed days count, since it isn't of which body the office was part. */
+const LINES: readonly string[] = ["office_lines_open", "office_lines_unknown"];
 /** The day it is due, or, where that is left open, both days given for it, and why: one thing that can be read two ways
  *  gives one day or the other; several at once, or a count from something not known to the day, may give a day between
  *  the first and the last. */
@@ -224,7 +228,9 @@ export function dueSaid(due: Settled["due"], notes: Trace["notes"]): View {
       : "screen.due-date.uncertain"
     : isSpan && open.length === 0
       ? "screen.due-date.uncertain-span"
-      : "screen.due-date.uncertain-other";
+      : !isSpan && open.length > 0 && open.every((code) => LINES.includes(code))
+        ? "screen.due-date.uncertain-office"
+        : "screen.due-date.uncertain-other";
   return together(undetermined(said(why)), gapless, ...days);
 }
 

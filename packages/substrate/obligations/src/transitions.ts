@@ -6,7 +6,7 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { LiveDeadline } from "@civicsmith/substrate-calendar";
+import type { DueDate, LiveDeadline } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
 import type { Norm } from "@civicsmith/substrate-norms";
@@ -38,9 +38,11 @@ import { givenNow, ofEvent, recorded } from "./named.ts";
 import {
   dayOf,
   deriveOccurrence,
+  dueValue,
   evidenceFor,
   type Instance,
   instancesOf,
+  isEndless,
   isWithin,
   limitsOfEvent,
   type MatchSight,
@@ -534,11 +536,18 @@ async function recordPart(
           ? { match: standing.match, dated: standing.dated, evidence: standing.evidence }
           : { match: null, dated: [], evidence: null };
         const reached: OccurrenceState = back === null ? stands : "discharged";
+        // Of the days that it may be due on the last has no end where the office's closed days aren't known.
+        const hasNoLast = isEndless(dueValue(its.occurrence.due as unknown as DueDate));
+        const isBetween =
+          reached === "undetermined" &&
+          (standing.reason === "due_between_days" || (hasNoLast && standing.reason === "due_not_computed"));
         const now: Said = {
-          ...{ state: reached, ground: back, match: met.match, evidence: met.evidence },
+          ...{ state: reached, ground: back, match: met.match, evidence: met.evidence, isBetween },
           ...{ lies: lies?.lies, isCalledOff: others.calledOff === true },
         };
-        const as = { set, by, its, force, others, isOwn, holds: standing.holds, reached, back, met, lies } as const;
+        const as = {
+          ...{ set, by, its, force, others, isOwn, holds: standing.holds, reached, back, met, lies, isBetween },
+        } as const;
         return [{ ...as, isLacking: isChange(last, now), derivation, cause: causeOf(last, now) }];
       });
       type Reading = (typeof readings)[number];
@@ -553,7 +562,7 @@ async function recordPart(
       let isTold = false;
       const record = (told: readonly [Reading, ...Reading[]]): void => {
         const [first] = told;
-        const { back, reached, met, cause, its, force, others, isOwn } = first;
+        const { back, reached, met, cause, its, force, others, isOwn, isBetween } = first;
         const { trigger } = its.occurrence;
         const isGone = back !== null;
         // One of this very instant has the key, one that stands no more and that a hold keeps, or other readings': the
@@ -586,6 +595,7 @@ async function recordPart(
             ...(back === "ended" ? { ended: true as const } : {}),
           },
           ...(isOwn ? { own: true as const } : {}),
+          ...(isBetween ? { between: true as const } : {}),
           ...(lies === null || condition === null ? {} : { amounts: { condition, lies: lies.lies, by: lies.by } }),
           // Past the first four, whom a change is told to is kept though it be to all: some see more than their reading.
           ...(told.length === readings.length && !isElsewhere && !isPastApart(among)
@@ -639,10 +649,10 @@ async function recordPart(
       type Alike = { readonly told: [Reading, ...Reading[]]; readonly by: readonly string[] };
       const alike = new Map<string, Alike[]>();
       for (const one of lacking) {
-        const { back, reached, met, cause, its, others } = one;
+        const { back, reached, met, cause, its, others, isBetween } = one;
         // One whose amount isn't known is a state of its own, though another reading is undetermined by its dates.
         const isUnknown = reached === "undetermined" && one.lies?.lies === "undetermined";
-        const as = JSON.stringify([back, reached, isUnknown, met, cause, its.occurrence.trigger, others]);
+        const as = JSON.stringify([back, reached, isUnknown, isBetween, met, cause, its.occurrence.trigger, others]);
         // The smallest come first, by whose documents a row goes: one that doesn't have it by all of these has its own.
         const own = saidBy(one);
         const rows = alike.get(as) ?? [];
@@ -651,7 +661,8 @@ async function recordPart(
         else row.told.push(one);
       }
       // Where one has to wait, it is no day that passed, nor what those who see the least are told: they come first.
-      const isPassed = ({ told: [{ cause }] }: Alike) => Number(cause === "due_passed");
+      const isPassed = ({ told: [{ cause }] }: Alike) =>
+        Number(cause === "due_passed" || cause === "due_may_have_passed");
       for (const { told } of [...alike.values()].flat().sort((a, b) => isPassed(b) - isPassed(a))) record(told);
     }
     return accept(true);

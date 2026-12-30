@@ -454,9 +454,10 @@ export type MatchTakenBack = {
 };
 
 /** What changed an occurrence's state, a closed list the interface words: the first state derived for it; its due
- *  date passed unmet; a member's match came to govern; measured evidence came to count; or its source, its in-force
+ *  date passed unmet; the first of the days that it may be due on passed unmet, and not the last; a member's match came to govern; measured evidence came to count; or its source, its in-force
  *  answer, its obligation's version, an amount that its condition goes by, or a match taken back changed what is derived. */
-export type TransitionCause = "first_derived" | "due_passed" | "matched" | "evidence_read" | "source_changed";
+export type TransitionCause =
+  "first_derived" | "due_passed" | "due_may_have_passed" | "matched" | "evidence_read" | "source_changed";
 
 /** The causes, in the order above. */
 export const TRANSITION_CAUSES: readonly TransitionCause[] = TRANSITION_CAUSESImpl;

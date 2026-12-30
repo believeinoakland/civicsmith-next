@@ -1132,6 +1132,11 @@ test("a due date says its rule, what was counted and why the day moved, and wher
   // An office that may be closed on the last day leaves the days between open, beside a rule read two ways too.
   const closed = worked(two, "rule_amended_open", "office_closures_open").keys;
   assert.ok(closed.includes("screen.due-date.uncertain-other"));
+  // Of an office that may no longer be part of a body, it is said that it isn't certain whose closed days count.
+  const lined = worked(two, "office_lines_open").keys;
+  assert.ok(lined.includes("screen.due-date.uncertain-office") && lined.includes("civil-time.office_lines_open"));
+  const endless = { candidates: [day("2026-10-13"), { ...day("2026-10-13/.."), precision: "edtf" }] };
+  assert.ok(worked(endless, "office_lines_unknown").keys.includes("screen.due-date.uncertain-office"));
 });
 
 // canon:fgdedr — Only a rule may be called a deadline the law sets
