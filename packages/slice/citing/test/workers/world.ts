@@ -293,13 +293,18 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     left: new Set<string>(),
     /** Who owns every project they see, beside those who own one. */
     owning: new Set<string>(),
-    hold: false as boolean | null,
+    /** Whether a litigation hold stands: over everything, or over the one thing whose id is given. */
+    hold: false as boolean | null | string,
     /** Whether the team's scanner answers. */
     scans: true,
     /** Who may not see all that the assistant's runs had read. */
     blind: new Set<string>(),
   };
-  value(registerHoldCheck(store, async () => here.hold));
+  value(
+    registerHoldCheck(store, async (over) =>
+      typeof here.hold !== "string" ? here.hold : over.form === "whole" || over.bundle === here.hold,
+    ),
+  );
   const credentials = value(
     startCredentials(
       bound(CREDENTIALS_PACKAGE),

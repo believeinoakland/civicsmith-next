@@ -43,6 +43,18 @@ function groundRefused(ground: ExpungeGround, { stands }: HoldAnswer) {
   return stands ? "hold_in_place" : "hold_unknown";
 }
 
+/** Whether what an AI wrote on the question, and why that was set aside, is kept: it may rest on anything that the run had
+ *  read, so an answer of the hold's check for the question alone lets none of it go as confidential. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+const isKeepingRuns = ({ ground, hold }: Asked): boolean =>
+  ground.ground === "confidential" && hold.over.form === "bundle";
+/** Whether a place named holds such words. */
+function isRuns(state: State, question: C.QuestionId, { at }: C.ExpungedPlace): boolean {
+  const raised = raisedOf(state, question);
+  if (raised === null) return false;
+  return at === "surfaced_why" ? raised.why !== null && !raised.isTheirs : at === "words" && raised.isStanding;
+}
+
 const whyOf = (question: C.HeldQuestion): string | null => {
   const { origin } = question;
   return origin.from === "machine" ? origin.why : origin.from === "package" ? (origin.raised?.why ?? null) : null;
@@ -94,14 +106,20 @@ const emptied = (tx: Transaction, ctx: CallContext, { ground, hold }: Asked, tab
   void must(expunge(tx, table, key, ground, ctx.caller, hold), "a table's rows");
 
 /** The words of a question's past acts go, and whether any did that an AI's words are no part of. A line about a suggestion that some may not see is emptied as that suggestion
- *  goes, and is left by any other expunging, which would otherwise tell of it. */
+ *  goes, and is left by any other expunging, which would otherwise tell of it; and so is one of an AI's words where they
+ *  are kept. */
 function emptyActs(state: State, tx: Transaction, ctx: CallContext, question: C.QuestionId, asked: Asked): boolean {
   const raised = raisedOf(state, question);
   const words = state
     .rows(
       sql`SELECT a.*, w.reason, w.words FROM ${ACT_WORDS} AS w JOIN ${ACT} AS a ON a.place = w.place WHERE w.question = ${question}`,
     )
-    .map((row) => ({ row, goes: row.proposal === (asked.suggestion?.proposal ?? null) }));
+    .map((row) => ({
+      row,
+      goes:
+        row.proposal === (asked.suggestion?.proposal ?? null) &&
+        !(isKeepingRuns(asked) && madeIn(row, raised) !== null),
+    }));
   const going = words.filter(({ goes }) => goes);
   if (going.length === 0) return false;
   emptied(tx, ctx, asked, ACT_WORDS, { question });
@@ -234,6 +252,8 @@ export const expungeHeld: typeof C.expungeHeld = (writing, open, ctx, before, as
     return refuse("version_concluded_on", { facts: [{ name: "version", value: on }] });
   const refused = groundRefused(ground, hold);
   if (refused !== null) return refuse(refused);
+  const isKeeping = isKeepingRuns(asked);
+  if (isKeeping && places.some((place) => isRuns(state, id, place))) return refuse("hold_unknown");
 
   const now = state.instant();
   const by = { by: ctx.caller, at: now, ground };
@@ -258,7 +278,8 @@ export const expungeHeld: typeof C.expungeHeld = (writing, open, ctx, before, as
   if (row !== undefined) {
     const why = isWhy ? null : (row.why ?? null);
     // What stands of the words it was surfaced in goes with them, where they stand no longer.
-    const sameAs = row.same_as === surfacedAs(standing.words) ? row.same_as : null;
+    const isKept = isKeeping && raised?.isTheirs === false;
+    const sameAs = isKept || row.same_as === surfacedAs(standing.words) ? (row.same_as ?? null) : null;
     if (why !== (row.why ?? null) || sameAs !== (row.same_as ?? null)) {
       emptied(tx, ctx, asked, SURFACED, { question: id });
       runIn(

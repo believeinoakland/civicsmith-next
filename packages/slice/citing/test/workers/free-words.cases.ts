@@ -177,4 +177,39 @@ export const Cases = casesObject({
       // Asked again, as after a stop, it finds nothing.
       assert.deepEqual(await forgotten("unlawful_to_hold"), { ok: true, value: false });
     },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "an AI's own words that a member removes as confidential are kept while a hold stands anywhere in the team, and a member's go":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.document(LETTER);
+      const question = await asked(w, "Was the port billed once?");
+      const zanzibar = legsOn(document, "Zanzibar wrote it.");
+      const open = await suggested(w, "ai", question, zanzibar, { name: "Open" });
+      const taken = await suggested(w, "ai", question, zanzibar, { name: "Taken" });
+      await w.done("ann", setAsideSuggestedVersion, { proposal: taken, reason: null });
+      const { proposal: content } = proposed(question, legsOn(document, "The clerk wrote it."), { name: "Taken" });
+      await w.done("ann", acceptSuggestedVersion, { proposal: taken, taken: { uptake: "edited", content } });
+      const own = await suggested(w, "ann", question, legsOn(document, "The mayor wrote it."), { name: "Own" });
+
+      const removes = async (...versions: readonly string[]) =>
+        w.refused("ann", expungeFromQuestion, {
+          ...{ question, seen: (await w.read(question)).seen, reason: "It is secret." },
+          places: versions.map((version) => ({ at: "version", version }) as const),
+          ground: { ground: "confidential" },
+        });
+      const kept = (...says: readonly string[]) => says.map((one) => JSON.stringify(TABLES.map(w.rows)).includes(one));
+      w.here.hold = "elsewhere";
+      assert.equal(await removes(open), "hold_in_place");
+      assert.equal(await removes(own), "accepted");
+      // What she made theirs goes with her version; the note that she changed is the AI's, and stays.
+      assert.equal(await removes("Taken"), "accepted");
+      assert.deepEqual(kept("The mayor", "Taken", "Zanzibar"), [false, false, true]);
+      assert.deepEqual(await told(w, "ann", question), [["Open", "Zanzibar wrote it."]]);
+      assert.deepEqual(await told(w, "ann", question, true), [["", "Zanzibar wrote it.", null]]);
+      w.here.hold = false;
+      assert.equal(await removes(open), "accepted");
+      assert.equal(await removes(), "accepted");
+      assert.deepEqual(kept("Zanzibar"), [false]);
+    },
 });

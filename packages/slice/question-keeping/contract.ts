@@ -81,6 +81,7 @@ import { personsHeld as personsHeldImpl } from "./src/persons.ts";
 import {
   actsTold as actsToldImpl,
   countWork as countWorkImpl,
+  holdsRunWords as holdsRunWordsImpl,
   isInRaisedWords as isInRaisedWordsImpl,
   QUESTION_FREE_WORDS as QUESTION_FREE_WORDSImpl,
   raisedWordsExpungedUnderHold as raisedWordsExpungedUnderHoldImpl,
@@ -351,6 +352,10 @@ export const registerWorkReader: (held: HeldQuestions, owner: PackageName, reade
  *  that its run had read. It applies no sight: it is for who reads a question by no call and gives it out to readers that
  *  no call stands for, as to the public, which such words are kept from. */
 export const isInRaisedWords: (held: HeldQuestions, question: string) => boolean = isInRaisedWordsImpl;
+/** Takes the same, and returns whether anything held of how an AI raised the question is still its own: the words, why it
+ *  raised it, or a line of the history that holds words of the run's or why they were set aside. Whoever expunges from the
+ *  question asks the litigation hold of the whole team then (`expungeHeld`). It applies no sight. */
+export const holdsRunWords: (held: HeldQuestions, question: string) => boolean = holdsRunWordsImpl;
 /** Whose words something holds: the run's id, or the name of the call that sent them, and when they were held. */
 export type RunWords = Pick<MadeBy, "by" | "at">;
 /** A position in the feed of what went of the words that AIs raised questions in. */
@@ -1293,7 +1298,10 @@ export const suggestionGone: (
  *  and removes what stands there, with every earlier state of the question and the reasons, words and names of its
  *  past acts, leaving who acted and when and a tombstone for each table; or refuses, having written nothing. Why an AI
  *  raised the question goes only by who is told it, with a line that `actsTold` gives to nobody else; the line of what
- *  else goes in that act then has no reason. A version goes from every place that names it, `CitedReading` of other
+ *  else goes in that act then has no reason. What of an AI's own words is held of how it raised the question
+ *  (`holdsRunWords`) may rest on something else than the question: as confidential it goes only by an answer for the whole
+ *  store. By one for the question alone it stays, untold, and where it is named the call is refused as `hold_unknown`. A
+ *  version goes from every place that names it, `CitedReading` of other
  *  questions among them, since each holds its number and looks its name up. It is undone with the caller's transaction.
  *
  *  A suggestion no member has taken up is `slice/citing`'s own, and is not among the places. For the removal of one

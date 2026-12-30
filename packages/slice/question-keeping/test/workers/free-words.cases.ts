@@ -9,6 +9,7 @@ import {
   type HeldOpening,
   type HeldQuestion,
   heldQuestion,
+  holdsRunWords,
   questionSeen,
   raisedWordsExpungedUnderHold,
   targetsSeen,
@@ -157,4 +158,47 @@ export const Cases = casesObject({
       assert.deepEqual(await forgotten("unlawful_to_hold"), { ok: true, value: false });
       assert.deepEqual(raisedWordsExpungedUnderHold(w.held, next, 50), { expunged: [], next });
     },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "by an answer for the question alone what is confidential of a member's goes, and an AI's words stay, untold": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [ai, ann, bo] = [await w.as("assistant"), await w.as("ann"), await w.as("bo")];
+    const raised = asked(w, ai, raising(PAID));
+    assert.equal(holdsRunWords(w.held, raised.id), true);
+    const said = { reason: "Zanzibar did not." };
+    const aside = wrote(w, ann, raised, "set_aside", { state: "deferred" }, { said });
+    const taken = wrote(w, ann, aside, "taken_up", { words: "Did they pay?" });
+    w.clock.advance(1000);
+    const again = { said: { reason: "The mayor is away." } };
+    const left = wrote(w, ann, taken, "set_aside", { state: "deferred" }, again);
+    w.blind.add("bo");
+
+    const removes = (who: Ctx, places: Parameters<typeof expunged>[3], over: Parameters<typeof expunged>[6]) =>
+      expunged(w, who, w.read(who, left.id), places, { ground: "confidential" }, null, over);
+    const alone = { form: "bundle", bundle: left.id } as const;
+    const why = [{ at: "surfaced_why" }] as const;
+    assert.equal(code(await removes(ann, why, alone)), "hold_unknown");
+    value(await removes(bo, [], alone));
+    assert.deepEqual(holding(state, "The mayor is away."), []);
+    assert.deepEqual(told(w, ann, left), [
+      ["expunged", "Not ours to hold", null, false],
+      ["set_aside", null, null, true],
+      ["taken_up", null, PAID, false],
+      ["set_aside", said.reason, null, false],
+      ["surfaced", null, null, false],
+    ]);
+    assert.deepEqual(told(w, bo, left), [
+      ["expunged", "Not ours to hold", null, false],
+      ["set_aside", null, null, true],
+      ["taken_up", null, null, false],
+      ["set_aside", null, null, false],
+      ["surfaced", null, null, false],
+    ]);
+    value(await removes(ann, why, { form: "whole" }));
+    assert.deepEqual([holding(state, "Zanzibar"), holdsRunWords(w.held, left.id)], [[], false]);
+  },
 });

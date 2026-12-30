@@ -146,6 +146,20 @@ export function isTold(state: State, ctx: CallContext, question: string): boolea
 }
 export const isInRaisedWords: typeof C.isInRaisedWords = (held, question) =>
   raisedOf(State.of(held), question)?.isStanding === true;
+export const holdsRunWords: typeof C.holdsRunWords = (held, question) => {
+  const state = State.of(held);
+  const raised = raisedOf(state, question);
+  return (
+    raised !== null &&
+    (raised.isStanding ||
+      (raised.why !== null && !raised.isTheirs) ||
+      state
+        .rows(
+          sql`SELECT a.* FROM ${ACT} AS a JOIN ${ACT_WORDS} AS w ON w.place = a.place WHERE a.question = ${question} AND a.proposal IS NULL`,
+        )
+        .some((row) => madeIn(row, raised) !== null))
+  );
+};
 /** Why a question was raised, as a call is told it: `null` alike where it may not be, and where none was given. */
 export function whyTold(state: State, ctx: CallContext, raised: Raised): string | null {
   return raised.why === null || raised.isTheirs || tellingTo(state, ctx)(raised.made) ? raised.why : null;

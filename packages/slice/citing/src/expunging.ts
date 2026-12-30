@@ -1,11 +1,21 @@
 // Removing from a question what may not be held.
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { askHold, type ExpungeGround, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  type Actor,
+  askHold,
+  type ExpungeGround,
+  expunge,
+  type HoldAnswer,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import {
   armQuestions,
   type ExpungedPlace,
   expungeHeld,
   type HeldQuestion,
+  holdsRunWords,
   legsLimit,
   type QuestionPosition,
   seenByAll,
@@ -14,7 +24,8 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { forgetSaidOf, forgetSaidOn } from "./said.ts";
+import { ofTheAi, putAgain } from "./free-words.ts";
+import { forgetSaidOf, forgetSaidOn, keepUnderHold } from "./said.ts";
 import { actRefused, isEarlier, isLegHeld, onQuestion, runIn, State } from "./state.ts";
 import { forgetOrigins, keptSince, lineOf, type Suggested } from "./suggested.ts";
 import { PAIRED, SUGGESTED, TO_INTERPRET, UNDER_HOLD } from "./tables.ts";
@@ -47,6 +58,35 @@ function forgetLegs(tx: Transaction, after: HeldQuestion): void {
       runIn(tx, sql`DELETE FROM ${TO_INTERPRET} WHERE n = ${Number(row.n)}`);
 }
 
+/** Asks the hold and writes by its answer. An AI's own words on a question may rest on anything in the team, so where there
+ *  are any the whole of it is asked, which covers the question too; and where a hold stands there, what is confidential
+ *  goes by the question's own hold without them. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+async function underHold<T extends Outcome<unknown, string, object>>(
+  state: State,
+  ctx: CallContext,
+  { ground }: ExpungeGround,
+  before: HeldQuestion,
+  write: (tx: Transaction, hold: HoldAnswer, kept: "hold_in_place" | "hold_unknown" | null) => T,
+): Promise<T> {
+  const { store, held } = state.given;
+  const isAnyRuns =
+    holdsRunWords(held, before.id) ||
+    state.rows(sql`SELECT 1 FROM ${SUGGESTED} WHERE question = ${before.id} AND machine = 1 LIMIT 1`).length > 0;
+  let kept: "hold_in_place" | "hold_unknown" | null = null;
+  if (isAnyRuns) {
+    const all = await askHold(store, { form: "whole" }, (hold) => {
+      if (ground !== "confidential" || hold.stands === false) return state.transact(ctx, (tx) => write(tx, hold, null));
+      kept = hold.stands === null ? "hold_unknown" : "hold_in_place";
+      return null;
+    });
+    if (all !== null) return all;
+  }
+  return askHold(store, { form: "bundle", bundle: before.id }, (hold) =>
+    state.transact(ctx, (tx) => write(tx, hold, kept)),
+  );
+}
+
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.expungeFromQuestion>) {
@@ -63,20 +103,24 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     return reason.ok ? accept({ before: before.value, reason: reason.value }) : reason;
   };
   /** Removes the row of an account suggested, with what owners said of it. */
-  const goes = (tx: Transaction, proposal: string, question: string, hold: HoldAnswer) => {
-    forgetSaidOf(tx, proposal);
+  const goes = (tx: Transaction, proposal: string, question: string, hold: HoldAnswer, stays = false) => {
+    if (!stays) forgetSaidOf(tx, proposal);
     const gone = expunge(tx, SUGGESTED, { proposal, question }, ground, ctx.caller, hold);
     if (gone.ok) return accept(true);
     const { code } = gone;
     if (code === "ground_incomplete" || code === "hold_in_place" || code === "hold_unknown") return refuse(code);
     throw new TypeError(`citing: an account's expunging was refused (${code})`);
   };
-  const write = (tx: Transaction, hold: HoldAnswer) => {
+  /** `kept` is why an AI's own words stay, `null` where they go too: a hold that stands elsewhere in the team. */
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  const write = (tx: Transaction, hold: HoldAnswer, kept: "hold_in_place" | "hold_unknown" | null) => {
     const judged = judge();
     if (!judged.ok) return judged;
     const { before, reason } = judged.value;
     const { held, suggested } = sorted(state, ctx, before, places);
-    const [by, at] = [ctx.caller, state.instant()];
+    if (kept !== null && suggested.some((one) => ofTheAi(before, one) !== null)) return refuse(kept);
+    const isRaisedInRuns = holdsRunWords(state.given.held, before.id);
+    let isAnyAis = suggested.some(({ machine }) => machine);
     for (const { proposal } of suggested) {
       const gone = goes(tx, proposal, before.id, hold);
       if (!gone.ok) return gone;
@@ -97,7 +141,8 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     for (const suggestion of [...apart, ...(isOfAll ? [null] : [])]) {
       const asked = { places: suggestion === null ? held : [], ground, reason, hold, suggestion };
       const written = expungeHeld(state.given.writing, tx, ctx, now, asked);
-      if (!written.ok) return written;
+      // The hold of the question itself lets it go, so what refuses is that an AI's own words are named.
+      if (!written.ok) return kept !== null && written.code === "hold_unknown" ? refuse(kept) : written;
       now = written.value;
     }
     const versions = before.versions.filter(({ name }) => !now.versions.some((one) => one.name === name));
@@ -112,27 +157,35 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     // aside may quote either.
     const notes = held.flatMap((place) => (place.at === "note" ? [String(place.leg)] : []));
     for (const one of keptSince(tx, before)) {
-      const isOfVersion = versions.some(({ suggested }) => suggested?.proposal === one.proposal);
-      if (!isOfVersion && !one.legs.some(({ leg, note }) => note !== null && notes.includes(leg))) continue;
-      const kept = goes(tx, one.proposal, before.id, hold);
-      if (!kept.ok) return kept;
+      const madeOf = (all: HeldQuestion["versions"]) =>
+        all.findLast(({ suggested }) => suggested?.proposal === one.proposal);
+      const made = madeOf(versions);
+      // What was kept as its version went goes with whatever goes of the question once no hold keeps it.
+      const isLeft = isOfAll && madeOf(before.versions) === undefined;
+      const isNoted = one.legs.some(({ leg, note }) => note !== null && notes.includes(leg));
+      if (made === undefined && !isLeft && !isNoted) continue;
+      // What an AI wrote there of its own stays in silence, without what a member made theirs.
+      const left = kept === null ? null : ofTheAi(before, one, made === undefined);
+      if (left === one) continue;
+      const [row] = runIn(tx, sql`SELECT * FROM ${SUGGESTED} WHERE proposal = ${one.proposal}`);
+      const gone = goes(tx, one.proposal, before.id, hold, left !== null);
+      if (!gone.ok) return gone;
+      isAnyAis ||= one.machine;
+      if (left !== null && row !== undefined) {
+        const by = made?.by.by === "member" ? { by: made.by.member as Actor, at: made.at } : null;
+        putAgain(tx, row, { ...left, taken: left.taken ?? by });
+        continue;
+      }
       suggestionGone(state.given.writing, tx, before.id, one.proposal, legsLimit(state.given.held, one.legs));
     }
     forgetLegs(tx, now);
     // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-    if (hold.stands !== false)
-      runIn(
-        tx,
-        sql`INSERT INTO ${UNDER_HOLD} (question, ground, by_actor, at, hold) VALUES (${before.id}, ${ground.ground}, ${by}, ${at}, ${hold.stands === null ? "unknown" : "in_place"})`,
-      );
+    const isOfRuns = (isOfAll && isRaisedInRuns) || isAnyAis;
+    keepUnderHold(tx, state.instant(), before.id, { ground, by: ctx.caller, hold, isOfRuns });
     return accept({ question: now.id, seen: now.seen });
   };
   const first = judge();
-  const wrote = first.ok
-    ? await askHold(state.given.store, { form: "bundle", bundle: first.value.before.id }, (hold) =>
-        state.transact(ctx, (tx) => write(tx, hold)),
-      )
-    : first;
+  const wrote = first.ok ? await underHold(state, ctx, ground, first.value.before, write) : first;
   if (wrote.ok) await armQuestions(state.given.held);
   if (wrote.ok || wrote.code === "question_unknown") return wrote;
   return isEarlier(state, question) ? refuse("question_earlier") : wrote;
@@ -151,6 +204,7 @@ export const questionsExpungedUnderHold: typeof C.questionsExpungedUnderHold = (
       by: String(row.by_actor),
       at: String(row.at),
       hold: String(row.hold),
+      over: row.whole === 1 ? null : String(row.question),
     }));
   return { expunged, next: expunged.at(-1)?.position ?? after } as unknown as ReturnType<
     typeof C.questionsExpungedUnderHold

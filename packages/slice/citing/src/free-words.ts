@@ -2,7 +2,7 @@
 // that the AI's run had read is expunged.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { askHold, expunge, sql } from "@civicsmith/kernel-store";
+import { askHold, expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   freeWordsOf,
   proposalsTold,
@@ -18,10 +18,10 @@ import {
   targetsSeen,
 } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
-import { forgetSaidOf } from "./said.ts";
+import { forgetSaidOf, keepUnderHold } from "./said.ts";
 import { runIn, type State } from "./state.ts";
 import { lineOf, rowsOf, type Suggested } from "./suggested.ts";
-import { SUGGESTED, UNDER_HOLD } from "./tables.ts";
+import { SUGGESTED } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 /** What the account is called, what it is and what it claims are the account itself; the note on a leg stands beside.
@@ -92,6 +92,35 @@ export function tellingTo(
   };
 }
 
+const everyNote = (legs: readonly HeldLeg[]) => legs.map(({ note }) => note);
+const EVERY_PLACE = [...VERSION_FREE_WORDS.whole, ...VERSION_FREE_WORDS.beside];
+/** An account without the words that a member made theirs by the version it became, or without those of its notes alone:
+ *  the very same where none is a member's, and `null` where nothing is the AI's own and nobody said why it was set aside. */
+export function ofTheAi(question: HeldQuestion, one: Suggested, isNotesAlone = false): Suggested | null {
+  const made = takenHow(question, one, everyNote);
+  const sent = plain(one.sent);
+  const isAnyLeft = withoutFreeWords(VERSION_FREE_WORDS, sent, made) !== sent || (one.aside?.reason ?? null) !== null;
+  if (!one.machine || !isAnyLeft) return null;
+  const at = (beside: readonly string[]) => ({ whole: [], beside });
+  const places = isNotesAlone ? VERSION_FREE_WORDS.beside : EVERY_PLACE;
+  const theirs = made === null ? [] : places.filter((place) => withoutFreeWords(at([place]), sent, made) === sent);
+  const left = withoutFreeWords(at(theirs), sent) ?? sent;
+  if (left === sent) return one;
+  const { name, description, claim } = left as unknown as C.VersionProposal;
+  return { ...withWords(one, left), name, description, claim };
+}
+/** Writes the row of an account again, once it was expunged, with what is left of its words. */
+export function putAgain(tx: Transaction, row: Row, { proposal, sent, aside, taken, ...one }: Suggested): void {
+  const { name, description, claim, derivedFrom, drafted, legs } = one;
+  const account = JSON.stringify({ name, description, claim, derivedFrom, drafted, legs });
+  const { n, question, request, run, over_project, held_to, by_actor, at } = row;
+  const { aside_by, aside_at } = row;
+  runIn(
+    tx,
+    sql`INSERT INTO ${SUGGESTED} (n, proposal, question, request, run, over_project, held_to, by_actor, machine, at, sent, account, aside_by, aside_at, aside_reason, taken_by, taken_at) VALUES (${n ?? null}, ${proposal}, ${question ?? null}, ${request ?? null}, ${run ?? null}, ${over_project ?? null}, ${held_to ?? null}, ${by_actor ?? null}, 1, ${at ?? null}, ${JSON.stringify(sent)}, ${account}, ${aside_by ?? null}, ${aside_at ?? null}, ${aside?.reason ?? null}, ${taken?.by ?? null}, ${taken?.at ?? null})`,
+  );
+}
+
 /** Removes for good the AI's own words of all that one run suggested from an instant on, by the hold's answer for the
  *  whole team, since what they rest on is another thing than the question: an account that nobody took up goes whole,
  *  with what owners said of it; of one taken up, what a member made theirs stays, and why it was set aside goes. */
@@ -113,7 +142,7 @@ export const forgetVersionWords =
           const left = withoutFreeWords(
             VERSION_FREE_WORDS,
             plain(sent),
-            question.ok ? takenHow(question.value, one, (legs) => legs.map(({ note }) => note)) : null,
+            question.ok ? takenHow(question.value, one, everyNote) : null,
           );
           if (left === plain(sent) && (aside?.reason ?? null) === null) continue;
           const [row] = runIn(tx, sql`SELECT * FROM ${SUGGESTED} WHERE proposal = ${proposal}`);
@@ -128,23 +157,12 @@ export const forgetVersionWords =
             forgetSaidOf(tx, proposal);
             suggestionGone(state.given.writing, tx, id, proposal, lineOf(state, one).limited);
           } else {
-            const { name, description, claim, derivedFrom, drafted, legs, sent: says } = withWords(one, left);
-            const account = JSON.stringify({ name, description, claim, derivedFrom, drafted, legs });
-            const { n, request, run, over_project, held_to, at, aside_by, aside_at, taken_by, taken_at } = row;
-            runIn(
-              tx,
-              sql`INSERT INTO ${SUGGESTED} (n, proposal, question, request, run, over_project, held_to, by_actor, machine, at, sent, account, aside_by, aside_at, taken_by, taken_at) VALUES (${n ?? null}, ${proposal}, ${id}, ${request ?? null}, ${run ?? null}, ${over_project ?? null}, ${held_to ?? null}, ${by}, 1, ${at ?? null}, ${JSON.stringify(says)}, ${account}, ${aside_by ?? null}, ${aside_at ?? null}, ${taken_by ?? null}, ${taken_at ?? null})`,
-            );
+            putAgain(tx, row, { ...withWords(one, left), aside: aside && { ...aside, reason: null } });
           }
           went.add(id);
         }
         // Told as an expunging of the question's is, once for each.
-        if (hold.stands !== false)
-          for (const id of went)
-            runIn(
-              tx,
-              sql`INSERT INTO ${UNDER_HOLD} (question, ground, by_actor, at, hold) VALUES (${id}, ${ground.ground}, ${member}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"})`,
-            );
+        for (const id of went) keepUnderHold(tx, state.instant(), id, { ground, by: member, hold, isOfRuns: true });
         return accept(went.size > 0);
       }),
     );

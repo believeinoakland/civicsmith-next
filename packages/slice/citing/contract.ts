@@ -1517,10 +1517,11 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  where that name itself may not be held, the versions derived from it are named with it, and it goes too. A name
  *  that no version held was derived from goes with its version, and may be given again. A project that stood on one
  *  stands on nothing it can read, and is told. Under a litigation hold the confidential ground waits, and the other
- *  three go on. No published edition changes. The removal of a suggestion that not everybody who sees the question
+ *  three go on; of an AI's own words, under any in the team: beside what is named they stay then, untold. No published
+ *  edition changes. The removal of a suggestion that not everybody who sees the question
  *  may see, as of any in an AI's words, or of why an AI raised the question, is told in a line of the history that only
  *  those who could see it, and whoever removed it, are given; and where such suggestions alone are named, nothing else
- *  of the question goes, what it shows no longer included. Rung: terminal; it can never be undone. */
+ *  of the question goes, what it shows no longer included. Rung: terminal, never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1549,9 +1550,8 @@ export const expungeFromQuestion: Op<
   "authored"
 > = expungeFromQuestionImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the questions something
- *  was expunged from while a litigation hold covered them, or, of an AI's words in a version suggested, while any stood,
- *  or could not be asked, in order, with the ground, the member and which it was, for the package that keeps the holds.
- *  Internal: it applies no sight. */
+ *  was expunged from while a litigation hold covered them (`over`), or, of an AI's words, while any stood (`null`), or
+ *  could not be asked, in order, with the ground and the member, for the package that keeps the holds. No sight applies. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const questionsExpungedUnderHold: (
   citing: Citing,
@@ -1561,6 +1561,7 @@ export const questionsExpungedUnderHold: (
   readonly expunged: readonly {
     readonly position: QuestionPosition;
     readonly question: QuestionId;
+    readonly over: QuestionId | null;
     readonly ground: ExpungeGround["ground"];
     readonly by: Actor;
     readonly at: Instant;

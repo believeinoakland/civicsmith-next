@@ -286,7 +286,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "substrate/analysis-proposals": source(analysisProposalsExpungedUnderHold, given.analysisProposals),
   "slice/content": source(observationsExpungedUnderHold, given.contents, ({ observation }) => observation),
   "slice/question-keeping": source(raisedWordsExpungedUnderHold, given.held),
-  "slice/citing": source(questionsExpungedUnderHold, given.citing, ({ question }) => question),
+  "slice/citing": source(questionsExpungedUnderHold, given.citing),
   "slice/publication": publishedSource(given.publication),
   "slice/contradiction": source(contradictionsExpungedUnderHold, given.contradictions),
   "slice/steps": source(stepsExpungedUnderHold, given.steps),
