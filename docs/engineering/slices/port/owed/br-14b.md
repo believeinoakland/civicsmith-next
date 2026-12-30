@@ -9,7 +9,7 @@
 ## For the canon
 
 - `zsh6r9`: "Not built yet: no page asks an owner to agree or takes what they object to. The signing waits for them all the same." goes: it is built. That an owner decides on a suggestion before they agree, "(not built yet)", is built too (12a and this).
-- `cg6zej`: "Agree to this case", "Don't agree, and say what you object to", which owners have agreed and who is still asked, and which suggestions set aside the case names: built, no longer "(not built yet)". To be added: an owner who may not see all of the case is told that alone, and can object; another owner who sees all of it is told who can't.
+- `cg6zej`: "Agree to this case", "Don't agree, and say what you object to", which owners have agreed and who is still asked, and which suggestions set aside the case names: built, no longer "(not built yet)". To be added: an owner who may not see all of the case is told that alone, and can object; another owner who sees all of it is told who can't. And where the draft changed since, an owner who is asked reads the words that were prepared, and none of the draft's.
 - `tngehn`: "says of each other answer … whether it speaks against the claim (not built yet)" and "Every other owner then agrees": built.
 
 ## Must act
