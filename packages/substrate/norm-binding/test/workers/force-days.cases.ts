@@ -41,6 +41,7 @@ async function harbour(s: Parameters<typeof world>[0]) {
     code: (citation: string, end = "2030-12-31") => made("standard", citation, "2010-01-01", end),
     imposes: (law: Norm, code: Norm) =>
       wrote(w, recordImposition, {
+        takes: { whole: true },
         ...{ norm: code.id, body: board, by: { norm: law.id, path: null } },
         ...{ cites: textOf(law), reason },
       }),
@@ -57,7 +58,7 @@ async function harbour(s: Parameters<typeof world>[0]) {
       const doc = captured(w);
       const vote = await attestedEvent(w, doc, "2024-01-10", "vote", [board]);
       const adopting = { norm: code.id, body: board, act: { event: vote.id }, cites: whole(doc), from: { date } };
-      return wrote(w, recordAdoption, { ...adopting, detail: null, reason });
+      return wrote(w, recordAdoption, { takes: { whole: true }, ...adopting, detail: null, reason });
     },
   };
 }
@@ -66,7 +67,7 @@ async function harbour(s: Parameters<typeof world>[0]) {
 function answersOf(w: World, { id }: Norm, body: EntityId, { first, last } = YEAR) {
   const told = (days: readonly string[]) => {
     const each = days.map((date) => {
-      const read = value(binds(w.bindings, w.ctx.ann, { norm: id, body, date }));
+      const read = value(binds(w.bindings, w.ctx.ann, { path: null, norm: id, body, date }));
       return read.answer === "undetermined" ? read.why : read.answer;
     });
     return each.filter((one, n) => each.indexOf(one) === n);

@@ -27,6 +27,7 @@ export const Cases = casesObject({
       value(await act(w, proposeToNorms, { request: null, proposal }, w.ctx.assistant));
       const start = w.clock.now();
       const adoption = await wrote(w, recordAdoption, {
+        takes: { whole: true },
         norm: code.id,
         body: null,
         act: { norm: law.id },
@@ -36,6 +37,7 @@ export const Cases = casesObject({
         reason,
       });
       const imposition = await wrote(w, recordImposition, {
+        takes: { whole: true },
         norm: code.id,
         body: board,
         by,
@@ -91,6 +93,7 @@ export const Cases = casesObject({
     const since = bindingsChangedAfter(w.bindings, null, 500).next;
     const adopted = async (from: object) =>
       wrote(w, recordAdoption, {
+        takes: { whole: true },
         ...{ norm: code.id, body: null, act: { norm: resolution.id }, cites: whole(actDoc), detail: null },
         ...{ from, reason: "The board adopted it." },
       } as never);

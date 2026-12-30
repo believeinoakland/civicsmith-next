@@ -24,6 +24,7 @@ type Provision = C.BindingTurnsOn["provisions"][number];
 
 /** The kinds of norm whose sections are numbered apart, as `src/portions.ts` of `substrate/norms` has them. */
 const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
+export const isLaw = (kind: Norm["kind"]): boolean => LAWS.includes(kind);
 
 /** The portions by which a norm says it: the one named, where the call is told that it is held; else each whose passage
  *  covers the one cited, but any within which another of these lies; and where none does, the whole, for `null`, by which
@@ -36,10 +37,11 @@ export function provisionsOf(state: BindingState, ctx: CallContext, said: Said):
   const portions = read.ok ? read.value : [];
   if (path !== null && portions.some((one) => one.path === path)) return [{ norm, path }];
   const kind = state.norm(ctx, norm)?.kind;
-  const isLaw = kind !== undefined && LAWS.includes(kind);
   const holding = [...new Set(portions.filter(({ passage }) => within(cites, [passage])).map((one) => one.path))];
   const nearest = holding.filter((one) =>
-    holding.every((other) => one === other || portionRelation(one, other, isLaw) !== "within"),
+    holding.every(
+      (other) => one === other || portionRelation(one, other, kind !== undefined && isLaw(kind)) !== "within",
+    ),
   );
   return nearest.length === 0 ? [{ norm, path: null }] : nearest.map((one) => ({ norm, path: one }));
 }

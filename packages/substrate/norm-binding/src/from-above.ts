@@ -1,5 +1,6 @@
 // What holds for a body as a part of others: the norms that these issued or adopted, and the records of an office as
 // outside, by which such a norm doesn't hold for it nor for what is part of it.
+import type { PortionPath } from "@civicsmith/found-passages";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
@@ -15,11 +16,13 @@ import { outsideHeldAt } from "./removed.ts";
 import { boundDays, text } from "./shapes.ts";
 import { standing } from "./standing.ts";
 import { type BindingState, isDecision } from "./state.ts";
+import { factReaches, heldPerhaps } from "./taken.ts";
 
-/** What is asked of a norm for a body: the body to read in a body's place; whether one is the body asked about; the
+/** What is asked of a norm for a body: the portion of it, or `null` for the whole; the body to read in a body's place; whether one is the body asked about; the
  *  bodies that it leads up to on the day, walked only once something is asked of them; how the norms stood on it; and what
  *  counts for nothing. */
 export type AskedOf = {
+  readonly path: PortionPath | null;
   readonly readAs: (body: string) => EntityId;
   readonly isAsked: (body: string) => boolean;
   readonly walk: () => Walked;
@@ -44,7 +47,7 @@ type Holder = {
   readonly unsure: C.BindingUndetermined | null;
 };
 
-/** Each that issued or adopted a norm; that a standard was issued by one is told by `issuer` alone. */
+/** Each that issued or adopted a norm, but by an adoption that says nothing of the portion asked about; that a standard was issued by one is told by `issuer` alone. */
 function holdersOf(state: BindingState, ctx: CallContext, norm: Norm, asked: AskedOf) {
   const { readAs, without } = asked;
   const by = "entity" in norm.issuer && !without.has(norm.issuer.entity) ? readAs(norm.issuer.entity) : null;
@@ -54,9 +57,12 @@ function holdersOf(state: BindingState, ctx: CallContext, norm: Norm, asked: Ask
     ? []
     : standing(state, ctx, "adoption", norm.id, null)
         .filter((row) => isCounted(row, without))
-        .map((row): Holder => {
+        .flatMap((row): readonly Holder[] => {
+          const reach = factReaches(state, row, norm, asked.path);
+          if (reach === "gone") return [];
           const adoption = { adoption: text(row.id) as C.BindingFactId };
-          return { body: readAs(text(row.body)), by: adoption, row, ...holdsOn(state, ctx, row, asked) };
+          const holder = { body: readAs(text(row.body)), by: adoption, row, ...holdsOn(state, ctx, row, asked) };
+          return [reach === "holds" ? holder : heldPerhaps(holder)];
         });
   return { issuer: by, holders: [...issued, ...adopted] };
 }

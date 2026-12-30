@@ -59,9 +59,15 @@ async function harbour(s: Parameters<typeof world>[0]) {
   const w = await world(s, {
     before: (bindings) =>
       value(
-        registerEditionsReader(bindings, (one, other) => {
-          const [own, its] = [one, other].map(({ detail }) => (detail as { designation?: string } | null)?.designation);
-          return own !== undefined && own === its;
+        registerEditionsReader(bindings, {
+          areEditions: (one, other) => {
+            const [own, its] = [one, other].map(
+              ({ detail }) => (detail as { designation?: string } | null)?.designation,
+            );
+            return own !== undefined && own === its;
+          },
+          takesWhole: () => true,
+          isAmended: () => false,
         }),
       ),
   });
@@ -113,7 +119,7 @@ async function harbour(s: Parameters<typeof world>[0]) {
     cites: CitedPassage,
     body: string | null = null,
     from: Effective = { date: "2020-01-01" },
-  ) => wrote(w, recordAdoption, { norm: its.id, body, act, cites, from, detail: null, reason });
+  ) => wrote(w, recordAdoption, { takes: { whole: true }, norm: its.id, body, act, cites, from, detail: null, reason });
   /** The board adopts by an act of its own, in force from 2019 to the day given. */
   const byAct = async (its: Norm, end: string | null = null, over: object = {}) => {
     const act = await made("ordinance", "2019-01-01", end, { issuer: { entity: board }, ...over });
@@ -134,7 +140,7 @@ async function harbour(s: Parameters<typeof world>[0]) {
 }
 
 const read = (w: World, { id }: Norm, body: EntityId, date: string, without: Ids = [], ctx = w.ctx.ann) =>
-  value(bindsWithout(w.bindings, ctx, { norm: id, body, date }, new Set(without)));
+  value(bindsWithout(w.bindings, ctx, { path: null, norm: id, body, date }, new Set(without)));
 /** The answer in a word: the reason where it is undetermined. */
 const told = (...of: Parameters<typeof read>) => {
   const answer = read(...of);
@@ -169,7 +175,14 @@ export const Cases = casesObject({
         await holds(law, sections);
         const its = await code(`imposed by ${law.norm.citation}`);
         const cites = at === null ? whole(law.doc) : page(law.doc, at);
-        await wrote(w, recordImposition, { norm: its.id, body: board, by: { norm: law.norm.id, path }, cites, reason });
+        await wrote(w, recordImposition, {
+          takes: { whole: true },
+          norm: its.id,
+          body: board,
+          by: { norm: law.norm.id, path },
+          cites,
+          reason,
+        });
         return { law: law.norm, its };
       };
       const [five, nested] = [
@@ -495,7 +508,7 @@ export const Cases = casesObject({
       assert.deepEqual(answers(), before);
       const seen = answers(w.ctx.ann).map((one) => (one.answer === "undetermined" ? one.why : one.answer));
       assert.deepEqual(seen, [NOTHING, ADOPTION, ADOPTION]);
-      const at = { norm: replaced.id, body: board, date: LATE };
+      const at = { path: null, norm: replaced.id, body: board, date: LATE };
       assert.equal(value(binds(w.bindings, w.ctx.bo, at)).answer, BINDS);
     },
 });

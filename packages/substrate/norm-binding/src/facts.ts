@@ -59,6 +59,7 @@ import {
   json,
   keysAre,
   memberReason,
+  partTaken,
   passage,
   REASON_MAX,
   text,
@@ -67,6 +68,7 @@ import {
 } from "./shapes.ts";
 import { appendRow, type BindingState, isDecision, isMember, runIn } from "./state.ts";
 import { ADOPTION, BENCHMARK, IMPOSITION, OUTSIDE, RELIANCE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
+import { takesOf } from "./taken.ts";
 import { holdUndetermined, undeterminedOf } from "./undetermined.ts";
 import { acted, type ProposalClosed, type Taking, takeUp } from "./uptake.ts";
 
@@ -114,6 +116,7 @@ export function adoptionFrom(state: BindingState, ctx: CallContext, row: Row): C
     act: json(row.act),
     cites: json(row.cites),
     from: json(row.start),
+    takes: takesOf(row),
     detail: json(row.detail),
     proposal: proposal !== null && proposalRow(state, ctx, proposal) !== null ? (proposal as ProposalId) : null,
     by: text(row.by) as C.Adoption["by"],
@@ -124,6 +127,10 @@ export function adoptionFrom(state: BindingState, ctx: CallContext, row: Row): C
   };
 }
 
+/** Whether the part named as taken in, if any, is one that the norm holds and the call sees. */
+const isHeld = (state: BindingState, ctx: CallContext, norm: NormId, takes: C.PartTaken): boolean =>
+  takes.whole || takes.path === null || portionOf(state.given.norms, ctx, norm, takes.path).ok;
+
 type AdoptionJudgedCodes =
   | ArgumentsMalformed
   | TextMalformed
@@ -133,6 +140,7 @@ type AdoptionJudgedCodes =
   | EntityUnknown
   | EventUnknown
   | PassageUnknown
+  | PortionUnknown
   | C.AdoptingActRefused
   | DetailRefused
   | DetailNotTaken;
@@ -165,7 +173,8 @@ function adoptionJudged(
   const cites = passage(a.cites);
   const act = a.act;
   const from = a.from;
-  if (cites === null || !isObject(act) || !isObject(from)) return refuse("arguments_malformed");
+  const takes = partTaken(a.takes);
+  if (cites === null || takes === null || !isObject(act) || !isObject(from)) return refuse("arguments_malformed");
   const actIsNorm = keysAre(act, ["norm"]) && typeof act.norm === "string";
   const actIsEvent = keysAre(act, ["event"]) && typeof act.event === "string";
   if (!actIsNorm && !actIsEvent) return refuse("arguments_malformed");
@@ -177,6 +186,7 @@ function adoptionJudged(
   const row = state.norm(ctx, a.norm);
   if (row === null) return refuse("norm_unknown");
   if (!fromDate && !state.seesEvent(ctx, from.event)) return refuse("event_unknown");
+  if (!isHeld(state, ctx, row.id, takes)) return refuse("portion_unknown");
   if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
   let body: string;
   let judgedAct: AdoptionJudged["act"];
@@ -232,6 +242,7 @@ function adoptionJudged(
           act_norm: actNorm,
           cites: canonical(cites),
           start: canonical(start),
+          takes: canonical(takes),
           detail: canonical(detail.value),
           proposal: taking?.id ?? null,
           by: ctx.caller,
@@ -256,6 +267,7 @@ export function impositionFrom(state: BindingState, ctx: CallContext, row: Row):
     norm: text(row.norm) as NormId,
     body: text(row.body) as C.Imposition["body"],
     by: { norm: text(row.by_norm) as NormId, path: textOrNull(row.by_path) as PortionPath | null },
+    takes: takesOf(row),
     cites: json(row.cites),
     author: text(row.author) as C.Imposition["author"],
     at: text(row.at) as C.Imposition["at"],
@@ -300,7 +312,14 @@ function impositionJudged(
   const a = args.value;
   const cites = passage(a.cites);
   const by = a.by;
-  if (cites === null || !isObject(by) || !keysAre(by, ["norm", "path"]) || typeof by.norm !== "string")
+  const takes = partTaken(a.takes);
+  if (
+    cites === null ||
+    takes === null ||
+    !isObject(by) ||
+    !keysAre(by, ["norm", "path"]) ||
+    typeof by.norm !== "string"
+  )
     return refuse("arguments_malformed");
   const path = by.path === null ? null : parsePortionPath(by.path);
   if (path !== null && !path.ok) return refuse("arguments_malformed");
@@ -312,7 +331,7 @@ function impositionJudged(
   const body = state.body(ctx, a.body);
   if (body === null) return refuse("entity_unknown");
   const provision = path === null ? null : portionOf(state.given.norms, ctx, law.id, path.path);
-  if (provision !== null && !provision.ok) return refuse("portion_unknown");
+  if ((provision !== null && !provision.ok) || !isHeld(state, ctx, row.id, takes)) return refuse("portion_unknown");
   if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
   if (kindHeld(state.given.norms, law.kind)?.imposes !== true || law.held.state !== "text")
     return refuse("not_an_imposer");
@@ -333,6 +352,7 @@ function impositionJudged(
           body,
           by_norm: law.id,
           by_path: path === null ? null : path.path,
+          takes: canonical(takes),
           cites: canonical(cites),
           proposal: taking?.id ?? null,
           author: ctx.caller,

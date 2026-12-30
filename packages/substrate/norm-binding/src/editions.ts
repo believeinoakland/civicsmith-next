@@ -22,7 +22,7 @@ export const areEditions = (state: BindingState, ctx: CallContext, one: Norm, ot
   (isSameKey(one.instrument, other.instrument) ||
     supersedes(state, ctx, one, other.id) ||
     supersedes(state, ctx, other, one.id) ||
-    state.editions?.(one, other) === true);
+    state.editions?.areEditions(one, other) === true);
 const isSameKey = (one: Norm["instrument"], other: Norm["instrument"]): boolean =>
   "key" in one && "key" in other && other.key === one.key;
 
