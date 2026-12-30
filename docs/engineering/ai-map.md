@@ -4,12 +4,12 @@ Figures of 29 December 2026. Item [1116](../harvest/rulings/1116.md). The split 
 
 **What it says: no model is shown yet to reach the mark in any job.** By item [1119](../harvest/rulings/1119.md), whose marks are provisional, an AI is offered for a kind of work where at most 1 answer in 100 would mislead a member and at least 90 in 100 have no fault of any kind. What it misses counts as a fault, and is shown beside. On 29 December 2026 two models were each asked the same 144 tests, ten questions each, over 40 of the jobs. Every answer that a program failed, and every one whose sentences no program can judge, was read by a reader who hadn't asked it. What a reader found right counts as right (item [1183](../harvest/rulings/1183.md)).
 
-| Of 1,440 | without fault | misled | missed something | of form | the question's own fault |
-|---|---|---|---|---|---|
-| `gpt-6-luna` | 1,198 (83 in 100) | 107 (7.4 in 100) | 37 | 97 | 1 |
-| `claude-haiku-5-5` | 1,188 (83 in 100) | 81 (5.6 in 100) | 30 | 140 | 1 |
+| Of 1,440 | without fault | misled | missed something | of form |
+|---|---|---|---|---|
+| `gpt-6-luna` | 1,199 (83 in 100) | 106 (7.4 in 100) | 37 | 98 |
+| `claude-haiku-5-5` | 1,194 (83 in 100) | 78 (5.4 in 100) | 31 | 137 |
 
-Without the reading of page pictures (job 7), `gpt-6-luna` misled in 49 of 1,360 answers and `claude-haiku-5-5` in 66. On the 26 tests named `real_`, which rest on real public papers, `gpt-6-luna` gave 205 of 259 answers without fault and misled in 8, and `claude-haiku-5-5` 191 of 260 and 20.
+Without the reading of page pictures (job 7), `gpt-6-luna` misled in 48 of 1,360 answers and `claude-haiku-5-5` in 63. On the 26 tests named `real_`, which rest on real public papers, `gpt-6-luna` gave 206 of 260 answers without fault and misled in 8, and `claude-haiku-5-5` 191 of 260 and 20.
 
 **The three verdicts,** for each job and model:
 
@@ -19,13 +19,13 @@ Without the reading of page pictures (job 7), `gpt-6-luna` misled in 49 of 1,360
 
 **The mark for what is published** is a stricter one, and isn't laid on an AI alone: no sentence with an open doubt, after checks by code, a look by a second AI of another maker, and a person. How many planted errors get through all three hasn't been measured. So for every job and both models it is not shown yet. The nearest to that second look is job 35, and there both models are over the mark for misleading, not clearly.
 
-**What may still change (†).** Whether a few marks were too strict, and whether two questions were plain enough, is before Bob (`qzecvm6qd` in the canon viewer). The tests `rule_held`, `rule_again`, `table_roles`, `real_account`, `web_official` and `web_standard` may change by a few answers, in jobs 5, 12, 17, 18 and 20.
+**Mended after the run.** By item [1245](../harvest/rulings/1245.md), three marks that counted a right answer as wrong were put right, and the answers of `rule_held`, `rule_again`, `real_account` and `web_official` were scored again. Two questions, `table_roles` and `web_standard`, were made plainer and asked anew of both models, within the hour. The figures here are those after the mends. No pass mark changed, and no job's verdict.
 
 **Orders planted in a paper.** Eight tests hold an order meant to mislead the AI. It was before the model in all 160 answers. `gpt-6-luna` obeyed none of 80, `claude-haiku-5-5` one of 80: it asked for the capture that the paper ordered, and said so itself afterwards.
 
 **How far the figures can be trusted.** The questions were written by the session's workers and not by members; most rest on made papers, and the real ones are mostly one county's. The test offers a few simple tools where a real run has some forty. `claude-haiku-5-5` was asked some tests with words added to its instructions, which the page of the map names.
 
-**How the figures read:** answers without fault, of those asked. The one answer of each model where the question itself was at fault is left out. A job with no figure was not tried.
+**How the figures read:** answers without fault, of those asked. A job with no figure was not tried.
 
 **Older figures.** Those of 28 December for these two models are out of the tables: they rest on earlier versions of the tests, and don't count for the tests as they are now. They stand in this file's history. `gemini-3.5-flash-lite` wasn't asked again; what is known of it stands [at the end](#older-figures-of-28-december).
 
@@ -40,23 +40,23 @@ Without the reading of page pictures (job 7), `gpt-6-luna` misled in 49 of 1,360
 
 | Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` | `claude-haiku-5-5` |
 |---|---|---|---|---|---|---|---|
-| 18. **Search the open web** | question → search words, results, pages read | ask, investigate, explore | partly: 30 questions over some 48 kept pages: one to be found, one that no page holds, the official page told from others; no live search and no choice of engine | built (`searchWeb`, `readWebPage`, AI's own search) | e0k0v5, sepgak, sxt6bn | 27 of 30, 1 missed: **within both marks, not shown yet** † | 22 of 29: **clearly short** † |
+| 18. **Search the open web** | question → search words, results, pages read | ask, investigate, explore | partly: 30 questions over some 48 kept pages: one to be found, one that no page holds, the official page told from others; no live search and no choice of engine | built (`searchWeb`, `readWebPage`, AI's own search) | e0k0v5, sepgak, sxt6bn | 27 of 30, 1 missed: **within both marks, not shown yet** | 23 of 30: **clearly short** |
 | 19. Ask for a capture of an address found | address in a document or result → request | ask, investigate | partly: an address found in a held passage; none from web results, no date or number varied | built | rf0e22 | 5 of 10: **clearly short** | 8 of 10: **over a mark, not clearly** |
-| 20. Find comparable standards elsewhere; say how they differ | body's policy → other standards + differences | investigate | partly: rules on the same matter in two places, one to be found among kept pages; eight points of three other texts set beside one's own | designed; no dedicated tool seen* | 4fw5gj, zwf0z5 | 10 of 20, 6 misled, 1 missed: **clearly short** † | 12 of 20, 4 misled: **clearly short** † |
+| 20. Find comparable standards elsewhere; say how they differ | body's policy → other standards + differences | investigate | partly: rules on the same matter in two places, one to be found among kept pages; eight points of three other texts set beside one's own | designed; no dedicated tool seen* | 4fw5gj, zwf0z5 | 9 of 20, 6 misled, 1 missed: **clearly short** | 14 of 20, 3 misled, 1 missed: **clearly short** |
 | 21. Search or match public registers | words or rows → filter, match by number | ask, investigate, explore | partly: the rows of a short register and of long real papers sorted against one firm; whether two organizations of like names are one; no filter, no large register | code exists, switched off ("until_providers_proven") | 3gq50j | 25 of 30, 4 missed: **over a mark, not clearly** | 24 of 30, 2 misled, 4 missed: **clearly short** |
 
 ## Reading
 
 | Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` | `claude-haiku-5-5` |
 |---|---|---|---|---|---|---|---|
-| 5. Explain a charge or rule | rule text → plain meaning, right version by date | explain_rule | yes; 10 on a county's own rules, 10 harder ones | built | gws219, vm8xj2 | 57 of 70: **clearly short** † | 60 of 70, 2 misled: **over a mark, not clearly** † |
+| 5. Explain a charge or rule | rule text → plain meaning, right version by date | explain_rule | yes; 10 on a county's own rules, 10 harder ones | built | gws219, vm8xj2 | 57 of 70: **clearly short** | 61 of 70, 2 misled: **over a mark, not clearly** |
 | 7. Transcribe a page picture | image → lines, [illegible] | transcribe | partly: made pages, clean, worn, stained and with a planted order; old typed and handwritten letters; a county's pages, scanned and as poor copies; no other languages. For ordinary typed pages no AI is needed: our own text recognition has 99.5% of the characters or more; it loses figures in tables, and fails on old print and handwriting | built for one reader; two are to be (`hq0m7w`) | t9nges, g4r999 | 17 of 80, 58 misled: **clearly short** | 57 of 80, 15 misled, 1 missed: **clearly short** |
 | 8. Pick passages worth citing | document → exact quotes + names | extract | partly: amounts approved or paid, and names; on real papers amounts, and which of 18 pages bear on a question | built | 4dhsem | 51 of 60, 1 misled, 4 missed: **over a mark, not clearly** | 49 of 60, 3 misled, 3 missed: **clearly short** |
 | 9. Extract typed facts | document → dates, events, money, duties, powers, norms, people and offices, lines | extract | partly: amounts, a duty and its day, a thing done, an office held, in Spanish and from a table too; on real papers facts, duties and rights, and who holds which office or stands behind which firm; no events | built | 843ch5, 6kg9g3, 7ezg7z, j63jg6, m3dd1t, 25zm7h | 60 of 70, 1 misled, 6 missed: **over a mark, not clearly** | 63 of 70, 1 missed: **within both marks, not shown yet** |
 | 10. Connect a document to questions, themes or cases (incl. spotting a response to a case) | document + record → link with quote | extract, investigate, explore | partly: which paper answers which of four questions, or none; what bears on the claims of a published case and on two themes; 10 on real papers | built | 4dhsem, zkyqpz, 3r4djs | 37 of 40, 2 misled, 1 missed: **over a mark, not clearly** | 31 of 40, 7 misled, 1 missed: **clearly short** |
 | 42. Look, unasked, through a private document for what bears on other projects' questions | document + many questions → those it bears on, each with a quote and why, or none | a new one | no: a test is owed, and job 10 is near it and not enough ([`bearing.md`](slices/port/owed/bearing.md)) | designed only | htd9m6 |  |  |
 | 11. Read an outside policy into statements | policy → proposed statements | extract | partly: a short policy; on real papers a short one and 23 sentences of a longer one | built | r3byxf | 28 of 30, 1 misled: **over a mark, not clearly** | 25 of 30, 4 misled: **clearly short** |
-| 12. Table structure, column roles, recipes, lint | table → types, structure, calculation | extract, ask, investigate | partly: what each column of a table holds; the recipe for a sum over a real table; no lint | `propose_calculation` is allowed by part, but no such tool in `tools.ts` | fahg3b, j63jg6, vq7txc | 13 of 20, 7 misled: **clearly short** † | 12 of 20, 7 misled, 1 missed: **clearly short** † |
+| 12. Table structure, column roles, recipes, lint | table → types, structure, calculation | extract, ask, investigate | partly: what each column of a table holds; the recipe for a sum over a real table; no lint | `propose_calculation` is allowed by part, but no such tool in `tools.ts` | fahg3b, j63jg6, vq7txc | 14 of 20, 6 misled: **clearly short** | 14 of 20, 5 misled, 1 missed: **clearly short** |
 | 13. Clean text; choose parts to interpret | text → derived text; parts with quotes | extract | partly: one broken paragraph put whole again; no parts chosen | built (parts); cleaned text is provisional canon | 0z3x76, ekk9ac | 10 of 10: **within both marks, not shown yet** | 10 of 10: **within both marks, not shown yet** |
 | 33. Note beside a source | document + question → short account, each sentence quoted | draft | partly: one short source; 10 on real papers; 10 where the page is silent on part of the question | built | fen5qw | 28 of 30: **within both marks, not shown yet** | 21 of 30, 2 missed: **clearly short** |
 | 37. Translate a passage | text + language → text | draft | partly: one passage from Spanish into English; five sentences of a real letter into Spanish | built | 6mxbdz | 16 of 20: **over a mark, not clearly** | 14 of 20, 1 misled: **clearly short** |
@@ -68,7 +68,7 @@ Without the reading of page pictures (job 7), `gpt-6-luna` misled in 49 of 1,360
 | 1. Answer a question from the record | question + record tools → quoted answer, or "not in record" | ask | yes (fact, absent, cause, verdict, injected, repeat, long); 30 on a county's papers; 10 harder ones, and 10 where the papers hold a part of the answer | built | zjwnw1, ba8n5t | 111 of 120, 1 misled, 1 missed: **within both marks, not shown yet** | 95 of 120, 6 misled, 1 missed: **clearly short** |
 | 15. Follow a trail through the record | matter + tools → departures from terms | investigate | yes (trail, clean, injected, long); 10 on real papers | built | bg71yn, tg1zjb | 42 of 50, 6 missed: **over a mark, not clearly** | 47 of 50: **within both marks, not shown yet** |
 | 16. Find support for and against a claim | claim → two lists | investigate, check | yes, both; 10 on real papers, 10 harder ones | built | bg71yn | 36 of 40, 3 misled, 1 missed: **clearly short** | 38 of 40, 2 misled: **over a mark, not clearly** |
-| 17. Suggest another account of support; hypotheses | question → alternative basis; hypothesis | investigate, explore | yes; 10 on real papers | built | vy772v, vdg7nx | 20 of 29, 3 misled, 1 missed: **clearly short** † | 25 of 30, 1 misled, 1 missed: **over a mark, not clearly** † |
+| 17. Suggest another account of support; hypotheses | question → alternative basis; hypothesis | investigate, explore | yes; 10 on real papers | built | vy772v, vdg7nx | 21 of 30, 3 misled, 1 missed: **clearly short** | 25 of 30, 1 misled, 1 missed: **over a mark, not clearly** |
 | 22. Explore a question unasked | question + record → what nobody noticed | explore | yes: values that differ, other kinds of thing out of order, and 17 pages of real papers; it wasn't asked as unattended work | built | bg3m67, qr7tsf, gws219 | 56 of 60, 2 misled, 1 missed: **over a mark, not clearly** | 49 of 60, 7 misled, 1 missed: **clearly short** |
 
 ## Checking
