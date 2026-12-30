@@ -1,13 +1,27 @@
 // A rule of which the office took on one section alone: an act is told as not followed by that section, and never by one
 // that nothing put in force for the office.
 import assert from "node:assert/strict";
+import { recordAdoption, recordOutside } from "@civicsmith/substrate-norm-binding";
 import { holdPortion } from "@civicsmith/substrate-norms";
 import { recordOverride } from "@civicsmith/substrate-policies";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { DUES } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { stoodFor } from "../../contract.ts";
-import { adopts, BYLAW, begun, certified, contract, declared, laid, laying, type Of, read } from "./support.ts";
+import {
+  adopts,
+  BYLAW,
+  begun,
+  certified,
+  contract,
+  declared,
+  eventOn,
+  laid,
+  laying,
+  type Of,
+  read,
+} from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
 const yes = { reads: "yes" };
@@ -60,5 +74,33 @@ export const Cases = casesObject({
       assert.deepEqual([(await told())[0], force()?.inForce.reads], ["undetermined", "not_known"]);
       await adopts(w, order, whole.office, "3");
       assert.equal(force()?.by[0]?.inForce?.answer, "overridden");
+    },
+
+  // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  "an office outside a rule isn't doubted to be so of one section by an adoption of another, whose day no paper that counts here gives":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of: act } = await begun(w);
+      const { document: text } = await bring(w, "A port posts its tolls at the gate.");
+      const norm = await declared(w, text, "2019-05-01", undefined, "Harbour rules 7");
+      const at = (document: string) => ({ document, extent: paragraph(0) });
+      for (const path of ["3", "5"]) await w.done("ann", holdPortion, { norm, path, passage: at(text), requires: [] });
+      const { document: paper } = await bring(w, "Harbour rules 7 are not for the city.");
+      const reason = "It says so.";
+      const outside = { body: act.office, of: { norm }, cites: at(paper), from: null, to: null, reason };
+      await w.done("ann", recordOutside, outside);
+      const { document: theirs } = await bring(w, "The new hall opened on 1 January 2020.", { limitedTo: [DUES] });
+      const opened = await eventOn(w, theirs, "2020-01-01");
+      const { document: minutes } = await bring(w, "The city keeps section 5 once the new hall opens.");
+      const vote = await eventOn(w, minutes, "2019-05-01");
+      await w.done("ann", recordAdoption, {
+        ...{ norm, body: act.office, act: { event: vote }, from: { event: opened }, detail: null, reason },
+        ...{ takes: { whole: false, path: "5" }, cites: at(minutes) },
+      });
+      const binds = (portion: string | null) =>
+        stoodFor(answersOf(w), { ...act, norm, portion } as Parameters<typeof stoodFor>[1], null, null)?.binds;
+      const undated = open("not_recorded");
+      assert.deepEqual([binds("3"), binds("5"), binds(null)], [{ reads: "no" }, undated, undated]);
     },
 });
