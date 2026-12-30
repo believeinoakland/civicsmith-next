@@ -118,8 +118,7 @@ export const Cases = casesObject({
     },
 
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-  "a question that stands in an AI's words is named to nobody who isn't told them, until a member plans a step on it":
+  "a question that stands in an AI's words is named to nobody who isn't told them, on a step that a member plans neither":
     async (state, env) => {
       const w = await world(state, env);
       const from = { instances: [await w.read("The Board met.")], why: WHY };
@@ -129,10 +128,15 @@ export const Cases = casesObject({
       const beside = await propose(w, refer(one, question));
       w.here.blind.add("bo");
       assert.deepEqual([await told(w, "bo"), await told(w, "ann")], [[], [[beside, null, WHY]]]);
-      // A step of Ann's would else go out of everybody's sight with the question.
-      const hers = await w.plan("Ask the harbor master", question);
-      assert.deepEqual((await w.shown(hers, "bo")).place, { on: "questions", questions: [question] });
-      assert.deepEqual(await told(w, "bo"), [[beside, null, ""]]);
+      // Ann's work on the question tells Bo nothing of it.
+      const [hers, both] = [
+        await w.plan("Ask the harbor master", question),
+        await w.plan("Count the votes", [lease, question]),
+      ];
+      assert.equal(await w.refused("bo", C.readStep, { step: hers }), "step_unknown");
+      assert.deepEqual((await w.shown(both, "bo")).place, { on: "questions", questions: [lease] });
+      assert.deepEqual((await w.shown(hers, "ann")).place, { on: "questions", questions: [question] });
+      assert.deepEqual(await told(w, "bo"), []);
     },
 
   // canon:2fvj3r — Expunging

@@ -12,6 +12,7 @@ Step 4 of item [1261](../../../../harvest/rulings/1261.md) for `slice/question-k
 ## Owes
 
 - `slice/understanding`: a constant for `surfaceNoticed`, whose words `slice/question-keeping` judges here, so that `app/plane` can give it with the tool as `free`.
+- `slice/plans`, `slice/determinations`, `slice/breach-effects`, `slice/action`, `slice/norm-answers`: whether what each keeps of a member's names a question that nothing cites by an edge and no project draws on; that alone doesn't keep the question yet.
 
 ## Must act
 
@@ -21,6 +22,7 @@ Step 4 of item [1261](../../../../harvest/rulings/1261.md) for `slice/question-k
 - `slice/question-keeping` `SuggestionActed`, `HeldActDone` -> none: `made` is new, and given and read by `slice/citing` and `slice/question-reading` here.
 - `slice/question-keeping` `raisedWordsExpungedUnderHold` -> none: new, and given by `app/plane` here.
 - `slice/question-keeping` `actsTold`, `questionSeen`, `slice/inquiry` `questionSeen` -> none: new. Whoever names a question to a caller by its id asks `questionSeen` and not the record, as `slice/steps` does here.
-- `slice/question-keeping` `countTakenUp`, `slice/inquiry` `questionWorkedOn` -> none: new. A question in an AI's words on which a member did work, or for which a package keeps a member's work that would go out of sight with it, counts as taken up as it stands. `slice/citing` (an account a member suggests), `slice/steps` (a step planned, referred or proposed by a member) and `slice/understanding` (a hypothesis held or proposed by a member) say so here; what a project draws on is told by `slice/inquiry` itself, as it hears of it.
+- `slice/question-keeping` `countWork`, `slice/inquiry` `questionWorkedOn` -> none: new. A question that an AI raised, on which a member did work or for which a package keeps such work, stays when the AI's words for it go; the work makes nobody see those words. `slice/citing` (an account a member suggests), `slice/steps` (a step planned, referred or proposed by a member) and `slice/understanding` (a hypothesis held or proposed by a member) say so here; what a project draws on is told by `slice/inquiry` itself, as it hears of it; and what cites a question is seen by its edge.
+- `slice/question-keeping` `HeldQuestion.words`, `WORDS_REMOVED` -> none: a question whose words went has this fixed text for its words, which every page shows as it shows any question's.
 - `slice/question-keeping` `QUESTION_FREE_WORDS`, `slice/citing` `VERSION_FREE_WORDS`, `slice/steps` `STEP_FREE_WORDS` -> none: new, and given by `app/plane` here.
 - `slice/question-reading` `questionHistory`, `slice/citing` *, `slice/steps` * -> none: what the caller isn't told of answers as what was never there, as before for what names something hidden from them.

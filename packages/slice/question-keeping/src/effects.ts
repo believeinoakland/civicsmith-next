@@ -175,6 +175,9 @@ export function restingOn(state: State, question: C.QuestionId, ctx: CallContext
     live.set(from, live.get(from) === true || edge.status !== "severed");
   return live;
 }
+/** Whether anything held cites a question, by an edge severed since too; it applies no sight. */
+export const isRestedOn = (state: State, question: C.QuestionId): boolean =>
+  restingOn(state, question, state.given.whole()).size > 0 || citersOf(state, question, state.given.whole()).length > 0;
 /** Every bundle the caller may see that cites a question by an edge that still supports, each once: what the record's gate
  *  refuses a retirement for. A hold of this scope reads no project's edges by `dependentsOf`, so those of the projects the
  *  caller sees are asked for by `citedOutside`, which applies no sight; what is held team-wide is then judged by it. */

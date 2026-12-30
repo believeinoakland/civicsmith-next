@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { keepActOn, legsTouched, type Touched, tiedOrUntied } from "./acts.ts";
 import { SUBJECTS_MAX, textJudged } from "./declare.ts";
 import { type EdgeOwed, edgesOf } from "./document.ts";
-import { citersOf, doneBy, filesOf, flagOthers, land, line, tell, tooLong } from "./effects.ts";
+import { bySystem, citersOf, doneBy, filesOf, flagOthers, land, line, tell, tooLong } from "./effects.ts";
 import { placeBefore, setOffAfter, tellOwed } from "./flag.ts";
 import {
   basisSound,
@@ -20,7 +20,7 @@ import {
   unacknowledged,
   versionSound,
 } from "./judge.ts";
-import { isWorkOn, RAISED_TITLE, type Raised, raisedOf } from "./raised.ts";
+import { isWorkOn, keepWork, RAISED_TITLE, type Raised, raisedOf } from "./raised.ts";
 import { planned, type Standing } from "./rows.ts";
 import { mayOpen } from "./start.ts";
 import {
@@ -343,10 +343,10 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
   // ---- written ----
   const document = heldOf(state, ctx, view);
   const raised = raisedOf(state, id);
-  // Until a member takes them up, words the question otherwise or works on it, the words are the AI's, and stand in no
-  // document.
-  const isRaised = raised?.isStanding === true && !asks && !reworded && !isWorkOn(ctx, did);
-  const isTheirs = raised !== null && (raised.isTheirs || (raised.isStanding && !isRaised && !reworded));
+  // Until a member asks the question as it stands or words it otherwise, the words are the AI's, and stand in no document.
+  const isRaised = raised?.isStanding === true && !asks && !reworded;
+  const isWordless = raised?.isWordless === true && !reworded;
+  const isTheirs = raised !== null && (raised.isTheirs || (raised.isStanding && asks && !reworded));
   const moved = to !== was.state;
   const standing: Standing = {
     ...was,
@@ -369,7 +369,11 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
     reopened: did === "reopened" ? editionsHaving(state, id) : document.reopened,
   };
   const plan = planned(state, standing, document);
-  const titled = isRaised ? { ...standing, words: RAISED_TITLE } : standing;
+  // What the system writes changes the state alone, so the words stay where they stand, as where no document is written.
+  // canon:ja743p — A mechanical write changes only its operation's declared fields
+  const isLeft = did === "handed_back" || bySystem(ctx);
+  const title = isLeft ? String(view.fields.title) : isRaised || isWordless ? RAISED_TITLE : words;
+  const titled = { ...standing, words: title };
   const files = filesOf(state, view, titled, plan, { did, ctx, now });
   if (tooLong(files)) return refuse("question_over");
   tellOwed(state, tx, id);
@@ -382,12 +386,12 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
       sql`UPDATE ${SURFACED} SET taken_by = ${by}, taken_at = ${now}, reworded = ${reworded ? 1 : 0} WHERE question = ${id}`,
     );
   if (raised !== null) {
-    // Handing back writes no document, so the words stay where they stand.
-    const kept = did === "handed_back" ? raised.words : isRaised ? was.words : null;
+    const kept = isLeft ? raised.words : isRaised ? was.words : null;
     runIn(
       tx,
-      sql`UPDATE ${SURFACED} SET words = ${kept}, theirs = ${isTheirs ? 1 : isRaised ? null : 0} WHERE question = ${id}`,
+      sql`UPDATE ${SURFACED} SET words = ${kept}, theirs = ${isTheirs ? 1 : isRaised || isWordless ? null : 0}, gone = ${isWordless ? 1 : null} WHERE question = ${id}`,
     );
+    if (isWorkOn(ctx, did)) keepWork(tx, id);
   }
   // The rows say who asked it, by which the record lets them open it; and its document may then let a project's
   // statements go. The record keeps the reason for good, so it is given the act alone.

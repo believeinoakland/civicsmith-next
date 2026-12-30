@@ -258,7 +258,7 @@ export const expungeHeld: typeof C.expungeHeld = (writing, open, ctx, before, as
       emptied(tx, ctx, asked, SURFACED, { question: id });
       runIn(
         tx,
-        sql`INSERT INTO ${SURFACED} (question, run, over_project, why, same_as, taken_by, taken_at, reworded, matter_of, words, theirs) VALUES (${id}, ${row.run ?? null}, ${row.over_project ?? 0}, ${why}, ${sameAs}, ${row.taken_by ?? null}, ${row.taken_at ?? null}, ${row.reworded ?? null}, ${row.matter_of ?? null}, ${row.words ?? null}, ${row.theirs ?? null})`,
+        sql`INSERT INTO ${SURFACED} (question, run, over_project, why, same_as, taken_by, taken_at, reworded, matter_of, words, theirs, worked, gone) VALUES (${id}, ${row.run ?? null}, ${row.over_project ?? 0}, ${why}, ${sameAs}, ${row.taken_by ?? null}, ${row.taken_at ?? null}, ${row.reworded ?? null}, ${row.matter_of ?? null}, ${row.words ?? null}, ${row.theirs ?? null}, ${row.worked ?? null}, ${row.gone ?? null})`,
       );
     }
   }
@@ -267,7 +267,7 @@ export const expungeHeld: typeof C.expungeHeld = (writing, open, ctx, before, as
   const isRaised = raised?.isStanding === true;
   if (raised !== null)
     runIn(tx, sql`UPDATE ${SURFACED} SET words = ${isRaised ? standing.words : null} WHERE question = ${id}`);
-  const titled = isRaised ? { ...standing, words: RAISED_TITLE } : standing;
+  const titled = isRaised || raised?.isWordless ? { ...standing, words: RAISED_TITLE } : standing;
   land(
     state,
     tx,

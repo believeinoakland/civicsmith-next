@@ -1,5 +1,5 @@
 // What the packages above read of a question, and the order of the work over it.
-import { countTakenUp, heldChangesAfter, heldQuestion, questionSeen as seen } from "@civicsmith/slice-question-keeping";
+import { countWork, heldChangesAfter, heldQuestion, questionSeen as seen } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -25,7 +25,7 @@ export const questionSeen: typeof C.questionSeen = (inquiries, ctx, id) =>
   seen(State.of(inquiries).given.held, ctx, id);
 
 export const questionWorkedOn: typeof C.questionWorkedOn = (inquiries, open, question) =>
-  countTakenUp(State.of(inquiries).given.writing, open, question);
+  countWork(State.of(inquiries).given.writing, open, question);
 
 export const questionsChangedAfter: typeof C.questionsChangedAfter = (inquiries, after, limit) =>
   heldChangesAfter(State.of(inquiries).given.held, after, limit);

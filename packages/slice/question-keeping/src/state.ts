@@ -36,7 +36,7 @@ import { editionsOfFinding } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { INQUIRY, INQUIRY_ID, INQUIRY_TYPES, stateAs } from "./declare.ts";
 import { basisOf, HELD_PATH, type Held, type Marks, readHeld } from "./document.ts";
-import { isTold, madeIn, raisedOf, tellingTo, whyTold } from "./raised.ts";
+import { isTold, madeIn, raisedOf, tellingTo, WORDS_REMOVED, whyTold } from "./raised.ts";
 import { STATES } from "./states.ts";
 import {
   ACT,
@@ -457,9 +457,10 @@ export function shaped(state: State, ctx: CallContext, view: BundleView): C.Held
   const on = concluded === null ? null : versions[held.versions.findIndex(({ v }) => v === concluded.v)];
   const asked = askedIn(state, question);
   const [row] = state.rows(sql`SELECT concluded_by FROM ${QUESTION} WHERE question = ${question}`);
+  const raised = raisedOf(state, question);
   const whole: Omit<C.HeldQuestion, "seen"> = {
     id: question,
-    words: raisedOf(state, question)?.words ?? String(view.fields.title),
+    words: raised?.isWordless ? WORDS_REMOVED : (raised?.words ?? String(view.fields.title)),
     drafted: held.drafted,
     state: stateAs(view.state),
     at: held.at,

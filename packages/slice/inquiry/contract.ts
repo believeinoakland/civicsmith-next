@@ -177,6 +177,7 @@ export {
   QUESTION_FREE_WORDS,
   SUBJECTS_MAX,
   TEXT_MAX,
+  WORDS_REMOVED,
 } from "@civicsmith/slice-question-keeping";
 
 // ---- binding ----
@@ -390,9 +391,10 @@ export const openQuestion: Op<
  *  concludes nothing, and until a member takes it up it says that nobody has judged it worth asking. It may give no
  *  reason, a text of nothing.
  *
- *  Its words are the AI's own until a member takes it up, words it otherwise or does work on it (`QUESTION_FREE_WORDS`): whoever may not
+ *  Its words are the AI's own until a member takes it up or words it otherwise (`QUESTION_FREE_WORDS`): whoever may not
  *  see all that the run had read by then is told of no such question, by this package or any other of the family; and
- *  once something of that is expunged, the question goes for good. Of one that a member worded otherwise they aren't
+ *  once something of that is expunged, its words go for good, and the question with them where no member did work on it
+ *  and nothing cites it. Of one that a member worded otherwise they aren't
  *  told why it was raised, nor in what words (rule "a question in an AI's words" of `slice/question-keeping`).
  *
  *  One surfaced in a run over a hidden project is seen only in that project until a member's act opens it.
@@ -426,7 +428,8 @@ export type OpensToTeam = "opens_to_team";
  *  words for it, or `null` to take it as it stands, and the persons they mean to name; and opens it as a question a
  *  member asks, keeping that the machine raised it, who took it up and whether they reworded it. One surfaced while its
  *  project was a member's own private matter stays limited to it. A finding of a published case is taken up as it
- *  stands, and in other words only once it is reopened. Rung: reversible. */
+ *  stands, and in other words only once it is reopened. One whose words were removed (`WORDS_REMOVED` of
+ *  `slice/question-keeping`) is taken up in the member's own alone: `null` is `text_malformed`. Rung: reversible. */
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -833,10 +836,9 @@ export const questionOf: (inquiries: Inquiries, ctx: CallContext, id: unknown) =
 export const questionSeen: (inquiries: Inquiries, ctx: CallContext, id: unknown) => boolean = questionSeenImpl;
 
 /** Takes the handle, the open transaction of a member's act, which it joins, and a question that the act judged they see,
- *  for which it keeps work of theirs, as a step, a hypothesis, or what they propose of either: one that stands in the AI's words counts as taken up from
- *  then on, as it stands, so that the work never goes out of sight with it; any other stays as it is (`countTakenUp` of
- *  `slice/question-keeping`). What a project draws on counts so by itself. */
-// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ *  for which it keeps work of theirs, as a step, a hypothesis, or what they propose of either: the question then stays,
+ *  with that work, when the words that an AI raised it in go (`countWork` of `slice/question-keeping`). Who is told those
+ *  words it doesn't change. What a project draws on counts so by itself. */
 export const questionWorkedOn: (inquiries: Inquiries, open: Transaction, question: string) => void =
   questionWorkedOnImpl;
 

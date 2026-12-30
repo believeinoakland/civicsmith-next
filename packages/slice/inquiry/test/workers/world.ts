@@ -82,7 +82,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRunReads } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork, registerRunReads, wordsForgetters } from "@civicsmith/kernel-work";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import {
   heldQuestion,
@@ -493,6 +493,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     inquiries,
     held,
     writing,
+    /** What question-keeping gave to remove an AI's words, once something the run had read is expunged. */
+    forget: wordsForgetters(work)[0]?.forget ?? assert.fail("nothing was given that removes them"),
     /** Question-keeping's own holds, by which a test writes what an earlier Civicsmith would have. */
     keeping: { store: keeping, record: questions, attributed },
     clock,

@@ -80,9 +80,10 @@ import {
 import { personsHeld as personsHeldImpl } from "./src/persons.ts";
 import {
   actsTold as actsToldImpl,
-  countTakenUp as countTakenUpImpl,
+  countWork as countWorkImpl,
   QUESTION_FREE_WORDS as QUESTION_FREE_WORDSImpl,
   raisedWordsExpungedUnderHold as raisedWordsExpungedUnderHoldImpl,
+  WORDS_REMOVED as WORDS_REMOVEDImpl,
 } from "./src/raised.ts";
 import {
   QUESTION_KEEPING_READINGS as QUESTION_KEEPING_READINGSImpl,
@@ -302,12 +303,13 @@ export const questionKeepingRebuild: (held: HeldQuestions) => OwnerRebuild = que
 // was raised stands beside.
 //
 //   it stands                             whoever may not see all that the run had read
-//   nobody took it up, worded it          is answered as if there were no question, in every item that takes a context;
-//     otherwise or did work on it           a leg on it is withheld
-//   a member took it up as it stood, or   is told all of it: the words, and why, are the members'
-//     owners published it as a finding
-//   nobody took it up, but a member did   counts as taken up as it stood, from the first of it: whatever they did on it but
-//     work on it, or for it                 to set it aside, and what `countTakenUp` is told of
+//   nobody took it up or worded it        is answered as if there were no question, in every item that takes a context;
+//     otherwise, whatever else members      a leg on it is withheld. So is a member who worked on it: a reader who judges
+//     did on it                             by the call and then reads the words by none would else give them away
+//   a member took it up as it stood, or   is told all of it: the words, and why, are the members'. Whoever becomes its
+//     owners published it as a finding      asker by another act, as concluding it, takes it up by that
+//   its words went, and no member gave    is told the question, with `WORDS_REMOVED` for its words, as everybody is: nothing
+//     it others                             in it rests on what is hidden
 //   a member worded it otherwise,         is told the question; and neither what it was first, nor why it was raised,
 //     as they took it up or before          each `null` as where there is none
 //
@@ -315,22 +317,24 @@ export const questionKeepingRebuild: (held: HeldQuestions) => OwnerRebuild = que
 // The scheduler's own context is told all, since it answers nobody; whoever uses it to answer a call judges by that call.
 // Where a package opened the question for the machine, why is that package's code, and is told to everybody.
 //
-// Once something that the run had read is expunged, the AI's words go for good: a question that nobody took up, worded
-// otherwise or did work on goes whole, and what cites it is flagged; of any other, what was first, why, and why it was set
-// aside. So nothing of a member's goes with them but why they set such a question aside. While they are the AI's, the
-// words stand in no document of the record, which keeps every state of one.
+// Once something that the run had read is expunged, the AI's words go for good: of a question that stands in them, the words
+// themselves; of any, what was first, why, and why it was set aside. The question stays, with all that was done on it, where
+// a member did work on it or for it, whatever they did but to set it aside, or where anything cites it; and goes whole
+// where neither is so. So nothing of a member's goes with an AI's words but why they set such a question aside. While they
+// are the AI's, the words stand in no document of the record, which keeps every state of one.
 
 /** Where an AI's own words stand in what `surfaceQuestion` of `slice/inquiry` is sent: the question, which is what is
  *  proposed, and why. */
 // canon:3c03sk — Proposal
 export const QUESTION_FREE_WORDS: FreeWords = QUESTION_FREE_WORDSImpl;
-/** Takes the writing handle, the open transaction of the act, which it joins, and a question, for which a member of whom
- *  the call has judged that they see it now does work that another package keeps: a step, a hypothesis, an account of its
- *  support, or a project that draws on it. Where the question stands in an AI's words, it counts as taken up as it stands,
- *  since that work would else go out of sight with it; any other stays as it is. */
-// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export const countTakenUp: (writing: HeldQuestionsWriter, open: Transaction, question: string) => void =
-  countTakenUpImpl;
+/** What stands as a question's words once those an AI raised it in went, until a member gives it others: taking it up as it
+ *  stands is refused to them as a text of nothing is. One concluded or divided meanwhile keeps it. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const WORDS_REMOVED: "These words were removed for good." = WORDS_REMOVEDImpl;
+/** Takes the writing handle, the open transaction of the act, which it joins, and a question, for which a member who sees
+ *  it does work that another package keeps: a step, a hypothesis, an account of its support, or a project that draws on
+ *  it. The question then stays when an AI's words for it go; whose the words are, and who is told them, it leaves. */
+export const countWork: (writing: HeldQuestionsWriter, open: Transaction, question: string) => void = countWorkImpl;
 /** Whose words something holds: the run's id, or the name of the call that sent them, and when they were held. */
 export type RunWords = Pick<MadeBy, "by" | "at">;
 /** A position in the feed of what went of the words that AIs raised questions in. */
@@ -761,7 +765,7 @@ export type HeldWait = {
 };
 
 /** A question as it is held:
- *  - its words, with the mark of a machine's draft; its state; when it was asked or surfaced; its origin, as the
+ *  - its words, or `WORDS_REMOVED`, with the mark of a machine's draft; its state; when it was asked or surfaced; its origin, as the
  *    call may see it; what it is about, with who tied each and when, and whether the call may see it, which of a
  *    document it may not; the requirement it asks about, or `null`;
  *  - `limitedTo`: every project it is limited to, or `null`; `ownMatter`: whether that was a member's own private

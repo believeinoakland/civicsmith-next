@@ -83,6 +83,7 @@ import {
   registerRunReads,
   type WorkHold,
   type WorkRequest,
+  wordsForgetters,
 } from "@civicsmith/kernel-work";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { PartsReader } from "@civicsmith/substrate-norm-binding";
@@ -594,6 +595,10 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
     authority,
     catalog,
     requests,
+    /** What a package gave to remove an AI's words, once something the run had read is expunged. */
+    forgetterOf: (owner: PackageDeclaration["name"]) =>
+      wordsForgetters(work).find((one) => one.owner === owner)?.forget ??
+      assert.fail(`${owner} gave nothing that removes them`),
     resting: given.resting ?? [],
     forgetters: given.forgetters ?? [],
     finds: given.finds === true,

@@ -6,28 +6,14 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   actsHeld,
   actsTold,
-  countTakenUp,
   type HeldOpening,
   type HeldQuestion,
-  heldFlag,
   heldQuestion,
   questionSeen,
   raisedWordsExpungedUnderHold,
   targetsSeen,
 } from "../../contract.ts";
-import {
-  asked,
-  type Ctx,
-  code,
-  expunged,
-  holding,
-  onQuestion,
-  open,
-  type World,
-  wait,
-  write,
-  wrote,
-} from "./support.ts";
+import { asked, type Ctx, code, expunged, holding, open, type World, write, wrote } from "./support.ts";
 import { value, world } from "./world.ts";
 
 const PAID = "Did Zanzibar pay?";
@@ -122,44 +108,8 @@ export const Cases = casesObject({
       assert.deepEqual(told(w, ann, taken)[0], ["expunged", "Not ours to hold", null, false]);
     },
 
-  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-  // canon:2fvj3r — Expunging
-  "a question that a member did work on, or for which another package keeps such work, counts as taken up, and stays":
-    async (state, env) => {
-      const w = await world(state, env);
-      const [ai, ann, bo] = [await w.as("assistant"), await w.as("ann"), await w.as("bo")];
-      const waited = asked(w, ai, raising(PAID));
-      const served = asked(w, ai, raising("Who signed it?"));
-      const aside = asked(w, ai, raising("Who gained by it?"));
-      w.blind.add("bo");
-      wrote(w, ann, waited, "wait_set", { waits: [wait("w1")] });
-      w.act(ann, (tx) => {
-        countTakenUp(w.writing, tx, served.id);
-        return { ok: true, value: true };
-      });
-      // To set one aside takes nothing up.
-      wrote(w, ann, aside, "set_aside", { state: "deferred" }, { said: { reason: "Not now." } });
-      const seen = [waited, served, aside].map(({ id }) => questionSeen(w.held, bo, id));
-      assert.deepEqual(seen, [true, true, false]);
-      assert.deepEqual(told(w, bo, waited), [
-        ["wait_set", null, null, false],
-        ["surfaced", null, null, false],
-      ]);
-
-      const by = { by: "RUN-1", from: instantAt(0, "millisecond") };
-      assert.ok((await w.forget(by, { ground: { ground: "unlawful_to_hold" }, by: ann.caller })).ok);
-      assert.equal(code(heldQuestion(w.held, ann, aside.id)), "question_unknown");
-      const left = w.read(bo, waited.id);
-      assert.deepEqual([left.words, whyOf(left), left.askedBy, left.waits.length], [PAID, WHY, null, 1]);
-      // Whoever asks it in other words later leaves what it was the members'.
-      const taken = wrote(w, bo, w.read(bo, served.id), "taken_up", { words: "Who put their name to it?" });
-      assert.deepEqual([taken.words, whyOf(taken)], ["Who put their name to it?", WHY]);
-      assert.deepEqual(told(w, bo, taken)[0], ["taken_up", null, "Who signed it?", false]);
-    },
-
   // canon:2fvj3r — Expunging
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  // canon:tnxf4b — The removal of cited material is never silent
   "once something a run had read is expunged, a question nobody took up goes whole, and of any other the AI's words":
     async (state, env) => {
       const w = await world(state, env);
@@ -168,7 +118,6 @@ export const Cases = casesObject({
       w.clock.advance(1000);
       const from = instantAt(w.clock.now(), "millisecond");
       const whole = asked(w, ai, raising(PAID));
-      const above = asked(w, ann, { words: "Was it lawful?", legs: [onQuestion(whole)] });
       const taken = wrote(w, ann, asked(w, ai, raising("Who signed it?", "The clerk did.")), "taken_up");
       const said = { reason: "Not Zanzibar." };
       const aside = wrote(
@@ -188,10 +137,6 @@ export const Cases = casesObject({
       assert.equal(w.read(ann, whole.id).words, PAID);
       assert.deepEqual(await forgotten("unlawful_to_hold"), { ok: true, value: true });
       for (const who of [ann, system]) assert.equal(code(heldQuestion(w.held, who, whole.id)), "question_unknown");
-      assert.deepEqual(
-        heldFlag(w.held, above.id).map(({ cause, source }) => [cause, source]),
-        [["gated_deletion", whole.id]],
-      );
       assert.equal(whyOf(w.read(ann, before.id)), "It read little by then.");
       assert.equal(whyOf(w.read(ann, taken.id)), "The clerk did.", "what a member took up stays");
       const left = w.read(ann, reworded.id);
