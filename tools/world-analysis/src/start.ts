@@ -146,6 +146,7 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
       norms,
       bindings,
       policies,
+      organisations,
       jurisdiction,
       position,
       fence,
