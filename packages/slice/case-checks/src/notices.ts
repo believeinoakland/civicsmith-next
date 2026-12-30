@@ -18,6 +18,7 @@ import { smallNames } from "./persons.ts";
 import { outcomesOf } from "./slots.ts";
 import { acknowledgedAct } from "./standing.ts";
 import { NOWHERE } from "./texts.ts";
+import { calledIn } from "./told-as.ts";
 import { orElse } from "./values.ts";
 
 type Of<N extends CaseNotice["notice"]> = Extract<CaseNotice, { readonly notice: N }>;
@@ -189,7 +190,7 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   person_facts: ({ document: { people, personFacts = [] } }) => [
     {
       facts: personFacts.map(({ fact }) => fact),
-      beside: people.flatMap(({ name, beside }) => (beside === undefined ? [] : [name])),
+      beside: people.flatMap((one) => (one.beside === undefined ? [] : [calledIn(one)])),
     },
   ],
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -235,7 +236,7 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
     ),
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   name_in_small_letters: ({ document, now: { making } }) =>
-    smallNames(making.state, making.ctx, document).map(({ name, at }) => ({ ...NOWHERE, ...at, name })),
+    smallNames(making.state, making.ctx, document, making.telling).map(({ name, at }) => ({ ...NOWHERE, ...at, name })),
   left_out: (noticing) =>
     stated(noticing).flatMap(({ material, leftOut }) => leftOut.map((what) => ({ document: material, what }))),
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening

@@ -4,9 +4,9 @@
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
-import type { CommentId } from "@civicsmith/slice-case-drafts";
+import { type CommentId, nameFinder } from "@civicsmith/slice-case-drafts";
 import type { evidenceStill } from "@civicsmith/slice-case-evidence";
-import { type RecordCheck, recordsNamed } from "@civicsmith/slice-case-judging";
+import { checkCaseDocument, type RecordCheck, recordsNamed } from "@civicsmith/slice-case-judging";
 import type { EntryRef } from "@civicsmith/slice-public-docket";
 import {
   type EditionRefusal,
@@ -24,6 +24,7 @@ import type { Pins } from "./pins.ts";
 import { acknowledgedAct, acknowledgedIn } from "./standing.ts";
 import type { State } from "./state.ts";
 import type { Where } from "./texts.ts";
+import { calledIn, type Telling } from "./told-as.ts";
 import { asJson } from "./values.ts";
 
 /** What a check found: where, and the name or the reason that goes with it. */
@@ -132,8 +133,8 @@ export function counselIn(state: State, project: Id<string>, pins: Pick<Pins, "f
 export function peopleMoved(was: Pins["people"], now: Pins["people"], document: CaseDocument): readonly Found[] {
   const stands = new Set(now.map(({ key, stood }) => JSON.stringify([key, stood])));
   return was.flatMap(({ key, stood }, place) => {
-    const name = document.people[place]?.name;
-    return stands.has(JSON.stringify([key, stood])) ? [] : [name === undefined ? {} : { name }];
+    const person = document.people[place];
+    return stands.has(JSON.stringify([key, stood])) ? [] : [person === undefined ? {} : { name: calledIn(person) }];
   });
 }
 /** Whether the words of a comment the case carries, or the name of a reader it gives, were expunged. */
@@ -150,7 +151,28 @@ export const filesOutdated = (document: CaseDocument): readonly Found[] =>
   [...new Set(ruleFiles(document).outdated.map(({ at }) => at.determination))].map((determination) => ({
     determination,
   }));
-type OfText = Pick<Judging, "state" | "ctx" | "project" | "document">;
+/** Each leg said to be apart from another that is the word of the same person, told of by title alone: the text can't show
+ *  that, and saying so would tell whoever reads it who they are. It is found by the name put back among those named. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+function oneSourceTold({ document, now, kept }: Judging): readonly Found[] {
+  const names = now.making.telling.inside();
+  const isWritten = nameFinder(names);
+  const isTheirs = (who: unknown): boolean =>
+    typeof who === "object" && who !== null && "named" in who && isWritten(String(who.named)).length > 0;
+  if (!document.materials.some(({ author, source }) => isTheirs(author) || isTheirs(source))) return [];
+  if (kept === null && ["chain", "materials", "calculations"].some((part) => now.undrawn.has(part as EvidencePart)))
+    return [];
+  const apart = (of: CaseDocument) => checkCaseDocument(of).filter(({ check }) => check === "independence_overstated");
+  const told = new Set(apart(document).map(({ finding, leg }) => JSON.stringify([finding, leg])));
+  const put = names.map((name): CaseDocument["people"][number] => ({ name, basis: "consent", cites: [] }));
+  return apart({ ...document, people: [...document.people, ...put] }).flatMap(({ finding, leg }) =>
+    told.has(JSON.stringify([finding, leg])) ? [] : [{ finding, leg }],
+  );
+}
+type OfText = Pick<Judging, "state" | "ctx" | "project" | "document"> & {
+  /** How the draft tells of the persons it lists. */
+  readonly telling: Telling;
+};
 /** The parts each of the next checks goes by: nothing is judged of the case where one of them couldn't be stated, and
  *  stands empty. */
 const TEXT_GOES_BY: Readonly<Record<keyof typeof OF_THE_TEXT, readonly EvidencePart[]>> = {
@@ -161,19 +183,20 @@ const TEXT_GOES_BY: Readonly<Record<keyof typeof OF_THE_TEXT, readonly EvidenceP
 const ofText = (check: keyof typeof OF_THE_TEXT, judging: Judging): readonly Found[] =>
   judging.kept === null && TEXT_GOES_BY[check].some((part) => judging.now.undrawn.has(part))
     ? []
-    : OF_THE_TEXT[check](judging);
+    : OF_THE_TEXT[check]({ ...judging, telling: judging.now.making.telling });
 /** The checks that go by the case's own text and what is published, and by nothing composed, so that the last look can
  *  ask them of a case prepared before. */
 export const OF_THE_TEXT = {
-  person_without_basis: ({ state, ctx, project, document }) => {
+  person_without_basis: ({ state, ctx, project, document, telling }) => {
     // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
     const isPrivate = state.given.ownMatter(project);
-    const people = document.people.flatMap(({ name, basis, cites }) => {
+    const people = document.people.flatMap((person) => {
+      const { basis, cites } = person;
       const isBorneOut = basis === "consent" || basis === "already_public" || basis === "private_party";
       const isBarred = isPrivate && (basis === "private_party" || basis === "consent");
-      return isBarred || (!isBorneOut && cites.length === 0) ? [{ name }] : [];
+      return isBarred || (!isBorneOut && cites.length === 0) ? [{ name: calledIn(person) }] : [];
     });
-    return [...people, ...namedWithoutBasis(state, ctx, document).map(({ name, at }) => ({ ...at, name }))];
+    return [...people, ...namedWithoutBasis(state, ctx, document, telling).map(({ name, at }) => ({ ...at, name }))];
   },
   statement_repeated: ({ state, document }) => {
     const { previous, case: of, statements } = document;
@@ -300,13 +323,13 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
   unpublished_reference: (judging) => ofText("unpublished_reference", judging),
   independence_misstated: (judging) => {
     const { document, now, kept } = judging;
-    if (kept === null || now.undrawn.has("chain")) return [];
+    if (kept === null || now.undrawn.has("chain")) return oneSourceTold(judging);
     const chain = new Map(now.document.chain.map((one) => [one.key, one]));
     const grounds = document.chain.flatMap(({ key, independence }) => {
       const other = chain.get(key);
       return other === undefined || same(independence, other.independence) ? [] : [{ finding: key }];
     });
-    return [...grounds, ...legsDiffering(judging, ({ facts }) => facts.independentOf)];
+    return [...grounds, ...legsDiffering(judging, ({ facts }) => facts.independentOf), ...oneSourceTold(judging)];
   },
   edition_misstated: (judging) => [
     ...(differs(judging, "previous") ? [{}] : []),

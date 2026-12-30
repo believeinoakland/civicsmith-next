@@ -18,6 +18,7 @@ import { itsWords } from "./persons.ts";
 import { standingOf } from "./standing.ts";
 import type { State } from "./state.ts";
 import { textsOf } from "./texts.ts";
+import { calledIn } from "./told-as.ts";
 import { asJson } from "./values.ts";
 
 /** Which facts about people the draft calls material, as the case states them, each with the findings and the
@@ -113,8 +114,8 @@ function foundIn(making: Making, { calculations, people, personFacts = [] }: Cas
       const headings = isSaid(one.calculation) ? [] : factsIn(making, reads, one);
       return headings.length === 0 ? [] : [{ calculation: one.calculation, headings }];
     }),
-    ...(personFacts.length === 0 ? [] : people).flatMap(({ name, basis, beside }): PersonFactFound[] =>
-      basis === "position" || beside !== undefined ? [] : [{ name }],
+    ...(personFacts.length === 0 ? [] : people).flatMap((one): PersonFactFound[] =>
+      one.basis === "position" || one.beside !== undefined ? [] : [{ name: calledIn(one) }],
     ),
   ];
 }

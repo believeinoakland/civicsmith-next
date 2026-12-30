@@ -798,10 +798,14 @@ export type RecordEvidence =
  *    are of a text not known to be free and no finding relies on that passage, or they have what may be an address or a
  *    telephone number, in a document that the case doesn't carry and nobody looked through. It asks of their documents as
  *    `mayGo` does.
+ *  - `toldAs`: how the case tells of a person whom its draft lists, by any name the record holds of them: their name, the
+ *    title its owners chose, or both; `null` for anybody it doesn't list, who stands by the record's own name. It tells
+ *    nothing of whether the case has a basis for them.
  *
  *  Of a document that is only judged, and that the case doesn't carry, each answers by what the rounds found of it. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export type CarriedInCase = {
   readonly mayGo: (document: Id<string>, of: RuleOf) => boolean;
   readonly listed: (
@@ -812,6 +816,7 @@ export type CarriedInCase = {
     norm: Id<string>,
     portion: string | null,
   ) => Pick<RuleNamed, "words" | "heldIn"> | "waits" | null;
+  readonly toldAs: (person: EntityId) => string | null;
 };
 /** How this case states what the record holds, given to whoever states a determination in it: what shows something, by
  *  the places of the case, `notCarried` for what it doesn't carry; the key of a question's finding in the case, `null`

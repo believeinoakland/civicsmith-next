@@ -219,7 +219,7 @@ function askedFor(making: Making, subject: SubjectSeen): string | null {
       return making.stated((subject.passage as { readonly document: Id<string> }).document)?.stated ?? null;
     case "entity": {
       const read = entityOf(making.state.given.entities, making.ctx, subject.entity);
-      return read.ok ? read.value.label : null;
+      return read.ok ? making.calls(read.value) : null;
     }
     case "web_search":
       return OPEN_WEB;

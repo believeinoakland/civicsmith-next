@@ -133,7 +133,14 @@ export const Cases = casesObject({
       await w.pass(SECOND);
 
       const people = [
-        { key: "a", name: "Dana Ruiz", basis: "act", beside: null, cites: [{ to: "finding", question }] },
+        {
+          key: "a",
+          name: "Dana Ruiz",
+          basis: "act",
+          told: { is: "by_name" },
+          beside: null,
+          cites: [{ to: "finding", question }],
+        },
       ];
       const account = [
         { text: "The team wrote to the Board.", cites: [{ to: "action", action }], as: "fact", framedBy: null },
