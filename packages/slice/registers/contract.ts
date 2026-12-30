@@ -970,8 +970,8 @@ export type RowBeingKept = "row_being_kept";
 /** Takes a row, a ground and a reason, and removes the row in every version. Each kept file that held it gives way to a
  *  redacted copy in which the row's cells are empty, so that every other row keeps its place, and whatever cites the
  *  file is flagged. Each does so in a commit of its own, the first with the row's mark; from then on the row is read by
- *  nobody and in no answer. After the last it is removed, for good, and told so once (`rowsMovedAfter`). Where it was
- *  stopped before that, asking again finishes it, on the ground then given; only then does it answer `row_removed`. A
+ *  nobody and in no answer. After the last it is removed, for good, and told so once under each of its ids
+ *  (`rowsMovedAfter`). Where it was stopped before that, asking again finishes it, on the ground then given; only then does it answer `row_removed`. A
  *  mark stays, with the ground, by whom and when, and no later reading brings that row in again (`RowRemovedAlready`).
  *  The file at the source is not reached, nor a document of the record it was taken from, which is answered. The reason
  *  is kept for good, so it never holds what was removed, and one that begins with a web address, which might be a paid
@@ -1033,7 +1033,8 @@ export type RowMovePosition = Branded<number, "RowMovePosition">;
 /** Something that changed what is held of a row or of its register: the row reads otherwise in the last version of it,
  *  went from the register, came back, was looked for and not found, or is looked for no longer; it is held under
  *  another period since that of a file was corrected, where its id answers for it as before (`RowId`), or a version of
- *  it is, as another row's; it was removed here (`removeRow`, or with the last document that kept it); or the limit on
+ *  it is, as another row's; it was removed here (`removeRow`, or with the last document that kept it), which is told
+ *  once under each id that named it then (`RowId`), so that whoever kept an older one hears of it; or the limit on
  *  its use changed, or what is said of the register itself, its name, who publishes it or its address; or the record
  *  came to tell otherwise from where a file of it came (`FileOrigin`), the document it was read from having been
  *  expunged or its address cut back, or its fingerprint having gone with such a document or come back with
