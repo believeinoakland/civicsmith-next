@@ -73,6 +73,8 @@ Then **part 3,** the pages (`ui/case`, `ui/published`), and two blind readers on
 
 ### Small, once the joint and Port B's low joint are on `main`
 
+**Who may read an AI's own words** (Port B's item 1261, whose rule is to stand in `kernel/work`): `npfx2etvf` (`slice/case-drafts`) and `n623vknvb` (`ui/case`, a suggestion's "why") are ours, by Arch #34: when those packages are next open, and before the walk. Port B raises one more notice, with the like places in `ui/action`, `ui/case` and `ui/matter`.
+
 **`nzaxfgg19`:** `isTurned` (`slice/case-checks` `src/measured.ts`). It asks `officesReadAlikeSince` (on `main` with 1298) of the body and each above it, with `pins.officeAct` and no filter by `from`; and an office of `from` that was parted, and stays so, counts too: `from.some((one) => readings(one).length > 1)`. The whole form: `runs/todo-p35.md`, 03:46 and 03:50.
 
 **Never merged:** `claude/br-people-lists`, `claude/br-people-2b`. The order of merges is Arch's.
@@ -193,7 +195,7 @@ The decisions of Ports #23 to #29 stand in the rulings up to [1082](rulings/1082
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions. The next free item is **1274** (by Arch, 05:02 UTC on 30 December); ask Arch before you use one |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions. The next free item is **1275** (by Arch #34, 05:57 UTC on 30 December); ask Arch before you use one |
 | What is owed; the job of each open flaw | [`OWED.md`](../engineering/slices/port/OWED.md) and the pages in `port/owed/`; [`faults-now.md`](../engineering/slices/port/faults-now.md), section 8 |
 | How a contract, a package and a unit are made | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | **To take the runs over** | From `claude/p35-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p35/` into `S/p18`, but the contents of its `units/` straight into `S/p19`; so the units' notes stand in `S/p19/units/`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/611683455686/scratchpad` by `S`, and `session_012hdw2SbUxpiSH7PKYqi9Tg` by your session's id. (3) In `runs/save.sh` change p35 and "Port #35" to your number, and in `runs/worker.md` "Port #35"; begin your own list, `todo-p36.md`. (4) The first paragraph of `runs/later.md`, to which every worker is sent, is of 30 December, 02:40 UTC: bring it up to `main` |
