@@ -776,7 +776,8 @@ class Running {
         signedOut: () => void this.#hasLeft("signed_out"),
         pressed: (op, answered) => {
           if (answered && this.#ring?.op === op) this.#ring = null;
-          this.#onAct(op, answered);
+          // An act that ends after its page was left is no act of the page that stands there now, nor is the assistant's.
+          if (made === this.#here || made === this.#panels.guide) this.#onAct(op, answered);
         },
         sound: (kind) => this.#sound(kind),
         later: (run, after) => this.#later(run, after),

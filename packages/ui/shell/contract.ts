@@ -1550,9 +1550,10 @@ export const docked: (given: {
 /** What a screen is about, without the secret its address may carry. */
 export type About = Pick<Address, "subject" | "within">;
 /** What a wizard's guide is told and may do. It is told which screen is drawn and what that is about, and each act
- *  pressed, never a value. It may show the dock; open a screen by its id; and ring the button of an act on the screen,
- *  once, or `again` when the member asks, which opens the folds it stands in and brings them to it. `ring` answers whether
- *  the button is on the page now: where it isn't yet, it is rung once it is, while the member stays there. */
+ *  pressed on it or in its own panel, never a value. It may show the dock; open a screen by its id; and ring the button
+ *  of an act on the screen, once, or `again` when the member asks, which opens the folds it stands in and brings them to
+ *  it. `ring` answers whether the button is on the page now: where it isn't yet, it is rung once it is, while the member
+ *  stays there. */
 // canon:00kyqw — The wizard's guide rings the real control, and a labeled draft has a dashed edge
 // canon:skfwwy — A wizard never says or submits anything for a member; the member alone presses an act's button
 export type GuideDesk = {
