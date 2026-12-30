@@ -19,3 +19,13 @@ Read whole against item 1261, kernel/work, slice/assistant's `runReads`, br-cont
 - Whoever set one aside with a reason, or named the follow or the act with words of its own, takes along words that they aren't told: so everywhere since step 4.
 - In slice/standing-acts, where a call is cut short between the act's own words and what it isn't told of beneath, the same asked again doesn't take the latter; whoever is told them can.
 - A proposal that says nothing (an AI's, with no why) no longer counts as something to remove by the act.
+
+# Second reading, of a19f0b16ee, 6a621da0af and bfc44a8931, by somebody new
+Read whole, with what they call and their cases line by line. No test was run, `once` neither. The mends below are read by nobody else.
+## Mended
+4. 5c13933a45, slice/understanding (the like of 1). A hypothesis held of a suggestion by an edit that names a document more is seen on once that document is expunged, but every word on it is told to nobody until it is removed, which a litigation hold may put off for long. The AI's sentence, left as it was there, was still told by the suggestion to whoever may not see all that was read. It isn't now, as it isn't once the words went. One case enlarged; the contract's rule.
+5. 9d23abd85a, slice/sweeps (the like of 1). A suggested watch may be taken up in an edit over another document. Whoever may not see that document, and so not the act, was told the AI's why all the same, as the member's. What a member made theirs counts now only where the call sees the act. One case enlarged; the contract's rule.
+## Found right
+- bfc44a8931: nothing is refused, answered or written in the history by which the caller learns of what they aren't told; the hold on it is asked of only after the caller's own words went. Several proposals may lie beneath one watch; all are of the act's project, so one hold covers them. The owner, or whoever is told, removes them still, after a removal that a hold cut in part too.
+- 6a621da0af: a follow is always of its proposal's project and seen by that alone, so the like of 5 isn't there; slice/guides neither, since only a guide left whole is a member's.
+- `WordsSource.under` has two suppliers, slice/sweeps and slice/operations (which answers none), and the test's; all 63 packages at and above slice/standing-acts typecheck, app/plane, e2e/journeys and the installer among them.

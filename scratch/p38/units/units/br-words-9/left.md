@@ -1,5 +1,5 @@
 # Left of br-words-9
-Head bfc44a8931 on claude/br-words-9, pushed; on origin/main a9aa739852 (nothing newer at the push). **No test was run, `once` neither.** No pull request. Typecheck (the four packages, app/plane, edge/words and eleven above them), biome, package-keys and stale citations (local) passed. No dependency added; the lockfile is as it was. The writer's six commits were read whole by somebody new (findings.md); that reader's three, a19f0b16ee, 6a621da0af and bfc44a8931, by nobody else.
+Head 9d23abd85a on claude/br-words-9, pushed; on origin/main a9aa739852 (nothing newer at the push). **No test was run, `once` neither.** No pull request. Typecheck (all 63 packages at and above slice/standing-acts, and slice/understanding, slice/guides beneath app/plane), biome, package-keys and stale citations (local) passed. No dependency added; the lockfile is as it was. The writer's six commits were read whole by somebody new (findings.md); that reader's three, a19f0b16ee, 6a621da0af and bfc44a8931, by a second. The second's two, 5c13933a45 (slice/understanding) and 9d23abd85a (slice/sweeps), by nobody else.
 
 ## Runs, lowest first (the new file of each first, by `pnpm -w once`)
 1. edge/words (items.ts: one text new)
@@ -12,7 +12,7 @@ Head bfc44a8931 on claude/br-words-9, pushed; on origin/main a9aa739852 (nothing
 
 ## Landing
 - With claude/br-contra-words, claude/br-case-words and claude/br-joint-39 `git merge-tree` finds one conflict each, docs/engineering/slices/port/owed/b16-why.md, lines beside each other: keep all changes. claude/br-joint-39's two lines in slice/following (src/policy-reads.ts) are nowhere near.
-- Contracts: understanding 92,493 bytes, following 65,700, guides 57,211, sweeps some 45,000.
+- Contracts: understanding some 92,500 bytes, following 65,700, guides 57,211, sweeps some 45,000.
 
 ## To be read with care
 - Each package has src/free-words.ts: the constant, `tellingTo`, whose the words are. The one way to a proposal for a call goes by it: `proposalFor` (understanding, through `Look.tells`), `proposalSeen` (following, sweeps), `proposalRow` (guides).

@@ -5,7 +5,7 @@ Step 4 of harvest map §6 item 1261 for `slice/understanding`, `slice/following`
 
 **Where they stand beside,** everybody sees the suggestion as before: that a document may be watched, or a public body followed. Only why isn't told. "No explanation is shown." stands there, as where the AI gave none, which it may; a member may not.
 
-**What a member takes up is theirs** as far as they left it as it was; words that they weren't told don't become theirs. Of a hypothesis taken up for a hidden project, or with something limited beside it, others are told nothing by that.
+**What a member takes up is theirs** as far as they left it as it was; words that they weren't told don't become theirs. Of a hypothesis taken up for a hidden project, or with something limited beside it, others are told nothing by that; nor of a watch taken up over a document that they may not see.
 
 **Why a member set one aside** may quote it, so it is told as the AI's words are; whoever wrote it goes on reading it. Nobody can remove by itself what they are told no word of, neither by the suggestion nor by the act or the follow that came of it (`n8ycqs9v9`); and the history of an act or a follow doesn't tell that such words went, where nothing else did.
 
