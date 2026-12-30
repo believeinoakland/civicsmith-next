@@ -131,6 +131,10 @@ export const ITEMS = {
     name: "You are asked to sign a case",
     says: { asked_to_sign: "{by} asks an owner to prepare this draft's case and sign it." },
   },
+  case_agreed: {
+    name: "Every owner agrees to a case you prepared",
+    says: { all_agreed: "Every owner of the project agrees to edition {edition} of this case. You can sign it." },
+  },
   hold_unsaid: {
     name: "A legal threat",
     says: {
@@ -184,6 +188,19 @@ export const ITEMS = {
       material_deleted: "Something this case brings was deleted because it is unlawful to hold.",
       check_fails: "A check that this case passed now fails. Run the checks to see which.",
       put_back: "Your team's copy was put back, so the prepared text is gone. Prepare the case again.",
+    },
+  },
+  agreement_asked: {
+    name: "You are asked to agree to a case",
+    says: {
+      agreement_asked:
+        "{by} prepared edition {edition} of a case. It can't be signed until every owner agrees. Read it, then agree, or say what you object to.",
+    },
+  },
+  owner_objects: {
+    name: "An owner doesn't agree to a case",
+    says: {
+      owner_objects: "{by} doesn't agree to edition {edition} of this case, so it can't be signed as it is.",
     },
   },
   method_note_travels: {

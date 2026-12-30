@@ -18,6 +18,9 @@
 // | A text (`voiding.ts`) | kept and given | the case is held or undetermined | the case is neither: given to nobody from that instant |
 // | | kept, given to nobody | the case is neither, and not yet cleared, or a litigation hold stands or can't be told | `clearText`: in the act that ends it, by the consumer, or as the hold is released |
 // | | cleared | no row | nothing: it is for good |
+// | An owner's agreement (`standsBy` of `owners.ts`, by the contract's table) | `asked` | they have answered nothing | `agreeToCase`: agreed; `withholdAgreement`: objects |
+// | | `agreed` | their last act agrees | `withholdAgreement`: objects |
+// | | `objects` | their last act doesn't | `agreeToCase`: agreed |
 // | The outcomes of a published edition (`outcomes_owed`) | owed | the mark stands, written in the commit that closed the case | `tellOutcomes` answers that none is left: the mark goes |
 import {
   canonicalJson,
@@ -46,7 +49,7 @@ import type { DraftHolds } from "@civicsmith/slice-case-drafts";
 import type { PositionMalformed } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { ENDED, EXPUNGED, KEPT, PREPARED } from "./tables.ts";
+import { AGREEMENT, ENDED, EXPUNGED, KEPT, PREPARED } from "./tables.ts";
 import { accept, asJson, must, refuse } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -118,9 +121,9 @@ export class State {
 export function nextAct(state: State, tx: Transaction, project: string): number {
   const [row] = runIn(
     tx,
-    sql`SELECT (SELECT max(act) FROM ${PREPARED} WHERE project = ${project}) AS prepared, (SELECT max(act) FROM ${ENDED} WHERE project = ${project}) AS ended, (SELECT max(position) FROM ${EXPUNGED} WHERE project = ${project}) AS expunged, (SELECT value FROM ${KEPT} WHERE project = ${project} AND name = 'last_act') AS brought`,
+    sql`SELECT (SELECT max(act) FROM ${PREPARED} WHERE project = ${project}) AS prepared, (SELECT max(act) FROM ${ENDED} WHERE project = ${project}) AS ended, (SELECT max(position) FROM ${EXPUNGED} WHERE project = ${project}) AS expunged, (SELECT max(act) FROM ${AGREEMENT} WHERE project = ${project}) AS answered, (SELECT value FROM ${KEPT} WHERE project = ${project} AND name = 'last_act') AS brought`,
   );
-  const last = [row?.prepared, row?.ended, row?.expunged, row?.brought].map((one) => Number(one ?? 0));
+  const last = [row?.prepared, row?.ended, row?.expunged, row?.answered, row?.brought].map((one) => Number(one ?? 0));
   return Math.max(state.given.clock.now(), Math.max(...last) + 1);
 }
 

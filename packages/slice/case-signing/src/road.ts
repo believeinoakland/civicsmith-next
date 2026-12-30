@@ -29,6 +29,7 @@ import type * as C from "../contract.ts";
 import { positionIn } from "./door.ts";
 import {
   type Fault,
+  faultOf,
   type Judged,
   notAnOwner,
   ofEdition,
@@ -43,13 +44,14 @@ import {
   asItIs,
   clearSignatures,
   endAskings,
-  GAVE_UP,
   type Held,
-  isOver,
+  isAgreed,
+  NOT_AGREED,
   owe,
   type Signing,
   signaturesOf,
   standsOf,
+  whyOver,
   withheldBy,
 } from "./signings.ts";
 import type { State } from "./state.ts";
@@ -118,13 +120,22 @@ export function withheldOf(
   const value = to === "keep" ? marksToKeep(state, ctx, project, withheld) : marksOf(state, project, withheld);
   return { ok: true, value };
 }
-/** What must still hold in the very turn in which the case is signed or published, waiting for nothing: whether what it
- *  opens to the public has moved, and, last, whether a source withdrew. */
+/** What must still hold in the very turn in which the case is signed or published, waiting for nothing: whether a source
+ *  withdrew, whether every owner agrees, and whether what it opens to the public has moved. `since` is when it was signed,
+ *  `null` as it is. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:f5684r — A consent covers one entry for one audience
-export function stillStands(state: State, ctx: CallContext, prepared: PreparedCase, withheld: readonly Mark[]) {
+export function stillStands(
+  state: State,
+  ctx: CallContext,
+  prepared: PreparedCase,
+  withheld: readonly Mark[],
+  since: Instant | null,
+) {
   const last = lastLook(state.given.preparing, ctx, prepared);
   if (!last.ok) return fails(ofPrepared(state, prepared, last));
+  if (!isAgreed(state, prepared, since)) return fails(faultOf(NOT_AGREED));
   return movedSince(state, prepared, withheld) ? fails(THINKING_MOVED) : ({ ok: true, value: true } as const);
 }
 
@@ -186,9 +197,10 @@ export async function publish(
   // From here on nothing waits: whatever else commits does so before this turn or after it.
   const stands = standsOf(state, asItIs(state, signing));
   if (stands.is !== "publishing") return "ended";
-  if (isOver(state, stands.until)) return { code: GAVE_UP.why, facts: [], reason: GAVE_UP };
+  const over = whyOver(state, signing, stands.until);
+  if (over !== null) return faultOf(over);
   if (positionIn(state, ctx, signing.project) !== "owner") return notAnOwner;
-  const still = stillStands(state, ctx, prepared, withheldBy(state, signing));
+  const still = stillStands(state, ctx, prepared, withheldBy(state, signing), signing.signedAt);
   if (!still.ok) return still.fault;
   const out = publishEdition(publication, ready.value);
   if (!out.ok) return ofEdition(out.code, out);
