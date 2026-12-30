@@ -2,117 +2,24 @@
 // doesn't see by which line the calendar was found is told, and recorded, the day that they would read themselves.
 import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { registerGoverningLines, registerOfficeReader } from "@civicsmith/substrate-calendar";
-import type { EntityId } from "@civicsmith/substrate-entities";
-import {
-  lineKinds,
-  officeReadAs,
-  recordLine,
-  seededOffice,
-  seedOffices,
-  withdrawLine,
-} from "@civicsmith/substrate-organisations";
+import { withdrawLine } from "@civicsmith/substrate-organisations";
 import { attest, chooseGoverning } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { changeLimits, occurrencesOf, standsOn, transitionsFor } from "../../contract.ts";
+import { FRIDAY, inB, partOf, pass, rowsHeld, SATURDAY, SUNDAY, THURSDAY, tableOf, told, town } from "./lines-town.ts";
 import {
-  changeLimits,
-  type ObligationId,
-  occurrencesOf,
-  overdueNoticed,
-  standsOn,
-  transitionsFor,
-} from "../../contract.ts";
-import {
-  at,
   captured,
-  day,
-  declared,
   entity,
   event,
   expunged,
-  fields,
-  firePass,
   heldFact,
   limitedSince,
   looked,
-  norm,
   PROJECT_A,
   PROJECT_B,
-  page,
   value,
-  type World,
-  world,
   wrote,
-  ZONE,
 } from "./support.ts";
-
-// The desk's own calendar is the town's, open on Friday 14 August 2026; the town clerk's isn't, and nobody works on Sunday.
-const [THURSDAY, FRIDAY, SATURDAY, SUNDAY] = ["2026-08-13", "2026-08-14", "2026-08-15", "2026-08-16"] as const;
-
-/** The town, whose offices' calendars are found as in the product, its clerk, and a desk; and a duty of the desk that is due
- *  one business day after Thursday, a date that the duty states. */
-async function town(s: DurableObjectState) {
-  const w = await world(s, {
-    before: (_, { calendar, organisations }) => {
-      value(registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]));
-      value(
-        registerOfficeReader(calendar, (ctx, named) => {
-          const office = officeReadAs(organisations, named);
-          return { office, rule: seededOffice(organisations, ctx, office)?.rule ?? null };
-        }),
-      );
-    },
-  });
-  at(w, `${THURSDAY}T16:00:00Z`);
-  const { created } = await wrote(w, seedOffices, {}, w.ctx.ada);
-  const clerk = created.find(({ rule }) => rule.entry.startsWith("counterparties/Town Clerk/"))?.office;
-  assert.ok(clerk);
-  const desk = await entity(w, "office", "Records Desk");
-  const n = await norm(w);
-  const due = {
-    ...{ basis: "rule", statedBy: "law", norm: null, after: { days: 1, count: "business" } },
-    cites: page(captured(w)),
-  };
-  const dutyOf = (over: Record<string, unknown> = {}) => declared(w, fields(desk, n, { due, ...over }));
-  const duty = await dutyOf({ trigger: { kind: "date", date: day(THURSDAY) } });
-  return { w, clerk, desk, duty, dutyOf };
-}
-
-/** Records, as who sees every project, that an office is part of another, as a document says; answers the line. */
-async function partOf(w: World, from: EntityId, to: EntityId, document: string, end: unknown = null): Promise<string> {
-  const said = { kind: "part_of", from, to, role: null, capacity: null, title: null };
-  const valid = { valid: { from: "2020-01-01", to: end, precision: "day", zone: ZONE } };
-  return (await wrote(w, recordLine, { ...said, valid, basis: { passage: page(document) } }, w.ctx.ada)).line;
-}
-
-const inB = (w: World): CallContext => ({ ...w.ctx.bo, sight: { ...w.ctx.bo.sight, projects: [PROJECT_B] } });
-
-/** What a duty's changes say to a call: each state with its due day, and how often it was noticed as overdue. */
-async function told(w: World, obligation: ObligationId, ctx: CallContext): Promise<readonly string[]> {
-  const asked = { obligation, occurrence: null, knownOn: null, after: null, limit: 50 };
-  const { items } = value(await transitionsFor(w.obligations, ctx, asked));
-  const noticed = value(overdueNoticed(w.obligations, ctx, null, 500)).items.filter(
-    (one) => one.obligation === obligation,
-  );
-  return [...items.map((one) => `${one.state} ${one.derivation.dueDate?.value}`), `noticed ${noticed.length}`];
-}
-
-/** Runs the consumers on a day at an hour, and in the two minutes after it: of one state recorded for several, each waits
- *  a second for the one before it. */
-async function pass(w: World, on: string, hour = "16"): Promise<void> {
-  for (const minute of ["00", "01", "02"]) {
-    at(w, `${on}T${hour}:${minute}:00Z`);
-    await firePass(w);
-  }
-}
-
-const tableOf = (s: DurableObjectState): string => {
-  const [table] = s.storage.sql
-    .exec(`SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%obligations%transition'`)
-    .toArray();
-  return String(table?.name ?? assert.fail("no table of transitions is held"));
-};
-const rowsHeld = (s: DurableObjectState) => s.storage.sql.exec(`SELECT * FROM "${tableOf(s)}"`).toArray();
 
 /** What is told where the day is Friday, and where it is Saturday, once each was over. */
 const BY_TOWN = [`pending ${FRIDAY}`, `overdue ${FRIDAY}`, "noticed 1"];
