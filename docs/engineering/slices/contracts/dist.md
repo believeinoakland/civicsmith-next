@@ -81,6 +81,10 @@ The contracts are `packages/dist/bundler/contract.ts` and `packages/dist/install
 49. **The page is one screen of `ui/shell`,** and what the shell asks of a team's program is answered in the page itself: nobody is signed in. Which page a founder was at is in the browser's store and not in the address, since the shell takes what stands after `#` for a secret. *Against:* the browser's own Back leaves the installer, and coming back opens the same page.
 50. **One tab of a browser works at a time,** by the browser's own lock (`navigator.locks`). *Against:* a browser that has none can't install.
 51. **What was chosen stays in the browser after the end, with the address and never the password,** so that a founder who lost it is offered a new one. *Against:* whoever uses that browser next sees the short name and the address.
+52. **A removal never goes on by itself.** After a stop, a lost permission or a closed page, the founder is shown anew what is left, and types the short name again; Enter in that field deletes nothing. *Against:* a very large store of files, whose removal outlasts a permission, takes the name several times.
+53. **A page says that a thing is deleted only where an answer said so.** What was to go and no answer told of is named apart, and so is what the installer never looks at (keys pasted into the account's Secrets Store, and AI providers where leave for gateways was declined). *Against:* a longer page.
+54. **"Update" on what an account holds opens the page of updates with no release named.** That page then says which release the installer holds, and asks the founder to go on only if an administrator chose it (`hz5wpf`), or if it runs there already, as when an AI provider's program is added (`mynezt`). *Against:* the installer takes their word; nothing outside the copy can tell it what was chosen there.
+55. **Which AI providers' programs a copy has isn't shown at an update,** since `Copy` doesn't tell it: the page says that those it has stay, ticked or not. *Against:* the design has them ticked and fixed.
 
 ## What the installer's code needs
 

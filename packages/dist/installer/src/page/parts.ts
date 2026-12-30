@@ -64,10 +64,19 @@ const TELLS: Partial<Readonly<Record<StopCode, "said" | "name">>> = {
 
 /** Says what came to nothing, and whether anything was made: by what was asked, or before it (`isBegun`). */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-export function faultSaid(fault: Fault | null, isBegun = false): ViewPart {
+export function faultSaid(
+  fault: Fault | null,
+  isBegun = false,
+  notes: { readonly made: Own; readonly nothing: Own } = { made: "stop.made", nothing: "nothing-made" },
+): ViewPart {
   if (fault === null) return null;
-  if (fault === "unreached") return turnedAway(says("unreached"));
-  if (!("step" in fault)) return turnedAway(says(REQUEST[fault.code]));
+  if (fault === "unreached" || !("step" in fault)) {
+    const said = turnedAway(says(fault === "unreached" ? "unreached" : REQUEST[fault.code]));
+    // Of a removal whatever may be gone is always said.
+    return notes.made === "remove.stop-made" && isBegun
+      ? layout("stack", said, layout("note", says(notes.made)))
+      : said;
+  }
   const { code, detail, made } = fault;
   const seconds = code === "other_install_runs" ? Number(detail) : Number.NaN;
   const sentence =
@@ -83,6 +92,6 @@ export function faultSaid(fault: Fault | null, isBegun = false): ViewPart {
     tells === "name" && detail !== null ? paragraph(identifier(detail)) : null,
     // What Cloudflare said is another's, and shown as text alone.
     tells === "said" && detail !== null ? layout("note", lines(says("cloudflare-said"), written(detail))) : null,
-    layout("note", says(made || isBegun ? "stop.made" : "nothing-made")),
+    layout("note", says(made || isBegun ? notes.made : notes.nothing)),
   );
 }
