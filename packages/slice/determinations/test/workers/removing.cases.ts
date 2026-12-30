@@ -49,14 +49,22 @@ export const Cases = casesObject({
     const sent = async () => (await w.done("bo", proposeComparison, { request: null, proposal })).proposal as string;
     const [open, aside, drawn, left] = [await sent(), await sent(), await sent(), await sent()];
     await w.done("ann", setComparisonAside, { proposal: aside, reason: `So ${SECRET} asked.` } as never);
+    // One set aside and drawn on later keeps why it was set aside, which goes too.
+    await w.done("ann", setComparisonAside, { proposal: drawn, reason: `${SECRET} again.` } as never);
     const { determination } = await w.done("ann", beginDetermination, { project: TIPS, ...breach, comparison: drawn });
     const named = [open, aside, drawn].map((comparison) => ({ comparison }));
+    const setAside = async () =>
+      (await w.done("ann", openComparisons, { after: null, limit: 10, request: null, aside: true })).map(
+        ({ id }) => id,
+      );
+    assert.deepEqual(await setAside(), [aside, drawn]);
     assert.equal(await expunge(w, named, undefined, "dee"), "nothing_there");
     assert.equal(await expunge(w, named), "accepted");
     assert.deepEqual(
       (await w.done("ann", openComparisons, { after: null, limit: 10, request: null })).map(({ id }) => id),
       [left],
     );
+    assert.deepEqual(await setAside(), []);
     assert.equal(await expunge(w, [{ comparison: left }]), "accepted");
     assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, SECRET), []);
     assert.equal(await expunge(w, [...named, { comparison: left }]), "accepted", "what is gone is passed over");

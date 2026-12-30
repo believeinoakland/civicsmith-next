@@ -51,7 +51,7 @@ const proposalOf = ({ proposal }: Open): Drafting => proposal as unknown as Draf
 const openHere = (view: CaseView): readonly Open[] =>
   (valueIn(view.readings.suggested) ?? []).filter((one) => proposalOf(one).draft === draftOf(view.address));
 
-/** Setting one aside, which is for good. */
+/** Setting one aside. */
 const settingAside = (view: CaseView, one: Open): View =>
   act(OPS.setDraftingAside, {
     key: `aside-${one.id}`,

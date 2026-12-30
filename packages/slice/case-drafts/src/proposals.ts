@@ -1,5 +1,5 @@
 // What the assistant, or a member, proposes for a draft: held apart until a member takes it up, which writes the part as
-// `writeDraft` does, or sets it aside.
+// `writeDraft` does, or sets it aside; one set aside may be taken up later.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -9,7 +9,17 @@ import { DRAFTING_WORK } from "./declare.ts";
 import { judgeParts, type Put, writeParts } from "./drafting.ts";
 import { type Draft, entered, isSession, reach, WRITES } from "./drafts.ts";
 import { evidenceOf } from "./evidence.ts";
-import { citesIn, type Held, heldAfter, heldProposal, moveDecided, nextPlace, placeOf } from "./held-proposals.ts";
+import {
+  asideProposal,
+  citesIn,
+  type Held,
+  heldAfter,
+  heldProposal,
+  moveDecided,
+  nextPlace,
+  placeOf,
+  takeFromAside,
+} from "./held-proposals.ts";
 import { type Against, judgeProposed } from "./judge.ts";
 import { DRAFT_LIMITS } from "./limits.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -112,19 +122,26 @@ export const askRun: RunOf<typeof C.askForDrafting> = async (state, ctx, args) =
 const sees = (eyes: Eyes, { proposal }: Held): boolean => !eyes.sees(citesIn(proposal)).includes(false);
 
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openRun: RunOf<typeof C.openDraftings> = async (state, ctx, args) => {
   const place = entered(state, ctx, args.project);
   if (place === null) return refuse("project_unknown");
   const { shelf } = place;
+  const { aside = false, about = null } = args;
+  // Every one is made for the project, and none on a question.
+  if (about !== null && !about.includes(shelf.project)) return accept([]);
   const eyes = new Eyes(shelf, ctx);
   const found: Held[] = [];
   const from = args.after === null ? 0 : placeOf(shelf, args.after);
-  for (const held of heldAfter(shelf, from, args.request)) {
+  for (const held of heldAfter(shelf, from, args.request, aside)) {
     if (sees(eyes, held)) found.push(held);
     if (found.length === limitOf(args.limit, 200)) break;
   }
   return accept(
-    found.map(({ id, request, proposal, by, machine, at }) => ({ id, request, proposal, by, machine, at })),
+    found.map(({ id, request, proposal, by, machine, at, aside: set, taken }) => ({
+      ...{ id, request, proposal, by, machine, at },
+      ...(set === null ? {} : { aside: set, ...(taken === null ? {} : { taken }) }),
+    })),
   );
 };
 
@@ -139,8 +156,8 @@ export const takeUpRun: RunOf<typeof C.takeUpDrafting> = async (state, ctx, args
   if (place === null) return refuse("draft_unknown");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   const { shelf } = place;
-  const held = heldProposal(shelf, args.proposal);
-  if (held === null || held.proposal.is === "flags" || !sees(new Eyes(shelf, ctx), held))
+  const held = heldProposal(shelf, args.proposal) ?? asideProposal(shelf, args.proposal);
+  if (held === null || held.taken !== null || held.proposal.is === "flags" || !sees(new Eyes(shelf, ctx), held))
     return refuse("drafting_unknown");
   const reached = reach(state, ctx, shelf.project, held.draft, WRITES);
   if (!reached.ok) return reached;
@@ -164,7 +181,8 @@ export const takeUpRun: RunOf<typeof C.takeUpDrafting> = async (state, ctx, args
   if (judged.ok) {
     shelf.write(ctx.caller, (tx) => {
       writeParts(tx, ctx, reached.value, judged.value);
-      moveDecided(tx, shelf, held.id, ctx.caller, taken.uptake, null);
+      if (held.aside === null) moveDecided(tx, shelf, held.id, ctx.caller, taken.uptake, null);
+      else takeFromAside(tx, shelf, held, ctx.caller, taken.uptake);
     });
     const { id } = reached.value.draft;
     return accept({ draft: id, stamps: judged.value.stamps, drawn: await evidenceOf(shelf, ctx, id, "draw") });

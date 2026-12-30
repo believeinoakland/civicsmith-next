@@ -71,8 +71,9 @@
 // as asked, though its action has ended. It ends by itself once its date is settled or taken back, or its member no
 // longer sees the action, and any that came is then gone from their queue. `null` is always accepted.
 //
-// Rule: how a proposal stands. Held, taken up or set aside, the last two for good. One that names a thing since gone,
-// or that the call may not see, is answered as unknown.
+// Rule: how a proposal stands. Held; taken up, for good; or set aside, with who, when and why, until a member takes it up
+// after all, which keeps both acts. One that names a thing since gone, or that the call may not see, is answered as
+// unknown, whichever it is.
 //
 // Rule: how an act that writes in two packages is one. It judges, waits for what must be waited for, and opens one
 // transaction in the meaning scope; `slice/action` writes the letter or the change in it, and this package the date,
@@ -110,6 +111,7 @@ import type {
   OpNameTaken,
   OpNotOwned,
   PackageOps,
+  WouldRefuse,
 } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
@@ -132,9 +134,9 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -833,7 +835,9 @@ export const courseOf: (
 /** Takes what an action states, and a day or an event with what it is the start of (`starts`), by the profile's word
  *  for what a rule counts from, as the `due` of a date that wants one names it, or `null` where the member names none;
  *  and answers what starting it would do, before anything is written, as `judgeStated` of `slice/action` judges it:
- *  every code it would be refused with, not the first alone; its kind, as it is offered for that office; each date a
+ *  everything it would be refused for, not the first alone, each with what it concerns and why, as the act itself would
+ *  tell it (rule: what a refusal tells), so of a statement that can't go on it its determination and norm, and the
+ *  reason; its kind, as it is offered for that office; each date a
  *  profile's rule would propose, counted from there where the rule counts from that start and else undetermined, which
  *  shows how long the law leaves, whether or not there is a statement of Civicsmith's to carry; how each thing it rests on
  *  stands, with what went of a determination's grounds since (`removed`); each statement it would carry, with the outcome
@@ -841,6 +845,7 @@ export const courseOf: (
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:tz8j21 — Bias is factored out of the action options, and a hunch is never shown as an option's support
+// canon:xqks2a — Start and send
 export const beforeStarting: Op<
   {
     readonly states: ActionAsked;
@@ -850,7 +855,7 @@ export const beforeStarting: Op<
       | null;
   },
   {
-    readonly refusedFor: readonly StatedRefused[];
+    readonly refusedFor: readonly WouldRefuse<StatedRefused>[];
     readonly kind: KindOffered | null;
     readonly dates: readonly ClockProposed[];
     readonly rests: readonly BasisShown[];
@@ -935,19 +940,23 @@ export const proposeForAction: Op<
   "propose"
 > = proposeForActionImpl;
 
-/** Answers the proposals no member has decided on that name nothing the call may not see. */
+/** Answers the proposals no member has decided on, or with `aside` those set aside, that name nothing the call may not
+ *  see and nothing since gone; by `about`, those alone for an action of the projects named, or sent in a run over one.
+ *  One whose words were expunged is in neither. */
 // canon:3c03sk — Proposal
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openActionProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   readonly OpenProposal<ActionProposal>[],
   ArgumentsMalformed,
   "look"
 > = openActionProposalsImpl;
 
-/** The proposal is not held, was decided on already, or names something the call may not see; all alike. */
+/** The proposal is not held, was taken up already, or set aside where the act is to set it aside, or names something the
+ *  call may not see; all alike. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes a proposal, how it is taken up, how its action read, and the member's own reason, which the laws and the
+/** Takes a proposal, set aside or not, how it is taken up, how its action read, and the member's own reason, which the laws and the
  *  risk need, else `null`, and does what the act for that thing does, as the member's, keeping that it was proposed
  *  and how it was taken up, all in one commit (rule: how an act that writes in two packages is one). A dated entry
  *  only adds, and is taken up though the action moved. Rung: reasoned. */
@@ -973,7 +982,8 @@ export const acceptForAction: Op<
   "authored"
 > = acceptForActionImpl;
 
-/** Takes a proposal and why, or `null`, and sets it aside for good. Rung: terminal. */
+/** Takes a proposal and why, or `null`, and sets it aside: it is open no more, and stands apart with who set it aside,
+ *  when and why, until a member takes it up. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setActionProposalAside: Op<
   SettingAside,

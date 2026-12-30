@@ -144,7 +144,8 @@ export const FELL = table(
 
 // ---- comparisons ----
 
-/** One held apart: open, or set aside for good. What was sent, and why it was set aside, stand in `comparison_words`. */
+/** One held apart: open, or set aside, by whom and when as JSON, until a determination draws on it. What was sent, and why
+ *  it was set aside, stand in `comparison_words`. */
 export const COMPARISON = table(
   "comparison",
   (t) => [
@@ -163,7 +164,9 @@ export const COMPARISON_WORDS = table(
   "never",
   ["proposal"],
 );
-/** One a determination drew on, which leaves `comparison` as it is drawn on. Which determinations did is on them. */
+/** One a determination drew on, which leaves `comparison` as it is drawn on. Which determinations did is on them. Of one
+ *  that had been set aside there is besides: its place among those held apart, its request, and by whom and when it was
+ *  set aside and then drawn on, as JSON, with why in `comparison_content`. */
 export const COMPARISON_USED = table(
   "comparison_used",
   (t) => [
@@ -171,6 +174,18 @@ export const COMPARISON_USED = table(
   ],
   "project",
   "exported",
+  [],
+  [
+    {
+      step: 2,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN n INTEGER`,
+        sql`ALTER TABLE ${t} ADD COLUMN request TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN aside TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN taken TEXT`,
+      ],
+    },
+  ],
 );
 export const COMPARISON_CONTENT = table(
   "comparison_content",
@@ -178,6 +193,7 @@ export const COMPARISON_CONTENT = table(
   "project",
   "exported",
   ["proposal"],
+  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`] }],
 );
 
 // ---- what is told, and what the consumer keeps ----

@@ -76,13 +76,14 @@ function takePieces(state: State, tx: Transaction, about: string): void {
     if (isGoneNow(String(row.document)))
       runIn(tx, sql`DELETE FROM ${IN_COPY} WHERE about = ${about} AND document = ${row.document ?? null}`);
 }
-/** Takes the same out of every comparison, held apart or drawn on. */
+/** Takes the same out of every comparison, held apart or drawn on, and why one was set aside, which may quote it. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export function takeFromComparisons(state: State, tx: Transaction): void {
   const isGoneNow = goneNow(state);
   for (const table of [COMPARISON_WORDS, COMPARISON_CONTENT] satisfies readonly TableDeclaration[])
     for (const row of state.rows(sql`SELECT proposal, content FROM ${table}`)) {
       const now = anew(isGoneNow, row.content);
-      if (now !== null) runIn(tx, sql`UPDATE ${table} SET content = ${now} WHERE proposal = ${row.proposal ?? null}`);
+      if (now !== null)
+        runIn(tx, sql`UPDATE ${table} SET content = ${now}, reason = NULL WHERE proposal = ${row.proposal ?? null}`);
     }
 }

@@ -86,9 +86,9 @@ import type {
   Acceptance,
   DraftMark,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -964,22 +964,25 @@ export const askForDrafting: Op<
   "authored"
 > = askForDraftingImpl;
 
-/** Takes a project and what `kernel/work` asks of such a read, and answers the proposals no member has decided on, the
- *  oldest first. One that cites what the caller may not see is left out. */
+/** Takes a project and what `kernel/work` asks of such a read, and answers the proposals no member has decided on, or
+ *  with `aside` those set aside, the oldest first; by `about`, none unless it names this project. One that cites what
+ *  the caller may not see is left out, and one whose words were expunged. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const openDraftings: Op<
-  OpenProposalsAsked & { readonly project: string },
+  ProposalsAsked & { readonly project: string },
   readonly OpenProposal<Drafting>[],
   ArgumentsMalformed | ProjectUnknown,
   "look"
 > = openDraftingsImpl;
 
-/** No open proposal of that id is in the project, or the caller may not see all it names; or it is `flags`, which a
- *  member answers by changing the sentence. */
+/** No proposal of that id is in the project; it is taken up, or set aside where the act is to set it aside, or its words
+ *  were expunged; or the caller may not see all it names; or, to be taken up, it is `flags`, which a member answers by
+ *  changing the sentence. */
 export type DraftingUnknown = "drafting_unknown";
 
-/** Takes a proposal of words, how it is taken up and the stamp of the part it is for, and writes that part: as
+/** Takes a proposal of words, set aside or not, how it is taken up and the stamp of the part it is for, and writes that part: as
  *  proposed, edited, or in the member's own words in its place. The part is this member's from then on. Where the
  *  proposal was machine work, the part keeps that it began as a machine's draft and whether it was edited, save where
  *  they wrote their own; words sent as their own in which any sentence is one the machine proposed, word for word, keep
@@ -1005,7 +1008,8 @@ export const takeUpDrafting: Op<
   "authored"
 > = takeUpDraftingImpl;
 
-/** Takes a proposal, flags included, and why or `null`, and sets it aside for good. Rung: terminal. */
+/** Takes a proposal, flags included, and why or `null`, and sets it aside: it is open no more, and stands
+ *  apart with who set it aside, when and why, until a member takes it up. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setDraftingAside: Op<
   SettingAside & { readonly project: string },
@@ -1146,7 +1150,10 @@ export type LinksEnd =
  *  - `comments`: of each id given, whether it is of a comment on this draft that still has its words. What isn't is
  *    `comment_unknown`.
  *  - `sees`: of each cite, whether this caller may see what it names, `false` where it names nothing or that can't be
- *    told. A question, a level, an exclusion and the edition before are judged here and never asked. */
+ *    told. A question, a level, an exclusion and the edition before are judged here and never asked.
+ *  - `gone`: of each cite, a question's too, whether it is known that nobody at all may see what it names any more, as
+ *    where that was removed, or is a bias statement in force no longer; `false` where somebody may, and where that can't
+ *    be told. It asks no caller. A keeper that can't tell leaves it out, and then nothing is taken for gone. */
 // canon:fef1ad — The outside reviewer
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -1159,6 +1166,7 @@ export type CopyKeeper = {
   readonly endLinks: (tx: Transaction, of: DraftAt, how: LinksEnd) => number;
   readonly comments: (of: DraftAt, asked: readonly string[]) => readonly boolean[];
   readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
+  readonly gone?: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
 };
 
 /** The keeper of copies is registered already. */
@@ -1269,12 +1277,14 @@ export type NothingThere = "nothing_there";
  *  litigation hold covers the case, and the version kept is then named by itself (rule: what a refusal tells). */
 export type ChangedFirst = "changed_first";
 
-/** A place in a draft whose words may go in an expunging: a proposal, open or decided; one of its parts, once a case
- *  was published from it, with every version kept of that part; or one version kept under a litigation hold, by its
- *  stamp. */
+/** A place in a draft whose words may go in an expunging: a proposal, open or decided; every proposal for the draft,
+ *  open or decided, that names something since gone (`proposals_of_gone`, `CopyKeeper.gone`), which no read shows to
+ *  anybody and whose ids nobody need know; one of its parts, once a case was published from it, with every version kept
+ *  of that part; or one version kept under a litigation hold, by its stamp. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type WordsPlace =
   | { readonly at: "proposal"; readonly proposal: string }
+  | { readonly at: "proposals_of_gone" }
   | { readonly at: "part"; readonly part: DraftPart }
   | { readonly at: "kept_version"; readonly version: string };
 
@@ -1283,8 +1293,10 @@ export type WordsPlace =
  *  check answered (`askHold` of `kernel/store`); and removes for good what stands there, leaving tombstones and, at a
  *  part, that it was done (`PartShown.removed`); or refuses, `place` telling which of the places given, from 0. With
  *  the account go the flags on its sentences, open and decided. A proposal that names what the caller may not see is as
- *  one not there. Where a part goes, the copy is dated by it, as a change of words; else the caller says what changed
- *  (`copyJoined`). Whether the member may expunge and whether the ground is complete and listed, the caller judges
+ *  one not there, by its id, whether that is hidden from them or gone. Of `proposals_of_gone` go those alone of which
+ *  the caller may see all that isn't gone (`CopyKeeper.gone`): one that names a hidden thing too stays, untold, for
+ *  somebody who may see that; and where none goes there is nothing there. Where a part goes, the copy is dated by it, as
+ *  a change of words; else the caller says what changed (`copyJoined`). Whether the member may expunge and whether the ground is complete and listed, the caller judges
  *  first, and the caller takes the evidence away, which `CopyKeeper` is not asked to do from here. A throw or a refusal
  *  undoes the whole act. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

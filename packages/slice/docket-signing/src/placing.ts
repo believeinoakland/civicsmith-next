@@ -15,7 +15,14 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import { type EntryDid, entryMoved, type FilingId, filingFor, type StopsPlacing } from "@civicsmith/slice-docket";
+import {
+  type EntryDid,
+  entryMoved,
+  type FilingId,
+  filingFor,
+  type PublicBySaid,
+  type StopsPlacing,
+} from "@civicsmith/slice-docket";
 import {
   appendDocketEntry,
   type ClearedEntry,
@@ -165,9 +172,21 @@ function sameAs(state: State, asked: C.EntryAsked, of: Id<"CASE">): string {
   };
   return sha256(`${state.secret()}\n${JSON.stringify([of, what()])}`);
 }
-/** What a deletion of a document reaches, by the editions and every form it has there, `null` for anything else. */
-const reachOf = ({ asked, told }: Composed): string | null =>
-  asked.place === "deletion" ? JSON.stringify([told.stamps, told.otherForms]) : null;
+/** By whose word, and where, anybody can get what an entry carries, `null` where that is nobody's: the same text each
+ *  time, whoever wrote it. */
+function wordOf(said: PublicBySaid | null): string | null {
+  if (said === null) return null;
+  const { member, where } = said;
+  return JSON.stringify([member, ...("address" in where ? ["address", where.address] : ["office", where.office])]);
+}
+/** What a placing goes on by that its text doesn't say, `null` for nothing: of a deletion of a document what it reaches,
+ *  by the editions and every form it has there; of what goes because a member said that anybody can get it, a digest of
+ *  that word under the package's own secret, so that no words of a filing stay here once it is expunged. */
+function goesBy(state: State, { asked, told, carries }: Composed): string | null {
+  if (asked.place === "deletion") return JSON.stringify([told.stamps, told.otherForms]);
+  const word = wordOf(carries?.publicBy ?? null);
+  return word === null ? null : sha256(`${state.secret()}\n${word}`);
+}
 /** What an entry answers, a row for each thing. */
 const answeredBy = (answers: Answered | null): readonly Readonly<Record<string, string | number | null>>[] => {
   if (answers === null) return [];
@@ -194,7 +213,7 @@ function keepPlacing(state: State, ctx: CallContext, signed: Signed, composed: C
     );
     runIn(
       tx,
-      sql`INSERT INTO ${UNDER_WAY} (placing, n, case_id, project, entry, place, filing, asked, text, signature, answers, draft, edited, printed, by_actor, session, signed_at, state, same, try_at, brings, reach) VALUES (${placing}, ${Number(most?.n ?? 0) + 1}, ${entry.case}, ${project}, ${entry.entry}, ${asked.place}, ${filing?.filing ?? null}, ${JSON.stringify(asked)}, ${signed.text}, ${signed.signature}, ${JSON.stringify(answeredBy(composed.answers))}, ${drafted?.draft ?? null}, ${edited}, ${printed}, ${ctx.caller}, ${String(ctx.session)}, ${state.instant()}, ${step("none", "kept")}, ${same}, ${inAWhile(state)}, ${composed.carries === null ? null : composed.brings}, ${reachOf(composed)})`,
+      sql`INSERT INTO ${UNDER_WAY} (placing, n, case_id, project, entry, place, filing, asked, text, signature, answers, draft, edited, printed, by_actor, session, signed_at, state, same, try_at, brings, reach) VALUES (${placing}, ${Number(most?.n ?? 0) + 1}, ${entry.case}, ${project}, ${entry.entry}, ${asked.place}, ${filing?.filing ?? null}, ${JSON.stringify(asked)}, ${signed.text}, ${signed.signature}, ${JSON.stringify(answeredBy(composed.answers))}, ${drafted?.draft ?? null}, ${edited}, ${printed}, ${ctx.caller}, ${String(ctx.session)}, ${state.instant()}, ${step("none", "kept")}, ${same}, ${inAWhile(state)}, ${composed.carries === null ? null : composed.brings}, ${goesBy(state, composed)})`,
     );
     if (composed.carries !== null) willCarry(tx, placing, composed.carries);
     if (filing !== null) {
@@ -570,8 +589,12 @@ async function takeUp(state: State, ctx: CallContext, placing: C.PlacingId, budg
     const gathered = await gather(state, ctx, by, signed.asked, true);
     if (!gathered.ok) return refusedFor(gathered);
     const { date: day } = must(readDocketEntry(signed.text), "a signed entry kept");
-    // What a deletion reaches may be more than its owner was told of by now, and what they alone may see isn't asked.
-    const also: AlsoJudged = (composed) => (reachOf(composed) === held.row.reach ? null : refuse("deletion_moved"));
+    // What a deletion reaches may be more than its owner was told of by now, and what they alone may see isn't asked; and
+    // what goes may go by another's word that anybody can get it.
+    const also: AlsoJudged = (composed) => {
+      if (goesBy(state, composed) === held.row.reach) return null;
+      return signed.asked.place === "deletion" ? refuse("deletion_moved") : wordMoved(composed);
+    };
     const going = { ctx, signer: by, signed, day, verified: verified.value, gathered: gathered.value, also };
     return goOn(state, going, held, budget);
   });
@@ -752,8 +775,18 @@ function asTold<T>(answer: Answer<T>): Answer<T, Refusal["code"]> {
     throw new TypeError("docket-signing: something else than a deletion was refused as one");
   return answer as Answer<T, Refusal["code"]>;
 }
-export const placeRun = async (state: State, ctx: CallContext, signed: C.Signed<C.ListingAsked>) =>
-  asTold(await placeSigned(state, ctx, signed));
+/** Refuses an entry whose signer wasn't told by whose word its document goes as it is, or was told of another's. */
+const wordMoved = ({ entry }: Composed): Refusal => refuseWith("entry_differs", [fact("entry", entry.entry)]);
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export const placeRun = async (
+  state: State,
+  ctx: CallContext,
+  { publicBy = null, ...signed }: C.Signed<C.ListingAsked> & { readonly publicBy?: PublicBySaid | null },
+) => {
+  const also: AlsoJudged = (composed) =>
+    wordOf(composed.carries?.publicBy ?? null) === wordOf(publicBy) ? null : wordMoved(composed);
+  return asTold(await placeSigned(state, ctx, signed, also));
+};
 export const withdrawRun = async (state: State, ctx: CallContext, signed: C.Signed<C.WithdrawalAsked>) =>
   asTold(await placeAtOnce(state, ctx, signed));
 

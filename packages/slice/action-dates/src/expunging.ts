@@ -110,6 +110,15 @@ function removeIn(
     else if (gone.code !== "nothing_to_expunge")
       throw new TypeError(`action-dates: an expunging was refused (${gone.code})`);
   }
+  // Of a proposal set aside and taken up later the words stand here still: they go with those it wrote on the action, or
+  // with the entry it was about, and no line tells of it, since that of those words does.
+  for (const { proposal } of state.rows(
+    sql`SELECT p.proposal FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.action = ${action} AND p.state = 'taken' AND (p.wrote IN (SELECT value FROM json_each(${JSON.stringify([...dates.keys(), ...acts])})) OR json_extract(d.content, '$.entry') IN (SELECT value FROM json_each(${JSON.stringify([...entries])})))`,
+  )) {
+    if (proposals.has(String(proposal))) continue;
+    const gone = expunge(tx, PROPOSED, { proposal: String(proposal), action }, ground, ctx.caller, hold);
+    if (!gone.ok) throw new TypeError(`action-dates: an expunging was refused (${gone.code})`);
+  }
   // One line for each date that lost words, by which its readers are told; what was only proposed was of none, and one line
   // tells of it, to each project alone of what its own runs proposed.
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld

@@ -13223,8 +13223,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.pressure-part": { en: "These are of the page of the list above. Other pages may hold more." },
   "screen.docket.printed": { en: "What does the document show of anybody's home?" },
   "screen.docket.printed-help": {
-    en: "Look through the whole document first. No home address and no person's phone number may be published. If Civicsmith got it from a page that anybody can open without signing in, leave this open: it goes as it is.",
+    en: "Look through the whole document first. No home address and no person's phone number may be published. If Civicsmith got it from a page that anybody can open without signing in, leave this open: it goes as it is. If anybody can get it some other way, choose that and say where. An owner is shown who said it before they sign, and what is published can't be called back.",
   },
+  "screen.docket.printed-where-needed": { en: "Say where anybody can get it: an address or an office." },
   "screen.docket.private-needed": { en: "Say whether it names a private person." },
   "screen.docket.public": { en: "On the public docket" },
   "screen.docket.public-means": { en: "Everyone can read these. Each opens as the public sees it." },
@@ -13374,8 +13375,8 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.docket.told-persons": { en: "Its words may name a person in no public role:" },
   "screen.docket.told-persons-more": { en: "More persons may be named than could be looked for." },
-  "screen.docket.told-photo-public": {
-    en: "The photo goes with nobody covered, because a member said that anybody can get it:",
+  "screen.docket.told-public": {
+    en: "It goes with all that it shows and says of people, because a member said that anybody can get it:",
   },
   "screen.docket.told-signed-in": {
     en: "The document was fetched while signed in, or that can't be told. Look for anything that belongs to that account.",

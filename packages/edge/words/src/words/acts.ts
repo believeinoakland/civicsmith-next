@@ -1635,7 +1635,7 @@ export const WARNED_ACTS = {
   ],
   set_action_proposal_aside: [
     "Set this proposal aside",
-    "It is kept, and can't be taken up any more. The same can be proposed again.",
+    "It is kept apart, with who set it aside and why, and can still be taken up later.",
   ],
   expunge_from_action: [
     "Remove these words for good",
@@ -1796,7 +1796,10 @@ export const WARNED_ACTS = {
     "End this invitation",
     "The link opens nothing from now on. What they have read can't be called back.",
   ],
-  set_drafting_aside: ["Set aside", "The suggestion is never taken up."],
+  set_drafting_aside: [
+    "Set aside",
+    "The suggestion is kept apart, with who set it aside and why, and can still be taken up later.",
+  ],
   expunge_observation: [
     "Remove this account for good",
     "Its words, and when and how it was seen, are destroyed. This can never be undone.",
@@ -1914,7 +1917,10 @@ export const WARNED_ACTS = {
     "Remove these words for good",
     "They are destroyed wherever the project keeps them. What was done, by whom and when, stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
   ],
-  set_comparison_aside: ["Set this comparison aside", "It is no longer offered, and can't be taken up again."],
+  set_comparison_aside: [
+    "Set this comparison aside",
+    "It is kept apart, with who set it aside and why, and can still be drawn on later.",
+  ],
   expunge_from_determinations: [
     "Remove these words for good",
     "What was written there is destroyed, and whom it names as harmed. Who did what and when stays, and so does every outcome. This can never be undone.",
