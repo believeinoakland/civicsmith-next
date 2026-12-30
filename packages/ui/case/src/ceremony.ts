@@ -26,7 +26,7 @@ import { draftRow, whichDraft } from "./case-drafts.ts";
 import { checkingAgain, onDocket } from "./case-mending.ts";
 import { faultRow, wantRow } from "./case-needs.ts";
 import { type Draft, isOpenTo } from "./case-seen.ts";
-import { tensions } from "./case-tensions.ts";
+import { tensions, tensionsStated } from "./case-tensions.ts";
 import { against, isDecided } from "./ceremony-against.ts";
 import { agreement, agrees, askedToAgree, insteadOfTheirs, isAgreed } from "./ceremony-agree.ts";
 import { hasKey, keptHere, signingKey } from "./ceremony-key.ts";
@@ -56,6 +56,7 @@ import {
 } from "./ceremony-seen.ts";
 import { computed, declaredBias, documents, leaves, named, permanent, preview, strengths } from "./ceremony-shown.ts";
 import { askOwner, requests, sign, whereSigned } from "./ceremony-sign.ts";
+import { draftStated, factsOfTheirs } from "./ceremony-theirs.ts";
 import { thinking } from "./ceremony-thinking.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -258,27 +259,33 @@ function before(view: CeremonyView, draft: Draft): View {
 const editionOf = ({ stands }: Draft): number => ("edition" in stands ? stands.edition : 1);
 
 /** The parts of the page where the reader is an owner and another owner prepared the case, in the same order: all that
- *  whoever signs it is shown, of that very text, and then their answer. Where they may not see all that it rests on they
- *  are told so once, and nothing is drawn that would have to leave out something without saying it. */
+ *  whoever signs it is shown, of that very text, and then their answer. Where that text isn't theirs to see, or isn't
+ *  read, nothing is drawn in its place: they are told so, and what the draft says stands on Case. */
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 // canon:cg6zej — Publication ceremony
-function anothersCase(view: CeremonyView, draft: Draft, { unseen }: Prepared): View {
+function anothersCase(given: CeremonyView, asDrafted: Draft, { unseen, draftMoved }: Prepared): View {
+  const facts = factsOfTheirs(given);
+  if (facts === null)
+    return together(against(given, asDrafted), held(given), unseen ? null : preview(given), agreement(given));
+  const draft = draftStated(asDrafted, facts, draftMoved);
+  // By it a finding has the number that the text gives it.
+  const view: CeremonyView = { ...given, readings: { ...given.readings, draft: { is: "read", value: draft } } };
   const open = theirRequests(view);
   return together(
     against(view, draft),
     permanent(view, draft),
-    unseen ? null : strengths(view),
+    strengths(view),
     rulesStated(view, draft),
     leaves(view, draft),
-    ...computed(view, draft),
+    ...computed(view, draft, facts),
     named(view, draft),
-    unseen ? null : photos(view),
-    unseen ? null : tensions(view, draft),
-    unseen ? null : documents(view, draft),
-    unseen ? null : ofSources(view),
-    unseen ? null : otherNotices(view),
+    photos(view),
+    tensionsStated(view, draft, facts),
+    documents(view, draft),
+    ofSources(view),
+    otherNotices(view),
     declaredBias(view, draft),
-    unseen ? null : marking(view, draft),
+    marking(view, draft),
     held(view),
     thinking(view),
     preview(view),

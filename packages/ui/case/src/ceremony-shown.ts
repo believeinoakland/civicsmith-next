@@ -27,7 +27,7 @@ import { besideIt, readers } from "./case-left-out.ts";
 import { mending } from "./case-mending.ts";
 import { toldSaid } from "./case-people.ts";
 import { searched } from "./case-record.ts";
-import { type Draft, findingHere, isObservation } from "./case-seen.ts";
+import { type Draft, type Evidence, findingHere, isObservation } from "./case-seen.ts";
 import { statedAs } from "./case-statements.ts";
 import { timeline } from "./case-timeline.ts";
 import { writtenBy } from "./case-writing.ts";
@@ -163,7 +163,8 @@ export function leaves(view: CeremonyView, draft: Draft): View {
                   ),
                 ),
           ),
-      readers(view, draft),
+      // Who read the statement is told of the draft's as it now stands, which is another once the draft changed.
+      theirsIn(view)?.draftMoved === true ? null : readers(view, draft),
       toCase(view),
       text === null ? besideIt(view) : besideIt(view, factsIn(text)),
       leftOutTold(view),
@@ -171,10 +172,15 @@ export function leaves(view: CeremonyView, draft: Draft): View {
     { means: "screen.case.left-out-means" },
   );
 }
-export const computed = (view: CeremonyView, draft: Draft): readonly View[] => [
-  searched(view),
-  timeline(view, draft, false),
-];
+/** By the draft's copy; or by the facts of the text that was prepared, where they are given. */
+export const computed = (
+  view: CeremonyView,
+  draft: Draft,
+  facts: Pick<Evidence, "searched" | "timeline"> | null = null,
+): readonly View[] =>
+  facts === null
+    ? [searched(view), timeline(view, draft, false)]
+    : [searched(view, facts.searched ?? null), timeline(view, draft, false, facts.timeline ?? null)];
 
 /** Whom the case names, each with why it may. */
 export function named(view: CeremonyView, draft: Draft): View {

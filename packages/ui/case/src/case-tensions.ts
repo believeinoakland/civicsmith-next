@@ -3,6 +3,7 @@
 // recomputed the same way.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import {
   act,
@@ -177,7 +178,7 @@ function sides(view: CaseView, { conflict, unseen }: Conflict): View {
   );
 }
 
-function conflictRow(view: CaseView, draft: Draft, one: Conflict, isFirst: boolean): View {
+function conflictRow(view: CaseView, draft: Draft, one: Conflict, words: View | null): View {
   const { acknowledged, shown } = one;
   return row({
     key: `${one.finding}-${one.conflict}`,
@@ -189,7 +190,7 @@ function conflictRow(view: CaseView, draft: Draft, one: Conflict, isFirst: boole
       // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
       one.stated === "record_not_shown" ? layout("note", said("screen.case.points-to-source")) : null,
       sides(view, one),
-      explaining(view, draft, { contradiction: one.conflict }, isFirst),
+      words,
       acknowledged !== null
         ? small(said("screen.published.acknowledged-by"), space, whoAndWhen(acknowledged.by, acknowledged.at))
         : shown === null || !isOpenTo(view, draft)
@@ -332,7 +333,12 @@ export function tensions(view: CaseView, draft: Draft): View {
                       view,
                       draft,
                       one,
-                      conflicts.findIndex(({ conflict }) => conflict === one.conflict) === at,
+                      explaining(
+                        view,
+                        draft,
+                        { contradiction: one.conflict },
+                        conflicts.findIndex(({ conflict }) => conflict === one.conflict) === at,
+                      ),
                     ),
                   ),
                 ))),
@@ -384,6 +390,65 @@ export function tensions(view: CaseView, draft: Draft): View {
             ),
           ),
       writtenBy(part),
+    ),
+    { means: "screen.case.tensions-means" },
+  );
+}
+
+const publisherSaid = (all: readonly string[]): View =>
+  all.length === 0
+    ? small(said("screen.case.explain-none"))
+    : layout(
+        "stack",
+        ...all.map((one) => paragraph(strong(said("screen.published.publisher-says")), called(": "), written(one))),
+      );
+/** The words of the prepared text on one contradiction, which that text knows by the finding it bears on and by the words
+ *  of its sides; `null` where the sides can't be read, which is said in their place. */
+function wordsStated(view: CaseView, { chain, contradictions }: CaseDocument, one: Conflict): View | null {
+  const isHidden = one.stated === "record_not_shown";
+  const read = candidatesRead(view).find((each) => each.is === "read" && each.value.candidate === one.conflict);
+  const words = read?.is === "read" ? [read.value.a.words, read.value.b.words] : null;
+  if (words === null && !isHidden) return null;
+  const key = chain.find(({ inquiry }) => String(inquiry) === String(one.finding))?.key;
+  const all = contradictions.filter(
+    ({ findings, standing, sides: its }) =>
+      key !== undefined &&
+      findings.includes(key) &&
+      (standing === "not_shown") === isHidden &&
+      its.every((side) => words === null || !("says" in side) || words.includes(side.says)),
+  );
+  return publisherSaid([...new Set(all.flatMap(({ publisherSays }) => publisherSays ?? []))]);
+}
+/** The same of a case that another owner prepared, for one who is asked to agree to it: what its check tells, with the
+ *  team's words as that very text has them, and nothing to write. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+// canon:kz6rn4 — The disclosure is stated and attributed
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+export function tensionsStated(view: CaseView, draft: Draft, facts: CaseDocument): View {
+  const read = asked(view.readings.check);
+  const conflicts = read.is === "read" ? conflictsIn(read.value.given) : [];
+  return section(
+    "screen.case.tensions",
+    layout(
+      "stack",
+      layout("note", said("screen.case.tensions-say")),
+      unreadSaid(read) ??
+        (conflicts.length === 0
+          ? layout("note", said("screen.case.tensions-none"))
+          : layout("sheet", ...conflicts.map((one) => conflictRow(view, draft, one, wordsStated(view, facts, one))))),
+      ...(facts.calculations ?? []).flatMap(({ calculation, workbook, disclosed }) => {
+        const isUndone = workbook?.recompute.outcome === "not_recomputed_here";
+        return !isUndone && disclosed === null
+          ? []
+          : [
+              layout(
+                "box",
+                isUndone ? paragraph(said("screen.case.not-recomputed")) : null,
+                small(calculationNamed(String(calculation))),
+                publisherSaid(disclosed === null ? [] : [disclosed]),
+              ),
+            ];
+      }),
     ),
     { means: "screen.case.tensions-means" },
   );

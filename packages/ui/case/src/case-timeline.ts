@@ -22,7 +22,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { undrawn } from "./case-record.ts";
-import { type CaseView, type Draft, draftOf, evidenceOf, isChecked, projectOf } from "./case-seen.ts";
+import { type CaseView, type Draft, draftOf, type Evidence, evidenceOf, isChecked, projectOf } from "./case-seen.ts";
 import { saving, writtenBy } from "./case-writing.ts";
 import { at as addressOf, isOwner, line, sentences, small, valueIn, way, worldTime } from "./parts.ts";
 import { mayChoose } from "./rules-told.ts";
@@ -138,11 +138,15 @@ function drawn(all: readonly Event[]): View {
 }
 
 /** The timeline: for an owner by what the check tells of each event, else as the draft's copy has it. `offers` is whether
- *  its owners choose here. */
+ *  its owners choose here, and `held` the timeline of a prepared text, where that is shown. */
 // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
 // canon:1xppq4 — Case
-export function timeline(view: CaseView, draft: Draft, offers: boolean): View {
-  const held = evidenceOf(view)?.timeline ?? null;
+export function timeline(
+  view: CaseView,
+  draft: Draft,
+  offers: boolean,
+  held: Evidence["timeline"] = evidenceOf(view)?.timeline ?? null,
+): View {
   const told = toldOf(view, draft);
   const may = offers && mayChoose(view, draft);
   const theirs: readonly Event[] =

@@ -110,6 +110,9 @@ function kept(view: CeremonyView, { unseen, state, by }: Prepared): View | null 
   // What it is that they may not see isn't told, nor how much.
   if (unseen) return note({ key: "screen.publish.agree-unseen", values: { by } });
   if (state.is === "undetermined") return note({ key: "screen.publish.agree-untold", values: { by } });
+  // Nobody agrees to what this page couldn't show them.
+  const whole = wholeIn(view);
+  if (whole === null || whole.text === null || whole.notices === null) return note("screen.publish.agree-unread");
   return isDecided(view) === false ? note("screen.publish.agree-decide-first") : null;
 }
 const agreeing = (view: CeremonyView, { preparation }: Prepared): View =>
@@ -182,11 +185,14 @@ function answering(view: CeremonyView, prepared: Prepared): View {
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 export function askedToAgree(view: CeremonyView, prepared: Prepared): View {
   const { by, unseen, draftMoved } = prepared;
-  const isAsked = (mineOf(view, prepared)?.stands ?? "asked") === "asked";
+  const stands = mineOf(view, prepared)?.stands ?? "asked";
+  const isAsked = stands === "asked";
   return together(
     note(
       unseen
-        ? { key: "screen.publish.agree-unseen", values: { by } }
+        ? stands === "agreed"
+          ? "screen.publish.agree-unseen-since"
+          : { key: "screen.publish.agree-unseen", values: { by } }
         : { key: isAsked ? "screen.publish.agree-top" : "screen.publish.agree-top-answered", values: { by } },
     ),
     !unseen && draftMoved ? note("screen.publish.agree-draft-moved") : null,

@@ -13404,6 +13404,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.agree-unseen": {
     en: "This case rests on something you can't see, so you can't agree to it yet. Neither its text nor what was found as it was checked is shown to you. Ask {by} to share it with you, or to leave it out. You can say what you object to all the same.",
   },
+  "screen.publish.agree-unseen-since": {
+    en: "This case rests on something you can't see any more, so its text isn't shown to you. You agreed to it before, and that counts until you take it back.",
+  },
+  "screen.publish.agree-unread": {
+    en: "Not all of this case could be shown to you yet, so you can't agree to it here. If it doesn't come by itself, open this page again.",
+  },
   "screen.publish.agree-untold": {
     en: "Whether this case still holds can't be told now, so nobody can agree to it. {by} has to check it again first. You can say what you object to all the same.",
   },
@@ -13411,7 +13417,7 @@ const INSIDE_SCREEN_WORDS = {
     en: 'Something suggested against the case waits for your decision before you can agree. It stands above, under "Suggested against the case".',
   },
   "screen.publish.agree-draft-moved": {
-    en: 'The draft has changed since this case was prepared. You are asked to agree to the prepared text, which stands under "As a stranger will see it". What this page takes from the draft may say something else.',
+    en: "The draft has changed since this case was prepared. What you read on this page, and are asked to agree to, is the case as it was prepared.",
   },
   "screen.publish.agree-ties": {
     en: "If you have a tie to anyone this case is about and haven't declared it, do so before you agree.",
@@ -13437,10 +13443,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "Shows the case as the other owner prepared it, for you to agree to or not.",
   },
   "screen.publish.prepare-asks": {
-    en: "Once it is prepared, each other owner of the project is asked to agree to it. You can sign it when all of them do.",
+    en: "Once it is prepared, each other owner whose membership is active is asked to agree to it. You can sign it when all of them do.",
   },
   "screen.publish.prepare-asks-anew": {
-    en: "What the owners said of the case prepared before ends with it. Each other owner is asked anew, and you can sign when all of them agree.",
+    en: "What the owners said of the case prepared before ends with it. Each other owner whose membership is active is asked anew, and you can sign when all of them agree.",
   },
   "screen.publish.preview-say-agree": {
     en: "This is the page word for word, and what you are asked to agree to. Read it to the end.",

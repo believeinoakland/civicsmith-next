@@ -13,7 +13,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { LEVELS } from "./case-citing.ts";
-import { type CaseView, evidenceOf } from "./case-seen.ts";
+import { type CaseView, type Evidence, evidenceOf } from "./case-seen.ts";
 import { asked, caseWhen, line, sentences, small, space, unreadSaid } from "./parts.ts";
 
 /** What stands in place of a part of the evidence that isn't there: that it is still read, couldn't be, or isn't drawn;
@@ -23,8 +23,7 @@ export const undrawn = (view: CaseView): View =>
   unreadSaid(asked(view.readings.copy)) ?? layout("note", said("screen.case.part-not-drawn"));
 
 // canon:8wzbyj — A case's statement of what was searched is computed when it is written, before it is signed, and never moves
-export function searched(view: CaseView): View {
-  const held = evidenceOf(view)?.searched ?? null;
+export function searched(view: CaseView, held: Evidence["searched"] = evidenceOf(view)?.searched ?? null): View {
   return section(
     codeWord("case-document", "searched"),
     held === null
