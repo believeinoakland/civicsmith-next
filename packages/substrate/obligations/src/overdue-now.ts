@@ -9,6 +9,7 @@ import type { DueDate } from "@civicsmith/substrate-calendar";
 import { isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import type * as C from "../contract.ts";
 import type { ObligationFields, ObligationId, OverdueOccurrence, SourceUnread } from "../contract.ts";
+import { matchCame } from "./came.ts";
 import { forceReader } from "./force.ts";
 import { fieldsOf, type Held, seenHeld } from "./held.ts";
 import {
@@ -117,7 +118,7 @@ function walksOf(state: ObligationsState, ctx: CallContext, held: Held, asOf: In
 
 /** Goes one stretch of days further back, and answers what stands overdue of it as of the instant, and how many
  *  instances it went through. An occurrence the call sees matched is met, met late, discharged or undetermined, and
- *  never overdue, so it is not derived. An event that gives no date starts one that can be overdue only by a date
+ *  never overdue, so it is not derived, but where what it is matched to is still to come. An event that gives no date starts one that can be overdue only by a date
  *  stated. */
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 async function step(
@@ -151,7 +152,8 @@ async function step(
     const key = occurrenceKeyOf(id, trigger.kind, trigger.ref);
     if (walk.seen.has(key)) continue;
     walk.seen.add(key);
-    if (governingMatch(state, ctx, id, key, asOf).match !== null) continue;
+    const { match } = governingMatch(state, ctx, id, key, asOf);
+    if (match !== null && matchCame(state, ctx, match, asOf) !== "no") continue;
     const rests = resting.get(trigger.ref) ?? null;
     const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, walk.force, rests, null);
     if (one.none !== null) continue;

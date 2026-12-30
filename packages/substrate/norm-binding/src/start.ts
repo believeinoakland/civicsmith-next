@@ -11,10 +11,12 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { registerRowKind } from "@civicsmith/kernel-record";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import { registerBesideNorms, type SlotClosed } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { besideNorms, bindsAtRun, outsideOfRun, whomItBindsRun } from "./binding.ts";
 import * as D from "./declare.ts";
+import { forgetNormsWords } from "./expunged.ts";
 import {
   declareBenchmarkRun,
   factSeen,
@@ -58,6 +60,8 @@ export function startNormBinding(
   const hold = registerBesideNorms(start.norms, besideNorms(state));
   if (!hold.ok) return refuse("registration_refused", { kernel: "substrate/norms", kernelCode: hold.code });
   state.held(hold.value);
+  const forgets = registerWordsForgetter(start.work, forgetNormsWords(state));
+  if (!forgets.ok) return refuse("registration_refused", { kernel: "kernel/work", kernelCode: forgets.code });
   const held: object = state;
   const provide = <A, T extends JsonValue, Codes extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, Codes, N>,

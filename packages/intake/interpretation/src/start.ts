@@ -4,10 +4,11 @@ import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import { registerFrontierSource } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, PART_ASK_ID } from "./declare.ts";
-import { forgetDocument } from "./forgetting.ts";
+import { forgetDocument, forgetReadingWords } from "./forgetting.ts";
 import { heldFrontier, mentionFrontier } from "./looking.ts";
 import { Landing, State, seesDocument, seesPurpose } from "./state.ts";
 import { PART_REASON } from "./tables.ts";
@@ -33,6 +34,7 @@ export const startInterpretation: typeof C.startInterpretation = (start) => {
     ["slice/looks", () => registerFrontierSource(start.looks, "meaning", "held", heldFrontier(state))],
     ["slice/looks", () => registerFrontierSource(start.looks, "meaning", "mention", mentionFrontier(state))],
     ["intake/withholding", () => registerDocumentForgetter(start.withholding, PACKAGE_NAME, forgetDocument(state))],
+    ["kernel/work", () => registerWordsForgetter(start.work, forgetReadingWords(state))],
     ...consumersOf(state).map(
       (consumer) => ["kernel/scheduler", () => registerConsumer(start.scheduler, consumer)] as const,
     ),

@@ -18,6 +18,9 @@
 // suggestions are on, as those stand at that call; what a member sent, to that member alone, while theirs are on. A call
 // of the assistant's is told what it sent itself and nothing else, whatever anybody's suggestions are, so that a run that
 // was stopped finds what it had sent and sends nothing twice.
+// Whatever the assistant proposes here is its own words, a recipe, a table's types and structure and an explanation alike,
+// which rest on all that its run had read: to a call that may not see all of that it is as one not held (the rule on a
+// machine's words, `kernel/work`). Once something its run had read is expunged it goes, but what a member took up as it was.
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
@@ -46,6 +49,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   OwnWordsRequired,
   ProposalSetAside,
@@ -227,6 +231,10 @@ export type AnalysisProposal =
         readonly words: string;
       };
     };
+
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`): all of it is the proposal. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const ANALYSIS_FREE_WORDS: FreeWords = core.ANALYSIS_FREE_WORDS;
 
 /** Which text a refusal here calls wrong, told under `field` in its facts: a reason, an explanation of lint, a source's
  *  words, or the question a recipe is asked for. What the act beneath refuses it tells by its own (`RefusedPart` of

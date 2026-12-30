@@ -23,7 +23,7 @@ import { connectionOf, KINDS, seenBy, testimony } from "./connections.ts";
 import { toldTo } from "./kept.ts";
 import { citesOf } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
-import { standingFor } from "./placed.ts";
+import { standingFor, wordsTold } from "./placed.ts";
 import { boundIn, uncheckedParts } from "./shapes.ts";
 import { placedAt, type Standing, type TiesState, text } from "./state.ts";
 import { CONNECTION, PLACEMENT, THEME } from "./tables.ts";
@@ -275,13 +275,14 @@ class Look {
     const statement = (from: string) =>
       sql`SELECT * FROM (SELECT *, iif(standing = 'member', theme || ':' || target_key, proposal) AS key FROM ${PLACEMENT} WHERE standing = ${member ? "member" : "hunch"} AND ended IS NULL AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents})))) WHERE key > ${from} ORDER BY key, seq DESC LIMIT ${BATCH}`;
     const stands = this.#state.standing();
+    const told = wordsTold(this.#state, this.#ctx);
     for (const row of this.#rows(after, statement)) {
       if (!this.#state.sees(this.#ctx, text(row.document), this.#seen)) continue;
       if (!stands(text(row.document), placedAt(row))) continue;
       if (!member && !this.#isStanding(row, stands)) continue;
       const by = text(member ? row.placed_by : row.proposed_by) as Actor;
-      const note = member ? row.note : row.proposal_note;
-      const notes = note === null || note === undefined ? [] : [text(note)];
+      const note = member ? row.note : told(row).proposal_note;
+      const notes = note === null || note === undefined || note === "" ? [] : [text(note)];
       const grade = member ? testimony(by) : null;
       yield this.#searched(type, text(row.key), {
         fields: {

@@ -11,12 +11,13 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type { SlotClosed } from "@civicsmith/substrate-datasets";
 import type * as C from "../contract.ts";
 import type { AnalysisProposals, AnalysisProposalsStart, RegistrationRefused, SuggestionsReader } from "../contract.ts";
 import { askForAnalysisRun, analysisWorkStands as stands } from "./asking.ts";
 import * as D from "./declare.ts";
-import { proposalsExpunged } from "./expunged.ts";
+import { forgetAnalysisWords, proposalsExpunged } from "./expunged.ts";
 import { accept, refuse } from "./outcome.ts";
 import { acceptProposalRun, openAnalysisProposalsRun, proposeRun, setAsideProposalRun } from "./proposals.ts";
 import { ProposalsState } from "./state.ts";
@@ -41,6 +42,8 @@ export function startAnalysisProposals(
   const state = new ProposalsState(start);
   const added = registerConsumer(state.scheduler, proposalsExpunged(state));
   if (!added.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: added.code });
+  const forgets = registerWordsForgetter(state.work, forgetAnalysisWords(state));
+  if (!forgets.ok) return refuse("registration_refused", { kernel: "work", kernelCode: forgets.code });
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, C, N>,
     run: Run,

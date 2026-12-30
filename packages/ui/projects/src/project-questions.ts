@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
   changed,
+  explained,
   field,
   fold,
   form,
@@ -20,7 +21,6 @@ import {
   undetermined,
   type View,
   withIcon,
-  written,
 } from "@civicsmith/ui-shell";
 import { choosing } from "./looking.ts";
 import { nowNaming, whomIn } from "./naming.ts";
@@ -224,11 +224,11 @@ const suggested = (view: ProjectView): View | null => {
     "screen.project.suggested",
     together(
       ...raised.value.items.map(({ question, words, at, origin, limited }) => {
-        const why = origin.from === "machine" ? origin.why : origin.from === "package" ? origin.raised?.why : null;
+        const machine = origin.from === "machine" ? origin : origin.from === "package" ? origin.raised : null;
         return machineWork(
           moment(at),
           questionNamed(question, words),
-          why ? written(why) : null,
+          machine === null ? null : explained(machine.why),
           isIn(view) && limited ? layout("small", said("screen.project.take-up-shows")) : null,
           isIn(view) && mayStayHeld(view, limited) ? takingUp(view, question) : null,
           layout("acts", openIt(from("question", projectOf(view.address), question))),

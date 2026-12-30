@@ -13,6 +13,7 @@ import {
   day,
   each,
   empty,
+  explained,
   expunged,
   heading,
   layout,
@@ -248,7 +249,7 @@ const whoRaised = ({ raised }: Candidate): View =>
           facts: together(said("screen.contradiction.judged-on"), space, moment(raised.at)),
         }),
         paragraph(said("screen.contradiction.machine-judged"), space, said(codeWord("contradiction", raised.label))),
-        paragraph(wordsOr(raised.reason)),
+        paragraph(explained(raised.reason)),
       )
     : layout(
         "stack",

@@ -26,7 +26,7 @@ import type {
 import { clauseKey } from "./behind.ts";
 import { obligorBinding } from "./fields.ts";
 import { forceReader } from "./force.ts";
-import { fieldsOf, goneNow, type Held, inForceOn, seenHeld } from "./held.ts";
+import { fieldsOf, goneNow, type Held, seenHeld } from "./held.ts";
 import { oneEach } from "./matched.ts";
 import { dutiesEndedRead, dutyEndedRead, occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
 import { allMet, occurrencesRun } from "./occurrence-reads.ts";
@@ -106,8 +106,8 @@ export function registerHypothesisTest(obligations: Obligations, test: Hypothesi
 
 /** The reader `substrate/people`'s `registerBindingReader` is filled with: the standing obligations binding a person on
  *  a date, as obligor or obligee, whose source is a held norm or an order in force for that date or undetermined, as the
- *  call may see them; one owed by the person under a law `substrate/norm-binding` answers does not bind them on that
- *  date is left out. */
+ *  call may see them, so that of a date that may be any of several one is left out only where it was in force on none; one
+ *  owed by the person under a law `substrate/norm-binding` answers does not bind them on that date is left out. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 // canon:f85s4t — Every fact about a person lives with its one owner
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
@@ -126,8 +126,8 @@ export function bindingReader(obligations: Obligations): BindingReader {
       if (held === null) continue;
       const withdrawn = held.row.withdrawn_at;
       if (withdrawn !== null && dayOf(served, text(withdrawn)) <= day) continue;
-      const read = inForceOn(served, ctx, fieldsOf(held), day, null);
-      if (!("answer" in read) || (read.answer.answer !== "in_force" && read.answer.answer !== "undetermined")) continue;
+      const { read, holds } = forceReader(served, ctx, fieldsOf(held))(band);
+      if (!("answer" in read) || holds === "no") continue;
       const owes = text(row.obligor) === person;
       if (owes && obligorBinding(served, ctx, fieldsOf(held), day)?.answer === "benchmark") continue;
       out.push({ obligation: text(row.id) as never, as: owes ? "obligor" : "obligee" });

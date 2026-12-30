@@ -449,9 +449,12 @@ test("letters that stay keep their shapes in a font that says little of them", a
     }),
     `${SAID} ,`,
   );
-  assert.match(holds(unknown.bytes), /ABCDEFGH/);
+  // Each has another code now, and its glyph still.
+  const [, numbers] = /\/Differences \[([^\]]*)\]/.exec(holds(unknown.bytes)) ?? [];
+  assert.equal(numbers, "1 /g6 2 /g1 3 /g2 4 /g5 5 /g3 6 /g4 7 /g8 8 /g7");
+  assert.ok(holds(unknown.bytes).includes("\u0002\u0003\u0005\u0006\u0004\u0001\u0008\u0007 Tj"));
   // A font drawn by contents of its own, whose glyphs its encoding's base alone names.
-  const names = "space four E l m S t M a g n o i".split(" ");
+  const names = "space four E l m S t s M a g n o i".split(" ");
   const drawn = await same(
     "glyphs named by a base",
     (a) => ({

@@ -106,6 +106,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   OwnWordsRequired,
   ProposalSetAside,
@@ -144,6 +145,7 @@ import {
   fundTypeOf as fundTypeOfImpl,
   MONEY_FACT_ID as MONEY_FACT_IDImpl,
   MONEY_FACT_TYPE as MONEY_FACT_TYPEImpl,
+  MONEY_FREE_WORDS as MONEY_FREE_WORDSImpl,
   MONEY_PACKAGE as MONEY_PACKAGEImpl,
   MONEY_SET_ID as MONEY_SET_IDImpl,
   MONEY_WORK_KINDS as MONEY_WORK_KINDSImpl,
@@ -313,13 +315,11 @@ export const expungeTableFacts: (
 /** A position in the feed of what money expunged under a litigation hold: it only increases, and is no count. */
 export type MoneyUnderHoldPosition = Branded<number, "MoneyUnderHoldPosition">;
 
-/** What was read here out of a file that gave way, expunged under a hold (`DespiteHold` of `kernel/passages`): once for
- *  the file, and once for each table's facts. `over` is the document, which stays. */
+/** What was expunged here under a hold (`DespiteHold` of `kernel/passages`): what was read out of a file that gave way,
+ *  once for the file and once for each table's facts, `over` the document, which stays; and a proposal's words. */
 export type MoneyExpungedDespiteHold = DespiteHold<MoneyUnderHoldPosition>;
 
-/** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns each, in
- *  order, for the package that keeps the holds; `next` is the position to read after, the one given where none is
- *  returned. In a copy put back each made before reads `unknown`. Internal: it applies no sight. */
+/** Answers each, in order, for the package that keeps the holds, as `despiteHold` of `kernel/passages` does. Internal. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const moneyExpungedUnderHold: (
   money: Money,
@@ -344,7 +344,7 @@ export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Ex
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const registerKeptReader: (money: Money, kept: KeptReader) => Outcome<true, SlotClosed> = registerKeptReaderImpl;
 
-/** Whether a line is held, standing, and seen by the call, as organisations judges; `false` for an id of no line. */
+/** Whether a line is held, standing, and seen by the call, as organisations judges. */
 export type LineReader = (ctx: CallContext, line: Id<string>) => boolean;
 
 /** Registers the line reader, once, at startup: the composition root gives `substrate/organisations`' (`lineReader`),
@@ -363,12 +363,11 @@ export type PositionReader = (
   project: Id<string>,
 ) => "uninvited" | "invited" | "joined" | "owner" | null;
 
-/** A table's key as `substrate/datasets` holds it: the fingerprint of its canonical bytes, its only identity. Held
- *  opaque here. */
+/** A table's key as `substrate/datasets` holds it: the fingerprint of its canonical bytes, its only identity. */
 export type TableKey = Sha256Hex;
 
 /** A binding's key as `substrate/datasets` holds it: a digest, under a secret of the team's, of its table and the roles
- *  adopted together, its only identity. Held opaque here. */
+ *  adopted together, its only identity. */
 export type BindingKey = Sha256Hex;
 
 /** A binding of a table's columns to money's fields that a member adopted: the binding's key, the table's key, the
@@ -1689,10 +1688,14 @@ export type MoneyProposal =
     }
   | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId; readonly reason: string } };
 
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`): a label of a fiscal year is the
+ *  fact's own; an inclusion's reason, and the words of a standing, beside it. */
+export const MONEY_FREE_WORDS: FreeWords = MONEY_FREE_WORDSImpl;
+
 /** Holds a proposal from the work route apart under its own new id, labeled, until a member's act decides; the same
- *  sent twice is held twice. The assistant's is told only to a call that sees the project its run is over. An
- *  inclusion's reason that a member gives, here or in an edit of a proposal, is `text_malformed` where it begins with a
- *  web address; the assistant's own is taken. */
+ *  sent twice is held twice. The assistant's is told only to a call that sees the project its run is over; it may give
+ *  no reason and no words of a standing, and its figure, axes and period must read. An inclusion's reason that a member
+ *  gives, here or in an edit, is `text_malformed` where it begins with a web address; the assistant's is taken. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToMoney: Op<
   Proposed<MoneyProposal>,
@@ -1703,8 +1706,8 @@ export const proposeToMoney: Op<
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
- *  it and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
- *  `about`, those alone of runs over ids named. An inclusion that a member has since decided by an act of their
+ *  it and whether it is machine work, its words by what its run had read (rule of `kernel/work`); one that names
+ *  anything the call may not see is neither listed nor counted. By `about`, those alone of runs over ids named. An inclusion that a member has since decided by an act of their
  *  own in the trail is not among the undecided. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -1749,9 +1752,8 @@ export const acceptMoneyProposal: Op<
   "authored"
 > = acceptMoneyProposalImpl;
 
-/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, and the proposal is kept apart from those open, with who set it aside, when and why,
- *  until a member takes it up. Refused, as its acceptance is, by `ProposalUnknown`. */
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: nothing it
+ *  proposes is written, and it is kept apart from those open until a member takes it up. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideMoneyProposal: Op<

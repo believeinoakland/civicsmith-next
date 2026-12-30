@@ -5,6 +5,7 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { registerEdgeKind } from "@civicsmith/kernel-record";
 import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKeeperOf } from "@civicsmith/kernel-store";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import { registerFrontierSource } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { accountRun, accountsRun } from "./accounts.ts";
@@ -19,7 +20,7 @@ import { declareRun, originsRun } from "./origins.ts";
 import { releaseRun, retireRun, reviewRun, standingRun } from "./releasing.ts";
 import { heldDocumentRun, repeatsRun } from "./seen.ts";
 import { State } from "./state.ts";
-import { answerRun, dismissedRun, suggestionsRun, suggestRun, wantRun } from "./suggesting.ts";
+import { answerRun, dismissedRun, forgetSuggestedWords, suggestionsRun, suggestRun, wantRun } from "./suggesting.ts";
 import { accept, refuse } from "./values.ts";
 import { heldAtRun } from "./versions.ts";
 
@@ -34,6 +35,8 @@ export const startReview: typeof C.startReview = (start) => {
   registerWake(start.captureHold, D.PACKAGE_NAME, async () => void (await arm(start.scheduler)));
   const consumer = registerConsumer(start.scheduler, deriveConsumer(state));
   if (!consumer.ok) return refuse("registration_refused", { package: "kernel/scheduler", packageCode: consumer.code });
+  const forgets = registerWordsForgetter(start.work, forgetSuggestedWords(state));
+  if (!forgets.ok) return refuse("registration_refused", { package: "kernel/work", packageCode: forgets.code });
   const handle = held as C.Reviewing;
   for (const [channel, source] of [
     ["link", linkFrontier(handle)],

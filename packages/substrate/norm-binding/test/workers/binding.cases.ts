@@ -631,7 +631,11 @@ export const Cases = casesObject({
         ...{ fact, is: is === undefined ? "adoption" : "imposition", body, allOf: null, document: doc },
       })),
       lines: [],
-      days: [],
+      // Of the norm's own force, and of the law's: each day on which it turns, and the day before.
+      days: [
+        ...(laws.length > 0 ? ["1999-12-31", "2000-01-01"] : []),
+        ...["2009-12-31", "2010-01-01", "2030-12-31", "2031-01-01"],
+      ],
       laws,
       events,
     });

@@ -14,6 +14,8 @@ import {
 import type { MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import {
   declareWorkKind,
+  type FreeWords,
+  freeWordsOf,
   type OpenProposal,
   type ProposalsAsked,
   type Proposed,
@@ -172,6 +174,13 @@ export const setAsideAnalysisProposal: typeof C.setAsideAnalysisProposal = autho
   "set_aside_analysis_proposal",
   parseSettingAside,
 );
+
+/** Where a machine's own words stand in what it proposes: all of a recipe, a table's structure and an explanation, and the
+ *  columns of its types, whose names are held to no table here. The table is looked up. */
+export const ANALYSIS_FREE_WORDS: FreeWords = freeWordsOf<
+  C.AnalysisProposal,
+  "recipe" | "types.columns.*" | "structure" | "lint"
+>({ recipe: "whole", "types.table": null, "types.columns.*": "whole", structure: "whole", lint: "whole" });
 
 /** The three kinds of work asked for here, each received by `proposeToAnalysis`. */
 export const ANALYSIS_WORK_KINDS: readonly [

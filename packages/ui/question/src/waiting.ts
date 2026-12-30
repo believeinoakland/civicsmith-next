@@ -6,6 +6,7 @@ import {
   act,
   called,
   day,
+  explained,
   field,
   fold,
   form,
@@ -285,7 +286,7 @@ function suggested(view: QuestionView, question: Question): View | null {
             key: `suggested-${suggestion}`,
             mark: origin({ by: "machine" }),
             words: heldNamed(document, held, question.question),
-            beneath: together(said("screen.question.suggested-why"), space, written(reason)),
+            beneath: together(said("screen.question.suggested-why"), space, explained(reason)),
             end: layout(
               "acts",
               suggestionAnswered(view, suggestion, true),
@@ -312,7 +313,7 @@ function asideHeld(view: QuestionView, question: Question): View | null {
       by: dismissed === null ? null : { who: member(String(dismissed.by)), at: dismissed.at },
       // Nobody is asked why as they turn one down.
       reason: null,
-      says: layout("small", said("screen.question.suggested-why"), space, written(reason)),
+      says: layout("small", said("screen.question.suggested-why"), space, explained(reason)),
       ...(taken !== undefined && { taken: { by: member(String(taken.by)), at: taken.at } }),
       ...(isWorked(question) && { act: layout("acts", suggestionAnswered(view, suggestion, true)) }),
     })),
@@ -349,9 +350,7 @@ function asideFinds(view: QuestionView, question: Question): View | null {
         reason: aside?.reason ?? null,
         says: [
           signals === null ? [] : said({ key: signals, values: { false_alarms: met, false_alarms_of: of } }),
-          signal.how === null
-            ? said("screen.assistant.signal-untold")
-            : together(said("screen.question.hunch-how"), space, written(signal.how)),
+          together(said("screen.question.hunch-how"), space, explained(signal.how)),
           heldLater === null ? [] : together(said("screen.assistant.held-later"), space, foundNamed(heldLater)),
         ]
           .flat()
@@ -435,7 +434,7 @@ export function leaningOn(view: QuestionView, question: Question, shown: Shown):
                 key: `hunch-${at}`,
                 mark: hunch(one.by.by === "member" ? called(one.by.member) : said("screen.question.the-assistant")),
                 words:
-                  one.note === null
+                  one.note === null || one.note === ""
                     ? leg === undefined
                       ? said("screen.question.hunch-unworded")
                       : saidOf(leg, shown.known, id).name
