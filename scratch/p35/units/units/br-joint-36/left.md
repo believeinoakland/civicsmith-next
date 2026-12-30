@@ -1,8 +1,9 @@
 # Left of the joining: units 11, 12a and 10 part 4 (claude/br-joint-36)
-Worktree /home/user/br-joint-36, pushed at 50390c7536. In it: origin/main b83b603a7e (later ones are papers alone), claude/ui-action a78325f65d, claude/br-held-to-evidence whole (its six commits were lacking until now), br-12a, br-names, br-joint-35: `git log --no-merges HEAD..origin/<branch>` is empty for each. Whole typecheck, biome and key lists clean. **Nothing has run on this commit, and nothing runs until a new reader has read the joined result.** No pull request opened: body.md, ids.txt.
+Worktree /home/user/br-joint-36, pushed at 07ed0618df. In it: origin/main b83b603a7e (later ones are papers alone), claude/ui-action a78325f65d, claude/br-held-to-evidence whole (its six commits were lacking until now), br-12a, br-names, br-joint-35: `git log --no-merges HEAD..origin/<branch>` is empty for each but claude/ui-action, which has one commit more since (seen by the joined reader, not taken in). Whole typecheck, biome and key lists clean. **No test has run on this commit.** The joined result was read by a new blind reader (findings-joined.md): the code is clean, the specification was mended. Later commits of main are papers alone. No pull request opened: body.md, ids.txt.
 
 ## Read by nobody but their writer
-- The merge commit of br-held-to-evidence: by hand in it, tool/case-checker src/specification.ts (two rows of section 11; `claim_not_shown`: "other than in a finding's claim"), test/calculations.test.ts (its side whole), slice/case-judging/contract.ts at `wordsToCheck`.
+- 07ed0618df, the joined reader's: words of the checker's specification, comments of two contracts, two sentences of edge/words. No code changed.
+- The merge commit bdb803f4d4 was read since: sound.
 - 446185944b, 0f4eb6108e, 5c4a59af95, d0a229fdef, 711b7fc797, e5797601ee were read since: findings-lander.md, sound. Of 53c6e2629a and before: findings.md.
 - The merges 50e4c3442c, acdbbe6211, d992137cf5 (docs, edge/words screens.ts, ui/projects ops.ts by hand) were looked at there too; acdbbe6211 also has the new words of `screen.case.home-copy-followed` and `-followed-do`, and takes `screen.assistant.aside` out, which nothing used.
 

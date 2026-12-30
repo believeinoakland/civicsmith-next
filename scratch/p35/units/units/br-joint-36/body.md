@@ -15,6 +15,8 @@ What a case states is held to the evidence it carries (item 1086). A finding's c
 8. What an earlier edition said is the team's word, and shows nothing by itself.
 9. Of a title written with a capital on every word no name can be told, so the owner is shown its words that no relied-on finding has, and nothing is refused for them.
 10. A stranger's checker counts a calculation that the case itself says differs against the finding on it: such a case should never have been published.
+11. A name of one word passes, and nobody is told, where the evidence has that word in small letters: "Grant" by "the grant". *Tradeoff:* a wrong surname that is also a common word goes unseen; to refuse it would refuse "the Council" where the paper has "the council".
+12. A chosen title, an office or a rule that the case itself gives may be named anywhere in it, though the evidence for that text doesn't have it.
 
 # 2. What was suggested against a case is decided on before signing, and the case says what it leaves out (unit 12a; item 1257)
 

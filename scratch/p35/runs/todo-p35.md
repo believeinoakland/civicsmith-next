@@ -87,3 +87,8 @@
 - 05:42 n9405thrp is PORT B's (by my yes).
 - 05:44 ARCH #34 = session_012hdw2Sf52Lvkce4sF4GqML (Arch #33 stopped). 1272, 1273 Port B's; next free 1274. Tell it the joint's merge and Port #36's id.
 - 05:46 JOINT 36 at 50390c7536: unit 11 whole now, nothing of its branches missing; EVERY pass on it is void (case-document, case-judging ran for nothing; case-document's first check once more by order). STARTED: new blind reader of the joined result. Then all of left.md's list.
+- 05:52 PORT B #17: 1261 step 2 lands after our joint; it mends ui/case test/case.test.ts:193 itself (no objection); raises a notice with the like places in ui/action, ui/case, ui/matter: OURS, needed only before a real AI works for a team. JOINT: 28 of 31, ui/projects failed, being looked at.
+- 05:52 1298 ON MAIN 4e4eacbbf (inForceTurns, movedBy, portionRelation, officesReadAlikeSince, copy-line-ends): 1268 can go on; nzaxfgg19 (isTurned) can be done.
+- 05:58 JOINT 36 READ JOINED: 07ed0618df (specification mended: it had differed from the program; contract comments; two sentences), read by nobody else. Not checked: decision 7 of part 2, reading 6 of part 3, decisions 14-16, cases above slice/case-checks. THEN all runs. For Bob: reading 11: "Grant" passes untold where the paper has "the grant".
+- 05:58 ARCH #34: ours, before the walk, when next open: npfx2etvf (slice/case-drafts), n623vknvb (ui/case): who may read an AI's own words (1261). Next free item 1275.
+- 05:59 BOB, typed to me: "Your context is 50%. Present a prompt and prepare to refresh." So HE gets the prompt and starts #36; I start none.
