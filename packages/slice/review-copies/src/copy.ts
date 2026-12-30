@@ -4,7 +4,7 @@ import type { DraftHeld, DraftPart, DraftParts } from "@civicsmith/slice-case-dr
 import type { Credit } from "@civicsmith/slice-case-facts";
 import { stampRendering } from "@civicsmith/slice-public-read";
 import type * as C from "../contract.ts";
-import { type Cover, coverOf } from "./cover.ts";
+import { COVER_MARK, type Cover, coverOf } from "./cover.ts";
 import { type Evidence, standingEvidence } from "./drawing.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isUnseen, PARTS, SPOKEN, type SpokenPart, sentencesIn } from "./parts.ts";
@@ -85,13 +85,19 @@ function unshownIn(parts: DraftParts, { kept }: Evidence): C.ReviewCopy["unshown
 
 type Rule = NonNullable<NonNullable<C.CopyEvidence["facts"]["determinations"]>[number]["rules"]>[number];
 /** A rule with what the draft says of its open words as a reader outside is shown it. */
-const openCovered = ({ open, ...rule }: Rule, states: Cover["states"]): Rule =>
-  open === undefined
-    ? rule
-    : { ...rule, open: { ...open, says: open.says.map((one) => ({ ...one, says: states(one.says) })) } };
+function openCovered(determination: string, { open, ...rule }: Rule, cover: Cover): Rule {
+  if (open === undefined) return rule;
+  const its = { determination, norm: String(rule.norm), portion: rule.portion };
+  // Which place of the evidence shows a statement would tell what may not be shown.
+  const says = open.says.map((one, at) =>
+    cover.isOpenTold(its, at) ? { ...one, says: cover.states(one.says) } : { ...one, says: COVER_MARK, shownBy: [] },
+  );
+  return { ...rule, open: { ...open, words: open.words.map(cover.states), says } };
+}
 /** The evidence with what the draft says of the things it discloses, which stands there, as a reader outside is shown
  *  it. */
-function coveredEvidence({ facts, undrawn }: C.CopyEvidence, { states }: Cover): C.CopyEvidence {
+function coveredEvidence({ facts, undrawn }: C.CopyEvidence, cover: Cover): C.CopyEvidence {
+  const { states } = cover;
   const { contradictions, calculations, people, personFacts, determinations } = facts;
   const orNull = (text: string | null) => (text === null ? null : states(text));
   return {
@@ -102,7 +108,9 @@ function coveredEvidence({ facts, undrawn }: C.CopyEvidence, { states }: Cover):
       determinations:
         determinations?.map(({ rules, ...one }) => ({
           ...one,
-          ...(rules === undefined ? {} : { rules: rules.map((rule) => openCovered(rule, states)) }),
+          ...(rules === undefined
+            ? {}
+            : { rules: rules.map((rule) => openCovered(String(one.determination), rule, cover)) }),
         })) ?? null,
       people:
         people?.map((one) => ({

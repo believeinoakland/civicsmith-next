@@ -47,6 +47,38 @@ export const Cases = casesObject({
       assert.deepEqual([outside.unshown, inside.unshown], [[], []]);
     },
 
+  // canon:fef1ad — The outside reviewer
+  // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+  "a statement on open words that cites what may not be shown now is covered whole outside, and what shows it untold":
+    async (state, env) => {
+      const w = await world(state, env);
+      const draft = await w.start();
+      const { determination, ...rule } = SHOWN;
+      const shownBy = [{ to: "finding", finding: "f0" }];
+      const words = ["promptly", "at 555-555-0199"];
+      const says = [
+        { is: "did", says: "The clerk answered.", cites: [paper] },
+        { is: "bore", says: "The one who told us waited.", cites: [paper, { ...paper, document: "INFO-2" }] },
+      ];
+      const stated = { words, says: says.map(({ is, says }) => ({ is, says, shownBy })), unsettledOn: null };
+      w.composing.evidence = { determinations: [{ determination, rules: [{ ...rule, open: stated }] }] };
+      await w.write(draft, { rules: [{ ...SHOWN, open: { ...open, words, says } }] });
+      w.composing.barred = new Set(["INFO-2"]);
+      const { copy: outside } = await w.done("stranger", C.openReviewCopy, await w.link(draft));
+      assert.deepEqual(outside.evidence?.facts.determinations?.[0]?.rules?.[0]?.open, {
+        words: ["promptly", `at ${MARK}`],
+        says: [
+          { is: "did", says: "The clerk answered.", shownBy },
+          { is: "bore", says: MARK, shownBy: [] },
+        ],
+        unsettledOn: null,
+      });
+      const place = { entry: 0, field: "open" };
+      const covered = ["contact", "not_shown"].map((why) => ({ part: "rules", place, why }));
+      assert.deepEqual([outside.covered, (await w.copy(draft)).copy.covered], [covered, covered]);
+      assert.deepEqual((await w.copy(draft)).copy.evidence?.facts.determinations?.[0]?.rules?.[0]?.open, stated);
+    },
+
   // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
   "where what was determined is not drawn, a copy says that what is said of a rule's words isn't there": async (
     state,
