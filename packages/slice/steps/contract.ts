@@ -67,6 +67,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -148,6 +149,7 @@ import {
   recordRunLook as recordRunLookImpl,
 } from "./src/finds.ts";
 import { toldOfFinds as toldOfFindsImpl } from "./src/following.ts";
+import { STEP_FREE_WORDS as STEP_FREE_WORDSImpl } from "./src/free-words.ts";
 import {
   registerActionReader as registerActionReaderImpl,
   registerStepOrder as registerStepOrderImpl,
@@ -1082,6 +1084,15 @@ export const followChoices: Op<
 export type StepProposal =
   | { readonly propose: "step"; readonly work: string; readonly place: StepPlaceAsked; readonly why: string }
   | { readonly propose: "refer"; readonly step: string; readonly question: string; readonly why: string };
+/** Where an AI's own words stand in what it proposes: the work is the step itself, and why, which may be a text of
+ *  nothing, stands beside (rule "on what a machine's words rest" of `kernel/work`). So to whoever may not see all that
+ *  its run had read by then no such step is proposed, in any item here; and that a question refer to a step is told
+ *  without why. What a member who took one up was told and left as it was is theirs, and the step that it became has
+ *  words of its own. Why another member set one aside is told as why it was proposed is. Once something the run had
+ *  read is expunged, what no member made theirs goes for good. */
+// canon:3c03sk — Proposal
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const STEP_FREE_WORDS: FreeWords = STEP_FREE_WORDSImpl;
 /** A step with the same words, not ended or set aside, serves one of the questions already; the items name it. What
  *  is proposed instead is that the question refer to it, or it is used. */
 // canon:ddebj4 — Before a step is created, an existing one doing the same work is looked for and referred to instead
@@ -1122,7 +1133,8 @@ export const askForSteps: Op<
   "authored"
 > = askForStepsImpl;
 /** Takes a question, or `null` for any place, and what is asked of open proposals, and answers those that no member has
- *  decided on, or with `aside` those set aside, and that name nothing the call may not see; by `about`, those alone on
+ *  decided on, or with `aside` those set aside, and that name nothing the call may not see and are told to it
+ *  (`STEP_FREE_WORDS`); by `about`, those alone on
  *  questions or for projects named, a hidden one that a run was over among them. That one made in a run over a hidden
  *  project was set aside is told in that project alone, once it is taken up too. Of a question, it answers the steps to
  *  be taken on it, on others too it may be, and that it refer to a step there is. */
@@ -1135,8 +1147,8 @@ export const openStepProposals: Op<
   ArgumentsMalformed | QuestionUnknown,
   "look"
 > = openStepProposalsImpl;
-/** The proposal is not held, was taken up already, or set aside where the act is to set it aside, or names something
- *  the call may not see; all alike. */
+/** The proposal is not held, was taken up already, or set aside where the act is to set it aside, names something the
+ *  call may not see, or is not told to it; all alike. */
 export type ProposalUnknown = "proposal_unknown";
 /** Takes a proposal, set aside or not, how it is taken up, the steps like it the member found to be other work, and the
  *  project the member is working in, or `null`; and plans the step as `planStep` does, taken in that project, or has
@@ -1203,12 +1215,12 @@ export const expungeFromStep: Op<
   "authored"
 > = expungeFromStepImpl;
 
-/** Takes a proposal of a step in any state, still open, taken up or set aside, that names nothing the caller may not
- *  see, the ground and why, and removes its words for good: the work and why it was proposed, and the reason given for
+/** Takes a proposal of a step in any state, still open, taken up or set aside, of which the caller is told some word,
+ *  the ground and why, and removes its words for good: the work and why it was proposed, and the reason given for
  *  setting it aside. It leaves a tombstone, and an open one is open no more. Why is held to its bounds and not kept,
- *  since no read shows it and nobody could take it away again. A step it became keeps its own words,
- *  which go by `expungeFromStep`. A proposal is covered while any litigation hold stands: the confidential ground then
- *  waits, and the other three go on. Rung: terminal; it can never be undone. */
+ *  since no read shows it and nobody could take it away again. A step it became keeps its own words, which go by
+ *  `expungeFromStep`. A proposal is covered while any litigation hold stands: the confidential ground then waits, and
+ *  the other three go on. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

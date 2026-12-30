@@ -5,7 +5,7 @@ import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
+import { INQUIRY_ID, type QuestionId, questionOf, questionSeen } from "@civicsmith/slice-inquiry";
 import { type Look, type LookId, readLead, readLook } from "@civicsmith/slice-looks";
 import { ENTITY_ID, entitySeen } from "@civicsmith/substrate-entities";
 import type { Product } from "../contract.ts";
@@ -43,7 +43,12 @@ export class Eyes {
    *  answers one to every call: `entity` judges it. */
   thing(id: string): boolean {
     if (isEntity(id)) return false;
-    return remembered(this.#things, id, () => heldAndVisible(this.state.given.record, this.ctx, id as Id<string>).ok);
+    // A question that stands in an AI's words is there only for whoever may be told them, which the record can't say.
+    return remembered(this.#things, id, () =>
+      parseId(INQUIRY_ID, id).ok
+        ? questionSeen(this.state.given.inquiries, this.ctx, id)
+        : heldAndVisible(this.state.given.record, this.ctx, id as Id<string>).ok,
+    );
   }
 
   /** Whether an id names an entity the call may be told a look was for, as the log judges it too. Asked only of what a look names as one, or found by its id alone:
