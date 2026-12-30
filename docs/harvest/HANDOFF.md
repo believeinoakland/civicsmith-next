@@ -110,7 +110,7 @@ Built against stand-ins alone: the two real Dockerfiles were never made. Small a
 
 ### Port B's list
 
-[`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) is its page. Tell the present Port B at once when joints 39 and 40 have landed: some of its work waits for them. Until joint 40 is on `main`, `substrate/obligations`, `calendar` and `analysis` are ours. `claude/sm-b*` isn't changed by us.
+[`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) is its page, and where the table under "What still stands before the first walk" differs from it, that page holds: 1261 and more of its list are built and read on `claude/sm-b18-joint`, with no suite run. **Joint 40 lands first** (Arch #34, 30 December); Port B's joint takes it in, and only then runs, once. Tell the present Port B at once when joints 39 and 40 have landed: some of its work waits for them. Until joint 40 is on `main`, `substrate/obligations`, `calendar` and `analysis` are ours. `claude/sm-b*` isn't changed by us.
 
 **We owe its `ui/question`,** or it builds them: "Plan what to do", the link to `/app/action-plan/<question>` (`owed/ui-plans.md`); and who else said that another answer does or doesn't speak against a claim (`VersionListed`; `owed/br-12a.md`).
 
@@ -158,7 +158,7 @@ Earlier ones, in the same section: 1318 and joint 38, `git show 28fae298c9:docs/
 
 ## With Bob
 
-**Open in the viewer** at 15:10 UTC on 30 December: `qr4qt9eas`, `qr107ezzv`, `qnn2jttnj` (in place of `q64vs89hw`), on the AIs, all Arch's. None of our work hangs on one. Answered that day: `qmv4v144q` (item 1300) and `qjgj4ejj1` (section 6). To look: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. That something waits for him is written only with his own words, and where he typed them (item 1160).
+**Open in the viewer** at 16:30 UTC on 30 December: `qnn2jttnj` alone, on the AIs, Arch's. None of our work hangs on one. Answered that day: `qmv4v144q` (item 1300) and `qjgj4ejj1` (section 6). To look: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. That something waits for him is written only with his own words, and where he typed them (item 1160).
 
 - **Before the trial installation** he is told first (item 1160, reading 4); so before a real install, or anything else that item names.
 - **Only he can do:** allow `www.calhr.ca.gov` and `grandjury.acgov.org` in the environment's network settings (item [1104](rulings/1104.md): "As recommended."; then `nnnrew9xp` is a small job); and [`OWED.md`](../engineering/slices/port/OWED.md), "Only Bob can do".
@@ -170,7 +170,7 @@ Earlier ones, in the same section: 1318 and joint 38, `git show 28fae298c9:docs/
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions. The next free item is **1305** (30 December, 15:06 UTC); ask Arch before you use one |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions. The next free item is **1306** (30 December, 16:30 UTC; 1305 is Port B's); ask Arch before you use one |
 | What is owed; the job of each open flaw | [`OWED.md`](../engineering/slices/port/OWED.md) and the pages in `port/owed/`; [`faults-now.md`](../engineering/slices/port/faults-now.md), section 8 |
 | How a contract, a package and a unit are made | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | **To take the runs over** | From `claude/p38-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p38/` into `S/p18`, but the contents of its `units/` straight into `S/p19`; so the units' notes stand in `S/p19/units/`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/746032481206/scratchpad` by `S`, and `session_012hdw2SAo9v3jTJQdTHoPjC` by your session's id. (3) In `runs/save.sh` change p38 and "Port #38" to your number, and in `runs/worker.md` "Port #38"; begin your own list, `todo-p39.md`. (4) The first paragraph of `runs/later.md`, to which every worker is sent, is of 30 December, 13:10 UTC: bring it up to `main`. (5) The runners `run-br-*.mjs` name worktrees under `/home/user/`: make each with `runs/tree.sh` first |
@@ -181,6 +181,6 @@ Earlier ones, in the same section: 1318 and joint 38, `git show 28fae298c9:docs/
 | `runs/after.sh <pr waited for> <pr> [<ids>]` | Waits until the first is merged, then runs `merge26.sh` for the second |
 | `runs/cifail.sh <pr>`; `runs/tree.sh <branch without claude/>` | What failed in `ci`; makes a worktree at `/home/user/<name>`, with its packages |
 | The limit on whole checks | `runs/pnpm-limit-p24.sh`: copy it to `/root/.local/bin/pnpm`, executable, with the real pnpm in its line `R=` |
-| Bob's two private pages (of the old account: another can't open or update them unless he shares them; ask him before making new ones) | Port state, slug `69a1e05e-cf29-4a3a-99bf-0dfa51148fac`; the AI model map, slug `f4c0fa5b-7363-4d4e-a7f7-437e2b126d91`. How each is updated: `units/pages/left.md`, and [`port-state-notes.md`](port-state-notes.md) |
+| Bob's two private pages (of the old account: another can't open or update them; Arch #35 makes new ones, from the tests' store) | Port state, slug `69a1e05e-cf29-4a3a-99bf-0dfa51148fac`; the AI model map, slug `f4c0fa5b-7363-4d4e-a7f7-437e2b126d91`. How each is updated: `units/pages/left.md`, and [`port-state-notes.md`](port-state-notes.md) |
 | Arch, the discussion session | Arch #34 (`session_012hdw2Sf52Lvkce4sF4GqML`, on the old account), or whoever follows it: `list_sessions` shows it, and [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) says who hands over to whom. It numbers decisions, folds, and orders the merges: ask it for a number for each merge with code, and send one line at each merge with the entries to fold and the count of avoidable test runs |
 | The second session | Port B #18 of the old account has stopped; Port B #19 follows, once Bob starts it. Its branches are `claude/sm-b18-*`, its notes `claude/port-b18-scratch`. Short messages about which files are whose, and what has landed, go straight to it; all else through Arch |

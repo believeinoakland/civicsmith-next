@@ -12,7 +12,7 @@ For a session that starts with nothing but this repository, on a Claude account 
 
 ## First: land what is built
 
-**Nothing of Port B #18's is on `main` yet.** It is all pushed, in one joint branch, **claude/sm-b18-joint**, which stands on Port's joint 39 (claude/br-joint-39, pull request [1330](https://github.com/believeinoakland/civicsmith-next/pull/1330), open at 16:11 UTC, its last share of `ci` running). **No code and no `pnpm-lock.yaml` goes onto `main` before 1330 is merged.**
+**Nothing of Port B #18's is on `main` yet.** It is all pushed, in one joint branch, **claude/sm-b18-joint**, which stands on Port's joint 39 (claude/br-joint-39, pull request [1330](https://github.com/believeinoakland/civicsmith-next/pull/1330), merged on 30 December, 16:14 UTC). **No code and no `pnpm-lock.yaml` goes onto `main` before 1330 is merged.**
 
 | Branch | What | Closes | Read by |
 |---|---|---|---|
@@ -28,7 +28,7 @@ The joint stands at **3b6a044502**: the seven branches and Port's joint 39 at 9b
 
 What is left to do, in this order:
 
-1. See that 1330 is merged. Take `main` into claude/sm-b18-joint (`owed/b16-why.md` may conflict: the joint's wording is right; in `app/plane` `src/tools.ts` both sides stay).
+1. 1330 has merged. **Port's joint 40 lands first** (Arch #34, 30 December): wait for it, reading and mending meanwhile, so that your suites run once. Then take `main` into claude/sm-b18-joint (`owed/b16-why.md` may conflict: the joint's wording is right; in `app/plane` `src/tools.ts` both sides stay).
 2. Somebody new reads what the joint's reader left unread, by reading alone: the cases of `merged-votes.test.ts` in `substrate/norms` line by line; that the new case of `slice/case-checks` gives `standard_changed` alone; how an AI's words go under a hold in `slice/wizard-scripts` (`src/removing.ts`) and `slice/register-imports` (`src/words.ts`); and `canon merged --dry-run` once more.
 3. The types: `pnpm install`, then `pnpm turbo run typecheck --concurrency=2 --continue '--filter=...[origin/main]'`. They passed over the first four branches; what votes, merged and aside change hasn't been checked in the joint.
 4. **No whole suite has run for any of this.** Each runs once, on the joint, with `main` in it: `pnpm check packages/substrate/office-acts packages/substrate/time packages/substrate/norms packages/substrate/norm-binding packages/slice/register-imports packages/slice/wizard-scripts packages/slice/plans packages/slice/plan-replies packages/slice/counsel-packets packages/slice/assistant packages/slice/determinations packages/slice/norm-answers packages/slice/case-checks packages/app/plane packages/edge/words packages/ui/subjects packages/ui/projects`, two at a time. What rests on them runs in `ci`. Old cases changed and never run: `options.cases.ts` of plans, `world.ts` and `plan-replies.cases.ts` of plan-replies, `telling.cases.ts` of assistant. Each unit's `left.md` has its own list.
