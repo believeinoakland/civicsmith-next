@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
 import type { InForceRead, ObligationFields, SourceEnded } from "../contract.ts";
+import { turnsOf } from "./held.ts";
 import { addDays, canonical, dayBand, LIST_MAX } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
@@ -83,13 +84,15 @@ export function endReader(
   const { norm, path } = source;
   let beside: ReadonlyMap<NormId, Norm> | null = null;
   const all = () => (beside ??= endingNorms(state, ctx, norm));
-  /** The source's answer on the day, and that of each norm outside its instrument that superseded it. */
+  /** The norms outside its instrument that superseded it. */
+  const others = () =>
+    [...all().values()].filter((one) => one.id !== norm && !("key" in one.instrument && isSame(one)));
+  /** The source's answer on the day, and that of each of those. */
   const answersOn = (day: string): readonly Answer[] => {
     const own = on(day);
     if (!("answer" in own)) return [];
     if (!isPast(own.answer)) return [own.answer];
-    const others = [...all().values()].filter((one) => one.id !== norm && !("key" in one.instrument && isSame(one)));
-    return [own.answer, ...others.map((one) => answerOf(one.id, day))];
+    return [own.answer, ...others().map((one) => answerOf(one.id, day))];
   };
   const isSame = (one: Norm): boolean => canonical(one.instrument) === canonical(all().get(norm)?.instrument);
   const answerOf = (id: NormId, date: string): Answer => {
@@ -101,22 +104,21 @@ export function endReader(
     const answers = answersOn(day);
     return answers.length > 0 && answers.every(isPast);
   };
-  /** The last day before the one given, on which it is over, that it wasn't. */
+  /** The last day before the one given, on which it is over, that it wasn't: the eve of the latest day on which what one
+   *  of these answers may have turned so. What is recorded in another order than it was in force may be over for a while,
+   *  stand again and be over again, so no day is passed over. */
   const lastBefore = (day: string): string | null => {
-    let [over, step] = [day, 1];
-    let not = addDays(day, -1);
-    while (isOver(not)) {
-      if (not === FIRST_DAY) return null;
-      [over, step] = [not, step * 2];
-      const back = Date.parse(over) - step * 86_400_000;
-      not = back < Date.parse(FIRST_DAY) ? FIRST_DAY : addDays(over, -step);
+    // Another that holds no such portion is asked of the whole (`answerOf`), so of each the days of both.
+    const beside = others().flatMap(({ id }) => [path, null].map((part) => ({ norm: id, path: part })));
+    const turns = new Set([source, ...beside].flatMap((one) => turnsOf(state, ctx, one)));
+    for (const turn of [...turns]
+      .filter((one) => one > FIRST_DAY && one <= day)
+      .toSorted()
+      .reverse()) {
+      const eve = addDays(turn, -1);
+      if (!isOver(eve)) return eve;
     }
-    for (let gap = daysBetween(not, over); gap > 1; gap = daysBetween(not, over)) {
-      const middle = addDays(not, Math.floor(gap / 2));
-      if (isOver(middle)) over = middle;
-      else not = middle;
-    }
-    return not;
+    return null;
   };
   const latestOf = (at: { readonly event: string } | { readonly date: Parameters<typeof dayBand>[0] }) => {
     if ("date" in at) return dayBand(at.date).latest;
@@ -154,5 +156,3 @@ export function endReader(
     return ended;
   };
 }
-
-const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);

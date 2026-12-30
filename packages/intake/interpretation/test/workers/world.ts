@@ -110,7 +110,14 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  type RunReads,
+  registerRoute,
+  registerRunReads,
+  type WorkRequest,
+} from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import { createEntity, ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import { linksTo, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
@@ -170,7 +177,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
   const name = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   const store = value(openStore(state.storage, name, clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
-  value(registerHoldCheck(store, async () => false));
+  /** Whether a litigation hold stands, whatever is asked of. */
+  const litigation = { stands: false };
+  value(registerHoldCheck(store, async () => litigation.stands));
 
   // ---- members and calls ----
 
@@ -215,6 +224,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
   value(registerEveryProjectReader(record, everyProject));
   const catalog = createItemCatalog();
   const work = createWork(randomness);
+  /** Whether a call may see all that a run had read: any may, until a case says otherwise. */
+  const reads: { seen: RunReads["seen"] } = { seen: () => () => true };
+  value(registerRunReads(work, { seen: (of) => reads.seen(of) }));
   /** What members were asked to do. */
   const requests: WorkRequest[] = [];
   /** Whether the program ends once they were asked, before it answers. */
@@ -750,6 +762,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
 
   return {
     clock,
+    work,
+    reads,
+    litigation,
     inTransaction,
     landing: () => landing ?? assert.fail("this world reads no text"),
     ops,

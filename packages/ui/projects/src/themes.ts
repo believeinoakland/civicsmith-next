@@ -7,6 +7,7 @@ import {
   act,
   called,
   each,
+  explained,
   field,
   fold,
   form,
@@ -239,7 +240,8 @@ function placed(view: ThemesView, one: Placement, at: number, documents: Reads["
       }),
       moment(one.at),
     ),
-    ...(note !== null && { says: written(note) }),
+    // A member's own placement may go without one, and says nothing then.
+    ...((isHunch || note !== null) && { says: explained(note) }),
     end: layout(
       "acts",
       isHunch && proposal !== null
@@ -278,7 +280,7 @@ const takenOutRow = (one: Out, at: number, documents: Reads["one"]["each"]): Vie
       said({ key: "screen.themes.taken-out-by", values: { member: one.endedByHandle } }),
       moment(one.endedAt),
     ),
-    says: one.reason === null ? layout("small", said("screen.themes.taken-out-no-reason")) : written(one.reason),
+    says: explained(one.reason),
   });
 
 /** The hunches that members set aside, apart, each to be placed by the act that accepts an open one. */
@@ -295,7 +297,7 @@ const asideHunches = (all: readonly Out[], isCut: boolean, documents: Reads["one
         words: outNamed(one, documents),
         by: { who: called(endedByHandle), at: endedAt },
         reason,
-        ...(note !== null && { says: written(note) }),
+        says: explained(note),
         ...(taken !== undefined && { taken: { by: called(taken.byHandle), at: taken.at } }),
         ...(proposal !== null && { act: layout("acts", placingHunch(proposal, `aside-${at}`)) }),
       };

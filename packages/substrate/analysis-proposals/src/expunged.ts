@@ -10,13 +10,16 @@ import {
   despiteHold,
   type ExpungedDocument,
   type FileWent,
+  forgetsWords,
   whenExpunged,
 } from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type SetAside, type WordsForgetter, withoutFreeWords } from "@civicsmith/kernel-work";
 import { standsBehind } from "@civicsmith/substrate-analysis";
 import type { AnalysisProposal, AnalysisProposals, AnalysisProposalsUnderHold } from "../contract.ts";
 import { keepNames, namesOf } from "./behind.ts";
+import { ANALYSIS_FREE_WORDS } from "./declare.ts";
 import { heldAs, heldOrNone, hold } from "./held.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./name.ts";
 import { must } from "./outcome.ts";
@@ -24,6 +27,7 @@ import { isNamedSeen } from "./proposals.ts";
 import { text } from "./shapes.ts";
 import { ProposalsState, runIn } from "./state.ts";
 import { BEHIND, EXPUNGED, HELD_JSON, PROPOSAL } from "./tables.ts";
+import { takenAs } from "./uptake.ts";
 
 /** Before that of analysis (27) and of the packages beneath it, each of which still answers then what rests on what. */
 const PHASE = 26;
@@ -112,6 +116,39 @@ function takeWords(state: ProposalsState, tx: Transaction, ctx: CallContext, gon
   }
 }
 
+/** Removes what a run proposed, once something it had read is expunged, since all of it is the machine's own: one open goes
+ *  whole; of one decided it goes, unless a member took it up as it was, and why it was set aside. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const forgetAnalysisWords = (state: ProposalsState): WordsForgetter =>
+  forgetsWords({
+    store: state.store,
+    producedBy: PRODUCED_BY,
+    forget: (tx, { by, from }, rows) => {
+      for (const row of runIn(
+        tx,
+        sql`SELECT * FROM ${PROPOSAL} WHERE machine = 1 AND proposer = ${by} AND made_at >= ${from}`,
+      )) {
+        const id = text(row.id);
+        const held = heldOrNone<AnalysisProposal>(state, heldAs.proposal(id));
+        const taken = takenAs(state, row);
+        const goes = held !== null && withoutFreeWords(ANALYSIS_FREE_WORDS, held, taken) === null;
+        if (goes) rows.take(HELD_JSON, { holder: heldAs.proposal(id) });
+        if (goes && taken === null && row.set_aside === null) {
+          rows.take(PROPOSAL, { id });
+          rows.take(BEHIND, { holder: id });
+          continue;
+        }
+        const aside = row.set_aside === null ? null : (JSON.parse(text(row.set_aside)) as SetAside);
+        if (goes || (aside?.reason ?? null) !== null)
+          rows.put(PROPOSAL, { id }, row, {
+            capture: goes && row.capture !== null ? "" : (row.capture ?? null),
+            set_aside: aside === null ? null : JSON.stringify({ ...aside, reason: null } satisfies SetAside),
+          });
+      }
+    },
+  });
+
 /** The consumer `analysis-proposals-expunged`. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const proposalsExpunged = (state: ProposalsState): ConsumerSpec =>
@@ -136,4 +173,4 @@ export const analysisProposalsExpungedUnderHold = (
   after: AnalysisProposalsUnderHold | null,
   limit: number,
 ): ReturnType<typeof despiteHold<AnalysisProposalsUnderHold>> =>
-  despiteHold(ProposalsState.of(proposals).serve().store, PACKAGE_NAME, [EXPUNGED.gaveWay], after, limit);
+  despiteHold(ProposalsState.of(proposals).serve().store, PACKAGE_NAME, [EXPUNGED.gaveWay, PROPOSAL], after, limit);

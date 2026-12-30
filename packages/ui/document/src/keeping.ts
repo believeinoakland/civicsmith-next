@@ -10,6 +10,7 @@ import {
   called,
   checked,
   empty,
+  explained,
   field,
   fileAddress,
   fold,
@@ -568,7 +569,7 @@ const coverRow = (
   mark: withIcon("withheld"),
   words: coverPlace({ place }),
   beneath: said(codeWord("capture", kind)),
-  says: reason === "" ? said("screen.document.no-explanation") : written(reason),
+  says: explained(reason),
 });
 
 /** The names of the fields for the next place to cover. Each place added has its own, so that nothing said of one stands

@@ -8,6 +8,7 @@ import {
   called,
   day,
   empty,
+  explained,
   field,
   fold,
   form,
@@ -470,7 +471,7 @@ function proposedRow(view: QuestionView, question: string, one: Proposed): View 
     beneath: line(
       machine ? null : together(said("screen.question.suggested-by"), space, member(by)),
       moment(at),
-      written(proposal.why),
+      explained(proposal.why),
     ),
     says: takingUp(view, question, one),
   });
@@ -487,7 +488,7 @@ function asideSteps(view: QuestionView, question: Question): View | null {
       return {
         ...kept,
         words: stepNamed(proposal),
-        says: [suggestedBy, layout("small", written(proposal.why))].flatMap((part) => part ?? []),
+        says: [suggestedBy, layout("small", explained(proposal.why))].flatMap((part) => part ?? []),
         ...(isWorked(question) && { act: takingUp(view, question.question, one) }),
       };
     }),

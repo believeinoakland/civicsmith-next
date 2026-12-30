@@ -7,6 +7,7 @@ import {
   askedHere,
   called,
   empty,
+  explained,
   field,
   fold,
   form,
@@ -568,9 +569,9 @@ function takingUp(view: QuestionView, { id, proposal, keptTo, aside }: Offered):
 }
 /** What one that was suggested joins, how it was worked out, and from what. */
 const fromWhat = ({ proposal }: Offered, known: Known, question: string): readonly View[] => [
-  layout("small", said("screen.question.hunch-how"), space, written(proposal.how)),
+  layout("small", said("screen.question.hunch-how"), space, explained(proposal.how)),
   ...proposal.from.map(({ matter, contributes }) =>
-    layout("small", called("· "), matterNamed(matter, known, question), called(": "), written(contributes)),
+    layout("small", called("· "), matterNamed(matter, known, question), called(": "), explained(contributes)),
   ),
 ];
 /** One that was suggested, and is nobody's until a member takes it up: how it was worked out, and from what. */

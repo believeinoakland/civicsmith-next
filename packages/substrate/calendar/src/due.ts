@@ -17,6 +17,7 @@ import {
   type When,
 } from "@civicsmith/found-civil-time";
 import { rereadDue } from "@civicsmith/found-jurisdictions";
+import type { RelationshipId } from "@civicsmith/kernel-dimension";
 import {
   canonicalJson,
   type Id,
@@ -30,7 +31,7 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type CitedPassage, type EntityId, type Page } from "@civicsmith/substrate-entities";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
-import { walk } from "@civicsmith/substrate-traverse";
+import { DEPTH_DEFAULT, walk } from "@civicsmith/substrate-traverse";
 import type {
   DeadlinesRead,
   DueAsk,
@@ -114,9 +115,11 @@ function venueHeld(state: CalendarState, { venue }: Venue): "venue" | "kind" | "
 }
 
 /** The entry of the office whose calendar governs, as of the instant the date counted from begins: the office's own,
- *  where the profiles have one; else that of the nearest the governing lines reach on that date, walked through
- *  traverse; `undetermined` where two such offices are equally near; `null` where there is none, the jurisdiction's own
- *  calendar then governing. */
+ *  where the profiles have one; else that of the nearest office above it that has one on that date, by the governing
+ *  lines read through traverse; `undetermined` where two such offices are equally near; `null` where there is none, the
+ *  jurisdiction's own calendar then governing. And the lines by which these were found, those of the first way to each.
+ *  It goes up level by level, from a part to what it is part of alone: one walk of every level goes down a line too, and
+ *  so would come by the body above to an office beside this one. */
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 export function governingOffice(
@@ -124,33 +127,46 @@ export function governingOffice(
   ctx: CallContext,
   office: EntityId,
   at: Instant,
-): { readonly entry: Loose | null } | { readonly undetermined: readonly Office[] } {
+): ({ readonly entry: Loose | null } | { readonly undetermined: readonly Office[] }) & {
+  readonly lines: readonly RelationshipId[];
+} {
   const own = entryOf(state, ctx, office);
-  if (own !== null || state.slots.lines === null || state.slots.lines.length === 0) return { entry: own };
-  const walked = walk(state.traverse, ctx, {
-    from: readAs(state, ctx, office).office as Id<string>,
-    to: null,
-    kinds: state.slots.lines,
-    at,
-    depth: null,
-  });
-  if (!walked.ok) return { entry: null };
-  const nearest = new Map<number, Map<string, Loose>>();
-  for (const path of walked.value.paths)
-    path.hops.forEach((hop, index) => {
-      const named = entryOf(state, ctx, hop.reaches);
-      if (named === null) return;
-      const atDistance = nearest.get(index) ?? new Map<string, Loose>();
-      atDistance.set(canonicalJson([named.role, named.body] as JsonValue), named);
-      nearest.set(index, atDistance);
-    });
-  const [closest] = [...nearest.keys()].sort((a, b) => a - b);
-  if (closest === undefined) return { entry: null };
-  const entries = [...(nearest.get(closest)?.values() ?? [])];
-  const [only] = entries;
-  if (entries.length === 1 && only !== undefined) return { entry: only };
-  const areRolesApart = new Set(entries.map(({ role }) => role)).size === entries.length;
-  return { undetermined: entries.map(({ role, body }) => (areRolesApart ? String(role) : `${role}, ${body}`)) };
+  const kinds = state.slots.lines;
+  if (own !== null || kinds === null || kinds.length === 0) return { entry: own, lines: [] };
+  const from = readAs(state, ctx, office).office as Id<string>;
+  /** Each body reached, with the lines by which it was first. */
+  const ways = new Map<Id<string>, readonly RelationshipId[]>([[from, []]]);
+  let level: readonly Id<string>[] = [from];
+  for (let depth = 0; depth < DEPTH_DEFAULT && level.length > 0; depth++) {
+    const above: Id<string>[] = [];
+    for (const node of level) {
+      const walked = walk(state.traverse, ctx, { from: node, to: null, kinds, at, depth: 1 });
+      if (!walked.ok) return { entry: null, lines: [] };
+      for (const hop of walked.value.paths.flatMap(({ hops }) => hops)) {
+        if (!hop.forward || ways.has(hop.reaches)) continue;
+        ways.set(hop.reaches, [...(ways.get(node) ?? []), hop.id]);
+        above.push(hop.reaches);
+      }
+    }
+    const nearest = new Map<string, { readonly entry: Loose; readonly lines: readonly RelationshipId[] }>();
+    for (const body of above) {
+      const entry = entryOf(state, ctx, body);
+      const key = entry === null ? null : canonicalJson([entry.role, entry.body] as JsonValue);
+      if (entry !== null && key !== null && !nearest.has(key)) nearest.set(key, { entry, lines: ways.get(body) ?? [] });
+    }
+    const [only, ...others] = nearest.values();
+    if (only !== undefined && others.length === 0) return only;
+    if (only !== undefined) {
+      const entries = [only, ...others].map(({ entry }) => entry);
+      const areRolesApart = new Set(entries.map(({ role }) => role)).size === entries.length;
+      return {
+        undetermined: entries.map(({ role, body }) => (areRolesApart ? String(role) : `${role}, ${body}`)),
+        lines: [...new Set([only, ...others].flatMap(({ lines }) => lines))],
+      };
+    }
+    level = above;
+  }
+  return { entry: null, lines: [] };
 }
 
 /** The jurisdiction with no other body's facts under the role of the office given, since the count finds an office's
@@ -319,6 +335,28 @@ export function dueDateRun(
   if (typeof held === "string") return refuse(held);
   if ("settled" in held) return accept(held.settled);
   return accept(due({ basis: "dependency", precedes: held.when, lead: ask.lead, why: ask.why, jurisdiction, factOf }));
+}
+
+/** By which lines the office's calendar is found for a due date as the call would count it, as `governingOffice` finds
+ *  it: none where the date is counted at no office, or can't be. */
+// canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
+export function governingLinesRun(
+  state: CalendarState,
+  ctx: CallContext,
+  ask: DueAsk | OwnDaysAsk,
+): readonly RelationshipId[] {
+  if (!("after" in ask || "rule" in ask)) return [];
+  const { office } = ask;
+  if (office === null || typeof office === "object" || entityHeld(state, ctx, office) === null) return [];
+  let from: When;
+  if ("after" in ask) from = ask.from;
+  else if (ruleOf(state, ask.rule) === null) return [];
+  else if ("event" in ask.anchor) {
+    const held = eventWhen(state, ctx, ask.anchor.event, "rule");
+    if (typeof held === "string" || "settled" in held) return [];
+    from = held.when;
+  } else from = ask.anchor.at;
+  return governingOffice(state, ctx, office, instantOf(state, from)).lines;
 }
 
 /** A date counted from, from outside: a date-time or an instant. */

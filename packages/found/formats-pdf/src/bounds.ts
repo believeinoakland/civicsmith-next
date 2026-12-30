@@ -24,8 +24,9 @@ export type StreamKind = "page_content" | "picture_stream" | "object_stream" | "
 /** What the values parsed for one use may weigh together, however few bytes they are written in. */
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 export const WEIGHT_MOST = getBound("object_weight");
-/** What a graphics state that a content saves and hasn't restored weighs toward the page's ceiling: its matrix. */
-export const SAVED_WEIGHT = 128;
+/** What a graphics state that a content saves and hasn't restored weighs toward the page's ceiling: its matrix, its
+ *  font and how text is set. */
+export const SAVED_WEIGHT = 256;
 /** How many runs of numbers one part of a file's index may have, and how many object streams it may name: far past what
  *  programs write. A file is read without an index of more. */
 export const INDEX_RUNS_MAX = 250_000;

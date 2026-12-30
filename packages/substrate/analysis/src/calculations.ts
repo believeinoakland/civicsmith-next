@@ -96,6 +96,7 @@ import { calculationTold, isRowsKept } from "./kept.ts";
 import { notedBy } from "./noted.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
+import { areAllConcerned, type Concerned, figuresMarked, isConcerned } from "./read-apart.ts";
 import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
 import { calculationsRemoved, figuresRemoved, oneEach, wentRemoved } from "./removed.ts";
 import { type EvaluationRead, keepRows } from "./settings.ts";
@@ -895,7 +896,8 @@ function meetsRule(row: Row, rule: EvidenceAsk["rule"]): boolean | null {
 
 // ---- staleness ----
 
-/** How many calculations one firing re-reads. */
+/** How many calculations one firing re-reads, each counted as often as its figures are read for another reading, and
+ *  the last one begun gone through to its end. */
 const STALENESS_BATCH = 100;
 /** How long after a pass began the next begins, in milliseconds. */
 const STALENESS_EVERY = 60 * 60 * 1000;
@@ -906,14 +908,26 @@ const STALENESS_PHASE = 40;
  *  otherwise (`JUDGED`); or `null` for any other change, which stales it for every call. */
 type Cause = { readonly input: string; readonly by: string | null };
 
-/** What stands before the id of a calculation whose figures would now be judged otherwise, where a supersession's own id
- *  would stand. As a supersession, it stales a calculation only for a call that sees it. */
+/** What stands, where a supersession's own id would, before the id of the staling itself that marks that figures are read
+ *  otherwise, and in a mark of before whom it concerns was kept, before the calculation's. As a supersession, it stales a
+ *  calculation only for a call that it holds for. */
 const JUDGED = "judged:";
 
-/** Whether a cause other than `null` holds for the call. */
+/** Whom a mark that figures are read otherwise concerns, `null` for any other cause and for one of before that was kept.
+ *  A calculation that takes the marked one as an input has the mark by the same name. */
+function concernedBy(state: AnalysisState, by: string): Concerned | null {
+  if (!by.startsWith(JUDGED)) return null;
+  const [mark] = state.rows(sql`SELECT reading FROM ${STALED} WHERE id = ${by.slice(JUDGED.length)}`);
+  return mark === undefined || mark.reading === null ? null : json<Concerned>(mark.reading);
+}
+
+/** Whether a cause other than `null` holds for the call: for good, whether it stands or has lapsed, and only of a mark
+ *  of before as its figures read now. */
 // canon:m3nb22 — A count is a disclosure
 function causeSeen(state: AnalysisState, ctx: CallContext, by: string): boolean {
   if (!by.startsWith(JUDGED)) return supersessionSeen(state.datasets, ctx, by as SupersessionId);
+  const concerned = concernedBy(state, by);
+  if (concerned !== null) return isConcerned(state, ctx, concerned);
   const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${by.slice(JUDGED.length)}`);
   return row !== undefined && judgedOtherwise(state, ctx, row) !== null;
 }
@@ -922,8 +936,9 @@ function causeSeen(state: AnalysisState, ctx: CallContext, by: string): boolean 
  *  was computed over (a money fact corrected or withdrawn, a table superseded, a new visit recorded, an input
  *  calculation stale) or the input can no longer be read, and a workbook where a standing binding's source is
  *  superseded or no longer read. A supersession is marked as itself, so it stales the calculation only for a call
- *  it holds for, and a calculation so marked is still watched: the pass after a date is drawn, corrected or marked
- *  stale marks what stands since, and that what stands no more has lapsed. It re-reads the held calculations in passes,
+ *  it holds for, as is that its figures are read otherwise, for each reading by itself (`figuresMarked`); and a
+ *  calculation so marked is still watched: the pass after a date is drawn, corrected or marked stale marks what stands
+ *  since, and that what stands no more has lapsed. It re-reads the held calculations in passes,
  *  a batch a firing, a pass an hour; nothing recomputes, and stored results do not change. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
@@ -950,27 +965,51 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
         sql`SELECT * FROM ${CALCULATION} WHERE seq > ${after} ORDER BY seq LIMIT ${STALENESS_BATCH}`,
       );
       const lapses: number[] = [];
-      const marks = rows.flatMap((row) => {
+      let [read, last] = [0, 0];
+      const marks = rows.flatMap((row): readonly (Cause & { readonly id: string; readonly reading?: Concerned })[] => {
+        if (read >= STALENESS_BATCH) return [];
         const id = text(row.id);
+        last = Number(row.seq);
+        read += 1;
         // Of one that went with an expunged document nothing is held that could be read again.
         if (row.gone !== null) return [];
         const standing = stalingsOf(state, id).filter((one) => one.lapsed === null);
         const marked = new Set(standing.map((one) => one.by));
         if (marked.has(null)) return [];
         const causes = text(row.engine) === "workbook" ? bindingCauses(state, ctx, id) : inputCauses(state, ctx, row);
+        // Its own marks that its figures are read otherwise, those of before whom they concern was kept among them.
+        const isOwn = (one: Staling) => one.by === `${JUDGED}${one.id}` || one.by === `${JUDGED}${id}`;
+        const own = standing.filter(isOwn);
+        const figures =
+          judgedHeld(state, row) === null
+            ? { stay: [], made: [], read: 0 }
+            : figuresMarked(
+                state,
+                ctx,
+                row,
+                own.flatMap(({ seq, reading }) => (reading === null ? [] : [{ seq, reading }])),
+              );
+        read += Math.max(figures.read - 1, 0);
+        const stay = new Set(figures.stay.map(({ seq }) => seq));
         const stands = new Set(causes.map((cause) => cause.by));
-        lapses.push(...standing.filter((one) => !stands.has(one.by)).map((one) => one.seq));
+        lapses.push(
+          ...standing.filter((one) => (isOwn(one) ? !stay.has(one.seq) : !stands.has(one.by))).map((one) => one.seq),
+        );
         const fresh = new Map<Cause["by"], Cause>();
         for (const cause of causes) if (!marked.has(cause.by) && !fresh.has(cause.by)) fresh.set(cause.by, cause);
-        return [...fresh.values()].map((cause) => ({ id, ...cause }));
+        return [
+          ...[...fresh.values()].map((cause) => ({ id, ...cause })),
+          ...figures.made.map((one) => ({ id, by: null, ...one })),
+        ];
       });
-      const end = rows.length < STALENESS_BATCH ? 0 : Number(rows[rows.length - 1]?.seq ?? 0);
+      const isWhole = rows.length < STALENESS_BATCH && last === Number(rows.at(-1)?.seq ?? 0);
+      const end = isWhole ? 0 : last;
       state.write(ctx, (tx) => {
-        for (const { id, input, by } of marks) {
+        for (const { id, input, by, reading } of marks) {
           const staling = must(allocateId(tx, STALING_ID, state.year(), null), "a staling's id");
           runIn(
             tx,
-            sql`INSERT INTO ${STALED} (id, calculation, input, supersession, made_at) VALUES (${staling}, ${id}, ${input}, ${by}, ${state.now()})`,
+            sql`INSERT INTO ${STALED} (id, calculation, input, supersession, made_at, reading) VALUES (${staling}, ${id}, ${input}, ${reading === undefined ? by : `${JUDGED}${staling}`}, ${state.now()}, ${reading === undefined ? null : JSON.stringify(reading)})`,
           );
         }
         // After the marks, so that a calculation stale by one cause and then by another is stale all along.
@@ -994,14 +1033,13 @@ const tableCauses = (state: AnalysisState, ctx: CallContext, input: string, tabl
     : supersessionsOf(state.datasets, ctx, table).map((by) => ({ input, by }));
 
 /** Why a calculation's inputs no longer read as they were computed over: one unreadable, its fingerprint changed, a
- *  table superseded, a calculation stale, whose causes it takes on, or its figures judged otherwise, by which a table
- *  that another input is a state of is told as superseded too.
+ *  table superseded, or a calculation stale, whose causes it takes on. Whether its figures are read otherwise is asked
+ *  beside this (`judgedOtherwise`), by which a table that another input is a state of is told as superseded too.
  *  How a table, a set or a draw stands is told without its rows, which are never loaded for it. */
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 function inputCauses(state: AnalysisState, ctx: CallContext, row: Row): readonly Cause[] {
   const judged = judgedHeld(state, row);
-  const otherwise = judgedOtherwise(state, ctx, row);
-  const causes = inputsHeld(state, text(row.id)).flatMap((input): readonly Cause[] => {
+  return inputsHeld(state, text(row.id)).flatMap((input): readonly Cause[] => {
     const { name, ref, fingerprint } = input;
     if ("table" in ref) {
       const all = tableCauses(state, ctx, name, ref.table);
@@ -1018,7 +1056,6 @@ function inputCauses(state: AnalysisState, ctx: CallContext, row: Row): readonly
     const standing = stalingsOf(state, ref.calculation).filter((one) => one.lapsed === null);
     return standing.map(({ by }) => ({ input: name, by }));
   });
-  return otherwise === null ? causes : [...causes, { input: otherwise, by: `${JUDGED}${text(row.id)}` }];
 }
 
 /** Whether a calculation's inputs, or a workbook's standing bindings, no longer read as they were computed over, by a
@@ -1029,6 +1066,7 @@ export function movedFor(state: AnalysisState, ctx: CallContext, row: Row, asked
   if (statusSeen(state, ctx, row) === "stale") return true;
   const causes = row.workbook === null ? inputCauses(state, ctx, row) : bindingCauses(state, ctx, text(row.id));
   if (causes.some(({ by }) => by === null || causeSeen(state, ctx, by))) return true;
+  if (judgedOtherwise(state, ctx, row) !== null) return true;
   // A calculation keeps its result when its own input moves, so each one taken as an input is asked in its turn, once.
   return inputsHeld(state, text(row.id)).some(({ ref }) => {
     if (!("calculation" in ref) || asked.has(ref.calculation)) return false;
@@ -1050,13 +1088,14 @@ const bindingCauses = (state: AnalysisState, ctx: CallContext, calculation: stri
       return bindingSeen(state, ctx, binding) ? [] : [{ input, by: null }];
     });
 
-/** A staling held: its number, its id, its calculation, its cause, when it was marked and where in the feed it lapsed,
- *  `null` while its cause stands. */
+/** A staling held: its number, its id, its calculation, its cause, whom it concerns where that is kept, when it was marked
+ *  and where in the feed it lapsed, `null` while its cause stands. */
 type Staling = Cause & {
   readonly seq: number;
   readonly id: string;
   readonly calculation: string;
   readonly at: string;
+  readonly reading: Concerned | null;
   readonly lapsed: number | null;
 };
 
@@ -1067,6 +1106,7 @@ const stalingOf = (row: Row): Staling => ({
   input: text(row.input),
   by: textOrNull(row.supersession),
   at: text(row.made_at),
+  reading: row.reading === null ? null : json<Concerned>(row.reading),
   lapsed: row.lapsed === null ? null : Number(row.lapsed),
 });
 
@@ -1077,7 +1117,8 @@ const stalingsOf = (state: AnalysisState, calculation: string): readonly Staling
 /** By what a calculation is, or was, stale to the call, each cause once and as it stands now: one that doesn't hold for the
  *  call is left out, so that nothing says that it is stale to somebody else. The scheduler's own call with every project in
  *  sight alone is told each, held to anybody or not, since a paper that only some see may undo one for these; and as `null`
- *  one that holds for everybody: with every project in sight and with none. */
+ *  one that holds for everybody: with every project in sight and with none. Where that its figures are read otherwise is
+ *  marked for several readings, each by itself, and these are all, one more `null` says so. */
 // canon:m3nb22 — A count is a disclosure
 function stalingsTold(state: AnalysisState, ctx: CallContext, calculation: string): Pick<MeasuredEvidence, "stalings"> {
   const told = new Map<Cause["by"], boolean>();
@@ -1088,6 +1129,10 @@ function stalingsTold(state: AnalysisState, ctx: CallContext, calculation: strin
     if (by === null || isWhole || holds(by)) told.set(by, lapsed === null);
   const isForAll = (by: string | null) => isWhole && by !== null && holds(by) && holds(by, outside);
   const stalings = [...told].map(([by, stands]) => ({ by: isForAll(by) ? null : by, stands }));
+  if (isWhole && !stalings.some((one) => one.by === null && one.stands)) {
+    const marks = [...told].flatMap(([by, stands]) => (stands && by !== null ? (concernedBy(state, by) ?? []) : []));
+    if (marks.length > 0 && areAllConcerned(state, ctx, calculation, marks)) stalings.push({ by: null, stands: true });
+  }
   return stalings.length === 0 ? {} : { stalings };
 }
 

@@ -558,6 +558,15 @@ export const refLost = (state: AnalysisState, ctx: CallContext, row: Row): strin
         .rows(sql`SELECT * FROM ${WORKBOOK_BINDING} WHERE calculation = ${text(row.id)}`)
         .find((binding) => !bindingSeen(state, ctx, binding))?.id as string | undefined);
 
+/** The passages that the target of a norm rests on, beside the norm's own text; `null` where the call may not read a target. */
+export function targetCites(state: AnalysisState, ctx: CallContext, norm: string): readonly CitedPassage[] | null {
+  const detail = policyDetail(state.policies, ctx, norm as Parameters<typeof policyDetail>[2]);
+  const target = detail.ok ? (detail.value?.target ?? null) : null;
+  if (target === null) return null;
+  const { metric, threshold, period, definition } = target;
+  return [metric, threshold, period, definition].flatMap((one) => ("cites" in one ? [one.cites] : []));
+}
+
 /** Whether the call may see what a threshold rests on, as it was read at that instant: its passage; or its norm, the
  *  text of it and the passages its target rests on. A declaration is never revised, so a norm answered here without a
  *  target is one whose target the call may not read. */
@@ -566,11 +575,7 @@ function thresholdSeen(state: AnalysisState, ctx: CallContext, threshold: Thresh
   if ("value" in threshold) return state.reads(ctx, threshold.cites, at);
   const measure = isMeasure(state.norms, ctx, threshold.norm);
   if (!measure.ok || !measure.value.measure) return false;
-  const detail = policyDetail(state.policies, ctx, threshold.norm);
-  const target = detail.ok ? (detail.value?.target ?? null) : null;
-  if (target === null) return false;
-  const { metric, threshold: value, period, definition } = target;
-  return [metric, value, period, definition].every((one) => !("cites" in one) || state.stands(one.cites, at));
+  return targetCites(state, ctx, threshold.norm)?.every((cites) => state.stands(cites, at)) ?? false;
 }
 
 /** Whether the call may see a workbook's capture and every binding's source, a withdrawn one included, since a read

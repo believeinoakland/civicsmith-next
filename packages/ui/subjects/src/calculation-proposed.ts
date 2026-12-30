@@ -7,6 +7,7 @@ import {
   type Ask,
   act,
   called,
+  explained,
   facts,
   field,
   fold,
@@ -220,7 +221,7 @@ const lintSaid = ({ calculation, kind, sheet, cell, words }: Part<"lint">, more:
         inLine(said(codeWord("analysis.lint-kind", kind)), called(`${sheet}!${cell}`)),
       ],
     ]),
-    written(words),
+    explained(words),
   ];
 };
 

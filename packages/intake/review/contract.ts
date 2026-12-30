@@ -58,6 +58,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { DespiteHold } from "@civicsmith/kernel-passages";
 import type { CorroboratingEdge, Provenance } from "@civicsmith/kernel-provenance";
 import type { EdgeKind, RecordHold, RetirementCited } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
@@ -76,6 +77,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
+import type { FreeWords, WorkHold } from "@civicsmith/kernel-work";
 import type { FrontierSource, Looks } from "@civicsmith/slice-looks";
 import { areSetAside as areSetAsideImpl, asideActsOf as asideActsOfImpl } from "./src/aside.ts";
 import {
@@ -108,6 +110,7 @@ import {
   restoreDocuments as restoreDocumentsImpl,
   retireDocument as retireDocumentImpl,
   reviewForRelease as reviewForReleaseImpl,
+  SUGGESTION_FREE_WORDS as SUGGESTION_FREE_WORDSImpl,
   setAsideDocuments as setAsideDocumentsImpl,
   suggestHeldCapture as suggestHeldCaptureImpl,
   wantSuggestions as wantSuggestionsImpl,
@@ -131,7 +134,10 @@ import { REVIEW_READINGS as REVIEW_READINGSImpl, reviewRebuild as reviewRebuildI
 import { registerContested as registerContestedImpl } from "./src/releasing.ts";
 import { heldDocuments as heldDocumentsImpl, stillWaiting as stillWaitingImpl } from "./src/seen.ts";
 import { startReview as startReviewImpl } from "./src/start.ts";
-import { suggestionsAnswered as suggestionsAnsweredImpl } from "./src/suggesting.ts";
+import {
+  suggestedWordsExpungedUnderHold as suggestedWordsExpungedUnderHoldImpl,
+  suggestionsAnswered as suggestionsAnsweredImpl,
+} from "./src/suggesting.ts";
 import { newerDocuments as newerDocumentsImpl, versionsServed as versionsServedImpl } from "./src/versions.ts";
 
 // ---- binding ----
@@ -196,6 +202,7 @@ export type ReviewStart = {
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
+  readonly work: WorkHold;
   readonly provenance: Provenance;
   readonly fetching: Fetching;
   readonly attesting: Attesting;
@@ -972,7 +979,8 @@ export const documentStanding: Op<
 /** A suggestion's id. */
 export type SuggestionId = Branded<string, "SuggestionId">;
 
-/** One machine's suggestion that a held capture bears on a question: labeled as machine work, with its reason. */
+/** One machine's suggestion that a held capture bears on a question: labeled as machine work, with its reason, a text of
+ *  nothing where the machine gave none or the call may not see all that it had read. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 export type HeldSuggestion = {
   readonly suggestion: SuggestionId;
@@ -981,6 +989,11 @@ export type HeldSuggestion = {
   readonly reason: string;
   readonly at: Instant;
 };
+
+/** Where a machine's own words stand in a suggestion (`FreeWords` of `kernel/work`, and the rule of its head): its reason,
+ *  and what it names in `connects`, which is told to nobody. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const SUGGESTION_FREE_WORDS: FreeWords = SUGGESTION_FREE_WORDSImpl;
 
 /** It was suggested for that question before and dismissed, and nothing new connects them. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
@@ -993,8 +1006,8 @@ export type SuggestionDismissed = "suggestion_dismissed";
  *  Given again by one run for the same document and question while its suggestion stands, whatever then connects them,
  *  it answers the suggestion held and makes no second; another run's that stands, or another member's, is no answer,
  *  and one of this run's own is made beside it. One made in a run over a project is told, and answered, only by a call
- *  that sees that project; to any other call it is as one never made. Admitted to the assistant, for what its run may
- *  see. */
+ *  that sees that project; to any other call it is as one never made. `reason` may be a text of nothing. Admitted to the
+ *  assistant, for what its run may see. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
@@ -1012,7 +1025,8 @@ export const suggestHeldCapture: Op<
 > = suggestHeldCaptureImpl;
 
 /** Takes a question, and answers the suggestions standing for it that the call may be told of, none to a member who
- *  turned them off. Of several runs' for one document, one that names nothing an earlier one doesn't is left out. It
+ *  turned them off. Of several runs' for one document, one that names nothing an earlier one doesn't, whose reason the
+ *  call is told, is left out. It
  *  is read only where the question is worked, never during a signing or a publication, which its reader sees to.
  *  Admitted to a member's session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
@@ -1076,6 +1090,21 @@ export const suggestionsAnswered: (reviewing: Reviewing) => {
   readonly taken: number;
   readonly dismissed: number;
 } = suggestionsAnsweredImpl;
+
+/** A position in what the next tells. */
+export type SuggestedWordsUnderHold = Branded<number, "SuggestedWordsUnderHold">;
+/** What a machine had said in suggestions and went under a hold, once something its run had read was expunged, for the
+ *  package that keeps the holds: `despiteHold` of `kernel/passages`. What goes with the held document itself
+ *  `intake/withholding` tells of. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const suggestedWordsExpungedUnderHold: (
+  reviewing: Reviewing,
+  after: SuggestedWordsUnderHold | null,
+  limit: number,
+) => {
+  readonly expunged: readonly DespiteHold<SuggestedWordsUnderHold>[];
+  readonly next: SuggestedWordsUnderHold | null;
+} = suggestedWordsExpungedUnderHoldImpl;
 
 // ---- what a member says of a document ----
 

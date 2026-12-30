@@ -57,8 +57,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     value(registerRunReads(w.work, { seen: () => () => true }));
-    const [given] = wordsForgetters(w.work);
-    assert.equal(given?.owner, WITHHOLDING_PACKAGE.name);
+    const given = wordsForgetters(w.work).find(({ owner }) => owner === WITHHOLDING_PACKAGE.name);
     const document = await w.bring("ann", "The plan.");
     await flags(w, "assistant", document, on(0, "It may be private."));
     w.wait(1);

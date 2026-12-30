@@ -2,6 +2,7 @@
 // every passage, norm, clause, money fact and matter it rests on), whether it is in force on a date, derived on each
 // read, and the obligation as answered.
 
+import type { PortionPath } from "@civicsmith/found-passages";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
@@ -10,7 +11,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
-import { type InForceAnswer, inForce, type NormId, normOf } from "@civicsmith/substrate-norms";
+import { type InForceAnswer, inForce, inForceTurns, type NormId, normOf } from "@civicsmith/substrate-norms";
 import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type Event, type EventId, eventOf, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type {
@@ -268,6 +269,18 @@ export function inForceOn(
     default:
       return { source: s.kind, heldAs: s.kind };
   }
+}
+
+/** The days on which what a norm answers of the portion, or of the whole, may turn, as the call sees them; none where it
+ *  isn't answered at all, so that every day answers alike. They are never kept or shown. */
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
+export function turnsOf(
+  state: ObligationsState,
+  ctx: CallContext,
+  { norm, path }: { readonly norm: NormId; readonly path: PortionPath | null },
+): readonly string[] {
+  const read = inForceTurns(state.norms, ctx, { norm, path });
+  return read.ok ? read.value.days : [];
 }
 
 /** The contract's period as the call may see it, read synchronously from contracts by any caller, the scheduler's
