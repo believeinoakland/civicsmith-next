@@ -131,6 +131,8 @@ const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
   statement_missing: [],
   tie_unattested: ["people"],
   sentence_framed: ["lens"],
+  claim_not_shown: RESTS,
+  words_not_shown: [...RESTS, "contradictions"],
   sentence_unsupported: EVERYTHING,
   sentence_fact_not_cited: EVERYTHING,
   sentence_contradicted: EVERYTHING,

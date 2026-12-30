@@ -183,6 +183,7 @@ export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
   against: [],
   unmentioned: [],
   unbroken: [],
+  unshown: [],
   acts: [],
   causeless: [],
   shownNoMore: [],

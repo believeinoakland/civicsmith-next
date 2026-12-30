@@ -917,7 +917,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.thinking_withheld_limited_material":
     "Something here is withheld, because it draws on material that only some projects may see.",
   "label.comment": "{credit}, at {at}: {text}",
-  "label.related": "{team}: {title}, at {address}",
+  "label.related": "{team}: {title}, at {address}. The team names it; nobody checked it for this case.",
   "label.cite_action": "outward act {item}",
   "label.cite_timeline": "item {item} of the timeline, {lane}",
   "label.cite_level": "what was searched: {level}",

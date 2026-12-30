@@ -16,6 +16,8 @@ const missing = (check: Exclude<C.MissingCheck, "not_publishable">, given: Parti
   determination: null,
   outcome: null,
   axis: null,
+  exclusion: null,
+  contradiction: null,
   part: null,
   sentence: null,
   hour: null,

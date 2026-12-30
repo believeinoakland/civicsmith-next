@@ -26,6 +26,7 @@ import type {
   NormJudged,
   RulesLeftOut,
   SentenceEvidence,
+  TextHeld,
 } from "../contract.ts";
 import {
   amountsOf,
@@ -41,7 +42,7 @@ import {
   whenWords,
 } from "./content.ts";
 import { cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
-import { listsOf, rowsOf } from "./facts.ts";
+import { capturesOf, listsOf, rowsOf } from "./facts.ts";
 import { partLine } from "./rules.ts";
 import { type Say, sayIn } from "./words.ts";
 
@@ -49,6 +50,12 @@ const texts = (...all: readonly (string | null)[]): Evidence => ({
   texts: all.filter((one) => one !== null),
   claim: null,
   role: null,
+});
+/** What a member wrote, beside what else is stated there. */
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+const wordsOf = (theirs: readonly (string | null)[], ...all: readonly (string | null)[]): Evidence => ({
+  ...texts(...all),
+  membersWords: theirs.filter((one) => one !== null),
 });
 
 /** A figure as it is printed and, where that says more than its amount, the amount by itself, so that a share rounded to
@@ -317,7 +324,13 @@ function outcomeTexts(say: Say, document: CaseDocument, one: CaseOutcome): Evide
   );
 }
 
-export function caseEvidence(document: CaseDocument): SentenceEvidence {
+export const caseEvidence = (document: CaseDocument): SentenceEvidence => {
+  const { of, names } = reading(document);
+  // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+  return { of, names: [document.title, ...names] };
+};
+
+function reading(document: CaseDocument) {
   const say = sayIn(document.format);
   const lists = listsOf(document);
   const chain = new Map(document.chain.map((one) => [one.key, one]));
@@ -341,18 +354,31 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
 
   // Any number of legs may rest on one finding or one calculation. Each is given the same list, which whoever checks
   // sentences then reads once.
-  const ofFindings = new Map<ChainFinding, readonly string[]>();
-  const findingTexts = (finding: ChainFinding): readonly string[] => {
+  const ofFindings = new Map<ChainFinding, Evidence>();
+  /** What shows a finding's claim, which is what its legs state and the documents they are of say of themselves. The
+   *  claim and the form against an office are members' words. */
+  // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  const findingShown = (finding: ChainFinding): Evidence => {
     const known = ofFindings.get(finding);
     if (known !== undefined) return known;
     const strength = strengths.get(finding.key);
-    const made = [
-      finding.question,
-      finding.claim,
-      ...officeTexts(finding.againstOffice),
-      ...(finding.againstOffice?.cause === "not_established" ? [say("office.cause_not_established")] : []),
-      ...(strength === undefined ? [] : [strengthWords(say, strength)]),
-    ];
+    const captures = new Set(finding.legs.flatMap((leg) => capturesOf(lists, leg)));
+    const made: Evidence = {
+      texts: [
+        ...finding.legs.flatMap(legTexts),
+        ...[...captures].flatMap((capture) => {
+          const material = lists.materials.get(capture);
+          return material === undefined ? [] : aboutTexts(material);
+        }),
+        ...(finding.againstOffice?.cause === "not_established" ? [say("office.cause_not_established")] : []),
+        ...(strength === undefined ? [] : [strengthWords(say, strength)]),
+        ...(isShownElsewhere(finding) ? [finding.claim] : []),
+      ],
+      claim: claimOf(finding),
+      role: null,
+      membersWords: [finding.claim, ...officeTexts(finding.againstOffice)],
+    };
     ofFindings.set(finding, made);
     return made;
   };
@@ -363,7 +389,6 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
     const calculation = lists.calculations.get(id);
     if (calculation === undefined) return null;
     const made = [
-      calculation.question,
       ...termsWords(say, calculation),
       ...givenTexts(say, calculation),
       ...resultTexts(say, calculation),
@@ -375,6 +400,10 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
   // Only a finding a project has concluded stands in a case, so its claim is one the record holds.
   // canon:enk06k — Only a concluded finding may be a member of a case
   const claimOf = (finding: ChainFinding): Evidence["claim"] => ({ text: finding.claim, adopted: true });
+  /** Whether a finding rests on one of another edition, whose claim the case doesn't state: what only that shows, the
+   *  case can't tell. */
+  const isShownElsewhere = ({ legs }: ChainFinding): boolean =>
+    legs.some((leg) => "published" in leg || "accepted" in leg);
   /** What a leg states of the thing it rests on; for a finding or a calculation of the case, what stands there. */
   const legTexts = (leg: CaseLeg): readonly string[] => {
     if ("passages" in leg) return leg.passages.map((passage) => passage.quoted);
@@ -411,10 +440,14 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       return [from, to, relationship, asserted.by, asserted.says, id, one, other, asOf, method];
     }
     if (leg.target.kind === "calculation") return calculationTexts(leg.target.calculation) ?? [];
+    // The claim beneath is held to its own legs, so what rests on that finding may rest on it.
     const answering = lists.answering.get(leg.target.inquiry);
-    return answering === undefined ? [] : findingTexts(answering);
+    const strength = answering === undefined ? undefined : strengths.get(answering.key);
+    if (answering === undefined) return [];
+    return [answering.claim, ...(strength === undefined ? [] : [strengthWords(say, strength)])];
   };
-  const materialTexts = (material: Material): Evidence => {
+  /** What a document says of itself and how it came, without its own words. */
+  const aboutTexts = (material: Material): readonly string[] => {
     const { author, source } = material;
     return texts(
       material.title,
@@ -439,25 +472,29 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
         ? []
         : ["day" in material.selfAttested ? material.selfAttested.day : material.selfAttested.at]),
       ...material.attestations.map((one) => ("day" in one ? one.day : "at" in one ? one.at : null)),
-      ...rowsOf(material).flatMap(({ register, cells, file: { origin }, standing }) => [
+      ...rowsOf(material).flatMap(({ register, file: { origin }, standing }) => [
         register.name,
         register.source,
         register.address,
-        ...cells.map(({ written }) => written),
         origin.at,
         ...(origin.came === "served" ? [origin.address, origin.changed] : [origin.published]),
         "since" in standing ? standing.since : null,
       ]),
+    ).texts;
+  };
+  const materialTexts = (material: Material): Evidence =>
+    texts(
+      ...aboutTexts(material),
+      ...rowsOf(material).flatMap(({ cells }) => cells.map(({ written }) => written)),
       ...(quoted.get(material.sha256) ?? []),
     );
-  };
 
   const of = (cite: Cite): Evidence | null => {
     switch (cite.to) {
       case "finding": {
         const finding = chain.get(cite.finding);
         if (finding === undefined) return null;
-        return { texts: findingTexts(finding), claim: claimOf(finding), role: null };
+        return findingShown(finding);
       }
       case "leg": {
         const leg = chain.get(cite.finding)?.legs[cite.leg];
@@ -473,7 +510,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       }
       case "calculation": {
         const held = calculationTexts(cite.calculation);
-        return held === null ? null : texts(...held);
+        return held === null ? null : wordsOf([lists.calculations.get(cite.calculation)?.question ?? null], ...held);
       }
       case "timeline": {
         const item = document.timeline[cite.lane === "they_did" ? "theyDid" : "weDid"][cite.item];
@@ -509,41 +546,43 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       }
       case "look": {
         const look = document.searched.looks[cite.item];
-        return look === undefined ? null : texts(say(`level.${look.level}`), look.asked, look.outcome, look.at);
+        return look === undefined ? null : wordsOf([look.asked], say(`level.${look.level}`), look.outcome, look.at);
       }
       case "exclusion": {
         const exclusion = document.exclusions[cite.item];
-        return exclusion === undefined ? null : texts(exclusion.what, exclusion.why);
+        return exclusion === undefined ? null : wordsOf([exclusion.what, exclusion.why]);
       }
       case "lens": {
         const statement = document.lens.statements.find((one) => one.id === cite.statement);
         if (statement === undefined) return null;
         const { kind, subject, text, justification, citations, withheld } = statement;
-        return texts(
+        // canon:kcxtkq — Nothing in a published case rests on the declared bias
+        return wordsOf([
           say(`lens.${kind}`),
           subject,
           text,
           justification,
           ...citations,
           say("lens.citations_withheld", { count: withheld }),
-        );
+        ]);
       }
       case "contradiction": {
         const contradiction = document.contradictions[cite.item];
         if (contradiction === undefined) return null;
         const { sides, standing, acknowledged, publisherSays } = contradiction;
-        return texts(
+        return wordsOf(
+          [publisherSays],
           ...sides.map((side) => ("says" in side ? side.says : say("contradiction.not_carried"))),
           say(`contradiction.${standing}`),
           creditWords(say, acknowledged.by),
           acknowledged.at,
-          publisherSays,
         );
       }
       case "previous_edition": {
         const { previous } = document;
         if (previous === null) return null;
-        return texts(
+        // What an earlier edition said, this one shows by nothing.
+        return wordsOf([
           editionNumber(previous.edition),
           previous.title,
           previous.preparedAt,
@@ -553,10 +592,92 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
             say(`role.${role}`),
             strengthWords(say, strength),
           ]),
-        );
+        ]);
       }
     }
   };
-  // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
-  return { of, names: [document.title, document.team.slug, ...document.people.map((one) => one.name)] };
+  const names = [
+    document.team.slug,
+    ...document.people.map((one) => one.name),
+    ...document.determinations.flatMap(({ act }) => [act.office, ...thingsUnnamed(act.named), ...act.actedBy]),
+  ];
+  return { of, names, lists, chain, isShownElsewhere };
+}
+
+/** Whether every longer word of a title begins with a capital, so that no name in it can be told from another word. */
+const isInCapitals = (title: string): boolean =>
+  (title.match(/\p{L}[\p{L}\p{M}'’-]{3,}/gu) ?? []).every((word) => /^\p{Lu}/u.test(word));
+
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+// canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+// canon:kz6rn4 — The disclosure is stated and attributed
+export function textsHeld(document: CaseDocument): readonly TextHeld[] {
+  const { of, names, lists, chain, isShownElsewhere } = reading(document);
+  const { title, findings, exclusions, contradictions, calculations } = document;
+  const holds = (cite: Cite): readonly string[] => of(cite)?.texts ?? [];
+  // A finding beside its claim: that is held to the finding's own evidence, and what speaks of the finding to it.
+  const ofFinding = (key: string): readonly string[] => {
+    const finding = chain.get(key);
+    return finding === undefined ? [] : [finding.claim, ...holds({ to: "finding", finding: key })];
+  };
+  const relied = findings.filter(({ role }) => role === "relied_on").flatMap(({ key }) => ofFinding(key));
+  const whole = [
+    ...document.chain.flatMap(({ key }) => ofFinding(key)),
+    ...document.materials.flatMap(({ sha256 }) => holds({ to: "material", material: sha256 })),
+    ...calculations.flatMap(({ calculation }) => holds({ to: "calculation", calculation })),
+  ];
+  return [
+    ...document.chain
+      .filter((finding) => !isShownElsewhere(finding))
+      .map(
+        ({ key, claim }): TextHeld => ({
+          is: { claim: key },
+          text: claim,
+          texts: holds({ to: "finding", finding: key }),
+          names,
+        }),
+      ),
+    { is: "title", text: title, texts: relied, names: isInCapitals(title) ? [title, ...names] : names },
+    ...exclusions.map(
+      ({ what, why }, exclusion): TextHeld => ({
+        is: { exclusion },
+        text: `${what.replace(/[.\s]+$/, "")}. ${why}`,
+        texts: whole,
+        names,
+      }),
+    ),
+    ...contradictions.flatMap(({ publisherSays, findings: on }, contradiction): readonly TextHeld[] =>
+      publisherSays === null
+        ? []
+        : [
+            {
+              is: { contradiction },
+              text: publisherSays,
+              texts: [...holds({ to: "contradiction", item: contradiction }), ...on.flatMap(ofFinding)],
+              names,
+            },
+          ],
+    ),
+    ...calculations.flatMap((one): readonly TextHeld[] =>
+      one.disclosed === null
+        ? []
+        : [
+            {
+              is: { calculation: one.calculation },
+              text: one.disclosed,
+              texts: [
+                ...holds({ to: "calculation", calculation: one.calculation }),
+                ...new Set(
+                  one.inputs.flatMap(({ readFrom }) =>
+                    readFrom.flatMap((material) =>
+                      lists.materials.has(material) ? holds({ to: "material", material }) : [],
+                    ),
+                  ),
+                ),
+              ],
+              names,
+            },
+          ],
+    ),
+  ];
 }

@@ -165,7 +165,7 @@ const LISTED = `
   office_finding_unsupported calculation_incomplete custody_incomplete withheld_source_unexplained self_attested_undisclosed
   capture_grade_differs acceptance_incomplete determination_unsupported determination_overstated outcome_unsupported hour_told calculation_undisclosed searched_inconsistent
   lens_inconsistent machine_drafts_inconsistent reference_unlisted metadata_missing previous_edition_missing
-  statement_missing tie_unattested sentence_framed sentence_unsupported sentence_fact_not_cited sentence_contradicted
+  statement_missing tie_unattested sentence_framed claim_not_shown words_not_shown sentence_unsupported sentence_fact_not_cited sentence_contradicted
   counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withheld_source_misstated
   self_attested_misstated withdrawal_waiting
   person_without_basis acceptance_lapsed statement_repeated copy_outdated home_details_unchecked home_detail_told person_fact_unsaid unpublished_reference independence_misstated
@@ -1354,7 +1354,7 @@ test("what an act was, in words, and what came of it call nothing a violation of
   has(check, on({ says: "The violation has ended" }), { outcome: 0 });
   clean(check, on({ says: "Leases now go to a vote" }));
   clean(check, on({ says: "The letter says that \u201cthe violation has ended\u201d" }));
-  // What the case doesn't carry may be of a norm that binds, which can't be told from the case.
+  // Whether what the case doesn't carry is of a norm that binds can't be told from the case; nothing else is judged here.
   clean(check, on({ says: "The violation has ended", shownBy: [{ notCarried: true }] }));
   clean(check, {
     ...measured,
@@ -1378,11 +1378,13 @@ test("an outcome is shown by something, a success by more than the team's own ac
   has(check, on(success({ says: "" })), at);
   has(check, on(cure({ shownBy: [] })), at);
   has(check, on(success({ shownBy: [{ to: "action", item: 4 }] })), at);
+  has(check, on(success({ shownBy: [{ notCarried: true }] })), at);
   has(check, on(success(), success()), { outcome: 1 });
-  // The team's own act shows what it did, and not that anything changed; beside other evidence it may stand.
+  // The team's own act shows what it did, and not that anything changed; beside other evidence in the case it may stand.
   const letter = { to: "action", item: 0 } as const;
   has(check, on(success({ shownBy: [letter] })), at);
-  clean(check, on(success({ shownBy: [letter, { notCarried: true }] })));
+  has(check, on(success({ shownBy: [letter, { notCarried: true }] })), at);
+  clean(check, on(success({ shownBy: [letter, ...success().shownBy] })));
   clean(check, on(harmAddressed({ shownBy: [letter] })));
 
   has(check, on(harmAddressed({ breach: { determination: 1, norm: 0 } })), at);
@@ -1430,8 +1432,13 @@ test("the words of an outcome and of a determination state nothing that what sho
   clean(lacking, outcome("Leases now go to a vote"));
   has(lacking, outcome("Leases now go to a vote, as Dee Park asked"), came);
   has(lacking, outcome("The Port was paid $9,000 on May 4, 2026"), came);
-  // What something the case doesn't carry shows can't be told from the case.
-  clean(lacking, outcome("Leases now go to a vote, as Dee Park asked", [...success().shownBy, { notCarried: true }]));
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  // What the case doesn't carry shows no word of it.
+  has(
+    lacking,
+    outcome("Leases now go to a vote, as Dee Park asked", [...success().shownBy, { notCarried: true }]),
+    came,
+  );
   const beyond = [...success().shownBy, { notCarried: true }] as const;
   has("sentence_contradicted", outcome("The lease was not approved without a vote", beyond), came);
 
@@ -1443,6 +1450,62 @@ test("the words of an outcome and of a determination state nothing that what sho
   has(lacking, done("The Port Board approved it on March 4, 2024"), breach);
   const cause = { says: "Dee Park left the vote out", shownBy };
   has(lacking, { determinations: [determination({ cause })] }, breach);
+  const partly = { ...cause, shownBy: [...shownBy, { notCarried: true }] } as const;
+  has(lacking, { determinations: [determination({ cause: partly })] }, breach);
+});
+
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+test("a claim states no figure, date, name or quotation that its own legs lack, whatever its question says", () => {
+  const check = "claim_not_shown";
+  const on = (claim: string, over: Partial<ChainFinding> = {}) => ({ chain: [finding({ claim, ...over })] });
+  // By what a leg quotes, and by what the document says of itself.
+  clean(check, on("The Board approved the lease on March 3, 2024, for $4,200"));
+  clean(check, on("The lease came from Port Counsel"));
+  has(check, on("The Port paid $4 million"), { finding: "lease" });
+  has(check, on("The Port paid $4 million", { question: "Did the Port pay $4 million?" }), { finding: "lease" });
+  has(check, on("The lease was approved for Dee Park"), { finding: "lease" });
+  // What another edition claims isn't in the case, so a claim that rests on it isn't judged.
+  const accepted = everyForm().chain[0]?.legs.find((one) => "accepted" in one);
+  assert.ok(accepted);
+  clean(check, on("The Port paid $4 million", { legs: [...finding().legs, accepted] }));
+});
+
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+// canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+// canon:kz6rn4 — The disclosure is stated and attributed
+test("the title, an exclusion, and words on a contradiction and on a calculation are held to what they speak of", () => {
+  const check = "words_not_shown";
+  clean(check, { title: "A harbor lease for $4,200" });
+  has(check, { title: "How the harbor lost $9 million" }, {});
+  has(check, { title: "What Dee Park did at the harbor" }, {});
+  // In a title all in capitals no name can be told, and a figure can.
+  clean(check, { title: "What Dee Park Did" });
+  has(check, { title: "What Dee Park Did With $9 Million" }, {});
+
+  const left = (what: string, why: string) => ({ exclusions: [{ what, why }] });
+  clean(check, left("A letter", "It bears on nothing here"));
+  has(check, left("An invoice for $2 million", "It bears on nothing here"), { exclusion: 0 });
+  clean(check, left("An invoice for $2 million", "We never got it"));
+
+  const [side] = [{ at: { to: "leg", finding: "lease", leg: 0 }, says: "Approved" }] as const;
+  const disclosed = (publisherSays: string) => ({
+    contradictions: [
+      {
+        findings: ["lease"],
+        standing: "not_shown",
+        sides: [side],
+        publisherSays,
+        acknowledged: { by: ANA, at: instant() },
+      },
+    ] as CaseDocument["contradictions"],
+  });
+  clean(check, disclosed("We go by the $4,200 that the minutes state"));
+  has(check, disclosed("The true rent was $9,999"), { contradiction: 0 });
+
+  const one = calculation({ recomputed: "differs", disclosed: "It is off by $77,777" });
+  has(check, { calculations: [one] }, { calculation: one.calculation });
+  clean(check, { calculations: [{ ...one, disclosed: "It is off" }] });
 });
 
 // canon:s6dgdk — Checks other parts assign to publication run with these
@@ -1574,12 +1637,11 @@ test("what a contradiction, a person's basis or the timeline names is in the doc
   const person = (basis: CaseDocument["people"][number]["basis"], cites = [side.at], name = "Bo Chen") => ({
     people: [{ name, basis, cites }],
   });
-  for (const basis of ["act", "position", "tie", "interest"] as const) {
+  for (const basis of ["act", "position", "tie", "interest", "private_party"] as const) {
     clean("reference_unlisted", person(basis));
     has("reference_unlisted", person(basis, []), {});
   }
-  for (const basis of ["consent", "already_public", "private_party"] as const)
-    clean("reference_unlisted", person(basis, []));
+  for (const basis of ["consent", "already_public"] as const) clean("reference_unlisted", person(basis, []));
   has("reference_unlisted", person("consent", [], " "), {});
   const item = { when: null, what: "It was signed", source: { material: MEMO } };
   has("reference_unlisted", { timeline: { theyDid: [], weDid: [item] } }, { material: MEMO });

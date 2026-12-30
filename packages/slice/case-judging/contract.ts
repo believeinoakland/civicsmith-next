@@ -54,8 +54,9 @@ import { checkSentences as checkSentencesImpl } from "./src/sentences.ts";
 
 // ---- sentences ----
 
-/** The sentence states a fact and cites nothing, wherever it stands, or what it cites is not in the evidence. The
- *  member ties it to evidence or removes it. */
+/** The sentence states a fact and cites nothing, wherever it stands, or what it cites is not in the evidence; or it
+ *  cites nothing but what members wrote (`Evidence.membersWords`), and doesn't say that it is of what the team says,
+ *  sought or left out. The member ties it to evidence or removes it. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 export type SentenceUnsupported = "sentence_unsupported";
@@ -349,7 +350,7 @@ export type DocumentCheck =
   // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
   // canon:nh6ewp — The published form of an obligation-against-act finding
   | "determination_overstated"
-  /** An outcome is blank, is stated twice, or is shown by nothing or by a part the case does not have; or a success is
+  /** An outcome is blank, is stated twice, or is shown by nothing that the case carries, or by a part it does not have; or a success is
    *  shown by the team's own acts alone. A harm addressed or a cure names a breach that no determination of the case
    *  finds; or a cure is no other determination that an act of the same office complied with the same norm and
    *  portion, or its act came before the breach by the dates of both. A breach is a rule that reads `not_followed` too,
@@ -455,6 +456,20 @@ export type DocumentCheck =
    *  sentences on why teams declare bias are that disclosure and never trip this. */
   // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
   | "sentence_framed"
+  /** A finding's claim states a quotation, a date, a figure or a name that none of its legs holds, nor what a document
+   *  of one says of itself (`textsHeld` of `slice/case-document`): told as of a sentence that cites the finding. It isn't
+   *  judged of a finding with a leg on another edition, whose claim the case doesn't state. The member concludes on a
+   *  version that says what its legs show, or that has a leg that shows it. */
+  // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  | "claim_not_shown"
+  /** The same of the title, by the relied-on findings; of an exclusion, by all that the case holds, unless it says that
+   *  the team doesn't have what it names or left it out, told by a closed list of English words; of the publisher's words
+   *  on a contradiction; or of what is said of a calculation, which is then named. The writer changes the words. */
+  // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+  // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+  // canon:kz6rn4 — The disclosure is stated and attributed
+  | "words_not_shown"
   | SentenceUnsupported
   | SentenceFactNotCited
   | SentenceContradicted;
@@ -775,7 +790,8 @@ export type HourToldBy =
 
 /** One fault a check found, and where: the finding by its key, the leg by its place, the document or observation, the
  *  calculation, the determination and the outcome, each by its place, the axis, the statement or account, and the
- *  sentence, each `null` where it is not that; and, of `hour_told` alone, what tells the hour. What a check finds of a
+ *  sentence, the exclusion or the contradiction whose words are at fault, each `null` where it is not that, and all of
+ *  them for the title; and, of `hour_told` alone, what tells the hour. What a check finds of a
  *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation.
  *  `calculation_undisclosed` is told at each relied-on leg that rests on one, and names the calculation beside it. */
 export type CheckFault = {
@@ -789,6 +805,8 @@ export type CheckFault = {
   readonly axis: Axis | null;
   readonly part: "account" | StatementKind | null;
   readonly sentence: number | null;
+  readonly exclusion: number | null;
+  readonly contradiction: number | null;
   readonly hour: HourToldBy | null;
 };
 
@@ -796,9 +814,12 @@ export type CheckFault = {
  *  case that passes them. A relied-on finding's chain is judged to its whole depth. A supporting finding may stand
  *  below the bar, and an axis the bar leaves unset is never asked. Its sentences are judged by `checkSentences` over
  *  `caseEvidence`; one of the account given as the team's own reason is judged as a fact. So are the words of an
- *  outcome, and of what a determination says was asked, was done and was the cause, by all that shows them, the names
- *  the act gives among those they may use; but where something the case does not carry shows them too, only that they
- *  contradict nothing is judged, and the rest needs the record. Never throws. */
+ *  outcome, and of what a determination says was asked, was done, was the cause and came of it, by all that shows them,
+ *  the names the act gives among those they may use. What the case does not carry shows no outcome, cause or effect;
+ *  where it shows what was asked or done, only that the words contradict nothing is judged, and the rest needs the
+ *  record. In a statement of the case about itself, what a member wrote shows what the statement is of: a search for
+ *  the scope, an exclusion for what was left out, a bias statement for the acknowledgment, and the edition before for
+ *  what changed. Never throws. */
 // canon:36t8tj — The checks before signing
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export const checkCaseDocument: (document: CaseDocument) => readonly CheckFault[] = checkCaseDocumentImpl;

@@ -19,9 +19,13 @@ import {
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 test("each cite of a case holds what the document states of it and nothing further", () => {
   const { of, names } = caseEvidence(everyForm());
-  assert.deepEqual(names, ["The harbor lease", "harbor-watch", "Bo Chen"]);
+  assert.deepEqual(names.slice(0, 3), ["The harbor lease", "harbor-watch", "Bo Chen"]);
+  assert.ok(names.includes("The Port Board"));
   const fixed = fixedWords(CASE_FORMAT);
-  const texts = (cite: Cite): string => (of(cite)?.texts ?? assert.fail(JSON.stringify(cite))).join("\n");
+  const texts = (cite: Cite): string => {
+    const { texts: shown, membersWords = [] } = of(cite) ?? assert.fail(JSON.stringify(cite));
+    return [...shown, ...membersWords].join("\n");
+  };
   const minutes = everyForm().materials[0]?.sha256;
   assert.ok(minutes);
 
@@ -32,10 +36,10 @@ test("each cite of a case holds what the document states of it and nothing furth
   assert.ok(beneath);
   assert.deepEqual(of({ to: "leg", finding: "lease", leg: 5 })?.claim, beneath);
   const holds: [Cite, string[]][] = [
-    [{ to: "finding", finding: "lease" }, ["put to a vote?", CLAIM]],
+    [{ to: "finding", finding: "lease" }, ["for $4,200", "City Clerk", CLAIM]],
     [{ to: "leg", finding: "lease", leg: 0 }, ["for $4,200"]],
     [{ to: "leg", finding: "lease", leg: 5 }, ["nine million"]],
-    [{ to: "leg", finding: "lease", leg: 6 }, ["What share", "USD 4200000"]],
+    [{ to: "leg", finding: "lease", leg: 6 }, ["USD 4200000"]],
     [
       { to: "leg", finding: "lease", leg: 8 },
       ["Pier Watch", "one letter", "A date is in doubt", fixed["credit.project"]],
@@ -103,6 +107,20 @@ test("each cite of a case holds what the document states of it and nothing furth
   for (const [cite, words] of holds)
     for (const word of words) assert.ok(texts(cite).includes(word), `${JSON.stringify(cite)} ${word}`);
   assert.equal(of({ to: "leg", finding: "lease", leg: 4 })?.role, "cuts_against");
+  // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+  // What a member wrote is told apart, and a question shows nothing.
+  assert.ok(!texts({ to: "finding", finding: "lease" }).includes("put to a vote?"));
+  for (const [cite, words] of [
+    [{ to: "look", item: 0 }, everyForm().searched.looks[0]?.asked],
+    [{ to: "exclusion", item: 0 }, "A letter"],
+    [{ to: "lens", statement: "s1" }, "https://example.org/corrections"],
+    [{ to: "contradiction", item: 0 }, "We think the minutes are right"],
+    [{ to: "previous_edition" }, "The lease was rushed"],
+    [{ to: "calculation", calculation: workbook().calculation }, "What was paid for dredging?"],
+  ] as const) {
+    assert.ok(words !== undefined && of(cite)?.membersWords?.includes(words), `${cite.to} ${words}`);
+    assert.ok(!of(cite)?.texts.includes(words), cite.to);
+  }
   // The page says nothing of a cause where no act fell short, so neither does the evidence.
   const unstated = fixed["determination.cause_not_established"];
   assert.ok(!texts({ to: "determination", item: 1 }).includes(unstated));

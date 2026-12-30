@@ -45,6 +45,8 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     over: "because it doesn't hold any more",
     breach_not_stated:
       "because the case doesn't state that the rule was not followed, or that the later act followed it on every part that was broken",
+    not_carried:
+      "because nothing in the case shows it. Its own page names what does: cite one of those in a finding of the case, and it comes in.",
     replaced:
       "because another determination took the place of this one. Choose that one instead if the case is to say it.",
     not_of_case: "because it rests on no finding of the case, or the act isn't set beside this rule any more",
@@ -182,7 +184,7 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
     "What the case may say of this act would fit another act too. A document that gives a detail by which they differ would tell them apart.",
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
   outcome_left_out:
-    "This outcome doesn't hold any more, or the case doesn't state what it is an outcome of, so the case leaves it out.",
+    "This outcome doesn't hold any more, or the case doesn't state what it is an outcome of or carry what shows it, so the case leaves it out.",
   rule_not_stated:
     "The case states no outcome of this rule, and says why, or that the rule's words aren't given. This sentence could point to a source. You can publish with it, or take the rule out and publish the facts alone.",
   rule_held_by: "This is behind what the case says of this rule. The case tells no more than its own sentence.",

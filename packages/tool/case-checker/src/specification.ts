@@ -404,7 +404,9 @@ These are judged from the case document alone. The sentence checks read English.
 | \`statement_missing\` | a statement is empty; \`what_changed\` is asked from the second edition on |
 | \`tie_unattested\` | nobody who signs attests that they have no undeclared tie |
 | \`sentence_framed\` | a sentence outside the acknowledgment cites a bias statement |
-| \`sentence_unsupported\` | a sentence states a fact and cites nothing, or cites what is not there |
+| \`claim_not_shown\` | a finding's claim states a quotation, a date, a figure or a name that is in nothing its legs state, a finding beneath it by that one's claim, nor in what the documents they are of say of themselves; not judged where a leg is on another edition |
+| \`words_not_shown\` | the same of the title, by the claims of the relied-on findings and what shows them, where a title whose words of four letters or more all begin with a capital is asked for no name; of \`exclusions\`, by all that the case holds, unless the words say that the team doesn't have it or left it out; of \`publisherSays\`, by the sides and the findings of the contradiction; and of \`disclosed\`, by the calculation and what its inputs were read from |
+| \`sentence_unsupported\` | a sentence states a fact and cites nothing, or cites what is not there; or it cites nothing but members' words (what a search asked, an exclusion, a bias statement, \`publisherSays\`, a claim, the edition before) and doesn't say that it is of what the team says, sought or left out, nor stands in the statement that is of it |
 | \`sentence_fact_not_cited\` | a quotation, a date, a figure or a name in a sentence is in nothing it cites |
 | \`sentence_contradicted\` | a sentence denies a finding's claim, in any tense, though what will or would be denies nothing of what was, states one as established that is not, reads a leg that cuts against as support, or says that an act complied, or did not, where no determination it cites found so and nothing else it cites says so |
 

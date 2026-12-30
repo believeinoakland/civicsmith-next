@@ -327,6 +327,7 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   outcome_left_out: ({ now: { pins, ofRules } }) => [
     ...pins.leftOut.ended.map((carried) => ({ carried, why: "over" }) as const),
     ...(ofRules?.unbroken ?? []).map((carried) => ({ carried, why: "breach_not_stated" }) as const),
+    ...(ofRules?.unshown ?? []).map((carried) => ({ carried, why: "not_carried" }) as const),
   ],
   // What a slot couldn't read is wanted already (`readable`), so nothing of the rules is told then.
   // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first

@@ -368,7 +368,12 @@ export const CHECKER = {
   "check.statement_missing": "One of the statements every case makes about itself is missing.",
   "check.tie_unattested": "A tie is told that nobody vouched for.",
   "check.sentence_framed": "A sentence is framed by the declared bias.",
-  "check.sentence_unsupported": "A sentence states a fact and cites nothing, or cites something that isn't there.",
+  "check.claim_not_shown":
+    "What a finding claims has a quotation, date, figure or name that nothing it rests on holds.",
+  "check.words_not_shown":
+    "The title, something left out, or words on a conflict or a calculation have a quotation, date, figure or name that nothing they speak of holds.",
+  "check.sentence_unsupported":
+    "A sentence states a fact and cites nothing that shows it: nothing at all, something that isn't there, or only what a member wrote.",
   "check.sentence_fact_not_cited": "A quotation, date, figure or name in a sentence is in nothing it cites.",
   "check.sentence_contradicted": "A sentence says something other than what the record holds.",
 } satisfies CheckerWords;

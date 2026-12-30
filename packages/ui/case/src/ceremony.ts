@@ -127,6 +127,7 @@ const WANTED_AT: Readonly<Record<CaseWant["want"], Step>> = {
 const FAULT_AT: Readonly<Partial<Record<CaseFault["check"], Step>>> = {
   hunch_uncleared: "strength",
   finding_below_bar: "strength",
+  claim_not_shown: "strength",
   no_relied_on_finding: "strength",
   person_without_basis: "people",
   contradiction_undisclosed: "disclosures",
