@@ -42,7 +42,7 @@ const listed = (over: object = {}) => ({
 const SUGGESTED = listed({
   state: "suggested",
   by: { by: "machine" },
-  suggested: { proposal: "P-1", run: "RUN-1", uptake: null },
+  suggested: { proposal: "P-1", run: "RUN-1", uptake: null, said: [] },
 });
 const PROPOSAL = {
   id: "P-1",
@@ -109,6 +109,21 @@ test("what was set aside stands in its own place with the act of its kind, and o
     assert.ok(since.says("screen.shell.aside-taken") && !since.says("screen.shell.aside-count"), name);
     assert.ok(op === null ? !since.says("screen.question.aside-cite") : !since.acts.includes(op), name);
   }
+  // canon:cg6zej — Before a case is signed
+  const word = { project: "PROJ-1", version: "Two counts", against: false, by: "ana", at: AT };
+  const spoken = (...said: readonly object[]) =>
+    drawn({
+      readings: {
+        ...read(),
+        ...versions({
+          ...SUGGESTED,
+          state: "rejected",
+          suggested: { proposal: "P-1", run: "RUN-1", uptake: null, said },
+        }),
+        offeredAside: kinds[0][1]({}),
+      },
+    }).says("screen.question.said-not-against");
+  assert.deepEqual([spoken(word), spoken(word, { ...word, against: true })], [true, false]);
   // What it rests on, and with it the act, is there once a member looks at it again.
   const unread = drawn({ readings: { ...read(), offeredAside: kinds[0][1]({}) } });
   assert.ok(unread.says("screen.question.aside-look") && !unread.acts.includes("accept_suggested_version"));

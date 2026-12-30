@@ -329,6 +329,27 @@ function readOfSuggested({ memory, readings }: QuestionView, one: Listed): Readi
 const notYet = (reading: Reading<unknown> | undefined): Reading<never> | undefined =>
   reading === undefined || reading.is === "read" ? undefined : reading;
 
+/** Where an owner last said that a reading an AI suggested doesn't speak against the claim of another: for which project
+ *  and claim, who and when. That it does is said where a case is signed, and no act on it stands here. */
+// canon:vcecev — Question
+function saidNotAgainst({ readings }: QuestionView, one: Listed | undefined): readonly View[] {
+  const last = new Map((one?.suggested?.said ?? []).map((word) => [valueOf(word.project, word.version), word]));
+  const drawn = valueIn(readings.drawings);
+  return [...last.values()]
+    .filter(({ against }) => !against)
+    .map(({ project, version, by, at }) => {
+      const told = valueIn(drawn?.each[drawn.given.items.findIndex((other) => other.project === project)]);
+      return layout(
+        "small",
+        line(
+          projectNamed(project, told?.of === "project" ? told.project.name : null),
+          said({ key: "screen.question.said-not-against", values: { version } }),
+          byWhom(String(by), at),
+        ),
+      );
+    });
+}
+
 /** One reading: its name and what it is, who wrote it, where it stands and who decided so, what it is worth, and which
  *  projects stand on it. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -392,6 +413,7 @@ function readingShown(view: QuestionView, question: Question, one: Listed, worth
             moved.reason === null ? null : together(called(": "), written(`“${moved.reason}”`)),
           ),
       marks,
+      ...saidNotAgainst(view, one),
       ...on,
       worth,
       !isWorked(question)
@@ -411,6 +433,7 @@ function readingShown(view: QuestionView, question: Question, one: Listed, worth
 function asideReadings(view: QuestionView, question: Question): View | null {
   const { memory, readings: read, remember } = view;
   const all = valueIn(read.offeredAside) ?? [];
+  const listed = valueIn(read.versions)?.given.items ?? [];
   return setAside(
     "readings",
     all.map((one) => {
@@ -423,6 +446,10 @@ function asideReadings(view: QuestionView, question: Question): View | null {
           suggestedBy,
           layout("small", written(description)),
           claim === null ? null : layout("small", said("screen.question.claims"), space, written(`“${claim}”`)),
+          ...saidNotAgainst(
+            view,
+            listed.find(({ suggested }) => suggested?.proposal === one.id),
+          ),
           memory.again === one.id
             ? null
             : layout("small", said({ key: "screen.question.suggestion-rests", values: { count: legs.length } })),

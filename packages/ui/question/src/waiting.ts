@@ -20,6 +20,7 @@ import {
   section,
   setAside,
   strong,
+  subsection,
   tag,
   thing,
   together,
@@ -301,7 +302,7 @@ function suggested(view: QuestionView, question: Question): View | null {
 function asideHeld(view: QuestionView, question: Question): View | null {
   const read = view.readings.dismissed;
   const { given, each }: Naming<Answer<"dismissedSuggestions">> = valueIn(read) ?? { given: [], each: [] };
-  return setAside(
+  const aside = setAside(
     "held",
     given.map(({ suggestion, document, reason, dismissed, taken }, at) => ({
       key: suggestion,
@@ -316,6 +317,7 @@ function asideHeld(view: QuestionView, question: Question): View | null {
     })),
     { rest: asideRest(view, read, null, null) },
   );
+  return aside === null ? null : subsection("screen.question.suggested-held", aside);
 }
 
 /** What exploring found and a member set aside, apart. It is used by citing it, and says so where that was done since. */
@@ -326,7 +328,7 @@ function asideFinds(view: QuestionView, question: Question): View | null {
   const known = all === null ? null : knownIn("findsAside", all);
   const items = all?.given.items ?? [];
   const next = all?.given.next ?? null;
-  return setAside(
+  const shown = setAside(
     "finds",
     items.map((one) => {
       const { find, found, signal, setAside: aside } = one;
@@ -355,6 +357,7 @@ function asideFinds(view: QuestionView, question: Question): View | null {
     }),
     { rest: asideRest(view, read, "findsAside", next) },
   );
+  return shown === null ? null : subsection("screen.assistant.finds", shown);
 }
 /** What the item of a find says of how it bears: the same words here as in the reader's queue. */
 const OFFERED = itemKindWords({
