@@ -4,7 +4,7 @@ For a session that starts with nothing but this repository, on a Claude account 
 
 **Before anything else:** the account is made ready by [`setup/README.md`](setup/README.md), once for all sessions. If `check.sh` doesn't answer for the canon, no code lands.
 
-**The order** is Bob's of 30 December 2026, by Arch #33's record (item [1255](rulings/1255.md)): the open notices **from the bottom up**, flaws first within each layer. The rest of like cases and of what a government is held to waits until after the first internal walk. The case's packages are Port's. Items are numbered by Arch alone: the next free one was 1305.
+**The order** is Bob's of 30 December 2026, by Arch #33's record (item [1255](rulings/1255.md)): the open notices **from the bottom up**, flaws first within each layer. The rest of like cases and of what a government is held to waits until after the first internal walk. The case's packages are Port's. Items are numbered by Arch alone: the next free one was 1306; 1305 is the ruling of `b18-votes/pr.md`.
 
 `b18-<x>` below is the folder `scratch/port-b18/units/b18-<x>/` on branch **claude/port-b18-scratch**. What came last stands at the end of `scratch/port-b18/runs/todo-port-b18.md` there, which governs where it is newer than this page.
 
@@ -12,7 +12,7 @@ For a session that starts with nothing but this repository, on a Claude account 
 
 ## First: land what is built
 
-**Nothing of Port B #18's is on `main` yet.** It is all pushed, in one joint branch, **claude/sm-b18-joint**, which stands on Port's joint 39 (claude/br-joint-39, pull request [1330](https://github.com/believeinoakland/civicsmith-next/pull/1330), merged on 30 December, 16:14 UTC). **No code and no `pnpm-lock.yaml` goes onto `main` before 1330 is merged.**
+**Nothing of Port B #18's is on `main` yet.** It is all pushed, in one joint branch, **claude/sm-b18-joint**, which stands on Port's joint 39 (claude/br-joint-39, pull request [1330](https://github.com/believeinoakland/civicsmith-next/pull/1330), merged on 30 December, 16:14 UTC). **No code and no `pnpm-lock.yaml` goes onto `main` before joint 40 is merged.**
 
 | Branch | What | Closes | Read by |
 |---|---|---|---|
@@ -33,12 +33,12 @@ What is left to do, in this order:
 3. The types: `pnpm install`, then `pnpm turbo run typecheck --concurrency=2 --continue '--filter=...[origin/main]'`. They passed over the first four branches; what votes, merged and aside change hasn't been checked in the joint.
 4. **No whole suite has run for any of this.** Each runs once, on the joint, with `main` in it: `pnpm check packages/substrate/office-acts packages/substrate/time packages/substrate/norms packages/substrate/norm-binding packages/slice/register-imports packages/slice/wizard-scripts packages/slice/plans packages/slice/plan-replies packages/slice/counsel-packets packages/slice/assistant packages/slice/determinations packages/slice/norm-answers packages/slice/case-checks packages/app/plane packages/edge/words packages/ui/subjects packages/ui/projects`, two at a time. What rests on them runs in `ci`. Old cases changed and never run: `options.cases.ts` of plans, `world.ts` and `plan-replies.cases.ts` of plan-replies, `telling.cases.ts` of assistant. Each unit's `left.md` has its own list.
 5. One pull request: its text, from the units' `pr.md`, is `b18-joint/pr.md` (made by `runs/joint18.py`), the 17 ids are in `b18-joint/ids.txt`. `bg.sh` lands it and closes the notices.
-6. One line to Arch: the folds (`5sn82d`, last paragraph: office acts, plans, and the other packages are built; `fgqh1e`, one sentence, in `b18-votes/pr.md`; `b386fv` and `x6e7zq`, in `b18-aside/pr.md`), a number for the ruling in `b18-votes/pr.md`, and the count of avoidable runs: 1, of one second (a new case exported under a wrong name).
+6. One line to Arch: the folds (`5sn82d`, last paragraph: office acts, plans, and the other packages are built; `fgqh1e`, one sentence, in `b18-votes/pr.md`; `b386fv` and `x6e7zq`, in `b18-aside/pr.md`), the ruling in `b18-votes/pr.md` (item 1305), and the count of avoidable runs: 1, of one second (a new case exported under a wrong name).
 
 ## Then, in order
 
 1. **`nzwg3fyp6`** (`slice/counsel-packets`): a packet doesn't tell that a law in it was renumbered or moved. Drawn and read: `b18-packets/paper.md`, `paper-read.md`, `left.md`. It needs `endOn` of `substrate/norms`, which comes with joint 39.
-2. **The pages that promise what no page lets a member do,** as Calculation did: Power (`screen.power.aside-help`), and what is set aside of figures and of rules. Raised as `nm5w1896p` (Power) and `nekfe2qxh` (Money trail). **The third, for Standard, the canon joined to `n2455b02g`, which joint 39 closes:** right after that, raise it anew from `b18-aside/notice-standard.txt`, or it is lost. `claude/sm-b18-aside` is the form to follow.
+2. **The pages that promise what no page lets a member do,** as Calculation did: Power (`screen.power.aside-help`), and what is set aside of figures and of rules. Raised as `nm5w1896p` (Power) and `nekfe2qxh` (Money trail). The third, for Standard, is `n88p1v700`. `claude/sm-b18-aside` is the form to follow.
 3. **`n3d4cwks4`** (U7, `substrate/analysis`), once joint 40 (claude/br-joint-40) is merged. `substrate/obligations`, `substrate/calendar` and `substrate/analysis` are left alone until then.
 4. **`nb0k0387x`** (`substrate/norm-binding`: a repeal told only by a hidden paper still moves the answer) waits for item 1304, which is Port's (`nc0vjnr8f`): a case has to state that a rule's law conflicts with a record not shown, or the mend would let a case say "not followed" with nothing beside it. Half B of `b18-votes/paper-read.md`, which governs over its `paper.md`.
 5. **`npn2recxk`**: a later version or an override of a law that only a hidden paper tells of. It wants a list of a norm's versions, which no read gives: a paper first.
