@@ -3,7 +3,15 @@
 import { canonicalJson, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { OpenProposal, ProposalsAsked, SetAside, WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
+import {
+  isMadeAbout,
+  type OpenProposal,
+  type ProposalsAsked,
+  type SetAside,
+  type WorkHold,
+  type WorkProposalId,
+  type WorkRequestId,
+} from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import {
   type Act,
@@ -156,12 +164,14 @@ export function holdRecommendation(
   return accept({ proposal });
 }
 
-/** Whether a recommendation on a candidate that the call sees was made in a run over one of some projects, of which the
- *  call sees that one, or is on a side that is of one of some questions or projects. */
+/** Whether a recommendation on a candidate that the call sees was made in a run over one of some projects or questions,
+ *  of which the call sees that one, or is on a side that is of one of them. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-function isAbout(eyes: Eyes, { a, b }: Candidate, proposal: string, about: readonly string[]): boolean {
-  const project = textOrNull(eyes.state.row(sql`SELECT project FROM ${RUN} WHERE thing = ${proposal}`)?.project);
-  if (project !== null && about.includes(project) && eyes.reads(project)) return true;
+function isAbout(eyes: Eyes, work: WorkHold, { a, b }: Candidate, row: Row, about: readonly string[]): boolean {
+  const project = textOrNull(
+    eyes.state.row(sql`SELECT project FROM ${RUN} WHERE thing = ${String(row.proposal)}`)?.project,
+  );
+  if (isMadeAbout(work, eyes.ctx, { by: String(row.by_actor), project }, about)) return true;
   return [a, b].some((side) => {
     if ("claim" in side) return about.includes(side.claim.question);
     return "conclusion" in side && [side.conclusion.question, side.conclusion.project].some((id) => about.includes(id));
@@ -173,6 +183,7 @@ export function recommendationsOpen(
   acting: C.CandidatesHold,
   ctx: CallContext,
   { aside = false, about = null, ...args }: ProposalsAsked,
+  work: WorkHold,
 ): ReturnType<typeof C.recommendationsOpen> {
   const state = ContradictionState.holding(acting);
   const eyes = new Eyes(state, ctx);
@@ -197,7 +208,7 @@ export function recommendationsOpen(
     // One set aside stays so however its candidate stands; one still open waits for a decision only while that does.
     const isAsked = taken === null && WAYS.recommendation_set_aside.from.includes(stands) && isUndecided(became);
     if (aside ? became.aside === null : !isAsked) continue;
-    if (about !== null && !isAbout(eyes, one, String(row.proposal), about)) continue;
+    if (about !== null && !isAbout(eyes, work, one, row, about)) continue;
     const { proposal: id, respects, request, by, machine, at } = recommendedRead(row);
     found.push({
       id,

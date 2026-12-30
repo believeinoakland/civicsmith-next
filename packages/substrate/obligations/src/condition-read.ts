@@ -3,11 +3,17 @@
 import type { Figure } from "@civicsmith/found-calc";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { type FigureState, factOf, type MoneyFactId, standingFactsOn, statesOf } from "@civicsmith/substrate-money";
+import {
+  documentUnder,
+  type FigureState,
+  factOf,
+  type MoneyFactId,
+  standingFactsOn,
+  statesOf,
+} from "@civicsmith/substrate-money";
 import { conditionStands } from "@civicsmith/substrate-obligation-forms";
 import { type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
 import type { ConditionLimit, Derivation, ObligationFields, OccurrenceTrigger, TriggerCondition } from "../contract.ts";
-import { factIn } from "./behind.ts";
 import type { EventRests } from "./occurrences.ts";
 import { canonical } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -106,12 +112,15 @@ export function liesOf(
     : liesTo(state, ctx, condition, idsOfEvent(trigger, resting));
 }
 
-/** The documents that money facts were read from, as far as `factIn` tells them. */
+/** The documents that money facts rest on in the end, a table's among them, as far as they are told the call. Whoever
+ *  sees a table's document may still not see the fact, so a reading is asked by its own sight (`factIn` tells none of a
+ *  table, for what says who may see). */
 export const documentsOfFacts = (
   state: ObligationsState,
   ctx: CallContext,
   facts: readonly string[],
-): readonly string[] => [...new Set(facts.flatMap((id) => factIn(state, ctx, id)))].sort();
+): readonly string[] =>
+  [...new Set(facts.flatMap((id) => documentUnder(state.money, ctx, id as MoneyFactId) ?? []))].sort();
 
 /** Whom each document of these facts is limited to, each limit once. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility

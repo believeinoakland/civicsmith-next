@@ -26,11 +26,12 @@ Both models were asked all 144 tests, ten items each. All answers that need a re
 
 **No job is shown to reach a mark** (item [1119](rulings/1119.md)): that takes about 300 answers with none misleading, and a job has 10 to 120. [`ai-map.md`](../engineering/ai-map.md) (pull request 1281) and Bob's page "Civicsmith AI model map" (slug `f4c0fa5b-7363-4d4e-a7f7-437e2b126d91`) are up to date. **He was told** that more answers for the promising jobs would cost money beyond this run, and that the cost can be worked out if he wants it; he hasn't answered.
 
-**Confirmed in the store: 141 of 144 tests,** 135 by `arch32-confirm` and the six mended ones by `arch32-confirm-2` (`real_account@3`, `rule_again@3`, `rule_held@3`, `table_roles@4`, `web_official@3`, `web_standard@4`). **Not confirmed:**
-- `real_policy`, `scan_typed`: stricter mends are drafted (`MENDS.md`, below), for their next version.
+**Confirmed in the store: 143 of 144 tests,** 135 by `arch32-confirm`, `scan_typed@3` and `real_policy@3` by `arch33-confirm`, and the six mended ones by `arch32-confirm-2` (`real_account@3`, `rule_again@3`, `rule_held@3`, `table_roles@4`, `web_official@3`, `web_standard@4`). **Not confirmed:**
 - `hard_history`: its grounding check fails an AI's own search words in quotation marks.
 
 Two remarks for whoever mends next. The question of `table_roles` doesn't say that its ids aren't in the columns' order; its confirmer holds that this is no fault, and that saying so would be a hint, so it needs Bob's yes. In `web_standard@4` one more sentence was made plainer than the question to Bob described (that papers handed in before use don't count); it turns no key. Bob was told, and it stays unless he says otherwise; he hasn't answered.
+
+**More capable models come next** (item [1259](rulings/1259.md)): a question to Bob with models, sum and ceiling is open, `qr4qt9eas`; no model is asked before he answers. The branch that asks, `claude/ai-tests-answers`, has `main`'s scoring and turned no stored mark. `scan_typed@3` and `real_policy@3` are confirmed, so 143 of 144 are; `hard_history` waits for his yes to a plainer question (`qq1jwhbs1`). Of the failures that both cheap models share, a second reader found the keys and questions right but for two small things, to put to him with the next results, since mending them lets an answer pass that fails now: in `real_worth_citing` item 6 the insurance quotes were counted as misleading wrongly, and in `wizard_script` the readers' rule 20 asks for more than the question says.
 
 **How answers are judged** (`design.md`, in the store): what can be a value, a day, a passage or a choice has a field, and code compares it. What only a sentence can say wrong is a reader's. The lists of words are neither lengthened nor loosened, and Bob isn't asked about them again (1183). No test is made easier without his yes.
 

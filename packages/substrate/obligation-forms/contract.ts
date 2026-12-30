@@ -12,13 +12,13 @@
 // it alone calls; other packages take them from there.
 
 import type { Figure } from "@civicsmith/found-calc";
-import type { DateTime, Lead, StatedBy } from "@civicsmith/found-civil-time";
+import type { DateTime, Lead, OwnDays, StatedBy } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Grade, SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
-import type { DueAsk, DueDate } from "@civicsmith/substrate-calendar";
+import type { DueAsk, DueDate, OwnDaysAsk } from "@civicsmith/substrate-calendar";
 import type { ClauseRef, Period as ContractPeriod } from "@civicsmith/substrate-contracts";
 import type { AsJson, CitedPassage, DocumentId, EntityId } from "@civicsmith/substrate-entities";
 import type { MoneyFactId, MoneyKind, Phase, Stage } from "@civicsmith/substrate-money";
@@ -176,7 +176,9 @@ export type Trigger =
  *  `null`; a day that a law or an order states itself, with its citation, which is a rule's too (`statedBy` is `law`);
  *  the body's own stated date with its citation; a day that a report recommends or that a contract states, with its
  *  citation, told as the report's or the contract's and set by no law (`statedBy` is `report` or `contract`); the
- *  team's own date; or a lead before the trigger's event, with why. A stated date of `null` is the trigger's own. The
+ *  team's own date; or a lead before the trigger's event, with why. A stated date of `null` is the trigger's own. In the
+ *  place of the day, what states it may say how many days after the trigger it is due (`after`, `OwnDays` of
+ *  `found/civil-time`), as "within five days of the award" does: counted on the obligor's calendar. The
  *  other side's stated deadline is never a duty's basis.
  *
  *  A day is taken as law's only where a held norm that is a law or an order (a statute, a regulation, an ordinance, or a
@@ -184,9 +186,9 @@ export type Trigger =
  *  whatever the source, as where a law makes a contract's deadline a legal one or sets the day by which a report's
  *  recommendation is answered. So a contract's clause alone sets no legal deadline. A day is taken as a report's only of
  *  an obligation whose source is a recommendation, and as a contract's only of one whose source is a clause
- *  (`StatedDayRefused`). That the passage cited states the day is the member's to say, as of every citation. The day
- *  stands though the law or order is no longer in force, which `InForceRead` says beside it of a source, and
- *  `substrate/norms` of a norm named here. */
+ *  (`StatedDayRefused`). The same holds of how many days. That the passage cited states either is the member's to say, as
+ *  of every citation. The day stands though the law or order is no longer in force, which `InForceRead` says beside it of
+ *  a source, and `substrate/norms` of a norm named here. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
@@ -197,6 +199,20 @@ export type DueBasis =
       readonly statedBy: "law";
       readonly norm: NormId | null;
       readonly date: AsJson<DateTime> | null;
+      readonly cites: CitedPassage;
+    }
+  | {
+      readonly basis: "rule";
+      readonly statedBy: "law";
+      readonly norm: NormId | null;
+      readonly after: OwnDays;
+      readonly cites: CitedPassage;
+    }
+  | { readonly basis: "commitment"; readonly after: OwnDays; readonly cites: CitedPassage }
+  | {
+      readonly basis: "commitment";
+      readonly statedBy: "report" | "contract";
+      readonly after: OwnDays;
       readonly cites: CitedPassage;
     }
   | { readonly basis: "commitment"; readonly date: AsJson<DateTime> | null; readonly cites: CitedPassage }
@@ -360,7 +376,7 @@ export type DueRead = AsJson<DueDate>;
  *  by its index among the exceptions of the version named, which a later revision never re-points; or, for a pay
  *  obligation, to the money facts that discharge it, which records the discharge and dates it by the facts' own
  *  dates. With the obligation's version current when it was made, the reason, who and when. A later match corrects an
- *  earlier one, which is kept.
+ *  earlier one, which is kept, or takes it back (`MatchTakenBack`).
  *
  *  An event put off with no new day known, or canceled (`substrate/time`'s `dateGiven`), meets nothing on the day it
  *  still holds: the occurrence it matches reads undetermined (`match_undated`) until its new day is known, or a member
@@ -388,9 +404,24 @@ export type Match = {
   readonly at: Instant;
 };
 
+/** That a member took back what was said to have met an occurrence, with no other in its place: the match, kept as it was
+ *  made; and who took it back, when and why. It takes back the match that this member saw govern. For whoever may see what
+ *  that match names, it counts no more, nor does one that it had corrected, so that no match governs until a later one, and
+ *  measured evidence counts again. Whoever may not see it is told nothing of either act: what governed for them governs
+ *  still, and the change of state that the taking back makes is recorded as resting on that match, so that they are told
+ *  only of what changes after it. A match that the member who took it back couldn't see stands for whoever can. */
+// canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+// canon:m3nb22 — A count is a disclosure
+export type MatchTakenBack = {
+  readonly match: Match;
+  readonly reason: string;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
 /** What changed an occurrence's state, a closed list the interface words: the first state derived for it; its due
  *  date passed unmet; a member's match came to govern; measured evidence came to count; or its source, its in-force
- *  answer, its obligation's version or an amount that its condition goes by changed what is derived. */
+ *  answer, its obligation's version, an amount that its condition goes by, or a match taken back changed what is derived. */
 export type TransitionCause = "first_derived" | "due_passed" | "matched" | "evidence_read" | "source_changed";
 
 /** The causes, in the order above. */
@@ -449,7 +480,8 @@ export type Derivation = {
 /** One occurrence as of the instant asked, shaped as a milestone of the open contracting standard: its key; its
  *  trigger; its due date; its state, with the reason when undetermined; the date it was met (`null` unless met or met
  *  late); the governing match as known then, or `null`; the measured evidence read; its derivation; and its recorded
- *  transitions, in the order recorded. `triggerRemoved` is what the call is told went from the event that set it running
+ *  transitions, in the order recorded. `matchTakenBack` is there only where no match governs for the call because the one
+ *  that would was taken back. `triggerRemoved` is what the call is told went from the event that set it running
  *  (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other
  *  trigger; and `matchRemoved` what went of an event or a payment matched to it, or of a calculation that measured it where no match
  *  governs, without which an earlier one counts, or none, so that it may be met no more, or on another day. No recorded change has either.
@@ -464,7 +496,9 @@ export type Derivation = {
  *  may be due after the term, and the period doesn't say whether the contract was renewed. Where a source's
  *  being in force on the day that sets it off isn't known the occurrence stands as
  *  its dates and matches, or its trigger's condition, say, overdue too, and its derivation's `sourceInForce` says beside it that it isn't, with why:
- *  whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Each call is
+ *  whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Of an obligation
+ *  since withdrawn, nothing falls overdue after that: what was still to come stands as it did when it was withdrawn, by its
+ *  due date and its source both, though a match may still say that it was met. Each call is
  *  answered by what it may see of the source. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
  *  those words are the interface's. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -483,6 +517,7 @@ export type Occurrence = {
   readonly reason: UndeterminedReason | null;
   readonly met: AsJson<DateTime> | null;
   readonly match: Match | null;
+  readonly matchTakenBack?: MatchTakenBack;
   readonly evidence: readonly ({ readonly source: string } & MeasuredEvidence)[];
   readonly derivation: Derivation;
   readonly transitions: readonly Transition[];
@@ -687,4 +722,5 @@ export const isOccurrenceKey: (value: unknown) => value is OccurrenceKey = isOcc
  *  date is worked out, and for the live deadlines `substrate/calendar` reads. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
-export const dueAsked: (fields: ObligationFields, trigger: OccurrenceTrigger) => DueAsk | null = dueAskedImpl;
+export const dueAsked: (fields: ObligationFields, trigger: OccurrenceTrigger) => DueAsk | OwnDaysAsk | null =
+  dueAskedImpl;

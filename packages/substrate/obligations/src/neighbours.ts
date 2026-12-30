@@ -16,11 +16,13 @@ import {
 } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
-import { type Actor, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import { eventOf } from "@civicsmith/substrate-time";
 import { PACKAGE_NAME } from "./declare.ts";
 import { fieldsOf, goneNow, type Held, seenHeld, usesSeen } from "./held.ts";
+import { governingOf } from "./matches.ts";
+import { matchSeen } from "./occurrences.ts";
 import { accept } from "./outcome.ts";
 import { canonical, secondOf, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -130,15 +132,16 @@ function derived(
 /** The events a member's governing matches meet an obligation's occurrences with, as known at the instant, each by the
  *  id it stands under, with who made the match. */
 function metBy(state: ObligationsState, ctx: CallContext, obligation: string, asOf: string): Map<string, string> {
-  const latest = new Map<string, Record<string, unknown>>();
+  const byOccurrence = new Map<string, Row[]>();
   for (const row of state.rows(
     sql`SELECT * FROM ${MATCH} WHERE obligation = ${obligation} AND made_at <= ${asOf} ORDER BY seq`,
   ))
-    latest.set(text(row.occurrence), row);
+    byOccurrence.set(text(row.occurrence), [row, ...(byOccurrence.get(text(row.occurrence)) ?? [])]);
   const out = new Map<string, string>();
-  for (const row of latest.values()) {
-    const event = row.event === null ? null : eventOf(state.time, ctx, row.event);
-    if (event?.ok === true) out.set(event.value.id, text(row.author));
+  for (const rows of byOccurrence.values()) {
+    const { match } = governingOf(rows, (one) => matchSeen(state, ctx, one));
+    const event = match === null || match.event === null ? null : eventOf(state.time, ctx, match.event);
+    if (event?.ok === true && match !== null) out.set(event.value.id, match.by);
   }
   return out;
 }

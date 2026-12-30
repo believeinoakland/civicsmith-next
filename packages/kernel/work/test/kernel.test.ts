@@ -7,12 +7,14 @@ import {
   askForWork,
   bindWorkPackage,
   type HandOver,
+  isMadeAbout,
   newProposalId,
   newRequestId,
   parseWorkProposalId,
   parseWorkRequestId,
   type Route,
   registerRoute,
+  registerRunQuestions,
   type WorkRequest,
   type WorkRequestId,
 } from "../contract.ts";
@@ -46,6 +48,39 @@ function only(taken: readonly Taken[]): Taken {
   assert.ok(first !== undefined);
   return first;
 }
+
+// ---- what a proposal is about ----
+
+test("a proposal is about the project it is held for and the question of its run, each only where the call sees that", () => {
+  const { work, hold } = ready();
+  const [mine, hidden] = ["PROJ-2026-0001", "PROJ-2026-0002"] as Id<string>[];
+  const [open, kept] = ["QUES-2026-0001", "QUES-2026-0002"] as Id<string>[];
+  const ctx = {
+    ...ctxs.interface,
+    sight: { projects: [mine as Id<string>], skeleton: [], administers: false },
+  } as CallContext;
+  const about = (by: string, project: string | null, asked: readonly string[] | null) =>
+    isMadeAbout(hold, ctx, { by, project }, asked);
+  assert.equal(about("ai:1", null, [String(open)]), false, "nothing says yet what a run was over");
+
+  const over: Record<string, Id<string> | undefined> = { "ai:1": open, "ai:2": kept };
+  const questions = { over: (by: string) => over[by] ?? null, sees: (_: unknown, id: Id<string>) => id === open };
+  value(registerRunQuestions(work, questions));
+  refusedWith(registerRunQuestions(work, questions), "run_questions_registered");
+  const every = [mine, hidden, open, kept].map(String);
+  assert.deepEqual(
+    (["ai:1", "ai:2", "ai:3", "ann"] as const).map((by) => [about(by, null, every), about(by, null, null)]),
+    [
+      [true, true],
+      [false, true],
+      [false, true],
+      [false, true],
+    ],
+  );
+  assert.deepEqual([about("ann", String(mine), every), about("ann", String(hidden), every)], [true, false]);
+  assert.equal(about("ai:1", String(mine), [String(open)]), true, "held for a project, and sent over a question");
+  assert.equal(about("ai:1", String(mine), [String(hidden), String(kept)]), false, "about neither");
+});
 
 // ---- binding ----
 

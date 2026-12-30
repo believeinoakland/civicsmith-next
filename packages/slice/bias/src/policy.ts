@@ -7,6 +7,7 @@ import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-stor
 import {
   type Acceptance,
   askForWork,
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   type OpenProposal,
@@ -307,7 +308,11 @@ export async function openProposalsRun(
     .rows(
       sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq > ${read === null ? 0 : Number(read.seq)} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
     )
-    .filter((row) => (about === null || about.includes(String(row.project))) && sees(ctx, projectOf(row.project)));
+    .filter(
+      (row) =>
+        isMadeAbout(state.work, ctx, { by: text(row.proposer), project: textOrNull(row.project) }, about) &&
+        sees(ctx, projectOf(row.project)),
+    );
   const items = rows.slice(0, limit).map(
     (row): OpenProposal<StatementsProposed> => ({
       id: text(row.id) as WorkProposalId,

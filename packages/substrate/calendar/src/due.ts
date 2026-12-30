@@ -39,6 +39,7 @@ import type {
   LocalFact,
   LocalFactPath,
   OfficeRead,
+  OwnDaysAsk,
   RuleDue,
   Venue,
 } from "../contract.ts";
@@ -176,7 +177,7 @@ function instantOf(state: CalendarState, when: When): Instant {
 }
 
 /** An answer undetermined because the office whose calendar governs is not settled on the date counted. */
-const officeUndetermined = (offices: readonly Office[], anchor: When): DueAnswer =>
+const officeUndetermined = (offices: readonly Office[], anchor: When, asked: Parameters<typeof setBy>[0]): DueAnswer =>
   ({
     undetermined: true,
     code: "due_undetermined",
@@ -187,8 +188,29 @@ const officeUndetermined = (offices: readonly Office[], anchor: When): DueAnswer
         offices: offices.map((one) => (typeof one === "string" ? one : one.venue)).join("; "),
       },
     },
-    ...setBy({ basis: "rule" }),
+    ...setBy(asked),
   }) as DueAnswer;
+
+/** The role by which the profiles name the office whose calendar governs for the entity given, and the jurisdiction as
+ *  it counts for that office alone; the offices where two govern alike. */
+// canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
+function countedAt(
+  state: CalendarState,
+  ctx: CallContext,
+  entity: EntityId,
+  from: When,
+):
+  | "entity_unknown"
+  | { readonly undetermined: readonly Office[] }
+  | { readonly office: Office | null; readonly jurisdiction: Jurisdiction } {
+  if (entityHeld(state, ctx, entity) === null) return "entity_unknown";
+  const governing = governingOffice(state, ctx, entity, instantOf(state, from));
+  if ("undetermined" in governing) return governing;
+  const { entry } = governing;
+  const jurisdiction = jurisdictionGoverned(state);
+  if (entry === null) return { office: null, jurisdiction };
+  return { office: String(entry.role), jurisdiction: onlyOf(jurisdiction, entry) };
+}
 
 /** An answer undetermined because the date counted from is not held. */
 const anchorUndetermined = (basis: "rule" | "dependency"): DueAnswer =>
@@ -239,10 +261,22 @@ export function eventWhen(
 export function dueDateRun(
   state: CalendarState,
   ctx: CallContext,
-  ask: DueAsk,
+  ask: DueAsk | OwnDaysAsk,
   seen: ((path: LocalFactPath) => void) | null = null,
 ): Outcome<DueDate, "rule_unknown" | "event_unknown" | "entity_unknown" | "venue_unknown" | "when_stale"> {
   if (ask.basis === "window") return accept(due(ask));
+  const factOf = factReader(state, seen);
+  // One's own number of days has a passage too, and is counted.
+  if ("after" in ask) {
+    const { cites, office: entity, ...asked } = ask;
+    const at =
+      entity === null
+        ? { office: null, jurisdiction: jurisdictionGoverned(state) }
+        : countedAt(state, ctx, entity, ask.from);
+    if (at === "entity_unknown") return refuse(at);
+    if ("undetermined" in at) return accept(officeUndetermined(at.undetermined, ask.from, ask));
+    return accept(due({ ...asked, ...at, citation: cites as unknown as JsonValue, factOf }));
+  }
   // A day stated is counted from nothing, so no rule, calendar or event is read for it.
   if ("cites" in ask) {
     const citation = ask.cites as unknown as JsonValue;
@@ -253,7 +287,6 @@ export function dueDateRun(
       due("statedBy" in ask ? { basis, statedBy: ask.statedBy, date, citation } : { basis, date, citation }),
     );
   }
-  const factOf = factReader(state, seen);
   let jurisdiction = jurisdictionGoverned(state);
   if (ask.basis === "rule") {
     const rule = ruleOf(state, ask.rule);
@@ -272,15 +305,12 @@ export function dueDateRun(
       if (held === "none") return refuse("venue_unknown");
       office = { venue: ask.office.venue };
       level = venueLevel(state, office);
-      if (held === "kind") return accept(officeUndetermined([office], anchor));
+      if (held === "kind") return accept(officeUndetermined([office], anchor, ask));
     } else if (ask.office !== null) {
-      if (entityHeld(state, ctx, ask.office) === null) return refuse("entity_unknown");
-      const governing = governingOffice(state, ctx, ask.office, instantOf(state, anchor));
-      if ("undetermined" in governing) return accept(officeUndetermined(governing.undetermined, anchor));
-      if (governing.entry !== null) {
-        office = String(governing.entry.role);
-        jurisdiction = onlyOf(jurisdiction, governing.entry);
-      }
+      const at = countedAt(state, ctx, ask.office, anchor);
+      if (at === "entity_unknown") return refuse(at);
+      if ("undetermined" in at) return accept(officeUndetermined(at.undetermined, anchor, ask));
+      ({ office, jurisdiction } = at);
       level = levelOf([entryOf(state, ctx, ask.office)?.level]);
     }
     return accept(due({ basis: "rule", rule: rule as TimeRule, anchor, jurisdiction, level, office, factOf }));
@@ -452,8 +482,8 @@ export async function factsDueRun(
   const view = state.jurisdiction().view as unknown as Loose;
   const zone = isObject(view.time_zone) ? view.time_zone : null;
   for (const deadline of deadlines) {
-    // A day stated is counted on no fact.
-    if ("cites" in deadline.ask || deadline.ask.basis === "window") continue;
+    // A day stated is counted on no fact; so many days after another are.
+    if (("cites" in deadline.ask && !("after" in deadline.ask)) || deadline.ask.basis === "window") continue;
     dueDateRun(state, ctx, deadline.ask, (path) => paths.add(path));
     if (zone !== null && typeof zone.profile === "string") paths.add(`${zone.profile}/time_zone` as LocalFactPath);
   }

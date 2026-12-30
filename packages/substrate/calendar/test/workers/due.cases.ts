@@ -14,6 +14,7 @@ import {
   factsDue,
   localFact,
   type OfficeRead,
+  type OwnDaysAsk,
   proposeDeadline,
   registerGoverningLines,
   registerLiveDeadlines,
@@ -623,6 +624,7 @@ export const Cases = casesObject({
     async (s) => {
       /** The day the one live deadline is counted from, five business days on the town's calendar. */
       let anchor = "2026-10-20";
+      let ownDays: OwnDaysAsk | null = null;
       const w = await world(s, {
         before: (calendar) =>
           value(
@@ -631,7 +633,7 @@ export const Cases = casesObject({
               value: [
                 {
                   deadline: "occ-1",
-                  ask: {
+                  ask: ownDays ?? {
                     basis: "rule",
                     rule: "records_answer",
                     anchor: { at: { value: anchor, precision: "day", zone: "America/Los_Angeles" } },
@@ -661,6 +663,15 @@ export const Cases = casesObject({
       // The profiles hold no calendar for 2028, so none is listed as due for it.
       anchor = "2027-03-01";
       w.clock.set(Date.UTC(2027, 10, 2, 12, 0, 0));
+      assert.deepEqual(await holidays(), ["test-harbor/holidays/2027"]);
+      // So many business days as a policy itself gives are counted on the same calendar.
+      ownDays = {
+        basis: "commitment",
+        after: { days: 5, count: "business" },
+        from: { value: anchor, precision: "day", zone: "America/Los_Angeles" },
+        cites: { document: "CAP-policy", extent: { kind: "pdf-page", ref: "page 1", page: 0 } } as never,
+        office: null,
+      };
       assert.deepEqual(await holidays(), ["test-harbor/holidays/2027"]);
     },
 

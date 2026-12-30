@@ -152,7 +152,7 @@ async function step(
     walk.seen.add(key);
     if (governingMatch(state, ctx, id, key, asOf).match !== null) continue;
     const rests = resting.get(trigger.ref) ?? null;
-    const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, walk.force, rests);
+    const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, walk.force, rests, null);
     if (one.none !== null) continue;
     one.unread.forEach(miss);
     if (one.occurrence.state !== "overdue") continue;

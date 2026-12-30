@@ -16,13 +16,16 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   type Acceptance,
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   type ProposalSetAside,
+  type ProposalsAsked,
   type Proposed,
   type SettingAside,
   type Uptake,
   type WorkProposalId,
+  type WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type {
   CitationRefused,
@@ -37,6 +40,7 @@ import type {
   ArgumentsMalformed,
   NotAMember,
   NotThePlacer,
+  OpenThemeProposal,
   PassageUnknown,
   Placement,
   PlacementAbsent,
@@ -340,7 +344,7 @@ export async function proposeRun(
       mark === null || row.text_mark === null ? row.document === document : row.text_mark === mark;
     if (asides(rows).some(isBarredBy)) return refuse("proposal_set_aside");
     const [held] = rows(
-      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, proposed_by, proposed_at, proposal_note, proposal, request, project) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, ${unchecked}, 'hunch', ${ctx.caller}, ${state.readAt(proposal.target.document)}, ${proposal.note}, ${newProposalId(state.work)}, ${args.request}, ${project}) RETURNING *`,
+      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, proposed_by, proposed_at, proposal_note, proposal, request, project, machine) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, ${unchecked}, 'hunch', ${ctx.caller}, ${state.readAt(proposal.target.document)}, ${proposal.note}, ${newProposalId(state.work)}, ${args.request}, ${project}, ${ctx.class === "interface" ? 0 : 1}) RETURNING *`,
     );
     if (held === undefined) throw new TypeError("ties: a hunch written was not read back");
     return accept(placementOf(held));
@@ -462,6 +466,67 @@ export async function setAsideRun(
     );
     return accept({ proposal, by: ctx.caller, at, reason });
   });
+}
+
+/** What became of a hunch that a member set aside or rejected: who did it, when and why, and who took it up since, where
+ *  somebody did. */
+function becameOf(row: Row): Pick<OpenThemeProposal, "aside" | "taken"> {
+  const { endedByHandle, endedAt: at, reason, taken } = asideOf(row) ?? takenOutOf(row);
+  return {
+    aside: { by: endedByHandle as Actor, at, reason },
+    ...(taken === undefined ? {} : { taken: { by: taken.byHandle as Actor, at: taken.at } }),
+  };
+}
+
+/** A page of the proposed placements that stand for the call, or of those set aside or rejected, in whatever theme,
+ *  oldest first, each as it was proposed and told to those alone who may be told of a hunch of its project. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export async function openProposalsRun(
+  state: TiesState,
+  ctx: CallContext,
+  { request, after, limit, aside = false, about = null }: ProposalsAsked,
+): Answer<Page<OpenThemeProposal>, PositionMalformed> {
+  const memo = new Map<string, boolean>();
+  const stands = state.standing();
+  const seen = (row: Row) =>
+    isToldOf(ctx, { ...row, standing: "hunch" }) &&
+    state.sees(ctx, text(row.document), memo) &&
+    stands(text(row.document), placedAt(row));
+  const rows: Reads = (statement) => state.rows(statement);
+  let position = 0;
+  if (after !== null) {
+    const [row] = rows(sql`SELECT * FROM ${PLACEMENT} WHERE proposal = ${after}`);
+    if (row === undefined || !seen(row)) return refuse("position_malformed");
+    position = Number(row.seq);
+  }
+  const isListed = (row: Row) =>
+    isMadeAbout(state.work, ctx, { by: text(row.proposed_by), project: textOrNull(row.project) }, about) &&
+    seen(row) &&
+    (aside || standingAt(state, ctx, rows, text(row.theme), text(row.target_key))?.seq === row.seq);
+  const items: OpenThemeProposal[] = [];
+  for (const row of rows(
+    sql`SELECT p.*, t.name AS theme_name FROM ${PLACEMENT} p JOIN ${THEME} t ON t.id = p.theme WHERE p.proposal IS NOT NULL AND iif(${aside ? 1 : 0}, p.aside IS NOT NULL OR p.ended = 'rejected', p.standing = 'hunch' AND p.ended IS NULL) AND p.seq > ${position} AND (${request} IS NULL OR p.request = ${request}) ORDER BY p.seq`,
+  )) {
+    if (!isListed(row)) continue;
+    if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
+    items.push({
+      id: text(row.proposal) as WorkProposalId,
+      request: textOrNull(row.request) as WorkRequestId | null,
+      proposal: {
+        theme: text(row.theme),
+        target: JSON.parse(text(row.target)) as CitedPassage,
+        note: text(row.proposal_note),
+      },
+      themeName: text(row.theme_name),
+      by: text(row.proposed_by) as Actor,
+      machine: Number(row.machine) === 1,
+      at: text(row.proposed_at) as Instant,
+      ...uncheckedOf(row),
+      ...(aside ? becameOf(row) : {}),
+    });
+  }
+  return accept({ items, next: null });
 }
 
 /** Withdraws a membership (its placer alone) or rejects a hunch (any member), the act kept with who,

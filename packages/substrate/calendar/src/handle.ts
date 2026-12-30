@@ -15,6 +15,7 @@ import type {
   OfficeReader,
   OverduePosition,
   OverdueRaised,
+  OwnDaysAsk,
   ProgressionKey,
   ProgressionUnknown,
   SlotClosed,
@@ -105,7 +106,7 @@ export function progressionsHolding(calendar: Calendar, ctx: CallContext, item: 
     .map((row) => text(row.progression) as ProgressionKey);
 }
 
-export function dueDate(calendar: Calendar, ctx: CallContext, ask: DueAsk) {
+export function dueDate(calendar: Calendar, ctx: CallContext, ask: DueAsk | OwnDaysAsk) {
   return dueDateRun(CalendarState.of(calendar).serve(), ctx, ask);
 }
 

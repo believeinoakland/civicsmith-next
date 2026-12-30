@@ -24,6 +24,7 @@ import {
   registerQuestionCheck,
   revokeAiCredential,
   runOf,
+  runSubjectOf,
 } from "../../contract.ts";
 import { AI_CREDENTIALS, RUNS } from "../../src/tables.ts";
 import { actor, DAY, HOUR, QUESTION, refusedWith, value, world } from "./support.ts";
@@ -260,6 +261,11 @@ export const Cases = casesObject({
     await w.done(fay, revokeAiCredential, { credential: teams });
     assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${RUNS}`)[0]?.n, 0);
     const run = await w.done(ann, openRun, { credential, context: { kind: "project", item: joined } });
+    assert.deepEqual(
+      [`ai:${credential}`, `ai:${teams}`, "ann"].map((by) => runSubjectOf(w.started.root, by)),
+      [{ kind: "project", item: joined }, null, null],
+      "by the name it acts under, and nothing of one with no run or of a member",
+    );
     assert.deepEqual(
       { ...run, context: { ...run.context } },
       {
