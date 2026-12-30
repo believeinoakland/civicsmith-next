@@ -10,7 +10,7 @@ import { dueAsked } from "@civicsmith/substrate-obligation-forms";
 import { lineSeenBy, linesConcerning, officeReadAs } from "@civicsmith/substrate-organisations";
 import { type EventId, eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
 import type { ObligationFields, OccurrenceTrigger } from "../contract.ts";
-import { attestedIn } from "./behind.ts";
+import { attestedIn, isDayIn } from "./behind.ts";
 import { withSight } from "./force.ts";
 import { limitsOfEvent } from "./occurrences.ts";
 import { type DatedBy, datedBeside, datedBy, eventSeen } from "./rests.ts";
@@ -54,11 +54,11 @@ export function linesFound(
 
 /** Every standing line that leads up from an office, whoever may see it and whenever it held, past an office with a
  *  calendar of its own too: one that ended for some may hold still for others, so more is asked than is needed and never
- *  too little. Memoised for one read. Of the one kind that `app/plane` gives calendar (`registerGoverningLines`). */
+ *  too little; or, with another `sight`, those that it sees. Memoised for one read. Of the one kind that `app/plane` gives
+ *  calendar (`registerGoverningLines`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type LinesAbove = (office: EntityId | null) => readonly LineBy[];
-export function linesAbove(state: ObligationsState, ctx: CallContext): LinesAbove {
-  const whole = withSight(ctx, "all");
+export function linesAbove(state: ObligationsState, ctx: CallContext, sight = withSight(ctx, "all")): LinesAbove {
   const memo = new Map<EntityId, readonly LineBy[]>();
   return (office) => {
     if (office === null) return [];
@@ -69,7 +69,7 @@ export function linesAbove(state: ObligationsState, ctx: CallContext): LinesAbov
     const bodies = new Set<string>([officeReadAs(state.organisations, office)]);
     for (const body of bodies)
       for (let after: string | null = null; ; ) {
-        const read = linesConcerning(state.organisations, whole, body as Id<string>, ["part_of"], "from", after, 1000);
+        const read = linesConcerning(state.organisations, sight, body as Id<string>, ["part_of"], "from", after, 1000);
         if (!read.ok) break;
         for (const { id, to } of read.value.lines) {
           found.add(id);
@@ -78,10 +78,29 @@ export function linesAbove(state: ObligationsState, ctx: CallContext): LinesAbov
         after = read.value.lines.at(-1)?.id ?? null;
         if (!read.value.more || after === null) break;
       }
-    const lines = [...found].map((line) => lineBy(state, whole, line));
+    const lines = [...found].map((line) => lineBy(state, sight, line));
     memo.set(office, lines);
     return lines;
   };
+}
+
+/** What dates the events that bound the lines above the office that the call sees and doesn't find it by, but where the
+ *  line's own documents give the day: whoever sees such a line and not its day may find a calendar by it. */
+export function linesPassed(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: ObligationFields,
+  found: readonly LineBy[],
+): readonly DatedBy[] {
+  const passed = linesAbove(
+    state,
+    ctx,
+    ctx,
+  )(officeCounted(fields)).filter(({ line }) => !found.some((one) => one.line === line));
+  return passed.flatMap(({ line, dated }) => {
+    const own = lineSeenBy(state.organisations, line as Id<string>)?.documents ?? [];
+    return dated.filter((one) => !isDayIn(state, ctx, one, own));
+  });
 }
 
 /** Whether the call sees a line with what it was read to be bounded by: nobody does that went with its document. */
