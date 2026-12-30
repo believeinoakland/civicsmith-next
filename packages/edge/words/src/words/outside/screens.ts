@@ -1346,7 +1346,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-requires": { en: "The rule says: {requires}" },
   "screen.published.rule-open": { en: "The team says that these words of the rule leave open what they ask: {words}" },
   "screen.published.rule-open-whose": {
-    en: "What stands here on these words is stated by the team, with what shows each part of it. It is not Civicsmith's statement, and does not say whether the rule was followed.",
+    en: "What stands here on these words is stated by the team. It is not Civicsmith's statement, and does not say whether the rule was followed.",
   },
   "screen.published.rule-open-can_be_read": { en: "A way in which they can be read: {says}" },
   "screen.published.rule-open-written_by": { en: "Who wrote the rule: {says}" },
@@ -1354,7 +1354,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-open-office_reads": { en: "How the office reads them: {says}" },
   "screen.published.rule-open-gained": { en: "Who gained by what was done: {says}" },
   "screen.published.rule-open-bore": { en: "Who bore the cost of it: {says}" },
-  "screen.published.rule-open-no_reading": { en: "This case does not say how the office reads these words." },
+  "screen.published.rule-open-no_reading": { en: "It is not said here how the office reads these words." },
   "screen.published.rule-open-unsettled": {
     en: "The team says that, on {day}, its record held no binding text or court decision that settles these words.",
   },

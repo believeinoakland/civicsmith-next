@@ -407,14 +407,14 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
   "rule.open": "The team says that these words of the rule leave open what they ask: {words}",
   "rule.open.whose":
-    "What stands here on these words is stated by the team, with what shows each part of it. It is not Civicsmith's statement, and does not say whether the rule was followed.",
+    "What stands here on these words is stated by the team. It is not Civicsmith's statement, and does not say whether the rule was followed.",
   "rule.open.can_be_read": "A way in which they can be read: {says}",
   "rule.open.written_by": "Who wrote the rule: {says}",
   "rule.open.did": "What the office did under them: {says}",
   "rule.open.office_reads": "How the office reads them: {says}",
   "rule.open.gained": "Who gained by what was done: {says}",
   "rule.open.bore": "Who bore the cost of it: {says}",
-  "rule.open.no_reading": "This case does not say how the office reads these words.",
+  "rule.open.no_reading": "It is not said here how the office reads these words.",
   "rule.open.unsettled":
     "The team says that, on {day}, its record held no binding text or court decision that settles these words.",
   "rule.question": "Asked: {asks}",
