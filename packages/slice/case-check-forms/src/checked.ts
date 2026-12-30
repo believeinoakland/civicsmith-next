@@ -88,6 +88,7 @@ export const FORESEEN_VOIDS: typeof C.FORESEEN_VOIDS = Object.freeze({
   bytes_unknown: "material_removed",
   case_not_drawn: "check_fails",
   case_other_project: "check_fails",
+  question_unworded: "check_fails",
   file_being_destroyed: null,
   numbers_unsure: null,
   signing_misdated: null,

@@ -44,6 +44,8 @@ export const caseSigningStoppedBy = vocabulary<Codes<CaseSigning.StoppedBy>>()({
   edition_held: "An edition with this number is already published.",
   edition_stale: "Another edition of this case was published since it was prepared.",
   finding_edition_differs: "Another case has published a version of one of its findings since it was prepared.",
+  question_unworded:
+    "The words of one of its questions were removed for good. Reopen that question if it has an answer, give it words of your own, then prepare the case again.",
   material_unlawful: "It would show a document that your team deleted because it may not be held.",
   numbers_unsure: "This copy of your team's Civicsmith was put back, and the case's numbers are not settled yet.",
   signing_misdated: "The date it was signed doesn't fit when it was prepared or when the edition before was published.",

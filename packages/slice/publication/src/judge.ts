@@ -27,6 +27,8 @@ import { CASE_KIND, EDITIONS, SYSTEM } from "./tables.ts";
 import { written } from "./texts.ts";
 import { readEdition } from "./verify.ts";
 
+export const WORDS_REMOVED: typeof Contract.WORDS_REMOVED = "These words were removed for good.";
+
 // ---- what the next edition states ----
 
 /** The edition before as the next one must state it. */
@@ -153,6 +155,9 @@ function* against(
     if (number?.isSure === false) yield no("numbers_unsure", { finding });
     else if (number?.edition !== edition) yield no("finding_edition_differs", { finding });
   }
+
+  for (const { key: finding, question } of document.chain)
+    if (question === WORDS_REMOVED) yield no("question_unworded", { finding });
 
   yield* barsOver(docket, broughtBy(act));
   for (const file of beingDestroyed(
