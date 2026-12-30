@@ -16,9 +16,17 @@ Decisions, each with its tradeoff (all in `docs/engineering/slices/contracts/dis
 - **Secrets are drawn once and then kept by name alone,** never read or sent again; a refusal that repeats one, whole or in part, is told without it.
 - **A member that Cloudflare refuses, or whose image can't be had, is left out and unbound,** and the work goes on and says so.
 
+- **Where the loss of an answer leaves it open whether something was made, the page is told that something may have been.** Against: it can hear so of a request that made nothing.
+
 The permission is held in one place of the code, in a cookie no script can read, and in no address, log or refusal. Six permissions are asked for at once; two may be declined.
 
-The tests run against Cloudflare as they keep it in memory; no real account is reached. The suite is left to `ci`.
+For the canon: `gb4xz2` still describes one AI credential of the organization's as a deploy secret of the copy, which install and update carry. No release binds such a secret. What replaced it: a key that a team pastes is put by the keyholder in Cloudflare's own store, in the team's account, and is added to a call by the account's AI gateway; other sign-ins are held by the keyholder or run by the provider's own program. The installer neither asks for one, carries one, nor restates one. It leaves the keyholder's `KEY_STORE` and `KEY_STORE_TOKEN` out of a new copy and as they are at an update (question `qjgj4ejj1`).
+
+What is not here yet: asking each part which release it serves, the hand-over, removing a copy, and the program's own addresses (`installer` is still only declared); the pages; the built Worker; the maker of images.
+
+The tests run against Cloudflare as they keep it in memory; no real account is reached. `ci` runs the suite of `dist/installer` here for the first time: until now the package had only its contract.
+
+Item 1279.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

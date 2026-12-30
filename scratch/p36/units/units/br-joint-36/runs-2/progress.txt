@@ -73,3 +73,11 @@
 07:35:08 slice/litigation-holds begins
 07:36:03 slice/litigation-holds check FAILED 1
 07:36:03 stopped
+07:45:44 slice/litigation-holds begins
+07:48:04 slice/litigation-holds check passed
+07:48:04 slice/action-dates begins
+07:55:42 slice/action-dates check passed
+07:55:42 slice/escalation begins
+07:55:42 slice/case-signing begins
+07:57:39 slice/case-signing once signing passed
+08:02:47 slice/case-signing check FAILED 1
