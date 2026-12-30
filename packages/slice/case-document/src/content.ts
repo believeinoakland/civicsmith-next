@@ -39,6 +39,7 @@ import {
   type CaseMoment,
   type ChainFinding,
   type CitedEdition,
+  type CitedOccurrence,
   type Credit,
   type CustodyHopByDay,
   type FigureLeftOutWhy,
@@ -57,6 +58,7 @@ import {
   type TimelineItem,
   thingsUnnamed,
 } from "@civicsmith/slice-case-facts";
+import { gradingMethodText, type Say } from "@civicsmith/slice-case-words";
 import type {
   CaseDetermination,
   CaseDocument,
@@ -80,10 +82,8 @@ import type {
 import { type Block, heading, type Item, item, list, listed, paragraph, quote } from "./blocks.ts";
 import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
-import { gradingMethodText } from "./method-text.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
 import { againstBlocks, calledBy, leftOutItem, partLine, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
-import type { Say } from "./words.ts";
 
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
 
@@ -154,11 +154,14 @@ export const appliedWords = (say: Say, { statement, effect }: AppliedStatement):
 export const whenWords = (say: Say, when: DateTime | null): string =>
   when === null ? say("label.undetermined") : say("label.when_in_zone", { when: when.value, zone: when.zone });
 
-/** When a duty is due, before that day and after it; of one that has no day, both reasons there may be, since the case
- *  doesn't state which. */
+/** When a duty is due, before that day and after it; of one whose law or order ended first, that it did and on what day;
+ *  and of any other that has no day, both reasons there may be, since the case doesn't state which. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
-export const dueWords = (say: Say, due: DateTime | null): string =>
-  due === null ? say("label.due_none") : say("label.due", { due: whenWords(say, due) });
+export function dueWords(say: Say, { due, ended }: Pick<CitedOccurrence, "due" | "ended">): string {
+  if (ended !== undefined)
+    return say(ended.exact ? "label.due_ended" : "label.due_ended_latest", { day: ended.lastDay });
+  return due === null ? say("label.due_none") : say("label.due", { due: whenWords(say, due) });
+}
 
 /** One amount with the unit or the currency it is in, as a reader and a sentence write it. */
 function amountWords(signed: string, { unit, currency }: Figure): string {
@@ -296,7 +299,10 @@ class Teller {
     }
   }
 
-  cites(cites: readonly Cite[], how: "label.rests_on" | "label.matters_to" = "label.rests_on"): string {
+  cites(
+    cites: readonly Cite[],
+    how: "label.rests_on" | "label.speaks_of" | "label.matters_to" = "label.rests_on",
+  ): string {
     return this.say(how, { cites: cites.map((cite) => this.cite(cite)).join("; ") });
   }
 
@@ -307,14 +313,12 @@ class Teller {
     return this.inOneLine("shown.by", { shown: each.join("; ") || this.say("label.none") });
   }
 
-  /** A sentence, with how its author states it where that is not as fact, and what it cites. */
-  // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
-  sentence(sentence: Sentence): string {
-    const beside = [
-      ...(sentence.as === "fact" ? [] : [this.say(`sentence.${sentence.as}`)]),
-      ...(sentence.cites.length === 0 ? [] : [this.cites(sentence.cites)]),
-    ];
-    return beside.length === 0 ? sentence.text : `${sentence.text} [${beside.join("; ")}]`;
+  /** A sentence, behind how its author states it where that is not as fact, and with what it cites: what a fact rests on,
+   *  and what anything else only speaks of. */
+  // canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+  sentence({ text, cites, as }: Sentence): string {
+    const said = as === "fact" ? text : this.say(`sentence.${as}`, { text });
+    return cites.length === 0 ? said : `${said} [${this.cites(cites, as === "fact" ? undefined : "label.speaks_of")}]`;
   }
 
   sentences(sentences: readonly Sentence[]): readonly Block[] {
@@ -394,6 +398,14 @@ const editionBefore = (say: Say, before: PreviousEdition): readonly Block[] => [
       item(say("label.claim", { claim }), [list([inquiry, say(`role.${role}`), strengthWords(say, strength)])]),
     ),
   ),
+];
+
+/** The account, beneath what tells its two kinds of content apart and whose the opinions are. */
+// canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+const account = (teller: Teller): readonly Block[] => [
+  paragraph(teller.say("kinds.two")),
+  paragraph(teller.say("kinds.whose", { publisher: creditWords(teller.say, teller.doc.publisher) })),
+  ...teller.sentences(teller.doc.account),
 ];
 
 function claims({ doc, say, chain }: Teller): readonly Block[] {
@@ -509,12 +521,14 @@ const asideItem = (say: Say, { finding, by, claim, things, reason }: LeftOutOfCa
     ]),
   ]);
 /** What points the other way and isn't in the case: the evidence against each finding; what Civicsmith states of the acts
- *  of the case, each beneath its act; that something more was left out, where no more can be told of it; and apart from
- *  these, never as evidence, each suggestion that was set aside. */
+ *  of the case, each beneath its act; what shows that a duty's law ended; that something more was left out, where no more
+ *  can be told of it; and apart from these, each event left out of the timeline, whichever way it points, and, never as
+ *  evidence, each suggestion that was set aside. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-function notInIt({ doc, inOneLine: say }: Teller): readonly Block[] {
+function notInIt(teller: Teller): readonly Block[] {
+  const { doc, inOneLine: say } = teller;
   if (doc.leftOut === undefined) return [];
-  const { rules: named, evidence, suggestions, others, othersAside } = doc.leftOut;
+  const { rules: named, evidence, suggestions, events, ends, others, othersAside } = doc.leftOut;
   const acts = [...new Set(named.map(({ at }) => at))];
   return [
     ...listed(
@@ -534,7 +548,19 @@ function notInIt({ doc, inOneLine: say }: Teller): readonly Block[] {
         );
       }),
     ),
+    ...listed(
+      ends.map(({ finding, leg, thing }) =>
+        say("left_out.end", { finding, leg: leg + 1, thing: thingWords(say, thing) }),
+      ),
+    ),
     ...(others ? [paragraph(say("rule.left_out_others"))] : []),
+    ...listed(
+      events.map(({ when, what, source }) =>
+        item(say("left_out.event", { when: whenWords(say, when), what }), [
+          list([say("label.item_source", { source: teller.document(source.material) })]),
+        ]),
+      ),
+    ),
     ...listed(suggestions.map((one) => asideItem(say, one))),
     ...(othersAside ? [paragraph(say("left_out.others_aside"))] : []),
   ];
@@ -708,6 +734,7 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
   }
   if ("occurrence" in leg) {
     const { occurrence, target } = leg;
+    const shown = occurrence.ended?.shownIn ?? [];
     return {
       target: say("label.on_occurrence", {
         occurrence: target.occurrence,
@@ -717,7 +744,8 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
       under: [
         list([
           say("label.owed", { by: occurrence.owedBy, to: occurrence.owedTo ?? say("label.not_stated") }),
-          dueWords(say, occurrence.due),
+          dueWords(say, occurrence),
+          ...(shown.length === 0 ? [] : [say("label.ended_shown", { documents: teller.documents(shown) })]),
           heldIn(occurrence.heldIn),
         ]),
       ],
@@ -2228,7 +2256,7 @@ const SECTIONS: Readonly<Record<EditionSection, (teller: Teller, keys: readonly 
   {
     what_changed: whatChanged,
     claims,
-    account: (teller) => teller.sentences(teller.doc.account),
+    account,
     about,
     stakes,
     left_out: leftOut,

@@ -320,6 +320,9 @@
       "path": "packages/slice/case-judging/test"
     },
     {
+      "path": "packages/slice/case-words/test"
+    },
+    {
       "path": "packages/slice/publication/test"
     },
     {

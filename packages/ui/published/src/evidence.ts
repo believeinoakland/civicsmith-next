@@ -79,7 +79,7 @@ const reliedOnAnyway = (held: Documented): ViewPart => {
       ? null
       : together(
           layout("small", said("screen.published.self-attested-by"), called(" "), credited(owner.by)),
-          paragraph(written(owner.reason)),
+          paragraph(named("screen.published.reason", written(owner.reason))),
           layout("small", when("at" in owner ? owner.at : owner.day)),
         ),
   );
@@ -119,7 +119,12 @@ function sourceOf(facts: Held, held: Material): ViewPart {
   const apart = supportedApart(facts, held.sha256);
   return together(
     // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
-    fact("screen.published.source", strong(said("screen.published.unnamed")), called(". "), written(source.reason)),
+    fact(
+      "screen.published.source",
+      strong(said("screen.published.unnamed")),
+      called(". "),
+      named("screen.published.reason", written(source.reason)),
+    ),
     paragraph(
       knows === null
         ? undetermined(said("screen.published.knows-unstated"))

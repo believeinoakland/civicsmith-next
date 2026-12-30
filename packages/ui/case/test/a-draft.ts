@@ -36,7 +36,17 @@ const NAMES = [
     "person_facts",
     "related_work",
   ],
-  ...["rules", "comments", "offices", "says", "why_this_subject", "scope", "acknowledgment", "what_changed"],
+  ...[
+    "rules",
+    "timeline_out",
+    "comments",
+    "offices",
+    "says",
+    "why_this_subject",
+    "scope",
+    "acknowledgment",
+    "what_changed",
+  ],
 ];
 export const FINDINGS = part([
   { key: "k1", question: "INQ-1", role: "relied_on" },

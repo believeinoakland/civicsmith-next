@@ -34,14 +34,14 @@ export const missing: Composed["missing"][number] = fault;
 const wantedCheck: Missing["check"] = want.want === "readable" ? unreadAs[want.part] : wantedAs[want.want];
 export const wanted: Composed["missing"][number] = { ...place, hour: null, check: wantedCheck, told: want.told };
 
-/** Every check a second judging could refuse voids a held case by some cause, but the three judged as of its writing. */
+/** Every check a second judging could refuse voids a held case by some cause, but the four judged as of its writing. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const voidsBy: Readonly<Record<RecordCheck | StatedCheck, readonly MovedCause[]>> = voids;
 export const asOfItsWriting: Same<
   {
     [Check in RecordCheck | StatedCheck]: (typeof CHECK_VOIDS)[Check] extends readonly [] ? Check : never;
   }[RecordCheck | StatedCheck],
-  "searched_misstated" | "machine_drafts_misstated" | "framing_carried"
+  "marking_unconfirmed" | "searched_misstated" | "machine_drafts_misstated" | "framing_carried"
 > = true;
 
 /** That a withdrawal waits is told, and never at which document. */

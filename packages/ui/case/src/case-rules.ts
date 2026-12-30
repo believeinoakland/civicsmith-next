@@ -168,7 +168,7 @@ export function actsHere(view: CaseView, draft: Draft, notices: readonly CaseNot
   return layout(
     "stack",
     chosen.length === 0 ? layout("note", said("screen.case.rules-none")) : null,
-    isUnseen && isOwner(view) ? small(gap("withheld"), said("screen.case.rule-unseen")) : null,
+    isUnseen && isOwner(view) ? small(sentences(gap("withheld"), said("screen.case.rule-unseen"))) : null,
     ...boxes.map(({ box }) => box),
     choices === null
       ? null

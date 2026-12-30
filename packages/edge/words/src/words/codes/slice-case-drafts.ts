@@ -68,6 +68,7 @@ export const caseDrafts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
   {
     disclosures: "The team's explanations",
     rules: "Rules set beside an act",
+    timeline_out: "Events left out of the timeline",
     person_facts: "Facts about people that this case gives",
     person_fact: "Which fact",
     beside: "Why they are named beside such a fact",

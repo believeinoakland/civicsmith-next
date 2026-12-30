@@ -5,14 +5,9 @@ import type { Source } from "@civicsmith/found-formats-container";
 import type { ListPart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { AgainstBar, Axis } from "@civicsmith/slice-basis";
-import {
-  type CaseDocument,
-  type CaseRule,
-  fixedWords,
-  type JudgedRef,
-  readCaseDocument,
-} from "@civicsmith/slice-case-document";
+import { type CaseDocument, type CaseRule, type JudgedRef, readCaseDocument } from "@civicsmith/slice-case-document";
 import { readCaseFilePath } from "@civicsmith/slice-case-judging";
+import { fixedWords } from "@civicsmith/slice-case-words";
 import { type Opening, readOpening } from "@civicsmith/slice-seal-format";
 import type {
   CaseCheck,

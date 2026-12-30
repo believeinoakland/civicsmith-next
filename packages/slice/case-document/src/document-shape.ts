@@ -291,13 +291,13 @@ const standard: Shape<CitedStandard> = object({
   text: orNull(text),
   heldIn: list(digest),
 });
-const occurrence: Shape<CitedOccurrence> = object({
-  duty: text,
-  owedBy: text,
-  owedTo: orNull(text),
-  due: orNull(dateTime),
-  heldIn: list(digest),
-});
+const duty = { duty: text, owedBy: text, owedTo: orNull(text), heldIn: list(digest) };
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+const occurrence: Shape<CitedOccurrence> = chosen<CitedOccurrence>((row) =>
+  has(row, "ended")
+    ? object({ ...duty, due: none, ended: object({ lastDay: day, exact: flag, shownIn: list(digest) }) })
+    : object({ ...duty, due: orNull(dateTime) }),
+);
 const connection: Shape<CitedConnection> = object({
   from: text,
   to: text,
@@ -966,6 +966,8 @@ const leftOutNamed: Shape<LeftOutOfCase> = object<LeftOutOfCase>({
       reason: orNull(text),
     }),
   ),
+  events: list(object({ when: orNull(dateTime), what: text, source: object({ material: digest }) })),
+  ends: list(object({ finding: text, leg: count, thing })),
   others: flag,
   othersAside: flag,
 });
@@ -974,8 +976,8 @@ const leftOutNamed: Shape<LeftOutOfCase> = object<LeftOutOfCase>({
 const leftOut: Shape<LeftOutOfCase> = (value, at) => {
   const bad = leftOutNamed(value, at);
   if (bad !== null) return bad;
-  const { rules, evidence, suggestions, others, othersAside } = value as LeftOutOfCase;
-  return rules.length + evidence.length + suggestions.length === 0 && !others && !othersAside ? at : null;
+  const { others, othersAside, ...named } = value as LeftOutOfCase;
+  return Object.values(named).every((all) => all.length === 0) && !others && !othersAside ? at : null;
 };
 
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched

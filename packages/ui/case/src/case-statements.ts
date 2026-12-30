@@ -22,7 +22,7 @@ import {
 import { citesField, citesLine } from "./case-citing.ts";
 import { type CaseView, type Draft, mayWrite } from "./case-seen.ts";
 import { type Changed, changedIn, opening, overtaken, saving, sentencesBack, writtenBy } from "./case-writing.ts";
-import { formOf, line, missing, orNull, valueIn } from "./parts.ts";
+import { formOf, line, missing, orNull, sentences, small, valueIn } from "./parts.ts";
 
 /** The parts that are nothing but sentences. */
 export type Told = "account" | "says" | "why_this_subject" | "scope" | "acknowledgment" | "what_changed";
@@ -136,6 +136,29 @@ function changing(
   );
 }
 
+const PLACE = /^(?:statements\.([a-z_]+)|(account))\[\d+\]\.text$/;
+/** The part of the case in which a text stands that seems to be marked wrongly, by the path the check gives; `null` for
+ *  any that is no sentence. */
+export function placeOfText(path: string): Phrase | null {
+  const [, statement, account] = PLACE.exec(path) ?? [];
+  const part = (statement ?? account) as Told | "left_out" | undefined;
+  return part === undefined ? null : codeWord("case-document", part);
+}
+/** That a sentence seems to be marked as what it isn't, and why, for an owner, by the last check of the case as a whole. */
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+function seemsMarked(view: CaseView, part: Told | "left_out", { text, as }: DraftSentence): View | null {
+  const want = valueIn(view.readings.check)?.given.wants.find((one) => one.want === "marking_confirmed");
+  const one = want?.seems.find((each) => {
+    const [, statement, account] = PLACE.exec(each.at) ?? [];
+    return (statement ?? account) === part && each.says === text && each.as === as;
+  });
+  return one === undefined
+    ? null
+    : small(
+        sentences(said("screen.case.marking-hint"), ...one.why.map((why) => said(codeWord("case-judging.seems", why)))),
+      );
+}
+
 type Wrap = (sentences: readonly unknown[]) => unknown;
 const bare: Wrap = (sentences) => (sentences.length === 0 ? null : sentences);
 
@@ -164,9 +187,11 @@ export function sentencesOf(
         words: written(one.text),
         beneath: line(
           ...statedAs(one),
-          citesLine(view, draft, one.cites, one.as === "fact" ? "screen.case.rests-on-nothing" : null),
+          one.as === "fact"
+            ? citesLine(view, draft, one.cites, "screen.case.rests-on-nothing")
+            : citesLine(view, draft, one.cites, null, "screen.published.speaks-of"),
         ),
-        says: together(beside(at), writes?.at === at ? change : null),
+        says: together(beside(at), seemsMarked(view, part, one), writes?.at === at ? change : null),
         end: may
           ? layout(
               "acts",

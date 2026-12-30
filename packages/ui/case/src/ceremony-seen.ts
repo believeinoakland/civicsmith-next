@@ -24,7 +24,7 @@ import { type Against, askAgainst, isDocument } from "./against-seen.ts";
 import type { Beside } from "./case-seen.ts";
 import * as onCase from "./case-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, documentAmong, pageAt, type Turned, valueIn } from "./parts.ts";
+import { asked, documentAmong, isOwner, pageAt, type Turned, valueIn } from "./parts.ts";
 import { documentsNoticed } from "./rules-seen.ts";
 
 export type Checked = Answer<"checkCase">;
@@ -51,6 +51,10 @@ export type Reads = onCase.Reads & {
   /** The project's prepared cases; and of the latest one of this draft, its text with what its owner is shown, and what
    *  the reader's key would sign, where they prepared it and it is held. */
   readonly prepared: Beside<Answer<"preparedCases">, PreparedWhole | ToSign>;
+  /** Of the latest one of this draft, where another prepared it and it may still be signed: what `readPrepared` gives of
+   *  it, with the contradictions and documents that its notices name, and the requests for comment still open; nothing for
+   *  one who may not see all of it. */
+  readonly theirs?: Beside<Answer<"preparedCases">, Beside<PreparedWhole, Named> | Answer<"openRequests">>;
   readonly signings: Answer<"signings">;
   /** Whether the owners are asked to sign the draft's case, by whom and since when. */
   readonly signAsked?: Answer<"askedToSign">;
@@ -71,6 +75,8 @@ export type Kept =
   | { readonly is: "refused"; readonly why: Phrase };
 
 export type Memory = onCase.Memory & {
+  /** Whether the owner chose to prepare the case themself, in place of the one that another prepared. */
+  readonly anew: boolean;
   /** How far the project's thinking is to be opened, `null` until the owner chose, which leaves it closed. */
   readonly opens: OpenedTo | null;
   readonly photo: string | null;
@@ -86,6 +92,7 @@ export type Memory = onCase.Memory & {
 };
 export const NOTHING: Memory = {
   ...onCase.NOTHING,
+  anew: false,
   opens: null,
   photo: null,
   turned: {},
@@ -111,10 +118,24 @@ export const latestOf = ({ items }: Answer<"preparedCases">, draft: string | nul
   items.find((one) => one.draft === draft) ?? null;
 export const isMine = (one: { readonly by: string }, me: { readonly member: string } | null): boolean =>
   one.by === me?.member;
+/** Whether a prepared case may still be signed: it is held, or whether it is can't be told. */
+export const isStillOpen = ({ state: { is } }: Prepared): boolean => is === "held" || is === "undetermined";
+const isTheirs = (one: Prepared, me: { readonly member: string } | null): boolean =>
+  isStillOpen(one) && !isMine(one, me);
+
+/** What of a check, or of a prepared case, names what is read beside it. */
+type Noticed = Pick<Checked, "wants" | "notices" | "documents">;
+type Named = Answer<"readCandidate"> | Answer<"heldDocument">;
+/** Asks for the contradictions and the documents that these name, in the order `candidatesRead` and `wantedRead` of
+ *  `case-seen.ts` have them. */
+const askNamed = (checked: Noticed): readonly Ask<Named>[] => [
+  ...onCase.candidatesOf(checked).map((candidate) => look(OPS.readCandidate, { candidate })),
+  ...onCase.heldEach(documentsIn(checked)),
+];
 
 /** The documents of a case as it was checked, those something is wanted of first, as `candidatesOf` and `wantedOf` of
  *  `case-seen.ts` have them; none of its observations, which no document's read answers. */
-const documentsIn = (checked: Checked): readonly string[] =>
+const documentsIn = (checked: Noticed): readonly string[] =>
   documentsNamed(checked).filter((one) => !onCase.isObservation(one));
 /** One left out that has no name in the case, and is a document: it is called as the team has it. */
 const isLeftUnnamed = (
@@ -123,7 +144,7 @@ const isLeftUnnamed = (
   (one.notice === "evidence_left_out" || one.notice === "support_left_out") &&
   one.thing === null &&
   isDocument(String(one.of));
-const documentsNamed = (checked: Checked): readonly string[] => [
+const documentsNamed = (checked: Noticed): readonly string[] => [
   ...onCase.wantedOf(checked),
   ...checked.documents.map(({ document }: DocumentShown) => document as string),
   ...checked.notices.flatMap((one) =>
@@ -135,7 +156,9 @@ const documentsNamed = (checked: Checked): readonly string[] => [
           ? [one.what.document as string]
           : isLeftUnnamed(one)
             ? [String(one.of)]
-            : [],
+            : one.notice === "suggestion_aside"
+              ? one.rests.map(String).filter(isDocument)
+              : [],
   ),
   ...documentsNoticed(checked.notices),
 ];
@@ -236,13 +259,16 @@ export function asks(address: Address, memory: Memory, me: { readonly member: st
     ...(draft !== null && {
       against: askAgainst(project, draft),
       signAsked: refreshed(look(OPS.askedToSign, { project, draft })),
-      check: each<Checked, Answer<"readCandidate"> | Answer<"heldDocument">>(
-        look(OPS.checkCase, { project, draft, opens: memory.opens ?? "closed" }),
-        (checked) => [
-          ...onCase.candidatesOf(checked).map((candidate) => look(OPS.readCandidate, { candidate })),
-          ...onCase.heldEach(documentsIn(checked)),
-        ],
-      ),
+      check: each<Checked, Named>(look(OPS.checkCase, { project, draft, opens: memory.opens ?? "closed" }), askNamed),
+      theirs: each<Answer<"preparedCases">, Beside<PreparedWhole, Named> | Answer<"openRequests">>(all, (page) => {
+        const latest = latestOf(page, draft);
+        if (latest === null || !isTheirs(latest, me) || latest.unseen) return [];
+        const named = { project, preparation: latest.preparation };
+        return [
+          each<PreparedWhole, Named>(look(OPS.readPrepared, named), (whole) => askNamed(noticedIn(whole))),
+          look(OPS.openRequests, named),
+        ];
+      }),
     }),
     // Not asked again by itself, as the drafts are: each answer checks the whole case.
     prepared: each<Answer<"preparedCases">, PreparedWhole | ToSign>(all, (page) => {
@@ -269,6 +295,11 @@ export function asks(address: Address, memory: Memory, me: { readonly member: st
   } as Asks;
 }
 
+/** What a prepared case tells whoever reads it, nothing being wanted of them. */
+const noticedIn = ({ notices, documents }: PreparedWhole): Noticed => ({
+  ...{ wants: [], notices: notices ?? [], documents: documents ?? [] },
+});
+
 // ---- where the case stands ----
 
 export const checkedIn = ({ readings: { check } }: CeremonyView): Checked | null => valueIn(check)?.given ?? null;
@@ -282,8 +313,45 @@ export function preparedIn({ readings: { prepared }, address }: CeremonyView): R
   const [read] = prepared.value.each;
   return { is: "read", value: read?.is === "read" ? (read.value as PreparedWhole) : latest };
 }
-/** The same with its text and what its owner is shown, `null` where that isn't read. */
-export function wholeIn({ readings: { prepared } }: CeremonyView): PreparedWhole | null {
+/** The case that another prepared and that may still be signed: an owner agrees to it or not, unless they chose to prepare
+ *  the draft themself; `null` for no such case, and until it is known. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+export function theirsIn(view: CeremonyView): Prepared | null {
+  const one = valueIn(preparedIn(view));
+  return one !== null && isTheirs(one, view.me) && isOwner(view) && !view.memory.anew ? one : null;
+}
+/** The requests for comment still open that an owner who agrees is shown. */
+export const theirRequests = ({ readings: { theirs } }: CeremonyView): Reading<Answer<"openRequests">> | undefined =>
+  valueIn(theirs)?.each[1] as Reading<Answer<"openRequests">> | undefined;
+/** The page as an owner reads the case that another prepared: whatever it tells by the check of a draft it tells of that
+ *  very text, with nothing wanted of the reader. What can't be read of it is told so, and never taken from the draft. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+export function asTheirs(view: CeremonyView, draft: onCase.Draft): CeremonyView {
+  const read = valueIn(view.readings.theirs)?.each[0] as Reading<Beside<PreparedWhole, Named>> | undefined;
+  const of = (check: Reading<Beside<Checked, Named>>): CeremonyView => ({
+    ...view,
+    readings: { ...view.readings, check: check as NonNullable<CeremonyView["readings"]["check"]> },
+  });
+  if (read?.is !== "read") return of(read ?? { is: "waiting" });
+  const { given: whole, each: named } = read.value;
+  if (whole.notices === null) return of({ is: "unreached" });
+  const checked: Checked = {
+    ...{ ready: false, foreseen: true, faults: [], ...noticedIn(whole) },
+    ...{ bar: whole.bar, findings: whole.weighed ?? [], concerns: checkedIn(view)?.concerns ?? [] },
+    ...{ over: "" as Checked["over"], stands: draft.stands, replaces: null },
+  };
+  return of({ is: "read", value: { given: checked, each: named } });
+}
+/** Whether the reader looks at the draft as they would prepare it themself, though another's case may still be signed. */
+export function isAnew(view: CeremonyView): boolean {
+  const one = valueIn(preparedIn(view));
+  return one !== null && isTheirs(one, view.me) && isOwner(view) && view.memory.anew;
+}
+/** The same with its text and what its owner is shown, `null` where that isn't read, or is of the case that the reader
+ *  would replace. */
+export function wholeIn(view: CeremonyView): PreparedWhole | null {
+  const { prepared } = view.readings;
+  if (isAnew(view)) return null;
   const [read] = valueIn(prepared)?.each ?? [];
   return read?.is === "read" ? (read.value as PreparedWhole) : null;
 }

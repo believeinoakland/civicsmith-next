@@ -123,7 +123,7 @@ function leftOut(
           notInIt(facts),
         )
       : together(
-          paragraph(account(facts, statement.sentences as never)),
+          account(facts, statement.sentences as never),
           exclusionsOf(statement.exclusions as never),
           acknowledged
             ? layout("sheet", row({ mark: withIcon("accepted"), words: said("screen.review-outside.acknowledged") }))

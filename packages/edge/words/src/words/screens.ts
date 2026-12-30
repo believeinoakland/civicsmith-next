@@ -12279,7 +12279,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.begin-title-help": { en: "You can leave this empty and give it a title later." },
   "screen.case.bias": { en: "Declared bias" },
   "screen.case.bias-help": {
-    en: "Say what the declared bias means for these findings, in this edition. Write it afresh each time: the last edition's words can't be used again.",
+    en: "Say what the declared bias means for these findings, in this edition. It is given anew for each edition, and may say the same as last time where that is still true.",
   },
   "screen.case.bias-in-force": { en: "In force for this project:" },
   "screen.case.bias-never-blocks": {
@@ -12386,7 +12386,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.leave-it-means": { en: "Closes this without saving." },
   "screen.case.left-out": { en: "Left out:" },
   "screen.case.left-out-help": {
-    en: "A case that is silent about its limits claims to cover everything. Say what it doesn't cover.",
+    en: "Say what bears on a claim of this case and isn't in it. Nothing else needs a mention.",
   },
   "screen.case.contradicted-where": {
     en: "The contradiction stands there, or on the page of a question that this finding rests on.",
@@ -12612,9 +12612,33 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.tensions-unread": { en: "Whether the record contradicts this case couldn't be read just now." },
   "screen.case.timeline-means": {
-    en: "What happened, from what the findings rest on. What they did and what your team did stay apart.",
+    en: "What happened, from what the findings rest on, less what the owners leave out. What they did and what your team did stay apart.",
   },
-  "screen.case.timeline-none": { en: "Nothing these findings rest on has an event to show." },
+  "screen.case.timeline-none": { en: "The timeline of this case has no event." },
+  "screen.case.timeline-owners": {
+    en: "You and the other owners choose which events stay. One that bears on a finding is still named, as left out.",
+  },
+  "screen.case.timeline-cited": {
+    en: "A sentence that cites an event no longer rests on it once you leave it out. Unless something else shows what the sentence says, the case can't be signed with it.",
+  },
+  "screen.case.timeline-bears": { en: "Bears on a finding" },
+  "screen.case.timeline-bears-means": {
+    en: "Something this case states rests on what shows this event, or it can't be told that nothing does.",
+  },
+  "screen.case.timeline-leave-out": { en: "Leave out" },
+  "screen.case.timeline-put-back": { en: "Put back" },
+  "screen.case.timeline-out": { en: "Left out of the timeline" },
+  "screen.case.timeline-unseen": { en: "An event that you can't see is left out too, and stays left out." },
+  "screen.case.unconfirmed": {
+    en: "This was written before the last edition was published. Confirm it for this one, or change it.",
+  },
+  "screen.case.confirm": { en: "Confirm it for this edition" },
+  "screen.case.again-last": { en: "What the last edition said" },
+  "screen.case.again-say": { en: "Where all of it is still true of this edition, you can say the same again." },
+  "screen.case.again": { en: "Say the same again" },
+  "screen.case.points-to-source": {
+    en: "This sentence could point to a source. You can leave the finding out instead.",
+  },
   "screen.case.title": { en: "Case" },
   "screen.case.to-bias": { en: "Read or change the declared bias" },
   "screen.case.to-docket": { en: "Its docket" },
@@ -12844,6 +12868,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.own-matter": { en: "Nothing in this case is about a private person" },
   "screen.case.own-matter-say": {
     en: "Read the case as it now stands first. No check can tell this from its words. If the case changes, you are asked again.",
+  },
+  "screen.case.marking-way": { en: "Read how each part is marked, and confirm it" },
+  "screen.case.marking-hint": { en: "This seems to be marked as what it isn't." },
+  "screen.case.comment-accuses": {
+    en: "This comment says whether a rule was broken or followed, so the case can't carry it. Its writer can add it to the case's docket once the case is published.",
   },
   "screen.case.mend-acceptance": {
     en: "It is said where your team accepted the other team's finding, on the page of that case.",
@@ -13201,8 +13230,14 @@ const INSIDE_SCREEN_WORDS = {
     en: "The case doesn't name it. It says only that something was left out.",
   },
   "screen.publish.left-way": { en: "Connect it again on the question's page, and conclude again" },
+  "screen.publish.ended-last": { en: "Its last day in force:" },
+  "screen.publish.ended-latest": { en: "Its last day in force, at the latest:" },
+  "screen.publish.ended-shown": { en: "What shows that:" },
+  "screen.publish.ended-unshown": { en: "Nothing was found that shows it." },
+  "screen.publish.ended-way": { en: "Connect it to the question, and conclude again, to bring it into the case" },
   "screen.publish.support-left": { en: "Once connected in support of a claim, and left out: {count}" },
   "screen.publish.support-not-named": { en: "A case may not name it, so don't name it in what you left out." },
+  "screen.publish.notices-agree": { en: "Good to know before you agree" },
   "screen.publish.notices-means": { en: "None of this stops you. You decide whether it matters." },
   "screen.publish.open-public": { en: "Open the public page" },
   "screen.publish.opens": { en: "What opens of the rest of your project's thinking" },
@@ -13253,7 +13288,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.prepare-under-way": { en: "This case is being published now, so it can't be prepared again." },
   "screen.publish.prepared": { en: "The prepared case" },
   "screen.publish.prepared-another": {
-    en: "Another owner prepared it, and only they can sign it. To sign it yourself, prepare it again: the case then names you, and theirs is gone.",
+    en: "Another owner prepared it, and only they can sign it, once every owner agrees.",
   },
   "screen.publish.prepared-by": { en: "Prepared by" },
   "screen.publish.prepared-means": { en: "The exact text that would be signed, checked and held." },
@@ -13292,7 +13327,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.publish.rule-named": { en: "The case names this rule among what was left out." },
   "screen.publish.rule-unnamed": {
-    en: "The case doesn't name this rule. It says only that something that points the other way was left out.",
+    en: "The case doesn't name this rule. It says only that something was left out, and that it may point the other way.",
   },
   "screen.publish.rule-before-seen": { en: "The page says so beside the rule." },
   "screen.publish.rule-before-unseen": {
@@ -13341,6 +13376,95 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.sign-decide-first": {
     en: 'Something suggested against the case waits for your decision before you can sign. It stands above, under "Suggested against the case".',
   },
+  "screen.publish.agreement": { en: "What the owners say of it" },
+  "screen.publish.agreement-means": {
+    en: "Every owner of the project agrees to what a case holds before one of them signs it.",
+  },
+  "screen.publish.agreement-was": {
+    en: "This is where the owners stood last. Nobody is asked about this edition any more.",
+  },
+  "screen.publish.agreement-all": { en: "Every owner who is asked agrees." },
+  "screen.publish.agreement-all-mine": { en: "Every owner who is asked agrees. You agree by signing it." },
+  "screen.publish.owner-agreed": { en: "Agrees" },
+  "screen.publish.owner-objects": { en: "Doesn't agree" },
+  "screen.publish.owner-asked": { en: "Their agreement is awaited" },
+  "screen.publish.owner-sees-part": {
+    en: "{owner} can't see all that this case rests on. Share it with them, or leave it out, so that they can agree.",
+  },
+  "screen.publish.owner-sight-untold": { en: "It can't be told here whether they can see all that the case rests on." },
+  "screen.publish.agree-agreed": { en: "You agree" },
+  "screen.publish.agree-objects": { en: "You don't agree" },
+  "screen.publish.agree-asked": { en: "You are asked to agree" },
+  "screen.publish.agree-top": {
+    en: "{by} prepared this case and asks every owner to agree to it. You read it here as it would be published. At the end you agree, or say what you object to.",
+  },
+  "screen.publish.agree-top-answered": {
+    en: "{by} prepared this case. You read it here as it would be published. What you said of it stands at the end, and you can change it there until the case is public.",
+  },
+  "screen.publish.agree-unseen": {
+    en: "This case rests on something you can't see, so you can't agree to it yet. Neither its text nor what was found as it was checked is shown to you. Ask {by} to share it with you, or to leave it out. You can say what you object to all the same.",
+  },
+  "screen.publish.agree-unseen-since": {
+    en: "This case rests on something you can't see any more, so its text isn't shown to you. You agreed to it before, and that counts until you take it back.",
+  },
+  "screen.publish.agree-unread": {
+    en: "Not all of this case could be shown to you yet, so you can't agree to it here. If it doesn't come by itself, open this page again.",
+  },
+  "screen.publish.agree-aside": {
+    en: "The draft of this case was set aside, so nobody can agree to the case here, or sign it, until the draft is taken up again. You can say what you object to all the same.",
+  },
+  "screen.publish.agree-untold": {
+    en: "Whether this case still holds can't be told now, so nobody can agree to it. {by} has to check it again first. You can say what you object to all the same.",
+  },
+  "screen.publish.agree-decide-first": {
+    en: 'Something suggested against the case waits for your decision before you can agree. It stands above, under "Suggested against the case".',
+  },
+  "screen.publish.agree-draft-moved": {
+    en: "The draft has changed since this case was prepared. What you read on this page, and are asked to agree to, is the case as it was prepared.",
+  },
+  "screen.publish.agree-ties": {
+    en: "If you have a tie to anyone this case is about and haven't declared it, do so before you agree.",
+  },
+  "screen.publish.agree-stops": { en: "This case is being published now. If you don't agree, that stops it." },
+  "screen.publish.agree-take-back": { en: "Take your agreement back" },
+  "screen.publish.agree-read-by": { en: "The other owners who can see all of the case read what you wrote." },
+  "screen.publish.objection": { en: "What do you object to?" },
+  "screen.publish.objection-help": {
+    en: "The other owners who can see all of the case read this. Nobody can sign the case until you agree.",
+  },
+  "screen.publish.objection-needed": { en: "Say what you object to." },
+  "screen.publish.objection-anew": { en: "Say it in other words" },
+  "screen.publish.anew": { en: "Prepare it yourself instead" },
+  "screen.publish.anew-means": {
+    en: "Shows what it takes for you to prepare and sign this case yourself. Nothing changes until you prepare it.",
+  },
+  "screen.publish.anew-say": {
+    en: "This is the draft as you would prepare it yourself. The case then names you as its publisher, and the one that {by} prepared is gone.",
+  },
+  "screen.publish.anew-back": { en: "Back to the case that was prepared" },
+  "screen.publish.anew-back-means": {
+    en: "Shows the case as the other owner prepared it, for you to agree to or not.",
+  },
+  "screen.publish.prepare-asks": {
+    en: "Once it is prepared, each other owner whose membership is active is asked to agree to it. You can sign it when all of them do.",
+  },
+  "screen.publish.prepare-asks-anew": {
+    en: "What the owners said of the case prepared before ends with it. Each other owner whose membership is active is asked anew, and you can sign when all of them agree.",
+  },
+  "screen.publish.preview-say-agree": {
+    en: "This is the page word for word, and what you are asked to agree to. Read it to the end.",
+  },
+  "screen.publish.against-say-agree": {
+    en: "Decide on each before you agree. One owner's decision is enough. If it changes what the case says, the case has to be prepared again.",
+  },
+  "screen.publish.aside-rests": { en: "It rests on:" },
+  "screen.publish.aside-member": { en: "A member suggested this:" },
+  "screen.publish.marking-theirs": {
+    en: "Whoever prepared this case has read how each part is marked and said that it is right. If you think otherwise, say so at the end.",
+  },
+  "screen.publish.marking-seems-none": { en: "Nothing in it seems to be marked as what it isn't." },
+  "screen.publish.step-owners": { en: "Owners" },
+  "screen.publish.step-agree": { en: "Agree" },
   "screen.publish.sign-awaits": { en: "The agreement of these owners is still awaited before anybody can sign:" },
   "screen.publish.sign-first": { en: "You can sign once you have prepared the case and it is held." },
   "screen.publish.sign-hour": {
@@ -13371,6 +13495,38 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.step-bias": { en: "Bias" },
   "screen.publish.step-disclosures": { en: "Disclosures" },
   "screen.publish.step-leaves": { en: "Leaves out" },
+  "screen.publish.step-marking": { en: "Facts and opinions" },
+  "screen.publish.marking": { en: "Facts and opinions" },
+  "screen.publish.marking-means": {
+    en: "A case says two kinds of things: what is stated as fact, which the evidence shows, and what is somebody's own, such as an opinion. Its readers must never take one for the other.",
+  },
+  "screen.publish.marking-say": {
+    en: "Read how each part of the case is marked, as it now stands. An opinion makes no claim: what the evidence could show or refute is a claim, however it is marked. If the words change, or how they are marked, you are asked again.",
+  },
+  "screen.publish.marking-own": { en: "Marked as somebody's own, not as fact" },
+  "screen.publish.marking-seems": { en: "These seem to be marked as what they aren't" },
+  "screen.publish.marking-right-ask": { en: "Is it marked rightly?" },
+  "screen.publish.marking-is-fact": { en: "It states a fact, and judges nothing" },
+  "screen.publish.marking-is-opinion": { en: "It is an opinion, and claims nothing" },
+  "screen.publish.marking-is-question": { en: "It is a question, and claims nothing" },
+  "screen.publish.marking-is-own_reason": { en: "It is the team's own reason, and claims nothing" },
+  "screen.publish.marking-is-comment": { en: "It is the reviewer's own view, and claims nothing" },
+  "screen.publish.marking-change": { en: "Change it in the draft" },
+  "screen.publish.marking-comment": { en: "Nobody else changes a reviewer's words. Take it out of the case instead" },
+  "screen.publish.marking-rest": {
+    en: "All else in the case is stated as fact, but for the bias that your team declares, what you open of the project's own thinking and any suggestion that was set aside: each is told as what it is.",
+  },
+  "screen.publish.marking-misses": {
+    en: "Civicsmith doesn't find every claim that is put as an opinion.",
+  },
+  "screen.publish.marking-right": { en: "I have read how each part is marked, and it is right" },
+  "screen.publish.marking-needed": {
+    en: "Say of each part that seems to be marked wrongly that it is marked rightly, or change it first.",
+  },
+  "screen.publish.marking-done": { en: "You have confirmed how each part is marked, as the case now stands." },
+  "screen.publish.marking-later": {
+    en: "You are asked this once nothing else keeps the case from having its whole text. If you confirmed it already, it holds until something in the case changes.",
+  },
   "screen.publish.step-people": { en: "People" },
   "screen.publish.step-photos": { en: "Photos" },
   "screen.publish.step-preview": { en: "Preview" },
@@ -13859,7 +14015,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "The same document stands under other fingerprints, and goes there too. Readers can then tell that they are one document:",
   },
   "screen.docket.told-other-limited": {
-    en: "Not every member may see the other side of this contradiction. Say nothing of what it is or whose.",
+    en: "Not every member may see the other side of this contradiction.",
+  },
+  "screen.docket.record-not-shown": {
+    en: "What you write could point to a source. Say nothing of what the other record is, or whose.",
   },
   "screen.docket.told-persons": { en: "Its words may name a person in no public role:" },
   "screen.docket.told-persons-more": { en: "More persons may be named than could be looked for." },

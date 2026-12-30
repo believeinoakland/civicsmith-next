@@ -1,7 +1,9 @@
 // What each cite of a case holds, for its sentences to be checked against.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CASE_FORMAT, type Cite, caseEvidence, fixedWords, textsHeld } from "../contract.ts";
+import { fixedWords } from "@civicsmith/slice-case-words";
+import { CASE_FORMAT, type Cite, caseEvidence, textsHeld } from "../contract.ts";
 import {
   ANA,
   CLAIM,

@@ -20,7 +20,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { placedAt } from "./case-home.ts";
 import type { Evidence } from "./case-seen.ts";
-import { line, publicCase, sentences, small } from "./parts.ts";
+import { line, publicCase, sentences, small, worldTime } from "./parts.ts";
 import { actInCase, partSaid } from "./rules-stated.ts";
 
 /** What it is called: a document by its title and the place in it, a rule as it is cited, a finding by its case. */
@@ -76,11 +76,48 @@ function asideSaid(named: Named, one: LeftOutOfCase["suggestions"][number]): Vie
   );
 }
 
+type Facts = Pick<Evidence, "findings" | "materials" | "leftOut" | "determinations">;
+/** What of a finding that its number stands for in a sentence, from one; its key, for one that others rest on. */
+export const numberIn = (facts: Pick<Facts, "findings"> | null, key: string): number | string => {
+  const at = (facts?.findings ?? []).findIndex((one) => one.key === key);
+  return at < 0 ? key : at + 1;
+};
+/** That the law or the order behind a cited duty ended, and what shows it, which the case doesn't carry. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+function endSaid(facts: Facts, named: Named, { finding, leg, thing }: LeftOutOfCase["ends"][number]): View {
+  const number = numberIn(facts, finding);
+  return layout(
+    "box",
+    typeof number === "number" ? null : paragraph(named(finding)),
+    paragraph(
+      sentences(
+        said({ key: "screen.published.left_out-end", values: { leg: leg + 1, finding: number } }),
+        together(thingCalled(thing), called(".")),
+      ),
+    ),
+  );
+}
+/** An event that the owners left out of the timeline though it bears on a claim, whichever way it points. */
+// canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+function eventSaid({ materials }: Facts, { when, what, source }: LeftOutOfCase["events"][number]): View {
+  const title = (materials ?? []).find(({ sha256 }) => sha256 === source.material)?.title ?? null;
+  return layout(
+    "box",
+    paragraph(
+      sentences(
+        said("screen.published.left_out-event"),
+        together(when === null ? said("screen.published.no-date") : worldTime(when), called(": "), written(what)),
+      ),
+    ),
+    small(title === null ? said("screen.published.a-document") : called(title)),
+  );
+}
+
 /** All of it, in the order of the edition; `null` where the case says nothing of it. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-export function leftOutStated(facts: Pick<Evidence, "leftOut" | "determinations"> | null, named: Named): View | null {
+export function leftOutStated(facts: Facts | null, named: Named): View | null {
   const left = facts?.leftOut ?? null;
-  if (left === null) return null;
+  if (facts === null || left === null) return null;
   return subsection(
     "screen.published.left_out-title",
     layout(
@@ -95,7 +132,7 @@ export function leftOutStated(facts: Pick<Evidence, "leftOut" | "determinations"
         ),
       ),
       ...left.rules.map(({ at, citedAs, portion, part }) => {
-        const act = facts?.determinations?.[at];
+        const act = facts.determinations?.[at];
         return layout(
           "box",
           act === undefined ? null : paragraph(strong(actInCase(act, false))),
@@ -108,7 +145,9 @@ export function leftOutStated(facts: Pick<Evidence, "leftOut" | "determinations"
           small(partSaid(part)),
         );
       }),
+      ...left.ends.map((one) => endSaid(facts, named, one)),
       left.others ? paragraph(said("screen.published.rule-left_out_others")) : null,
+      ...left.events.map((one) => eventSaid(facts, one)),
       ...left.suggestions.map((one) => asideSaid(named, one)),
       left.othersAside ? paragraph(said("screen.published.left_out-others_aside")) : null,
     ),

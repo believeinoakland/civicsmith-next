@@ -168,6 +168,17 @@ function denies({ text, stems, places, denied }: Said, claim: Claim): boolean {
   return DENIED_BEFORE.test(text.slice(clause, from)) || DENIED_AFTER.test(text.slice(to));
 }
 
+/** Whether a text says one of some claims, or denies it, in the claim's own words. A claim of one word is passed over. */
+export function claimSaid(claims: readonly string[]): (text: string) => boolean {
+  const all = claims.map(claimBoth);
+  return (text) => {
+    const said = inBoth(text);
+    return all.some((both) =>
+      both.some((claim, i) => claim.stems.length > 1 && placeOf(claim, (said[i] as Said).stems) !== -1),
+    );
+  };
+}
+
 // ---- what a sentence says a determination found ----
 
 const FOUND = `(?:is|are|was|were|been|found|judged|held|ruled|determined)(?: to (?:be|have been))?(?: \\p{L}+ly)*`;

@@ -3,6 +3,8 @@
 // an owner decides changes what the case says it leaves out. All of it is of the reader's own sight: that there is more,
 // or that another owner has something to decide on, is never said.
 
+import { codeWord } from "@civicsmith/edge-words";
+import type { CaseNotice } from "@civicsmith/slice-case-check-forms";
 import {
   act,
   called,
@@ -13,6 +15,7 @@ import {
   madeBy,
   moment,
   type Phrase,
+  paragraph,
   said,
   section,
   strong,
@@ -25,7 +28,7 @@ import {
 import { type AgainstHere, againstHere, isDocument, isWaiting, type Said, type Suggested } from "./against-seen.ts";
 import { calculationNamed } from "./case-needs.ts";
 import { type Draft, evidenceOf, findingHere, isOpenTo, questionHere } from "./case-seen.ts";
-import { type CeremonyView, which } from "./ceremony-seen.ts";
+import { type CeremonyView, materialNamed, noticesIn, theirsIn, which } from "./ceremony-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
 import {
   asked,
@@ -254,10 +257,36 @@ function saidBefore(view: CeremonyView, { findings, saidUnread }: AgainstHere): 
     : fold("against-said", "screen.publish.against-said", layout("stack", ...all, unread));
 }
 
+type Aside = Extract<CaseNotice, { readonly notice: "suggestion_aside" }>;
+/** One suggestion that was set aside: what it says and rests on, whose it was, and what the case says of it. */
+// canon:cg6zej — Publication ceremony
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function asideShown(view: CeremonyView, here: AgainstHere, { claim, rests, machine, told: how }: Aside): View {
+  const body = layout(
+    "stack",
+    claim === null ? null : paragraph(sentences(said("screen.publish.against-answers"), strong(written(claim)))),
+    paragraph(
+      said("screen.publish.aside-rests"),
+      called(" "),
+      line(...rests.map((one) => (isDocument(one) ? materialNamed(view, one) : thingHere(view, here, one)))),
+    ),
+  );
+  return layout(
+    "box",
+    machine ? madeBy({ by: "machine" }, body) : layout("stack", small(said("screen.publish.aside-member")), body),
+    small(said(codeWord("case-checks.aside", how))),
+  );
+}
+
 /** How many suggestions against the case's claims stand set aside, of those the reader may see, by finding, each with the
- *  way to them. */
+ *  way to them, and which of them the case names, as far as that is worked out. */
 // canon:m3nb22 — A count is a disclosure
-function asideCounted(view: CeremonyView, { findings }: AgainstHere): View | null {
+// canon:cg6zej — Publication ceremony
+function asideCounted(view: CeremonyView, here: AgainstHere): View | null {
+  const { findings } = here;
+  const aside = (noticesIn(view) ?? []).flatMap((one) => (one.notice === "suggestion_aside" ? [one] : []));
+  // The same against two versions of one question is shown once.
+  const shown = [...new Map(aside.map((one) => [`${one.finding} ${one.suggestion} ${one.told}`, one])).values()];
   const all = findings.flatMap(({ claim: { question }, one: { setAside } }) => {
     const count = setAside.suggested_version + setAside.exploring;
     return count === 0 ? [] : [{ question, count }];
@@ -269,13 +298,19 @@ function asideCounted(view: CeremonyView, { findings }: AgainstHere): View | nul
         { key: "screen.publish.against-aside", values: { count: all.reduce((sum, { count }) => sum + count, 0) } },
         layout(
           "stack",
-          ...all.map(({ question, count }) =>
-            small(
-              line(
-                findingHere(view, question),
-                said({ key: "screen.publish.against-aside-of", values: { count } }),
-                way(onQuestion(view, question), "screen.publish.against-aside-way"),
+          ...all.map(({ question, count }, place) =>
+            layout(
+              "stack",
+              small(
+                line(
+                  findingHere(view, question),
+                  said({ key: "screen.publish.against-aside-of", values: { count } }),
+                  way(onQuestion(view, question), "screen.publish.against-aside-way"),
+                ),
               ),
+              ...(all.findIndex((one) => one.question === question) === place ? shown : [])
+                .filter(({ finding }) => String(finding) === question)
+                .map((one) => asideShown(view, here, one)),
             ),
           ),
         ),
@@ -304,7 +339,7 @@ export function against(view: CeremonyView, draft: Draft): View | null {
       waiting.length === 0
         ? null
         : together(
-            note("screen.publish.against-say"),
+            note(theirsIn(view) === null ? "screen.publish.against-say" : "screen.publish.against-say-agree"),
             contributes(view)
               ? courtOver(view, OPS.citeLeg, OPS.setFindAside, OPS.setAsideSuggestedVersion, OPS.sayWhetherAgainst)
               : null,

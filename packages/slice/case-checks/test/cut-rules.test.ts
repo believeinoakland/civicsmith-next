@@ -71,6 +71,7 @@ test("an act is told by its office alone where a number of it was read in a docu
   const toldWith = (from: readonly string[]) => {
     const making = {
       reach: { materials: [{ material: "INFO-1" }] },
+      events: [],
       stated: () => ({ stated: MINUTES, travels: { as: "unchecked" } }),
       actsFrom: new Map([["DETR-1", new Set(from)]]),
       state: { given: { jurisdiction: () => ({ view: {} }) }, determinations: { restsOn: () => [[]] } },
@@ -90,6 +91,7 @@ test("a cause is cut where nothing tells whether what shows it was looked throug
   assert.ok(place.ok);
   const making = {
     reach: { materials: [{ material: "INFO-1" }] },
+    events: [],
     stated: () => ({ stated: MINUTES, travels: { as: "unchecked" } }),
     actsFrom: new Map(),
     state: { given: { jurisdiction: () => place } },
