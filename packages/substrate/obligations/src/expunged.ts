@@ -5,7 +5,8 @@
 // document was deleted, or since the file it was read in gave way (`stands` in `src/state.ts`): whoever rested on it is
 // told once, as of a withdrawal. It stays under its id with who did what to it and when, and what was read from the
 // document goes. A recorded change whose days came from it goes whole, since nothing names one and the next pass derives
-// the occurrence again from what is left. What was read in the copy that took a file's place stays; and an obligation
+// the occurrence again from what is left; but where only what its source was read to say came from it, that alone goes, and
+// the change stays where it was, since its state doesn't rest on it. What was read in the copy that took a file's place stays; and an obligation
 // that names the document as its matter alone, no place in it, stays with it too.
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -40,10 +41,10 @@ import type { Behind } from "./behind.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { tell, tellUnanswered, toldSince } from "./feed.ts";
 import { must } from "./outcome.ts";
-import { keepChangeNote, keepListNotes, keepWhyNotes } from "./removed.ts";
+import { changeUnder, keepChangeNote, keepListNotes, keepWhyNotes } from "./removed.ts";
 import { canonical, json, placeless, text, whole } from "./shapes.ts";
 import { ObligationsState, runIn } from "./state.ts";
-import { CHANGED, EXPUNGED, MATCH, OBLIGATION, PROPOSAL, RUN, TRANSITION, VERSION } from "./tables.ts";
+import { CHANGED, EXPUNGED, MATCH, OBLIGATION, PROPOSAL, RUN, SOURCE_SAID, TRANSITION, VERSION } from "./tables.ts";
 
 /** Before calendar's own (30), and that of every other package beneath, and after that of every package that rests on
  *  obligations. */
@@ -102,12 +103,19 @@ const datedBy = (rows: Rows, went: Went): readonly Row[] =>
     sql`SELECT DISTINCT t.obligation, t.occurrence, t.state, t.as_of, t.recorded_at AS at, t.documents FROM ${TRANSITION} t JOIN json_each(t.documents) d WHERE d.value = ${went.document} AND NOT EXISTS (SELECT 1 FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE o.id = t.obligation AND json_extract(b.value, '$.by') = 'text' AND json_extract(b.value, '$.document') = d.value) ORDER BY t.write_order`,
   ).filter(({ at }) => goesWith(went, at));
 
-/** Where in what went a passage stood, told still by a version (its number) or a recorded change (`null`) of an
- *  obligation adopted from its text. */
+/** What the sources of recorded changes were read to say in what went, but for those of an obligation adopted from its
+ *  text, by the keys of the changes. */
+const saidIn = (rows: Rows, went: Went): readonly Row[] =>
+  rows(
+    sql`SELECT DISTINCT t.obligation, t.occurrence, t.state, t.as_of, t.recorded_at AS at FROM ${SOURCE_SAID} t JOIN json_each(t.documents) d WHERE d.value = ${went.document} AND NOT EXISTS (SELECT 1 FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE o.id = t.obligation AND json_extract(b.value, '$.by') = 'text' AND json_extract(b.value, '$.document') = d.value) ORDER BY t.write_order`,
+  ).filter(({ at }) => goesWith(went, at));
+
+/** Where in what went a passage stood, told still by a version (its number), or by a recorded change or what its source was
+ *  read to say (`null`, `apart` for the second), of an obligation adopted from its text. */
 const placedIn = (rows: Rows, went: Went): readonly Row[] => {
   const { document } = went;
   return rows(
-    sql`WITH stays AS (SELECT o.id FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE json_extract(b.value, '$.by') = 'text' AND json_extract(b.value, '$.document') = ${document}), told AS (SELECT obligation, version, made_at AS at, fields AS said FROM ${VERSION} UNION ALL SELECT obligation, NULL, recorded_at, derivation FROM ${TRANSITION}) SELECT DISTINCT t.obligation, t.version, t.at FROM told t JOIN json_tree(t.said) p WHERE t.obligation IN (SELECT id FROM stays) AND p.key = 'document' AND p.atom = ${document} AND json_extract(t.said, p.path || '.extent') <> ${JSON.stringify(whole(document).extent)}`,
+    sql`WITH stays AS (SELECT o.id FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE json_extract(b.value, '$.by') = 'text' AND json_extract(b.value, '$.document') = ${document}), told AS (SELECT obligation, version, 0 AS apart, made_at AS at, fields AS said FROM ${VERSION} UNION ALL SELECT obligation, NULL, 0, recorded_at, derivation FROM ${TRANSITION} UNION ALL SELECT obligation, NULL, 1, recorded_at, said FROM ${SOURCE_SAID}) SELECT DISTINCT t.obligation, t.version, t.apart, t.at FROM told t JOIN json_tree(t.said) p WHERE t.obligation IN (SELECT id FROM stays) AND p.key = 'document' AND p.atom = ${document} AND json_extract(t.said, p.path || '.extent') <> ${JSON.stringify(whole(document).extent)}`,
   ).filter(({ at }) => goesWith(went, at));
 };
 
@@ -122,9 +130,9 @@ const takenIn = (rows: Rows, went: Went): readonly Row[] =>
     sql`SELECT p.id, p.taken_at AS at, max(json_type(p.uptake, t.path || '.extent') IS NOT NULL) AS placed FROM ${PROPOSAL} p JOIN json_tree(p.uptake) t WHERE t.key = 'document' AND t.atom = ${went.document} GROUP BY p.id`,
   ).filter((row) => readIn(went, row));
 
-/** What goes only by the hold's answer for the whole store: a version, a match and a recorded change rest on more than
- *  one document, and belong to none. */
-const OVER_THE_WHOLE = [stillCiting, untoldIn, datedBy, placedIn] as const;
+/** What goes only by the hold's answer for the whole store: a version, a match, a recorded change and what its source said
+ *  rest on more than one document, and belong to none. */
+const OVER_THE_WHOLE = [stillCiting, untoldIn, datedBy, saidIn, placedIn] as const;
 
 const isAny = (rows: Rows, went: Went, reads: readonly ((rows: Rows, went: Went) => readonly Row[])[]): boolean =>
   reads.some((read) => read(rows, went).length > 0);
@@ -136,7 +144,7 @@ function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
   const named = new Set(
     runIn(
       tx,
-      sql`SELECT d.value AS document FROM json_each(${documents}) d WHERE d.value IN (SELECT t.atom FROM ${VERSION} v JOIN json_tree(v.fields) t WHERE t.key = 'document' AND json_type(v.fields, '$.modality') IS NOT NULL UNION SELECT json_extract(p.value, '$.passage.document') FROM ${VERSION} v JOIN json_each(v.undetermined) p UNION SELECT json_extract(b.value, '$.document') FROM ${OBLIGATION} o JOIN json_each(o.behind) b UNION SELECT c.value FROM ${TRANSITION} t JOIN json_each(t.documents) c UNION SELECT t.atom FROM ${PROPOSAL} p JOIN json_tree(json_array(iif(json_type(p.proposal, '$.fields') IS NULL, NULL, json(p.proposal)), json(p.behind), json(p.uptake))) t WHERE t.key = 'document')`,
+      sql`SELECT d.value AS document FROM json_each(${documents}) d WHERE d.value IN (SELECT t.atom FROM ${VERSION} v JOIN json_tree(v.fields) t WHERE t.key = 'document' AND json_type(v.fields, '$.modality') IS NOT NULL UNION SELECT json_extract(p.value, '$.passage.document') FROM ${VERSION} v JOIN json_each(v.undetermined) p UNION SELECT json_extract(b.value, '$.document') FROM ${OBLIGATION} o JOIN json_each(o.behind) b UNION SELECT c.value FROM ${TRANSITION} t JOIN json_each(t.documents) c UNION SELECT c.value FROM ${SOURCE_SAID} t JOIN json_each(t.documents) c UNION SELECT t.atom FROM ${PROPOSAL} p JOIN json_tree(json_array(iif(json_type(p.proposal, '$.fields') IS NULL, NULL, json(p.proposal)), json(p.behind), json(p.uptake))) t WHERE t.key = 'document')`,
     ).map((row) => text(row.document)),
   );
   const reads = [...OVER_THE_WHOLE, byFact, proposedIn, takenIn];
@@ -150,7 +158,8 @@ function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
 /** Tells the feed of each obligation that rests on what went, by a money fact too, as of one withdrawn, unless another
  *  that it rests on had gone before; and of each other occurrence of which a recorded change goes, unless it was told
  *  since the file that the change's day was read in gave way: one that a hold kept is told of with the first of what
- *  goes. Of an obligation that stays though the document was the text it was adopted from, nothing is told: it is kept
+ *  goes. Of what a source was read to say nothing is told, since no state moves by its going. Of an obligation that stays
+ *  though the document was the text it was adopted from, nothing is told either: it is kept
  *  with it whom a document deleted was limited to. */
 // canon:tnxf4b — The removal of cited material is never silent
 function tellGone(state: ObligationsState, tx: Transaction, went: Went): void {
@@ -196,6 +205,12 @@ const taking =
     if (!went.ok && went.code !== "nothing_to_expunge") must(went, `an expunging of a row of ${table.name}`);
   };
 
+/** Takes recorded changes, by a key that names one or several, each with what its source was read to say. */
+function takeChanges(took: Take, key: Row): void {
+  took(TRANSITION, key);
+  took(SOURCE_SAID, key);
+}
+
 /** Takes what was recorded of the occurrences of an obligation whose versions given cite what went. With a document, all
  *  of its recorded changes go. With a file, those recorded while one of these versions stood, since each tells a due date
  *  worked out by what that version said. A match keeps who made it, when, why and what it names by an
@@ -204,14 +219,14 @@ const taking =
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 function takeRecorded(tx: Transaction, took: Take, went: Went, obligation: string, versions: readonly Row[]): void {
   const keyed = versions.filter(({ trigger }) => KEYED_BY_DAY.has(text(trigger)));
-  if (went.went === "document") took(TRANSITION, { obligation });
+  if (went.went === "document") takeChanges(took, { obligation });
   else
     for (const { version, at } of versions)
       for (const { occurrence, state, as_of } of runIn(
         tx,
         sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND recorded_at >= ${text(at)} AND recorded_at <= coalesce((SELECT made_at FROM ${VERSION} WHERE obligation = ${obligation} AND version = ${Number(version) + 1}), recorded_at)`,
       ))
-        took(TRANSITION, { obligation, occurrence, state, as_of } as Row);
+        takeChanges(took, { obligation, occurrence, state, as_of } as Row);
   if (keyed.length === 0) return;
   const matches = runIn(tx, sql`SELECT * FROM ${MATCH} WHERE obligation = ${obligation} ORDER BY seq`);
   took(MATCH, { obligation });
@@ -222,9 +237,11 @@ function takeRecorded(tx: Transaction, took: Take, went: Went, obligation: strin
 }
 
 /** Writes each version that cites what went anew under its own key, its fields the document's id alone, or as they were
- *  with no place in it where the document is the text it was adopted from, whose recorded changes are so written anew in
- *  their order; and each with an untold place in it without that. Takes what was recorded of the obligation's
- *  occurrences by it (`takeRecorded`), and every other recorded change with a day read there. What the lists of an entity
+ *  with no place in it where the document is the text it was adopted from; what the sources of that one's recorded changes
+ *  said is so written anew beside them, and those that hold it themselves, as from before it was kept apart, in their
+ *  order; and each version with an untold place in it without that. Takes what was recorded of the obligation's
+ *  occurrences by it (`takeRecorded`), every other recorded change with a day read there, and of any other what its source
+ *  was read there to say. What the lists of an entity
  *  and the occurrences of a duty that stays lose is marked first, for whoever is told of it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -235,6 +252,7 @@ function takeVersions(state: ObligationsState, tx: Transaction, ctx: CallContext
   const versions = stillCiting(rows, went);
   const placed = placedIn(rows, went);
   const dated = datedBy(rows, went);
+  const said = saidIn(rows, went);
   keepListNotes(state, tx, ctx, new Set(versions.map(({ obligation }) => text(obligation))));
   const cites = new Set(versions.map(({ obligation, version }) => `${obligation} ${version}`));
   const documents = new Set<string>([document]);
@@ -267,7 +285,7 @@ function takeVersions(state: ObligationsState, tx: Transaction, ctx: CallContext
       versions.filter((row) => row.obligation === obligation),
     );
   for (const obligation of new Set(
-    placed.filter(({ version }) => version === null).map((row) => text(row.obligation)),
+    placed.filter(({ version, apart }) => version === null && Number(apart) === 0).map((row) => text(row.obligation)),
   )) {
     const recorded = rows(sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} ORDER BY write_order`);
     took(TRANSITION, { obligation });
@@ -278,16 +296,33 @@ function takeVersions(state: ObligationsState, tx: Transaction, ctx: CallContext
       must(append(tx, TRANSITION, { ...row, derivation } as Row), "a recorded change without a place");
     }
   }
-  for (const { obligation, occurrence, state: became, as_of } of dated) {
-    for (const change of rows(
-      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${text(obligation)} AND occurrence = ${text(occurrence)} AND state = ${text(became)} AND as_of = ${text(as_of)}`,
-    ))
-      for (const row of rows(sql`SELECT * FROM ${OBLIGATION} WHERE id = ${text(obligation)}`))
-        keepChangeNote(state, tx, row, change);
-    took(TRANSITION, { obligation, occurrence, state: became, as_of } as Row);
+  for (const obligation of new Set(placed.flatMap((row) => (Number(row.apart) === 1 ? [text(row.obligation)] : [])))) {
+    const held = rows(sql`SELECT * FROM ${SOURCE_SAID} WHERE obligation = ${obligation} ORDER BY write_order`);
+    took(SOURCE_SAID, { obligation });
+    for (const { write_order: _, ...row } of held) {
+      const its = goesWith(went, row.recorded_at) ? JSON.stringify(placeless(json(row.said), documents)) : row.said;
+      must(append(tx, SOURCE_SAID, { ...row, said: its } as Row), "what a source said without a place");
+    }
   }
-  // An occurrence of which a recorded change went is derived again.
-  markDue(tx);
+  const dutyOf = (obligation: unknown) => rows(sql`SELECT * FROM ${OBLIGATION} WHERE id = ${text(obligation)}`);
+  for (const { obligation, occurrence, state: became, as_of } of dated) {
+    const key = { obligation, occurrence, state: became, as_of } as Row;
+    for (const change of changeUnder(rows, key))
+      for (const row of dutyOf(obligation)) keepChangeNote(state, tx, row, change);
+    takeChanges(took, key);
+  }
+  // Of a change that went above, what its source said went with it.
+  for (const { at: _, ...key } of said) {
+    for (const change of changeUnder(rows, key))
+      for (const row of dutyOf(key.obligation))
+        for (const one of rows(
+          sql`SELECT * FROM ${SOURCE_SAID} WHERE obligation = ${text(key.obligation)} AND occurrence = ${text(key.occurrence)} AND state = ${text(key.state)} AND as_of = ${text(key.as_of)}`,
+        ))
+          keepChangeNote(state, tx, row, change, one);
+    took(SOURCE_SAID, key);
+  }
+  // An occurrence of which a recorded change went is derived again; where only what its source said did, no state moved.
+  if (versions.length + dated.length > 0) markDue(tx);
 }
 
 // ---- what goes by the hold's answer for the document ----
@@ -388,7 +423,7 @@ export const obligationsExpungedUnderHold = (
   despiteHold(
     ObligationsState.of(obligations).serve().store,
     PACKAGE_NAME,
-    [VERSION, MATCH, TRANSITION, EXPUNGED.gaveWay],
+    [VERSION, MATCH, TRANSITION, SOURCE_SAID, EXPUNGED.gaveWay],
     after,
     limit,
   );

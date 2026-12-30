@@ -4,17 +4,27 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import { eventOf } from "@civicsmith/substrate-time";
-import type { InForceRead, OccurrenceTrigger, standsOn } from "../contract.ts";
-import { attestedIn, daysFrom, factIn } from "./behind.ts";
+import type { InForceRead, Occurrence, standsOn } from "../contract.ts";
+import { answerFrom, attestedIn, factIn, triggerFrom } from "./behind.ts";
+import { matchCame } from "./came.ts";
 import { liesOf } from "./condition-read.ts";
 import { type Days, forceBehind, forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
 import { countedOf, dueOf, eventRests, eventTrigger, governingMatch, matchDate, setOffOn } from "./occurrences.ts";
 import type { DatedBy } from "./rests.ts";
+import { canonical } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
-/** What sets nothing off, for the source's answer alone. */
-const NONE: OccurrenceTrigger = { kind: "date", ref: "", when: null, label: null };
+/** Whether an occurrence's state surely rests on its match, and on no calculation, as the occurrence itself tells it, which
+ *  doesn't say as of when it was read: the match is to an exception, to something without a day, or to what had happened by
+ *  the day that it was met. Of any other the calculation is named beside the match. */
+// canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+function isByMatch(state: ObligationsState, ctx: CallContext, { match, met, reason }: Occurrence): boolean {
+  if (match === null) return false;
+  if (match.exception !== null || reason === "match_undated") return true;
+  if (met === null || matchCame(state, ctx, match, state.now()) !== "yes") return false;
+  return canonical(met) === canonical(matchDate(state, ctx, match).when);
+}
 
 /** The ids that a call must see to be told the source's answer for the days and, with an occurrence that it derived, that
  *  one's state, or, with an event that lies outside, that it does; each once, in order. */
@@ -51,9 +61,7 @@ export function standsOnRead(
   const sourceInForce = forceReader(state, ctx, fields)(days).read;
   takeAnswer(sourceInForce, days, false);
   const triggerSource = set.kind === "source" ? set.source : null;
-  take(
-    daysFrom(state, ctx, obligation, fields, { trigger: NONE, derivation: { sourceInForce } }, { triggerSource: null }),
-  );
+  take(answerFrom(state, ctx, fields, sourceInForce));
   // How an event lies to the condition, whether it set one running or lies outside.
   const ref = occurrence === null ? outside : occurrence.trigger.kind === "event" ? occurrence.trigger.ref : null;
   const event = ref === null ? null : eventOf(state.time, ctx, ref);
@@ -73,7 +81,8 @@ export function standsOnRead(
     const due = occurrence.due as unknown as DueDate;
     takeAnswer(derivation.sourceInForce, setOffOn(trigger, due) ?? days, derivation.sourceEnded !== undefined);
     if (trigger.kind === "source") take([trigger.ref]);
-    take(daysFrom(state, ctx, obligation, fields, occurrence, { governing, triggerSource }));
+    take(triggerFrom(state, ctx, obligation, occurrence, { governing, triggerSource }));
+    take(answerFrom(state, ctx, fields, derivation.sourceInForce));
     // Whoever sees an earlier match, and not the one taken back, reads that the earlier one stands.
     if (matchTakenBack !== undefined && governingMatch(state, ctx, obligation, key, matchTakenBack.at).isOver) {
       const { event, payment } = matchTakenBack.match;
@@ -84,7 +93,8 @@ export function standsOnRead(
       matchDate(state, ctx, match).from.forEach(takeDated);
       if (match.event !== null) take([match.event]);
       takeFacts(match.payment ?? []);
-    } else if (!("nothingOwed" in due)) {
+    }
+    if (!("nothingOwed" in due) && !isByMatch(state, ctx, occurrence)) {
       const counted = countedOf(evidence);
       // One that isn't judged by the duty's own rule decides nothing until the duty was due.
       const isBare = occurrence.reason === "measure_not_judged";

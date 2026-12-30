@@ -9,7 +9,7 @@ import { factOf } from "@civicsmith/substrate-money";
 import { normOf, portionOf } from "@civicsmith/substrate-norms";
 import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type AttestationId, datedFactOf, eventOf, type LimitedTo } from "@civicsmith/substrate-time";
-import type { ObligationFields, Occurrence, ProposedSource } from "../contract.ts";
+import type { InForceRead, ObligationFields, Occurrence, ProposedSource } from "../contract.ts";
 import { itemOf } from "./named.ts";
 import { type EventBeside, entityIds, type Rests } from "./rests.ts";
 import { isObject } from "./shapes.ts";
@@ -129,7 +129,7 @@ export function attestedIn(
   return [fact, by].flatMap((one) => (one?.passage == null ? [] : [one.passage.document]));
 }
 
-/** What it takes to see an occurrence's event, as it was read, beside the documents its day was read from (`daysFrom`):
+/** What it takes to see an occurrence's event, as it was read, beside the documents its day was read from (`triggerFrom`):
  *  nothing (`null`) where one of these attests its day, its status and that it names the entity, as whoever sees them then
  *  sees the event. The event may go with one of them, and what it takes beside them is then known by this alone. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -159,25 +159,31 @@ export function eventBeside(
   return day !== null && Object.values(beside).every((one) => one === null) ? null : beside;
 }
 
-/** The documents that the days told in an occurrence's derivation were read from, beside those that the obligation itself
- *  names: that of its event's day, or those that a trigger source names for its item; and, of whether its source is in force, those of the norm's bounds, of the day it is
- *  known through, and of the clauses that state the contract's period. */
-export function daysFrom(
+/** The documents that the day of an occurrence's trigger was read from: those of its event's day, or those that a trigger
+ *  source names for its item. */
+export function triggerFrom(
   state: ObligationsState,
   ctx: CallContext,
   obligation: string,
-  { source }: ObligationFields,
-  {
-    trigger,
-    derivation,
-  }: Pick<Occurrence, "trigger"> & { readonly derivation: Pick<Occurrence["derivation"], "sourceInForce"> },
+  { trigger }: Pick<Occurrence, "trigger">,
   { governing, triggerSource }: Pick<Rests, "governing" | "triggerSource">,
 ): readonly Id<string>[] {
   const from: string[] = [];
   if (trigger.kind === "event" && governing != null) from.push(...attestedIn(state, ctx, trigger.ref, governing));
   if (trigger.kind === "source" && triggerSource !== null)
     from.push(...(itemOf(state, ctx, obligation, triggerSource, trigger.ref).item?.documents ?? []));
-  const { sourceInForce } = derivation;
+  return [...new Set(from)].sort() as Id<string>[];
+}
+
+/** The documents that a source's in-force answer cites, beside those that the obligation itself names: those of the norm's
+ *  bounds, of the day it is known through, and of the clauses that state the contract's period. */
+export function answerFrom(
+  state: ObligationsState,
+  ctx: CallContext,
+  { source }: ObligationFields,
+  sourceInForce: InForceRead,
+): readonly Id<string>[] {
+  const from: string[] = [];
   if ("answer" in sourceInForce) {
     from.push(...documentsIn(sourceInForce.answer.reason));
     if ("pastCurrentThrough" in sourceInForce.answer.reason && "norm" in source) {

@@ -17,9 +17,9 @@ import { eventOf, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type { InForceRead, ObligationFields } from "../contract.ts";
 import { attestedIn } from "./behind.ts";
 import { actsOn, endingNorms, endReader } from "./ended.ts";
-import { type Gone, goneSeen, inForceOn, periodOf } from "./held.ts";
+import { type Gone, goneSeen, inForceOn, periodOf, turnsOf } from "./held.ts";
 import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn, type Rests } from "./rests.ts";
-import { addDays, isObject } from "./shapes.ts";
+import { canonical, isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { isToldTo, type Reader, type Told, toldIn, toldStill } from "./whom.ts";
 
@@ -30,8 +30,17 @@ export type Days = { readonly earliest: string | null; readonly latest: string |
  *  asked (`yes`); it is known not to have been, on every day that may be (`no`); or that can't be told (`unsure`). */
 export type Force = { readonly read: InForceRead; readonly holds: "yes" | "no" | "unsure" };
 
-/** How many days that an imprecise date may fall on are asked one by one. */
-const EACH_MAX = 366;
+type NormSource = Extract<ObligationFields["source"], { readonly kind: "norm" | "court" }>;
+const isNorm = (source: ObligationFields["source"]): source is NormSource =>
+  source.kind === "norm" || source.kind === "court";
+
+/** The days on which a source is asked, for several that one thing may fall on: the first, the last and each between on
+ *  which its answer may turn (`turnsOf`), so that what holds on these holds on all; of an end left open, none. */
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
+const daysAsked = ({ earliest, latest }: Days, turns: () => readonly string[]): readonly string[] =>
+  earliest === null || latest === null || earliest === latest
+    ? [...new Set([earliest, latest].filter((day) => day !== null))]
+    : [earliest, ...turns().filter((day) => day > earliest && day < latest), latest];
 
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 const holdsBy = ({ answer }: InForceAnswer): Force["holds"] =>
@@ -42,7 +51,9 @@ const holdsBy = ({ answer }: InForceAnswer): Force["holds"] =>
 export type ForceReader = ((days: Days) => Force) & { readonly ended: ReturnType<typeof endReader> };
 
 /** What answers, for one obligation and one call, whether its source was in force on the days given. Where they are
- *  several it holds or doesn't only as it does on each. A day asked once isn't asked again. */
+ *  several it holds or doesn't only as it does on each (`daysAsked`); where they differ, or one isn't known, it isn't
+ *  known, and neither is it over an end left open. Why is the first of these that wasn't known, whose day is never told.
+ *  A day asked once isn't asked again. */
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:shee42 — "In force" is the held norm's or order's answer on the date; practice, a dependency and a recommendation are held as what they are
 // canon:smaexf — An obligation under a contract's clause is read as held under the contract, with the contract's period beside it
@@ -59,37 +70,27 @@ export function forceReader(
     memo.set(day, read);
     return read;
   };
-  const over = ({ earliest, latest }: Days): Force => {
-    const [first, last] = [earliest ?? latest, latest ?? earliest];
-    const one = on(first ?? "0001-01-01");
-    if (!("answer" in one)) return { read: one, holds: "yes" };
-    const other = on(last ?? "9999-12-31");
-    if (!("answer" in other)) return { read: other, holds: "yes" };
-    const holds = holdsBy(one.answer);
-    if (earliest !== null && earliest === latest) return { read: one, holds };
-    const unsure = (): Force => {
-      const untold = [one, other].find(({ answer }) => answer.answer === "undetermined");
-      const versions = [one, other].flatMap(({ answer }) => answer.version ?? []);
-      const removed = [one, other].flatMap(({ answer }) => answer.removed ?? []);
-      const answer: InForceAnswer = {
-        ...{ answer: "undetermined", reason: { noVersionDecides: [...new Set(versions)] }, version: null },
-        ...(removed.length === 0 ? {} : { removed }),
-      };
-      return { read: untold ?? { source: one.source, answer }, holds: "unsure" };
+  let turns: readonly string[] | null = null;
+  const { source } = fields;
+  const over = (days: Days): Force => {
+    const asked = daysAsked(days, () => (turns ??= isNorm(source) ? turnsOf(state, ctx, source) : []));
+    const reads = (asked.length === 0 ? ["0001-01-01", "9999-12-31"] : asked).map(on);
+    const [one] = reads as [InForceRead, ...InForceRead[]];
+    const answers = reads.flatMap((read) => ("answer" in read ? [read] : []));
+    if (!("answer" in one) || answers.length < reads.length) return { read: one, holds: "yes" };
+    const [holds, ...others] = new Set(answers.map(({ answer }) => holdsBy(answer)));
+    const isClosed = days.earliest !== null && days.latest !== null;
+    if (isClosed && others.length === 0 && holds !== undefined && holds !== "unsure") return { read: one, holds };
+    const untold = answers.find(({ answer }) => answer.answer === "undetermined");
+    const versions = answers.flatMap(({ answer }) => answer.version ?? []);
+    const removed = answers.flatMap(({ answer }) => answer.removed ?? []);
+    const answer: InForceAnswer = {
+      ...{ answer: "undetermined", reason: { noVersionDecides: [...new Set(versions)] }, version: null },
+      ...(removed.length === 0 ? {} : { removed }),
     };
-    if (earliest === null || latest === null || holds === "unsure" || holds !== holdsBy(other.answer)) return unsure();
-    // One version of a whole text stands for one stretch of days, so what holds at both ends holds between them.
-    const isWhole = "path" in fields.source && fields.source.path === null;
-    if (holds === "yes" && isWhole && one.answer.version === other.answer.version) return { read: one, holds };
-    let asked = 0;
-    for (let day = addDays(earliest, 1); day < latest; day = addDays(day, 1)) {
-      const between = on(day);
-      asked += 1;
-      if (asked > EACH_MAX || !("answer" in between) || holdsBy(between.answer) !== holds) return unsure();
-    }
-    return { read: one, holds };
+    return { read: untold ?? { source: one.source, answer }, holds: "unsure" };
   };
-  return Object.assign(over, { ended: endReader(state, ctx, fields.source, on) });
+  return Object.assign(over, { ended: endReader(state, ctx, source, on) });
 }
 
 /** What a recorded change's word on its source rests on: the norm and the days it was asked of; whether it was in force on
@@ -99,7 +100,7 @@ export function forceReader(
  *  recorded before that was kept beside this (`Rests.told`), to whom the change is told, where not to all. Changes recorded before that was kept may have `to` in
  *  its place: whoever sees all that the answer turned on (`seers`), or everybody else (`others`). */
 export type ForceRests = {
-  readonly source: Extract<ObligationFields["source"], { readonly kind: "norm" | "court" }>;
+  readonly source: NormSource;
   readonly days: Days;
   readonly holds: Force["holds"];
   readonly ended?: true;
@@ -114,14 +115,15 @@ export const withSight = (ctx: CallContext, projects: "all" | readonly string[])
   ({ ...ctx, sight: { projects, skeleton: [], administers: false } }) as unknown as CallContext;
 
 /** What an in-force answer of a norm on the days turns on, as the call sees it: the documents that say it, those that date
- *  an event it goes by among them; the norms, and what else it names, by their ids; and the events. Where it is said, or
+ *  an event it goes by among them; the norms, and what else it names, by their ids; and the events. Of several days it
+ *  turns on each answer that the norm gives over them (`daysAsked`), whichever of these is told. Where it is said, or
  *  isn't, that the source had ended, `withEnd` adds all that this is told by (`endReader`). */
 export function forceBehind(
   state: ObligationsState,
   ctx: CallContext,
   source: ForceRests["source"],
   read: InForceRead,
-  { earliest, latest }: Days,
+  days: Days,
   withEnd = false,
 ): {
   readonly documents: readonly string[];
@@ -132,14 +134,20 @@ export function forceBehind(
   const beside: string[] = [];
   const events = new Set<string>();
   if (!("answer" in read)) return { documents, norms: beside, events: [] };
-  const { reason, answer, version } = read.answer;
-  const isUnsure = answer === "undetermined";
-  const boundBy = "boundBy" in reason ? reason.boundBy : null;
-  const dates = [...new Set([earliest, latest])].filter((day) => day !== null);
+  const dates = daysAsked(days, () => turnsOf(state, ctx, source));
+  const reads = dates.length < 2 ? [read] : [read, ...dates.map((day) => inForceOn(state, ctx, { source }, day, null))];
+  const every = reads.flatMap((one) => ("answer" in one ? [[canonical(one.answer), one.answer] as const] : []));
+  const answers = [...new Map(every).values()];
+  const isUnsure = answers.some(({ answer }) => answer === "undetermined");
+  const isDisplaced = isUnsure || answers.some(({ answer }) => answer === "overridden");
+  const boundBy = new Set<string>(answers.flatMap(({ reason }) => ("boundBy" in reason ? (reason.boundBy ?? []) : [])));
+  const knownBy = new Set<string>(
+    answers.flatMap(({ reason }) => ("knownThrough" in reason ? [reason.knownThrough] : [])),
+  );
   const norms = new Set<NormId>([
     source.norm,
-    ...(version === null ? [] : [version]),
-    ...(normsIn(reason) as readonly NormId[]),
+    ...answers.flatMap(({ version }) => (version === null ? [] : [version])),
+    ...answers.flatMap(({ reason }) => normsIn(reason) as readonly NormId[]),
     ...(withEnd ? endingNorms(state, ctx, source.norm).keys() : []),
   ]);
   for (const date of dates) {
@@ -158,18 +166,17 @@ export function forceBehind(
     const relations = relationsAt(state.norms, ctx, id, "temporal");
     for (const relation of relations.ok ? relations.value : []) {
       const { id: fact, from, to, cites, effective } = relation;
-      const isTold = isUnsure || fact === boundBy || (withEnd && actsOn(relation, id, source.path));
+      const isTold = isUnsure || boundBy.has(fact) || (withEnd && actsOn(relation, id, source.path));
       if (to.norm !== id || !isTold) continue;
       documents.push(cites.document);
       beside.push(from.norm);
       if (effective !== null && "event" in effective) events.add(effective.event);
     }
-    if ("knownThrough" in reason) {
+    if (knownBy.size > 0) {
       const known = knownThroughOf(state.norms, ctx, id);
-      for (const one of known.ok ? known.value : [])
-        if (one.id === reason.knownThrough) documents.push(one.source.document);
+      for (const one of known.ok ? known.value : []) if (knownBy.has(one.id)) documents.push(one.source.document);
     }
-    if (source.path === null || !(isUnsure || answer === "overridden")) continue;
+    if (source.path === null || !isDisplaced) continue;
     for (const date of dates) {
       const over = overridesAt(state.norms, ctx, { norm: id, path: source.path, date });
       for (const { override } of over.ok ? over.value : []) {
@@ -187,7 +194,7 @@ export function forceBehind(
     for (const one of [governing, putOffBy]) if (one !== null) documents.push(...attestedIn(state, ctx, event, one));
   return {
     documents: [...new Set(documents)].sort(),
-    norms: [...new Set([...beside, ...idsIn(read)])].sort(),
+    norms: [...new Set([...beside, ...idsIn(answers)])].sort(),
     events: dated,
   };
 }
