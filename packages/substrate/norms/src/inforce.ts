@@ -38,7 +38,7 @@ import { retrievalsBetween } from "./retrieval.ts";
 import { addDays, calendarDate, canonical, dayBand, json, text, textOrNull } from "./shapes.ts";
 import { type Asker, madeAt, NO_SIGHT, NormsState } from "./state.ts";
 import { KNOWN, NORM, OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
-import { enactmentTakenBack, endTakenBack, ofEvents, signOn } from "./taken-back.ts";
+import { enactmentTakenBack, endTakenBack, ofEvents, signOn, statedEndTakenBack } from "./taken-back.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -225,9 +225,9 @@ function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked, date: s
 const isOver = ({ last }: Ending, date: string): boolean => last !== null && date > last;
 
 /** Whether the end of the version, the whole of it, has come by the date, with no sight; `false` where its text is not
- *  held. That an end was taken back counts only where everybody who sees the norm sees that, read by the context over the
- *  whole record (`TextsRead`) with their sight, once one is given: what is shown by this, as that a policy is watched
- *  again, would tell the others of a paper that they may not see. */
+ *  held. Once a context over the whole record is given (`TextsRead`), an end counts only where everybody who sees the norm
+ *  sees one, and that it was taken back only where they all see that: what is shown by this, as that a policy is watched
+ *  no more, or again, would tell the others of a paper that they may not see. */
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function endedBy(state: NormsState, row: Row, date: string): boolean {
@@ -237,12 +237,12 @@ export function endedBy(state: NormsState, row: Row, date: string): boolean {
   if (whole === undefined) return true;
   const seenBy = wholeRestriction(state.record, text(row.id) as Id<string>);
   const sights = seenBy === null ? [[]] : seenBy.map((project) => [project]);
-  const isBack = (projects: readonly Id<string>[]): boolean => {
+  const seen = sights.map((projects) => {
     const sight = { projects, skeleton: [], administers: false };
-    const seen = endingOf(state, { ...whole, sight } as unknown as CallContext, row, WHOLE, date);
-    return seen.undone !== null && !isOver(seen, date);
-  };
-  return sights.length === 0 || !sights.every(isBack);
+    return endingOf(state, { ...whole, sight } as unknown as CallContext, row, WHOLE, date);
+  });
+  const isStanding = (one: Ending): boolean => isOver(one, date);
+  return seen.every((one) => isStanding(one) || one.undone !== null) && (seen.length === 0 || seen.some(isStanding));
 }
 
 /** The standing known-through records of the version the call may see, by `knownSeen`, the latest date first. */
@@ -707,11 +707,10 @@ function* overridesOn(
 /** All that took back a vote by which it is told whether a version stood, or a portion of it: that enacted it, or that ended
  *  it, a part of it or an override of it. */
 function undoingsOf(state: NormsState, ctx: CallContext, norm: Row): readonly C.Undoing[] {
-  const { end } = periodSeen(state, ctx, norm);
   const { ends, doubts } = relationEnds(state, ctx, norm, { path: null, asRule: true });
   const all = [
     ...enactmentTakenBack(state, ctx, norm),
-    ...(end.stated && "event" in end ? endTakenBack(state, ctx, norm, { event: end.event, by: null }) : []),
+    ...statedEndTakenBack(state, ctx, norm),
     ...[...ends, ...doubts].flatMap((one) => ("first" in one && !one.moves ? endTakenBack(state, ctx, norm, one) : [])),
     ...overridesSeen(state, ctx, norm, { path: null, asRule: true }).flatMap(({ by, event }) =>
       event === null
@@ -719,12 +718,16 @@ function undoingsOf(state: NormsState, ctx: CallContext, norm: Row): readonly C.
         : ofEvents(state, ctx, [event]),
     ),
   ];
-  return [...new Map(all.map((one) => [`${one.relation} ${one.next ?? ""}`, one])).values()];
+  return [...new Map(all.map((one) => [`${one.relation} ${one.next ?? ""} ${one.after ?? ""}`, one])).values()];
 }
 
 export const takenBack: typeof C.takenBack = (norms, ctx, of) => {
   const state = NormsState.of(norms).serve();
-  if (typeof of !== "string") return ofEvents(state, ctx, of);
+  if (typeof of !== "string") {
+    if (!("endOf" in of)) return ofEvents(state, ctx, of);
+    const its = state.normRow(ctx, of.endOf);
+    return its === null ? [] : statedEndTakenBack(state, ctx, its);
+  }
   const row = state.normRow(ctx, of);
   if (row !== null) return undoingsOf(state, ctx, row);
   const [end] = state.rows(sql`SELECT * FROM ${RELATION} WHERE id = ${of}`);

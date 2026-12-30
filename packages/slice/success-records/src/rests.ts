@@ -154,12 +154,13 @@ function versionRests(
       [standard(from.norm), ...papers(cites)],
       effective !== null && "event" in effective ? eventRests(state, effective.event) : [],
     ]),
-    ...takenBack(norms, whole, norm).flatMap(({ event, documents, next }) => {
+    ...takenBack(norms, whole, norm).flatMap(({ event, documents, next, link }) => {
       const its = next === null ? null : normOf(norms, whole, next);
       return [
         documents.map((document) => ({ document })),
         eventRests(state, event),
         its === null ? [] : its.ok ? statedRests(state, its.value) : null,
+        link === undefined ? [] : [standard(link)],
       ];
     }),
     ...on.flatMap((one) =>

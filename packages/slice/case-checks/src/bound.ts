@@ -14,7 +14,7 @@ import {
   bodiesAbove,
   daysToAsk,
 } from "@civicsmith/substrate-norm-binding";
-import { type NormId, normDocuments } from "@civicsmith/substrate-norms";
+import { type NormId, normDocuments, takenBack } from "@civicsmith/substrate-norms";
 import { lineSeenBy, officeReadAs } from "@civicsmith/substrate-organisations";
 import { eventDocuments, limitedTo } from "@civicsmith/substrate-time";
 import type { Making } from "./making.ts";
@@ -57,6 +57,9 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
       ...[...events, ...reversals.map(({ event }) => event)].filter((event) => isLost(ofEvent(event))),
       ...reversals.filter(({ documents }) => isLost(documents)).map(({ relation }) => relation),
       ...reversals.flatMap(({ next }) => (next !== null && isLost(ofNorm(next)) ? [next] : [])),
+      ...[norm, ...laws]
+        .flatMap((one) => takenBack(given.norms, whole, one))
+        .flatMap(({ link }) => (link !== undefined && isLost(ofNorm(link)) ? [link] : [])),
       ...(isLost(ofNorm(norm)) ? [norm] : []),
     ]),
   );

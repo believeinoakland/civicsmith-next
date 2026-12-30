@@ -212,12 +212,22 @@ export function forceBehind(
       if (effective !== null && "event" in effective) events.add(effective.event);
     }
   };
-  /** What took back a vote that enacted a norm, or that ended it or an override of it, where the answer turns on that; and always the next version that such a
-   *  vote enacted, without which it would. One that was canceled is named whatever is answered: it took nothing back, and
-   *  whoever doesn't see what says so reads that this isn't known. */
+  /** What took back a vote that enacted a norm, or that ended it or an override of it, where the answer turns on that;
+   *  and always the next version that such a vote enacted, without which it would, with the version between them or, where
+   *  there is none, what gives the start from which it tells. One that was canceled is named whatever is answered: it took
+   *  nothing back, and whoever doesn't see what says so reads that this isn't known. */
   const takeUndoing = (id: NormId, isTurning: boolean): void => {
     for (const one of takenBack(state.norms, ctx, id)) {
       if (one.next !== null) beside.push(one.next);
+      if (one.link !== undefined) beside.push(one.link);
+      const later =
+        one.next === null || one.until === undefined || one.link !== undefined
+          ? null
+          : normOf(state.norms, ctx, one.next);
+      const start = later?.ok === true ? later.value.period.start : null;
+      if (start?.stated === true)
+        if ("event" in start) events.add(start.event);
+        else documents.push(start.cites.document);
       if (one.isCanceled === true) events.add(one.event);
       if (!isTurning || one.isCanceled === true) continue;
       documents.push(...one.documents);

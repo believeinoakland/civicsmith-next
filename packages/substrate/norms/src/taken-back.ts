@@ -107,10 +107,11 @@ function startedBy(state: NormsState, ctx: CallContext, row: Row): string | null
 }
 
 /** What took back what ends a norm: the event at which it ends, if at one, and the enactment of the norm that ends it, if
- *  one does. Where a later version of the norm ended it, and the vote that took that one's enactment back enacted the next
- *  after it, that next one tells: this one is over still. Where such a vote enacted any other version of the norm, that
- *  tells once it has started, and until then nothing does. The next version of another law that ended it tells nothing: it
- *  may repeal the norm no more. */
+ *  one does. Where a later version of the norm ended it (`link`), and the vote that took that one's enactment back enacted
+ *  the next after it, that next one tells: this one is over still. Where such a vote enacted any other version of the norm,
+ *  that tells once it has started (`until`), and until then nothing does; nor once a still later vote took back the one
+ *  that enacted it, which may have left the end undone and nothing in its place (`after`). The next version of another law
+ *  that ended it tells nothing: it may repeal the norm no more. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function endTakenBack(
   state: NormsState,
@@ -128,31 +129,51 @@ export function endTakenBack(
   const others = othersOf(state, ctx, row).map((one) => ({ one, made: enactedAt(state, ctx, one) }));
   const inChain = others
     .filter(({ made }) => made.some((at) => events.includes(at)))
-    .flatMap(({ one }) => enactmentTakenBack(state, ctx, one))
+    .flatMap(({ one }) =>
+      enactmentTakenBack(state, ctx, one).map((its) => ({ ...its, link: text(one.id) as C.NormId })),
+    )
     .filter(({ next }) => next !== null);
-  return all.map((undoing) => {
+  return all.flatMap((undoing): readonly C.Undoing[] => {
     const told = inChain.find(({ relation }) => relation === undoing.relation);
-    if (told !== undefined) return told;
-    const later = others.find(({ made }) => made.includes(undoing.event))?.one;
-    const until = later === undefined ? null : startedBy(state, ctx, later);
-    return later === undefined || until === null ? undoing : { ...undoing, next: text(later.id) as C.NormId, until };
+    const later =
+      told === undefined
+        ? (others.find(({ made }) => made.includes(undoing.event))?.one ?? null)
+        : state.normRow(ctx, told.next);
+    const until = later === null ? null : startedBy(state, ctx, later);
+    if (told !== undefined) return [until === null ? told : { ...told, until }];
+    if (later === null || until === null) return [undoing];
+    const again = undoing.isCanceled === true ? [] : enactmentTakenBack(state, ctx, later);
+    return [
+      { ...undoing, next: text(later.id) as C.NormId, until },
+      ...again.map((one) => ({ ...one, after: undoing.relation })),
+    ];
   });
+}
+
+/** The same of the end that a norm states, where that is an event. */
+export function statedEndTakenBack(state: NormsState, ctx: CallContext, row: Row): readonly C.Undoing[] {
+  const end = boundSeen(state, ctx, json<PeriodHeld>(row.period).end, madeAt(row));
+  return end.stated && "event" in end ? endTakenBack(state, ctx, row, { event: end.event, by: null }) : [];
 }
 
 const NONE: ReadonlySet<string> = new Set();
 /** Whether one is a sign on a day. The letter that says that one event took another back tells of it by itself: where the
  *  later event counts for nothing, no day is known from which it may have. One that enacted the norm's next version is
  *  none, since what it did, and from when, that version tells; but where that counts for nothing, nothing does, nor, of
- *  what ended the norm, before that version has started (`until`). One that was canceled is none either, but where what
- *  tells of that event counts for nothing: the letter says still that it took the other back. */
+ *  what ended the norm, before that version has started (`until`), unless the version between them counts (`link`). One
+ *  that took back what took back the end is none where that counts for nothing (`after`). One that was canceled is none
+ *  either, but where what tells of that event counts for nothing: the letter says still that it took the other back. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 const isSign =
   (date: string, uncounted: ReadonlySet<string>) =>
-  ({ relation, event, next, from, until, isCanceled }: C.Undoing): boolean =>
-    !uncounted.has(relation) &&
-    (isCanceled !== true || uncounted.has(event)) &&
-    (next === null || uncounted.has(next) || (until !== undefined && date < until)) &&
-    (from === null || uncounted.has(event) || date >= from);
+  ({ relation, event, next, from, until, link, after, isCanceled }: C.Undoing): boolean => {
+    if (uncounted.has(relation) || (after !== undefined && uncounted.has(after))) return false;
+    if (isCanceled === true && !uncounted.has(event)) return false;
+    const isLinked = link !== undefined && !uncounted.has(link);
+    const hasStarted = until === undefined ? link === undefined : date >= until;
+    if (next !== null && !uncounted.has(next) && (isLinked || hasStarted)) return false;
+    return from === null || uncounted.has(event) || date >= from;
+  };
 
 export const isTakenBack: typeof C.isTakenBack = (all, date, uncounted) => all.some(isSign(date, uncounted));
 

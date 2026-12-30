@@ -278,6 +278,12 @@ const startOf = ({ period: { start }, basis }: Norm) => [
   start.stated ? start : null,
   basis !== null && "captures" in basis ? basis : null,
 ];
+/** The documents by which it is told when a version starts. */
+function startDocuments(state: State, norm: NormId): readonly string[] {
+  const held = normHeld(state, norm);
+  const start = held.ok ? startOf(held.value) : [];
+  return [...documentsIn(start), ...[...idsIn(start, "EVT")].flatMap((event) => eventDocuments(state, event))];
+}
 /** Whether a version's own answer counts here, with the bounds that it goes by and doesn't name: of several records or
  *  later versions that each give it, one is enough. */
 function aloneCounts(
@@ -301,7 +307,8 @@ function aloneCounts(
 }
 
 /** What counts for nothing here of what took back the votes by which these norms were enacted, ended or overridden, as it is
- *  asked of their owner (`uncounted` of `InForceAsk`): a relation by its own letter, the later event, and the version that this enacted. */
+ *  asked of their owner (`uncounted` of `InForceAsk`): a relation by its own letter, the later event, the version that
+ *  this enacted, by what gives its start too where it tells only from then on, and the one between. */
 function uncountedOf(
   state: State,
   within: CallContext | null,
@@ -312,11 +319,16 @@ function uncountedOf(
   return new Set(
     norms
       .flatMap((norm) => undoneHeld(state, norm))
-      .flatMap(({ relation, event, documents, next }): string[] => [
-        ...(isLost(documents) ? [relation] : []),
-        ...(isLost(eventDocuments(state, event)) ? [event] : []),
-        ...(next !== null && isLost(documentsOf(state, next)) ? [next] : []),
-      ]),
+      .flatMap(({ relation, event, documents, next, until, link }): string[] => {
+        const isLinked = link !== undefined && !isLost(documentsOf(state, link));
+        const start = next === null || until === undefined || isLinked ? [] : startDocuments(state, next);
+        return [
+          ...(isLost(documents) ? [relation] : []),
+          ...(isLost(eventDocuments(state, event)) ? [event] : []),
+          ...(next !== null && isLost([...documentsOf(state, next), ...start]) ? [next] : []),
+          ...(link === undefined || isLinked ? [] : [link]),
+        ];
+      }),
   );
 }
 
@@ -439,14 +451,10 @@ function turnsOf(
   // A stated end is the last day on which it stood.
   const on = "event" in end ? daysOf(end.event) : endsOf(end.date, end.date.zone);
   const last = on.last === null ? null : dayBeside(on.last, 1);
-  return [...all, { id: null, isMove: false, isPart: false, ...on, last, ...undoneBy(endUndone(state, norm, end)) }];
-}
-/** What took back the event of a norm's stated end, as the norm's owner has it: with the later version that tells of it,
- *  which the event asked of by itself doesn't name. */
-function endUndone(state: State, norm: NormId, end: Norm["period"]["end"]): ReturnType<typeof undoneHeld> {
-  const all = end.stated && "event" in end ? undoneHeld(state, [end.event]) : [];
-  const its = all.length === 0 ? [] : undoneHeld(state, norm);
-  return all.map((one) => its.find(({ relation, next }) => relation === one.relation && next !== null) ?? one);
+  return [
+    ...all,
+    { id: null, isMove: false, isPart: false, ...on, last, ...undoneBy(undoneHeld(state, { endOf: norm })) },
+  ];
 }
 /** Whether an event took back one by which a norm was enacted or at which it starts, and not one that ended it. */
 function isOfEnactment(state: State, norm: NormId, by: string): boolean {
@@ -707,9 +715,9 @@ export function boundOn(
     ...leads.value.flatMap(({ facts, reversals }) => [
       ...facts.filter(({ document }) => !counts([document])).map(({ fact }) => fact),
       ...reversals.filter(({ documents }) => !counts(documents)).map(({ relation }) => relation),
-      // Where the version that the later vote enacted doesn't count here, nothing here tells what that vote left of this one.
-      ...reversals.flatMap(({ next }) => (next === null || counts(documentsOf(state, next)) ? [] : [next])),
     ]),
+    // Where the version that the later vote enacted doesn't count here, nothing here tells what that vote left of this one.
+    ...uncountedOf(state, within, project, held),
   ]);
   const read = boundHeld(state, { norm, path: portion as PortionPath | null, body: office, date }, without);
   if (!read.ok || read.value.answer !== "benchmark") return read.ok ? read.value : null;
@@ -928,10 +936,11 @@ function timeDocuments(state: State, norm: string): readonly string[] {
     ...[...factsOf(state, norm).values()].flat(),
     ...documentsIn(facts),
     ...[...idsIn(facts, "EVT")].flatMap((event) => eventDocuments(state, event)),
-    ...undoneHeld(state, norm as NormId).flatMap(({ event, documents, next }) => [
+    ...undoneHeld(state, norm as NormId).flatMap(({ event, documents, next, link }) => [
       ...documents,
       ...eventDocuments(state, event),
-      ...(next === null ? [] : documentsOf(state, next)),
+      ...(next === null ? [] : [...documentsOf(state, next), ...startDocuments(state, next)]),
+      ...(link === undefined ? [] : documentsOf(state, link)),
     ]),
   ];
 }

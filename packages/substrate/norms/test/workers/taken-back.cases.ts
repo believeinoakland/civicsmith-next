@@ -8,8 +8,10 @@ import {
   inForce,
   inForceTurns,
   type Norm,
+  normHeld,
   normsIn,
   overridesAt,
+  registerTextsRead,
   roleKinds,
   takenBack,
   versionInForce,
@@ -238,6 +240,8 @@ export const Cases = casesObject({
       // The vote on the second version is amended by the one that enacted the third: the second stood until then.
       const [second, third] = [await event(w, "2023-12-01", "vote"), await event(w, "2025-12-01", "vote")];
       const { policy: one } = await enacted(w, "HSO 1/20", between("2020-01-01", at(second)));
+      const over1 = (date: string, uncounted: readonly string[]) =>
+        told(w, one, date, { uncounted: new Set(uncounted) });
       const { policy: two } = await enacted(w, "HSO 1/23", {
         ...between("2023-12-01", late),
         ...by(second),
@@ -247,6 +251,11 @@ export const Cases = casesObject({
       assert.deepEqual(told(w, one, "2025-12-01"), ["undetermined", third.id]);
       await enacted(w, "HSO 1/25", { ...between("2026-03-01", late), ...by(third), supersedes: two.id });
       assert.deepEqual(told(w, one, "2025-12-01"), GONE);
+      // Without the second, the third tells of the first only once it has started.
+      assert.deepEqual(
+        ["2025-12-01", "2026-03-01"].map((date) => over1(date, [two.id])),
+        [["undetermined", third.id], GONE],
+      );
 
       // The vote by which it ended is reversed by the one that enacted it anew, from a later day.
       const [ending, back] = [await event(w, "2024-06-01", "vote"), await event(w, "2025-01-01", "vote")];
@@ -257,6 +266,15 @@ export const Cases = casesObject({
         ["2024-12-31", "2025-01-01", "2025-02-28", "2025-03-01"].map((date) => told(w, old, date)),
         [GONE, ["undetermined", back.id], ["undetermined", back.id], GONE],
       );
+      // Once a third vote reversed that one, nothing tells what it left of the old one; but where that one took nothing back.
+      const again = await event(w, "2025-09-01", "vote");
+      await relates(w, again.id, back.id);
+      const [{ relation } = assert.fail("none is told")] = takenBack(w.norms, w.ctx.ann, { endOf: old.id });
+      assert.deepEqual(
+        ["2025-08-31", "2025-09-01"].map((date) => told(w, old, date)),
+        [GONE, ["undetermined", again.id]],
+      );
+      assert.deepEqual(told(w, old, "2025-09-01", { uncounted: new Set([relation]) }), GONE);
 
       const { vote, policy: repealing } = await enacted(w, "Harbour notice 6", { kind: "ordinance" });
       const { policy: law } = await enacted(w, "Harbour notice 7", { kind: "ordinance" });
@@ -275,6 +293,32 @@ export const Cases = casesObject({
         ["2024-12-31", "2025-01-01"].map((date) => told(w, law, date)),
         [GONE, ["undetermined", anew.id]],
       );
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "where no call asks, a policy has ended only where everybody who sees it sees an end, and stands again only where all see that taken back":
+    async (s) => {
+      const w: World = await world(s, {
+        before: (norms) =>
+          value(
+            registerTextsRead(norms, {
+              ...{ whole: () => w.ctx.scheduler, randomness: { fill: (bytes) => crypto.getRandomValues(bytes) } },
+              ...{ readingOf: () => null, wordsOf: () => null, isAllText: () => false },
+            }),
+          ),
+      });
+      const start = on("2020-01-01", page(captured(w), 0));
+      const endsAt = async (citation: string, { id }: { readonly id: string }) =>
+        norm(w, { kind: "policy", citation, period: { start, end: { stated: true, event: id } } });
+      const over = ({ id }: Norm) => normHeld(w.norms, id, "2026-01-01")?.ended;
+      assert.equal(over(await endsAt("HSO 1/20", await hiddenEvent(w, "2025-06-01"))), false, "one paper alone tells");
+      const vote = await event(w, "2025-06-01", "vote");
+      const old = await endsAt("HSO 2/20", vote);
+      assert.equal(over(old), true);
+      await relates(w, (await hiddenEvent(w, "2025-09-01")).id, vote.id);
+      assert.equal(over(old), true, "one paper alone tells that it was reversed");
+      await relates(w, (await event(w, "2025-10-01", "vote")).id, vote.id);
+      assert.equal(over(old), false);
     },
 
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion

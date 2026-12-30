@@ -926,7 +926,7 @@ export type BindingFact = {
  *  each relation that takes the norm in, the portion by which it does, or may (rule: by which section), `null` where none held is
  *  known to, so that what was done to any part of that norm bears: ask of it `asRule`; `events`, each at which such an
  *  adoption starts or by which it was made, that is the decision of such a reliance, or by which one of `reversals` was
- *  done that has no `next`; and `reversals`, each relation by which a later event reversed or amended one by which such an
+ *  done that has no `next`, or one that tells only once it has started; and `reversals`, each relation by which a later event reversed or amended one by which such an
  *  adoption was made or starts, or by which the norm or one of `laws` was enacted or ended, or an override of it, with that one's `next` version where the
  *  later event enacted it: a sign only for whoever leaves that version out. How a norm, a law, a line or an event stands is
  *  their owners' to tell, and nothing of it is said here. What takes in another part than the one judged is among these too.

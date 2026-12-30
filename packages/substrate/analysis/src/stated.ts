@@ -118,7 +118,11 @@ class Stated {
       if (!isTakenBack([{ ...one, next: null }], date, NOTHING)) continue;
       for (const document of one.documents) this.by(document);
       this.happened(one.event);
-      if (one.next !== null) this.by(one.next);
+      for (const version of [one.next, one.link]) if (version != null) this.by(version);
+      if (one.next === null || one.until === undefined || one.link !== undefined) continue;
+      const { start } = must(normOf(this.#state.norms, this.#ctx, one.next), "a version that tells of a norm").period;
+      if ("event" in start) this.happened(start.event);
+      else if (start.stated) this.by(start.cites.document);
     }
     if (norm.basis !== null && "captures" in norm.basis) for (const one of norm.basis.captures) this.by(one.document);
     const read = must(versionInForce(this.#state.norms, this.#ctx, { norm: id, date }), "a norm's own answer");

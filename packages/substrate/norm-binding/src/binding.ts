@@ -513,7 +513,9 @@ export function bindingTurnsOn(
       events: [
         ...new Set([
           ...[...adoptions, ...others].flatMap(adoptionEvents),
-          ...reversals.flatMap(({ event, next }) => (next === null ? [event] : [])),
+          ...undone.flatMap(({ event, next, until, link }) =>
+            next === null || (until !== undefined && link === undefined) ? [event] : [],
+          ),
           ...reliances.map((row) => text(row.decision) as EventId),
         ]),
       ],
