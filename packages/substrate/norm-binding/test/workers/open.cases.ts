@@ -1,10 +1,32 @@
 // What the record leaves open of a law that a member recorded as in force: that a later version of it may have begun, or
-// that its correction says that it had ended; and of an edition whose follower was adopted at a meeting of no known day.
+// that its correction says that it had ended; of an edition whose follower was adopted at a meeting of no known day; of what
+// was enacted by a vote that was taken back; and of an adoption or a reliance of which only the day counts for nothing.
 import assert from "node:assert/strict";
 import { type Norm, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
+import { relateEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bindingTurnsOn, bindsWithout, daysToAsk, recordAdoption, recordImposition } from "../../contract.ts";
-import { attestedEvent, captured, entity, norm, on, page, value, type World, whole, world, wrote } from "./support.ts";
+import {
+  bindingTurnsOn,
+  bindsWithout,
+  daysToAsk,
+  recordAdoption,
+  recordImposition,
+  recordOutside,
+} from "../../contract.ts";
+import {
+  attestedEvent,
+  captured,
+  entity,
+  event,
+  norm,
+  on,
+  page,
+  value,
+  type World,
+  whole,
+  world,
+  wrote,
+} from "./support.ts";
 
 const reason = "It says so.";
 const STANDS = ["2010-01-01", "2030-12-31"] as const;
@@ -96,5 +118,65 @@ export const Cases = casesObject({
       assert.deepEqual(on([]), ["binds", "adoption_undetermined"]);
       assert.deepEqual(on([vote.id]), ["adoption_undetermined", "adoption_undetermined"]);
       assert.deepEqual(on([vote.id, adoption.id]), ["binds", "binds"]);
+    },
+
+  // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  "a policy, or a law that imposes a standard, isn't known to hold from the day on which a later vote reversed the one that enacted it; but where that vote enacted its next version, this tells":
+    async (s) => {
+      const { w, board, made, code } = await harbour(s);
+      const days = { first: "2023-12-31", last: "2024-01-01" };
+      const by = async (day: string) => ({ basis: { enactment: { event: (await event(w, day, "vote")).id } } });
+      const enactedBy = ({ basis }: Awaited<ReturnType<typeof by>>) => basis.enactment.event;
+      const undoes = (from: string, to: string) =>
+        wrote(w, relateEvents, {
+          ...{ from, to, kind: "reverses" },
+          attestation: { testimony: { basis: "The minutes say so.", date: null } },
+        });
+      const its = { issuer: { entity: board } };
+      const answers = ({ id }: Norm, without: readonly string[] = []) =>
+        [days.first, days.last].map((date) => told(w, { id } as Norm, board, date, without));
+
+      const vote = await by("2009-12-01");
+      const policy = await made("policy", "HSO 4/21", STANDS, { ...its, ...vote });
+      const statute = await by("2009-12-02");
+      const law = await made("statute", "Harbour Act s. 4", STANDS, statute);
+      const imposed = await code("MHS 9");
+      const imposing = { norm: imposed.id, body: board, by: { norm: law.norm.id, path: null }, cites: whole(law.doc) };
+      await wrote(w, recordImposition, { ...imposing, reason });
+      const later = await event(w, days.last, "vote");
+      for (const one of [vote, statute]) await undoes(later.id, enactedBy(one));
+      for (const one of [policy.norm, imposed]) {
+        assert.deepEqual(answers(one), ["binds", "in_force_undetermined"]);
+        const turns = value(bindingTurnsOn(w.bindings, w.ctx.ann, one.id, (body) => body === board, []));
+        const [own] = turns;
+        assert.deepEqual([own?.events, own?.reversals.length], [[later.id], 1]);
+        assert.ok(daysToAsk({ first: "2023-06-01", last: "2024-06-01" }, turns).includes(days.last));
+        assert.deepEqual(answers(one, [own?.reversals[0]?.relation ?? ""]), ["binds", "binds"]);
+      }
+
+      const [first, second] = [await by("2009-12-03"), await by("2023-12-01")];
+      const old = await made("policy", "HSO 5/21", STANDS, { ...its, ...first });
+      const next = { ...its, ...second, supersedes: old.norm.id };
+      await made("policy", "HSO 5/24", ["2024-03-01", "2030-12-31"], next);
+      await undoes(enactedBy(second), enactedBy(first));
+      assert.deepEqual(answers(old.norm), ["binds", "binds"]);
+    },
+
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+  "that a body is recorded as outside a norm doesn't free it where its adoption stands and only the event at which that starts counts for nothing":
+    async (s) => {
+      const { w, board, code } = await harbour(s);
+      const its = await code("MHS 10");
+      const doc = captured(w);
+      const vote = await attestedEvent(w, doc, "2020-01-01", "vote", [board]);
+      const at = { event: vote.id };
+      const adopting = { norm: its.id, body: board, act: at, cites: whole(doc), from: at, detail: null, reason };
+      const { id } = await wrote(w, recordAdoption, adopting);
+      const outside = { body: board, of: { norm: its.id }, cites: whole(doc), from: null, to: null, reason };
+      await wrote(w, recordOutside, outside);
+      const answers = [[], [vote.id], [id]].map((without) => told(w, its, board, "2024-01-01", without));
+      assert.deepEqual(answers, ["binds", "date_undetermined", "benchmark"]);
     },
 });

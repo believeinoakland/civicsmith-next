@@ -26,7 +26,6 @@ import { dayBeside, endedOn, type Turn } from "./ended.ts";
 import { textAt } from "./found.ts";
 import { onceHeld, onceIn } from "./once.ts";
 import {
-  adoptionsHeld,
   boundHeld,
   boundsHeld,
   citedHeld,
@@ -596,41 +595,14 @@ function saysHere(
   const hasSign = endedOn(turns, date) !== null;
   return !hasSign && standingOver(state, within, its, date).length === 0;
 }
-/** Whether an adoption that counts here itself starts at an event, or was made by one, of which only what doesn't count here
- *  tells, or was made by an act that stood otherwise by what counts here (`doubted`), or a reliance is by such a decision:
- *  it is left out, and still may bind. */
-function isUndated(
-  state: State,
-  counts: (documents: readonly string[]) => boolean,
-  lead: BindingTurnsOn,
-  doubted: readonly NormId[],
-): boolean {
-  const undated = lead.events.filter((event) => !counts(eventDocuments(state, event)));
-  if (undated.length === 0 && !lead.laws.some((one) => doubted.includes(one))) return false;
-  const adopted = adoptionsHeld(state, lead.norm);
-  const adoptions = (adopted.ok ? adopted.value : [])
-    .filter(({ adoption: { id } }) => lead.facts.some(({ fact }) => fact === id))
-    .map(({ adoption: { cites, act, from } }) => ({
-      ...{ cites, isLeft: "norm" in act && doubted.includes(act.norm) },
-      events: idsIn([act, from], "EVT"),
-    }));
-  // The decisions relied on are named beside the events of adoptions, and by which reliance isn't said.
-  const isReliedOn = undated.some((event) => !adoptions.some(({ events }) => events.has(event)));
-  return (
-    (isReliedOn && lead.facts.some(({ is, document }) => is === "reliance" && counts([document]))) ||
-    adoptions.some(
-      ({ cites, isLeft, events }) =>
-        counts(documentsIn(cites)) && (isLeft || undated.some((event) => events.has(event))),
-    )
-  );
-}
 /** What the norm's owner answers on a day of whether it binds the office, with nothing else in the record than what counts
  *  here; `null` where it answers nothing, or that can't be told. What doesn't count is left out: each fact and each line by
- *  the document it was read in, the events that these go by, and the laws that impose the norm, the acts that adopted it
+ *  the document it was read in, the events that these go by, each relation by which a vote was taken back by its own letter,
+ *  and the laws that impose the norm, the acts that adopted it
  *  and the norms that lead to it, by their own and by what shows that they do; and so is one of the norms, that one among
  *  them, which stood otherwise on the day by what counts here (`aloneOn`), or whose section that says so did (`saysHere`).
- *  What is left out may only make it bind the less: so an act by which another edition was adopted later, which is but a
- *  sign that this adoption may have ended, is left out by its own documents alone, and stays one by the letter that counts. */
+ *  What a letter that counts tells of an act or an event that is left out, its day alone being unknown, the owner has by
+ *  itself (`bindsWithout`): an adoption, a reliance, another edition's, or that a vote was taken back. */
 export function boundOn(
   state: State,
   within: CallContext | null,
@@ -664,18 +636,18 @@ export function boundOn(
   const without = new Set<string>([
     ...[...norms].filter((one) => !held.includes(one)),
     ...doubted,
-    ...leads.value.flatMap(({ facts, lines, events }) => [
+    ...leads.value.flatMap(({ facts, lines, events, reversals }) => [
       ...facts.filter(({ document }) => !counts([document])).map(({ fact }) => fact),
+      ...reversals.filter(({ documents }) => !counts(documents)).map(({ relation }) => relation),
       ...lines.filter((line) => !lineCounts(state, within, project, line as LineId)),
       ...events.filter((event) => !counts(eventDocuments(state, event))),
     ]),
   ]);
   const read = boundHeld(state, { norm, body: office, date }, without);
   if (!read.ok || read.value.answer !== "benchmark") return read.ok ? read.value : null;
-  // That nothing binds it is told only where nothing that was left out for its day may.
+  // That nothing binds it is told only where no norm that was left out for how it stood may.
   const mayBind = read.value.restsOn.some((one) => !("outside" in one || "benchmark" in one || "kindDefault" in one));
-  const isOpen = (doubted.length > 0 && mayBind) || leads.value.some((lead) => isUndated(state, counts, lead, doubted));
-  return isOpen ? null : read.value;
+  return doubted.length > 0 && mayBind ? null : read.value;
 }
 function bindsOn(...of: Parameters<typeof boundOn>): Told {
   const read = boundOn(...of);
@@ -953,7 +925,7 @@ export function ruleDocuments(
     ...shownBy,
     ...withVersions([norm, ...laws.map((law) => law.norm)]),
     ...rules.flatMap((rule) => [...timeDocuments(state, rule.norm), ...overrideDocuments(state, rule)]),
-    ...leads.flatMap(({ norm: one, facts, lines, laws: imposing, provisions, events }) => [
+    ...leads.flatMap(({ norm: one, facts, lines, laws: imposing, provisions, events, reversals }) => [
       // Of a law and of an act of adoption, what was done to any part of it is among these; and what displaces the section
       // by which it says so.
       ...withVersions([one, ...imposing]),
@@ -962,6 +934,7 @@ export function ruleDocuments(
       ...facts.map(({ document }) => document),
       ...lines.flatMap((line) => lineDocuments(state, line as LineId) ?? []),
       ...events.flatMap((event) => eventDocuments(state, event)),
+      ...reversals.flatMap(({ documents }) => documents),
     ]),
   ];
   return [...new Set(all)].filter((one) => allCount(state, within, project, [one])).sort();

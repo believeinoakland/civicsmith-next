@@ -71,8 +71,8 @@ export function answerFor(
   return removed.length === 0 ? found : { ...found, removed };
 }
 
-/** What it turns on, as the call sees it, whether a norm binds whoever owes, on any day: the documents of the facts and of
- *  the lines; the events; the norms that lead to it, itself first, and the laws that impose one or by which one was
+/** What it turns on, as the call sees it, whether a norm binds whoever owes, on any day: the documents of the facts, of
+ *  the lines and of what says that a vote was taken back; the events; the norms that lead to it, itself first, and the laws that impose one or by which one was
  *  adopted, whose own force counts; the portions by which these do so, `null` for one of which any part counts; and the
  *  days on which it may turn, which are never kept or shown. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -97,6 +97,7 @@ export function bindingBehind(
     documents: [
       ...turns.flatMap(({ facts }) => facts.map(({ document }) => document)),
       ...lines.flatMap(({ documents }) => documents),
+      ...turns.flatMap(({ reversals }) => reversals.flatMap(({ documents }) => documents)),
     ],
     events: [...turns.flatMap(({ events }) => events), ...lines.flatMap(({ events }) => events)],
     norms: [...new Set([norm, ...turns.flatMap((one) => [one.norm, ...one.laws])])],

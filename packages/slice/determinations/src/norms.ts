@@ -67,10 +67,11 @@ export function textKept(state: State, ctx: CallContext, norm: string): readonly
  *  nothing binds: `by` each norm that leads to that, the facts, the lines, the laws, the provisions by which one is
  *  imposed, taken in or adopted, and the events by which it is put in force for the office, or isn't; and `owns`, what
  *  bounds each of these norms, laws and provisions, and each portion that displaces one of these, each once. A look pins
- *  it, so the days on which that may turn are left out: each is a document's, and goes with it. */
+ *  it, so the days on which that may turn are left out, and the relations by which a vote was taken back: each is a
+ *  document's, and goes with it. */
 // canon:2fvj3r — Expunging
 export type Bound = { readonly by: readonly Lead[]; readonly owns: readonly Own[] };
-type Lead = Omit<BindingTurnsOn, "days">;
+type Lead = Omit<BindingTurnsOn, "days" | "reversals">;
 /** An override is listed by its owner whatever day is asked. */
 const ANY_DAY = "2000-01-01";
 export function boundBy(
@@ -82,7 +83,7 @@ export function boundBy(
   const { bindings, whole } = state.given;
   const turns = bindingTurnsOn(bindings, whole(), norm, isOffice(state, office), aboveOf(state, whole(), office));
   const by: readonly Lead[] = turns.ok
-    ? turns.value.map(({ days: _, ...lead }) => lead)
+    ? turns.value.map(({ days: _days, reversals: _reversals, ...lead }) => lead)
     : [{ norm, facts: [], lines: [], laws: [], provisions: [], events: [] }];
   const each = new Set(by.flatMap((lead) => [lead.norm, ...lead.laws]));
   const said = by.flatMap(({ provisions }) => provisions);

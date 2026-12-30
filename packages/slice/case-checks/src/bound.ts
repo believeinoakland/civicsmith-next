@@ -52,11 +52,12 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
     return events.includes(null) ? null : [...by.documents, ...events.flatMap((one) => one ?? [])];
   };
   return new Set(
-    leads.flatMap(({ norm, facts, lines, laws, events }): string[] => [
+    leads.flatMap(({ norm, facts, lines, laws, events, reversals }): string[] => [
       ...facts.filter(({ document }) => isLost([document])).map(({ fact }) => fact),
       ...lines.filter((line) => isLost(ofLine(line))),
       ...laws.filter((law) => isLost(ofNorm(law))),
       ...events.filter((event) => isLost(ofEvent(event))),
+      ...reversals.filter(({ documents }) => isLost(documents)).map(({ relation }) => relation),
       ...(isLost(ofNorm(norm)) ? [norm] : []),
     ]),
   );

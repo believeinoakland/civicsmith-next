@@ -6,7 +6,7 @@ import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture"
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { adoptionsOf, bindingTurnsOn, bindsWithout, bodiesAbove } from "@civicsmith/substrate-norm-binding";
+import { bindingTurnsOn, bindsWithout, bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import {
   inForce,
   inForceTurns,
@@ -97,8 +97,6 @@ export const turnsOnHeld = (state: State, norm: NormId, office: EntityId) =>
       aboveHeld(state, office),
     ),
   );
-export const adoptionsHeld = (state: State, norm: NormId) =>
-  onceHeld(state, named("adoptions", norm), () => adoptionsOf(state.given.bindings, state.given.whole(), norm));
 export const boundHeld = (
   state: State,
   of: { readonly norm: NormId; readonly body: EntityId; readonly date: string },

@@ -23,7 +23,7 @@ import {
 } from "@civicsmith/substrate-norms";
 import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { actSaid, holdsOn, isCounted, laterEditions, stillHolds, takenBack } from "./adoption-ends.ts";
+import { actSaid, holdsOn, isCounted, laterEditions, stillHolds } from "./adoption-ends.ts";
 import { type Walked, walked } from "./bodies-above.ts";
 import { parseBindsAt, parseNormArgs, parseOutsideOf } from "./declare.ts";
 import { adoptionFrom, benchmarkFrom, impositionFrom, outsideFrom, relianceFrom, rowSeen } from "./facts.ts";
@@ -38,6 +38,7 @@ import { calendarDate, json, text, textOrNull } from "./shapes.ts";
 import { adoptionEvents, adoptionStart, standing } from "./standing.ts";
 import { BindingState, isDecision } from "./state.ts";
 import { CHANGE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
+import { enactmentTakenBack, takenBack } from "./taken-back.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -89,9 +90,8 @@ function* groundsOf(state: BindingState, ctx: CallContext, norm: Norm, ask: Ask)
     };
   }
   for (const row of counted("reliance")) {
-    if (without.has(text(row.decision))) continue;
-    // One put off or canceled since, or whose date the call may not read, is not known to have been made.
-    const isDated = state.whenOf(ctx, row.decision) !== null;
+    // One put off or canceled since, whose date the call may not read or that counts for nothing, is not known to have been made.
+    const isDated = !without.has(text(row.decision)) && state.whenOf(ctx, row.decision) !== null;
     yield {
       basis: { reliance: text(row.id) as C.BindingFactId },
       holds: isDated,
@@ -414,10 +414,9 @@ export function bindingTurnsOn(
       ...isOf(issuer === null ? [] : [issuer, state.given.readAs(issuer)]),
       ...isOf([...fromParts, ...outside].flatMap(eitherOf)),
     ];
-    // What may have ended an adoption: another edition that its body adopted, and an event that took its act back.
+    // What may have ended an adoption: another edition that its body adopted.
     const later = adoptions.flatMap((row) => laterEditions(state, ctx, row));
     const others = [...new Map(later.map(({ row }) => [text(row.id), row])).values()];
-    const reversals = adoptions.flatMap((row) => takenBack(state, ctx, row));
     const acts = adoptions.flatMap((row) => actSaid(row) ?? []);
     // Each law's own days: between two that impose the norm there may be days on which none did.
     const laws = [
@@ -426,6 +425,12 @@ export function bindingTurnsOn(
         ...[...adoptions, ...others].flatMap((row) => actSaid(row)?.norm ?? []),
       ]),
     ];
+    // What took back a vote by which one of the adoptions, or the norm, a law or an act itself, was made.
+    const undone = [
+      ...takenBack(state, ctx, adoptions.flatMap(adoptionEvents)),
+      ...[id, ...laws].flatMap((one) => enactmentTakenBack(state, ctx, one)),
+    ];
+    const reversals = [...new Map(undone.map((one) => [one.relation, one])).values()];
     const saying = [...impositions.map(imposedBy), ...acts, ...incorporating(state, ctx, id).map(takesIn)];
     const provisions = [
       ...new Map(
@@ -457,6 +462,7 @@ export function bindingTurnsOn(
           ...reliances.map((row) => text(row.decision) as EventId),
         ]),
       ],
+      reversals: reversals.map(({ relation, event, documents }) => ({ relation, event, documents })),
     });
   }
   return accept(found);
