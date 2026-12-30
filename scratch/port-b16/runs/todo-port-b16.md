@@ -77,3 +77,5 @@ nhsc7w00f  flaw  changeSeen  (open)
 - answer-day BUILT 407b4fe22, read by me, sound; merged into joint-low (ids n5at9k6yv). Shared LABEL rule beneath ai-gate + answer-check: small, for Arch, not built. JOINT LOW = norm-days, offices, low-words, why, answer-day; waits for redaction (3rd reader), sm-b15-noticed (2nd reader)
 - joinlow16.py writes b16-joint-low/pr.md; ids.txt beside it
 - 1265: 2nd reader mended a leak (664960b7e, passed), SOUND; raised nxec5g4wx (staleSince), n3nmrzcw6 (matchOccurrence). TO MERGE into joint-low. Small left: of two calculations a surely late one goes before one known by the month that may be in time (read-2.md 5)
+- duties merged into joint-low (e0c5b288d); page draft: p19/b16-handover-top.md, worktree sm-b16-handover
+- Port: 1270 written on claude/br-claim-out (also slice/counsel-packets saidByAction + a phrase: agreed). Port #36 follows #35 within hours
