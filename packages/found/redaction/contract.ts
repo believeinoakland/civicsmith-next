@@ -173,7 +173,9 @@ export type LeftOut =
  * or a block. Nor, of any place there: where its line broke, and over how many lines the words ran; the size of its letters,
  * where a program shrank them to fit; whether a gap on it was wider than a letter's height or its letters were set apart by
  * more than a seventh of that; into how many parts of the file's structure the words were marked, one for each word in some;
- * by chance, a line that begins as others do though a block beside it was as wide as it; and what an area drawn
+ * by chance, a line that begins as others do though a block beside it was as wide as it; a column blank on
+ * the words' own row, where on every row around it the words end less than a letter's height before it, as words of a
+ * sentence do; and what an area drawn
  * by hand leaves in sight beside it. Else the page says nothing of how many letters went, where each stood or how far they
  * reached. Nor do the fonts
  * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
