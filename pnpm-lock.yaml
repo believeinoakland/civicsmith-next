@@ -3797,6 +3797,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../ops
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../store
     devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*

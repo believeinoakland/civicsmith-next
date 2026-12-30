@@ -18,12 +18,39 @@
 // Where a package tells an act for a hidden project to nobody outside it, one stands for each caller as the acts they
 // may learn of leave it. Nothing puts one that was set aside back among the open: whoever wants it takes it up. What
 // refuses the taking up of an open one refuses this alike, and it is judged anew as it is taken up: what it rests on
-// may have changed. Once what it rests on is out of the caller's sight, or expunged, it is as one not held, a row kept
+// may have changed. Once what it names is out of the caller's sight, or expunged, it is as one not held, a row kept
 // of it emptied too; and with an expunging goes the reason, which may quote what went. Of two members who take one up
 // at once, the first written holds; that another set it aside a moment before keeps nobody from taking it up. One set
 // aside counts for nothing: nothing rests on it, counts it among what is open, or takes its words. One taken up after
 // it was set aside is still answered among those set aside, with both acts, to whoever may see all that was proposed;
 // nothing counts it as one that is set aside.
+//
+// Rule: on what a machine's words rest. What a proposal names, cites and chooses goes by that alone, as above. Its free
+// words, those that are the AI's own, may draw on anything that its run had read by then, and so may why a member set it
+// aside, which may quote them. So a package tells them to a call that may see all of that, and to no other:
+//
+//   the words are                 a call that may not see all of it
+//   beside what is proposed       is told the proposal with a text of nothing in their place, as where the AI gave none
+//   the proposal itself           is told nothing: to it there is none, in a list, a count or an act
+//
+// Nothing says that words are left out. `proposalsTold` alone judges it, by what the package that keeps the runs says
+// (`registerRunReads`). What a member took up is theirs and stays, and only somebody who was told the words could take
+// them up; of the proposal kept beside it, the words that they changed are still the AI's. Once a document is expunged,
+// or a file of it gives way, the free words go for good that any run which had read it proposed (`WordsForgetter`).
+//
+// A package that receives proposals does five things for it:
+//   1. it exports one constant, `FreeWords`, beside the op that proposes: one for each such op;
+//   2. every read that tells a proposal, the list and each other, asks `proposalsTold` with that constant for one answer
+//      alone, after its own judging of what the proposal names; a position to read on from is judged likewise, or it
+//      would tell that something stands there; so are the acts that take one up and set one aside: what is taken up is
+//      what was told, a text of nothing among it, and one that is `null` is refused as one not held;
+//   3. it takes a text of nothing from a machine wherever its words stand beside, and its op tells the machine that it may
+//      give none; or an empty one would tell what the row above keeps silent;
+//   4. it gives its `WordsForgetter` as it starts;
+//   5. the composition root gives the constant with the op as a tool (`free` of `ToolGiven`, `slice/run-kinds`), by which
+//      proposals are counted.
+// One whose tools give no `free` doesn't do so yet: it still tells such words by what the proposal names alone, and removes
+// them only with that.
 
 import type { Branded, Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
@@ -35,6 +62,7 @@ import type {
   OpName,
   RecordShape,
 } from "@civicsmith/kernel-ops";
+import type { Actor, ExpungeGround, GroundIncomplete, HoldInPlace, HoldUnknown } from "@civicsmith/kernel-store";
 import { newDraftId as newDraftIdImpl, parseDraftMark as parseDraftMarkImpl } from "./src/draft.ts";
 import {
   openProposalsShape as openProposalsShapeImpl,
@@ -59,8 +87,12 @@ import {
   newRequestId as newRequestIdImpl,
   registerRoute as registerRouteImpl,
   registerRunQuestions as registerRunQuestionsImpl,
+  registerRunReads as registerRunReadsImpl,
+  registerWordsForgetter as registerWordsForgetterImpl,
+  wordsForgetters as wordsForgettersImpl,
 } from "./src/kernel.ts";
 import { declareWorkKind as declareWorkKindImpl } from "./src/kinds.ts";
+import { proposalsTold as proposalsToldImpl } from "./src/told.ts";
 import { judgeUptake as judgeUptakeImpl } from "./src/uptake.ts";
 
 // ---- the work kernel ----
@@ -222,6 +254,84 @@ export const isMadeAbout: (
   made: { readonly by: string; readonly project: string | null },
   about: readonly string[] | null,
 ) => boolean = isMadeAboutImpl;
+
+// ---- a machine's free words ----
+
+/** The places in a proposal where its proposer's own words stand (rule: on what a machine's words rest): `whole`, those
+ *  without which nothing is proposed, as a question's; `beside`, those that can be left out, as why. A place is the names
+ *  of the fields that lead to a text, with points between (`why`, `sentences.*.why`), `*` for each item of a list or each
+ *  field of an object. *Free* is every text but one that the package itself holds to the document cited, as a quotation:
+ *  that a run read a name somewhere doesn't make it one that the cited document has. An id, a code, a date or a figure is
+ *  none. Both empty state that the op takes no free words. */
+export type FreeWords = { readonly whole: readonly string[]; readonly beside: readonly string[] };
+
+/** What a proposal was made by, as its package keeps it: the name of the call that sent it, or the id of the run where that
+ *  is kept in its place; whether that was a machine; and when it was held, to the millisecond. An `OpenProposal` is one. */
+export type MadeBy = { readonly by: string; readonly machine: boolean; readonly at: Instant };
+
+/** How work learns what a machine's words rest on: takes a call's context, and returns what answers, for one answer to that
+ *  call, whether it may see all that the run of that name had read by an instant, and what the run is over; `false` where
+ *  that isn't known. */
+export type RunReads = {
+  readonly seen: (ctx: CallContext) => (made: Pick<MadeBy, "by" | "at">) => boolean;
+};
+/** What runs read is asked of somebody already. */
+export type RunReadsRegistered = "run_reads_registered";
+/** Takes the work kernel and how it is read what runs had read, and registers it; there is one, filled by the composition
+ *  root at startup. Until it is, no free word of a machine's is told. */
+export const registerRunReads: (work: WorkKernel, reads: RunReads) => Outcome<true, RunReadsRegistered> =
+  registerRunReadsImpl;
+
+/** Takes a package's hold, the call's context and where the free words of one op's proposals stand, and returns what tells
+ *  each proposal of one answer: made anew for the next, and before anything is waited for, since it asks of a run once.
+ *  Given by what a proposal was made and what holds it, as an `OpenProposal` or any object with its `proposal` and, once
+ *  it was set aside, its `aside`, it answers what the call is to be told of it. A member's, one that has no free words,
+ *  and one whose run's reads the call may all see: the very same. Any other: `null` where something stands at a place of
+ *  `whole`; else the same with a text of nothing at each place of `beside`, and with `null` for why it was set aside. A
+ *  place that isn't there, or holds `null`, is passed over; one that holds no text is a defect of the constant, and
+ *  throws. It judges nothing else: whether the call may see what the proposal names stays the package's to judge.
+ *
+ *  A run that is told the words of another by it has read what those rest on, and what it proposes then rests on that
+ *  too: that is kept by the package that keeps the runs, and no package here does anything for it. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const proposalsTold: (
+  hold: WorkHold,
+  ctx: CallContext,
+  free: FreeWords,
+) => <T extends { readonly proposal: JsonValue; readonly aside?: SetAside | null }>(made: MadeBy, held: T) => T | null =
+  proposalsToldImpl;
+
+/** What a package gives to remove for good the free words of what one run proposed: takes by whom it was proposed, as
+ *  `MadeBy` has it, and from when on, with the ground and the member of the expunging that this follows, and answers
+ *  whether anything went, or by what it was kept.
+ *
+ *  Of each proposal by that name held at that instant or later, by the package's own `expunge`, tombstones in their
+ *  place: of one still open, the words beside, or all of it where they are the proposal; of one set aside the same, and
+ *  why it was, while by whom and when stay; of one taken up, what is kept of the AI's own text beside what the member
+ *  made, which itself stays. It asks the hold of its own rows (`askHold` of `kernel/store`). It is asked again after a
+ *  stop, after a hold and for another document, and then finds nothing where it was before; and it is asked once for each
+ *  name by which the run may be kept, so it answers `false` for one that names nothing here. What goes because the
+ *  document that a proposal cites is expunged stays the package's own to find, as before. */
+// canon:2fvj3r — Expunging
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type WordsForgetter = (
+  of: { readonly by: string; readonly from: Instant },
+  on: { readonly ground: ExpungeGround; readonly by: Actor },
+) => Promise<Outcome<boolean, GroundIncomplete | HoldInPlace | HoldUnknown>>;
+/** That package gave one already. */
+export type WordsForgetterRegistered = "words_forgetter_registered";
+/** Takes a package's hold and what removes its words, and registers it; there is one for each package, given as it
+ *  starts. */
+export const registerWordsForgetter: (
+  hold: WorkHold,
+  forget: WordsForgetter,
+) => Outcome<true, WordsForgetterRegistered> = registerWordsForgetterImpl;
+/** Takes the work kernel and returns every forgetter with the package it is of, for the package that keeps what runs
+ *  read, which alone knows which runs had read a document. */
+export const wordsForgetters: (
+  work: WorkKernel,
+) => readonly { readonly owner: OpDescription["owner"]; readonly forget: WordsForgetter }[] = wordsForgettersImpl;
 
 // ---- kinds of work ----
 
@@ -456,7 +566,7 @@ export type SettingAside = { readonly proposal: WorkProposalId; readonly reason:
 
 /** What the record keeps of a proposal set aside, beside the proposal, and what the act answers: the proposal, the
  *  member who set it aside, when, and the reason they gave or `null`. The reason may quote what was proposed, so it is
- *  shown only to a caller who may see everything the proposal names. */
+ *  shown only to a caller who may see everything the proposal names, and all that a machine's words rest on (rule). */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export type ProposalSetAside = {
   readonly proposal: WorkProposalId;

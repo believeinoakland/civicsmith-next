@@ -1137,6 +1137,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: [
       "RouteRegistered",
       "RunQuestionsRegistered",
+      "RunReadsRegistered",
+      "WordsForgetterRegistered",
       "WorkKindMalformed",
       "WorkKindNotOwned",
       "WorkKindTaken",
