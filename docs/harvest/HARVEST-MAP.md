@@ -2134,6 +2134,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1269** [A case says that the law behind a duty it cites had ended, and its owners may leave an event out of the timeline](rulings/1269.md). 30 December, a session, under Bob's delegation
 - **1270** [No action claims on a member's word that a rule was broken](rulings/1270.md). 30 December, a session, under Bob's delegation
 - **1271** [`gpt-6.2-sol` is tried on the assistant's jobs, within a limit that Bob set](rulings/1271.md). 30 December, Bob
+- **1272** [Another rule displaces a duty only for an office that it is shown to bind](rulings/1272.md). 30 December, a session, under Bob's delegation
 - **1273** [What met a duty counts only once its day has come](rulings/1273.md). 30 December, a session, under Bob's delegation
 - **1274** [On a question's page the run that raised it is shown to nobody](rulings/1274.md). 30 December, a session, under Bob's delegation
 - **1275** [An adoption of a standard ends on the day the act that made it is repealed or withdrawn](rulings/1275.md). 30 December, a session, under Bob's delegation
@@ -2144,6 +2145,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1280** [That a calculation is stale is told to each member from the day on which they came to read its figures otherwise](rulings/1280.md). 30 December, a session, under Bob's delegation
 - **1281** [In a covered PDF, a font that lost letters is written anew from one list of what may stand in it](rulings/1281.md). 30 December, a session, under Bob's delegation
 - **1282** [Every owner reads a case that another owner prepared, and agrees to it or says what they object to](rulings/1282.md). 30 December, a session, under Bob's delegation
+- **1283** [That a calculation went stale is told to each from the day on which it did for them](rulings/1283.md). 30 December, a session, under Bob's delegation
+- **1286** [An end of a duty's law that only a paper not open to all the project shows is stated in the case as a conflict with a record not shown](rulings/1286.md). 30 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
