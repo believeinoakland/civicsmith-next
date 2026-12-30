@@ -72,3 +72,10 @@
 12:07:41 slice/case-checks check passed
 12:07:41 slice/success-records begins
 12:08:08 slice/success-records once provisions passed
+12:11:21 slice/filings check passed
+12:11:21 slice/breach-effects begins
+12:14:27 slice/breach-effects check passed
+12:17:04 slice/success-records check passed
+12:17:04 slice/counsel-packets begins
+12:19:57 slice/counsel-packets check passed
+12:19:57 ended

@@ -8,10 +8,16 @@
 - 11:18 main 4a3d619b5c (1321) taken in, installed, whole typecheck 225 passed, package-keys (30) clean, pushed. Main isn't taken in again before the list is through.
 - 11:19 the runs begin; each step with its time in runs/progress.txt.
 - 11:21 norms passed whole. norm-binding `open` failed at one case: it declared a statute's correction with `corrects`, which norms refuses for a text that isn't kept inside the team.
-## Second runs of a file
+- 11:44 norm-answers' check failed though its 11 files passed: the lander had declared a name twice in reevaluation's test world while it ran (types only); no file ran again.
+- 12:19 the list is through: 22 packages passed.
+- 12:20 main hasn't moved; biome, package-keys (30), contracts clean; pushed at 9e4550af52.
+- 12:21 pull request 1322, ready, no auto-merge, unsubscribed.
+## Second runs of a file: 3, all avoidable
 1. norm-binding open.test.ts: AVOIDABLE (a new case; the refusal stands in norms src/declare-norm.ts and could have been read). No other new case gives `corrects`.
 2. norm-answers provisions.test.ts (failed 11:37 at two of its three cases): AVOIDABLE, both by the case's own givens. `renumbers` is no role of the shared world's laws (tools/world substrate-policies.ts has `repeals` alone), so that part is taken out: a part that left its section before the repeal stays proven in ended.test.ts and in norms, and `hasLeft` of `turnsOf` by no case. And "Test Stat. § 8" composes no key, so two texts of it were no versions of one law: now "P.E.B.L. § 8". Looked for in every other new case: none names another role, and the citations of versions compose a key.
 3. reevaluation stale-sight.test.ts (failed 11:39): AVOIDABLE. Its world gave the questions no reader of how money facts stand (`rows` of tools/world-questions, which says so in its comment), so that a leg on a calculation made of them was `target_limited`. Mended in its test/workers/beneath.ts; question-reading has a world of its own that gives it. No other new case has a leg on a calculation of money facts.
+## Read by nobody but the lander
+4d7eadbd04 (norm-answers provisions cases), and the two of reevaluation's test world: "its test world tells how money facts stand" and 9e4550af52. Tests alone.
 ## Read by the coordinator
 72f9feefa4, ef77e3a004, and the merge cd4b3c7a04 of 35ae60d7ab with its two mends: `next` of a reversal is named among what an answer rests on in obligations `src/displaced.ts` and success-records `src/rests.ts`.
 ## The one list, lowest first (runner: run-br-joint-38.mjs, state in runs/)

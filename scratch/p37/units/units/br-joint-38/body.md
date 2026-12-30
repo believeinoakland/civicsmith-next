@@ -16,7 +16,7 @@ Five units that were built and read apart and land together (harvest map §6 ite
 
 **A section entered with the same passage as one of its parts** (found as the units were joined): where a law's section is found by the passage cited, both count, since the passage doesn't tell them apart; where one still stands and the other doesn't, it isn't known whether the law still says it. *Tradeoff:* more is undetermined until the section's own passage is entered as wide as it is.
 
-**Avoidable runs of tests:** AVOIDABLE.
+**Avoidable runs of tests:** three files ran a second time, and each could have been avoided: a new case in `substrate/norm-binding` (`open`), in `slice/norm-answers` (`provisions`) and in `slice/reevaluation` (`stale-sight`) asked for something that its own test world doesn't have, or that the package beneath refuses. All three could have been read in the text. No fault of the program was found by a run. One part of a case was taken out, since the shared test world knows no renumbering: that a portion which had left its section isn't ended with it is proven in `substrate/norms` and in the table of `slice/norm-answers`, and not by a case of its reading.
 
 ## Part 1
 
