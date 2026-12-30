@@ -769,6 +769,7 @@ import {
   liveDeadlines,
   OBLIGATIONS_PACKAGE,
   OBLIGATIONS_WORK_KINDS,
+  obligationOf,
   registerHypothesisTest as obligationsHypotheses,
   registerOccurrenceEvidence,
   registerProceedingReader,
@@ -780,6 +781,7 @@ import {
   OFFICE_ACTS_WORK_KIND,
   officeActsFollowExpunged,
   officeActsResting,
+  officeActsWorkStands,
   registerKeptReader as registerKeptInOfficeActs,
   registerTextReader as registerTextInOfficeActs,
   startOfficeActs,
@@ -2810,6 +2812,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         ...([contradictionActs, read.record, keepAwayReader(aiCatalog), suggestionsReader(aiAccounts)] as const),
         (ctx, project, ask) => analysisWorkStands(analysisProposals, ctx, project, ask),
         plannedOf(plans),
+        (ctx, project, ask) => officeActsWorkStands(officeActs, ctx, project, ask),
       ),
       wordsForgetters: () => wordsForgetters(bound.work),
     }),
@@ -3189,6 +3192,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...{ record: own, ops: ownOps, instanceNamed, activeProject: common.activeProject, inquiries, norms, datasets },
     ...{ money, analysis, analysisProposals, safety, drafts, publication, actions: actionKeeping.held, filings },
     ...{ determinations: determining, plans },
+    powerNamed: (ctx: CallContext, id: string) => {
+      const power = obligationOf(obligations, ctx, id, today());
+      return power.ok ? power.value.fields.performance.act : null;
+    },
   };
   const feed = kept(
     startFeed({
