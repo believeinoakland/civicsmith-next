@@ -107,13 +107,13 @@ import {
   interestSource,
   REGISTER_IMPORTS_BUNDLES,
   REGISTER_IMPORTS_PACKAGE,
-  REGISTER_WORK,
   REGISTERS_ITEMS,
   type RegisterImports,
   registerImportsResting,
   registerInterestTurns,
   startRegisterImports,
 } from "../../contract.ts";
+import { workOf } from "./runs.ts";
 
 // Fetch, sign-ins and attestations are started here too, since standing acts give fetch its gate.
 const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
@@ -533,7 +533,7 @@ const started = starter("slice-registers", (w) => {
       ops: mine.ops,
       record: mine.record(REGISTER_IMPORTS_BUNDLES),
       scheduler: mine.scheduler,
-      work: mine.work([REGISTER_WORK]),
+      work: workOf(w),
       items: mine.items(REGISTERS_ITEMS),
       secrets: value(bindSecretsPackage(credentialsOf(w).sealed, REGISTER_IMPORTS_PACKAGE.name, [ALERT_KEY])),
       registers,
