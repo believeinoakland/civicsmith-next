@@ -52,3 +52,5 @@
 - 08:54 1313 ON MAIN (joint 36), 76 closed, Arch told. 12b+13+14b in their runs.
 - 08:54 ARCH: at the handover's head: main taken in once, before the first run, never mid-list (done). Hand 12b/13/14b over in their state at 50%, no more run begun.
 - 08:59 1314: ci failed in ui/shell session.test (its helper asks a page that reloads itself): mended in test/chromium.ts, read by a worker; main with 1313 in; ci runs again; merge26 -> runs/merge-1314b.log; 1312 after it.
+- 09:17 1314 ON MAIN (joint 37), 26 closed; Arch, Port B told. 1312 next.
+- 09:18 14b LANDER STOPPED at f2e5019fd: 9 of 15 passed; next slice/case-preparation, by --behind-main (gate). UNREAD: 2bacc5c15 bea1d5b6a 779caba04 f2e5019fd, merge 41de990a2. PORT #37 goes on.

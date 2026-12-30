@@ -11,3 +11,14 @@
   ✔ a prepared case that names a rule as left out is judged again once a paper of that rule is found to hold a text that is sold (2964.600238ms)
   ✔ a prepared case is moved once a paper that it was only judged by is deleted for cause from another published case (3620.038017ms)
   ✔ where its documents move each time a case is composed, nothing of what was determined or left out is given (3481.682491ms)
+  ✔ a review copy gives what a case states of a rule and what was left out, goes by the papers of these alone, and a list shipped no more voids the case (4478.545461ms)
+✔ chosen.cases.ts (30057.391502ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30400.861492
+ran and passed: packages/slice/case-checks/test/chosen.test.ts

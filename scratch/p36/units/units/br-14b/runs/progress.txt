@@ -52,3 +52,16 @@
 09:04:33 slice/case-checks once confirmed passed
 09:04:50 slice/case-checks once told-left-out passed
 09:05:22 slice/case-checks once left-out passed
+09:06:05 slice/case-checks once chosen passed
+09:07:36 slice/case-checks once judging passed
+09:08:22 slice/case-checks once settled passed
+09:09:11 slice/case-checks once after passed
+09:09:46 slice/case-checks once told passed
+09:14:06 slice/case-checks check FAILED 1
+09:14:06 stopped
+09:14:50 slice/case-checks begins
+09:16:37 slice/case-checks check passed
+09:16:37 slice/case-preparation begins
+09:17:31 slice/case-preparation once agreeing passed
+09:17:53 slice/case-preparation check FAILED 1
+09:17:53 stopped
