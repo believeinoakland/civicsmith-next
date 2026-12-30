@@ -34,9 +34,26 @@ const BASES = [
 const LINE_MAX = 300;
 const BESIDE_MAX = 2000;
 
+/** How a case may tell of somebody, in the order they are offered. */
+const TOLD = ["by_name", "by_title", "by_both"] as const satisfies readonly Person["told"]["is"][];
+const TOLD_AS = {
+  by_name: "screen.case.person-by-name",
+  by_title: "screen.case.person-by-title",
+  by_both: "screen.case.person-by-both",
+} as const satisfies Record<Person["told"]["is"], string>;
+/** How the case tells of somebody listed, beneath their name; nothing of one told by name. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export const toldSaid = (told: Person["told"]): View | null =>
+  told.is === "by_name"
+    ? null
+    : sentences(
+        said(told.is === "by_title" ? "screen.case.person-told-title" : "screen.case.person-told-both"),
+        written(told.title),
+      );
+
 const back = (all: readonly Person[]) =>
-  all.map(({ key, name, basis, beside, cites }, at) => ({
-    ...{ key, name, basis, beside },
+  all.map(({ key, name, told, basis, beside, cites }, at) => ({
+    ...{ key, name, told, basis, beside },
     cites: cites.map((cite, place) => ("unseen" in cite ? { keep: { in: at, cite: place } } : cite)),
   }));
 
@@ -63,6 +80,21 @@ function naming(view: CaseView, draft: Draft, all: readonly Person[], writes: Ch
       takes: "line",
       most: LINE_MAX,
       ...(one !== undefined && { starts: one.name }),
+    }),
+    field({
+      name: `${of}-told`,
+      label: "screen.case.person-told",
+      help: "screen.case.person-told-help",
+      takes: { one: TOLD.map((is) => ({ value: is, words: said(TOLD_AS[is]) })) },
+      choices: "plain",
+    }),
+    field({
+      name: `${of}-title`,
+      label: "screen.case.person-title",
+      help: "screen.case.person-title-help",
+      takes: "line",
+      most: LINE_MAX,
+      ...(one !== undefined && one.told.is !== "by_name" && { starts: one.told.title }),
     }),
     field({
       name: `${of}-basis`,
@@ -97,9 +129,13 @@ function naming(view: CaseView, draft: Draft, all: readonly Person[], writes: Ch
           const basis = given.chosen(`${of}-basis`) ?? one?.basis ?? null;
           if (name === null) return missing("screen.case.person-name-needed");
           if (basis === null) return missing("screen.case.person-basis-needed");
+          const is = (given.chosen(`${of}-told`) ?? one?.told.is ?? "by_name") as Person["told"]["is"];
+          const title = orNull(given.typed(`${of}-title`));
+          if (is !== "by_name" && title === null) return missing("screen.case.person-title-needed");
+          const told: Person["told"] = is === "by_name" || title === null ? { is: "by_name" } : { is, title };
           const stands = at === null || now === undefined ? null : { at, cites: now.cites };
           const beside = asksBeside ? orNull(given.typed(`${of}-beside`)) : (one?.beside ?? null);
-          const made = { key: now?.key ?? null, name, basis, beside, cites: cites.chosen(given, stands) };
+          const made = { key: now?.key ?? null, name, told, basis, beside, cites: cites.chosen(given, stands) };
           return now === undefined
             ? [...back(all), made]
             : back(all).map((each, place) => (place === at ? made : each));
@@ -130,6 +166,7 @@ export function people(view: CaseView, draft: Draft): View {
                 mark: withIcon("subject"),
                 words: strong(called(one.name)),
                 beneath: line(
+                  toldSaid(one.told),
                   said(codeWord("case-document", one.basis)),
                   citesLine(view, draft, one.cites, "screen.case.person-unshown"),
                   one.beside === null ? null : sentences(said("screen.case.person-beside-is"), written(one.beside)),

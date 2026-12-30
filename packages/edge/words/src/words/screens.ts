@@ -12062,7 +12062,21 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.part-not-drawn": {
     en: "This isn't worked out for the draft as it now stands. Draw the evidence again under Findings and their roles.",
   },
-  "screen.case.people-means": { en: "Everybody the case calls by name, and what allows it." },
+  "screen.case.people-means": { en: "Everybody the case tells of, by name or by title, and what allows it." },
+  "screen.case.person-told": { en: "How the case tells of them" },
+  "screen.case.person-told-help": {
+    en: "The owners choose. What they did stays in the case either way. If you choose nothing, they are named, or stay as they were.",
+  },
+  "screen.case.person-by-name": { en: "By name" },
+  "screen.case.person-by-title": { en: "By title only" },
+  "screen.case.person-by-both": { en: "By name and title" },
+  "screen.case.person-title": { en: "Their title or role" },
+  "screen.case.person-title-help": {
+    en: "As readers should read it, such as the head of the building department, and without the name. If only the title is shown, the name stays inside your team. A document that the case carries may still give it.",
+  },
+  "screen.case.person-title-needed": { en: "Write the title first, or choose to tell of them by name." },
+  "screen.case.person-told-title": { en: "Readers are told only the title:" },
+  "screen.case.person-told-both": { en: "Readers are told the name and the title:" },
   "screen.case.people-none": { en: "The case names nobody yet." },
   "screen.case.people-say": { en: "Every person a case names needs a reason that is on record, with what shows it." },
   "screen.case.person-add": { en: "Name this person" },
@@ -12508,6 +12522,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.review-copy.entry-at": { en: "Entry {n}" },
   "screen.review-copy.covered-contact": {
     en: "If it belongs to an office, an organization or a place, list it on the page of the case among the addresses of offices, and it is shown.",
+  },
+  "screen.review-copy.covered-name": {
+    en: "Write the title in place of the name, or choose on the page of the case to tell of this person by name.",
   },
   "screen.review-copy.covered-cites": {
     en: "Write the sentence differently, or take out what it cites, and it is shown.",

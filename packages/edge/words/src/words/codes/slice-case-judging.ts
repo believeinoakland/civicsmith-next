@@ -91,7 +91,8 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     withheld_source_misstated: "What the case says of an unnamed source is not what the record holds.",
     self_attested_misstated: "What the case says of who vouched for a document is not what the record holds.",
     withdrawal_waiting: "A source has taken back their agreement, and nobody has dealt with it.",
-    person_without_basis: "A person is named with no reason that allows it.",
+    person_without_basis:
+      "A person is named with no reason that allows it, or is told of by title and named all the same.",
     acceptance_lapsed: "Another team's work is no longer accepted.",
     statement_repeated: "A statement is the same as in the edition before, word for word.",
     copy_outdated:

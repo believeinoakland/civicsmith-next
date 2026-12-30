@@ -84,7 +84,12 @@ const tensionsIn = (facts: Evidence | null): string =>
     ),
   );
 const peopleIn = (facts: Evidence | null): string =>
-  listed((facts?.people ?? []).map(({ name, basis }) => `${safe(name)} · ${word(codeWord("case-document", basis))}`));
+  listed(
+    (facts?.people ?? []).map(
+      ({ name, title, basis }) =>
+        `${safe([name, title].filter(Boolean).join(", "))} · ${word(codeWord("case-document", basis))}`,
+    ),
+  );
 
 /** What isn't in the copy, so that nothing left out is taken for nothing there. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
