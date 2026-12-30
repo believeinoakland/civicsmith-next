@@ -37,7 +37,7 @@ What a case states is held to the evidence it carries (item 1086). A finding's c
 - **A prepared case is void, and a review copy taken back,** once any of it moves or goes.
 
 - **The pages.** Before a case is prepared, an owner is shown each suggestion against its claims, as far as they may see it, to connect or set aside, and each other answer with "Does this speak against the claim?", No in one press, which any owner can take back there; and how many stand set aside, with the way to them. Nobody else is told of any of it. The published page, a review copy and its file say what Civicsmith states was left out, apart from the author's statement.
-- **A fault names its act and rule** whatever the draft's rules are since. **A covered copy that still shows how wide an address was** says so, and how to hide it.
+- **A fault names its act and rule** whatever the draft's rules are since. **A covered copy that may still show how long the covered words were** says so, and how to hide it.
 
 ### Decisions of the session, none Bob's words
 
@@ -94,7 +94,7 @@ It also takes in, for a case that rests on a duty with limits, the documents tha
 - **Where an earlier member said that anybody can get a document** no longer stands filled in as the next one looks through it: both fields start empty, and what was said stands beside them. *Tradeoff:* whoever saves anew has to give it again.
 - The page of a case says that where a project has several owners each of the others agrees before one signs.
 - **Whether a document lists private persons by race, age or the like starts unanswered** each time somebody looks through it; what was answered before stands beside it (`6mfsp9`, `jszacq`).
-- A covered copy that still shows how wide an address was says what hides that: covering the whole table, column or page by hand.
+- A covered copy that may still show how long the covered words were says what hides that: covering the whole table or page by hand.
 - The contract of `kernel/credentials` says that `slice/case-preparation` is given a member's credential while they are away, and for what.
 
 # For the canon, to fold

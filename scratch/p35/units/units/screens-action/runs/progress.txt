@@ -58,3 +58,10 @@
 04:44:03 slice/action check passed
 04:44:03 slice/action-dates begins
 04:45:13 slice/action-dates once passed
+04:51:43 slice/action-dates check passed
+04:51:43 slice/filings begins
+04:51:43 slice/case-signing begins
+04:54:17 slice/case-signing once passed
+04:58:37 slice/filings once passed
+04:59:01 slice/case-signing check FAILED 1
+04:59:01 nothing new begins

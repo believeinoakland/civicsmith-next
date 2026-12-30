@@ -63,3 +63,12 @@
 - STARTED: LANDER OF JOINT 36 (lower packages now, edge/words and ui after the joint is on main).
 - 04:52 NOTICES SORTED (units/notices/sorted-35.md): 238 open; 110 in hand; 44 met (20 CLOSED now, 24 as joint/joint 36 merge: met-35.txt); 34 case units; 32 wait; LEFT: n7wa04dfy + 17 of rebuild 12a's action half (asked Arch for its place and 1270). natt9wj3h, n98e54kzd stay OPEN.
 - 1270 = claim and override out (br-claim-out ON ui-wizards), with n7wa04dfy; Arch agreed 04:47; next free 1271. The line in slice/plans to be agreed with Port B.
+- Port B agrees (04:48): 1270 changes CLAIMING in slice/plans and the test worlds of counsel-packets, plan-replies itself; tell it if a case of plans turns round.
+- 12b PART 2a WRITTEN fd1c70967 (jy9404 in). STARTED part 2b (reads 1 and 2a first). Then part 3 (pages), two blind readers.
+- 04:50 PORT B: 1266 step 1 + portionRelation at 3a6e9695b on sm-b16-norm-days, being read: WAIT for its word on the final commit, then: take it into br-every-day, use portionRelation in the filters (success-records, determinations), last reading, runs. It changes a little in ui/matter (a law moved as a whole links to the rule's page). nhqchj493's joined part on a rule asked whole = nh6e832yy, theirs.
+- 04:54 1294 (Port B's screens) ON MAIN 02641c9d7; joint's lander takes it in before edge/words. ntky5p503, n43c6npn9 may be doable now (ui/projects).
+- 04:56 1264: 'may still show', 'table or page' (not column): given to joint 36's lander.
+- 05:01 PORT B: FINAL 9b2bcfc1e of sm-b16-norm-days, sound; lands with claude/sm-b16-joint-low, BEFORE ours. NEXT FREE SLOT: 1268: take it in, portionRelation in both filters, read feecc8231, last reading.
+- 05:02 ARCH: I'm at 42%: BEGIN NO NEW UNIT; land the joint, joint 36 if it fits; hand over by 50%, start Port #36 (depth 30) myself. Order for #36: the joints; plan screen + wizards; 1268 and 1270; then the case's notices by subject (12b, 13, 14b, 15, 6c; units/notices/sorted-35.md). Next free item 1271. Arch #34 follows #33 at about the same time (ARCH-HANDOFF.md).
+- FREE SLOT NEXT = the HANDOVER drafter (claude/p35-handoff), not 1268.
+- JOINT: slice/case-signing check FAILED 1 at 04:59; cause sought.

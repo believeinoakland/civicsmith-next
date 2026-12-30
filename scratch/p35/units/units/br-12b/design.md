@@ -144,3 +144,9 @@ For Arch to fold: `xpbt1b` and `78563s` (the case says it), `wg1gr8` and `yqwgxt
 6. `left_out_inconsistent` is told at the leg for a duty, and at the event's document for an event. An event from a private list that is named as left out is `private_list_told`, as one in the timeline.
 7. **`statement_unconfirmed` is built whole**, in slice/case-judging (name), case-check-forms (`CHECKED`, the same line), slice/case-checks src/checks.ts (the rule: `at` of the part before `publishedAt` of the case's newest edition, of a case just composed), edge/words and the specification. A code renamed in one package alone doesn't compile in the others. 2b has nothing left of it but its case.
 8. slice/case-words has 25,482 bytes, slice/case-document 75,398, slice/case-facts 98,425.
+
+## 12. What part 2a built otherwise or decided
+
+1. The renewal asks the newest edition of the case that the draft is for, by the same comparison as the check (`at` before `publishedAt`), so the two can't differ. A write that changes only a cite confirms too.
+2. A draft that is moved to a case whose newest edition is older than its statement needs no new confirming: decision 6 of §10 as it stands.
+3. The op takes `timeline_out` from any writer, as `rules`; whether an event bears on a claim, or stands in the timeline at all, isn't asked there.
