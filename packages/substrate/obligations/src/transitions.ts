@@ -251,34 +251,37 @@ type Derived = Omit<ReturnType<typeof deriveOccurrence>, "unread"> & {
 const triggerKey = ({ trigger, resting }: Given): string =>
   canonical([trigger, resting && { ...resting, removed: [] }]);
 
-/** By which calculations an occurrence is told otherwise to some: one that who is in no project doesn't see (`measuredIn`)
- *  and one that may be stale to some alone (the same, `counts`), of those that count for anybody or that a change recorded
- *  before rests on. Any other is to each reading as it is to the whole record. */
+/** By which calculations an occurrence is told otherwise to some: one that who is in no project doesn't see (`measuredIn`),
+ *  and each thing by which one is stale to some and not to all (the same, `by`), of those that count for anybody or that a
+ *  change recorded before rests on. Any other is to each reading as it is to the whole record. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:m3nb22 — A count is a disclosure
 function entriesOf({ occurrence: { evidence }, outsiders }: Derived, recorded: readonly Row[]) {
   const named = (one: { readonly source: string; readonly calculation: string }) =>
     measuredIn(one.source, one.calculation);
   const rested = new Set(recorded.flatMap((row) => json<Rests>(row.rests).evidence ?? []).map((one) => named(one)));
-  const others = new Map(outsiders.map((one) => [named(one), one]));
-  const [limited, apart] = [new Set<string>(), new Map<string, string>()];
+  const open = new Set(outsiders.map(named));
+  const [limited, staling] = [new Set<string>(), new Map<string, readonly string[]>()];
   for (const one of evidence) {
-    const other = others.get(named(one));
-    const mayCount = one.when !== null && one.meets !== false;
-    const isBySight = one.bySight === true || (other !== undefined && other.current !== one.current);
-    if (other === undefined && ((mayCount && (one.current || isBySight)) || rested.has(named(one))))
-      limited.add(named(one));
-    if (isBySight && mayCount) apart.set(named(one), measuredIn(one.source, one.calculation, true));
+    const standing = (one.stalings ?? []).filter(({ stands }) => stands);
+    const isBySight = standing.length > 0 && !standing.some(({ by }) => by === null);
+    const mayCount = one.when !== null && one.meets !== false && (one.current || isBySight);
+    if (!open.has(named(one)) && (mayCount || rested.has(named(one)))) limited.add(named(one));
+    if (mayCount && isBySight)
+      staling.set(
+        named(one),
+        standing.flatMap(({ by }) => (by === null ? [] : [measuredIn(one.source, one.calculation, by)])),
+      );
   }
   const all = new Set(evidence.map(named));
   const sees = (key: string, set: readonly string[]) => all.has(key) && (!limited.has(key) || set.includes(key));
   return {
-    keys: [...limited, ...apart.values()],
+    keys: [...limited, ...[...staling.values()].flat()],
     /** The evidence of a derivation as a reading has it. */
     of: ({ occurrence }: Derived, set: readonly string[]): readonly Measured[] =>
       occurrence.evidence.flatMap((one) => {
-        const key = apart.get(named(one));
-        const current = key === undefined ? one.current : set.includes(key);
+        const by = staling.get(named(one));
+        const current = by === undefined ? one.current : !by.some((key) => set.includes(key));
         return sees(named(one), set) ? [{ ...one, current }] : [];
       }),
     /** Whether a reading sees the calculation that a change rests on, stale to it or not. */

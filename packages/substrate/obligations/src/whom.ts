@@ -26,8 +26,8 @@ import type { ObligationsState } from "./state.ts";
 /** The readings a change is told to, each by the projects that whoever has it is in: of `projects`, those that a document
  *  telling of the source, of an amount that its trigger's condition goes by, or of what met it, was limited to, or that an
  *  earlier change of the occurrence names, the first ones first. A match whose limits can't be told stands among them as
- *  what it names (`namedIn`): whoever sees that is "in" it. So does a calculation that somebody can't see, or that is stale
- *  to some alone (`measuredIn`), with what its source was asked (`ask`). `joint` holds each limit of a document to several of these, and `on` the
+ *  what it names (`namedIn`): whoever sees that is "in" it. So does a calculation that somebody can't see, and each thing
+ *  that makes one stale to some alone (`measuredIn`), with what its source was asked (`ask`). `joint` holds each limit of a document to several of these, and `on` the
  *  documents and norms that what is told turned on for each of `sets`, in their order. */
 export type Told = {
   readonly projects: readonly string[];
@@ -55,18 +55,18 @@ function matchIn(one: string): NonNullable<Rests["match"]> | null {
   return { event, payment };
 }
 
-/** A calculation of a source, as one key, which stands among the projects as a match does: whoever sees it is in the first,
- *  and whoever sees it and isn't told that it is stale is in the second (`counts`). They are two, since who sees it as
- *  stale was told of what it met, and who doesn't see it wasn't. */
-export const measuredIn = (source: string, calculation: string, counts = false): string =>
-  canonical({ source, calculation, ...(counts ? { counts } : {}) });
+/** A calculation of a source, as one key, which stands among the projects as a match does: whoever sees it is in it; or,
+ *  with what makes it stale, or did, to who sees that (`by`), as another, which whoever sees both is in. So nobody goes from
+ *  one reading to another by its going stale to all, or by its being stale no more. */
+export const measuredIn = (source: string, calculation: string, by?: string): string =>
+  canonical({ source, calculation, ...(by === undefined ? {} : { by }) });
 /** Whether a call is in such a key, by what the source answers it now; `null` for a key of another kind. */
 function isInMeasured(state: ObligationsState, ctx: CallContext, key: string, ask: EvidenceAsk | undefined) {
   if (!key.startsWith("{")) return null;
-  const { source, calculation, counts } = json<{ source: string; calculation: string; counts?: true }>(key);
+  const { source, calculation, by } = json<{ source: string; calculation: string; by?: string }>(key);
   const read = ask === undefined ? undefined : state.slots.evidence.get(source)?.(ctx, ask);
   const one = read?.ok ? read.value.evidence.find((one) => one.calculation === calculation) : undefined;
-  return one !== undefined && (counts !== true || one.current);
+  return one !== undefined && (by === undefined || one.stalings?.some((staling) => staling.by === by) === true);
 }
 
 /** Whoever goes by a reading: a call, or, as changes are recorded, the reading itself by what it is in (`set`), since

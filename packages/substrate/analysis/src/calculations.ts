@@ -872,7 +872,7 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
         grade: gradeSeen(state, ctx, row).grade,
         current: statusSeen(state, ctx, row) !== "stale",
         meets: ask.occurrence === null ? null : meetsRule(row, ask.rule),
-        ...(isStaleBySight(state, text(row.id)) ? { bySight: true as const } : {}),
+        ...stalingsTold(state, ctx, text(row.id)),
       });
     }
     return accept({ evidence, removed: calculationsRemoved(state, ctx, rows) });
@@ -1074,11 +1074,21 @@ const stalingOf = (row: Row): Staling => ({
 const stalingsOf = (state: AnalysisState, calculation: string): readonly Staling[] =>
   state.rows(sql`SELECT * FROM ${STALED} WHERE calculation = ${calculation} ORDER BY seq`).map(stalingOf);
 
-/** Whether a calculation may be stale to one call and not to another: every cause that stands holds only for who sees it. */
+/** By what a calculation is, or was, stale to the call, each cause once and as it stands now: one that doesn't hold for the
+ *  call is left out, so that nothing says that it is stale to somebody else. The scheduler's own call with every project in
+ *  sight alone is told each, held to anybody or not, since a paper that only some see may undo one for these; and as `null`
+ *  one that holds for everybody: with every project in sight and with none. */
 // canon:m3nb22 — A count is a disclosure
-function isStaleBySight(state: AnalysisState, calculation: string): boolean {
-  const standing = stalingsOf(state, calculation).filter((one) => one.lapsed === null);
-  return standing.length > 0 && standing.every((one) => one.by !== null);
+function stalingsTold(state: AnalysisState, ctx: CallContext, calculation: string): Pick<MeasuredEvidence, "stalings"> {
+  const told = new Map<Cause["by"], boolean>();
+  const isWhole = ctx.class === "scheduler" && ctx.sight.projects === "all";
+  const outside: CallContext = { ...ctx, sight: { ...ctx.sight, projects: [] } };
+  const holds = (by: string, one = ctx) => causeSeen(state, one, by);
+  for (const { by, lapsed } of stalingsOf(state, calculation))
+    if (by === null || isWhole || holds(by)) told.set(by, lapsed === null);
+  const isForAll = (by: string | null) => isWhole && by !== null && holds(by) && holds(by, outside);
+  const stalings = [...told].map(([by, stands]) => ({ by: isForAll(by) ? null : by, stands }));
+  return stalings.length === 0 ? {} : { stalings };
 }
 
 /** How a calculation is stale to the call: the input of the first cause that stands and holds for it, and the number of

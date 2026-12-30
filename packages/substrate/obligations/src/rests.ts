@@ -268,13 +268,14 @@ export function metSeen(
 /** The states that say of a duty that it wasn't met by its day. */
 const LATE: ReadonlySet<string> = new Set(["overdue", "met_late"]);
 
-/** Whether a change to one of those holds for a call that is in more projects than its reading goes by (`isCut`), and so
- *  may see another day, match or calculation than its reading does: where those that govern for it, of what was made by
+/** Whether a change to one of those, or one that rests on a calculation, holds for a call that is in more projects than its
+ *  reading goes by (`isCut`), and so may see another day, match or calculation than its reading does, or that this is stale: where those that govern for it, of what was made by
  *  then, and what dates them, are what the change rests on. Any other call is told each change of its reading. */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 function lateStands(state: ObligationsState, ctx: CallContext, row: Record<string, unknown>, rests: Rests): boolean {
   const told = toldIn(rests);
-  if (told === null || !LATE.has(text(row.state)) || !isCut(state, told, ctx)) return true;
+  const mayDiffer = LATE.has(text(row.state)) || rests.evidence !== null;
+  if (told === null || !mayDiffer || !isCut(state, told, ctx)) return true;
   const trigger = json<OccurrenceTrigger>(row.trigger);
   if (trigger.kind === "event") {
     const event = eventOf(state.time, ctx, trigger.ref);

@@ -594,8 +594,17 @@ export function transitionsFor(
 /** What a source answers of one calculation, with the source's name. */
 export type Measured = { readonly source: string } & MeasuredEvidence;
 
-/** The measured evidence registered sources answer for an occurrence, with what the call is told went of it, and the
- *  names of those read and those that refused. */
+/** The moment by which what a calculation measures was surely so; the last of all where it says none. */
+function surelyBy({ when }: MeasuredEvidence): number {
+  const span = when === null ? null : bounds(when);
+  return span === null || "refused" in span || span.latest === null
+    ? Number.POSITIVE_INFINITY
+    : Date.parse(span.latest);
+}
+
+/** The measured evidence registered sources answer for an occurrence, by the day that each measures, so that of several
+ *  that meet it the first in time counts, and none is called late beside one in time; with what the call is told went of
+ *  it, and the names of those read and those that refused. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 export function evidenceFor(
   state: ObligationsState,
@@ -621,7 +630,8 @@ export function evidenceFor(
     removed.push(...answered.value.removed);
     for (const one of answered.value.evidence) evidence.push({ source: name, ...one });
   }
-  return { evidence, removed, read, unread };
+  const inTurn = evidence.map((one) => [surelyBy(one), one] as const).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return { evidence: inTurn.map(([, one]) => one), removed, read, unread };
 }
 
 /** The measured evidence that counts, where no match governs: of what is current and dated, the first by which the duty's

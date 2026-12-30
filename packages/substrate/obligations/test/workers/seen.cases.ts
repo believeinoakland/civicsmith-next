@@ -213,7 +213,7 @@ export const Cases = casesObject({
     at(w, "2026-03-01T16:00:00Z");
     const clerk = await entity(w);
     const n = await norm(w);
-    const names = ["hidden", "stale", "limited", "gone", "bare", "notMet"] as const;
+    const names = ["hidden", "stale", "limited", "gone", "bare", "notMet", "two"] as const;
     const duties = new Map<string, ObligationId>();
     for (const name of names) duties.set(name, await declared(w, fields(clerk, n)));
     const dutyOf = (name: string) => duties.get(name) as ObligationId;
@@ -221,6 +221,7 @@ export const Cases = casesObject({
     const keys = new Map<string, string>();
     for (const name of names) keys.set((await changesOf(w, dutyOf(name), w.ctx.ann))[0]?.occurrence as string, name);
     let isLater = false;
+    let staled: "in A" | "for all" | "no more" = "in A";
     w.fakes.evidence = ({ sight: { projects } }, key): readonly MeasuredEvidence[] => {
       const isInA = projects === "all" || projects.includes(PROJECT_A);
       const name = keys.get(key) ?? "";
@@ -234,14 +235,23 @@ export const Cases = casesObject({
       switch (name) {
         case "hidden":
           return isInA ? [one] : [];
-        // A table of project A's took the place of what it was worked out from.
-        case "stale":
-          return [isLater ? { ...one, current: !isInA, bySight: true } : one];
+        // A table of project A's took the place of what it was worked out from, and then an open one did too.
+        case "stale": {
+          if (!isLater) return [one];
+          const stands = staled !== "no more";
+          const theirs = isInA ? [{ by: "SUP-hidden", stands }] : [];
+          const open = { by: projects === "all" ? null : "SUP-open", stands };
+          const stalings = [...theirs, ...(staled === "in A" ? [] : [open])];
+          return [{ ...one, current: !stalings.some((by) => by.stands), ...(stalings.length > 0 ? { stalings } : {}) }];
+        }
+        // The one made first says a later day.
+        case "two":
+          return [{ ...one, when: day("2026-03-03") as MeasuredEvidence["when"] }, one];
         case "limited":
           return isInA || !isLater ? [one] : [];
         // Only project A saw it, and it is stale to everybody who does.
         case "gone":
-          return isInA ? [{ ...one, current: !isLater }] : [];
+          return isInA ? [isLater ? { ...one, current: false, stalings: [{ by: null, stands: true }] } : one] : [];
         default:
           return [one];
       }
@@ -266,6 +276,7 @@ export const Cases = casesObject({
       gone: [...met, ...pending],
       bare: [...pending, ...pending],
       notMet: [...pending, ...pending],
+      two: [...met, ...met],
     });
     // The figure is told beside it all the while, and it is undetermined by it only once it was due.
     assert.deepEqual(await figureAt("2026-03-01T17:00:00Z"), ["pending", null, null, ["CALC-bare"]]);
@@ -281,6 +292,7 @@ export const Cases = casesObject({
       gone: ["pending met overdue", 1, ...overdue],
       bare: ["pending undetermined", 0, "pending undetermined", 0],
       notMet: [...overdue, ...overdue],
+      two: [...met, ...met],
     };
     assert.deepEqual(await all(), expected);
     const undetermined = ["undetermined", "measure_not_judged", null, ["CALC-bare"]];
@@ -288,5 +300,20 @@ export const Cases = casesObject({
     const held = rowsHeld(s);
     await pass(w, "2026-03-04T17:00:00Z");
     assert.deepEqual([await all(), rowsHeld(s)], [expected, held], "a pass more adds nothing");
+    // Stale to all now, it is so to Bo from now, and nothing says that it was to somebody before.
+    staled = "for all";
+    await pass(w, "2026-03-04T18:00:00Z");
+    const late = ["pending met overdue", 1] as const;
+    assert.deepEqual(await told(w, dutyOf("stale")), [...late, ...late]);
+    const lastOf = async (ctx: CallContext) => (await changesOf(w, dutyOf("stale"), ctx)).at(-1)?.asOf;
+    assert.deepEqual(
+      [await lastOf(w.ctx.ann), await lastOf(w.ctx.bo)],
+      ["2026-03-04T16:00:00Z", "2026-03-04T18:00:00Z"],
+    );
+    // Stale to nobody any more, it takes from neither what they were told.
+    staled = "no more";
+    await pass(w, "2026-03-04T19:00:00Z");
+    const back = ["pending met overdue met", 1] as const;
+    assert.deepEqual(await told(w, dutyOf("stale")), [...back, ...back]);
   },
 });

@@ -1079,7 +1079,7 @@ export const matchOccurrence: Op<
  *  recorded: no later correction of the source takes it from them, and whoever comes to be in other projects is told
  *  what those in them were, as is whoever comes to see a match or a calculation, neither of which may tell whom it is limited to. One that was told to some alone goes from each whose answer turned on a document purged since.
  *  Where the documents are limited to more than four projects, whoever is in some of them and not in all goes by the
- *  first four alone, and may so be told otherwise than they read, never by a document they can't see, nor that a duty is late against a match that they see. Whoever may not see what an answer
+ *  first four alone, and may so be told otherwise than they read, never by a document they can't see, nor that a duty is late, or is met by a calculation, against what they see. Whoever may not see what an answer
  *  turned on is told beside the change what they read of the source, a contract's period and the amounts themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,
  *  `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility

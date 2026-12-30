@@ -76,9 +76,10 @@ export type OccurrenceTrigger = {
  *  its terms state it measures, read as the match's date (`null` when they state none, and then it matches nothing);
  *  its grade on the capture scale; whether it is current or stale; whether the limit it was judged by, which is the duty's
  *  own rule (`EvidenceAsk.rule` of `substrate/obligations`) and binds, was met (`meets`), `null` where that can't be told,
- *  as of a figure that is set against no limit or against another rule's; and that whether it is stale differs, or may, by who
- *  asks (`bySight`). Only an accepted calculation the call may see whole is answered; one with any input out of view is
- *  answered as absent. */
+ *  as of a figure that is set against no limit or against another rule's; and, where it is or was stale to the call, by what
+ *  (`stalings`): each cause, as an id held opaque or `null`, and whether it stands still. The scheduler's own call with every
+ *  project in sight is told each cause that makes it stale to anybody, and `null` for one that does to everybody. Only an
+ *  accepted calculation the call may see whole is answered; one with any input out of view is answered as absent. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 export type MeasuredEvidence = {
   readonly calculation: Id<string>;
@@ -86,7 +87,7 @@ export type MeasuredEvidence = {
   readonly grade: Grade;
   readonly current: boolean;
   readonly meets: boolean | null;
-  readonly bySight?: true;
+  readonly stalings?: readonly { readonly by: string | null; readonly stands: boolean }[];
 };
 
 // ---- what an obligation holds ----
