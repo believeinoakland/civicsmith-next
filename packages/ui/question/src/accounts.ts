@@ -463,7 +463,9 @@ function asideReadings(view: QuestionView, question: Question): View | null {
               press({
                 key: `again-${one.id}`,
                 label: "screen.question.aside-look",
-                means: "screen.question.aside-look-means",
+                means: mayDo(view, OPS.acceptSuggestedVersion)
+                  ? "screen.question.aside-look-means"
+                  : { key: "screen.question.suggestion-rests", values: { count: legs.length } },
                 tone: "quiet",
                 on: isOpen,
                 does: () => remember({ again: isOpen ? null : one.id }),

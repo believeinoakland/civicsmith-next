@@ -329,25 +329,36 @@ function asideFinds(view: QuestionView, question: Question): View | null {
   const known = all === null ? null : knownIn("findsAside", all);
   const items = all?.given.items ?? [];
   const next = all?.given.next ?? null;
+  const foundNamed = (id: string): View => {
+    const held = known === null ? null : toldOf(known, id, "document");
+    if (held !== null) return heldNamed(id, held, question.question);
+    return known === null ? called(id) : matterNamed({ record: id }, known, question.question);
+  };
   const shown = setAside(
     "finds",
     items.map((one) => {
-      const { find, found, signal, setAside: aside } = one;
+      const { find, found, heldLater, signal, setAside: aside } = one;
       const cited = citedSince(question, one);
       const signals = bearingSaid(signal.bears);
       const { met, of } = signal.falseAlarms;
       return {
         key: find,
         mark: origin({ by: "machine" }),
-        words: known === null ? called(found) : matterNamed({ record: found }, known, question.question),
+        words: foundNamed(found),
         by: aside === null ? null : { who: member(String(aside.by)), at: aside.at },
         reason: aside?.reason ?? null,
-        says:
-          signals === null
-            ? null
-            : layout("small", said({ key: signals, values: { false_alarms: met, false_alarms_of: of } })),
+        says: [
+          signals === null ? [] : said({ key: signals, values: { false_alarms: met, false_alarms_of: of } }),
+          signal.how === null
+            ? said("screen.assistant.signal-untold")
+            : together(said("screen.question.hunch-how"), space, written(signal.how)),
+          heldLater === null ? [] : together(said("screen.assistant.held-later"), space, foundNamed(heldLater)),
+        ]
+          .flat()
+          .map((part) => layout("small", part)),
         ...(cited === null
-          ? isWorked(question) && { act: layout("small", said("screen.question.aside-cite")) }
+          ? isWorked(question) &&
+            mayDo(view, OPS.citeLeg) && { act: layout("small", said("screen.question.aside-cite")) }
           : {
               taken: {
                 by: cited.by.by === "member" ? member(cited.by.member) : said("screen.question.the-assistant"),
