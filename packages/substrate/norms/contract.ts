@@ -149,7 +149,7 @@ export type RegistrationRefused = "registration_refused";
  *  gives the file only to a call that sees them all, and the core only to one that may read the norm's text and see its
  *  proposal), and the reader of the projects a hold on which covers a norm (those whose confidential material it was
  *  captured from, released since or not; none for any other norm); provides every op below; and returns the handle,
- *  open for the layers' kinds, or refuses. Called once, at startup, before the layers and `substrate/norm-binding`
+ *  open for the layers' kinds. Called once, at startup, before the layers and `substrate/norm-binding`
  *  start. */
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 // canon:w039b7 — A norm is superseded by at most one norm
@@ -374,7 +374,7 @@ export type Claimed = "claimed";
  *  named twice; the detail names it. */
 export type RegistrationMalformed = "registration_malformed";
 
-/** Takes the handle and a layer's registration, and returns the layer's hold, or refuses. Called once per layer by its
+/** Takes the handle and a layer's registration, and returns the layer's hold. Called once per layer by its
  *  start, before `openNorms`. The core holds a copy, so nothing done later to the registration given changes it. */
 export const registerLayer: (
   norms: Norms,
@@ -387,8 +387,8 @@ export const registerLayer: (
 
 /** Takes the handle; registers the one norms dimension with `kernel/dimension` (the norm bundle type, every claimed
  *  role as `law_<role>` with a hub bound of 1,000, every layer's own kinds, all graded on the connection scale, the one
- *  `neighbours` read, and the one answer to a search, below); closes registration; and returns the kinds' names, or
- *  refuses. Called once, at startup, after every layer has started. A role no layer claimed is not registered and
+ *  `neighbours` read, and the one answer to a search, below); closes registration; and returns the kinds' names.
+ *  Called once, at startup, after every layer has started. A role no layer claimed is not registered and
  *  cannot be written.
  *
  *  * What a search may ask, of the norms of every layer at once: `kind` (the kinds registered), `held` and `copy`
@@ -1044,7 +1044,7 @@ export const relationsOf: Op<
 > = core.relationsOf;
 
 /** Takes the handle, the context, a norm and a set, and answers every standing relation of that set at the norm, in
- *  either direction, that the call may see (`Relation`), for the layers' own reads; or refuses. */
+ *  either direction, that the call may see (`Relation`), for the layers' own reads. */
 export const relationsAt: (
   norms: Norms,
   ctx: CallContext,
@@ -1073,7 +1073,7 @@ export type Override = {
 /** The hold's layer registered no kind of the overriding norm. */
 export type KindNotTheLayers = "kind_not_the_layers";
 
-/** Takes a layer's hold, the context and an override, and writes it as the caller's act, or refuses. Only a layer whose
+/** Takes a layer's hold, the context and an override, and writes it as the caller's act. Only a layer whose
  *  kind the overriding norm is writes it (policies'); the in-force read applies it whatever the kind, to a caller who
  *  may see the overriding norm alone (`NormUnknown`). It waits for `kernel/passages`' judgment of the passage. */
 export const writeOverride: (
@@ -1113,8 +1113,8 @@ export type OverrideHeld = {
 };
 
 /** Takes the handle, the context, a norm, a path and a date, and answers every standing override of that portion the
- *  call may see, oldest first, whether or not it displaces it then. For a package that keeps an answer of `inForce` and
- *  has to know that it may have been another for a while. */
+ *  call may see, oldest first, whether or not it displaces it then. For a package that keeps an answer of `inForce`,
+ *  which may have been another for a while. */
 // canon:7twzkr — The in-force read writes nothing
 export const overridesAt: (
   norms: Norms,
@@ -1269,8 +1269,8 @@ export type VersionInForce = {
 };
 
 /** Takes the handle, the context, a norm and a date, and answers whether that version, the whole of it, was in force,
- *  read alone as `binds` of `substrate/norm-binding` reads it: another version of its instrument that covers the date
- *  too leaves the answer as it is, where `inForce` is undetermined. A text kept inside the team is read as `inForce`
+ *  read alone, as `binds` of `substrate/norm-binding` reads it: another version of its instrument that covers the date
+ *  too, by which `inForce` is undetermined, changes nothing. A text kept inside the team is read as `inForce`
  *  reads it. For a package that keeps an answer resting on it, and shows that only to who may see what states it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const versionInForce: (
@@ -1278,6 +1278,17 @@ export const versionInForce: (
   ctx: CallContext,
   ask: { readonly norm: NormId; readonly date: string },
 ) => Outcome<VersionInForce, NormUnknown | DateMalformed> = inforce.versionInForce;
+
+/** Takes the handle, the context, a norm and a portion's path (`null` for the whole), and answers, in order, each day
+ *  on which what `inForce`, `versionInForce` or `overridesAt` answers of it, or of another version of its instrument,
+ *  may turn. Over a span, ask on its first day, its last, and each of these between. A day may tell of what others may
+ *  not see: it is never kept or shown. */
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
+export const inForceTurns: (
+  norms: Norms,
+  ctx: CallContext,
+  ask: { readonly norm: NormId; readonly path: PortionPath | null },
+) => Outcome<{ readonly days: readonly string[] }, NormUnknown | PortionUnknown> = inforce.inForceTurns;
 
 /** Answers as `inForce` does, of a norm or an instrument. */
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
@@ -1303,8 +1314,8 @@ export const inForceAt: Op<
 export const normsResting: (norms: Norms) => RestingReader = resting.normsResting;
 
 /** Takes the handle, and returns the read that the composition root registers in `substrate/calendar`'s slot
- *  `registerInForceResolver`: `inForce` over the whole norm, answering in force as "in", not in force as "out" and
- *  undetermined as "undetermined", with the version that was and the answer's `removed`; `null` for an id that names no norm the call may see. */
+ *  `registerInForceResolver`: `inForce` over the whole norm, answering in force as "in" and not in force as
+ *  "out", with the version that was and the answer's `removed`; `null` for an id that names no norm the call may see. */
 export const inForceResolver: (norms: Norms) => (
   ctx: CallContext,
   norm: Id<string>,
@@ -1766,7 +1777,7 @@ export const relationToPropose: (
 > = beside.relationToPropose;
 
 /** Takes the handle, the context, the norm adopted, the adopting act and the detail given, and answers the detail to
- *  hold, as the layer that registered the norm's kind judges it (`AdoptionJudged`), or refuses. */
+ *  hold, as the layer that registered the norm's kind judges it (`AdoptionJudged`). */
 export const judgeAdoptionDetail: (
   norms: Norms,
   ctx: CallContext,
