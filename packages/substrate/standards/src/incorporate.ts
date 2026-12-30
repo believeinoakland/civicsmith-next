@@ -32,7 +32,8 @@ function lawOf(value: unknown): { readonly norm: NormId; readonly path: PortionP
 }
 
 /** Records `law_incorporates` from the law (or its portion) to the standard, or the part of it that the law takes in,
- *  carrying the edition and whether that is the whole. The core checks the caller, both ends and their kinds, the citation within the law's text and the reason; standards' validator
+ *  carrying the edition and whether that is the whole. The core checks the caller, both ends and their kinds, the citation
+ *  within the law's text and the reason; standards' validator
  *  refuses a blank edition and another edition than the standard's own. */
 // canon:7b2ck1 — Incorporation, of a standard
 // canon:qbpx3e — Incorporation is a referential relation from a law to a standard carrying the edition, and one with no edition is refused

@@ -43,9 +43,11 @@ import { factReaches, heldPerhaps, relationReaches } from "./taken.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
-/** A norm that leads to the one asked about by a portion of it, or that one: whether its own version was in force on the date; its own
+/** A norm that leads to the one asked about by a portion of it, or that one: whether its own version was in force on the
+ *  date; its own
  *  grounds, in the order they were recorded, up to the first by which it binds; the standing relations by which others
- *  incorporate it, or so much of it as that portion, not read where it binds by itself, each with whether it still did; and, once worked out, in which round it was found to bind or to
+ *  incorporate it, or so much of it as that portion, not read where it binds by itself, each with whether it still did;
+ *  and, once worked out, in which round it was found to bind or to
  *  be undetermined (the first being 0). */
 type Lead = {
   readonly norm: NormId;

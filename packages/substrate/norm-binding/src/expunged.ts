@@ -91,7 +91,8 @@ function tellGone(state: BindingState, tx: Transaction, ctx: CallContext, went: 
 }
 
 /** Writes each fact read from what went anew under its own id without its passage and, of an adoption, the day and
- *  the detail stated there, how much of the norm it or an imposition took in, or of an office outside, the days; and the passages whose place was untold, without the document's. The norms, the body and an
+ *  the detail stated there, how much of the norm it or an imposition took in, or of an office outside, the days; and
+ *  the passages whose place was untold, without the document's. The norms, the body and an
  *  event it names, who recorded it, when and the member's own reason stand. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason

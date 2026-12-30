@@ -67,8 +67,8 @@ const only = (view: unknown, op: { readonly name: string }): Args => {
   return args;
 };
 
-const LAW = { words: "", chosen: { id: "STD-2", citation: "Harbor Act" } };
-const SOURCE = { words: "", chosen: { passage: PASSAGE } };
+const LAW = { words: "", chosen: { id: "STD-2", citation: "Harbor Act", kind: "statute", keepsText: false } };
+const SOURCE = { words: "", chosen: { passage: PASSAGE, document: { name: "Minutes", address: null }, excerpt: null } };
 const BODY = { words: "", chosen: { id: "ENT-2", label: "the city", kind: "office" } };
 const FILLED = {
   adoptedBy: "rule",

@@ -18,7 +18,8 @@ import { standing } from "./standing.ts";
 import { type BindingState, isDecision } from "./state.ts";
 import { factReaches, heldPerhaps } from "./taken.ts";
 
-/** What is asked of a norm for a body: the portion of it, or `null` for the whole; the body to read in a body's place; whether one is the body asked about; the
+/** What is asked of a norm for a body: the portion of it, or `null` for the whole; the body to read in a body's place;
+ *  whether one is the body asked about; the
  *  bodies that it leads up to on the day, walked only once something is asked of them; how the norms stood on it; and what
  *  counts for nothing. */
 export type AskedOf = {
@@ -47,7 +48,8 @@ type Holder = {
   readonly unsure: C.BindingUndetermined | null;
 };
 
-/** Each that issued or adopted a norm, but by an adoption that says nothing of the portion asked about; that a standard was issued by one is told by `issuer` alone. */
+/** Each that issued or adopted a norm, but by an adoption that says nothing of the portion asked about; that a standard was
+ *  issued by one is told by `issuer` alone. */
 function holdersOf(state: BindingState, ctx: CallContext, norm: Norm, asked: AskedOf) {
   const { readAs, without } = asked;
   const by = "entity" in norm.issuer && !without.has(norm.issuer.entity) ? readAs(norm.issuer.entity) : null;
