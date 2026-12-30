@@ -169,7 +169,7 @@ export const OF_THE_TEXT = {
     // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
     const isPrivate = state.given.ownMatter(project);
     const people = document.people.flatMap(({ name, basis, cites }) => {
-      const isBorneOut = basis === "consent" || basis === "already_public" || basis === "private_party";
+      const isBorneOut = basis === "consent" || basis === "already_public";
       const isBarred = isPrivate && (basis === "private_party" || basis === "consent");
       return isBarred || (!isBorneOut && cites.length === 0) ? [{ name }] : [];
     });
