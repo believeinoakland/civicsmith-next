@@ -656,6 +656,9 @@ importers:
 
   packages/dist/installer:
     dependencies:
+      '@civicsmith/app-plane':
+        specifier: workspace:*
+        version: link:../../app/plane
       '@civicsmith/dist-bundler':
         specifier: workspace:*
         version: link:../bundler

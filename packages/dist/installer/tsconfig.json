@@ -8,6 +8,9 @@
   "include": ["contract.ts", "src/**/*.ts"],
   "references": [
     {
+      "path": "../../app/plane"
+    },
+    {
       "path": "../bundler"
     },
     {

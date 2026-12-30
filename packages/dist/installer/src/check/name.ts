@@ -50,7 +50,8 @@ function boundIn({ workers, copy }: There): ReadonlySet<string> | null {
 }
 
 type Thing = { readonly name: string; readonly isOwn: boolean };
-type Kind = {
+export type Kind = {
+  readonly of: "workers" | "stores" | "gateways" | "containers";
   /** The names that this work needs of this kind. */
   readonly needed: readonly string[];
   /** What the account has of it, or `null` where that isn't known. */
@@ -68,7 +69,7 @@ function applicationsThere({ workers, applications, spaces }: There) {
  *  copy's). */
 // canon:hcz2z9 — No install overwrites another instance's fleet
 // canon:ye16js — No instance shares another's file stores
-function kindsOf(there: There, release: Release, { name }: Plan): readonly Kind[] {
+export function kindsOf(there: There, release: Release, name: string): readonly Kind[] {
   const { workers, spaces, stores, gateways, copy } = there;
   const bound = boundIn(there);
   const unmarked = (names: readonly string[]): readonly Thing[] | null =>
@@ -83,10 +84,12 @@ function kindsOf(there: There, release: Release, { name }: Plan): readonly Kind[
   const programs = putUp(release);
   return [
     {
+      of: "workers",
       needed: [...programs.map(({ program }) => nameOf(name, program)), nameOf(name, "installing")],
       there: workers.ok ? workers.value.map((one) => ({ name: one.name, isOwn: own.has(one.name) })) : null,
     },
     {
+      of: "stores",
       needed: [nameOf(name, "captured"), nameOf(name, "published")],
       there: storesOff(stores) ? [] : stores.ok ? unmarked(stores.value) : null,
     },
@@ -95,11 +98,13 @@ function kindsOf(there: There, release: Release, { name }: Plan): readonly Kind[
       ? []
       : [
           {
+            of: "gateways" as const,
             needed: [nameOf(name, "ai"), nameOf(name, "search")],
             there: gateways.ok ? unmarked(gateways.value) : null,
           },
         ]),
     {
+      of: "containers",
       needed: programs.flatMap(({ program, containers }) =>
         containers.map((one) => containersOf(name, program, one.class)),
       ),
@@ -112,6 +117,19 @@ function kindsOf(there: There, release: Release, { name }: Plan): readonly Kind[
   ];
 }
 
+/** What stands under a copy's name that is nobody's known: neither this copy's nor another's. */
+// canon:hcz2z9 — No install overwrites another instance's fleet
+export function strangeIn(kinds: readonly Kind[], { workers }: There, name: string): readonly string[] {
+  const others = new Set(workers.ok ? workers.value.flatMap(({ marks }) => (marks === null ? [] : [marks.copy])) : []);
+  others.delete(name);
+  const strange = kinds
+    .flatMap(({ there }) => there ?? [])
+    .filter((one) => !one.isOwn && (one.name === name || one.name.startsWith(`${name}-`)))
+    .map((one) => one.name)
+    .filter((one) => ![...others].some((copy) => isNamedFor(copy, one)));
+  return [...new Set(strange)];
+}
+
 /** The lines on the short name, and what stands under it that is nobody's known: neither this copy's, nor another's, nor
  *  in the way. */
 export async function namesIn(
@@ -120,21 +138,13 @@ export async function namesIn(
   plan: Plan,
 ): Promise<{ readonly lines: readonly CheckLine[]; readonly strange: readonly string[] }> {
   const line = (is: CheckLine["is"], what: string | null = null): CheckLine => ({ check: "name", is, what, at: null });
-  const kinds = kindsOf(there, release, plan);
+  const kinds = kindsOf(there, release, plan.name);
   const inTheWay = new Set(
     kinds.flatMap(({ needed, there }) =>
       (there ?? []).filter(({ name, isOwn }) => !isOwn && needed.includes(name)).map(({ name }) => name),
     ),
   );
-  const others = new Set(
-    there.workers.ok ? there.workers.value.flatMap(({ marks }) => (marks === null ? [] : [marks.copy])) : [],
-  );
-  others.delete(plan.name);
-  const strange = kinds
-    .flatMap(({ there }) => there ?? [])
-    .filter(({ name, isOwn }) => !isOwn && !inTheWay.has(name) && name.startsWith(`${plan.name}-`))
-    .map(({ name }) => name)
-    .filter((name) => ![...others].some((copy) => isNamedFor(copy, name)));
+  const strange = strangeIn(kinds, there, plan.name).filter((name) => !inTheWay.has(name));
   const usable = await isUsable(there, release, plan);
   const lines = [
     ...(usable === "ready" ? [] : [line(usable)]),
@@ -143,5 +153,5 @@ export async function namesIn(
   ];
   const isUntold = kinds.some(({ there }) => there === null);
   if (lines.length === 0) lines.push(line(isUntold ? "undetermined" : "ready"));
-  return { lines, strange: [...new Set(strange)] };
+  return { lines, strange };
 }

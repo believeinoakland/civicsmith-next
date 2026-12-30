@@ -173,7 +173,7 @@ export async function check(
       // canon:tm90ze — Where a read-back cannot tell, the answer is "undetermined", never a match
       ready: lines.every(({ is }) => is === "ready"),
       without: withoutFrom(release),
-      unbound: unboundIn(release, there, permission),
+      unbound: unboundIn(release, there.copy.bindings, permission),
       costs: costsOf(plan),
       left: paid.left,
       strange: names.strange,

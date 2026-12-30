@@ -61,6 +61,7 @@ export function boundTo(
       }
       case "secret": {
         const before = kept(one);
+        // Those of the hand-over, and the work's own, are given apart from any upload (`work/hand-over.ts`).
         if (before !== null || one.secret !== "drawn") return before;
         const text = draw();
         secrets.push(text);

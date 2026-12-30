@@ -23,45 +23,52 @@ Six rules its code must keep.
 2. What is put up is what the release's settings say (`ProgramSettings` of `dist/bundler`), and nothing here says it a second time. That holds for an AI gateway too: a setting that Cloudflare takes and the release doesn't say is a gap of the release, never filled in here. A binding whose other end is not there is left out and named, never bound to nothing.
 3. No file is used that `OpenRelease.read` did not answer, and no more than one program's bytes are held at once: a Worker has 128 MB.
 4. Every step reads back what it did. What can't be read back is undetermined, and nothing undetermined is done.
-5. A secret that the release names and the copy lacks is drawn as its program is put up, at an update too, since a release may add one. One already held is never read, sent again or replaced, but for two: what an unclaimed copy is handed over with (the one-time password and the founder's credential), and the work's own credential, which asks which releases the parts serve and whether the copy was claimed, and which each work draws and takes away again.
+5. A secret that the release names and the copy lacks is drawn as its program is put up, at an update too, since a release may add one. One already held is never read, sent again or replaced, but for two: what an unclaimed copy is handed over with (the one-time password and the founder's credential), and the work's own credential, which asks which releases the parts serve and whether the copy was claimed, and which each work draws and takes away again. No upload gives either: `serving` gives the work's own, and the last step the others.
 6. Nothing secret goes in an address, a log, a refusal or a page but the final one. What Cloudflare says is shown as text, never as markup.
 
 ## The code
 
-| In `src/`                       | What                                                                                         |
-| ------------------------------- | -------------------------------------------------------------------------------------------- |
-| `cloudflare/call.ts`            | The one place that holds the permission: asking Cloudflare, asking again, and giving it back |
-| `cloudflare/codes.ts`           | Cloudflare's codes as they were measured, its pages, and what a refusal of its becomes here  |
-| `cloudflare/names.ts`           | What a copy's things are called, and the marks by which a Worker is known to be a copy's     |
-| `cloudflare/small.ts`           | A Worker of the installer's own, put there and taken away                                    |
-| `cookies.ts`, `permission.ts`   | The three cookies; the sign-in at Cloudflare and its end                                     |
-| `form.ts`, `read.ts`            | The form of a plan, and one plan beside another; reading what came from outside              |
-| `account.ts`, `offers.ts`       | What the accounts hold; what an install is offered                                           |
-| `outside.ts`                    | Asking a copy, or the public registry, with no permission within reach                       |
-| `lock.ts`                       | One at a time in an account                                                                  |
-| `check/check.ts`                | Check my account: the lines, the trial of the plan; the account's name in addresses          |
-| `check/there.ts`                | What the account holds, read once for all the lines                                          |
-| `check/{name,room,parts}.ts`    | Whose the names are; the account's limits; the release's files and images                    |
-| `check/costs.ts`                | What a copy costs, and what it is without                                                    |
-| `work/carry.ts`                 | One request of the work: the lock, the check, and the next step in its order                 |
-| `work/{work,state,ends}.ts`     | The work as one request has it; how far it is, in the `installing` Worker; how a step ends   |
-| `put/{stores,gateways}.ts`      | The two file stores; the two gateways and the AI providers told to the account's             |
-| `put/program.ts`                | Putting one program up and reading it back: script, modules, versions, set times             |
-| `put/{values,bindings}.ts`      | What each setting holds in this copy; what a program is bound to, and the secrets drawn      |
-| `put/{form,assets}.ts`          | The form of an upload, and whether what is there has it; the files beside the main program   |
-| `put/{containers,addresses}.ts` | A program's containers and their image; opening the copy's addresses                         |
+| In `src/`                       | What                                                                                          |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| `cloudflare/call.ts`            | The one place that holds the permission: asking Cloudflare, asking again, and giving it back  |
+| `cloudflare/codes.ts`           | Cloudflare's codes as they were measured, its pages, and what a refusal of its becomes here   |
+| `cloudflare/names.ts`           | What a copy's things are called, and the marks by which a Worker is known to be a copy's      |
+| `cloudflare/small.ts`           | A Worker of the installer's own, put there and taken away                                     |
+| `cookies.ts`, `permission.ts`   | The three cookies; the sign-in at Cloudflare and its end                                      |
+| `form.ts`, `read.ts`            | The form of a plan, and one plan beside another; reading what came from outside               |
+| `account.ts`, `offers.ts`       | What the accounts hold; what an install is offered                                            |
+| `outside.ts`                    | Asking a copy, or the public registry, with no permission within reach                        |
+| `lock.ts`                       | One at a time in an account                                                                   |
+| `check/check.ts`                | Check my account: the lines, the trial of the plan; the account's name in addresses           |
+| `check/there.ts`                | What the account holds, read once for all the lines                                           |
+| `check/{name,room,parts}.ts`    | Whose the names are; the account's limits; the release's files and images                     |
+| `check/costs.ts`                | What a copy costs, and what it is without                                                     |
+| `work/carry.ts`                 | One request of the work: the lock, the check, and the next step in its order                  |
+| `work/{work,state,ends}.ts`     | The work as one request has it; how far it is, in the `installing` Worker; how a step ends    |
+| `put/{stores,gateways}.ts`      | The two file stores; the two gateways and the AI providers told to the account's              |
+| `put/program.ts`                | Putting one program up and reading it back: script, modules, versions, set times              |
+| `put/{values,bindings}.ts`      | What each setting holds in this copy; what a program is bound to, and the secrets drawn       |
+| `put/{form,assets}.ts`          | The form of an upload, and whether what is there has it; the files beside the main program    |
+| `put/{containers,addresses}.ts` | A program's containers and their image; opening the copy's addresses                          |
+| `put/settings.ts`               | Giving a Worker secrets, taking bindings from it and tagging it, in one change                |
+| `work/{copy,logging}.ts`        | Asking the copy what it serves and whether it was claimed; the account's logging jobs         |
+| `work/hand-over.ts`             | The end of the work: what a founder is shown once, the mark "finished", what the page hears  |
+| `remove.ts`                     | What removing a copy deletes, and removing it, a part for each request                        |
+| `program.ts`                    | Which address answers what, and that only the installer's own page is answered                |
 
 - The permission's text is a private field of `Permission`, and only `toCookie` gives it out. Nothing in this package writes to `console`.
 - A name goes into an address by `at` alone, which makes it one step of the path.
 - Nothing is taken for a copy's by its name: ask `marksOf`, or for what carries no mark, `check/name.ts`.
 - A name is written down (`Work.willMake`) before anything of that name is made, and only once nothing has it. That note, a mark or a binding is what makes a thing the copy's.
 - A secret that is sent goes into `Asking.secrets` too, so that no refusal repeats it.
+- A removal takes what carries no mark first, and the Workers that prove whose it is last, the main program at the very end; it shuts the copy before either.
+- `program` is put together from the pages, the maker of images and the registry (`Parts`), which other units bring; `installer` of the contract is it with these.
 - What is not known is `undetermined`: a list that can't be read whole is no list, and never an empty one.
 
 ## Tests
 
-In Node, against Cloudflare as `test/world.ts` and `test/platform.ts` keep it in memory, whose waits take no time, and a release made up in `test/release.ts`; `test/putting.ts` has the work done as the page does. No test reaches a real account or the network. The suite counts the machine's programs (`CHECK_HOST` in `turbo.json`), since its later parts run in workerd and Chromium, and is left to `ci`.
+In Node, against Cloudflare as `test/world.ts` and `test/platform.ts` keep it in memory, whose waits take no time, and a release made up in `test/release.ts`; `test/putting.ts` has the work done as the page does, and holds the copy that answers what it serves. No test reaches a real account or the network. The suite counts the machine's programs (`CHECK_HOST` in `turbo.json`), since its later parts run in workerd and Chromium, and is left to `ci`.
 
 ## Dependencies
 
-`dist/bundler` (what a release is, and opening one), `found/jurisdictions` and `kernel/store` (types: a profile's id, a place's hint), `kernel/grammar`; `slice/public-read`, for the type of the page by which a copy shows its team's name. No third-party dependency.
+`dist/bundler` (what a release is, and opening one), `app/plane` (the type of the address where a copy is asked), `found/jurisdictions` and `kernel/store` (types: a profile's id, a place's hint), `kernel/grammar`; `slice/public-read`, for the type of the page by which a copy shows its team's name. No third-party dependency.

@@ -87,11 +87,14 @@ export type InstalledValue =
  *  - `operator`: the credential of whoever holds the hosting account, who sets it at the hosting provider's own page when
  *    they need one. An installation draws none and leaves the one held as it is.
  *  - `one_time_password`: the password the founder claims the copy with, shown once.
+ *  - `probe`: the founder's credential by which the copy tells which release each of its parts serves and whether it was
+ *    claimed, and nothing else: drawn with that password, shown once with it, and kept by every update.
+ *  - `work`: the same for an installation's own use: drawn anew by each install and update, and taken away at its end.
  *  - `signing_key`: the team's own Ed25519 private key.
  *  - `given`: made by the team at an AI provider or at the hosting provider, and absent until it is. */
 // canon:t3j48v — An update goes through the same steps as an install, and changes neither the team's credentials nor its record
 // canon:49xw68 — An update never restates a held key that seals members' account references
-export type InstalledSecret = "drawn" | "operator" | "one_time_password" | "signing_key" | "given";
+export type InstalledSecret = "drawn" | "operator" | "one_time_password" | "probe" | "work" | "signing_key" | "given";
 
 /** What a program reaches or is told, under the name its own code reads. A binding that is `needed` is one without which
  *  the program does not do its work; without another, what needs it says that it is missing, and all else works.

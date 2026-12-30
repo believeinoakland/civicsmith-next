@@ -197,6 +197,22 @@ export class Permission {
     }
   }
 
+  /** Asks for one page of a list that names the next, `after` being the name of this one, `null` for the first. */
+  async page(
+    reach: InstallerReach,
+    path: string,
+    after: string | null,
+  ): Promise<Said<{ readonly all: readonly unknown[]; readonly next: string | null }>> {
+    const from = after === null ? "" : `&cursor=${encodeURIComponent(after)}`;
+    const said = await this.#send(reach, `${path}?per_page=${PAGE_MOST}${from}`, {});
+    if (!said.ok) return said;
+    // No list is no empty one.
+    if (!Array.isArray(said.value["result"])) return UNREAD;
+    const { cursor, is_truncated: isCut } = isFields(said.value["result_info"]) ? said.value["result_info"] : {};
+    const next = isCut === false || isCut === "false" ? null : textIn(cursor) || null;
+    return { ok: true, value: { all: said.value["result"], next } };
+  }
+
   /** Gives it back to Cloudflare, and answers whether Cloudflare took it. `isAskedOnce` where nobody is to wait. */
   async giveBack(reach: InstallerReach, client: string, isAskedOnce = false): Promise<boolean> {
     const form = { client_id: client, token_type_hint: "access_token", token: this.#token };
@@ -258,7 +274,8 @@ export class Permission {
   }
 }
 
-const PAGE = 50;
+/** How many of a list are asked for at once, and the most where the next page has a name. */
+const [PAGE, PAGE_MOST] = [50, 1_000];
 
 /** An answer of success that can't be read tells no more than none. */
 function whyOf(status: number, told: unknown): Failed["why"] {

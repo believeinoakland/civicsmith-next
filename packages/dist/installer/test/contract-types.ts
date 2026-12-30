@@ -46,7 +46,7 @@ export const UNTOLD: Copy["claimed"] = { known: false, why: "untold" };
  *  be the copy's. */
 export const listed = ({ gateways, images, stays, strange }: Removal): readonly (readonly string[])[] => [
   [...gateways, ...images],
-  [...stays, ...strange],
+  [...stays.providers, ...stays.gateways, ...strange],
 ];
 
 // canon:r5n5sz — A member whose upload fails is left unbound, never bound to nothing, and no success is reported over it
