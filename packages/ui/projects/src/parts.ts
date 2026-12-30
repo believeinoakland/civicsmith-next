@@ -39,6 +39,9 @@ export const AT = {
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 /** The address of `ui/find`'s screen that searches the record (its contract states it). */
 export const FIND = "/app/find";
+/** The address of `ui/subjects`' screen where a calculation begins, and what is proposed in analysis stands (its contract
+ *  states it). */
+export const CALCULATION = "/app/calculation";
 /** The address parts of `ui/ai`'s screen of a project's AI (its contract states it). */
 export const PROJECT_AI = ["app", "project-ai", ":subject"] as const;
 
