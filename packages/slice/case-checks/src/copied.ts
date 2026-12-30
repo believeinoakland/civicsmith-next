@@ -30,7 +30,7 @@ import { determinationCut, outcomeCut } from "./cut-rules.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
 import { outReached, saidHeld } from "./left-out.ts";
 import { namedOnly } from "./legs.ts";
-import type { Making, QuotedAs } from "./making.ts";
+import type { EventHere, Making, QuotedAs } from "./making.ts";
 import { goneSince } from "./moved.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
 import { pinsOf } from "./pins.ts";
@@ -162,8 +162,8 @@ export function cutByForm({ given }: State): Cut {
 const NOTHING_GIVEN = "[not shown: this document may list private persons, and isn't known to have been public]";
 /** The evidence of a copy, with nothing given from a list of private persons that wasn't public, nor from a document that
  *  wasn't public and that no member looked through yet, since it may be one: a leg names it whole, what was read there
- *  for a rule is left out, and no calculation or timeline is given where one names it, or an event left out of that does, nor
- *  then any such event. Of a duty that rests on one, or whose end one shows, it isn't said that its law ended, but only that something was
+ *  for a rule is left out, and no calculation is given where one names it, nor a timeline where one gives the day of an
+ *  event, its kind or how it stands, of one left out of it too, nor then any such event. Of a duty that rests on one, or whose end one shows, it isn't said that its law ended, but only that something was
  *  left out. Of the words of a member that may
  *  repeat it, every telephone number and street address is left out, and every bare number that may be a telephone's.
  *  They are cut too where that can't be told: while
@@ -195,6 +195,10 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
     from.set(key, new Set(at));
   }
   const isOfUnlooked = (key: string): boolean => (from.get(key)?.size ?? 0) > 0;
+  /** Whether such a document gives the day of an event, its kind or how it stands; and the events that the timeline tells,
+   *  in its order. */
+  const isEventOf = (one: EventHere | undefined): boolean => one?.saidBy.some((said) => isUnlooked(said)) !== false;
+  const staying = making.events.filter(({ isOut }) => !isOut);
   const shows = (by: Cite | { readonly notCarried: true }): boolean => {
     if ("notCarried" in by) return true;
     if (unlooked.size === 0) return false;
@@ -202,8 +206,7 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
     if (by.to === "leg") return facts.chain === null || from.get(by.finding)?.has(by.leg) === true;
     if (by.to === "finding") return facts.chain === null || isOfUnlooked(by.finding);
     if (by.to === "calculation") return isCalculated(by.calculation);
-    if (by.to === "timeline")
-      return by.lane === "they_did" && (facts.timeline === null || names(facts.timeline.theyDid[by.item]?.source));
+    if (by.to === "timeline") return by.lane === "they_did" && (facts.timeline === null || isEventOf(staying[by.item]));
     return by.to === "material" && isUnlooked(by.material);
   };
   /** Whether a side that `shows` says is of such a document gives what stands there, or what was worked out from it, and
@@ -246,8 +249,9 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
     }) ?? null;
   const outcomes = facts.outcomes?.map((one) => outcomeCut(cutting, one as unknown as CaseOutcome)) ?? null;
   const calculations = calculated.size > 0 ? null : facts.calculations;
-  // One that names nothing but what it left out of such a document isn't given either: the copy says that it isn't there.
-  const timeline = names(facts.timeline) || names(facts.leftOut?.events) ? null : facts.timeline;
+  // Nor where one gives only the kind of an event or how it stands, or an event that was left out: it names none of these,
+  // and the copy says that it isn't there.
+  const timeline = making.events.some(isEventOf) ? null : facts.timeline;
   const undrawn = [
     ...(calculated.size > 0 ? (["calculations"] as const) : []),
     ...(timeline === null && facts.timeline !== null ? (["timeline"] as const) : []),

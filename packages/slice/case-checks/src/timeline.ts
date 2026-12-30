@@ -57,10 +57,11 @@ function eventsOf(making: Making, entity: string): readonly Event[] | null {
   }
 }
 
-/** The document of the case by which an event is dated, or `null` where no document of it gives its day, its kind and
- *  how it stands: what only something outside the case says is not told by the case, nor what a copy leaves out. */
+/** The document of the case by which an event is dated, first, with those that give its kind and how it stands; or `null`
+ *  where no document of it gives one of these: what only something outside the case says is not told by the case, nor what
+ *  a copy leaves out. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
-function statedBy(making: Making, { attestations, kindBy, statusBy }: Event): Stated | null {
+function statedBy(making: Making, { attestations, kindBy, statusBy }: Event): readonly [Stated, ...Stated[]] | null {
   const documentOf = (attestation: Event["attestations"][number] | undefined): Stated | null => {
     if (attestation === undefined || !("datedFact" in attestation.by)) return null;
     const fact = datedFactOf(making.state.given.time, making.ctx, attestation.by.datedFact);
@@ -68,7 +69,8 @@ function statedBy(making: Making, { attestations, kindBy, statusBy }: Event): St
     return fact === null || one === null || !standsCarried(making, one, fact.passage.extent as Extent) ? null : one;
   };
   const by = (id: typeof kindBy) => documentOf(attestations.find((one) => one.id === id));
-  return by(kindBy) === null || by(statusBy) === null ? null : documentOf(attestations.find(({ governs }) => governs));
+  const [dated, kind, status] = [documentOf(attestations.find(({ governs }) => governs)), by(kindBy), by(statusBy)];
+  return dated === null || kind === null || status === null ? null : [dated, kind, status];
 }
 
 /** Every place of a document of the case by which an event is held: where a paper gives its day, and where it states what
@@ -117,21 +119,21 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
   const theyDid: (Placed & { readonly here: EventHere })[] = [];
   for (const { event, names } of events.values()) {
     making.restsOnLeft({ event: event.id }, event.removed);
-    const document = event.status === null ? null : statedBy(making, event);
-    if (event.status === null || document === null) making.rests.leftOut.events += 1;
+    const said = event.status === null ? null : statedBy(making, event);
+    if (event.status === null || said === null) making.rests.leftOut.events += 1;
     else {
       const when = dateGiven(event) as DateTime | null;
       const kind = EVENTS[event.kind];
       const what = [kind, ...(names.size > 0 ? [`concerning ${[...names].join(", ")}`] : [])].join(", ");
       const stands = event.putOff ? PUT_OFF : EVENT_STANDS[event.status];
-      const item = { when, what: `${what}${stands}.`, source: { material: document.stated } };
+      const item = { when, what: `${what}${stands}.`, source: { material: said[0].stated } };
       theyDid.push({
         id: event.id,
         day: when === null ? null : isTime(when) ? daySaid(making, when) : firstDay(when),
         item,
         here: {
           ...{ id: event.id, item, plain: `${kind}${stands}.` },
-          ...{ isOut: out.has(event.id), from: heldAt(making, event) },
+          ...{ isOut: out.has(event.id), from: heldAt(making, event), saidBy: said.map(({ stated }) => stated) },
         },
       });
     }

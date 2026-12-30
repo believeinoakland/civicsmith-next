@@ -111,13 +111,15 @@ export type TeamsWork = {
   readonly publisherRemoved: boolean;
 };
 /** An event of what they did that a document of the case dates: by its id, as the timeline tells it, and by its kind
- *  alone; whether its owners left it out; and each place of a document of the case by which it is held. */
+ *  alone; whether its owners left it out; each place of a document of the case by which it is held; and the documents
+ *  that give its day, its kind and how it stands. */
 export type EventHere = {
   readonly id: Id<string>;
   readonly item: TimelineItem & { readonly source: { readonly material: Sha256Hex } };
   readonly plain: string;
   readonly isOut: boolean;
   readonly from: readonly { readonly document: string; readonly capture: Sha256Hex; readonly extent: Extent }[];
+  readonly saidBy: readonly Sha256Hex[];
 };
 /** One thing an owner may acknowledge, as it stands; and of a document whether what confirms it was asked for again. */
 export type Acknowledgeable = How & { readonly asked: boolean };
