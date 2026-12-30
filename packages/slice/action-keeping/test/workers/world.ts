@@ -100,8 +100,6 @@ export const NOTHING_SAID = {
   ...{
     laws: [],
     rests: [],
-    claimsBreach: false,
-    override: null,
     tier: "undetermined" as const,
     seeks: [],
     replyOwed: null,

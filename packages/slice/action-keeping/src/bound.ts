@@ -69,7 +69,6 @@ export const actionOfAct: typeof C.actionOfAct = (held, ctx, act) => {
   return place === null ? null : { act: act as C.ActionActId, action: place.action };
 };
 export const linkedTo: typeof C.linkedTo = (held, project: Id<string>) => judged.linkedTo(State.of(held), project);
-export const claimStands: typeof C.claimStands = (held, action) => judged.claimStands(State.of(held), action);
 export const statementsCarried: typeof C.statementsCarried = (held, action, within) =>
   judged.statementsCarried(State.of(held), action, within ?? null);
 export const caseStating: typeof C.caseStating = (held, of, within) =>

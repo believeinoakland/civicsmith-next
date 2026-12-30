@@ -230,36 +230,35 @@ export const Cases = casesObject({
   },
   // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-  "what only asked for evidence is an act once it carries that a rule was not followed, and by nothing a member claims":
-    async (state, env) => {
-      const w = world(state, env);
-      const one = await oneOfEach(w);
-      const of = await statementOn(w, one);
-      const { read, movedAfter } = outwardActs(datesOf(w));
-      const rests = [{ on: { determination: one.determination }, as: "rests_on" }] as const;
-      const action = await opened(w, one.office, { rests, claimsBreach: true });
-      await sent(w, action, "2026-12-15");
-      await changed(w, action, { set: "tier", tier: "file_with_caution" });
-      const told = async () => {
-        const all = read(await w.as("ann"), TIPS, OF);
-        return [all?.acts.map(({ act }) => act.is), all?.risk];
-      };
-      const carries = async (states: readonly StatesAsked[]) =>
-        w.done("ann", changeAction, { action, seen: (await shown(w, action)).seen, change: { set: "states", states } });
-      assert.deepEqual(await told(), [["evidence_seeking"], "undetermined"]);
-      const { next } = movedAfter(TIPS, OF, null) ?? assert.fail();
-      await carries([of]);
-      assert.deepEqual(await told(), [["act"], "file_with_caution"]);
-      const moved = movedAfter(TIPS, OF, next) ?? assert.fail();
-      assert.equal(moved.moved, true);
-      // Taken off and put back: that it was another between is not held, so nobody can say that nothing moved.
-      for (const states of [[], [of]]) await carries(states);
-      assert.equal(movedAfter(TIPS, OF, moved.next), null);
-      // What a purge took is told to nobody, and the action was sent with what it said all the same.
-      await w.purge(String(one.norm));
-      await rested(state);
-      assert.deepEqual(await told(), [["act"], "file_with_caution"]);
-    },
+  "what only asked for evidence is an act once it carries that a rule was not followed": async (state, env) => {
+    const w = world(state, env);
+    const one = await oneOfEach(w);
+    const of = await statementOn(w, one);
+    const { read, movedAfter } = outwardActs(datesOf(w));
+    const rests = [{ on: { determination: one.determination }, as: "rests_on" }] as const;
+    const action = await opened(w, one.office, { rests });
+    await sent(w, action, "2026-12-15");
+    await changed(w, action, { set: "tier", tier: "file_with_caution" });
+    const told = async () => {
+      const all = read(await w.as("ann"), TIPS, OF);
+      return [all?.acts.map(({ act }) => act.is), all?.risk];
+    };
+    const carries = async (states: readonly StatesAsked[]) =>
+      w.done("ann", changeAction, { action, seen: (await shown(w, action)).seen, change: { set: "states", states } });
+    assert.deepEqual(await told(), [["evidence_seeking"], "undetermined"]);
+    const { next } = movedAfter(TIPS, OF, null) ?? assert.fail();
+    await carries([of]);
+    assert.deepEqual(await told(), [["act"], "file_with_caution"]);
+    const moved = movedAfter(TIPS, OF, next) ?? assert.fail();
+    assert.equal(moved.moved, true);
+    // Taken off and put back: that it was another between is not held, so nobody can say that nothing moved.
+    for (const states of [[], [of]]) await carries(states);
+    assert.equal(movedAfter(TIPS, OF, moved.next), null);
+    // What a purge took is told to nobody, and the action was sent with what it said all the same.
+    await w.purge(String(one.norm));
+    await rested(state);
+    assert.deepEqual(await told(), [["act"], "file_with_caution"]);
+  },
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "that a release changed what the profile says, and another changed it back, can't be taken as nothing": async (
     state,

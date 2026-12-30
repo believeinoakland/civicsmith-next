@@ -92,12 +92,8 @@ function edgesOf(state: State, held: HeldAction): readonly Edge[] {
   });
   return [...rests, ...answers];
 }
-/** What the check below reads of a claim: whether it is made, whom it is addressed to, and whether it was overridden. */
-const claimOf = (held: HeldAction) => ({
-  claims_breach: held.part("claims_breach")?.value.claims ?? false,
-  overridden: (held.part("claims_breach")?.value.override ?? null) !== null,
-  addressed: held.part("to")?.value.is ?? "undetermined",
-});
+/** What the check below reads of a version: whom the action is addressed to. */
+const addressedOf = (held: HeldAction) => held.part("to")?.value.is ?? "undetermined";
 type Copied = Readonly<Record<Section, Slot | null>>;
 /** The slots whose words it holds a copy of. */
 const copiedOf = (held: HeldAction, state: C.ActionState): Copied => ({
@@ -129,7 +125,7 @@ export const writeBundle = {
         ...{ current_state: "planned", prior_state: null, created: state.instant(), last_updated: state.instant() },
         ...{ produced_by: { mode: "authored", capability_tier: "none" }, group: "", references: [], state_history: [] },
         ...{ annotations_open: 0, reeval_pending: null, visuals: VISUALS },
-        ...{ claims_breach: false, overridden: false, addressed: "undetermined" },
+        addressed: "undetermined",
       },
       `\n${Object.values(SECTIONS)
         .map((one) => `${one}\nnull\n`)
@@ -164,9 +160,10 @@ export const writeBundle = {
         if (slot !== null && held.words(slot.act, slot.slot) !== null)
           must(append(tx, COPIED, { version, act: slot.act, slot: slot.slot, action: held.action }), "a copy of words");
     };
-    const claim = claimOf(held);
-    if (canonicalJson(contentOf(now)) !== canonicalJson({ edges, claim, body: body.trim() } as unknown as JsonValue)) {
-      const fields = { ...now.fields, ...claim, references: edges } as unknown as FrontMatterFields;
+    const addressed = addressedOf(held);
+    const content = { edges, addressed, body: body.trim() } as unknown as JsonValue;
+    if (canonicalJson(contentOf(now)) !== canonicalJson(content)) {
+      const fields = { ...now.fields, addressed, references: edges } as unknown as FrontMatterFields;
       const landed = must(
         promote(record, tx, ctx, {
           target: { bundle: held.action, base: now.version },
@@ -202,36 +199,25 @@ export const writeBundle = {
 const contentOf = ({ edges, fields, body }: BundleView): JsonValue =>
   ({
     edges: edges.map(({ kind, target, status, note }) => ({ kind, target, status, note })),
-    claim: { claims_breach: fields.claims_breach, overridden: fields.overridden, addressed: fields.addressed },
+    addressed: fields.addressed,
     body: body.trim(),
   }) as unknown as JsonValue;
 
-/** No action that claims a breach is held without a ground, a determination it rests on or an override; and neither one
- *  that does, nor one that carries Civicsmith's statement of one, to anyone but an office. A determination that fell since
- *  is a ground still: `claimStands` tells that it carries nothing. That a statement tells of a breach is read from the
- *  action's own rows: the bundle says nothing of it, since whoever sees the action reads that. */
+/** No action that carries Civicsmith's statement that a norm was not followed is to anyone but an office. That a statement
+ *  tells of one is read from the action's own rows: the bundle says nothing of it, since whoever sees the action reads
+ *  that. */
 // canon:e75rf0 — An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-export const claimCheck = (state: State): CheckSpec<"breach_ungrounded" | "breach_not_to_office"> => ({
-  name: "breach_claimed",
+export const officeCheck = (state: State): CheckSpec<"breach_not_to_office"> => ({
+  name: "breach_to_office",
   invariant: 6,
   appliesTo: [{ type: TYPE_NAME, version: VERSION } as never],
   scopes: ["meaning"],
   readsAcross: [],
-  codes: ["breach_ungrounded", "breach_not_to_office"],
-  judge: ({ id, fields, edges }) => {
-    const claims = fields.claims_breach === true;
-    const held = claims ? null : heldAction(state, id);
-    if (!claims && (held === null || !tellsOfBreach(held))) return [];
-    const rested = edges.some(
-      ({ kind, target, note }) =>
-        kind === state.edges?.action_basis && note === "rests_on" && target.startsWith("DETR-"),
-    );
-    const found = (code: "breach_ungrounded" | "breach_not_to_office") =>
-      ({ code, severity: "error", path: null }) as const;
-    return [
-      ...(!claims || rested || fields.overridden === true ? [] : [found("breach_ungrounded")]),
-      ...(fields.addressed === "office" ? [] : [found("breach_not_to_office")]),
-    ];
+  codes: ["breach_not_to_office"],
+  judge: ({ id, fields }) => {
+    const held = heldAction(state, id);
+    return held === null || !tellsOfBreach(held) || fields.addressed === "office"
+      ? []
+      : [{ code: "breach_not_to_office", severity: "error", path: null }];
   },
 });

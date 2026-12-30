@@ -481,6 +481,7 @@ export function provideMembers(auth: Members, pkg: PackageOps): Unprovided | nul
             invitedBy: null,
             through: "claim",
           });
+          auth.founding?.(tx, member);
           return accept({ member });
         });
       });

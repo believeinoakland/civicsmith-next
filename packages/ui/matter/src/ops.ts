@@ -15,6 +15,8 @@ import type * as find from "@civicsmith/slice-find";
 import type * as imported from "@civicsmith/slice-import";
 import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as answers from "@civicsmith/slice-norm-answers";
+import type * as replies from "@civicsmith/slice-plan-replies";
+import type * as plansOf from "@civicsmith/slice-plans";
 import type * as stances from "@civicsmith/slice-project-stances";
 import type * as publicRead from "@civicsmith/slice-public-read";
 import type * as reading from "@civicsmith/slice-question-reading";
@@ -24,6 +26,7 @@ import type * as entities from "@civicsmith/substrate-entities";
 import type * as money from "@civicsmith/substrate-money";
 import type * as binding from "@civicsmith/substrate-norm-binding";
 import type * as norms from "@civicsmith/substrate-norms";
+import type * as duties from "@civicsmith/substrate-obligations";
 import type * as organisations from "@civicsmith/substrate-organisations";
 import type * as time from "@civicsmith/substrate-time";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
@@ -51,7 +54,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof answers, "askForMissing" | "lay" | "leaveOut" | "readBeforeLaying" | "readNormAnswers" | "sayOfSums"> &
   Pick<typeof inquiry, "personsNamed"> &
   Pick<typeof actions, "actionKinds" | "correspondence"> &
-  Pick<typeof actionDates, "actions" | "readAction"> &
+  Pick<typeof actionDates, "actions" | "clocks" | "readAction"> &
   Pick<
     typeof breaches,
     "consequencesOf" | "endCure" | "linkCure" | "recordConsequence" | "reviseConsequence" | "stateAddressed"
@@ -74,6 +77,39 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "takeUpEscalation"
     | "whetherEscalated"
   > &
+  Pick<
+    typeof replies,
+    | "adoptOption"
+    | "askForOptions"
+    | "expungeOptionProposal"
+    | "legalBeside"
+    | "optionProposals"
+    | "planTimeline"
+    | "setOptionProposalAside"
+  > &
+  Pick<
+    typeof plansOf,
+    | "changePlan"
+    | "closePlan"
+    | "commentOnPlan"
+    | "decideOptions"
+    | "expungeFromPlan"
+    | "judgeCheckpoint"
+    | "layOutScenario"
+    | "openPlan"
+    | "planHistory"
+    | "planNotes"
+    | "plans"
+    | "prepareOption"
+    | "readActionPlan"
+    | "recordReview"
+    | "remindMeOfOption"
+    | "saveReport"
+    | "setScenarioAside"
+    | "takeUpItem"
+    | "whereItStands"
+    | "writeOption"
+  > &
   Pick<typeof stances, "readStance"> &
   Pick<typeof find, "search"> &
   Pick<typeof imported, "importedCases" | "importedFindings"> &
@@ -94,6 +130,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof entities, "labelsOf" | "readEntity" | "subjectsNamed"> &
   Pick<typeof binding, "readNorm"> &
   Pick<typeof norms, "namesOfNorms" | "normsIn"> &
+  Pick<typeof duties, "namesOfObligations" | "obligationsOf" | "occurrencesOf"> &
   Pick<typeof organisations, "readLine"> &
   Pick<typeof time, "eventsFor" | "readEvent">;
 
@@ -101,21 +138,28 @@ type Owned = Pick<typeof review, "heldDocument"> &
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   actionKinds: opRef("action_kinds"),
   actions: opRef("actions"),
+  adoptOption: opRef("adopt_option"),
   answerStage: opRef("answer_stage"),
   askForComparison: opRef("ask_for_comparison"),
   askForMissing: opRef("ask_for_missing"),
+  askForOptions: opRef("ask_for_options"),
   attachAction: opRef("attach_action"),
   beforeAttaching: opRef("before_attaching"),
   beforeEscalating: opRef("before_escalating"),
   beginDetermination: opRef("begin_determination"),
   calculationsOf: opRef("calculations_of"),
   carryOutcome: opRef("carry_outcome"),
+  changePlan: opRef("change_plan"),
   changePursuit: opRef("change_pursuit"),
+  clocks: opRef("clocks"),
+  closePlan: opRef("close_plan"),
+  commentOnPlan: opRef("comment_on_plan"),
   comparisonFrom: opRef("comparison_from"),
   consequencesOf: opRef("consequences_of"),
   contentOfDocument: opRef("content_of_document"),
   correspondence: opRef("correspondence"),
   courtNotice: opRef("court_notice"),
+  decideOptions: opRef("decide_options"),
   declineToEscalate: opRef("decline_to_escalate"),
   determinations: opRef("determinations"),
   endCure: opRef("end_cure"),
@@ -126,26 +170,42 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   eventsFor: opRef("events_for"),
   expungeFromDeterminations: opRef("expunge_from_determinations"),
   expungeFromEscalation: opRef("expunge_from_escalation"),
+  expungeFromPlan: opRef("expunge_from_plan"),
   expungeFromSuccessRecords: opRef("expunge_from_success_records"),
+  expungeOptionProposal: opRef("expunge_option_proposal"),
   heldDocument: opRef("held_document"),
   importedCases: opRef("imported_cases"),
   importedFindings: opRef("imported_findings"),
+  judgeCheckpoint: opRef("judge_checkpoint"),
   labelsOf: opRef("labels_of"),
   lay: opRef("lay"),
+  layOutScenario: opRef("lay_out_scenario"),
   leaveOut: opRef("leave_out"),
+  legalBeside: opRef("legal_beside"),
   linkCure: opRef("link_cure"),
   listCases: opRef("list_cases"),
   moneyOf: opRef("money_of"),
   namesOfNorms: opRef("names_of_norms"),
+  namesOfObligations: opRef("names_of_obligations"),
   normsIn: opRef("norms_in"),
+  obligationsOf: opRef("obligations_of"),
+  occurrencesOf: opRef("occurrences_of"),
   openComparisons: opRef("open_comparisons"),
   openEscalation: opRef("open_escalation"),
+  openPlan: opRef("open_plan"),
+  optionProposals: opRef("option_proposals"),
   outcomesCarried: opRef("outcomes_carried"),
   ownProjects: opRef("own_projects"),
   personsNamed: opRef("persons_named"),
+  planHistory: opRef("plan_history"),
+  planNotes: opRef("plan_notes"),
+  planTimeline: opRef("plan_timeline"),
+  plans: opRef("plans"),
+  prepareOption: opRef("prepare_option"),
   preparedCases: opRef("prepared_cases"),
   questions: opRef("questions"),
   readAction: opRef("read_action"),
+  readActionPlan: opRef("read_action_plan"),
   readBeforeLaying: opRef("read_before_laying"),
   readCase: opRef("read_case"),
   readContent: opRef("read_content"),
@@ -161,22 +221,30 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readSuccess: opRef("read_success"),
   readText: opRef("read_text"),
   recordConsequence: opRef("record_consequence"),
+  recordReview: opRef("record_review"),
   recordSuccess: opRef("record_success"),
   reevaluate: opRef("reevaluate_determination"),
+  remindMeOfOption: opRef("remind_me_of_option"),
   reviseConsequence: opRef("revise_consequence"),
+  saveReport: opRef("save_report"),
   sayOfSums: opRef("say_of_sums"),
   search: opRef("search"),
   setComparisonAside: opRef("set_comparison_aside"),
+  setOptionProposalAside: opRef("set_option_proposal_aside"),
+  setScenarioAside: opRef("set_scenario_aside"),
   stateAddressed: opRef("state_addressed"),
   stateCause: opRef("state_cause"),
   subjectsNamed: opRef("subjects_named"),
   successRecords: opRef("success_records"),
   supersede: opRef("supersede_determination"),
   takeUpEscalation: opRef("take_up_escalation"),
+  takeUpItem: opRef("take_up_item"),
   teamZone: opRef("team_zone"),
   toldOfCourt: opRef("told_of_court"),
+  whereItStands: opRef("where_it_stands"),
   whetherEscalated: opRef("whether_escalated"),
   withdrawCarried: opRef("withdraw_carried"),
+  writeOption: opRef("write_option"),
 };
 
 /** What the op of a name answers; of an act, what it wrote. */

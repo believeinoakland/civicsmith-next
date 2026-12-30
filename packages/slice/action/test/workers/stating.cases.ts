@@ -7,17 +7,11 @@ import { bring, limit } from "@civicsmith/world/intake-capture";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { aboveOf } from "@civicsmith/world-actions";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
-import { ACTION_TEXT_MAX, changeAction, createAction, judgeStated, type OverrideAsked } from "../../contract.ts";
+import { ACTION_TEXT_MAX, changeAction, createAction, judgeStated } from "../../contract.ts";
 import { actionsOf, move, shown, started, states, words, world } from "./world.ts";
 
-const STOPS: OverrideAsked = {
-  ground: { ground: "irreversible_act", what: words("The pier is torn down."), when: words("On Monday") },
-  reason: words("Nothing can be done after."),
-};
-
 export const Cases = casesObject({
-  // canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
-  // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+  // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
   "what starting would come to is told whole, and is what starting then does": async (state, env) => {
     const w = world(state, env);
     const one = await oneOfEach(w);
@@ -28,14 +22,14 @@ export const Cases = casesObject({
         actions,
         ann,
         states("ENT-2026-zzzzzzzzzzzzzzzz", {
-          ...{ kind: "grand_jury", claimsBreach: true, forStep: "STEP-2026-zzzzzzzzzzzzzzzz" },
+          ...{ kind: "grand_jury", forStep: "STEP-2026-zzzzzzzzzzzzzzzz" },
           rests: [{ on: { question: "INQ-2026-zzzzzzzzzzzzzzzz" }, as: "rests_on" }],
         }),
       ),
     );
     assert.deepEqual(
       wrong.refusedFor.map(({ code }) => code),
-      ["kind_unknown", "entity_unknown", "question_unknown", "breach_ungrounded", "step_unknown"],
+      ["kind_unknown", "entity_unknown", "question_unknown", "step_unknown"],
     );
     assert.equal(wrong.kind, null);
 
@@ -43,17 +37,14 @@ export const Cases = casesObject({
     const over = await started(w, one.office);
     value(await move(w, over.action, { to: "abandoned" }));
     const given = states(one.office, {
-      ...{ claimsBreach: true, override: STOPS },
       rests: [{ on: { determination: one.determination }, as: "rests_on" }],
     });
     const told = value(judgeStated(actions, ann, given));
     assert.deepEqual([told.refusedFor, told.openWithOffice], [[], [first.action]]);
     const { action } = await w.done("ann", createAction, given);
     assert.deepEqual(told.rests, action.rests);
-    const said = (all: typeof told.discloses) =>
-      all.map((it) => (it.discloses === "override" ? [it.reason.words, it.carriedSince] : it));
-    assert.deepEqual(said(told.discloses), said(action.discloses));
-    assert.equal(told.discloses.length, 2);
+    assert.deepEqual(told.discloses, action.discloses);
+    assert.equal(told.discloses.length, 1);
     assert.deepEqual([action.state, action.tier.stated, action.laws], ["planned", "undetermined", []]);
   },
   // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them

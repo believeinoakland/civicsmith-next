@@ -13,11 +13,10 @@ export async function signedIn(copy: Copy, handle: string, password = PASSWORD):
   return person;
 }
 
-/** The founder claims the copy, signs in, and says which team it is. */
+/** The founder claims the copy, which records its team, signs in, and chooses the profiles. */
 export async function founded(copy: Copy): Promise<Person> {
   await copy.someone().does("claim", { oneTime: CLAIM, handle: "fay", password: PASSWORD });
   const fay = await signedIn(copy, "fay");
-  await fay.does("record_team", { team: "harbor-watch" });
   await fay.does("choose_profiles", { profiles: ["oakland-alameda"] });
   return fay;
 }

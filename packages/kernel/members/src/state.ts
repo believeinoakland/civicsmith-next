@@ -23,6 +23,7 @@ import type {
   ConfidentialReader,
   DemandKindReader,
   DepartureWatcher,
+  FoundingAct,
   MemberSecrets,
   MembersRoot,
   NotAnAdministrator,
@@ -93,6 +94,8 @@ export class Members {
   confidential: ConfidentialReader | null = null;
   /** Told of each member deactivated, once registered. */
   departures: DepartureWatcher | null = null;
+  /** Done in the founder's claim, once registered. */
+  founding: FoundingAct | null = null;
   /** Whether an active profile lists a kind of lawful demand, once registered; until then none is known. */
   demandKnown: DemandKindReader | null = null;
   /** The handles an enrollment or the claim holds while the seam keeps its password, so no other request in the same

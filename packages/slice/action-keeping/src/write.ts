@@ -100,7 +100,7 @@ const shownTo = (state: State, ctx: CallContext, held: HeldAction): C.ActionHeld
 
 // ---- what an action says ----
 
-/** The parts that `ActionSays` states under their own names; the claim, and whether a reply is owed, are said below. */
+/** The parts that `ActionSays` states under their own names; whether a reply is owed is said below. */
 const PLAIN = ["name", "asks", "to", "copied", "partners", "contact", "press", "laws", "rests", "states"].concat(
   ...["tier", "confidential", "seeks", "stake"],
 ) as readonly (keyof ActionParts & keyof C.ActionSays)[];
@@ -149,17 +149,7 @@ function stateParts(act: Act, says: Said, held: HeldAction | null): void {
         : said;
     act.say(part, kept.kept(part, keyed as never) as never);
   }
-  const { claimsBreach, override, replyOwed } = says;
-  if (claimsBreach !== undefined || override !== undefined) {
-    const now = held?.part("claims_breach")?.value ?? { claims: false, override: null };
-    const claims = claimsBreach ?? now.claims;
-    const kept = act.keeping("", (words, drafted) => standing?.("claims_breach", words, drafted) ?? null);
-    const stated =
-      override === undefined
-        ? now.override
-        : (kept.kept("claims_breach.override", override as never) as ActionParts["claims_breach"]["override"]);
-    act.say("claims_breach", { claims, override: claims ? stated : null });
-  }
+  const { replyOwed } = says;
   if (replyOwed !== undefined) act.say("reply_owed", replyOwed);
 }
 /** Finds words as they stand already in a part. */
@@ -186,12 +176,9 @@ const isSame = (held: HeldAction, stands: unknown, said: unknown): boolean =>
   canonicalJson(saying(stands, held) as JsonValue) === canonicalJson(saying(said, held) as JsonValue);
 /** Whether what is said stands so already, part by part. */
 function saysNothingNew(held: HeldAction, says: Said): boolean {
-  const claim = held.part("claims_breach")?.value ?? { claims: false, override: null };
-  const { claimsBreach = claim.claims, override = claim.override, replyOwed } = says;
+  const { replyOwed } = says;
   return (
     PLAIN.every((part) => says[part] === undefined || isSame(held, held.part(part)?.value ?? null, says[part])) &&
-    claimsBreach === claim.claims &&
-    (!claimsBreach || isSame(held, claim.override, override)) &&
     (replyOwed === undefined || replyOwed === (held.part("reply_owed")?.value ?? null))
   );
 }

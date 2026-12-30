@@ -175,8 +175,6 @@ export async function opened(
         ...{
           laws: [],
           rests: [],
-          claimsBreach: false,
-          override: null,
           tier: "undetermined",
           seeks: [],
           replyOwed: null,

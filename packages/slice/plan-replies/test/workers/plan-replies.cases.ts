@@ -94,7 +94,7 @@ async function actionOn(w: World, one: OneOfEach, on: Planned) {
   ).option;
   const chosen = { plan: on.plan, options: [option], as: "chosen", why: null, remind: [] } as const;
   await w.done("ann", decideOptions, { ...chosen, seen: await seenOf(w, on.plan) });
-  const asked: Omit<ActionAsked, "project" | "claimsBreach" | "override"> = {
+  const asked: Omit<ActionAsked, "project"> = {
     ...{ kind: "other", name: wrote("A letter to the office"), asks: wrote("Publish the lease.") },
     ...{ to: { is: "office", office: one.office }, rests: [], replyOwed: true },
     ...{ follows: null, forStep: null },

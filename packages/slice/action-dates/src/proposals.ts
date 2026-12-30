@@ -418,7 +418,6 @@ type Never =
   | "document_unknown"
   | "statement_unknown"
   | "no_statement"
-  | "breach_ungrounded"
   | "breach_needs_office"
   | "day_malformed";
 const narrowed = (refused: Changed) => refused as Changed & { readonly code: Exclude<Changed["code"], Never> };
