@@ -1,0 +1,5 @@
+02:40:42 found/rule-questions begins
+02:40:50 found/rule-questions once passed
+02:44:33 found/rule-questions check passed
+02:44:33 slice/case-facts begins
+02:44:36 slice/case-facts once passed
