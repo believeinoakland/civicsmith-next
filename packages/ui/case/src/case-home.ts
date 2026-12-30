@@ -323,7 +323,8 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
   const may = isIn(view) && contributes(view);
   const { checked: before, unread, unheaded, readsStreets, notLookedThrough, publicBy, lists } = shown;
   const isAsked = publicBy?.by !== "record";
-  const given = { address: "", office: "", ...(publicBy?.by === "member" ? publicBy.where : {}) };
+  const saidPublic =
+    publicBy?.by === "member" ? line(said("screen.case.home-public-said"), called(gotAt(publicBy.where))) : null;
   const { over } = looking;
   return form(
     over === null || over === shown.shown
@@ -341,14 +342,14 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
         ? said("screen.case.home-unchecked")
         : sentences(said("screen.case.home-checked"), byAndWhen(before.by, before.at)),
     ),
+    // Whoever is asked anew where anybody can get it reads beside the question what was said before.
     publicBy === null
       ? layout("note", said("screen.case.home-say"))
-      : layout(
-          "note",
-          publicBy.by === "record"
-            ? said("screen.case.home-public")
-            : line(said("screen.case.home-public-said"), called(gotAt(publicBy.where))),
-        ),
+      : saidPublic === null
+        ? layout("note", said("screen.case.home-public"))
+        : may
+          ? null
+          : layout("note", saidPublic),
     notLookedThrough === null
       ? null
       : layout("note", said("screen.case.home-not-looked"), space, said(codeWord("redaction", notLookedThrough))),
@@ -397,21 +398,20 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
       ? layout(
           "stack",
           layout("note", said("screen.case.home-not-public")),
+          // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
           field({
             name: `${of}-public-at`,
             label: "screen.case.home-public-at",
             help: "screen.case.home-public-at-help",
             takes: "line",
-            starts: given.address,
           }),
           field({
             name: `${of}-public-office`,
             label: "screen.case.home-public-office",
             help: "screen.case.home-public-office-help",
             takes: "line",
-            starts: given.office,
           }),
-          // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+          saidPublic === null ? null : small(saidPublic),
           field({
             name: `${of}-lists`,
             label: "screen.case.home-lists",
