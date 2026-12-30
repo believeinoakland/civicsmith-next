@@ -4250,7 +4250,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.copy-approved": { en: "{member} approved this copy. It is a document of its own:" },
   "screen.document.copy-left-out": { en: "The copy also leaves out:" },
   "screen.document.copy-line-ends": {
-    en: "Where a line ends can still show roughly how long the covered words were. You can cover a larger area by hand.",
+    en: "In running text, where a line ends can still show roughly how long the covered words were. To hide that, cover the whole passage or the page.",
   },
   "screen.document.copy-look": { en: "Look at the copy" },
   "screen.document.copy-look-first": {
