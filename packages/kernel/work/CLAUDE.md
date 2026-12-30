@@ -24,10 +24,12 @@ The accepting act is one shape, not one op: `Acceptance` and `Uptake` (as propos
 
 A member who does not want a proposal sets it aside, in one shape too: `SettingAside` (the proposal and a reason, or `null`), read with `parseSettingAside`, and `ProposalSetAside`, what is kept and answered. Each receiving package offers its own authored op in that shape beside its accepting op; it does so in one transaction that refuses one already decided, and the proposal then leaves the open ones, to be taken up later or not (the contract's rule, "what becomes of a proposal").
 
+A machine's own words in a proposal, and why a member set it aside, are told only to a call that may see all that the run had read by then (the contract's rule, "on what a machine's words rest", which also lists what a package does for it). An op says where such words stand by one constant (`FreeWords`); `proposalsTold` judges each proposal by it, answering an empty text where they stand beside what is proposed, and nothing where they are the proposal. What runs had read it asks of `registerRunReads`, which the composition root fills. Once a document goes, whoever keeps the runs asks each package's `WordsForgetter` (`registerWordsForgetter`, `wordsForgetters`) to remove the words for good. Which packages do this shows by which tools give a `free` in `app/plane`.
+
 Text a machine drafted outside a held proposal carries a `DraftMark` (the draft's id, from `newDraftId`, and whether a member edited it), kept beside the text by whichever package keeps the text and read with `parseDraftMark`; `null` states that no machine drafted it, and a mark left out is refused.
 
 `machineConnectionGrade` gives the grade a machine-proposed connection carries. Work holds no table.
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/ops`. No third-party dependency.
+`kernel/grammar`, `kernel/ops`, `kernel/store` (the types of an expunging). No third-party dependency.

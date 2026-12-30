@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@civicsmith/kernel-grammar": "workspace:*",
-    "@civicsmith/kernel-ops": "workspace:*"
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/workers-test": "workspace:*",

@@ -25,6 +25,8 @@ export type Run = {
   readonly n: number;
   readonly run: RunId | null;
   readonly credential: string | null;
+  /** The name its calls are made by, once one was. */
+  readonly caller: string | null;
   readonly openedBy: RunOpenedBy;
   readonly part: AiPart;
   readonly member: Actor | null;
@@ -173,6 +175,7 @@ const runFrom = (row: Row): Run => {
     n: Number(row.n),
     run: typed(row.run),
     credential: typed(row.credential),
+    caller: typed(row.caller),
     openedBy: asText(row.opened_by) as RunOpenedBy,
     part: asText(row.part) as AiPart,
     member: typed(row.member),

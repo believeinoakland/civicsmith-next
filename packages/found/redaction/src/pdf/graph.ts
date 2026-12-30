@@ -425,6 +425,22 @@ export function numberText(n: number): string {
   return /e/i.test(s) ? n.toFixed(10).replace(/\.?0+$/, "") : s;
 }
 
+/** A number that was reckoned with others, some of them taken off again, without the rest that leaves in its last figures.
+ *  Each is so before it is rounded any further, or 60.125 would go up to 60.13, and 60.12499999999999 down to 60.12. */
+export const steady = (n: number): number => Number(n.toPrecision(11));
+export const steadyText = (n: number): string => numberText(Number(steady(n).toPrecision(9)));
+/** How far to the side and up letters or what they are clipped to stand, in a space that `by` leads from to the page, to a
+ *  hundredth of a point there: a program that writes each by the one before, in rounded steps, leaves a rest that differs
+ *  with the widths of words that went. */
+export function placeText(at: readonly number[], [a, b, c, d]: readonly number[] = [1, 0, 0, 1]): string {
+  const unit = Math.max(Math.hypot(a!, b!), Math.hypot(c!, d!), 1e-9);
+  const least = 10 ** -Math.floor(Math.log10(0.02 / unit));
+  return at.map((n) => numberText(Number((Math.round(steady(steady(n) * least)) / least).toPrecision(12)))).join(" ");
+}
+/** The matrix of a text as a PDF writes one, on a page that `by` leads to. */
+export const matrixText = (m: readonly number[], by: readonly number[]): string =>
+  `${m.slice(0, 4).map(steadyText).join(" ")} ${placeText(m.slice(4), by)}`;
+
 /** A name as a PDF writes one. */
 export function nameText(v: string): string {
   let s = "/";

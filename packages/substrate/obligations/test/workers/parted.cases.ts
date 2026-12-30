@@ -344,7 +344,7 @@ export const Cases = casesObject({
       inA: [`${p} ${d}`, 0, 0],
       inB: [`${p} ${d}`, 0, 0],
       inNeither: [`${p} ${d}`, 0, 0],
-      inBoth: [`${p} ${d} ${d}`, 0, 0],
+      inBoth: [`${p} ${d}`, 0, 0],
     });
   },
 

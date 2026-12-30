@@ -38,6 +38,9 @@ const followedNow = (state: OrgState, office: EntityId): ReadonlySet<EntityId> =
 
 /** The last office that corrections lead to from an office, itself where it is not corrected. */
 export const lastOf = (state: OrgState, office: EntityId): EntityId => [...followedNow(state, office)].at(-1) ?? office;
+/** The same by the latest act on each as a map holds it, while the acts are gone through again. */
+const lastBy = (latest: ReadonlyMap<EntityId, Row>, office: EntityId): EntityId =>
+  [...followed(office, (one) => latest.get(one))].at(-1) ?? office;
 
 /** Every office read now as the same one as an office, that one and itself among them. */
 export function readAlike(state: OrgState, office: EntityId): readonly EntityId[] {
@@ -49,6 +52,30 @@ export function readAlike(state: OrgState, office: EntityId): readonly EntityId[
     ))
       alike.add(text(one) as EntityId);
   return [...alike];
+}
+
+/** Every other office that an act after a place made be read as the same one as an office, each once, in the order it
+ *  first came so, worked out by going through the acts since again: a correction alone joins any, so it alone is looked
+ *  at from both sides. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export function readAlikeSince(state: OrgState, office: EntityId, place: number): readonly EntityId[] {
+  const since = state.rows(sql`SELECT * FROM ${OFFICE_ACT} WHERE seq > ${place} ORDER BY seq`);
+  if (since.every((act) => correctedTo(act) === null)) return [];
+  const stood = state.rows(
+    sql`SELECT * FROM ${OFFICE_ACT} AS a WHERE corrected_to IS NOT NULL AND seq = (SELECT MAX(seq) FROM ${OFFICE_ACT} WHERE office = a.office AND seq <= ${place})`,
+  );
+  const latest = new Map(stood.map((act) => [text(act.office) as EntityId, act]));
+  const alike = (): ReadonlySet<EntityId> => {
+    const last = lastBy(latest, office);
+    return new Set([last, ...[...latest.keys()].filter((one) => lastBy(latest, one) === last)]);
+  };
+  const came = new Set<EntityId>();
+  for (const act of since) {
+    const before = correctedTo(act) === null ? null : alike();
+    latest.set(text(act.office) as EntityId, act);
+    if (before !== null) for (const one of alike()) if (!before.has(one)) came.add(one);
+  }
+  return [...came];
 }
 
 /** The place of the last act on any office, 0 where there is none. */
@@ -74,7 +101,7 @@ export function readFor(state: OrgState, office: EntityId): readonly OfficeReadi
   const read: OfficeReading[] = [{ office, act: 0 }];
   for (const act of acts) {
     latest.set(text(act.office) as EntityId, act);
-    const last = [...followed(office, (one) => latest.get(one))].at(-1) ?? office;
+    const last = lastBy(latest, office);
     if (last !== read.at(-1)?.office) read.push({ office: last, act: Number(act.seq) });
   }
   return read;
