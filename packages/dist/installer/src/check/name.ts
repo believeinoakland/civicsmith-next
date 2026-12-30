@@ -2,7 +2,7 @@
 // plan asks for can go on at all.
 import type { CheckLine, Plan, PlanOther, VersionOlder } from "../../contract.ts";
 import { namesBound } from "../account.ts";
-import { containersOf, isNamedFor, nameOf } from "../cloudflare/names.ts";
+import { containersOf, type Ending, isNamedFor, nameOf } from "../cloudflare/names.ts";
 import { goesOn, isBefore, markOf } from "../form.ts";
 import { putUp, type Release, saysFreePlan, storesOff, type There } from "./there.ts";
 
@@ -50,7 +50,8 @@ function boundIn({ workers, copy }: There): ReadonlySet<string> | null {
 }
 
 type Thing = { readonly name: string; readonly isOwn: boolean };
-type Kind = {
+export type Kind = {
+  readonly of: "workers" | "stores" | "gateways" | "containers" | "images";
   /** The names that this work needs of this kind. */
   readonly needed: readonly string[];
   /** What the account has of it, or `null` where that isn't known. */
@@ -68,38 +69,44 @@ function applicationsThere({ workers, applications, spaces }: There) {
  *  copy's). */
 // canon:hcz2z9 — No install overwrites another instance's fleet
 // canon:ye16js — No instance shares another's file stores
-function kindsOf(there: There, release: Release, { name }: Plan): readonly Kind[] {
+export function kindsOf(there: There, release: Release, name: string): readonly Kind[] {
   const { workers, spaces, stores, gateways, copy } = there;
   const bound = boundIn(there);
-  const unmarked = (names: readonly string[]): readonly Thing[] | null =>
-    bound === null && names.some((one) => isNamedFor(name, one) && !copy.made.has(one))
-      ? null
-      : names.map((one) => ({
-          name: one,
-          isOwn: isNamedFor(name, one) && (copy.made.has(one) || bound?.has(one) === true),
-        }));
+  // By its exact name: the copy's programs are told the short name too, and a store may be called just that.
+  const unmarked = (names: readonly string[], ends: readonly Ending[]): readonly Thing[] | null => {
+    const needed = ends.map((end) => nameOf(name, end));
+    if (bound === null && names.some((one) => needed.includes(one) && !copy.made.has(one))) return null;
+    return names.map((one) => ({
+      name: one,
+      isOwn: needed.includes(one) && (copy.made.has(one) || bound?.has(one) === true),
+    }));
+  };
   const own = new Set(copy.marks.map(({ part }) => nameOf(name, part)));
   const ownSpaces = new Set(spaces.ok ? spaces.value.filter(({ worker }) => own.has(worker)).map(({ id }) => id) : []);
   const programs = putUp(release);
   return [
     {
+      of: "workers",
       needed: [...programs.map(({ program }) => nameOf(name, program)), nameOf(name, "installing")],
       there: workers.ok ? workers.value.map((one) => ({ name: one.name, isOwn: own.has(one.name) })) : null,
     },
     {
+      of: "stores",
       needed: [nameOf(name, "captured"), nameOf(name, "published")],
-      there: storesOff(stores) ? [] : stores.ok ? unmarked(stores.value) : null,
+      there: storesOff(stores) ? [] : stores.ok ? unmarked(stores.value, ["captured", "published"]) : null,
     },
     // Where leave for them was declined none is made, so none is in the way.
     ...(gateways === null
       ? []
       : [
           {
+            of: "gateways" as const,
             needed: [nameOf(name, "ai"), nameOf(name, "search")],
-            there: gateways.ok ? unmarked(gateways.value) : null,
+            there: gateways.ok ? unmarked(gateways.value, ["ai", "search"]) : null,
           },
         ]),
     {
+      of: "containers",
       needed: programs.flatMap(({ program, containers }) =>
         containers.map((one) => containersOf(name, program, one.class)),
       ),
@@ -112,6 +119,19 @@ function kindsOf(there: There, release: Release, { name }: Plan): readonly Kind[
   ];
 }
 
+/** What stands under a copy's name that is nobody's known: neither this copy's nor another's. */
+// canon:hcz2z9 — No install overwrites another instance's fleet
+export function strangeIn(kinds: readonly Kind[], { workers }: There, name: string): readonly string[] {
+  const others = new Set(workers.ok ? workers.value.flatMap(({ marks }) => (marks === null ? [] : [marks.copy])) : []);
+  others.delete(name);
+  const strange = kinds
+    .flatMap(({ there }) => there ?? [])
+    .filter((one) => !one.isOwn && (one.name === name || one.name.startsWith(`${name}-`)))
+    .map((one) => one.name)
+    .filter((one) => ![...others].some((copy) => isNamedFor(copy, one)));
+  return [...new Set(strange)];
+}
+
 /** The lines on the short name, and what stands under it that is nobody's known: neither this copy's, nor another's, nor
  *  in the way. */
 export async function namesIn(
@@ -120,21 +140,13 @@ export async function namesIn(
   plan: Plan,
 ): Promise<{ readonly lines: readonly CheckLine[]; readonly strange: readonly string[] }> {
   const line = (is: CheckLine["is"], what: string | null = null): CheckLine => ({ check: "name", is, what, at: null });
-  const kinds = kindsOf(there, release, plan);
+  const kinds = kindsOf(there, release, plan.name);
   const inTheWay = new Set(
     kinds.flatMap(({ needed, there }) =>
       (there ?? []).filter(({ name, isOwn }) => !isOwn && needed.includes(name)).map(({ name }) => name),
     ),
   );
-  const others = new Set(
-    there.workers.ok ? there.workers.value.flatMap(({ marks }) => (marks === null ? [] : [marks.copy])) : [],
-  );
-  others.delete(plan.name);
-  const strange = kinds
-    .flatMap(({ there }) => there ?? [])
-    .filter(({ name, isOwn }) => !isOwn && !inTheWay.has(name) && name.startsWith(`${plan.name}-`))
-    .map(({ name }) => name)
-    .filter((name) => ![...others].some((copy) => isNamedFor(copy, name)));
+  const strange = strangeIn(kinds, there, plan.name).filter((name) => !inTheWay.has(name));
   const usable = await isUsable(there, release, plan);
   const lines = [
     ...(usable === "ready" ? [] : [line(usable)]),
@@ -143,5 +155,5 @@ export async function namesIn(
   ];
   const isUntold = kinds.some(({ there }) => there === null);
   if (lines.length === 0) lines.push(line(isUntold ? "undetermined" : "ready"));
-  return { lines, strange: [...new Set(strange)] };
+  return { lines, strange };
 }

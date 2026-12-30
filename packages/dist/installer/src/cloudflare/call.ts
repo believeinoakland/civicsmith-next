@@ -188,13 +188,41 @@ export class Permission {
     for (let page = 1; ; page += 1) {
       const said = await this.#send(reach, `${path}?page=${page}&per_page=${PAGE}`, {});
       if (!said.ok) return said;
-      const found = listIn(said.value["result"]);
+      const found = said.value["result"];
+      // No list is no empty one.
+      if (!Array.isArray(found)) return UNREAD;
       all.push(...found);
-      const info = said.value["result_info"];
-      const pages = isFields(info) ? info["total_pages"] : undefined;
-      if (found.length === 0 || (typeof pages === "number" ? page >= pages : found.length < PAGE))
-        return { ok: true, value: all };
+      const { total_pages: pages, total_count: count } = isFields(said.value["result_info"])
+        ? said.value["result_info"]
+        : {};
+      // Cloudflare may give fewer for a page than it was asked for, so a short page is the last only where nothing says
+      // how many there are.
+      const isLast =
+        typeof pages === "number"
+          ? page >= pages
+          : typeof count === "number"
+            ? all.length >= count
+            : found.length < PAGE;
+      if (isLast) return { ok: true, value: all };
+      // Cloudflare said that there is more, and gave nothing: the list isn't whole.
+      if (found.length === 0) return UNREAD;
     }
+  }
+
+  /** Asks for one page of a list that names the next, `after` being the name of this one, `null` for the first. */
+  async page(
+    reach: InstallerReach,
+    path: string,
+    after: string | null,
+  ): Promise<Said<{ readonly all: readonly unknown[]; readonly next: string | null }>> {
+    const from = after === null ? "" : `&cursor=${encodeURIComponent(after)}`;
+    const said = await this.#send(reach, `${path}?per_page=${PAGE_MOST}${from}`, {});
+    if (!said.ok) return said;
+    // No list is no empty one.
+    if (!Array.isArray(said.value["result"])) return UNREAD;
+    const { cursor, is_truncated: isCut } = isFields(said.value["result_info"]) ? said.value["result_info"] : {};
+    const next = isCut === false || isCut === "false" ? null : textIn(cursor) || null;
+    return { ok: true, value: { all: said.value["result"], next } };
   }
 
   /** Gives it back to Cloudflare, and answers whether Cloudflare took it. `isAskedOnce` where nobody is to wait. */
@@ -258,7 +286,8 @@ export class Permission {
   }
 }
 
-const PAGE = 50;
+/** How many of a list are asked for at once, and the most where the next page has a name. */
+const [PAGE, PAGE_MOST] = [50, 1_000];
 
 /** An answer of success that can't be read tells no more than none. */
 function whyOf(status: number, told: unknown): Failed["why"] {

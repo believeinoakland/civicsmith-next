@@ -19,6 +19,10 @@ export const nameOf = (copy: string, of: "main" | Ending): string => (of === "ma
 export const containersOf = (copy: string, program: ProgramName, className: string): string =>
   `${nameOf(copy, program)}-${className.toLowerCase()}`;
 
+/** What an image that is made in the account for a program is called in the account's own registry. */
+export const imageOf = (copy: string, program: ProgramName, image: string): string =>
+  `${nameOf(copy, program)}-${image}`;
+
 /** Whether a name is one that something of this copy's has. */
 export const isNamedFor = (copy: string, name: string): boolean =>
   name === copy ||
@@ -58,6 +62,15 @@ export const tagsOf = ({ copy, part, release, finished }: Marks): readonly strin
   Object.entries({ copy, part, release, finished }).flatMap(([name, value]) =>
     value === null ? [] : [`${HEAD}${name}=${value}`],
   );
+
+/** Takes the tags of a Worker, and returns them with the mark "finished" as it is given and all else as it is. */
+export const finishedAs = (tags: readonly string[], finished: string | null): readonly string[] => [
+  ...tags.filter((tag) => !tag.startsWith(`${HEAD}finished=`)),
+  ...(finished === null ? [] : [`${HEAD}finished=${finished}`]),
+];
+/** Those of a Worker's tags that somebody else gave it, which it keeps. */
+export const othersTags = (tags: readonly unknown[]): readonly string[] =>
+  tags.filter((tag) => typeof tag === "string" && !tag.startsWith(HEAD)) as readonly string[];
 
 const PARTS: readonly Marks["part"][] = [...PROGRAM_NAMES, "installing"];
 

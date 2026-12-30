@@ -17,13 +17,24 @@ export const putUp = ({ programs }: Release): readonly ProgramSettings[] =>
     .map(({ settings }) => settings)
     .filter(({ program, calledAs }) => program === "main" || calledAs !== null);
 
+/** The secrets by which a copy is asked and handed over, each kind with the name that a release's main program reads it
+ *  by; `null` for a release that lacks one, by which no copy could be confirmed or claimed. */
+// canon:5msw7y — The installer says "done" only when it has read back that each part is serving the release
+export type HandedBy = Readonly<Record<"work" | "probe" | "one_time_password", string>>;
+export function handedBy({ programs }: Pick<Release, "programs">): HandedBy | null {
+  const nameOf = (kind: keyof HandedBy): string | null =>
+    programs.main.settings.bindings.find((one) => one.is === "secret" && one.secret === kind)?.name ?? null;
+  const [work, probe, password] = [nameOf("work"), nameOf("probe"), nameOf("one_time_password")];
+  return work === null || probe === null || password === null ? null : { work, probe, one_time_password: password };
+}
+
 /** Every image that a release has. */
 export const imagesOf = ({ programs }: Release): readonly ReleasedImage[] =>
   Object.values(programs).flatMap(({ settings }) => settings.images);
 
 /** A class of objects that a Worker has in the account, and the containers of one, with the objects they are for. */
 export type Space = { readonly id: string; readonly worker: string; readonly class: string };
-export type Application = { readonly name: string; readonly space: string | null };
+export type Application = { readonly id: string; readonly name: string; readonly space: string | null };
 
 /** What stands in the account of the copy that a plan names: its Workers' marks; by which plan its work was begun, `null`
  *  where none goes on; the names of what that work set out to make (`State.made`); and what each of its programs is
@@ -65,9 +76,9 @@ const spaceIn = (item: unknown): Space | null => {
   return { id, worker: textIn(script) ?? "", class: textIn(of) ?? "" };
 };
 const applicationIn = (item: unknown): Application | null => {
-  const { name, durable_objects: objects } = isFields(item) ? item : {};
-  if (typeof name !== "string") return null;
-  return { name, space: isFields(objects) ? textIn(objects["namespace_id"]) : null };
+  const { id, name, durable_objects: objects } = isFields(item) ? item : {};
+  if (typeof id !== "string" || typeof name !== "string") return null;
+  return { id, name, space: isFields(objects) ? textIn(objects["namespace_id"]) : null };
 };
 
 /** The classes of objects of an account. */
@@ -81,15 +92,22 @@ async function applicationsIn({ permission, reach, account }: Asks): Promise<Sai
   return Array.isArray(said.value) ? all({ ok: true, value: said.value }, applicationIn) : UNREAD;
 }
 
+/** The most file stores that Cloudflare names in one answer. */
+const STORES_MOST = 1_000;
+
 /** The file stores whose names have the short name in them. */
 export async function storesNamed(
   { permission, reach, account }: Asks,
   name: string,
 ): Promise<Said<readonly string[]>> {
-  const said = await permission.ask(reach, at`/accounts/${account}/r2/buckets?name_contains=${name}&per_page=1000`);
+  const said = await permission.ask(
+    reach,
+    at`/accounts/${account}/r2/buckets?name_contains=${name}&per_page=${String(STORES_MOST)}`,
+  );
   if (!said.ok) return said;
   const stores = isFields(said.value) ? said.value["buckets"] : undefined;
-  if (!Array.isArray(stores)) return UNREAD;
+  // A list as long as it can be may have been cut.
+  if (!Array.isArray(stores) || stores.length >= STORES_MOST) return UNREAD;
   return all({ ok: true, value: stores }, (store) => (isFields(store) ? textIn(store["name"]) : null));
 }
 

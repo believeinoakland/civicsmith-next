@@ -2,7 +2,7 @@
 import { type ProfileId, profileId } from "@civicsmith/found-jurisdictions";
 import { parseTeamSlug } from "@civicsmith/kernel-grammar";
 import { LOCATION_HINTS } from "@civicsmith/kernel-store";
-import type { AddressName, Begun, Level, Place, Plan } from "../contract.ts";
+import type { AddressName, Begun, Level, Place, Plan, RemovalAgreed } from "../contract.ts";
 import { shortNameFault } from "./cloudflare/names.ts";
 import { digestOf, isFields, textIn } from "./read.ts";
 
@@ -98,6 +98,19 @@ export function readAddressName(value: unknown): AddressName | null {
   if (!isFields(value)) return null;
   const { account, name } = value;
   return isAccountId(account) && typeof name === "string" ? { account, name } : null;
+}
+
+/** The copy that a removal is of. */
+export function readRemoval(value: unknown): Pick<RemovalAgreed, "account" | "name"> | null {
+  if (!isFields(value)) return null;
+  const { account } = value;
+  const name = parseTeamSlug(value["name"]);
+  return isAccountId(account) && name.ok ? { account, name: name.value } : null;
+}
+export function readRemovalAgreed(value: unknown): RemovalAgreed | null {
+  const of = readRemoval(value);
+  const typed = isFields(value) ? textIn(value["typed"]) : null;
+  return of === null || typed === null ? null : { ...of, typed };
 }
 
 export function readBegun(value: unknown): Begun | null {

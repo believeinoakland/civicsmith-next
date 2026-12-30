@@ -37,6 +37,9 @@ export type Holds = {
   /** What was asked of each store, gateway and application of containers as it was made. */
   readonly made: Map<string, Set>;
   readonly providers: Set[];
+  /** The files of each store by their names, and the account's logging jobs. */
+  readonly files: Map<string, string[]>;
+  readonly jobs: Set[];
   readonly rollouts: Set[];
   /** The tokens of uploads of files, each with the addresses it is of. */
   readonly sessions: Map<string, { readonly files: readonly string[]; readonly lacks: string[] }>;
@@ -120,6 +123,26 @@ export async function uploaded(
   return gives({ id: name });
 }
 
+/** Gives a Worker what a change of its settings says, in place of what it was bound to, and answers what it has then. */
+function setAnew(worker: Worker, bound: readonly Set[], tags: readonly string[]): Worker | null {
+  const secrets: Record<string, string> = {};
+  const bindings: JsonValue[] = [];
+  for (const { type, name, text } of bound) {
+    const of = textOf(name);
+    const held = worker.bindings.find((one) => isFields(one) && one["name"] === of);
+    if (type === "inherit" && held === undefined) return null;
+    bindings.push(type === "inherit" ? there(held) : { type: textOf(type), name: of });
+    const secret = type === "inherit" ? worker.secrets?.[of] : textOf(text);
+    if (secret !== undefined) secrets[of] = secret;
+  }
+  versions += 1;
+  return { ...worker, bindings, secrets, tags, version: `version-${versions}` };
+}
+const there = <T>(value: T | undefined): T => {
+  assert.ok(value !== undefined);
+  return value;
+};
+
 /** Answers what is asked of one Worker that is there, but for its upload and its removal; `null` for anything else. */
 export async function ofWorker(
   request: Request,
@@ -127,7 +150,24 @@ export async function ofWorker(
   worker: Worker,
   workers: Map<string, Worker>,
 ): Promise<Response | null> {
+  if (of === "settings" && request.method === "PATCH") {
+    const part = (await request.formData()).get("settings");
+    assert.ok(part instanceof Blob);
+    const told: unknown = JSON.parse(await part.text());
+    assert.ok(isFields(told));
+    const now = setAnew(worker, listIn(told["bindings"]).map(setIn), listIn(told["tags"]).map(textOf));
+    if (now === null) return refuses(400, 10057, "Nothing to inherit");
+    workers.set(name, now);
+    return gives(null);
+  }
   const asked: unknown = request.method === "GET" ? null : await request.clone().json();
+  if (of === "secrets") {
+    const one = setIn(asked);
+    const others = worker.bindings.map(setIn).filter((each) => each["name"] !== one["name"]);
+    const kept = others.map((each): Set => ({ type: "inherit", name: textOf(each["name"]) }));
+    workers.set(name, there(setAnew(worker, [...kept, one], worker.tags) ?? undefined));
+    return gives({ name: textOf(one["name"]), type: "secret_text" });
+  }
   if (of === "schedules") {
     const schedules =
       request.method === "PUT" ? listIn(asked).map((one) => textOf(setIn(one)["cron"])) : worker.schedules;
@@ -172,6 +212,34 @@ export async function filesTaken(request: Request, { sessions, made }: Holds): P
     if (at !== -1) session.lacks.splice(at, 1);
   }
   return gives(session.lacks.length === 0 ? { jwt: token } : {});
+}
+
+/** Lists a store's files, in pages that name the next. */
+export function filesListed(files: readonly string[], asks: URLSearchParams): Response {
+  const [from, size] = [Number(asks.get("cursor") ?? 0), Number(asks.get("per_page"))];
+  const next = from + size;
+  const page = files.slice(from, next).map((key) => ({ key, size: 1 }));
+  return gives(page, { per_page: size, is_truncated: next < files.length, cursor: String(next) });
+}
+
+/** Takes something away that isn't a Worker. */
+export function goneFrom(rest: string, { stores, gateways, containers, files }: Holds): Response {
+  const [, store = "", key] = /^r2\/buckets\/([\w-]+)(?:\/objects\/(.+))?$/.exec(rest) ?? [];
+  const [, kind, name = ""] = /^(ai-gateway\/gateways|containers\/applications)\/([\w-]+)$/.exec(rest) ?? [];
+  const takes = <T>(all: T[], at: number): Response => {
+    if (at === -1) return refuses(404, 7000, "There is no such thing");
+    all.splice(at, 1);
+    return gives(null);
+  };
+  const held = files.get(store) ?? [];
+  if (key !== undefined) return takes(held, held.indexOf(decodeURIComponent(key)));
+  if (kind === undefined && held.length > 0) return refuses(409, 10008, "The bucket you tried to delete is not empty.");
+  if (kind === undefined) return takes(stores, stores.indexOf(store));
+  if (kind.startsWith("ai")) return takes(gateways, gateways.indexOf(name));
+  return takes(
+    containers,
+    containers.findIndex(([one]) => one === name),
+  );
 }
 
 /** Makes or changes a store, a gateway, a provider or containers; `null` for anything else. */
