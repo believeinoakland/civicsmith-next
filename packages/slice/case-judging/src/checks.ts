@@ -13,6 +13,7 @@ import {
   gradeChain,
   gradeFinding,
   type Strength,
+  supportOf,
 } from "@civicsmith/slice-basis";
 import {
   type CaseDocument,
@@ -195,6 +196,11 @@ class Reading {
     const read = this.#strengths.get(key);
     return read === undefined ? null : freezeStrength(read);
   }
+  /** Whether a finding has anything for it that counts, or `null` where its facts can't be read. */
+  readonly supportFor = (key: string): boolean | null => {
+    const read = this.#strengths.get(key);
+    return read === undefined ? null : supportOf(read).state === "counts";
+  };
 }
 
 const at = ({ finding, place }: LegAt, material: Material["sha256"] | null = null): Place => ({
@@ -628,6 +634,9 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         const stands = againstBar(reading.doc.bar, reading.strengthOf(key) ?? strength);
         return stands.stands === "short" ? stands.on.map((axis) => ({ finding: key, axis })) : [];
       }),
+
+  finding_unsupported: ({ doc, supportFor }) =>
+    doc.findings.filter(({ key }) => supportFor(key) === false).map(({ key }) => ({ finding: key })),
 
   strength_differs: (reading) =>
     reading.doc.findings.flatMap(({ key, strength }) => {
@@ -1218,13 +1227,12 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
 
   hour_told: ({ doc }) => hourTold(doc),
 
-  calculation_undisclosed: ({ lists, reliedOn }) =>
-    reliedOn.flatMap((one) => {
-      const { target } = one.leg;
-      const calculation = target.kind === "calculation" ? lists.calculations.get(target.calculation) : undefined;
-      return calculation !== undefined && departs(calculation) && blank(calculation.disclosed ?? "")
-        ? [{ ...at(one), calculation: calculation.calculation }]
-        : [];
+  calculation_not_borne_out: ({ doc, legs }) =>
+    doc.calculations.filter(departs).flatMap(({ calculation }): readonly Place[] => {
+      const resting = legs.filter(
+        ({ leg: { target } }) => target.kind === "calculation" && target.calculation === calculation,
+      );
+      return resting.length === 0 ? [{ calculation }] : resting.map((one) => ({ ...at(one), calculation }));
     }),
 
   searched_inconsistent: ({ doc }) =>

@@ -153,7 +153,7 @@ test("an input that may not travel leaves the calculation in part and its findin
   assert.ok(codes(finding.unconfirmed).includes("calculation_not_recomputed"));
 });
 
-// canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+// canon:v9cwcd — A calculation that differs or is tied to no source isn't published, disclosed or not
 test("a recipe the case itself says differs lowers its own result and not its finding's", async () => {
   const stated = calculation().results;
   const other = { ...stated, undeterminedRows: 2 };

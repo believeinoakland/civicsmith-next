@@ -146,6 +146,12 @@ export type DocumentCheck =
   /** A relied-on finding does not reach the bar; the fault names the axis. */
   // canon:k1dpv8 — Every load-bearing finding of a case meets the project's bar
   | "finding_below_bar"
+  /** A finding of the case, a supporting one too, has no leg that supports it and has an earned grade on some axis
+   *  (`supportOf` of `slice/basis`), whatever the bar and where none is set; one whose legs' grades can't be told has
+   *  none. Weak evidence is enough. The owners leave the finding out, or a leg that counts is added to it. */
+  // canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+  // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
+  | "finding_unsupported"
   /** A finding's stated strength is not what its facts give under the version named. */
   // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
   | "strength_differs"
@@ -404,10 +410,13 @@ export type DocumentCheck =
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   | "hour_told"
-  /** A relied-on calculation differs or is unbound, one of a workbook's bindings and what recomputing it found
-   *  included, and that is not disclosed. */
+  /** A calculation of the case, relied on or not, differs or is tied to no source, one of a workbook's bindings and what
+   *  recomputing it found included, whether or not that is disclosed. The owners correct it, tie it to its source or leave
+   *  it out. A workbook that was not recomputed is none: the page says so. */
+  // canon:v9cwcd — A calculation that differs or is tied to no source isn't published, disclosed or not
   // canon:s6dgdk — Checks other parts assign to publication run with these
-  | "calculation_undisclosed"
+  // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+  | "calculation_not_borne_out"
   /** A level's outcome is not the one its counts give, its counts do not add up, or a subject at the documents level is
    *  said to be never looked at. */
   // canon:aj2v3q — A leg whose referent cannot be resolved is counted as unidentified, and caps the level at partial
@@ -793,7 +802,7 @@ export type HourToldBy =
  *  sentence, the contradiction whose words are at fault, and the exclusion, of which `wordsToCheck` alone tells, each
  *  `null` where it is not that, and all of them for the title; and, of `hour_told` alone, what tells the hour. What a check finds of a
  *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation.
- *  `calculation_undisclosed` is told at each relied-on leg that rests on one, and names the calculation beside it. */
+ *  `calculation_not_borne_out` is told at each leg that rests on one, and names the calculation beside it. */
 export type CheckFault = {
   readonly check: DocumentCheck;
   readonly finding: string | null;

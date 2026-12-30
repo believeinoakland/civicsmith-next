@@ -1514,6 +1514,7 @@ export type FixedWordKey =
   | "team.named"
   | "team.name_not_signed"
   // canon:bxd3z6 — Every ungraded leg is named
+  // An axis may be unrated only of a finding with a leg for it that counts on another (`finding_unsupported`).
   // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
   | `inert.${InertWhy}`
   | `undetermined.${UndeterminedWhy}`

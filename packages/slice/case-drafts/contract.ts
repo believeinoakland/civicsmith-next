@@ -418,8 +418,9 @@ export type LeftOut = {
   readonly exclusions: readonly { readonly key: EntryKey; readonly what: string; readonly why: string }[];
 };
 
-/** The publisher's words on something the case must disclose, a contradiction or a calculation. That the thing must be
- *  disclosed is the composer's to say, not this list's. */
+/** The publisher's words on something the case discloses: a contradiction, or a workbook that wasn't recomputed. That
+ *  it is disclosed is the composer's to say, not this list's. Words on a calculation that differs or is tied to no source
+ *  let no case be published with it. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:s6dgdk — Checks other parts assign to publication run with these
 export type DraftDisclosure = {

@@ -36,6 +36,7 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
   {
     no_relied_on_finding: "The case rests on no finding.",
     finding_below_bar: "A finding falls short of the project's bar.",
+    finding_unsupported: "A finding has nothing for it that counts. Add evidence that supports it, or leave it out.",
     strength_differs: "A finding's strength, worked out again, is not the one the case gives.",
     chain_incomplete: "Something a finding rests on is missing from the case.",
     evidence_unreached: "The case holds evidence that no finding rests on.",
@@ -69,8 +70,8 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     determination_overstated: "A determination says more than its findings show.",
     outcome_unsupported: "An outcome is told with nothing that shows it.",
     hour_told: "The case tells at what hour an unnamed source gave something.",
-    calculation_undisclosed:
-      "A calculation comes out otherwise than the case gives it, or can't be worked out again, and the case doesn't say so.",
+    calculation_not_borne_out:
+      "A calculation comes out otherwise than the case gives it, or is tied to no source. Correct it, tie it to its source, or leave it out: saying so in the case isn't enough.",
     searched_inconsistent: "What the case says was searched does not fit together.",
     lens_inconsistent: "What the case says of its declared bias does not fit together.",
     machine_drafts_inconsistent: "What the case says of machine drafts does not fit its text.",
