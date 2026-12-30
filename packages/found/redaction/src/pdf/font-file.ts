@@ -140,10 +140,12 @@ export function emptyGlyphs(f: TrueType, kept: ReadonlySet<number>): Uint8Array 
     const part = glyf.subarray(at(g), Math.max(at(g), at(g + 1)));
     for (const i of componentsIn(part)) keep.add(u16(part, i));
   }
+  // A program that a browser cut ends with the last glyph that its file used.
+  const left = 1 + [...keep].reduce((most, g) => (g < count ? Math.max(most, g) : most), 0);
   const outlines: number[] = [];
   const parts: Uint8Array[] = [];
   let size = 0;
-  for (let g = 0; g < count; g++) {
+  for (let g = 0; g < left; g++) {
     outlines.push(size);
     if (!keep.has(g)) continue;
     const part = glyf.subarray(at(g), Math.max(at(g), at(g + 1)));
@@ -157,7 +159,7 @@ export function emptyGlyphs(f: TrueType, kept: ReadonlySet<number>): Uint8Array 
   head.set([0, 0, 0, 0], 8);
   const hmtx = tables.get("hmtx")!;
   const wide = u16(tables.get("hhea")!, 34);
-  for (let g = 0; g < count; g++) {
+  for (let g = 0; g < left; g++) {
     if (keep.has(g)) continue;
     if (g < wide) hmtx.fill(0, 4 * g, 4 * g + 4);
     else hmtx.fill(0, 4 * wide + 2 * (g - wide), 4 * wide + 2 * (g - wide) + 2);
@@ -166,6 +168,16 @@ export function emptyGlyphs(f: TrueType, kept: ReadonlySet<number>): Uint8Array 
   const out = new Map([...tables].filter(([t]) => NEEDED.has(t)));
   out.set("glyf", joined);
   out.set("loca", Uint8Array.from(outlines.flatMap(bytes32)));
+  const widths = Math.min(wide, left);
+  out.set("maxp", withNumber(tables.get("maxp")!, 4, left));
+  out.set("hhea", withNumber(tables.get("hhea")!, 34, widths));
+  out.set("hmtx", hmtx.slice(0, 4 * widths + 2 * (left - widths)));
+  const os2 = out.get("OS/2")?.slice();
+  if (os2 && os2.length >= 68) {
+    // Of which scripts its letters are, and which are the first and the last of them.
+    os2.fill(0, 42, 58).set(bytes16(0, 0xffff), 64);
+    out.set("OS/2", os2);
+  }
   if (tables.has("cmap")) out.set("cmap", writeMaps(maps));
   if (tables.has("post"))
     out.set(
@@ -173,6 +185,13 @@ export function emptyGlyphs(f: TrueType, kept: ReadonlySet<number>): Uint8Array 
       Uint8Array.from([...bytes32(0x00030000), ...tables.get("post")!.subarray(4, 16), ...new Uint8Array(16)]),
     );
   return writeTrueType(f.version, measured(out));
+}
+
+/** A table with one of its numbers another. */
+function withNumber(table: Uint8Array, where: number, value: number): Uint8Array {
+  const own = table.slice();
+  own.set(bytes16(value), where);
+  return own;
 }
 
 /** The program with the glyphs of `order` alone, in that order after its first, and what they are made of after them, by
@@ -208,11 +227,7 @@ export function packGlyphs(f: TrueType, order: readonly number[], maps: readonly
       ? [u16(hmtx, 4 * g), u16(hmtx, 4 * g + 2)]
       : [u16(hmtx, 4 * wide - 4), u16(hmtx, 4 * wide + 2 * (g - wide))],
   );
-  const own = (name: string, where: number, value: number): Uint8Array => {
-    const table = tables.get(name)!.slice();
-    table.set(bytes16(value), where);
-    return table;
-  };
+  const own = (name: string, where: number, value: number): Uint8Array => withNumber(tables.get(name)!, where, value);
   const head = own("head", 50, 1);
   head.set([0, 0, 0, 0], 8);
   const out = new Map([...tables].filter(([t]) => ["cvt ", "fpgm", "prep"].includes(t)));

@@ -4245,7 +4245,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.contradicts-why-needed": { en: "Say how they disagree first." },
   "screen.document.copy-approved": { en: "{member} approved this copy. It is a document of its own:" },
   "screen.document.copy-followed": {
-    en: "These are covered, but the page may still show how long the words were. Someone who suspects a few addresses could check which one fits. To hide that, cover more there: the whole table, column or page:",
+    en: "These are covered, but the page may still show how long the words were. Someone who suspects a few addresses could check which one fits. To hide that, cover the whole table or page:",
   },
   "screen.document.copy-left-out": { en: "The copy also leaves out:" },
   "screen.document.copy-look": { en: "Look at the copy" },

@@ -150,10 +150,13 @@ export type LeftOut =
  * still shows how wide the words were, or may, so that whoever knows them for one of a few could measure which. A line's
  * own width is hidden by closing it up (`Place`); listed is what can't be hidden without moving what stays: those on whose
  * line a column begins, or a drawing, a field or a taller note ends it, on either side, since a column or a box may be as
- * wide as the words were; those of a line that begins as a block of its own does, not at the page's margin, or that is set
- * as only one other line is; those that nothing else follows on the line but a low drawing or a note close behind; and those
- * on a line that isn't level, whose letters stand one beneath another, or that is several lines, where something stays
- * beside them. One is listed whether or not the words did set the width, which nobody can tell. A larger area drawn there by
+ * wide as the words were; those of a line by which such a thing stands on the rows around it, less than three letters'
+ * height from where the line ended: a column that is blank on their own row, the side of a box or of a rule, a number raised
+ * beside them; those of a line that begins as a block of its own does, not at the page's margin or in the middle of the page,
+ * that is set as only one other line is, or over whose middle or end something is set, as the head of a column is; those that
+ * nothing else follows on the line but a low drawing or a note; those with a line drawn beneath them, which a browser breaks
+ * where a letter reaches below; and those on a line that isn't level, whose letters stand one beneath another, or that is
+ * several lines, where something stays beside them. One is listed whether or not the words did set the width, which nobody can tell. A larger area drawn there by
  * hand hides it: of a column, the whole table or page. Of any other file it is empty.
  *
  * Not looked for: a passage of one word, or of fewer than eight letters or digits, where it is run on to another word
@@ -169,7 +172,8 @@ export type LeftOut =
  * the place of a row in a list sorted by it, or, on a page of a PDF, of a place in `followed`, the width of a column, a box
  * or a block. Nor, of any place there: where its line broke, and over how many lines the words ran; the size of its letters,
  * where a program shrank them to fit; whether a gap on it was wider than a letter's height or its letters were set apart by
- * more than a seventh of that; that a letter reaching below the line broke the line drawn beneath it; and what an area drawn
+ * more than a seventh of that; into how many parts of the file's structure the words were marked, one for each word in some;
+ * by chance, a line that begins as others do though a block beside it was as wide as it; and what an area drawn
  * by hand leaves in sight beside it. Else the page says nothing of how many letters went, where each stood or how far they
  * reached. Nor do the fonts
  * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they

@@ -116,6 +116,12 @@ export async function passOverRun(
 
 // ---- what is told of redactions ----
 
+/** The places of a PDF's words, of whose width nothing was told with a copy made before it was looked for. */
+const perhapsFollowed = (removals: readonly C.Removal[]): readonly number[] =>
+  removals.flatMap(({ place }, at) =>
+    place.at === "extent" && (place.extent as { readonly kind?: unknown }).kind === "pdf-page" ? [at] : [],
+  );
+
 /** A redaction as the call may see it, whoever sees its document; `null` for one whose copy became a document that is
  *  held no more (`gone`, or with no approval once that was purged), or that the call may not see. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
@@ -123,12 +129,13 @@ function redactionSeen(state: State, ctx: CallContext, row: Row): C.Redaction | 
   const document = String(row.document) as Document;
   if (!isSeen(state, ctx, document)) return null;
   const copy = String(row.copy) as Sha256Hex;
+  const removals: readonly C.Removal[] = JSON.parse(String(row.removals));
   const told = {
     redaction: String(row.redaction),
     document,
-    removals: JSON.parse(String(row.removals)),
+    removals,
     made: String(row.made),
-    told: row.told === null ? null : { followed: [], ...JSON.parse(String(row.told)) },
+    told: row.told === null ? null : { followed: perhapsFollowed(removals), ...JSON.parse(String(row.told)) },
     copy,
     bytes: Number(row.bytes),
     by: String(row.by_actor),

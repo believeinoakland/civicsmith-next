@@ -995,8 +995,8 @@ export type CoveredCopy = {
   readonly unsought: readonly ToCover[];
   readonly unread: readonly AsData<Extent>[];
   /** Of a page of a PDF, the places covered of which the page still shows how wide the words were, or may, so that whoever
-   *  knows an address for one of a few could measure which: where a column, a box, a drawing or a field ends their line, in a
-   *  block of its own, and on a line that isn't level (`Redacted.followed` of `found/redaction`). On any other line what
+   *  knows an address for one of a few could measure which: where a column, a box, a drawing or a field ends their line or
+   *  stands by it, in a block of its own, with a line drawn beneath them, and on a line that isn't level (`Redacted.followed` of `found/redaction`). On any other line what
    *  stays is closed up, and tells nothing of it. Whoever checks the copy may mark a larger area there by hand: of a
    *  column, the whole table or page. A telephone number is among them. */
   readonly followed: readonly ToCover[];

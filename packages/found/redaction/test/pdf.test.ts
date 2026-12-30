@@ -1398,7 +1398,8 @@ q 50 694 ${across + 52} 18 re W n ${line(60, 700, "At")}${line(100, 700, words)}
     );
   const one = await about(short, 38);
   assert.deepEqual(one.bytes, (await about(long, 165)).bytes);
-  assert.deepEqual(one.followed, []);
+  // A line drawn beneath words tells, in a browser's file, whether a letter of theirs reached below.
+  assert.deepEqual(one.followed, [0]);
   assert.match(holds(one.bytes), /At/);
 });
 

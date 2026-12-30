@@ -244,6 +244,46 @@ test("what a column holds is never moved: where one or a box ends the line the p
   );
 });
 
+test("what stands off a line and may be fitted to it is told of, and stays where it was", async () => {
+  const middle = (x: number, y: number, words: string): string => at(x - wideOf(words) / 2, y, words);
+  const block = (x: number, words: string): string => at(x, 730, "Ann") + at(x, 718, words) + at(x, 706, "May 3");
+  const layouts: Readonly<Record<string, By>> = {
+    "a block at the right": (a, wide) => OTHERS + block(528 - wide, a),
+    "a block in the middle of the sheet": (a) => block(300 - wideOf(`${a}, Oakland`) / 2, `${a}, Oakland`),
+    "the head of a column over its middle": (a, wide) => OTHERS + middle(100 + wide / 2, 712, "Home") + at(100, 700, a),
+    "a column blank beside it": (a, wide) =>
+      OTHERS + at(100, 712, "9 Oak") + at(120 + wide, 712, "700") + at(100, 700, a),
+    "rules over and beneath a block": (a, wide) =>
+      `${OTHERS}100 735 ${wide} 0.5 re f 100 680 ${wide} 0.5 re f\n${at(100, 712, "Oak")}${at(100, 700, a)}`,
+    "a number raised far beside it": (a, wide) => OTHERS + at(100, 700, a) + at(100 + wide, 707, "2", 6),
+    "a line drawn beneath": (a, wide) => `${OTHERS}100 698 ${wide} 0.5 re f\n${at(100, 700, a)}`,
+    "a line that leans a little": (a) => `${OTHERS}BT /F1 10 Tf 1 0.008 -0.008 1 100 700 Tm (At ${a}, Oakland) Tj ET\n`,
+  };
+  for (const [how, by] of Object.entries(layouts))
+    for (const address of [SHORT, LONG]) assert.deepEqual((await copyOf(by, address)).followed, [0], how);
+  // A table of two rows: the sum stays under its head, however close it comes to the address.
+  const table: By = (a, wide) =>
+    middle(100 + wide / 2, 712, "Home") +
+    middle(125 + wide, 712, "Rent") +
+    at(100, 700, a) +
+    at(103 + wide, 700, "1,500,000");
+  const copy = await copyOf(table, LONG);
+  assert.deepEqual(copy.followed, [0]);
+  assert.ok(holds(copy.bytes).includes(`${Number((103 + wideOf(LONG)).toFixed(3))} 700 Tm`));
+});
+
+test("what follows a line set anew is read word by word as before, and a page's own clip is no box", async () => {
+  // Each letter by a place of its own, in a font told once, as a browser prints.
+  const by: By = (a) => {
+    const letters = (y: number, words: string): string => {
+      let x = 100;
+      return [...words].map((c) => `1 0 0 1 ${((x += wideOf(c)) - wideOf(c)).toFixed(3)} ${y} Tm (${c}) Tj\n`).join("");
+    };
+    return `50 50 500 700 re W n BT /F1 10 Tf ${letters(700, `Seen at ${a}, Oakland`)}${letters(688, "and by day")}ET\n`;
+  };
+  await same("a browser's", by, "Seen at , Oakland and by day");
+});
+
 test("a line that can't be set anew goes under the black whole", async () => {
   const scan: By = (a) => ({
     content: `q 600 0 0 800 0 0 cm /Im Do Q\nBT 3 Tr ET ${line(100, 700, `Seen at ${a}, Oakland`)}`,

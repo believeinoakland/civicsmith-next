@@ -1158,8 +1158,22 @@ class Content {
       word.push(...as.raw);
     }
     end();
-    lines.push("ET", "Q", ...(this.isInText ? ["BT"] : []));
+    lines.push("ET", "Q", ...this.toldAgain(), ...(this.isInText ? ["BT"] : []));
     this.out.put(bytesOf(`${lines.join("\n")}\n`));
+  }
+
+  // How letters are written as the copy was last told, once more: a program that takes the end of a state for the end of its
+  // place alone, as Civicsmith's reader does, would go on by the line's own and read what follows apart, letter by letter.
+  private toldAgain(): readonly string[] {
+    const [scale, spacing, wordSpacing, , rise, mode, as] = this.state.told;
+    return [
+      ...(as === null ? [] : [as]),
+      ...(scale === 1 ? [] : [`${numberText(scale * 100)} Tz`]),
+      ...(spacing === 0 ? [] : [`${numberText(spacing)} Tc`]),
+      ...(wordSpacing === 0 ? [] : [`${numberText(wordSpacing)} Tw`]),
+      ...(rise === 0 ? [] : [`${numberText(rise)} Ts`]),
+      ...(mode === 0 ? [] : [`${numberText(mode)} Tr`]),
+    ];
   }
 
   // The name by which this content has a font or a colour space, given it now where it had none of these lines'.
