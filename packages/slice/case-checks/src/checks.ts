@@ -14,6 +14,7 @@ import { tiesMark } from "@civicsmith/substrate-organisations";
 import { findingKey } from "./chain.ts";
 import type { Composition } from "./compose.ts";
 import { accountsOf, observedOf } from "./observed.ts";
+import { withoutOpen } from "./open-words.ts";
 import { namedWithoutBasis } from "./persons.ts";
 import type { Pins } from "./pins.ts";
 import { acknowledgedAct, acknowledgedIn } from "./standing.ts";
@@ -394,7 +395,7 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
   // a rule was left out is no fault.
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   determination_misstated: (judging) => [
-    ...(differs(judging, "determinations") || leftOutDiffers(judging) ? [{}] : []),
+    ...(differs(judging, "determinations", withoutOpen) || leftOutDiffers(judging) ? [{}] : []),
     ...filesOutdated(judging.document),
   ],
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it

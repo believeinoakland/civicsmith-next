@@ -441,7 +441,7 @@ export const drawCopy: Op<
 export const COVER_MARK: "▮▮▮" = COVER_MARKImpl;
 
 /** That something of the draft's own words is covered in the copy a reader outside is shown, and in its file: the part;
- *  which sentence of it, or which entry of its list, from 0, and which text of that, by its name in `DraftWords`
+ *  which sentence of it, or which entry of its list, from 0, and which text of that, or which list of texts, by its name in `DraftWords`
  *  (`entry` is `null` in a part that is no list), or `null` for a part that is one text; and why. `contact`: a
  *  telephone number or a street address stands there, told by its form and not among the draft's `offices`, and it
  *  alone is covered. `name_inside`: the name of somebody whom the draft tells of by title alone stands there, or one word
@@ -506,7 +506,8 @@ export type CopyWords = {
  *  alone, because the member who drew the copy could not see them. `began` says which parts began as a machine's draft.
  *  `removed` are the parts of a published draft that were expunged, whose words are `null` here; `readDraft` of
  *  `slice/case-drafts` says how. `unshown` are the parts somebody wrote whose words stand only within the evidence, the
- *  words on what is disclosed and why a person is named, while that part of it is not drawn. `covered` says what of the
+ *  words on what is disclosed, why a person is named and what is said of a rule's open words, while that part of it is
+ *  not drawn. `covered` says what of the
  *  draft's words a reader outside is not shown: in a member's copy the words stand whole beside it, and in theirs, and
  *  in its file, `COVER_MARK` stands there. `changed` is the date of the copy: when it last changed in any way, and
  *  never in which.
@@ -535,7 +536,7 @@ export type ReviewCopy = {
   readonly absent: readonly FindingRole[];
   readonly began: readonly MachineDraft[];
   readonly removed: readonly DraftPart[];
-  readonly unshown: readonly ("disclosures" | "people")[];
+  readonly unshown: readonly ("disclosures" | "people" | "rules")[];
   readonly covered: readonly WordsCovered[];
   readonly changed: Instant;
 };

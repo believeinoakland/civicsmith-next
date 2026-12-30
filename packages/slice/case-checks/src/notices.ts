@@ -390,6 +390,8 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   rule_not_given: ({ now: { ofRules } }) =>
     (ofRules?.notGiven ?? []).map(({ why, ...rule }) => ({ ...ruleOf(rule), why })),
+  // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+  open_words_out: ({ now: { openOut } }) => openOut.map((rule) => ruleOf(rule)),
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   evidence_left_out: ({ now: { left } }) => left?.told ?? [],
   // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
@@ -496,6 +498,7 @@ const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> =
   rule_not_stated: "determinations",
   rule_held_by: "determinations",
   rule_not_given: "determinations",
+  open_words_out: "determinations",
   left_out_others: "determinations",
   left_out_against: "determinations",
   rule_reads_otherwise: "determinations",

@@ -920,6 +920,10 @@ export type CaseNotice =
    *  and no outcome carried names it, or the determination sets the act beside no such rule (`not_of_case`). */
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   | ({ readonly notice: "rule_not_given"; readonly why: "replaced" | "not_of_case" } & RuleOf)
+  /** What the draft says of a rule's open words isn't in the case, since the case doesn't state that rule or doesn't give
+   *  its words. */
+  // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+  | ({ readonly notice: "open_words_out" } & RuleOf)
   /** The case says that something was left out that bears on a claim and may point the other way, and not what: that can't
    *  be published, and the sentence could point to a source. It is told alike to each owner, and names no rule. */
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it

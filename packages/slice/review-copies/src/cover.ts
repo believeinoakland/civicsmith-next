@@ -44,6 +44,11 @@ function fieldsIn({ parts }: DraftHeld): readonly Field[] {
     if (beside !== null) add("people", { entry, field: "beside" }, beside);
   });
   each("person_facts", parts.person_facts.words, ["fact", "why"]);
+  // What is said of a rule's open words stands within the evidence.
+  // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+  parts.rules.words?.forEach(({ open }, entry) => {
+    for (const { says } of open?.says ?? []) add("rules", { entry, field: "open" }, says);
+  });
   return fields.sort((a, b) => PARTS.indexOf(a.part) - PARTS.indexOf(b.part));
 }
 
@@ -146,7 +151,7 @@ export function coverOf(state: CopiesState, held: DraftHeld): Cover {
     return shown + text.slice(at);
   };
   const whole = new Set<string>();
-  const covered = fields.flatMap(({ part, place, text, cites }): C.WordsCovered[] => {
+  const found = fields.flatMap(({ part, place, text, cites }): C.WordsCovered[] => {
     if (inside !== null && cites.every(isShown)) {
       if (namesIn(text).length > 0) return [{ part, place, why: "name_inside" }];
       return contactsIn(text).length > 0 ? [{ part, place, why: "contact" }] : [];
@@ -154,6 +159,8 @@ export function coverOf(state: CopiesState, held: DraftHeld): Cover {
     whole.add(keyOf([part, place]));
     return [{ part, place, why: "not_shown" }];
   });
+  // Several texts may stand under one name, as the statements on one rule do.
+  const covered = [...new Map(found.map((one) => [keyOf(one), one])).values()];
   const isWhole = (part: DraftPart, place: Place): boolean => whole.has(keyOf([part, place]));
   return {
     covered,
