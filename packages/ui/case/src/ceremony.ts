@@ -134,6 +134,7 @@ const FAULT_AT: Readonly<Partial<Record<CaseFault["check"], Step>>> = {
   person_without_basis: "people",
   person_fact_not_quoted: "people",
   contradiction_undisclosed: "disclosures",
+  conclusion_contradicted: "disclosures",
   calculation_not_borne_out: "strength",
   home_details_unchecked: "disclosures",
   home_detail_told: "disclosures",

@@ -12818,6 +12818,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.against-said-yes": {
     en: "An owner said that it speaks against the claim. Set it aside, or connect what it rests on as evidence against the claim, on the question's page.",
   },
+  "screen.publish.against-said": { en: "What owners said of other answers" },
+  "screen.publish.against-does": { en: "It speaks against the claim" },
+  "screen.publish.against-does-not": { en: "It doesn't speak against the claim" },
+  "screen.publish.against-does-after-all": { en: "It does speak against the claim" },
+  "screen.publish.against-does-not-after-all": { en: "It doesn't speak against the claim after all" },
   "screen.publish.against-aside-already": { en: "Set aside already" },
   "screen.publish.against-more": { en: "There are more. They show once you have decided on these." },
   "screen.publish.against-aside": { en: "Suggestions against the case's claims that were set aside: {count}" },

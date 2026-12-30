@@ -30,7 +30,6 @@ import {
   isOpenTo,
   mayWrite,
   projectOf,
-  questionByKey,
 } from "./case-seen.ts";
 import { adding, SENTENCE_MAX, sentencesOf } from "./case-statements.ts";
 import { type Changed, changedIn, opening, overtaken, saving, sentencesBack, writtenBy } from "./case-writing.ts";
@@ -192,15 +191,16 @@ export function readers(view: CaseView, draft: Draft): View {
   );
 }
 
-/** What Civicsmith states beside it: by the evidence of the draft's copy, or by the facts given, as of a prepared text. */
+/** What Civicsmith states beside it: by the evidence of the draft's copy, or by the facts given, as of a prepared text, whose
+ *  findings have the keys of that text. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export const besideIt = (
   view: CaseView,
-  facts: Pick<Evidence, "leftOut" | "determinations"> | null = evidenceOf(view),
+  facts: Pick<Evidence, "leftOut" | "determinations" | "chain"> | null = evidenceOf(view),
 ) =>
   leftOutStated(facts, (key) => {
-    const question = questionByKey(view, key);
-    return question === null ? said("screen.case.a-finding") : findingHere(view, question);
+    const question = facts?.chain?.find((one) => one.key === key)?.inquiry;
+    return question === undefined ? said("screen.case.a-finding") : findingHere(view, String(question));
   });
 
 // canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition

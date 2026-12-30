@@ -96,7 +96,13 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof journal, "accounts" | "milestones" | "reports"> &
   Pick<
     typeof citing,
-    "citeLeg" | "restoreLeg" | "sayWhetherAgainst" | "setAsideSuggestedVersion" | "suggestedAgainst" | "withdrawLeg"
+    | "citeLeg"
+    | "restoreLeg"
+    | "sayWhetherAgainst"
+    | "setAsideSuggestedVersion"
+    | "suggestedAgainst"
+    | "versionsOf"
+    | "withdrawLeg"
   > &
   Pick<
     typeof docket,
@@ -375,6 +381,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   whatToSign: opRef("what_to_sign"),
   withdrawAcceptance: opRef("withdraw_acceptance"),
   withdrawEditions: opRef("withdraw_editions"),
+  versionsOf: opRef("versions_of"),
   withdrawLeg: opRef("withdraw_leg"),
   withdrawMark: opRef("withdraw_photo_mark"),
   writeDraft: opRef("write_case_draft"),

@@ -81,7 +81,7 @@ const at = (readings: Readonly<Record<string, Reading<never>>> = {}, position = 
 test("where the check or the signing was overtaken the checks are run again, and what the docket settles leads there", () => {
   const unsure = fault("not_publishable", { why: "numbers_unsure", by: null });
   const next = draft({}, { stands: { as: "next_edition", case: "CASE-1", edition: 2 } });
-  const refusal = { ready: false, faults: [unsure], wants: [], requests: [] };
+  const refusal = { ready: false, faults: [unsure], wants: [], requests: [], awaits: [] };
   const { acts, says } = at({ draft: yes(next), prepared: holding(prepared(), refusal) });
   assert.ok(acts.includes("check_case") && says("screen.publish.sign-not-now"));
   assert.ok(says("screen.case.settle-on-docket"));

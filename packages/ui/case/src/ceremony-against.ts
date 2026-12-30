@@ -21,13 +21,14 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
-import { type AgainstHere, againstHere, isDocument, isWaiting, type Suggested } from "./against-seen.ts";
+import { type AgainstHere, againstHere, isDocument, isWaiting, type Said, type Suggested } from "./against-seen.ts";
 import { calculationNamed } from "./case-needs.ts";
 import { type Draft, evidenceOf, findingHere, isOpenTo, questionHere } from "./case-seen.ts";
 import { type CeremonyView, which } from "./ceremony-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
 import {
   asked,
+  byAndWhen,
   contributes,
   courtOver,
   documentAmong,
@@ -163,7 +164,7 @@ function otherAnswer(view: CeremonyView, { claim }: Finding, one: Other): View {
   const { question, version } = claim;
   const saying = (against: boolean, label: Phrase): View =>
     act(OPS.sayWhetherAgainst, {
-      ...{ key: `${one.id}-${against}`, label, reason: "none" },
+      ...{ key: `${version}-${one.id}-${against}`, label, reason: "none" },
       args: () => ({ project: which(view).project, version, proposal: one.id, against }),
       ...told(view, OPS.sayWhetherAgainst),
     });
@@ -205,6 +206,46 @@ function ofFinding(view: CeremonyView, here: AgainstHere, finding: Finding): Vie
     ...one.others.items.map((other) => otherAnswer(view, finding, other)),
     one.more || one.others.more ? small(said("screen.publish.against-more")) : null,
   );
+}
+
+/** What an owner said of another answer: whose word holds and since when, and saying the opposite, which replaces it. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+function saidAgain(
+  view: CeremonyView,
+  { claim: { question, version } }: Finding,
+  { claim, proposal, word }: Said,
+): View {
+  const against = !word.against;
+  return layout(
+    "box",
+    small(findingHere(view, question)),
+    claim === null
+      ? said("screen.publish.against-no-claim")
+      : sentences(said("screen.publish.against-answers"), strong(written(claim))),
+    line(
+      said(word.against ? "screen.publish.against-does" : "screen.publish.against-does-not"),
+      byAndWhen(String(word.by), word.at),
+    ),
+    contributes(view)
+      ? layout(
+          "acts",
+          act(OPS.sayWhetherAgainst, {
+            ...{ key: `again-${version}-${proposal}`, tone: "quiet", reason: "none" },
+            label: against ? "screen.publish.against-does-after-all" : "screen.publish.against-does-not-after-all",
+            args: () => ({ project: which(view).project, version, proposal, against, instead: true }),
+            ...told(view, OPS.sayWhetherAgainst),
+          }),
+        )
+      : null,
+  );
+}
+/** All that owners of the project said so, of what the reader may see. */
+function saidBefore(view: CeremonyView, { findings, saidUnread }: AgainstHere): View | null {
+  const all = findings.flatMap((finding) => finding.said.map((one) => saidAgain(view, finding, one)));
+  const unread = saidUnread === null ? null : unreadSaid(saidUnread);
+  return all.length === 0
+    ? unread
+    : fold("against-said", "screen.publish.against-said", layout("stack", ...all, unread));
 }
 
 /** How many suggestions against the case's claims stand set aside, of those the reader may see, by finding, each with the
@@ -271,6 +312,7 @@ export function against(view: CeremonyView, draft: Draft): View | null {
           : waiting.length === 0
             ? note("screen.publish.against-none")
             : small(said("screen.publish.against-again"), called(" "), said("screen.publish.against-connected")),
+      saidBefore(view, here),
       asideCounted(view, here),
     ),
     { means: "screen.publish.against-means" },

@@ -4,9 +4,10 @@ import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import type { CaseNotice } from "@civicsmith/slice-case-check-forms";
 import type { Reading } from "@civicsmith/ui-shell";
-import type { Suggested } from "../src/against-seen.ts";
+import { type Against, againstHere, type Suggested } from "../src/against-seen.ts";
 import { ceremony } from "../src/ceremony.ts";
 import type { ToSign } from "../src/ceremony-seen.ts";
+import type { Answer } from "../src/ops.ts";
 import { beside, checked, copy, DRAFT, draft, PROJECT, page, refused, standing } from "./a-draft.ts";
 import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 
@@ -28,14 +29,35 @@ const OTHER: Suggested["others"]["items"][number] = {
   ...{ id: "PROP-1", claim: "The City paid the market price", at: when, cut: false, aside: false, against: false },
 };
 const project = { project: PROJECT, position: "owner" };
-const found = (one: Suggested) =>
+type Listed = Answer<"versionsOf">["items"][number];
+/** A version of the question, and an AI's other answer of which an owner has said something. */
+const version = (name: string, claim: string, suggested: Listed["suggested"]): Listed => ({
+  ...{ name, description: "", claim, derivedFrom: null, by: id<Listed["by"]>("dev") },
+  ...{ at: id<Listed["at"]>(AT), state: "considering", moved: null, hidden: false, regrouped: null, drafted: null },
+  ...{ suggested, legLeftBehind: false, digest: id<Listed["digest"]>("d".repeat(64)), accuses: [] },
+});
+type Word = NonNullable<Listed["suggested"]>["said"][number];
+const word = (against: boolean, of = PROJECT): Word => ({
+  ...{ project: id<Word["project"]>(of), version: "first", against },
+  ...{ by: id("bea"), at: id<Listed["at"]>(AT) },
+});
+const answered = (...said: readonly Word[]) => [
+  version("first", "The City overpaid", null),
+  version("PROP-1", "The City paid the market price", { proposal: id("PROP-1"), run: null, uptake: null, said }),
+];
+const found = (one: Suggested, versions: readonly Listed[] = []) =>
   beside(project, [
     {
       given: page([]),
       each: [
         yes({
           known: true,
-          parts: [yes({ given: { claims: [{ question: "INQ-1", version: "first" }], all: [one] }, each: [] })],
+          parts: [
+            yes({
+              given: { claims: [{ question: "INQ-1", version: "first" }], all: [one] },
+              each: [beside(page(versions))],
+            }),
+          ],
         }),
       ],
     },
@@ -74,9 +96,9 @@ test("nobody but the owner themself is told that something waits for their decis
   assert.ok(!at({ against }, "joined").keys.some((key) => key.startsWith("screen.publish.against")));
   const awaiting = (...awaits: readonly string[]) => {
     const as = { case: id<ToSign["as"]["case"]>("CASE-1"), edition: 1 };
-    const statements = { case: "the case", findings: [], evidence: [] };
     const toSign = {
-      ...{ ready: true, signing: id("s"), statements, as, keys: [], hourToldUntil: null, requests: [] },
+      // Agreements alone are awaited: nothing fails, nothing is wanted and nothing is there to sign.
+      ...{ ready: false, faults: [], wants: [], as, keys: [], hourToldUntil: null, requests: [] },
       awaits: awaits.map((one) => id<ToSign["awaits"][number]>(one)),
     } satisfies ToSign;
     const prepared = {
@@ -91,6 +113,31 @@ test("nobody but the owner themself is told that something waits for their decis
   const theirs = awaiting("bea");
   assert.ok(theirs.says("screen.publish.sign-awaits") && !theirs.says("screen.publish.sign-decide-first"));
   assert.ok(theirs.says("screen.publish.against-none"));
+  for (const one of [own, theirs]) assert.ok(!one.says("screen.publish.sign-not-now"));
+});
+
+test("an owner can say the opposite of what was said of another answer in this project, and of no other project's word", () => {
+  const after = (...said: readonly Word[]) => at({ against: found(QUIET, answered(...said)) });
+  const no = after(word(false));
+  assert.ok(no.acts.includes("say_whether_against") && no.says("screen.publish.against-does-after-all"));
+  // The last word holds.
+  const yesAfter = after(word(false), word(true));
+  assert.ok(yesAfter.says("screen.publish.against-does-not-after-all"));
+  assert.ok(!yesAfter.says("screen.publish.against-does-after-all"));
+  assert.ok(!after(word(false, "PROJ-2")).acts.includes("say_whether_against"));
+});
+
+test("of two versions of one question each answer goes with its own", () => {
+  const claims = [
+    { question: "INQ-1", version: "first" },
+    { question: "INQ-1", version: "second" },
+  ];
+  const parts = [yes({ given: { claims, all: [QUIET, QUIET] }, each: [beside(page([]))] })];
+  const outer: Reading<Against> = beside(project, [{ given: page([]), each: [yes({ known: true, parts })] }]);
+  assert.deepEqual(
+    againstHere(outer).findings.map(({ claim }) => claim),
+    claims,
+  );
 });
 
 // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted

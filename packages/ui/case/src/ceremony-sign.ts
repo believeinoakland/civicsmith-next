@@ -31,6 +31,7 @@ import { SIGNING_WORDS, signWith } from "@civicsmith/ui-signing";
 import { checkingAgain, onDocket } from "./case-mending.ts";
 import { faultRow, wantRow } from "./case-needs.ts";
 import { type Draft, type Evidence, findingHere, isOpenTo, questionByKey } from "./case-seen.ts";
+import { isDecided } from "./ceremony-against.ts";
 import { choosingKey, ending, keyGiven, keyMissing, waysToSign, wayTaken } from "./ceremony-key.ts";
 import {
   type CeremonyView,
@@ -209,6 +210,9 @@ function refusedNow(view: CeremonyView, draft: Draft, toSign: Extract<ToSign, { 
   // The places of these faults are of the prepared text, and the draft may have changed since.
   const text = wholeIn(view)?.text ?? null;
   const facts = text === null ? null : (factsIn(text) as unknown as Evidence);
+  const awaits = toSign.awaits.length === 0 ? null : awaited(view, toSign.awaits);
+  // Where nothing fails and nothing is wanted, agreements alone are awaited.
+  if (toSign.faults.length + toSign.wants.length === 0 && awaits !== null) return awaits;
   return layout(
     "stack",
     note("screen.publish.sign-not-now"),
@@ -217,6 +221,7 @@ function refusedNow(view: CeremonyView, draft: Draft, toSign: Extract<ToSign, { 
       ...toSign.wants.map((one, at) => wantRow(view, draft, one, at, null)),
       ...toSign.faults.map((one, at) => faultRow(view, one, at, onDocket(draft, one), facts)),
     ),
+    awaits,
   );
 }
 
@@ -323,8 +328,9 @@ export function sign(view: CeremonyView, draft: Draft): View | null {
               : toSign.is === "refused"
                 ? together(unreadSaid(toSign), note("screen.publish.sign-again"))
                 : toSign.value.ready
-                  ? toSign.value.awaits.length > 0
-                    ? awaited(view, toSign.value.awaits)
+                  ? // Something may have come since it was asked what the key would sign.
+                    isDecided(view) === false
+                    ? note("screen.publish.sign-decide-first")
                     : signing(view, prepared.preparation, toSign.value)
                   : refusedNow(view, draft, toSign.value),
         // Apart from the signing itself, beside which no other act stands.
