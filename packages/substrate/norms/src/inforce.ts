@@ -1,9 +1,9 @@
 // What was in force on a date: each version read against its stated period, the events that bound it, the adopted
 // temporal relations that end it or move it to another place, the captures its start rests on, a member's known-
 // through record, a codifier's current-through date, whether the vote that enacted it was taken back and the overrides of
-// a portion; and an instrument's versions read
-// together, two that both cover the date answered undetermined, naming both. Writes nothing. Dates are compared as
-// local days, each bound in its own zone; an imprecise bound is read as its band of days and never guessed.
+// a portion; and an instrument's versions read together, two that both cover the date answered undetermined, naming
+// both. Writes nothing. Dates are compared as local days, each bound in its own zone; an imprecise bound is read as its
+// band of days and never guessed.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
@@ -734,8 +734,8 @@ function amongVersions(answers: readonly VersionAnswer[], asked: string | null =
   const unsure = answers.filter((one) => one.answer.answer === "undetermined");
   const [one] = covering;
   if (covering.length === 1 && unsure.length === 0 && one?.holds) return one.answer;
-  // A law that was moved, changed in part, taken back or overridden says so, though earlier versions of it are held, or nobody would
-  // learn by what. Asked of another version, the answer names the one that was, since the relation alone doesn't.
+  // A law that was moved, changed in part, taken back or overridden says so, though earlier versions of it are held, or
+  // nobody would learn by what. Asked of another version, the answer names the one that was, since the relation alone doesn't.
   const [open] = unsure;
   if (covering.length === 0 && unsure.length === 1 && open?.id === asked && isByAct(open.answer.reason))
     return open.answer;
