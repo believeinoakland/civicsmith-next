@@ -49,9 +49,17 @@ test("two words of a name beside each other are the name, however they are writt
     ["Ana Ruiz", "write to a.ruiz@port.example", "a.ruiz"],
     ["Jo Lee", "write to jlee@port.example", "jlee"],
     ["Jo Lee", "write to leejo@port.example", "leejo"],
+    ["Ana Ruiz", "write to ajruiz@port.example", "ajruiz"],
+    ["Ana Ruiz", "write to ana.m.ruiz@port.example", "ana.m.ruiz"],
+    ["Jürgen Müller", "write to juergenmueller@port.example", "juergenmueller"],
+    ["Ann Marie Ruiz", "Annmarie Ruiz signed", "Annmarie Ruiz"],
+    ["Ana Ruiz", "AnaRuiz signed", "AnaRuiz"],
+    ["Ana Ruiz Jr.", "what ana ruiz signed", "ana ruiz"],
     ["Νίκος Παπάς", "(ΝΙΚΟΣ ΠΑΠΑΣ)", "ΝΙΚΟΣ ΠΑΠΑΣ"],
     ["王小明", "局長王 小明簽署", "王 小明"],
     ["王小明", "局長王小明簽署", "王小明"],
+    ["王明", "王 明簽署", "王 明"],
+    ["김 철수", "김철수는 서명했다", "김철수"],
     ["김철수", "김철수는 서명했다", "김철수"],
   ] as const)
     assert.deepEqual(found([name], text), [[its, true]], `${name} in ${text}`);
@@ -71,6 +79,11 @@ test("one word of a name by itself is told of as that, and other words aren't", 
     ["Will Banks", "What the banks will do", []],
     ["Will Young", "They will hire young people", []],
     ["Sukarno", "sukarno", []],
+    ["A", "A lease", []],
+    ["Ina Bo", "In a letter", []],
+    ["Al Lin", "They are all in", []],
+    ["Li Ne", "Line 4", ["Line"]],
+    ["Ann Marie Ruiz", "Annmarie signed", ["Annmarie"]],
     ["Ana Ruiz", "Ana’s sister and Bo Ruizano", ["Ana"]],
     ["Ana de la Cruz", "The road de la Vega", []],
   ] as const)
@@ -86,6 +99,8 @@ test("what stands within a name that the case gives is that person's", () => {
   assert.deepEqual(found(["Ana Ruiz"], "Ana Ruiz Soto and Ana Ruiz", ["Ana Ruiz Soto"]), [["Ana Ruiz", true]]);
   assert.deepEqual(found(["Ana Ruiz Soto"], "Ana Ruiz Soto and Ana Ruiz", ["Ana Ruiz"]), [["Ana Ruiz Soto", true]]);
   assert.deepEqual(found(["Ana Ruiz"], "Bo Ruiz, Ana Lee", ["Bo Ruiz", "Ana Lee"]), []);
+  // Somebody whom the case calls "Ana" alone takes that word from no other's name.
+  assert.deepEqual(found(["Ana Ruiz"], "Ana M. Ruiz and Ana", ["Ana"]), [["Ana M. Ruiz", true]]);
   assert.deepEqual(found([], "Ana Ruiz"), []);
 });
 
@@ -99,7 +114,7 @@ test("whoever is named in a paper is one of the names inside only where all that
 });
 
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
-test("a name kept inside is let out by giving it, by another name and by taking the person off the list", () => {
+test("a name kept inside is let out by giving it, by a name that shares a word with it and by taking the person off the list", () => {
   const before = [byTitle("Ana Ruiz"), byName("Bo Chen")];
   assert.deepEqual(namesInside(before), ["Ana Ruiz"]);
   assert.deepEqual(namesInside([...before, byName("ana  ruiz")]), []);
@@ -111,13 +126,16 @@ test("a name kept inside is let out by giving it, by another name and by taking 
     [...before, byName("Ana M. Ruiz")],
     [...before, byName("Ruiz")],
     [...before, byName("ms. ruiz")],
+    [...before, byName("Annie Ruiz")],
   ])
     assert.equal(letsOut(asked, before), true, JSON.stringify(asked));
   for (const asked of [
     before,
     [byTitle("Ana Ruiz", "the head clerk")],
     [byTitle("Ana Ruiz"), byTitle("Bo Chen")],
-    [...before, byName("Bo Ruiz")],
+    [...before, byName("Cy Lee")],
   ])
     assert.equal(letsOut(asked, before), false, JSON.stringify(asked));
+  const both = [byTitle("Ana Ruiz"), byName("Bo Ruiz")];
+  assert.equal(letsOut(both, both), false);
 });

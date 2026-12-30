@@ -437,8 +437,8 @@ export type DraftDisclosure = {
 /** How the case tells of a person: by their name, by a title or a role in the team's own words ("the head of the building
  *  department"), or by both. Where it is by title the name is for the team alone: neither the case nor a copy for a
  *  reader outside has it, but in what a document that goes with them says itself; and a write by anybody but an owner that
- *  gives the name or a word of it alone, in another spelling too, changes it or takes the person out is `NotAnOwner`. A title is one line, never blank, and doesn't hold
- *  the name; else it is `TextMalformed`. */
+ *  changes the name, takes the person out or tells somebody new by a name that has a word of it, whoever that is, is
+ *  `NotAnOwner`. A title is one line, never blank, and doesn't hold the name; else it is `TextMalformed`. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export type PersonTold = { readonly is: "by_name" } | { readonly is: "by_title" | "by_both"; readonly title: string };
 
@@ -470,23 +470,26 @@ export type NameStands = { readonly from: number; readonly to: number; readonly 
 /** Takes names, and those that are given beside them, and returns what takes a text and returns where any of the first
  *  stands in it, in their order and none within another. By one rule, whichever word is the surname:
  *
- *  - Two words of a name beside each other, each begun with a capital, are the name, in either order, one of them also by
- *    its initial and a full stop: with only signs between, or with two words at most, each with a capital. So is the name
- *    just as it is given, or with its surname put last, in small letters too.
- *  - One word of it by itself, of two letters or more and begun with a capital, may be the name.
+ *  - Two words of a name beside each other, each with a capital, are the name, in either order, one of them also by its
+ *    initial and a full stop: with only signs between, or with two words at most, each with a capital. So is the whole
+ *    name just as it is given, with its surname put last, or without "Jr.", "Dr." and the like, in small letters too.
+ *  - One word of it by itself, of two letters or more and with a capital, may be the name; so may two run together.
  *
- *  Capitals but for that, accents, hyphens, apostrophes and signs that nobody sees tell no two words apart, nor does an e
- *  after a, o or u, as in "Mueller", or a space after what a surname may begin with, as in "Mc Donald". In an address a
- *  word counts in small letters, as it escapes it, and of four letters or more within another; before or after an "@" an
- *  initial run together with the other word is the name; and in a script without capitals a word counts wherever its
- *  letters stand. "Jr.", "Dr." and the like are no words of a name, nor is "de" or "van" within one. What stands within a
- *  name given is that one's. Another spelling and a nickname aren't found, but the words beside them are. */
+ *  Both sides are read in one plain form: without capitals but for that, accents, an e after a, o or u ("Mueller"),
+ *  apostrophes, hyphens and signs that nobody sees, also over the end of a line; and a surname may be parted after what
+ *  one begins with ("Mc Donald", "de la Cruz"). "de" or "van" within a name is no word of it by itself. In an address small
+ *  letters count, words run together are the name, one of four letters or more counts within another, and before an "@" an
+ *  initial run together with a word is the name. In a script without capitals a word counts wherever its letters stand.
+ *  What stands within a name given is that one's.
+ *
+ *  Not found: a nickname, another spelling, a word in small letters outside an address, initials alone ("A. R."), and a
+ *  name of one letter. The words beside them are. Whoever chooses a title is told so (`ui/case`). */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export const nameFinder: (
   names: readonly string[],
   given?: readonly string[],
 ) => (text: string) => readonly NameStands[] = nameFinderImpl;
-/** Takes a name, and returns its words by their letters alone, as `nameFinder` compares them. */
+/** Takes a name, and returns its words in the plain form in which `nameFinder` compares them. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export const nameWords: (name: string) => readonly string[] = nameWordsImpl;
 /** Takes what is written where a person is named, and a name of somebody; returns whether all of it is that name, though a

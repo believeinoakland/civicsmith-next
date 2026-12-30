@@ -12077,7 +12077,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.person-by-both": { en: "By name and title" },
   "screen.case.person-title": { en: "Their title or role" },
   "screen.case.person-title-help": {
-    en: "As readers should read it, such as the head of the building department, and without the name. It has to be the one they had when they did what the case tells of. If only the title is shown, the name stays inside your team, though a document that the case carries may still give it. Only an owner can change that.",
+    en: "As readers should read it, such as the head of the building department, and without the name. It has to be the one they had when they did what the case tells of. If only the title is shown, the name stays inside your team, though a document that the case carries may still give it. Only an owner can change that. Civicsmith looks for the name in what you write, but it can't find a nickname, a misspelling, initials alone, or part of the name in small letters. Read the case for those yourself.",
   },
   "screen.case.person-told-needed": {
     en: "You wrote a title. Choose whether readers are told the title only, or the name and the title.",

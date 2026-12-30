@@ -1,122 +1,161 @@
-// The names that a draft keeps inside the team, and where one of them stands in a text. One rule: two words of a name
-// beside each other are the name; one word of it by itself may be, and is told of as such. No word is taken for the
-// surname, since no program can tell which it is.
+// The names that a draft keeps inside the team, and where one of them stands in a text. One rule, by one comparison:
+//
+//  1. A text and a name are read as words in one plain form (`readOf`), and a word of the name stands where the text's
+//     words, one or several that are written as one, have its letters (`endOf`).
+//  2. Two words of a name beside each other are the name; so is the whole of it as given. One word by itself, with a
+//     capital, may be it, and is told of as such. No word is taken for the surname, since no program can tell which it is.
+//  3. What stands within a name that is given is that person's.
+//
+// Two kinds of text part no words, and there the letters are looked for within one: an address, and a script without
+// capitals. What isn't found stands in the contract, and in the words beside the field for a title.
 import type { DraftPerson } from "../contract.ts";
 
 type Stretch = { readonly from: number; readonly to: number };
 type Stands = Stretch & { readonly whole: boolean };
 type Person = Pick<DraftPerson, "name" | "told">;
 
-// ---- a text by its letters alone ----
+// ---- a text as words in one plain form ----
 
 /** Letters that are another's with a sign on it, or two, and that Unicode doesn't take apart. */
 const PLAIN: Readonly<Record<string, string>> = {
   ...{ ø: "o", đ: "d", ð: "d", ł: "l", ħ: "h", ı: "i", ß: "ss", æ: "ae", œ: "oe", þ: "th", ς: "σ" },
   ...{ "’": "'", "‘": "'", ʼ: "'", ʻ: "'", "`": "'", "´": "'", "′": "'" },
 };
-/** What is one sign to a reader: a letter with its marks, a Korean syllable in its parts, or what an address escapes. */
-const CLUSTER = /(?:%[0-9a-fA-F]{2})+|[\u1100-\u11ff]+|\P{M}\p{M}*|\p{M}+/gu;
-const UNSEEN = /^\p{Default_Ignorable_Code_Point}$/u;
 const ACCENTS = /\p{Script=Inherited}|(?=\p{Script=Hebrew})\p{M}/gu;
+/** One sign of a text without capitals and accents. */
 function plain(sign: string): string {
   // An accent by itself, written for an apostrophe, would be taken apart into a space and a mark.
   const parts = [...(PLAIN[sign] ?? sign).normalize("NFKD").toLowerCase()].map((one) => PLAIN[one] ?? one).join("");
-  return parts
-    .replace(ACCENTS, "")
-    .replace(/\p{Pd}/gu, "-")
-    .normalize("NFC");
+  return parts.replace(ACCENTS, "").normalize("NFC");
 }
-const unescaped = (signs: string): string => {
-  try {
-    return decodeURIComponent(signs);
-  } catch {
-    return signs;
-  }
-};
+/** An e after a, o or u within a word may be another way to write an accent, as in "Mueller": both sides go without. */
+const isAdded = (letters: string, at: number): boolean =>
+  letters[at] === "e" && at < letters.length - 1 && "aou".includes(letters[at - 1] ?? " ");
+const fold = (letters: string): string => letters.replace(/(?<=[aou])e(?!$)/gu, "");
 /** Whether a letter is of a script without capitals, or, as Georgian, with some for headings alone. */
 const isFree = (letters: string): boolean =>
-  /\p{L}/u.test(letters) && (letters.toLowerCase() === letters.toUpperCase() || /\p{Script=Georgian}/u.test(letters));
+  /^\p{L}/u.test(letters) && (letters.toLowerCase() === letters.toUpperCase() || /\p{Script=Georgian}/u.test(letters));
+const kindOf = (letters: string): Word["kind"] | null =>
+  /^\p{N}/u.test(letters) ? "digit" : /^\p{L}/u.test(letters) ? (isFree(letters) ? "free" : "cased") : null;
+const signsIn = (letters: string): number => [...letters].length;
 
-/** One place of a text by its letters: where it stands in the text itself, whether it is of a word or a number, begins as
- *  a name does, and stands in an address. */
-type Place = Stretch & { readonly of: "letter" | "digit" | null; readonly isCapital: boolean; readonly isIn: boolean };
-type Read = { readonly text: string; readonly places: readonly Place[]; readonly parted: ReadonlySet<number> };
-/** A text without capitals, accents and signs that nobody sees, each place with where it came from. */
-function readOf(text: string): Read {
-  const places: Place[] = [];
-  const parted = new Set<number>();
-  let letters = "";
-  const add = (sign: string, stands: Stretch, isIn: boolean): void => {
-    if (UNSEEN.test(sign)) {
-      parted.add(letters.length);
+/** What is one sign to a reader: a letter with its marks, a Korean syllable in its parts, or what an address escapes. */
+const SIGN = /(?:%[0-9a-fA-F]{2})+|[\u1100-\u11ff]+|\P{M}\p{M}*|\p{M}+/gu;
+function unescaped(signs: string): readonly string[] {
+  if (!/^%../u.test(signs)) return [signs];
+  try {
+    return decodeURIComponent(signs).match(SIGN) ?? [];
+  } catch {
+    return [...signs];
+  }
+}
+
+/** One word of a text: its letters, each with where it stands in the text itself, and the signs before it. */
+type Word = {
+  letters: string;
+  readonly places: Stretch[];
+  readonly before: string;
+  readonly kind: "cased" | "free" | "digit";
+  /** Whether it has a capital, and one after a small letter, as "AnaRuiz". */
+  hasCapital: boolean;
+  isRunOn: boolean;
+  /** Whether a full stop follows it. */
+  isStopped: boolean;
+  /** Whether it stands in an address, and there before the "@" or in what somebody is called after one. */
+  readonly isIn: boolean;
+  readonly isMail: boolean;
+};
+type Words = readonly Word[];
+function readOf(text: string): Words {
+  const words: Word[] = [];
+  let [before, wasCapital] = ["", false];
+  const add = (sign: string, stands: Stretch, address: Pick<Word, "isIn" | "isMail">): void => {
+    const letters = plain(sign);
+    const kind = kindOf(letters);
+    let last = words.at(-1);
+    if (kind === null) {
+      if (last !== undefined && before === "" && letters === ".") last.isStopped = true;
+      before += letters;
       return;
     }
-    // An apostrophe that Unicode calls a letter is a sign as any other.
-    const isLetter = /^[\p{L}\p{M}]/u.test(sign) && plain(sign) !== "'";
-    const of = isLetter ? "letter" : /^\p{N}/u.test(sign) ? "digit" : null;
-    const place = { ...stands, of, isCapital: /^[\p{Lu}\p{Lt}]/u.test(sign), isIn } as const;
-    const its = plain(sign);
-    letters += its;
-    for (let at = 0; at < its.length; at++) places.push(place);
+    if (last === undefined || before !== "" || last.kind !== kind) {
+      const none = { letters: "", places: [], hasCapital: false, isRunOn: false, isStopped: false };
+      last = { ...none, before, kind, ...address };
+      words.push(last);
+      before = "";
+    }
+    const isCapital = /^[\p{Lu}\p{Lt}]/u.test(sign);
+    last.isRunOn ||= isCapital && last.letters !== "" && !wasCapital;
+    last.hasCapital ||= isCapital;
+    wasCapital = isCapital;
+    last.letters += letters;
+    for (let at = 0; at < letters.length; at++) last.places.push(stands);
   };
   for (const { 0: run, index } of text.matchAll(/\s+|\S+/gu)) {
-    // An address has its words in small letters, and may run them together.
-    const isIn = /[@/%]|[\p{L}\p{N}]\.[\p{L}\p{N}]/u.test(run);
-    for (const { 0: sign, index: within } of run.matchAll(CLUSTER)) {
-      const stands = { from: index + within, to: index + within + sign.length };
-      if (/^%../u.test(sign))
-        for (const one of unescaped(sign).match(/\P{M}\p{M}*|\p{M}+/gu) ?? []) add(one, stands, isIn);
-      else add(sign, stands, isIn);
+    const isIn = /[@/%#]|[\p{L}\p{N}]\.[\p{L}\p{N}]/u.test(run);
+    const at = run.lastIndexOf("@");
+    const isCalled = at >= 0 && !/[\p{L}\p{N}]/u.test(run.slice(0, at));
+    for (const { 0: signs, index: within } of run.matchAll(SIGN)) {
+      const stands = { from: index + within, to: index + within + signs.length };
+      for (const sign of unescaped(signs)) add(sign, stands, { isIn, isMail: within < at || isCalled });
     }
   }
-  return { text: letters, places, parted };
+  return words;
 }
+/** Whether a word is written as a name is: with a capital, in an address, as a number, or in a script without capitals. */
+const isNamely = ({ hasCapital, isIn, kind }: Word): boolean => hasCapital || isIn || kind !== "cased";
 
 // ---- the words of a name ----
 
 const listed = (words: string): ReadonlySet<string> => new Set(words.split(" "));
 /** What stands with a name and is no word of it: which of a family somebody is, a degree, how they are addressed. */
 const ASIDE = listed("jr sr ii iii iv esq md phd jd mr mrs ms dr");
-/** The small words within a surname. At the end of a name one of them is a word of it, as in "Thanh Le", and some are at
- *  its beginning, as in "Al Davis". */
-const SMALL = listed("de da di du del dela della den der dos das do la le van von y e bin ibn al el");
-const MAY_BEGIN = listed("al di do du la le van");
-const isBesideAName = (word: string): boolean => ASIDE.has(word) || SMALL.has(word);
-const WORD = /[\p{L}\p{M}]+|\p{N}+/gu;
-const wordsIn = (letters: string): readonly string[] => letters.replace(/(?<=\p{L})'(?=\p{L})/gu, "").match(WORD) ?? [];
-type Words = {
+/** The small words before a surname. One in the middle of a name is no word of it by itself; the first and the last are,
+ *  as in "Al Davis" and "Thanh Le". */
+const SMALL = listed(
+  "de da di du del dela della den der delos delas dos das do la le van vande vanden vander von y e bin ibn al el mc mac",
+);
+/** What may be written as one word with the next, though a space parts them: "Mc Donald", "de la Cruz", "O Brien". */
+const JOINS = new Set([...SMALL, "o", "d"]);
+
+type NameWords = {
   /** All its words as written, and in the order in which it is said, since a register has the surname before a comma. */
   readonly written: readonly string[];
   readonly said: readonly string[];
-  /** Those that are its own, as said, each once; all of them where it has no other. */
+  /** As said, without what only stands with it; and of these the ones that are its own. */
+  readonly its: readonly string[];
   readonly own: readonly string[];
 };
-function wordsOf(name: string): Words {
-  const { text } = readOf(name);
-  const written = wordsIn(text);
-  const comma = text.indexOf(",");
-  const [before, after] = comma < 0 ? [written, []] : [wordsIn(text.slice(0, comma)), wordsIn(text.slice(comma + 1))];
-  const said = after.some((word) => !ASIDE.has(word)) ? [...after, ...before] : written;
-  const its = said.filter((word) => !ASIDE.has(word));
-  const isOwn = (word: string, at: number): boolean =>
-    !SMALL.has(word) || at === its.length - 1 || (at === 0 && MAY_BEGIN.has(word));
-  const own = [...new Set(its.filter(isOwn))];
-  return { written, said, own: own.length === 0 ? [...new Set(said)] : own };
+const isOwnAt = (its: readonly string[], at: number): boolean =>
+  at === 0 || at === its.length - 1 || !SMALL.has(its[at] ?? "");
+function wordsOf(name: string): NameWords {
+  const written: string[] = [];
+  let comma: number | null = null;
+  for (const { letters, before } of readOf(name.replace(/\p{Default_Ignorable_Code_Point}/gu, ""))) {
+    if (comma === null && before.includes(",")) comma = written.length;
+    if (before === "'" && written.length > 0) written.push(`${written.pop()}${letters}`);
+    else written.push(letters);
+  }
+  const [last, first] = [written.slice(0, comma ?? 0), written.slice(comma ?? 0)];
+  const said = first.some((word) => !ASIDE.has(word)) ? [...first, ...last] : written;
+  const but = said.filter((word) => !ASIDE.has(word));
+  const its = but.length === 0 ? said : but;
+  return { written, said, its, own: its.filter((_, at) => isOwnAt(its, at)) };
 }
-const signsIn = (word: string): number => [...word].length;
 
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
-export const nameWords = (name: string): readonly string[] => wordsOf(name).own;
+export const nameWords = (name: string): readonly string[] => [...new Set(wordsOf(name).own.map(fold))];
+const allWords = (name: string): readonly string[] => wordsOf(name).written.map(fold);
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export function isNameOf(written: string, name: string): boolean {
-  const [one, its] = [wordsOf(written), wordsOf(name)];
-  const [first] = its.own;
-  if (first === undefined || !one.own.includes(first) || !one.written.every((word) => its.written.includes(word)))
+  const [one, its, all] = [nameWords(written), nameWords(name), allWords(name)];
+  const [first] = its;
+  if (first === undefined || !one.includes(first) || !allWords(written).every((word) => all.includes(word)))
     return false;
-  return one.own.length > 1 || one.own.length === its.own.length;
+  return one.length > 1 || one.length === its.length;
 }
 
-const keyOf = (name: string): string => wordsOf(name).written.join(" ");
+const keyOf = (name: string): string => allWords(name).join(" ");
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export const namesInside = (people: readonly Person[]): readonly string[] => {
   const given = new Set(givenBy(people).map(keyOf));
@@ -126,9 +165,8 @@ export const namesInside = (people: readonly Person[]): readonly string[] => {
 };
 const givenBy = (people: readonly Person[]): readonly string[] =>
   people.flatMap(({ name, told }) => (told.is === "by_title" ? [] : [name]));
-/** Whether a write of the persons lets out a name that was kept inside: gives it, or a word of it alone, in whatever
- *  spelling and beside the entry that keeps it too; writes it otherwise; or takes its person off the list, when nothing
- *  keeps it any more. */
+/** Whether a write of the persons lets out a name that was kept inside, or may: tells somebody new by a name that has a word
+ *  of it, writes it otherwise, or takes its person off the list, when nothing keeps it any more. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export function letsOut(asked: readonly Person[], before: readonly Person[]): boolean {
   const kept = namesInside(before);
@@ -136,157 +174,208 @@ export function letsOut(asked: readonly Person[], before: readonly Person[]): bo
   if (kept.some((name) => !still.has(keyOf(name)))) return true;
   const [finder, held] = [nameFinder(kept), new Set(givenBy(before))];
   // In capitals, so that a name typed in small letters is one too.
-  const gives = (name: string): boolean => {
-    const text = name.toUpperCase();
-    const stands = finder(text);
-    const left = stands.reduceRight((rest, { from, to }) => `${rest.slice(0, from)} ${rest.slice(to)}`, text);
-    return stands.some(({ whole }) => whole) || (stands.length > 0 && wordsIn(readOf(left).text).every(isBesideAName));
-  };
-  return givenBy(asked).some((name) => !held.has(name) && gives(name));
+  return givenBy(asked).some((name) => !held.has(name) && finder(name.toUpperCase()).length > 0);
 }
 
 // ---- where a name stands ----
 
-/** A word of a name where a text has it: which, how many letters, and whether it is written as a name is. */
-type Hit = Stretch & { readonly words: ReadonlySet<string>; readonly isInitial: boolean; readonly isNamely: boolean };
-
-/** What a surname may begin with that is also written as a word of its own: "McDonald", "O'Brien", "Delacruz". */
-const PARTED = listed("o d mc mac de del dela delos delas della da di du la le van vande vanden vander von");
-const UNSPACED = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー]{3,}$/u;
-/** How a word may be written: whole, with an apostrophe or a hyphen within it, broken over a line, or parted after what a
- *  surname may begin with; and with an e after a, o or u or without, as "Mueller" and "Müller". */
-function spelled(word: string): string {
-  const letters = [...word];
-  if (isFree(word)) return UNSPACED.test(word) ? letters.join("\\s?") : word;
-  const many = letters.length;
-  const written = letters.map((letter, at) => {
-    const isParted = many - at > (at === 1 ? 3 : 2) && PARTED.has(letters.slice(0, at).join(""));
-    const before = at === 0 ? "" : isParted ? "(?:['-]\\s*|\\s{1,3})?" : "(?:'|-\\s*)?";
-    const isLast = at === many - 1;
-    if (letter === "e" && !isLast && many > 4 && /[aou]/.test(letters[at - 1] ?? "")) return `${before}e?`;
-    const mayAdd = /[aou]/.test(letter) && !isLast && many > 3 && letters[at + 1] !== "e";
-    return `${before}${letter}${mayAdd ? "e?" : ""}`;
-  });
-  return written.join("");
-}
-/** A name's words in a row, whatever signs part them; words of a script that sets no space need none. */
-const inARow = (words: readonly string[]): string =>
-  words.map(spelled).join(`[^\\p{L}\\p{M}\\p{N}]{${words.every(isFree) ? 0 : 1},20}`);
-
-/** What finds a run of words in a text by its letters. It begins and ends where a word does, but in a script without
- *  capitals, which joins other words to a name, and, with `within`, in an address, for a word of four letters or more. */
-function finderOf(pattern: string, isAnywhere: boolean, within: boolean) {
-  const finder = new RegExp(pattern, "gu");
-  return ({ text, places, parted }: Read): readonly Stretch[] => {
-    const isEnd = (at: number): boolean => {
-      const [one, other] = [places[at - 1]?.of ?? null, places[at]?.of ?? null];
-      return one === null || one !== other || parted.has(at);
-    };
-    return [...text.matchAll(finder)].flatMap(({ 0: found, index }) => {
-      const stands = { from: index, to: index + found.length };
-      const isLoose = isAnywhere || (within && found.length > 3 && places[index]?.isIn === true);
-      return isLoose || (isEnd(stands.from) && isEnd(stands.to)) ? [stands] : [];
-    });
-  };
-}
-/** Every way in which a name stands in a row: as written, and as said. */
-function rowsOf(name: string): (read: Read) => readonly Stretch[] {
-  const { written, said } = wordsOf(name);
-  if (written.length === 0) return () => [];
-  const finders = [written, said].map((words) => finderOf(inARow(words), words.every(isFree), false));
-  return (read) => finders.flatMap((find) => find(read));
+/** Whether two words of a text that follow each other may be one: with nothing, an apostrophe, a hyphen or a sign that
+ *  nobody sees between them; broken over a line; or after what a surname may begin with. */
+const isOneWord = (one: Word, { before }: Word): boolean =>
+  /^[\p{Default_Ignorable_Code_Point}'‐-]*$/u.test(before) ||
+  /^[\u00AD‐-]\s+$/u.test(before) ||
+  (JOINS.has(one.letters) && /^\s{1,3}$/u.test(before));
+/** The one comparison: where what begins at a word of the text and has just these letters, folded, ends; else `null`. */
+function endOf(words: Words, at: number, key: string): number | null {
+  let letters = "";
+  for (let next = at; next < words.length; next++) {
+    const [last, word] = [words[next - 1], words[next]];
+    if (word === undefined || (next > at && (last === undefined || !isOneWord(last, word)))) return null;
+    letters += word.letters;
+    if (letters[0] !== key[0]) return null;
+    const folded = fold(letters);
+    if (folded === key) return next + 1;
+    if (folded.length > key.length) return null;
+  }
+  return null;
 }
 
-/** Whether two words of a name, each written as a name is, stand beside each other: with nothing but signs between, or with
- *  two words at most, each with a capital or of those that stand with a name. In small letters they may be any words, and
- *  only the name as it is given counts (`rowsOf`). */
-function areBeside({ text, places }: Read, one: Hit, other: Hit): boolean {
-  const between = text.slice(one.to, other.from);
-  if (between.length > 60 || !one.isNamely || !other.isNamely) return false;
-  const words = [...between.matchAll(WORD)];
-  return (
-    words.length < 3 &&
-    words.every(({ 0: word, index }) => places[one.to + index]?.isCapital === true || isBesideAName(word))
-  );
-}
-
-/** Whether what stands there is written as a name is: with a capital, in an address, as a number, or in a script that has
- *  no capitals. */
-const isNamely = ({ text, places }: Read, { from, to }: Stretch): boolean =>
-  places.slice(from, to).some(({ isCapital }) => isCapital) ||
-  places[from]?.isIn === true ||
-  places[from]?.of === "digit" ||
-  isFree(text.slice(from, to));
-
-/** Two words of a name as a mail address runs them together: "tdavis@", "tjdavis@", "davist@", "davistom@". */
-const inMail = (one: string, other: string): string => {
-  const [initial, last] = [[...one][0] ?? "", spelled(other)];
-  const run = `(?:${initial}[a-z]?${last}|${last}(?:${initial}|${spelled(one)}))`;
-  return `(?<=@)${run}|${run}(?=@)`;
+/** Words of a name where a text has them: which, from which word of the text to which, and whether they begin and end where
+ *  those do. `isLetter`: only an initial, or a word of one letter. */
+type Hit = Stands & {
+  readonly words: ReadonlySet<string>;
+  readonly first: number;
+  readonly last: number;
+  readonly opens: boolean;
+  readonly closes: boolean;
+  readonly isLetter: boolean;
 };
-
-/** What finds one name in a text by its letters. */
-function finderOfName(name: string): (read: Read, isTheirs: (one: Stretch) => boolean) => readonly Stands[] {
-  const { written, said, own } = wordsOf(name);
-  const row = rowsOf(name);
-  const isLong = own.some((word) => signsIn(word) > 1);
-  // Words run together, as an address has them.
-  const joined = own.flatMap((_, from) => own.slice(from + 1).map((__, more) => own.slice(from, from + more + 2)));
-  const inOne = [...own.filter((word) => signsIn(word) > 1 || isFree(word)).map((word) => [word]), ...joined].map(
-    (words) => ({ words: new Set(words), find: finderOf(spelled(words.join("")), words.every(isFree), true) }),
+const MOST_BETWEEN = 20;
+/** Whether two hits stand beside each other: with nothing but signs between, or with two words at most, each with a capital,
+ *  of an address or of those that stand with a name. */
+function areBeside(words: Words, one: Hit, other: Hit): boolean {
+  if (!one.closes || !other.opens || other.first <= one.last || other.first > one.last + 3) return false;
+  return (
+    words.slice(one.last + 1, other.first + 1).every(({ before }) => before.length <= MOST_BETWEEN) &&
+    words
+      .slice(one.last + 1, other.first)
+      .every(({ letters, hasCapital, isIn }) => hasCapital || isIn || ASIDE.has(letters) || SMALL.has(letters))
   );
-  // A surname run together with the small words before it.
-  const withSmall = written.flatMap((word, at) => {
-    const first = written.slice(0, at).findLastIndex((one) => !SMALL.has(one)) + 1;
-    if (!own.includes(word) || first === at) return [];
-    return [{ words: new Set([word]), find: finderOf(spelled(written.slice(first, at + 1).join("")), false, true) }];
-  });
-  const cased = own.filter((word) => !isFree(word));
-  const mailed = cased.flatMap((one) =>
-    cased.flatMap((other) =>
-      one === other || signsIn(other) < 2
-        ? []
-        : [{ words: new Set([one, other]), find: finderOf(inMail(one, other), false, false) }],
+}
+
+/** The stretch from a letter of one word to a letter of another. */
+const stretch = (words: Words, first: number, last: number, from = 0, to?: number): Stretch => {
+  const [one, other] = [words[first]?.places ?? [], words[last]?.places ?? []];
+  return { from: one[from]?.from ?? 0, to: (to === undefined ? other.at(-1) : other[to])?.to ?? 0 };
+};
+function placesOf(text: string, key: string): readonly number[] {
+  const found: number[] = [];
+  for (let at = text.indexOf(key); at >= 0; at = text.indexOf(key, at + 1)) found.push(at);
+  return found;
+}
+
+/** Letters of a name as they are looked for: a word of its own, with the small words before it or without; or several run
+ *  together. */
+type Key = { readonly raw: string; readonly key: string; readonly words: ReadonlySet<string> };
+const MOST_TOGETHER = 5;
+function keysOf({ its, own }: NameWords): readonly Key[] {
+  const keys = new Map<string, Key>();
+  const add = (run: readonly string[], words: readonly string[]): void => {
+    const raw = run.join("");
+    if (!keys.has(raw)) keys.set(raw, { raw, key: fold(raw), words: new Set(words) });
+  };
+  for (const to of its.keys())
+    for (let from = to; from >= 0 && from > to - MOST_TOGETHER; from--) {
+      const run = its.slice(from, to + 1);
+      if (isOwnAt(its, to) && (isOwnAt(its, from) || JOINS.has(its[from] ?? "")))
+        add(
+          run,
+          run.filter((_, at) => isOwnAt(its, from + at)),
+        );
+      add(own.slice(from, to + 1), own.slice(from, to + 1));
+    }
+  keys.delete("");
+  return [...keys.values()];
+}
+/** Two words of a name as somebody is called in a mail address: "tdavis@", "davist@", "davistom@". */
+const mailedOf = ({ own }: NameWords): ReadonlySet<string> =>
+  new Set(
+    own.flatMap((one, at) =>
+      own.flatMap((other, place) => {
+        const initial = [...one][0] ?? "";
+        return at === place || signsIn(other) < 2 ? [] : [initial + other, other + initial, other + one].map(fold);
+      }),
     ),
   );
-  const finders = [...inOne, ...withSmall, ...mailed];
-  const initials = finderOf(
-    `[${[...new Set(own.flatMap((word) => [...word].slice(0, 1)))].join("")}](?=\\.)`,
-    false,
-    false,
-  );
-  return (read, isTheirs) => {
-    const rows = row(read).filter((one) => !isTheirs(one));
-    const hits = finders.flatMap(({ words, find }) =>
-      find(read).flatMap((stands): readonly Hit[] =>
-        isTheirs(stands) ? [] : [{ ...stands, words, isInitial: false, isNamely: isNamely(read, stands) }],
-      ),
-    );
-    for (const stands of initials(read)) {
-      const letter = read.text.slice(stands.from, stands.to);
-      if (!isNamely(read, stands) || isTheirs(stands)) continue;
-      const words = new Set(own.filter((word) => word.startsWith(letter)));
-      hits.push({ ...stands, words, isInitial: true, isNamely: true });
-    }
-    hits.sort((a, b) => a.from - b.from || a.to - b.to);
-    // In small letters a name of one word, or of single letters alone, may be anything.
-    const whole: Stretch[] = rows.filter((one) => (said.length > 1 && isLong) || isNamely(read, one));
-    for (const [at, one] of hits.entries()) {
-      if (one.words.size > 1 && !one.isInitial && one.isNamely) whole.push(one);
-      for (let next = at + 1; next < hits.length; next++) {
-        const other = hits[next];
-        if (other === undefined || other.from - one.to > 60) break;
-        const areTwo = new Set([...one.words, ...other.words]).size > 1 && !(one.isInitial && other.isInitial);
-        if (areTwo && other.from >= one.to && areBeside(read, one, other)) whole.push({ from: one.from, to: other.to });
+
+/** A text's words in a script without capitals, as rows of letters: what parts them there is no sign of where a name ends,
+ *  and in some of those scripts a space within a name says nothing. */
+type Row = { letters: string; readonly of: { readonly word: number; readonly at: number }[] };
+const UNSPACED = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー]+$/u;
+function freeRows(words: Words): readonly Row[] {
+  const rows: Row[] = [];
+  let last = "";
+  for (const [word, { letters, before, kind }] of words.entries()) {
+    const goesOn =
+      /^\p{Default_Ignorable_Code_Point}*$/u.test(before) ||
+      (/^\s$/u.test(before) && UNSPACED.test(last) && UNSPACED.test(letters));
+    last = kind === "free" ? letters : "";
+    if (kind !== "free") continue;
+    const row = goesOn && rows.at(-1)?.of.at(-1)?.word === word - 1 ? rows.at(-1) : undefined;
+    const its = row ?? { letters: "", of: [] };
+    if (row === undefined) rows.push(its);
+    its.letters += letters;
+    for (let at = 0; at < letters.length; at++) its.of.push({ word, at });
+  }
+  return rows;
+}
+
+type Read = { readonly words: Words; readonly rows: readonly Row[] };
+/** Where the whole of a name stands, in small letters too: as written, as said, and without what only stands with it. In
+ *  small letters a name of one word, or of single letters alone, may be anything; and one letter is never a name. */
+function wholesOf(name: string): (read: Read) => readonly (Stretch & { readonly isOne: boolean })[] {
+  const { written, said, its } = wordsOf(name);
+  const orders = [written, said, ...(its.length > 1 ? [its] : [])].map((all) => all.map(fold));
+  const isOne = written.length === 1;
+  if (written.length === 0 || (isOne && signsIn(written[0] ?? "") < 2)) return () => [];
+  const mayBeSmall = !isOne && its.some((word) => signsIn(word) > 1);
+  const letters = its.every(isFree) ? its.join("") : null;
+  return ({ words, rows }) => {
+    const found: (Stretch & { readonly isOne: boolean })[] = [];
+    for (const at of words.keys())
+      for (const order of orders) {
+        let end: number | null = at;
+        for (const key of order) {
+          if (end !== at && (words[end]?.before.length ?? 0) > MOST_BETWEEN) end = null;
+          end = end === null ? null : endOf(words, end, key);
+          if (end === null) break;
+        }
+        if (end !== null && (mayBeSmall || words.slice(at, end).some(isNamely)))
+          found.push({ ...stretch(words, at, end - 1), isOne });
+      }
+    if (letters !== null && (isOne || its.length > 1))
+      for (const row of rows)
+        for (const hit of hitsIn(row, words, letters, new Set(), true)) found.push({ ...hit, isOne });
+    return found;
+  };
+}
+/** Where letters of a name stand within a row of a script without capitals. */
+function hitsIn(row: Row, words: Words, letters: string, its: ReadonlySet<string>, whole: boolean): readonly Hit[] {
+  return placesOf(row.letters, letters).flatMap((place) => {
+    const [one, other] = [row.of[place], row.of[place + letters.length - 1]];
+    if (one === undefined || other === undefined) return [];
+    return [
+      {
+        ...stretch(words, one.word, other.word, one.at, other.at),
+        ...{ whole, words: its, first: one.word, last: other.word, isLetter: signsIn(letters) < 2 },
+        ...{ opens: one.at === 0, closes: other.at === (words[other.word]?.letters.length ?? 0) - 1 },
+      },
+    ];
+  });
+}
+
+/** Where words of a name stand, one by one or run together. */
+function hitsOf(name: string): (read: Read) => readonly Hit[] {
+  const its = wordsOf(name);
+  const [keys, mailed] = [keysOf(its), mailedOf(its)];
+  const free = keys.filter(({ raw }) => [...raw].every(isFree));
+  const cased = keys.filter((one) => !free.includes(one) && signsIn(one.raw) > 1);
+  return ({ words, rows }) => {
+    const hits = rows.flatMap((row) => free.flatMap(({ raw, words: of }) => hitsIn(row, words, raw, of, of.size > 1)));
+    const add = (first: number, last: number, of: ReadonlySet<string>, whole: boolean, isLetter = false) =>
+      hits.push({ ...stretch(words, first, last), whole, words: of, first, last, opens: true, closes: true, isLetter });
+    for (const [at, word] of words.entries()) {
+      for (const { key, words: of } of cased) {
+        const end = endOf(words, at, key);
+        if (end === null || !words.slice(at, end).some(isNamely)) continue;
+        // Two short words run together may be another, as "Line" for "Li Ne".
+        add(at, end - 1, of, of.size > 1 && (end - at > 1 || word.isIn || word.isRunOn));
+      }
+      if (signsIn(word.letters) === 1 && word.isStopped && isNamely(word)) {
+        const of = new Set(its.own.filter((one) => one.startsWith(word.letters)));
+        if (of.size > 0) add(at, at, of, false, true);
+      }
+      if (!word.isIn || word.kind !== "cased") continue;
+      const isMailed = (letters: string): boolean => mailed.has(fold(letters));
+      // With one letter more, for a name between: "tjdavis@".
+      if (word.isMail && (isMailed(word.letters) || isMailed(`${word.letters[0]}${word.letters.slice(2)}`)))
+        add(at, at, new Set(its.own), true);
+      const kept = [...word.places.keys()].filter((place) => !isAdded(word.letters, place));
+      for (const { raw, key, words: of } of cased) {
+        if (signsIn(raw) < 4) continue;
+        const within = [
+          ...placesOf(word.letters, raw).map((from) => [from, from + raw.length - 1]),
+          ...placesOf(fold(word.letters), key).map((from) => [kept[from], kept[from + key.length - 1]]),
+        ];
+        for (const [from, to] of within)
+          hits.push({
+            ...stretch(words, at, at, from, to),
+            ...{ whole: of.size > 1, words: of, first: at, last: at, isLetter: false },
+            ...{ opens: from === 0, closes: to === word.letters.length - 1 },
+          });
       }
     }
-    const alone = hits.filter(
-      (one) => !one.isInitial && one.isNamely && signsIn(read.text.slice(one.from, one.to)) > 1,
-    );
-    return [
-      ...whole.map(({ from, to }) => ({ from, to, whole: true })),
-      ...alone.map(({ from, to }) => ({ from, to, whole: false })),
-    ];
+    return hits;
   };
 }
 
@@ -296,29 +385,39 @@ export function nameFinder(
   names: readonly string[],
   given: readonly string[] = [],
 ): (text: string) => readonly Stands[] {
-  const kept = [...new Set(names)].map((name) => ({ row: rowsOf(name), find: finderOfName(name) }));
+  const kept = [...new Set(names)].map((name) => ({ wholes: wholesOf(name), hits: hitsOf(name) }));
   if (kept.length === 0) return () => [];
-  const others = [...new Set(given)].map(rowsOf);
+  const others = [...new Set(given)].map(wholesOf);
   return (text) => {
-    const read = readOf(text);
+    const words = readOf(text);
+    const read = { words, rows: freeRows(words) };
+    const wholes = kept.flatMap((one) => one.wholes(read));
     // What stands within a name that is given is that one's, unless that is itself a part of a longer one kept inside.
-    const rows = others.length === 0 ? [] : kept.flatMap(({ row }) => row(read));
     const theirs = others
-      .flatMap((row) => row(read))
-      .filter((one) => !rows.some((row) => isWithin(one, row) && row.to - row.from > one.to - one.from));
+      .flatMap((one) => one(read))
+      .filter((one) => !wholes.some((row) => isWithin(one, row) && row.to - row.from > one.to - one.from));
     const isTheirs = (one: Stretch): boolean => theirs.some((other) => isWithin(one, other));
-    const found = kept.flatMap(({ find }) => find(read, isTheirs));
-    const merged: Stands[] = [];
-    for (const one of found.sort((a, b) => a.from - b.from || b.to - a.to)) {
-      const last = merged.at(-1);
-      if (last === undefined || one.from >= last.to) merged.push(one);
-      else
-        merged[merged.length - 1] = { from: last.from, to: Math.max(last.to, one.to), whole: last.whole || one.whole };
+    // Somebody given by one word alone, as "Ana", takes that word from no pair: "Ana M. Ruiz" stays another's.
+    const isPart = (one: Stretch): boolean => theirs.some((other) => !other.isOne && isWithin(one, other));
+    const found: Stands[] = wholes.flatMap((one) => (isTheirs(one) ? [] : [{ ...one, whole: true }]));
+    for (const { hits: of } of kept) {
+      const hits = [...of(read)].filter((one) => !isPart(one)).sort((a, b) => a.first - b.first);
+      for (const [at, one] of hits.entries()) {
+        if (!one.isLetter && !isTheirs(one)) found.push(one);
+        for (let next = at + 1; next < hits.length; next++) {
+          const other = hits[next];
+          if (other === undefined || other.first > one.last + 3) break;
+          const areTwo = !(one.isLetter && other.isLetter) && new Set([...one.words, ...other.words]).size > 1;
+          if (areTwo && areBeside(words, one, other)) found.push({ from: one.from, to: other.to, whole: true });
+        }
+      }
     }
-    return merged.map(({ from, to, whole }) => ({
-      from: read.places[from]?.from ?? 0,
-      to: read.places[to - 1]?.to ?? text.length,
-      whole,
-    }));
+    const merged: Stands[] = [];
+    for (const { from, to, whole } of found.sort((a, b) => a.from - b.from || b.to - a.to)) {
+      const last = merged.at(-1);
+      if (last === undefined || from >= last.to) merged.push({ from, to, whole });
+      else merged[merged.length - 1] = { from: last.from, to: Math.max(last.to, to), whole: last.whole || whole };
+    }
+    return merged;
   };
 }
