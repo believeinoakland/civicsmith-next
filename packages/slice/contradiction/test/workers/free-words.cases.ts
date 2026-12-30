@@ -104,6 +104,30 @@ export const Cases = casesObject({
       assert.deepEqual([await newest("cy"), await newest("bo")], ["expunged", "said_to_differ"]);
     },
 
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "whoever expunges words that stand in the machine's reason too isn't told that they stood there": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { one, other } = await w.apart();
+    const words = "Zanzibar paid both.";
+    const candidate = await w.judged(one.side, other.side, "record", { reason: words });
+    w.here.blind.add("bo");
+    const kept = value(await w.act(candidate, { did: "one_said_wrong", wrong: "a", words }, "bo"));
+    const expunging = { candidate, words: [{ act: kept.act }], ground: UNLAWFUL, reason: "It errs." };
+    await w.done("bo", C.expungeFromCandidate, expunging);
+    assert.deepEqual(w.keeps("Zanzibar"), []);
+    const gone = [
+      ["one_said_wrong", null],
+      ["raised", null],
+    ];
+    assert.deepEqual(await did(w, candidate, "bo"), [["expunged", "It errs."], ...gone]);
+    const all = await did(w, candidate, "ann");
+    assert.deepEqual([all.length, all.slice(2)], [4, gone]);
+  },
+
   // canon:n6qh7z — A candidate labeled precision or unrelated is never shown as a tension, and is counted
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
   "why the machine judged two to be no conflict is told beside the pair by the same": async (state, env) => {

@@ -86,17 +86,17 @@ export function actsTold(eyes: Eyes, one: Candidate): readonly (Act & { readonly
   };
   return acts.flatMap((act) => {
     const { did, by, said, recommendation } = act;
-    const isAside = did === "recommendation_set_aside";
-    const isTold = by === ctx.caller || !(isAside || said.ofAside === true) || seesRecommended(recommendation);
-    if (isAside) return [{ ...act, isWordTold: isTold }];
+    if (did === "recommendation_set_aside")
+      return [{ ...act, isWordTold: by === ctx.caller || seesRecommended(recommendation) }];
     // Whoever set it aside knows what they wrote, and is told that it went.
     const isOwn = acts.some(
       (each) =>
         each.did === "recommendation_set_aside" && each.recommendation === recommendation && each.by === ctx.caller,
     );
-    if (!isTold && !isOwn) return [];
-    if (said.ofRaised === true && by !== ctx.caller && !sees(one)) return [];
-    return [{ ...act, isWordTold: true }];
+    // Nor is it told to whoever expunged them by naming the same words elsewhere, not knowing that they stood here too.
+    const isUntold =
+      (said.ofRaised === true && !sees(one)) || (said.ofAside === true && !isOwn && !seesRecommended(recommendation));
+    return isUntold ? [] : [{ ...act, isWordTold: true }];
   });
 }
 
