@@ -276,6 +276,59 @@ function findingsOf(
   );
 }
 
+type OpenAsked = NonNullable<NonNullable<C.DraftWordsAsked["rules"]>[number]["open"]>;
+/** The latest day it is anywhere at an instant: the writer's own calendar isn't known here. */
+const latestDay = (now: number): string => new Date(now + 14 * 3_600_000).toISOString().slice(0, 10);
+/** What is said of a rule's open words as it is held. That the words are the rule's, and that what each statement cites
+ *  bears it out, is judged of the case composed. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+function openOf(
+  against: Against,
+  at: At,
+  { words, says, unsettledOn }: OpenAsked,
+  before: C.DraftOpen | undefined,
+): Judged<C.DraftOpen, C.TextMalformed | CiteRefused> {
+  const [ofWords, ofSays] = [
+    [...at, fieldTold("open_words")],
+    [...at, fieldTold("open_says")],
+  ];
+  if (words.length === 0) return refuse("text_malformed", tells(...ofWords, faultTold("blank")));
+  const over = longer(ofWords, words, DRAFT_LIMITS.entries) ?? longer(ofSays, says, DRAFT_LIMITS.entries);
+  if (over !== null) return over;
+  const pieces = textsOf(ofWords, words, line);
+  if (!pieces.ok) return pieces;
+  const texts = textsOf(
+    ofSays,
+    says.map((one) => one.says),
+    sentence,
+  );
+  if (!texts.ok) return texts;
+  const twice =
+    repeated(ofWords, pieces.value) ??
+    repeated(
+      ofSays,
+      says.map(({ is }, place) => keyOf([is, texts.value[place]])),
+    );
+  if (twice !== null) return twice;
+  const idle = says.findIndex(({ cites }) => cites.length === 0);
+  if (idle >= 0)
+    return refuse("text_malformed", tells(...ofSays, placeTold(idle), fieldTold("open_shown"), faultTold("blank")));
+  const cites = citesOf(
+    against,
+    ofSays,
+    says.map((one) => one.cites),
+    before?.says.map((one) => one.cites) ?? [],
+  );
+  if (!cites.ok) return cites;
+  if (unsettledOn !== null && unsettledOn > latestDay(against.shelf.state.given.clock.now()))
+    return refuse("text_malformed", tells(...at, fieldTold("unsettled_on"), faultTold("to_come")));
+  return accept({
+    words: pieces.value,
+    says: says.map(({ is }, place) => ({ is, says: texts.value[place] ?? "", cites: cites.value[place] ?? [] })),
+    unsettledOn,
+  });
+}
+
 /** The rules that the case sets beside an act. Whether a determination has such a rule isn't asked. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -283,7 +336,7 @@ function rulesOf(
   against: Against,
   at: At,
   asked: NonNullable<C.DraftWordsAsked["rules"]>,
-): Judged<readonly C.DraftRule[], C.TooMany | C.EntryUnknown | C.CiteUnknown> {
+): Judged<readonly C.DraftRule[], C.TextMalformed | C.EntryUnknown | CiteRefused> {
   const over = longer(at, asked, DRAFT_LIMITS.entries);
   if (over !== null) return over;
   const before = against.parts.rules.words ?? [];
@@ -293,10 +346,13 @@ function rulesOf(
     if ("key" in one) {
       const held = before.find(({ key }) => key === one.key);
       if (held === undefined) return refuse("entry_unknown", tells(...at, placeTold(place)));
+      // Who says something else of a rule's words has to see the rule.
+      if (one.open !== undefined) named.push({ cite: determinedBy(chosenIn(held)), at: [...at, placeTold(place)] });
       out.push(held);
       continue;
     }
-    const rule = one as C.RuleChosen;
+    const { open: _, ...given } = one;
+    const rule = given as C.RuleChosen;
     named.push({ cite: determinedBy(rule), at: [...at, placeTold(place)] });
     const held = before.find((other) => keyOf(other.rule) === keyOf(rule));
     out.push(held ?? { key: newKey(against.shelf), rule });
@@ -304,13 +360,26 @@ function rulesOf(
   // Sight is judged first: a hidden one given back by its key beside a guess at it says nothing of the guess.
   const unknown = unknownIn(against, named);
   if (unknown !== null) return refuse("cite_unknown", tells(...unknown.at));
-  return (
-    repeated(
-      at,
-      out.map(({ rule }) => keyOf(rule)),
-    ) ?? accept(out)
+  const twice = repeated(
+    at,
+    out.map(({ rule }) => keyOf(rule)),
   );
+  if (twice !== null) return twice;
+  const whole: C.DraftRule[] = [];
+  for (const [place, { key, rule, open: was }] of out.entries()) {
+    const given = asked[place]?.open;
+    const open = given == null ? null : openOf(against, [...at, placeTold(place)], given, was);
+    if (open?.ok === false) return open;
+    const its = given === undefined ? was : open?.value;
+    whole.push({ key, rule, ...(its === undefined ? {} : { open: its }) });
+  }
+  return accept(whole);
 }
+/** The rule of an entry as it is held, where nothing is unseen. */
+const chosenIn = ({ rule }: C.DraftRule): C.RuleChosen => {
+  if ("unseen" in rule) throw new TypeError("case-drafts: a rule is held unseen");
+  return rule;
+};
 
 /** The events that the owners leave out of the timeline. Whether the case would tell one, or it bears on a claim, isn't
  *  asked. */
