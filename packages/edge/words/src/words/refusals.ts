@@ -1596,7 +1596,7 @@ export const REFUSALS = {
     "Write each amount in figures, the least first, and a currency such as USD.",
   ],
   calculation_for_team: [
-    "This calculation goes by a table of what an office did, or whether it does can't be told now, and no case, letter or filing can carry that yet.",
+    "This calculation goes by acts of an office, or by events that somebody picked, or whether it does can't be told now. No case, letter or filing can carry that.",
     "Keep it for your team, and choose another here.",
   ],
   calculation_stale: [
