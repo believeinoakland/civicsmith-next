@@ -1399,3 +1399,34 @@ export function checkCaseDocument(document: CaseDocument): readonly CheckFault[]
     })),
   );
 }
+
+/** The document with the author and the source of each paper by the one name that `called` gives them, that name among the
+ *  people named; or `null` where it knows none of them. */
+function byOneName(document: CaseDocument, called: (written: string) => string | null): CaseDocument | null {
+  const put = new Set<string>();
+  const asOne = <T>(who: T): T => {
+    const name = typeof who === "object" && who !== null && "named" in who ? called(String(who.named)) : null;
+    if (name === null) return who;
+    put.add(name);
+    return { ...who, named: name };
+  };
+  const materials = document.materials.map(
+    (one) => ({ ...one, author: asOne(one.author), source: asOne(one.source) }) as Material,
+  );
+  const people = [...put].map((name): CaseDocument["people"][number] => ({ name, basis: "consent", cites: [] }));
+  return put.size === 0 ? null : { ...document, materials, people: [...document.people, ...people] };
+}
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export function wordOfOne(
+  document: CaseDocument,
+  called: (written: string) => string | null,
+): readonly { readonly finding: string; readonly leg: number }[] {
+  const named = byOneName(document, called);
+  if (named === null) return [];
+  const apart = (of: CaseDocument) =>
+    JUDGES.independence_overstated(new Reading(of)).flatMap(({ finding = null, leg = null }) =>
+      finding === null || leg === null ? [] : [{ finding, leg }],
+    );
+  const told = new Set(apart(document).map((at) => JSON.stringify(at)));
+  return apart(named).filter((at) => !told.has(JSON.stringify(at)));
+}

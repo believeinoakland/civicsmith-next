@@ -42,7 +42,11 @@ import {
   readManifest as readManifestImpl,
   writeManifest as writeManifestImpl,
 } from "./src/case-file.ts";
-import { CHECKS as CHECKSImpl, checkCaseDocument as checkCaseDocumentImpl } from "./src/checks.ts";
+import {
+  CHECKS as CHECKSImpl,
+  checkCaseDocument as checkCaseDocumentImpl,
+  wordOfOne as wordOfOneImpl,
+} from "./src/checks.ts";
 import {
   checkPassage as checkPassageImpl,
   checkPassages as checkPassagesImpl,
@@ -421,10 +425,10 @@ export type DocumentCheck =
   /** Outside its sentences and its findings, the document names something it does not hold: a contradiction's finding,
    *  or what one of its sides cites; what is cited for naming a person; the source of an item of the timeline; or what
    *  a calculation's input is not carried for, which is a document or observation here that the input was read from and
-   *  that does not travel whole. A person with neither name nor title, or with a blank one, or named for an act, a position, a tie or
-   *  an interest with nothing cited for it, is one too. So is a fact about people that is blank, has no reason or names no finding
-   *  that it is material to; a reason for naming somebody beside such a fact that is blank, or stands in a case that
-   *  calls none material; and a contradiction that bears on no finding, a side of one that says
+   *  that does not travel whole. A person with neither name nor title, or with a blank one, or told of for an act, a
+   *  position, a tie or an interest with nothing cited for it, is one too. So is a fact about people that is blank, has
+   *  no reason or names no finding that it is material to; a reason for naming somebody beside such a fact that is blank,
+   *  or stands in a case that calls none material; and a contradiction that bears on no finding, a side of one that says
    *  nothing, or one acknowledged under a blank name. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   // canon:kz6rn4 — The disclosure is stated and attributed
@@ -802,6 +806,15 @@ export type CheckFault = {
 // canon:36t8tj — The checks before signing
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export const checkCaseDocument: (document: CaseDocument) => readonly CheckFault[] = checkCaseDocumentImpl;
+/** Takes a case document, and what takes whom a paper of it names as its author or its source and returns the one name of
+ *  a person whom the case tells of by title alone, `null` for anybody else; and returns each leg that the case says is
+ *  apart from another though both are that person's word. The document can't show it, so `independence_overstated` doesn't
+ *  find it, and to say so tells who the person is: it is for the case's owners alone. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export const wordOfOne: (
+  document: CaseDocument,
+  called: (written: string) => string | null,
+) => readonly { readonly finding: string; readonly leg: number }[] = wordOfOneImpl;
 
 // ---- the evidence's text ----
 
