@@ -68,6 +68,6 @@ export function asking(
 
 /** What stands above everything else while a date passed with nothing recorded: that the silence may be worth asking
  *  about, and the way to do it. */
-// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 export const askingOfSilence = (view: ActionView, action: Action): View =>
   together(said("screen.action.silence-says"), asking(view, action, null));

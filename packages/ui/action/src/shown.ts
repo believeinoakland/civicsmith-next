@@ -113,7 +113,7 @@ export const moveSaid = ({ move, state, resolution }: Pick<Listed, "move" | "sta
       });
 
 /** How a date stands, in a sentence: one that passed is told as a question the record leaves open, and never as a breach. */
-// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 const PASSED = {
   them: "screen.action.passed-them",
   us: "screen.action.passed-us",

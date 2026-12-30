@@ -46,7 +46,7 @@ const PASSED = {
 } as const;
 /** The dates that passed with nothing recorded, by whose they are. Counted only where one read gave them all; one alone
  *  leads to its action. */
-// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 function pressing({ readings: { passed }, address }: DashboardView): View | null {
   if (isUnread(passed)) return small(said("screen.project-dashboard.pressing-unread"));
   if (passed.is !== "read" || passed.value.items.length === 0) return null;

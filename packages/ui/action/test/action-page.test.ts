@@ -27,7 +27,7 @@ const shown = (more: { readonly readings?: object; readonly memory?: object; rea
     readings: { ...READINGS, whole: whole(), ...more.readings },
   });
 
-// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 test("a date of theirs that passed leads to a question about the silence, and one of the team's own doesn't", () => {
   const late = (owedBy: string) =>
     shown({ readings: { clocks: yes(page(clock({ stands: "overdue", owedBy }))) } }).says("screen.action.silence-says");

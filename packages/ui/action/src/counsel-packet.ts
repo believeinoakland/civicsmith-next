@@ -47,7 +47,7 @@ import {
   inFile,
   matterNamed,
   normNamed,
-  outcomesOf,
+  whyNone,
 } from "./counsel-named.ts";
 import { type CounselView, type Holds, type More, moreOf, type Packet, packetOf, pieceKey } from "./counsel-seen.ts";
 import { creditField, creditGiven } from "./credit.ts";
@@ -115,8 +115,7 @@ function matterShown(more: More, one: Matter): View {
     });
   }
   const id = String(one.determination);
-  const { standing, rests, norms } = one;
-  const outcomes = outcomesOf(more, id);
+  const { standing, rests, norms, states } = one;
   return row({
     key: id,
     words: strong(determinationNamed(more, id)),
@@ -133,12 +132,19 @@ function matterShown(more: More, one: Matter): View {
       norms.length === 0
         ? null
         : list(
-            norms.map((norm) => {
-              const words = (outcomes ?? []).filter((told) => told.norm === String(norm)).map(({ word }) => said(word));
-              return words.length === 0
-                ? normNamed(more, String(norm))
-                : small(normNamed(more, String(norm)), called(": "), joined(words));
-            }),
+            norms.map((norm) =>
+              layout(
+                "stack",
+                normNamed(more, String(norm)),
+                ...states
+                  .filter((told) => String(told.norm) === String(norm))
+                  .map((told) =>
+                    told.says === null
+                      ? note(said(whyNone(told)))
+                      : layout("box", strong(said("screen.matter.states")), paragraph(called(told.says))),
+                  ),
+              ),
+            ),
           ),
       rests.length === 0
         ? null

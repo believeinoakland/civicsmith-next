@@ -165,15 +165,11 @@ export const inFile = (
 
 /** Why a day that a deadline runs from isn't there. */
 export const dayUntold = (): View => undetermined(said("screen.brief-counsel.day-untold"));
-/** How a rule came out in a determination, as it reads now. */
-export const outcomesOf = (more: More, id: string) =>
-  valueOf(more[`determination:${id}`])?.given.determination.norms.map(({ norm, outcome }) => ({
-    norm: String(norm),
-    word: codeWord("determinations", outcome),
-  })) ?? null;
+type Stated = Extract<Holds["matters"][number], { readonly determination: unknown }>["states"][number];
+/** Why Civicsmith states nothing of a rule here, which is told in place of any outcome. */
+export const whyNone = ({ why }: Stated): Phrase => codeWord("action", why ?? "not_stated");
 
 /** What its action has at stake here, and what has to be said of what the packet rests on. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 export const disclosedLines = ({ stake, discloses }: Holds): readonly FaceLine[] => [
   ...(stake === null ? [] : [{ line: "stake" as const, says: stake }]),
   ...discloses.map((what) => ({ line: "discloses" as const, what })),

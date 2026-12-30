@@ -106,7 +106,7 @@ test("a member is told what a court can reach before the record says that they w
   assert.ok(says("screen.setup.court-says"));
 });
 
-// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 test("a date that passed is told as nothing recorded, and never as a rule broken", () => {
   const passed = clock({ stands: "overdue" });
   const { says } = drawn(actions, {
@@ -188,7 +188,6 @@ test("whoever is only invited to the project, or may not contribute, is offered 
 });
 
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
-// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
 test("a statement of Civicsmith's is put on it whole or not at all, and one that can't go is told beforehand with every way on", () => {
   const starting = (reads: object, refusedFor: readonly string[] = []) =>
     drawn(startAction, {

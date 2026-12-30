@@ -30,7 +30,6 @@ import { actionNamed, kindSaid } from "./shown.ts";
 import { type Memory, projectOf, type StartView } from "./start-seen.ts";
 
 /** What stands on every text prepared from the action, as it would be started. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 export const discloses = (one: Disclosure): View =>
   one.discloses === "override"
     ? together(
@@ -70,7 +69,6 @@ const WAYS = {
 
 /** The ways on where a statement of Civicsmith's can't go on it: the facts and what is asked for without it; or a case that
  *  states it, or whatever else it lacks, first. */
-// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
 function statementWays(view: StartView): View {
   const project = projectOf(view);

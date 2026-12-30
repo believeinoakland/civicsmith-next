@@ -19,10 +19,23 @@ const HOLDS = {
         testimony: { state: "unrated", letter: null },
       },
     },
+    {
+      ...{ determination: "DET-1", standing: { is: "live" }, rests: [], norms: ["NORM-1"] },
+      states: [{ norm: "NORM-1", portion: null, says: null, from: [], why: "not_stated" }],
+    },
   ],
   ...{ challenged: [], pressure: [], exhibits: [], standard: null, norms: [], stake: null, discloses: [], brief: null },
   chronology: { whatTheyDid: [], whatWeDid: [], refused: [], cut: false },
-  theories: [{ says: words("The notice may have come late."), remedy: null, norms: [], by: "ana", machine: true }],
+  theories: [
+    {
+      says: words("The notice may have come late."),
+      remedy: null,
+      norms: [],
+      by: "ana",
+      machine: true,
+      proposal: "WORK-1",
+    },
+  ],
   deadlines: [{ rule: "government_claim", citation: "Gov. Code § 911.2", of: null, due: null }],
   ...{ organizations: [], gone: false, withheld: false },
 };
@@ -109,6 +122,8 @@ test("a packet whose ground moved says so, and a next version begun before anoth
 
 test("nothing typed for one version of a packet stands in the next, which begins with what the last holds", () => {
   const of = nextOf(PACKET as unknown as Packet, {});
+  // The mark that the assistant proposed a theory is read from its proposal, which the next version names again.
+  assert.equal(of?.theories[0]?.proposal, "WORK-1");
   const first = beginning({ memory: EMPTY }, of);
   const second = beginning({ memory: { ...EMPTY, ...first } }, of);
   assert.equal(second.draft?.theories[0]?.says.words, "The notice may have come late.");

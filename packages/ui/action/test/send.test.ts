@@ -116,10 +116,10 @@ test("where counsel files, nothing is prepared, approved or given to send, and w
 test("a letter made from a starter template that no lawyer reviewed says so first, and can be approved all the same", () => {
   const template = { template: "clerk-request", version: 1, since: "current", needsReview: true };
   const { keys, acts } = shown(letter({ template }));
-  assert.ok(keys.indexOf("filings.starter" as never) >= 0);
-  assert.ok(keys.indexOf("filings.starter" as never) < keys.indexOf("screen.send.the-letter"));
+  assert.ok(keys.indexOf("filing-templates.starter" as never) >= 0);
+  assert.ok(keys.indexOf("filing-templates.starter" as never) < keys.indexOf("screen.send.the-letter"));
   assert.ok(acts.includes("approve_text"));
-  assert.ok(!shown(letter()).says("filings.starter"));
+  assert.ok(!shown(letter()).says("filing-templates.starter"));
 });
 
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
@@ -194,7 +194,7 @@ test("an option of a plan says what its action will say, asks why it goes first,
   assert.ok(!at("option_not_chosen").acts.includes("start_option"));
 });
 
-// canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
 test("what was said of a sentence goes on only while the words have it, and a reason that came since is looked at again", () => {
   const stands = (covers: boolean) => ({ stands: words("It only asks."), covers });
   const text = letter({

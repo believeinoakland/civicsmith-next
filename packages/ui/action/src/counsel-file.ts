@@ -3,7 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Phrase } from "@civicsmith/ui-shell";
-import { disclosedLines, documentsOf, findingBits, happenedWord, inFile, outcomesOf } from "./counsel-named.ts";
+import { disclosedLines, documentsOf, findingBits, happenedWord, inFile, whyNone } from "./counsel-named.ts";
 import type { Holds, More, Packet } from "./counsel-seen.ts";
 import type { DueTold } from "./due.ts";
 import type { Answer } from "./ops.ts";
@@ -69,20 +69,24 @@ function matter(more: More, one: Holds["matters"][number]): readonly Line[] {
       ),
     ];
   }
-  const { determination, standing, rests, norms } = one;
-  const outcomes = outcomesOf(more, String(determination)) ?? [];
+  const { determination, standing, rests, norms, states } = one;
   return [
     item(...named.determination(String(determination)), word(codeWord("determinations", standing.is))),
     ...(standing.is === "undetermined"
       ? standing.because.map((why) => under(word(codeWord("determinations", why))))
       : []),
     ...(standing.is === "superseded" ? [under(...named.determination(String(standing.by)))] : []),
-    ...norms.map((norm) =>
-      under(
-        { name: `${named.norm(String(norm))}:` },
-        ...outcomes.filter((told) => told.norm === String(norm)).map((told) => word(told.word)),
-      ),
-    ),
+    // What Civicsmith states goes whole, marked as its own, and no outcome beside it.
+    ...norms.flatMap((norm) => [
+      under({ name: `${named.norm(String(norm))}:` }),
+      ...states
+        .filter((told) => String(told.norm) === String(norm))
+        .map((told) =>
+          told.says === null
+            ? under(word(whyNone(told)))
+            : under(word("screen.matter.states"), { name: ":" }, { name: told.says }),
+        ),
+    ]),
     ...rests.map((finding) => under(...findingBits(more, finding))),
   ];
 }

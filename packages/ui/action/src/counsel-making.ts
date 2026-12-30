@@ -106,8 +106,14 @@ export function nextOf({ packet, action, seen, for: is, counsel, holds }: Packet
     statements: statements.map(({ statement, findings }, key) => ({ key, stood: stood(statement), findings })),
     pressure: holds.pressure,
     theories: theories.map(
-      ({ says, remedy, norms, machine }, nth): Theory => ({
-        ...{ key: statements.length + nth, says: stood(says), remedy: stood(remedy), proposal: null, machine },
+      ({ says, remedy, norms, machine, proposal }, nth): Theory => ({
+        ...{
+          key: statements.length + nth,
+          says: stood(says),
+          remedy: stood(remedy),
+          proposal: proposal === null ? null : String(proposal),
+          machine,
+        },
         norms: norms.map((id) => ({ id: String(id), name: named.norm(String(id)) })),
       }),
     ),
