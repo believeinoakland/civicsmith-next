@@ -1305,6 +1305,20 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     ];
   },
 
+  person_fact_not_quoted: ({ doc, chain }) =>
+    doc.people
+      .filter(({ beside }) => beside !== undefined)
+      .filter(
+        ({ cites }) =>
+          !cites.some((cite) => {
+            const leg = cite.to === "leg" ? chain.get(cite.finding)?.legs[cite.leg] : undefined;
+            const isQuoting =
+              leg !== undefined && "passages" in leg && leg.passages.some(({ quoted }) => !blank(quoted));
+            return isQuoting && leg.role === "supports";
+          }),
+      )
+      .map(() => ({})),
+
   metadata_missing: ({ doc }) =>
     [
       ...[doc.title, doc.addressed.to, doc.addressed.for, doc.area],
@@ -1351,20 +1365,6 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       if ("claim" in one) return [];
       return "calculation" in one ? [{ calculation: one.calculation }] : [one];
     }),
-
-  person_fact_not_quoted: ({ doc, chain }) =>
-    doc.people
-      .filter(({ beside }) => beside !== undefined)
-      .filter(
-        ({ cites }) =>
-          !cites.some((cite) => {
-            const leg = cite.to === "leg" ? chain.get(cite.finding)?.legs[cite.leg] : undefined;
-            const isQuoting =
-              leg !== undefined && "passages" in leg && leg.passages.some(({ quoted }) => !blank(quoted));
-            return isQuoting && leg.role === "supports";
-          }),
-      )
-      .map(() => ({})),
 
   sentence_unsupported: inSentences("sentence_unsupported"),
   sentence_fact_not_cited: inSentences("sentence_fact_not_cited"),
