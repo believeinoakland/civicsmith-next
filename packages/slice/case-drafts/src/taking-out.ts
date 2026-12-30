@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { expunge, type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { readDraft, touch } from "./drafts.ts";
-import { tellingTo } from "./free-words.ts";
+import { readingAll, tellingTo } from "./free-words.ts";
 import { citesIn, decidedProposal, type Held, heldProposal } from "./held-proposals.ts";
 import { dropKept, keptOfPart, keptVersion } from "./keeping.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -33,8 +33,9 @@ function goingAt(ctx: CallContext, shelf: Shelf, draft: C.CaseDraftId, place: C.
       return proposalAt(ctx, shelf, draft, place.proposal, goes);
     }
     case "proposals_of_gone": {
-      const eyes = new Eyes(shelf, ctx);
-      const goes = (one: Held) => eyes.missesOnlyGone(citesIn(one.proposal));
+      const [eyes, readsAll] = [new Eyes(shelf, ctx), readingAll(shelf, ctx)];
+      // One whose sentences a member made theirs is told to all, and why it was set aside before is not.
+      const goes = (one: Held) => readsAll(one) && eyes.missesOnlyGone(citesIn(one.proposal));
       return proposalsOf(shelf, draft).flatMap((id) => proposalAt(ctx, shelf, draft, id, goes));
     }
     case "part": {

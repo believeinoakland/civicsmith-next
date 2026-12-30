@@ -93,8 +93,8 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const draft = await w.start();
       const reason = "Not yet.";
-      const held = async (text: string) => {
-        const proposal = await sent(w, "run", account(draft, text));
+      const held = async (text: string, cites: readonly object[] = []) => {
+        const proposal = await sent(w, "run", account(draft, text, cites));
         assert.equal((await setAside(w, "ann", proposal, reason)).ok, true);
         return proposal;
       };
@@ -123,6 +123,13 @@ export const Cases = casesObject({
       ]);
       // What she wrote is hers, and stands in the draft for everybody who sees it.
       assert.equal((await w.shown(draft)).parts.account.words?.[0]?.text, "Somebody signed.");
+      // Once it names something gone, Bo can't remove it, since he isn't told why Ann had set it aside.
+      const lost = await held("It was added up.", [{ to: "calculation", calculation: "CALC-GONE" }]);
+      assert.equal(await take(w, "dee", draft, lost, AS_PROPOSED), "taken");
+      w.copies.gone.add("CALC-GONE");
+      const sweep = (who: CallerName) => w.takeOut(draft, [{ at: "proposals_of_gone" }], "unlawful_to_hold", who);
+      assert.deepEqual(await sweep("bo"), { code: "nothing_there", place: 0 });
+      assert.equal(await sweep("ann"), "gone");
     },
 
   // canon:2fvj3r — Expunging

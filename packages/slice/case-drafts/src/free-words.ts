@@ -60,6 +60,16 @@ export function tellingTo({ state }: Shelf, ctx: CallContext): Tells {
   };
 }
 
+const ANY_WORDS = { proposal: { sentences: [{ text: "any" }] } };
+/** What tells of each proposal whether a call may be told whatever words an AI put in it, and why it was set aside: every
+ *  one of a member's, and an AI's by all that its run had read, though a member made its words theirs since. It goes by no
+ *  word itself, so that it is answered alike whether anything is kept from the call or there is nothing to keep. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function readingAll({ state }: Shelf, ctx: CallContext): (held: Held) => boolean {
+  const told = proposalsTold(state.given.work, ctx, DRAFTING_FREE_WORDS);
+  return (held) => told(held, ANY_WORDS) === ANY_WORDS;
+}
+
 // ---- once something that a run had read is expunged ----
 
 /** The rows of what a run proposed in a project from an instant on. */
