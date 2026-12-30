@@ -634,8 +634,9 @@ export const proposeTheory: Op<
 > = proposeTheoryImpl;
 /** Answers the proposals still open (rule: how a proposed theory stands), or with `aside` those set aside, of projects
  *  the call sees and that name nothing it may not see; of what is held no longer, by the rule of what a version holds.
- *  By `about`, it answers those alone for a project, or about a question, that is named. One set aside that a packet
- *  took since is told of to whoever may know of the packet, and to nobody else, since `taken` would tell of it. */
+ *  By `about`, it answers those alone for a project, or about a question or of a run over one, that is named. One set
+ *  aside that a packet took since is told of to whoever may know of the packet, and to nobody else, since `taken`
+ *  would tell of it. */
 // canon:3c03sk — Proposal
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openTheories: Op<ProposalsAsked, readonly OpenProposal<TheoryProposal>[], ArgumentsMalformed, "look"> =
