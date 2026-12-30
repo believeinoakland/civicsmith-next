@@ -1,24 +1,31 @@
-# Left of 14b (claude/br-14b, worktree /home/user/br-14b)
-Built whole. origin/claude/br-13 (f376a5633) and origin/main (e7d24477a) are in. NO test was run, `once` neither. Whole typecheck, biome and package-keys pass.
+# Left of 12b (item 1269), 13 (item 1278) and 14b (item 1282): they land together from claude/br-14b, worktree /home/user/br-14b
+All parts are written. claude/br-12b (d48f5056d), origin/claude/br-13 (f376a5633) and origin/main (b2ec1e072) are in. NO test was run, `once` neither. Whole typecheck, biome and package-keys pass. This is the ONE list for all three; br-13/left.md's list of runs is given up for it, and its script (run-br-13-run.mjs) isn't run.
 
-## Read by nobody but its writer: every commit
-004f9b6cb slice/case-checks, slice/case-check-forms; 5a99c9b0b edge/words; c33c649bc ui/case; 23357389b and the last one, papers.
+## Read by nobody but its writer
+- The lander's mends of 14b (ui/case, edge/words: the last commit on the branch, two new cases in test/agreeing-moved).
+All else is read: findings.md here, br-13/findings.md and findings-3.md, br-12b/findings.md and findings-2.md.
 
-## What a reader should look at first
-- slice/case-checks src/left-out.ts `asideTold`: asked in the caller's own sight, set against what the project's sight reaches. Nothing may be told of a suggestion that this owner can't see.
-- ui/case src/ceremony-seen.ts `asTheirs`, `wholeIn`, `isAnew`; src/ceremony-agree.ts `sightSaid`, `kept`; src/ceremony.ts `anothersCase`: what an owner who may not see all is (not) shown.
+## The ONE list of runs, once those are read
+`node /tmp/claude-0/s/970101132441/scratchpad/p18/runs/run-br-14b-run.mjs`: lowest first, each package's changed files by `once`, then its one `pnpm check`, at most two suites at once; state and output in runs/ here. `plan` prints the order and runs nothing. The 15 packages, each once: slice/case-words, case-facts, case-document, case-judging, tool/case-checker, slice/case-drafts, review-copies, case-check-forms, case-checks, case-preparation, case-signing, success-records, edge/words, ui/case, ui/published. Whoever else the record finds changed goes by `ci`.
 
-## The ONE list of runs, at landing, after those of br-13/left.md that come lower, once the last reading is clean
-1. `pnpm -w once`: slice/case-checks test/told-aside; ui/case test/agreeing, then test/ceremony (changed), test/against.
-2. `pnpm check`, once each, which are in br-13's list already and are run once for both units if they land together: slice/case-check-forms, slice/case-checks, slice/case-preparation, slice/case-signing, slice/success-records, edge/words, ui/case. Whoever else the record finds changed goes by `ci`.
+## Holds the landing
+- The reading above; the coordinator's word; joint 36 on main (origin/claude/br-joint-36 has moved to e7d24ffbf, not taken in yet) (its packages are in this branch too); then origin/main taken in, and only then the runs.
 
 ## At landing
-- ids.txt: 8 ids. n75yfta4w, n1xykp2kn, nmvnje1z7, nt3m7c9rt (their entries ask for the agreement's page too) stand in the lists of 12a and 13, and nothing of 14 holds them any more.
-- ng6dx70pb and nj37jcfw6 (ui/case, item 1261) aren't of this unit.
-- Hold: 14b ends "a project with several active owners can publish nothing".
+- body.md is the one description, ids-final.txt the one line of 47 ids. n0p9zqa7s (`cg6zej`, slice/case-check-forms), taken out by 13, is in again: `suggestion_aside` tells the owner which set-aside suggestions the case names. Still out: nme2dn68p (`1xppq4`).
+- ng6dx70pb and nj37jcfw6 (ui/case, item 1261) aren't of these units.
+- "Must act" for tool/case-checker stands in owed/br-13.md; if joint 36 lands first, its own merge raises that notice unless its page says so too.
+- The hold "a project with several active owners can publish nothing" ends with it.
+
+## Left, not small
+- Flaw nypft64td (`CarriedInCase`, slice/case-checks): br-13/left.md tells why.
 
 ## Doubtful, left as it is
-- A second owner's sections "What it leaves out", "People named" and "Declared bias" come from the draft, as the signer's do; where the draft changed since, the page says so at the top and by the button.
 - Before the prepared cases are read, a second owner sees the preparer's page for a moment.
 - The preparer's page doesn't show a new agreement by itself: it is read anew after an act, "Check again" or opening it.
-- Pages were drawn wide and for a phone (shots/, draw.ts) with plain buttons and fields; the real interface wasn't run.
+- Two contradictions with a record not shown on one finding: where the reader can't see the other sides, the team's words on both stand beside each.
+- The pages were drawn by the writer before these mends, with plain buttons and fields; not drawn again, and the real interface wasn't run.
+- Those of 12b and 13: br-13/left.md.
+
+## Next
+Part C of 13 (a law's open words, design-13 §3), by a fresh worker, after this lands or by itself.

@@ -37,3 +37,9 @@
 - 07:43 INSTALLER unit 4 built 0e426fa2b. STARTED: reader of 02a8da26b, opens the PR of units 1-4 (units/br-installer/PR.md), then builds unit 5 on claude/br-installer-5.
 - 07:52 12b+13 READ TO THE END at f376a5633 (a0d53d7f3, 6f912c66b read by me, sound). Its lander (idle) RUNS once joint 36's runs are over (runner: runs/run-br-13-run.mjs), PR after 36 is on main. nypft64td (CarriedInCase) stays open, design in units/br-13/left.md. n0p9zqa7s, nme2dn68p open.
 - 08:04 14b WRITTEN cf244842c. STARTED: its blind reader. DECIDED: 12b, 13, 14b land TOGETHER from claude/br-14b, runs after joint 36 and 14b's reading. To tell Bob (14b): a second owner's page shows the prepared case, not the draft; of a tie of their own they are only reminded; a set-aside suggestion is shown with all it rests on. ASK ARCH for 14b's number.
+- 08:05 1311 (installer units 1-4): 606de2d6a read by me; merged? see next line. 48 tests passed at first run, no avoidable run.
+- 08:05 1311 MERGED (installer units 1-4), Arch told. Unit 5 is being built on claude/br-installer-5.
+- 08:05 1282 = unit 14b; next free 1283.
+- 08:12 INSTALLER unit 5 built 5640f0586 (claude/br-installer-5). STARTED: its reader, opens the PR (units/br-installer/PR-5.md), then builds 6a on claude/br-installer-6. OWED before any real install: the two credentials (kernel caller class, look copy_claimed, app/plane, dist/bundler), OWED.md, dist.md row 1.
+- 08:15 14b read: two serious mends (5e539916f), head 24e97f3b1. STARTED: br-13's lander reads 5e539916f, then lands 12b+13+14b from claude/br-14b (runner run-br-14b-run.mjs, units/br-14b/{left,body}.md, ids-final.txt 47) AT MY WORD, after joint 36's runs.
+- 08:21 14b READ TO THE END: f34060b63 read by me, sound. 12b+13+14b READY TO RUN from claude/br-14b f34060b63 with a FRESH lander, after joint 36's runs (now at filings).

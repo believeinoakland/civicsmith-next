@@ -54,3 +54,5 @@ An owner of a case that **another** owner prepared, while it can still be signed
 ## 5. Questions for Bob
 
 None.
+
+(After the blind reading, 30 December: every section of a second owner's page comes from the prepared text, and one who may not see all is shown nothing of the draft; findings.md.)

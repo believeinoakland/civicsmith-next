@@ -19,7 +19,7 @@ const LIST = [
   ["slice/case-preparation", "agreeing"],
   ["slice/success-records", "uncarried", "act-told", "for-cases", "moved", "outcomes", "whole"],
   ["slice/litigation-holds"], ["slice/action-dates"], ["slice/escalation"],
-  ["slice/case-signing", "signing"],
+  ["slice/case-signing", "signing", "beside"],
   ["slice/filings"], ["slice/plans"], ["slice/plan-replies"], ["slice/counsel-packets"],
   ["edge/words"],
   ["ui/case", "looked-before", "person-told", "against", "case", "ceremony", "ops"],

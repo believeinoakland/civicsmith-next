@@ -81,3 +81,14 @@
 07:55:42 slice/case-signing begins
 07:57:39 slice/case-signing once signing passed
 08:02:47 slice/case-signing check FAILED 1
+08:06:04 slice/escalation check FAILED 1
+08:06:04 stopped
+08:08:00 slice/escalation begins
+08:08:00 slice/case-signing begins
+08:10:48 slice/case-signing once beside passed
+08:14:14 slice/escalation check passed
+08:14:14 slice/filings begins
+08:14:25 slice/case-signing check passed
+08:23:27 slice/filings check passed
+08:23:27 slice/plans begins
+08:23:27 slice/counsel-packets begins
