@@ -62,6 +62,18 @@ function periodEvents(state: State, norm: NormId, ctx: CallContext): readonly st
   return [start, end].flatMap((bound) => (bound.stated && "event" in bound ? [bound.event] : []));
 }
 
+/** The events by which a norm was enacted or at which it starts: that one of them was reversed bears on its force. */
+export function votesOf(state: State, norm: string, ctx: CallContext): readonly string[] {
+  const held = normOf(state.given.norms, ctx, norm as NormId);
+  if (!held.ok) return [];
+  const { period, basis } = held.value;
+  const enactment = basis !== null && "enactment" in basis ? basis.enactment : null;
+  return [
+    ...(period.start.stated && "event" in period.start ? [period.start.event] : []),
+    ...(enactment !== null && "event" in enactment ? [enactment.event] : []),
+  ];
+}
+
 /** The kinds of norm that are laws, whose sections are numbered apart: "5.1" isn't in "5". */
 const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
 /** Whether what is done to a portion of a norm, or, for `null`, to the whole of it, is done to the one at `path` too: to
@@ -125,8 +137,16 @@ type OwnMoved = (stood: Own | undefined, now: Own) => Places;
 export function changesSince(state: State, mark: Mark, day: ActDay, isActMoved: boolean): OwnMoved {
   const { norms, whole } = state.given;
   const [told, dated] = [since(state, "norms", mark), since(state, "dates", mark)];
+  const reversed = since(state, "reversals", mark);
   const inNorms = (things: readonly string[]): Places => told.of(new Set(things)).map((at) => `norms ${at}`);
   const inDates = (events: readonly string[]): Places => dated.of(new Set(events)).map((at) => `dates ${at}`);
+  /** That one of these, or a vote by which one of the norms was enacted, was reversed, or that this was withdrawn. */
+  const inReversals = (events: readonly string[], made: () => readonly NormId[]): Places =>
+    reversed.any
+      ? reversed
+          .of(new Set([...events, ...made().flatMap((one) => votesOf(state, one, whole()))]))
+          .map((at) => `reversals ${at}`)
+      : [];
 
   /** Where it came to be known, or ceased to be, that a version was in force on a date by a member's records. One added
    *  beside another that says so too changes nothing, nor does one of a version whose end is stated. Of an act of several
@@ -200,6 +220,11 @@ export function changesSince(state: State, mark: Mark, day: ActDay, isActMoved: 
     return [
       ...new Set([...inNorms([normKey(norm, null)]), ...ofPortions]),
       ...inDates([...(stood?.events ?? []), ...now.events]),
+      ...inReversals([...(stood?.events ?? []), ...now.events], () => [
+        norm,
+        ...actingOn(state, norm, path, whole(), asRule).map(({ from }) => from.norm),
+        ...[...(stood?.later ?? []), ...now.later].map((one) => one.norm),
+      ]),
       ...knownMoved(stood, norm),
       ...laterMoved(stood?.later ?? [], now.later),
     ];
