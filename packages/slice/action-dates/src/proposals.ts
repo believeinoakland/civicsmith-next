@@ -3,7 +3,7 @@ import { lawLevels } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
-import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { append, type Row, sql } from "@civicsmith/kernel-store";
 import {
   askForWork,
   type DraftMark,
