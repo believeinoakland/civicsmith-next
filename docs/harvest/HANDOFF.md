@@ -59,6 +59,8 @@ No case is published from a copy of the program, and no review link to a case wi
 
 ## What is left, in order
 
+**Since 30 December Bob's item [1255](rulings/1255.md) sets the order:** `ui/action`, then `ui/wizards`; then the open notices, the lowest layer first and the case's by subject; then a first internal walk of everything but the case. What is below holds within that.
+
 The numbers 6 to 12 with a letter name units of the rebuild, and "notices unit" those of the plan for the open notices, `units/notices/plan-32.md`, each with its page `unit-<n>.md`: two different lists.
 
 ### 1. The main line, one after another

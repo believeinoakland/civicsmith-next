@@ -12,7 +12,7 @@ As of 30 December 2026, 00:17 UTC, for **Arch #33**, whom Bob starts himself, by
 
 1. `bash docs/harvest/setup/check.sh`; `npm ci` in `tools/canon`, and see that the canon answers. The check says `NOT READY`, for three things: Bob's private rules file is missing here (he was told, and the sessions work by his 15 rules in memory), and two hosts aren't allowed, `developers.cloudflare.com` and `leginfo.legislature.ca.gov`. Tell him only what is missing besides.
 2. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his in the viewer up to 29 December, 23:40 UTC (`qdc4d3b34`, `qpaheapwz` and `qzecvm6qd` stay in that list, since nothing was to fold), and in chat to Arch #32 up to about 22:18 UTC.
-3. Give the builders their numbers. The next free item is **1255**. Taken, and without a page yet: 1247, every owner agrees before one signs (Port #34, `claude/br-14a`); 1248, a duty's own days (Port B, pull request 1287); 1249, what was set aside, screens and list (Port B); 1250, `claude/small-p34-2` (Port #34); 1251, the action screens (Port #34); 1252, unit 5c of like cases, 1253, step 3 of the duties, and 1254, unit 5e (all Port B).
+3. Give the builders their numbers. The next free item is **1256**. Taken, and without a page yet: 1247, every owner agrees before one signs (Port #34, `claude/br-14a`); 1248, a duty's own days (Port B, pull request 1287); 1249, what was set aside, screens and list (Port B); 1250, `claude/small-p34-2` (Port #34); 1251, the action screens (Port #34); 1252, unit 5c of like cases, 1253, step 3 of the duties, and 1254, unit 5e (all Port B).
 4. Record and fold what has merged since 1288, several in one pull request. Recorded up to there: 1278, 1280, 1282, 1284, 1285 and 1288.
 
 ## The AI tests, and what the run showed
@@ -61,7 +61,7 @@ Both builders are at work, each at about a quarter of its context at 00:10 UTC. 
 
 Whoever is green first lands, and `main` is taken in before the test run. Without a page in `rulings/` yet: 1240, 1247 to 1254; 1205 is stopped, with no code.
 
-**The plan goes on in its order,** with no further word from Bob (item 1160, readings 2 and 3): `ui/action`, the rest of `ui/matter`, `ui/wizards` and the installer, once the open notices are worked off; like cases and what a government is held to come before the trial installation (Bob, item [954](rulings/954.md)), and he is told before that. The trial installation (item [454](rulings/454.md)) now puts up nine helpers and four images, more than its item says. The proposed determination (items 1125, 1127, 1158) and AI readings of poor pages and tables (1120, 1122) come after the installer.
+**The order of work is Bob's of 30 December** (item [1255](rulings/1255.md)): `ui/action`, then `ui/wizards`; then the open notices from the lowest layer up, the case's by subject; then a first internal walk of everything but the case, with a stand-in for the AI. The installer and `app/browser-tool` come beside or after. What is in hand is finished; the rest of like cases and of what a government is held to waits until after that walk. The trial installation (item [454](rulings/454.md)) now puts up nine helpers and four images, more than its item says. The proposed determination (items 1125, 1127, 1158) and AI readings of poor pages and tables (1120, 1122) come after the installer.
 
 **Holds on publishing a first case** stand in [`HANDOFF.md`](HANDOFF.md), "Holds on publishing"; those that 1266 and 1288 met are out. Two more: that a case says that a duty's law has ended where that points against a claim (item [1089](rulings/1089.md) governs 1162 (2)), and the two parts that Port #34 designed for notices unit 13, facts and opinion marked and confirmed.
 
@@ -92,7 +92,7 @@ Whoever is green first lands, and `main` is taken in before the test run. Withou
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Asked by him in chat, and open** (30 December, about 01:33 UTC, to Arch #33): "What do you think about the notion of focusing on completing the writing and passing of test for the last 4 modules, then focusing bottoms up on the several hundred notices that are open. All this to get the workflow to the point that a internal walk of the screens can be done (while we separately work on the AI model measurements to find a set of options that work)?" Arch #33 recommended: `ui/action` and `ui/wizards` first, the installer and the browser tool beside them or after; then the notices from the bottom up, the case's by subject; a first walk without the case; new features wait; and a plan with its cost before any AI is asked. It asked him whether to turn the builders to it. **He hasn't answered, so it is no decision.**
+**Owed to him:** a plan with its cost for the further AI measurements (item [1255](rulings/1255.md)); no AI is asked before he says so.
 
 **Open in the viewer:** nothing.
 
