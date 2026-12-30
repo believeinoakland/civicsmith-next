@@ -91,9 +91,9 @@ export const civilTime = vocabulary<Met>()({
   office_closures_open:
     "A last day on which the office is closed moves to its next open day, and this office's closed days aren't known. It may be due from {from} to {to}, or later if the office is closed for longer.",
   office_lines_open:
-    "It isn't known for certain which body, if any, this office was part of then, so it isn't known whose closed days count. Counted each way, it may be due from {from} to {to}.",
+    "It isn't known for certain which body, if any, this office was part of then, so it isn't known whose closed days count. Counted each way, it may be due from {from} to {to}. A document that says until when it was part of that body can settle it, once that is recorded.",
   office_lines_unknown:
-    "It isn't known for certain which body, if any, this office was part of then. It may be one whose closed days aren't known, and then it may be due on another day. So it isn't known by which day it was surely due.",
+    "It isn't known for certain which body, if any, this office was part of then. It may be one whose closed days aren't known, so no day is known by which it was surely due. A document that says until when it was part of that body can settle it, once that is recorded.",
   start_may_be_later:
     "The law lets the time start later than the day of receipt, by {to} at the latest, if {when}. Both readings are kept.",
   calendar_unconfirmed: "It was counted by a calendar for {year} that nobody has confirmed yet.",
