@@ -76,5 +76,5 @@ A letter and an action that stand by such a case name that team, the case, the e
 - `slice/import-keeping` `OutcomeInHand` -> none: `slice/import` hands it on.
 - `slice/import` `outcomesAccepted` -> none: new, used by `app/plane`.
 - `tool/case-checker` * -> none: a new difference and option, with their words.
-- `slice/case-check-forms` `Wanted`, `CaseNotice` -> none: `slice/case-checks`, `ui/case` and `edge/words` are in step.
+- `slice/case-check-forms` `Wanted`, `CaseWant`, `CaseNotice`, `CHECKED` -> none: `slice/case-checks`, `ui/case` and `edge/words` are in step.
 - `slice/case-checks` `DeterminationsForCases` -> none: `slice/success-records` gives `acts`, and is asked by them whether they moved.
