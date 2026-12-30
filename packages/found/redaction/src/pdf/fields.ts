@@ -11,6 +11,7 @@ import type { LeftOuts } from "../words.ts";
 import { carriedFont } from "./carried.ts";
 import type { Walk } from "./content.ts";
 import type { Left } from "./font-cut.ts";
+import { hasSerifs } from "./font-table.ts";
 import {
   copyOf,
   type Dict,
@@ -254,15 +255,13 @@ export class Fields {
     const { g } = this;
     const d = g.dict(old)!;
     const base = g.name(d.BaseFont) ?? "";
-    const inner = g.dict(g.array(d.DescendantFonts)?.[0]) ?? d;
-    const flags = g.number(g.dict(inner.FontDescriptor)?.Flags) ?? 0;
     const bold = /bold/i.test(base) ? "Bold" : "";
-    // Its flag for letters all of a width isn't asked: some programs tell that by the letters used.
+    // Its flags aren't asked: some programs tell by the letters used whether all are as wide, or have serifs.
     const nearest = (): string =>
       carriedFont(base) ??
       (/courier|mono|typewriter/i.test(base)
         ? "Courier"
-        : flags & 2
+        : hasSerifs(base)
           ? `Times-${bold || "Roman"}`
           : `Helvetica${bold && "-Bold"}`);
     const by = isDingbats ? "ZapfDingbats" : nearest();

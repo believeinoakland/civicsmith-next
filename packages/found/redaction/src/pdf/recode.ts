@@ -1,7 +1,8 @@
 // The numbers by which a file calls the letters of a font. Many programs give each letter the next number as it first
 // comes, so that the font's own list of its letters, read by number, spells the first words written in it: "J", "a", "n",
 // "e" for a covered name that came first; and one whose numbers are in the order of the letters tells how many of those
-// used stood between two. Taking the letters out of the page leaves that. So such a font's letters are numbered anew, by what they are, and every content that shows text in it is written again by those numbers.
+// used stood between two. Taking the letters out of the page leaves that. So such a font's letters are numbered anew, by
+// what they are, and every content that shows text in it is written again by those numbers.
 
 import type { PdfValue } from "@civicsmith/found-formats-pdf";
 import { bytesOf, concat } from "../platform.ts";
@@ -31,7 +32,8 @@ export function byLetters(
 }
 
 /** Numbers for these codes, one after another. A blank whose code is the one byte 32 is what words are spaced by, so it
- *  stays, and no other becomes one. */
+ *  stays, and no other becomes one. Nought stays for none: in a font drawn by contents of its own it is mostly the first
+ *  letter used. The last of a full font has it. */
 export function numbered(
   codes: readonly number[],
   kind: Font["kind"],
@@ -41,13 +43,14 @@ export function numbered(
   const isSpaced = kind !== "composite";
   let next = 1;
   for (const code of codes) {
-    if (code === 0 || (isSpaced && code === 32 && (told(code).letters ?? "").trim() === "")) {
+    if (isSpaced && code === 32 && (told(code).letters ?? "").trim() === "") {
       to.set(code, code);
       continue;
     }
     if (isSpaced && next === 32) next++;
-    if (isSpaced && next > 255) throw unproven("font_tells");
-    to.set(code, next++);
+    if (isSpaced && next > 256) throw unproven("font_tells");
+    to.set(code, isSpaced ? next & 255 : next);
+    next++;
   }
   return to;
 }

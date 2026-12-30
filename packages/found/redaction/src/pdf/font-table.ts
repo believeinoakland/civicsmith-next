@@ -117,7 +117,7 @@ const DESCRIPTOR: Table = {
   FontFamily: whole,
   FontStretch: whole,
   FontWeight: whole,
-  ItalicAngle: whole,
+  ItalicAngle: left,
   Lang: whole,
   Style: whole,
   Flags: left,
@@ -310,9 +310,19 @@ function widthsOf({ g, font: { dict: was }, codes, to }: LeftFont): Dict {
 /** What a program without a word of its own for it is taken to reach, in thousandths of an em; no letter goes past it. */
 const LINE = [800, -200] as const;
 const WIDEST = [-1000, -1000, 3000, 2000] as const;
-/** Of what a descriptor's flags say, what the design fixes: serifs, handwriting, slant and a weight that is forced. Whether
- *  all letters are as wide, or are capitals, or are signs, some programs tell by the letters used. */
-const DESIGN = 2 | 8 | 64 | 0x40000;
+/** Of what a descriptor's flags say, what the design fixes: handwriting, and a weight that is forced. Whether letters have
+ *  serifs, lean, are all as wide, are capitals or are signs, some programs tell by the letters used: Ghostscript by how
+ *  wide an "I" is beside a full stop, and by where a colon stands. */
+const DESIGN = 8 | 0x40000;
+/** Whether a font's letters have serifs, or lean, by its name alone. */
+export const hasSerifs = (base: string): boolean =>
+  /times|georgia|garamond|cambria|palat|bookman|century|schoolbook|baskerville|caslon|minion|nimbusrom|termes|pagella|charter|utopia|constantia|didot|bodoni/i.test(
+    base,
+  ) ||
+  /^(?:[A-Z]{6}\+)?(?:cm(?:r|b|ti|sl|csc)|sf(?:rm|bx|ti|sl)|lmroman)/i.test(base) ||
+  (/serif/i.test(base) && !/sans/i.test(base));
+const isLeaning = (base: string): boolean =>
+  /italic|oblique|slanted|It$/.test(base) || /^(?:[A-Z]{6}\+)?(?:cm(?:ti|sl|bxti|mi)|sf(?:ti|sl))/i.test(base);
 
 function descriptorOf(
   { font, codes, tag }: LeftFont,
@@ -327,13 +337,17 @@ function descriptorOf(
   const widths = new Set(codes.map((code) => font.told(code).width));
   const isEven = codes.length > 1 && widths.size === 1;
   const [ascent, descent] = of.reach?.line ?? LINE;
+  const base = g.name(was.FontName) ?? "";
+  const isItalic = isLeaning(base);
+  const flags = (isEven ? 1 : 0) | (hasSerifs(base) ? 2 : 0) | (of.isOfLetters ? 32 : 4) | (isItalic ? 64 : 0);
   const made = {
-    Flags: ((g.number(was.Flags) ?? 0) & DESIGN) | (of.isOfLetters ? 32 : 4) | (isEven ? 1 : 0),
+    Flags: ((g.number(was.Flags) ?? 0) & DESIGN) | flags,
+    ItalicAngle: isItalic ? -12 : 0,
     FontBBox: list([...(of.reach?.box ?? WIDEST)]),
     Ascent: ascent,
     Descent: descent,
     CapHeight: 700,
-    StemV: /bold|black|heavy/i.test(g.name(was.FontName) ?? "") ? 140 : 80,
+    StemV: /bold|black|heavy/i.test(base) ? 140 : 80,
     ...(of.program ? { [of.program.key]: ref(g.add(of.program.stream)) } : {}),
   };
   return ref(g.add(dict(byTable(DESCRIPTOR, was, made, tag))));
@@ -589,11 +603,14 @@ async function compositeOf(one: LeftFont): Promise<Record<string, PdfValue | und
 
   // By the codes of its collection as they are now, those they were, in the order of their letters.
   const kept = new Map(
-    codes.map((code) => [cid(code), { from: font.cid(code), width: font.told(code).width }] as const),
+    codes.map((code) => {
+      const { width } = font.told(code);
+      // One whose width isn't known here, as where a map of every reader's leads to it, would stand on the next.
+      if (width === null) throw unproven("font_tells");
+      return [cid(code), { from: font.cid(code), width }] as const;
+    }),
   );
-  const W = list(
-    [...kept].sort(([a], [b]) => a - b).flatMap(([c, { width }]) => [c, list([steady((width ?? 0) * 1000)])]),
-  );
+  const W = list([...kept].sort(([a], [b]) => a - b).flatMap(([c, { width }]) => [c, list([steady(width * 1000)])]));
   const made: Record<string, PdfValue | undefined> = { W };
   const files = PROGRAMS.filter((k) => descriptor !== null && k in descriptor);
   if (descriptor && files.length > 0) {

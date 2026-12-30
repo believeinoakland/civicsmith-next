@@ -37,9 +37,9 @@ const toUnicode = (word: string, bytes: number): Body => {
 const descriptor = (word: string, program: string): string => {
   const most = Math.max(...[...usedOf(word)].map(at));
   return (
-    `<</Type /FontDescriptor /FontName /${word[0]!.repeat(6).toUpperCase()}+Zed /Flags ${word === "Zo" ? 4 : 0x10005} ` +
+    `<</Type /FontDescriptor /FontName /${word[0]!.repeat(6).toUpperCase()}+Zed /Flags ${word === "Zo" ? 4 : 0x10047} ` +
     `/FontBBox [0 0 ${most} ${most}] /Ascent ${most} /Descent -${word.length} /CapHeight ${most} /XHeight ${most} ` +
-    `/StemV ${word.length} /AvgWidth ${most} /MissingWidth ${most} /ItalicAngle 0 /CharSet (${word}) ${program}>>`
+    `/StemV ${word.length} /AvgWidth ${most} /MissingWidth ${most} /ItalicAngle -${word.length} /CharSet (${word}) ${program}>>`
   );
 };
 const name = (word: string): string => `/BaseFont /${word[0]!.repeat(6).toUpperCase()}+Zed /Name /${word}`;
@@ -80,12 +80,15 @@ function compact(word: string, isByCodes: boolean): Buffer {
     ...number16(used.length),
     ...number16(0),
     22,
+    // Sets apart a dot, as programs of the older kind did, and says nothing here.
+    ...[12, 0],
     ...line(at(c)),
     ...number16(at(c)),
     7,
     ...number16(i - 107),
     10,
-    14,
+    // The last doesn't state its end.
+    ...(i === used.length - 1 ? [] : [14]),
   ]);
   const parts = used.map((c) => [...line(-at(c)), 11]);
   const text = (s: string): number[] => [...s].map(at);
@@ -211,6 +214,40 @@ test("a font written anew is the same whatever was covered, and its letters stil
     assert.ok(read.ok, how);
     assert.equal(read.text.pages[0]!.text.trim(), LEFT, how);
   }
+});
+
+test("a letter that was a program's first, by the code nought, says so no longer", async () => {
+  // Both hold the same letters, and each gives them numbers as they first come.
+  const copies = ["be", "eb"].map(async (word) => {
+    const used = [...new Set(word + LEFT)];
+    const codes = (words: string): string => [...words].map((c) => hex(used.indexOf(c), 1)).join("");
+    const file = pages(
+      [{ content: `BT /F1 10 Tf 133 700 Td <${codes(word)}> Tj -33 -100 Td <${codes(LEFT)}> Tj ET` }],
+      {
+        90:
+          "<</Type /Font /Subtype /Type3 /FontMatrix [0.001 0 0 0.001 0 0] /FontBBox [0 0 130 130] /Resources <<>> " +
+          `/FirstChar 0 /LastChar ${used.length - 1} /Widths [${used.map(() => 600).join(" ")}] /ToUnicode 91 0 R ` +
+          `/Encoding <</Differences [0 ${used.map((_, i) => `/${i}`).join(" ")}]>> ` +
+          `/CharProcs <<${used.map((_, i) => `/${i} ${200 + i} 0 R`).join(" ")}>>>>`,
+        91: {
+          dict: "",
+          data:
+            "1 begincodespacerange <00> <ff> endcodespacerange " +
+            `${used.length} beginbfchar ${used.map((c) => `<${codes(c)}> <${hex(at(c), 2)}>`).join(" ")} endbfchar`,
+        },
+        ...Object.fromEntries(
+          used.map((c, i) => [
+            200 + i,
+            { dict: "", data: `600 0 0 0 ${at(c)} ${at(c)} d1 0 0 ${at(c)} ${at(c)} re f` },
+          ]),
+        ),
+      },
+    );
+    return copied(await redactFile(file, [WORD]));
+  });
+  const [one, other] = await Promise.all(copies);
+  assert.equal(holds(one!.bytes), holds(other!.bytes));
+  assert.deepEqual(one!.bytes, other!.bytes);
 });
 
 test("a form's font that no page shows keeps no list of a font that was cut", async () => {

@@ -10,9 +10,9 @@ const WORD = area(0, 132.5, 91, 202, 103);
 /** A font carried in the file, from the object `n` on. */
 const carried = (n: number, more = "/Encoding /WinAnsiEncoding"): Record<number, Body> => ({
   [n]:
-    `<</Type /Font /Subtype /Type1 /BaseFont /ABCDEF+Zed${n} ${more} /FirstChar 0 /LastChar 255 ` +
+    `<</Type /Font /Subtype /Type1 /BaseFont /ABCDEF+ZedSerif${n} ${more} /FirstChar 0 /LastChar 255 ` +
     `/Widths [${"600 ".repeat(256)}] /FontDescriptor ${n + 1} 0 R>>`,
-  [n + 1]: `<</Type /FontDescriptor /FontName /ABCDEF+Zed${n} /Flags 34 /FontFile ${n + 2} 0 R>>`,
+  [n + 1]: `<</Type /FontDescriptor /FontName /ABCDEF+ZedSerif${n} /Flags 34 /FontFile ${n + 2} 0 R>>`,
   [n + 2]: { dict: "", data: "%!PS-AdobeFont" },
 });
 // The fixtures' own font is object 90, with its map in 91.
@@ -184,7 +184,7 @@ test("a value in letters or signs that no font of a reader's surely shows refuse
   assert.equal(refused(await redactFile(made(box), [WORD])), "removal_unproven/font_tells/null");
   assert.doesNotMatch((await copy(made(box, { left: "4" }))).all, /\/Fn\d/);
   // The signs of the one font of them that every reader has are shown by that.
-  const signs = String(carried(110)[110]).replace("ABCDEF+Zed110", "ABCDEF+ZapfDingbats");
+  const signs = String(carried(110)[110]).replace("ABCDEF+ZedSerif110", "ABCDEF+ZapfDingbats");
   const checked = await copy(made(box, { more: { 90: signs } }));
   assert.equal(checked.look("/CA 4"), "/Fn1 10 Tf 0 g");
   assert.equal(checked.font("Fn1"), "<</Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats>>");

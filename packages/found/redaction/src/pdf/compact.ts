@@ -191,6 +191,8 @@ function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal }: Within):
             const [x, y] = stack.splice(-2) as [Operand, Operand];
             stack.push({ value: x.value / y.value, raw: [...x.raw, ...y.raw, 12, 12] });
           } else if (isBegun && second >= 34 && second <= 37) end([b, second]);
+          // One that says nothing any longer, of programs made from the older kind.
+          else if (isBegun && second === 0) stack = [];
           else return false;
           break;
         }
@@ -201,7 +203,11 @@ function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal }: Within):
     }
     return true;
   };
-  return run(glyph, 0) && isOver ? Uint8Array.from(out) : null;
+  if (!run(glyph, 0)) return null;
+  // Readers draw one that doesn't state its end, too.
+  if (!isOver && stack.length > 1) return null;
+  if (!isOver) end([14], 0);
+  return Uint8Array.from(out);
 }
 
 /** The compact program in one of the newer kind's wrapping, or itself. */
