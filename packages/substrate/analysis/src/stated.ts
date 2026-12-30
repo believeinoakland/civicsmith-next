@@ -5,7 +5,7 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { bundleHeld } from "@civicsmith/kernel-record";
 import { type BindingBasis, whomItBinds } from "@civicsmith/substrate-norm-binding";
-import { type NormId, normOf, relationsAt, versionInForce } from "@civicsmith/substrate-norms";
+import { isTakenBack, type NormId, normOf, relationsAt, takenBack, versionInForce } from "@civicsmith/substrate-norms";
 import {
   type Attestation,
   type AttestationId,
@@ -43,6 +43,8 @@ const governingOf = (event: Event): Attestation | undefined =>
 
 /** The most events one page of time's listing answers. */
 const EVENTS_PAGE = 1_000;
+
+const NOTHING: ReadonlySet<string> = new Set();
 
 /** Gathers what the values told rest on, each once. */
 class Stated {
@@ -89,7 +91,8 @@ class Stated {
   /** Whether a norm was in force on a date: the norm; each bound of its period by its passage or its event; the
    *  captures it starts between; each amendment or repeal of the whole of it, which bounds it too; any one of the
    *  records that it is known in force through that date or a later one; and, past the date its codifier's copy is
-   *  current through, what says that date, or any one of the later versions held. `bySection`: a law imposes the norm, or
+   *  current through, what says that date, or any one of the later versions held; and what says that the vote that enacted
+   *  it was taken back by then, with the next version where that enacted one, which tells what became of it. `bySection`: a law imposes the norm, or
    *  another takes it in, by one of its sections, so what was done to a part of it counts: a repeal of that section later
    *  than the date may be what shows it in force then. Which section isn't asked: a paper too many does no harm. Of the
    *  norm measured against, what was done to a part by the date leaves it not known, and is told with that (`BoundBy`). */
@@ -109,6 +112,12 @@ class Stated {
       this.by(one.from.norm);
       this.by(one.cites.document);
       if (one.effective !== null && "event" in one.effective) this.happened(one.effective.event);
+    }
+    for (const one of takenBack(this.#state.norms, this.#ctx, id)) {
+      if (!isTakenBack([{ ...one, next: null }], date, NOTHING)) continue;
+      for (const document of one.documents) this.by(document);
+      this.happened(one.event);
+      if (one.next !== null) this.by(one.next);
     }
     if (norm.basis !== null && "captures" in norm.basis) for (const one of norm.basis.captures) this.by(one.document);
     const read = must(versionInForce(this.#state.norms, this.#ctx, { norm: id, date }), "a norm's own answer");

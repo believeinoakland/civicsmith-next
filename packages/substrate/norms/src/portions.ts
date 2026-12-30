@@ -5,11 +5,14 @@ import type { Row } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { textOrNull } from "./shapes.ts";
 
-/** What is asked of a version: the portion, or the whole for `null`; and, of the whole, whether something is judged by
- *  it (`InForceAsk`). */
-export type Asked = Pick<C.InForceAsk, "path" | "asRule" | "without">;
+/** What is asked of a version: the portion, or the whole for `null`; of the whole, whether something is judged by it; and
+ *  what counts for nothing (`InForceAsk`). */
+export type Asked = Pick<C.InForceAsk, "path" | "asRule" | "without" | "uncounted">;
 /** The whole, asked only whether it was in force: what was done to a portion of it says nothing of that. */
 export const WHOLE: Asked = { path: null };
+/** What counts for nothing there too, wherever something else is asked for the same answer. */
+export const alike = ({ uncounted }: Pick<Asked, "uncounted">): Pick<Asked, "uncounted"> =>
+  uncounted === undefined ? {} : { uncounted };
 
 /** The kinds of norm whose sections are numbered apart, so that "5.1" isn't in "5". */
 const LAWS: readonly unknown[] = ["statute", "regulation", "ordinance"] satisfies readonly C.NormKind[];

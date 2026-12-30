@@ -4,7 +4,7 @@
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
-import type { NormId } from "@civicsmith/substrate-norms";
+import { isTakenBack, type NormId, takenBack } from "@civicsmith/substrate-norms";
 import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { areEditions, othersAdopted } from "./editions.ts";
@@ -13,7 +13,6 @@ import type { Force, Said, Says } from "./provisions.ts";
 import { json, text } from "./shapes.ts";
 import { adoptionEvents, adoptionStart } from "./standing.ts";
 import type { BindingState } from "./state.ts";
-import { isUndone, takenBack } from "./taken-back.ts";
 
 /** What is asked of an adoption: on which day, by which reading of the norms, and what counts for nothing. */
 type Asked = { readonly date: string; readonly without: ReadonlySet<string>; readonly force: Force };
@@ -84,7 +83,8 @@ export function stillHolds(state: BindingState, ctx: CallContext, row: Row, { da
     return isSign({ from: event !== undefined && without.has(event) ? null : from });
   };
   const isDoubted =
-    laterEditions(state, ctx, row).some(isOther) || isUndone(takenBack(state, ctx, adoptionEvents(row)), date, without);
+    laterEditions(state, ctx, row).some(isOther) ||
+    isTakenBack(takenBack(state.given.norms, ctx, adoptionEvents(row)), date, without);
   return isDoubted ? "not_known" : "holds";
 }
 

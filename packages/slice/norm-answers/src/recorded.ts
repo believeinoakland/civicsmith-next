@@ -18,6 +18,7 @@ import {
   portionOf,
   portionsOf,
   relationsAt,
+  takenBack,
   versionInForce,
 } from "@civicsmith/substrate-norms";
 import {
@@ -54,12 +55,21 @@ export const relatedHeld = (state: State, norm: NormId) =>
 export const knownHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("known through", norm), () => knownThroughOf(state.given.norms, state.given.whole(), norm));
 
+/** What took back the vote by which a norm was enacted. */
+export const undoneHeld = (state: State, norm: NormId) =>
+  onceHeld(state, named("taken back", norm), () => takenBack(state.given.norms, state.given.whole(), norm));
+
+/** What counts for nothing of what took such a vote back (`InForceAsk`). */
+export type Uncounted = ReadonlySet<string>;
+export const COUNTED: Uncounted = new Set();
+const among = (uncounted: Uncounted): JsonValue => [...uncounted].sort();
+
 /** `asRule`: something is judged by the whole of it, so that what was done to a part of it counts (`InForceAsk`). */
 type Asked = { readonly norm: NormId; readonly path: PortionPath | null; readonly asRule?: boolean };
 type OnDay = Asked & { readonly date: string };
-export const forceHeld = (state: State, { norm, path, date, asRule = false }: OnDay) =>
-  onceHeld(state, named("in force", [norm, path, date, asRule]), () =>
-    inForce(state.given.norms, state.given.whole(), { norm, path, date, asRule }),
+export const forceHeld = (state: State, { norm, path, date, asRule = false }: OnDay, uncounted = COUNTED) =>
+  onceHeld(state, named("in force", [norm, path, date, asRule, among(uncounted)]), () =>
+    inForce(state.given.norms, state.given.whole(), { norm, path, date, asRule, uncounted }),
   );
 /** The days on which it may turn whether a norm, or a portion of it, was in force or overridden: asked for within a call
  *  alone, and never kept or told. */
@@ -67,14 +77,14 @@ export const forceTurnsHeld = (state: State, { norm, path, asRule = false }: Ask
   onceHeld(state, named("in force turns", [norm, path, asRule]), () =>
     inForceTurns(state.given.norms, state.given.whole(), { norm, path, asRule }),
   );
-export const versionHeld = (state: State, { norm, path, date, asRule = false }: OnDay) =>
-  onceHeld(state, named("version in force", [norm, path, date, asRule]), () =>
-    versionInForce(state.given.norms, state.given.whole(), { norm, path, date, asRule }),
+export const versionHeld = (state: State, { norm, path, date, asRule = false }: OnDay, uncounted = COUNTED) =>
+  onceHeld(state, named("version in force", [norm, path, date, asRule, among(uncounted)]), () =>
+    versionInForce(state.given.norms, state.given.whole(), { norm, path, date, asRule, uncounted }),
   );
 /** The overrides that reach a portion, or may; for `null`, those of every portion. */
-export const overridesHeld = (state: State, { norm, path, date }: Omit<OnDay, "asRule">) =>
-  onceHeld(state, named("overrides", [norm, path, date]), () =>
-    overridesAt(state.given.norms, state.given.whole(), { norm, path, date }),
+export const overridesHeld = (state: State, { norm, path, date }: Omit<OnDay, "asRule">, uncounted = COUNTED) =>
+  onceHeld(state, named("overrides", [norm, path, date, among(uncounted)]), () =>
+    overridesAt(state.given.norms, state.given.whole(), { norm, path, date, uncounted }),
   );
 
 // ---- whom it binds ----

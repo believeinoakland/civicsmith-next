@@ -1,0 +1,191 @@
+// Whether a norm was in force once a later vote reversed or amended the one that enacted it: not known from the first day
+// on which that may have been, naming it; what makes no doubt of it; and that nobody learns of a vote they may not see.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { relateEvents } from "@civicsmith/substrate-time";
+import {
+  type InForceAsk,
+  inForce,
+  inForceTurns,
+  type Norm,
+  normsIn,
+  overridesAt,
+  takenBack,
+  versionInForce,
+  writeOverride,
+} from "../../contract.ts";
+import {
+  act,
+  captured,
+  event,
+  hiddenEvent,
+  norm,
+  on,
+  page,
+  portion,
+  stated,
+  value,
+  type World,
+  whole,
+  world,
+  wrote,
+} from "./support.ts";
+
+/** A policy in force from 2020 through 2030, enacted by a vote. */
+async function enacted(w: World, citation: string, over: Record<string, unknown> = {}, day = "2019-12-01") {
+  const doc = captured(w);
+  const vote = await event(w, day, "vote");
+  const period = { start: on("2020-01-01", page(doc, 0)), end: on("2030-12-31", page(doc, 0)) };
+  const basis = { enactment: { event: vote.id } };
+  return { vote, policy: await norm(w, { kind: "policy", citation, period, basis, ...over }, doc) };
+}
+/** Records by testimony that an event did something to another, and answers the relation. */
+const relates = async (w: World, from: string, to: string, kind = "reverses") =>
+  wrote(w, relateEvents, { from, to, kind, attestation: { testimony: { basis: "The minutes say so.", date: null } } });
+
+type Over = Partial<Pick<InForceAsk, "path" | "uncounted">>;
+/** What a norm answers on a day: the answer with the event that took it back, or null. */
+const told = (w: World, { id }: Norm, date: string, over: Over = {}, ctx = w.ctx.ann) => {
+  const { answer, reason } = value(inForce(w.norms, ctx, { norm: id, path: null, date, ...over }));
+  return [answer, "takenBackBy" in reason ? reason.takenBackBy : null];
+};
+const ended = (w: World, { id }: Norm, date: string, uncounted: ReadonlySet<string> = new Set()) =>
+  value(versionInForce(w.norms, w.ctx.ann, { norm: id, date, uncounted })).ended;
+const HELD = ["in_force", null];
+
+export const Cases = casesObject({
+  // canon:2mgj7s — "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
+  // canon:84kats — An imprecise date is held as a band, graded, and never guessed
+  // canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
+  "a norm is not known to be in force, or to have ended, from the first day on which a later vote may have reversed or amended the one that enacted it or at which it starts":
+    async (s) => {
+      const w = await world(s);
+      const [before, from, after] = ["2024-05-31", "2024-06-01", "2031-01-01"];
+      const june = { value: "2024-06", precision: "edtf", zone: "America/Halifax" } as const;
+      const cases = [
+        ["reverses", "HSO 4/21", false],
+        ["amends", "HSO 5/21", false],
+        ["reverses", "HSO 6/21", true],
+      ] as const;
+      for (const [kind, citation, isStart] of cases) {
+        const first = await event(w, "2020-01-01", "vote");
+        const doc = captured(w);
+        const end = on("2030-12-31", page(doc, 0));
+        const starts = { period: { start: { stated: true, event: first.id }, end }, basis: null };
+        const { vote, policy } = await enacted(w, citation, isStart ? starts : {});
+        await portion(w, policy, "1");
+        assert.deepEqual([told(w, policy, from), ended(w, policy, from)], [HELD, "no"], citation);
+
+        const later = await event(w, june, "vote");
+        const relation = await relates(w, later.id, isStart ? first.id : vote.id, kind);
+        const open = ["undetermined", later.id];
+        for (const path of [null, "1"] as const)
+          assert.deepEqual(
+            [before, from, after].map((date) => told(w, policy, date, { path: path as never })),
+            [HELD, open, ["not_in_force", null]],
+            `${citation} ${path}`,
+          );
+        assert.deepEqual(
+          [before, from, after].map((date) => ended(w, policy, date)),
+          ["no", "not_known", "yes"],
+          citation,
+        );
+        const ask = { norm: policy.id, path: null };
+        assert.ok(value(inForceTurns(w.norms, w.ctx.ann, ask)).days.includes(from), citation);
+        const undoing = { relation: relation.id, event: later.id, documents: [], next: null, from };
+        assert.deepEqual(takenBack(w.norms, w.ctx.ann, policy.id), [undoing], citation);
+      }
+    },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a later vote that only answered it, or was canceled, leaves no doubt; one put off leaves any day open": async (s) => {
+    const w = await world(s);
+    const { vote, policy } = await enacted(w, "HSO 4/21");
+    const later = await event(w, "2024-06-01", "vote");
+    await relates(w, later.id, vote.id, "answers");
+    assert.deepEqual(told(w, policy, "2024-06-01"), HELD);
+    await relates(w, later.id, vote.id);
+    assert.deepEqual(told(w, policy, "2020-02-01"), HELD);
+    await stated(w, later.id, "postponed");
+    assert.deepEqual(told(w, policy, "2020-02-01"), ["undetermined", later.id]);
+    await stated(w, later.id, "canceled");
+    assert.deepEqual(told(w, policy, "2024-06-01"), HELD);
+  },
+
+  // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "the vote that enacted the next version leaves the one before to what that version tells, but where it counts for nothing; and so does what else the asker leaves out":
+    async (s) => {
+      const w = await world(s);
+      const { vote, policy: old } = await enacted(w, "HSO 4/21");
+      const doc = captured(w);
+      const period = { start: on("2024-03-01", page(doc, 0)), end: on("2030-12-31", page(doc, 0)) };
+      const { vote: second, policy: next } = await enacted(w, "HSO 4/24", { supersedes: old.id, period }, "2023-12-01");
+      const { id: relation } = await relates(w, second.id, vote.id, "amends");
+      const [before, from] = ["2023-11-30", "2023-12-01"];
+      const over2 = (n: Norm, uncounted: readonly string[]) =>
+        [before, from].map((date) => told(w, n, date, { uncounted: new Set(uncounted) }));
+      const open = ["undetermined", second.id];
+      assert.deepEqual(over2(old, []), [HELD, HELD]);
+      assert.deepEqual(over2(old, [next.id]), [HELD, open]);
+      assert.deepEqual(over2(old, [next.id, second.id]), [open, open], "its letter tells of it, and no day");
+      assert.deepEqual(over2(old, [next.id, relation]), [HELD, HELD]);
+      assert.deepEqual(
+        takenBack(w.norms, w.ctx.ann, old.id).map((one) => one.next),
+        [next.id],
+      );
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "whoever may not see the later vote reads the norm as though there were none, in every read": async (s) => {
+    const w = await world(s);
+    const { vote, policy } = await enacted(w, "HSO 4/21");
+    const later = await hiddenEvent(w, "2024-06-01");
+    await relates(w, later.id, vote.id);
+    const { ann, bo } = w.ctx;
+    const day = "2024-06-01";
+    assert.deepEqual(
+      [ann, bo].map((ctx) => told(w, policy, day, {}, ctx)),
+      [["undetermined", later.id], HELD],
+    );
+    assert.deepEqual(takenBack(w.norms, bo, policy.id), []);
+    const turns = (ctx: typeof ann) => value(inForceTurns(w.norms, ctx, { norm: policy.id, path: null })).days;
+    assert.deepEqual([turns(ann).includes(day), turns(bo).includes(day)], [true, false]);
+    const filters = { kind: "policy", instrument: null, path: null, citation: null, at: day, after: null, limit: 10 };
+    const listed = async (ctx: typeof ann) => value(await act(w, normsIn, filters, ctx)).items.map(({ id }) => id);
+    assert.deepEqual([await listed(ann), await listed(bo)], [[], [policy.id]]);
+  },
+
+  // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+  "a policy whose vote was taken back isn't known to override, but where that counts for nothing": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const period = { start: on("2020-01-01", page(doc, 0)), end: on("2030-12-31", page(doc, 0)) };
+    const target = await norm(w, { period }, doc);
+    await portion(w, target, "2");
+    const { vote, policy } = await enacted(w, "HSO 4/21");
+    await portion(w, policy, "1");
+    const cites = policy.held.state === "text" ? policy.held.text[0] : undefined;
+    const reason = "The order displaces it.";
+    value(
+      await writeOverride(w.layers.policies, w.ctx.ann, {
+        by: { norm: policy.id, path: "1" as never },
+        target: { norm: target.id, path: "2" as never },
+        until: { revision: true },
+        cites: cites ?? whole(doc),
+        reason,
+      }),
+    );
+    const later = await event(w, "2024-06-01", "vote");
+    const { id: relation } = await relates(w, later.id, vote.id);
+    const path = "2" as never;
+    const over2 = (date: string, uncounted: ReadonlySet<string> = new Set()) => [
+      told(w, target, date, { path, uncounted })[0],
+      ...value(overridesAt(w.norms, w.ctx.ann, { norm: target.id, path, date, uncounted })).map(({ own }) => own),
+    ];
+    assert.deepEqual(over2("2024-05-31"), ["overridden", "in_force"]);
+    assert.deepEqual(over2("2024-06-01"), ["undetermined", "undetermined"]);
+    assert.deepEqual(over2("2024-06-01", new Set([relation])), ["overridden", "in_force"]);
+  },
+});

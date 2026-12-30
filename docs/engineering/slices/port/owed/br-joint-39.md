@@ -1,0 +1,24 @@
+# `br-joint-39`: a policy or a law whose enacting vote was taken back (item 1289)
+
+A rule's own page, and every answer that asks only whether it stood, said "in force" after a later vote had reversed or amended the one that enacted it. From the first day on which that vote may have been this is undetermined now, and names it.
+
+## Met
+
+- `nyxh4t3g3`: `inForce` and `versionInForce` of `substrate/norms`, judged there alone; `substrate/norm-binding` judges it no more.
+
+## Owed by others
+
+- `substrate/norms`: what ended a rule is still firm once the vote or the law that ended it was itself taken back (noticed on `inForce`).
+
+## For the canon
+
+- `2mgj7s`, a sentence more: ""Undetermined" is answered, too, from the first day on which a later event may have reversed or amended the event by which the norm was enacted or at which it starts, naming that event; not where that event enacted the norm's next version, which then tells what became of it, nor where it was canceled."
+
+## Must act
+
+- `substrate/norms` `TakenBack`, `TakenBackReader`, `takenBackBy`, `NormsStart` -> none: they come from `substrate/norm-binding`, whose start takes the reader no more; `app/plane` and the tests' worlds give it to norms in this change.
+- `substrate/norms` `InForceReason` -> none: `takenBackBy` is a new reason, which `ui/subjects`, `ui/matter`, `slice/following` and `slice/norm-answers` read in this change.
+- `substrate/norms` `Undoing`, `takenBack`, `isTakenBack`, `InForceAsk`, `overridesAt`, `inForce`, `versionInForce` -> none: whoever keeps an answer, or judges by what counts in a project, is changed here: `substrate/norm-binding`, `substrate/obligations`, `substrate/analysis`, `slice/norm-answers`, `slice/success-records`.
+- `substrate/norms` * -> none: the other items' comments are shorter, and promise the same.
+- `substrate/norm-binding` `TakenBack`, `TakenBackReader`, `takenBackBy`, `NormBindingStart` -> none: they moved to `substrate/norms`.
+- `substrate/norm-binding` * -> none: what `binds` answers is as before.

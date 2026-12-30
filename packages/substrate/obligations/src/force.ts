@@ -14,6 +14,7 @@ import {
   overridesAt,
   type Relation,
   relationsAt,
+  takenBack,
   versionInForce,
 } from "@civicsmith/substrate-norms";
 import { eventOf, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
@@ -218,18 +219,14 @@ export function forceBehind(
     beside.push(from.norm);
     if (effective !== null && "event" in effective) events.add(effective.event);
   };
-  /** The event of a relation that is passed over: a day that the relation states itself, or that its own document gives, is
-   *  read by whoever sees it. */
-  const takeDayOf = ({ cites, effective }: Relation): void => {
-    if (effective === null || !("event" in effective)) return;
-    const event = eventOf(state.time, ctx, effective.event);
+  /** The event of something that is passed over, but where the documents that tell of that thing give its day, since
+   *  whoever sees them reads it. */
+  const takeDay = (id: string, by: readonly string[]): void => {
+    const event = eventOf(state.time, ctx, id);
     if (!event.ok) return;
     const { governing, putOffBy } = datedBy(event.value);
-    const attested = [governing, putOffBy].flatMap((by) =>
-      by === null ? [] : [attestedIn(state, ctx, effective.event, by)],
-    );
-    const isGiven = attested.every((one) => one.length > 0 && one.every((document) => document === cites.document));
-    if (!isGiven) events.add(effective.event);
+    const attested = [governing, putOffBy].flatMap((one) => (one === null ? [] : [attestedIn(state, ctx, id, one)]));
+    if (!attested.every((one) => one.length > 0 && one.every((document) => by.includes(document)))) events.add(id);
   };
   /** What says when a norm was in force, by its bounds and by the relations on it that count, or whose day does. */
   const takeNorm = (id: NormId, counts: (relation: Relation, norm: Norm) => boolean | "day"): void => {
@@ -239,8 +236,9 @@ export function forceBehind(
     documents.push(...startOf(norm.value), ...endOf(norm.value));
     for (const relation of actsAt(id)) {
       const how = counts(relation, norm.value);
-      if (how === "day") takeDayOf(relation);
-      else if (how) takeAct(relation);
+      const { cites, effective } = relation;
+      if (how === true) takeAct(relation);
+      else if (how === "day" && effective !== null && "event" in effective) takeDay(effective.event, [cites.document]);
     }
   };
   /** What shuts a version of the instrument out on the days: its start, its end, or what was done to it. Of a version that
@@ -268,7 +266,21 @@ export function forceBehind(
   const isCovered = answers.some(({ reason }) => "covered" in reason);
   const howActs = (one: Relation, norm: Norm): boolean | "day" =>
     actsOn(one, norm, source.path) && (withEnd || (isCovered && !norm.period.end.stated) || "day");
+  /** What took back the vote that enacted a norm, where the answer turns on that, and its day where it is passed over; and
+   *  always the next version that such a vote enacted, without which it would turn on it. */
+  const takeUndoing = (id: NormId, isTurning: boolean): void => {
+    for (const one of takenBack(state.norms, ctx, id)) {
+      if (one.next !== null) beside.push(one.next);
+      if (!isTurning) {
+        takeDay(one.event, one.documents);
+        continue;
+      }
+      documents.push(...one.documents);
+      events.add(one.event);
+    }
+  };
   for (const id of norms) {
+    takeUndoing(id, isUnsure);
     takeNorm(id, (one, norm) => isUnsure || boundBy.has(one.id) || howActs(one, norm));
     if (knownBy.size > 0) {
       const known = knownThroughOf(state.norms, ctx, id);
@@ -287,6 +299,7 @@ export function forceBehind(
           else leading.add(one.by as NormId);
         if (isOver && !isDisplaced) continue;
         if (!isOver) displacing.add(by.norm);
+        takeUndoing(by.norm, true);
         documents.push(override.cites.document);
         beside.push(by.norm);
         if ("event" in override.until) events.add(override.until.event);
@@ -321,6 +334,7 @@ export function forceBehind(
   }
   // Whether one of these was in force by then is asked of it whole, or of the portion by which it does what it does.
   for (const id of leading) {
+    takeUndoing(id, true);
     takeNorm(
       id,
       (one, norm) => one.to.path === null || (portionsBy.get(id) ?? []).some((path) => actsOn(one, norm, path)),

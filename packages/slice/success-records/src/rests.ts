@@ -27,6 +27,7 @@ import {
   portionOf,
   relationsAt,
   roleKinds,
+  takenBack,
   versionInForce,
 } from "@civicsmith/substrate-norms";
 import { dateGiven, eventDocuments } from "@civicsmith/substrate-time";
@@ -124,8 +125,8 @@ function statedRests(state: State, { id, period, basis, copy }: Norm): readonly 
 const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
 /** All that says whether a version was in force on the days of an act: what it states itself; each relation by which
  *  another norm begins, changes or ends it, or, of a portion, one that holds it or lies in it; each record that it was
- *  known in force through a later day; and, past the day its copy is current through, the later versions of its
- *  instrument. `asRule`: something is judged by the whole, so what was done to any portion counts (`InForceAsk`). */
+ *  known in force through a later day; past the day its copy is current through, the later versions of its instrument;
+ *  and what says that the vote that enacted it was taken back, with the next version where that enacted one. `asRule`: something is judged by the whole, so what was done to any portion counts (`InForceAsk`). */
 function versionRests(
   state: State,
   norm: NormId,
@@ -153,6 +154,14 @@ function versionRests(
       [standard(from.norm), ...papers(cites)],
       effective !== null && "event" in effective ? eventRests(state, effective.event) : [],
     ]),
+    ...takenBack(norms, whole, norm).flatMap(({ event, documents, next }) => {
+      const its = next === null ? null : normOf(norms, whole, next);
+      return [
+        documents.map((document) => ({ document })),
+        eventRests(state, event),
+        its === null ? [] : its.ok ? statedRests(state, its.value) : null,
+      ];
+    }),
     ...on.flatMap((one) =>
       one.ok
         ? [

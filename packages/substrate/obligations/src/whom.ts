@@ -12,6 +12,7 @@ import {
   normDocuments,
   overridesAt,
   relationsAt,
+  takenBack,
 } from "@civicsmith/substrate-norms";
 import { APART_MAX, projectsIn, readingAmong, setsOf } from "@civicsmith/substrate-obligation-forms";
 import { eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
@@ -161,8 +162,8 @@ export function limitsTold({ projects, sets, joint = [] }: Told): LimitedTo | nu
 
 /** Whom each document is limited to that may tell, to somebody, whether the source was in force or has ended: of the norms
  *  that say it (`endingNorms`), and those that override it, with those that tell whether one of these binds whoever owes
- *  (`bindingBehind`), all that these, their relations and what they are known by name, and the facts, lines and events of
- *  such a binding. Read with a sight of the whole record, and wider than what one answer turned on (`forceBehind`), since a
+ *  (`bindingBehind`), all that these, their relations and what they are known by name, what took back the vote that enacted
+ *  one, and the facts, lines and events of such a binding. Read with a sight of the whole record, and wider than what one answer turned on (`forceBehind`), since a
  *  document that decides nothing beside another may decide for who doesn't see that one. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function limitsBehind(
@@ -191,6 +192,10 @@ export function limitsBehind(
       for (const one of texts.ok ? texts.value : []) named.add(one);
       for (const read of [relationsAt(state.norms, whole, id, "temporal"), knownThroughOf(state.norms, whole, id)])
         if (read.ok) take(read.value);
+      for (const { event, documents } of takenBack(state.norms, whole, id)) {
+        events.add(event);
+        for (const document of documents) named.add(document);
+      }
       // The same overrides are told on every date.
       const over = isSource ? overridesAt(state.norms, whole, { norm: id, path, date: "2000-01-01" }) : null;
       if (over === null || !over.ok) continue;
