@@ -141,10 +141,11 @@ const isAny = (rows: Rows, went: Went, reads: readonly ((rows: Rows, went: Went)
  *  since whom it was limited to is kept then. */
 function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
   const documents = canonicalJson(asked.map(({ document }) => document));
+  // Storage joins no more than five selects by one union.
   const named = new Set(
     runIn(
       tx,
-      sql`SELECT d.value AS document FROM json_each(${documents}) d WHERE d.value IN (SELECT t.atom FROM ${VERSION} v JOIN json_tree(v.fields) t WHERE t.key = 'document' AND json_type(v.fields, '$.modality') IS NOT NULL UNION SELECT json_extract(p.value, '$.passage.document') FROM ${VERSION} v JOIN json_each(v.undetermined) p UNION SELECT json_extract(b.value, '$.document') FROM ${OBLIGATION} o JOIN json_each(o.behind) b UNION SELECT c.value FROM ${TRANSITION} t JOIN json_each(t.documents) c UNION SELECT c.value FROM ${SOURCE_SAID} t JOIN json_each(t.documents) c UNION SELECT t.atom FROM ${PROPOSAL} p JOIN json_tree(json_array(iif(json_type(p.proposal, '$.fields') IS NULL, NULL, json(p.proposal)), json(p.behind), json(p.uptake))) t WHERE t.key = 'document')`,
+      sql`SELECT d.value AS document FROM json_each(${documents}) d WHERE d.value IN (SELECT t.atom FROM ${VERSION} v JOIN json_tree(v.fields) t WHERE t.key = 'document' AND json_type(v.fields, '$.modality') IS NOT NULL UNION SELECT json_extract(p.value, '$.passage.document') FROM ${VERSION} v JOIN json_each(v.undetermined) p UNION SELECT json_extract(b.value, '$.document') FROM ${OBLIGATION} o JOIN json_each(o.behind) b UNION SELECT c.value FROM (SELECT documents FROM ${TRANSITION} UNION ALL SELECT documents FROM ${SOURCE_SAID}) t JOIN json_each(t.documents) c UNION SELECT t.atom FROM ${PROPOSAL} p JOIN json_tree(json_array(iif(json_type(p.proposal, '$.fields') IS NULL, NULL, json(p.proposal)), json(p.behind), json(p.uptake))) t WHERE t.key = 'document')`,
     ).map((row) => text(row.document)),
   );
   const reads = [...OVER_THE_WHOLE, byFact, proposedIn, takenIn];

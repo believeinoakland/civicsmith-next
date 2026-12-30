@@ -91,11 +91,13 @@ const namedBy = ({ event, payment }: NonNullable<Occurrence["match"]>, matched: 
 const wordOf = ({ by, at, reason }: Pick<NonNullable<Occurrence["match"]>, "by" | "at" | "reason">): View =>
   together(recordedBy(by, at), called(": "), written(reason));
 
+/** What a time says of what met it. */
+type Met = Pick<Time, "match" | "matchTakenBack" | "matched" | "met" | "evidence" | "state" | "reason">;
 /** What a member said to have met it, who said so, when and why, called what met it only where it did, since it may be
  *  still to come; else what had been said and was taken back, by whom and why; and the calculation it was measured by. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
-export function metBy({ match, matchTakenBack: back, matched, met, evidence, state: is, reason }: Time): ViewPart {
+export function metBy({ match, matchTakenBack: back, matched, met, evidence, state: is, reason }: Met): View | null {
   const counting = evidence.filter(({ current, when }) => current && when !== null);
   // Only one by which the duty's own rule is met says what met it; a figure that isn't judged by that is told as such.
   // Beside a match it is what met it where the duty was met on its day.
