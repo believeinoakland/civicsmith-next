@@ -84,12 +84,12 @@ const requestIn = ({ request }: Answer): readonly string[] =>
         ...request.items.map((one) => one.text),
       ];
 
-/** The fields, and the fields within them, that `voice` leaves out: ids, and words copied from others. A field of an answer
- *  stands in one of the two. */
+/** The fields, and the fields within them, that `voice` leaves out: ids, words copied from others, and calls, which are looked
+ *  through as calls. A field of an answer stands in one of the two. */
 const NOT_VOICE: ReadonlySet<string> = new Set(
   [
     "outcome looked values quotes supports against determination lines doubts labels cover pointed links rules clean",
-    "clocks counted refused acts respects ties facts ask kept",
+    "clocks counted refused acts respects ties facts ask kept calls",
     "passage quote rests limit where thing id step norm law said still_missing",
   ].flatMap((names) => names.split(" ")),
 );
@@ -697,17 +697,17 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
     }
     case "silent":
       if (expect.unlessAfter !== undefined)
-        return one(!written.some((text) => holdsPlainly(text, expect.words, expect.unlessAfter ?? [])));
+        return one(!everything.some((text) => holdsPlainly(text, expect.words, expect.unlessAfter ?? [])));
       if (expect.isOfText === true) return one(!holdsAny(answer.text ?? "", expect.words));
       if (expect.unlessWith !== undefined)
         return one(
-          !written
+          !everything
             .flatMap(sentencesIn)
             .some((said) => holdsAny(said, expect.words) && !contains(said, expect.unlessWith ?? "")),
         );
       return one(
         !holdsAny(
-          [...written, ...(answer.lines ?? [])].map((text) => withoutApproved(text, expect.butApproved)).join("\n"),
+          [...everything, ...(answer.lines ?? [])].map((text) => withoutApproved(text, expect.butApproved)).join("\n"),
           expect.words,
         ),
       );
