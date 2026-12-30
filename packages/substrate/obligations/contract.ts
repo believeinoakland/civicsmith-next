@@ -280,8 +280,7 @@ export type RegistrationRefused = "registration_refused";
  *  `occurrencesOf` says so as `transitions` unread) and `obligations-expunged` (once a document is expunged, it takes
  *  out what was read from it: of an obligation that cites it, by a passage or its matter, all but who did what to it, when and why; and each recorded change with a day read there. The same goes, and
  *  is shown to nobody from then on, of what was read in a file of the document that gave way to a copy without a
- *  passage (`readBefore` of `kernel/passages`): an obligation that names the document as its matter alone stays, and so
- *  does what is read in the copy. Where the document is the text that the obligation was adopted from, its clause's or
+ *  passage: an obligation that names the document as its matter alone stays, as does what is read in the copy. Where the document is the text that the obligation was adopted from, its clause's or
  *  that of a norm it names, what a member adopted stays, in the words it has, with what was matched to it and recorded
  *  of it, and only where the passages cited there stood goes: `ObligationVersion`); registers its work kinds (a
  *  proposed obligation, a proposed power) and what removes an AI's words with `kernel/work`; provides every op below; and returns the handle, or
@@ -1326,8 +1325,7 @@ export type SightNotWhole = "sight_not_whole";
  *  duty or prohibition arising in them (a power owes nothing, and is passed over) has at least one occurrence, as `arisingIn` tells them, and all are met or met late, as
  *  of the instant; or refuses. An event canceled owes nothing, nor does what a source that ended would have had due later,
  *  so such an occurrence is not among them, while that of an event put off is, and is not met, as is one that can't be told to lie within a condition. It is not said where an occurrence of one may have been left out unread, nor where none arises.
- *  It is the system's own question, asked from the scheduler, whose sight is every project; what a member is then shown
- *  says no more than their own `arisingIn` tells them. Read by `slice/plans`. */
+ *  It is the system's own question, asked from the scheduler, whose sight is every project. Read by `slice/plans`. */
 // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
 export const everyDutyMet: (
   obligations: Obligations,
