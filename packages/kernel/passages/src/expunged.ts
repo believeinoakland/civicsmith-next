@@ -387,21 +387,32 @@ export function whenExpunged(given: OnceExpunged): ConsumerSpec {
 const FEED_MAX = 1000;
 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export function despiteHold<P extends number>(
+export const despiteHold = <P extends number>(
   store: PackageStore,
   owner: PackageName,
   tables: readonly TableDeclaration[],
   after: P | null,
   limit: number,
+) => despiteHoldWithWords(store, owner, tables, [], after, limit);
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export function despiteHoldWithWords<P extends number>(
+  store: PackageStore,
+  owner: PackageName,
+  tables: readonly TableDeclaration[],
+  words: readonly TableDeclaration[],
+  after: P | null,
+  limit: number,
 ): { readonly expunged: readonly DespiteHold<P>[]; readonly next: P | null } {
   const names = new Set<string>(tables.map(({ name }) => name));
+  const wholly = new Set<string>(words.map(({ name }) => name));
   const most = Number.isInteger(limit) ? Math.min(limit, FEED_MAX) : 0;
   const expunged: DespiteHold<P>[] = [];
   for (let from: number = after ?? 0; expunged.length < most; ) {
     const page = tombstones(store, from, FEED_MAX);
     if (page.tombstones.length === 0) break;
     for (const [at, { owner: by, table, ground, hold, ...left }] of page.tombstones.entries()) {
-      if (by !== owner || !names.has(table) || hold.stands === false || ground.ground === "confidential") continue;
+      const isNamed = names.has(table) || (wholly.has(table) && hold.over.form === "whole");
+      if (by !== owner || !isNamed || hold.stands === false || ground.ground === "confidential") continue;
       // The store gives the position after a page, so a tombstone's own is that after a page ending with it.
       const position = tombstones(store, from, at + 1).next as P;
       const answered = hold.stands === null ? "unknown" : "in_place";

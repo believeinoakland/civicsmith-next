@@ -40,6 +40,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   ProposalSetAside,
   ProposalsAsked,
@@ -89,6 +90,7 @@ import {
   recordFileMemberships as recordFileMembershipsImpl,
   setAsideThemeProposal as setAsideThemeProposalImpl,
   systemRules as systemRulesImpl,
+  THEME_FREE_WORDS as THEME_FREE_WORDSImpl,
   THEME_ID as THEME_IDImpl,
   THEME_PLACEMENT_WORK as THEME_PLACEMENT_WORKImpl,
   TIES_PACKAGE as TIES_PACKAGEImpl,
@@ -889,6 +891,12 @@ export const placeInTheme: Op<
 /** What the assistant proposes for a theme: a target and a note. */
 export type ThemeProposal = { readonly theme: string; readonly target: CitedPassage; readonly note: string };
 
+/** Where a machine's own words stand in a placement it proposes (`FreeWords` of `kernel/work`, and the rule of its head):
+ *  its note. The placement is told without it to a call that may not see all that its run had read, which finds no hunch
+ *  by it either. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const THEME_FREE_WORDS: FreeWords = THEME_FREE_WORDSImpl;
+
 /** What a request for theme placements asks: the theme to propose placements for. */
 export type ThemeAsk = { readonly theme: string };
 
@@ -905,7 +913,7 @@ export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLA
  *  never where nothing tells. For one in a document out of the call's sight nothing is refused, which would tell of it.
  *  A theme's test is never changed, so another test is another theme. A member may still place it, or take up the one
  *  set aside. The assistant's is of the project its run is over, or of none, and one of a project, set aside, bars that
- *  project's runs alone. */
+ *  project's runs alone. A machine may give a text of nothing for its note, and a member gives one. */
 // canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
@@ -927,8 +935,8 @@ export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposed placement, set aside or rejected or not, and places its content as the member's
  *  act, the uptake kept: the hunch becomes the membership or, where the member's content names another target, ends,
- *  taken up. A membership standing at that target already is answered as it is. Rung: reversible, by
- *  `withdrawFromTheme`. */
+ *  taken up. A membership standing at that target already is answered as it is. One whose note the member was told as a
+ *  text of nothing is placed with none, unless they give their own. Rung: reversible, by `withdrawFromTheme`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const acceptThemeProposal: Op<

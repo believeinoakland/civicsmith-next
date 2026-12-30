@@ -41,6 +41,7 @@ import type {
 import {
   declareExpungedTables as declareExpungedTablesImpl,
   despiteHold as despiteHoldImpl,
+  despiteHoldWithWords as despiteHoldWithWordsImpl,
   whenExpunged as whenExpungedImpl,
 } from "./src/expunged.ts";
 import { forgetsWords as forgetsWordsImpl } from "./src/forgotten.ts";
@@ -666,3 +667,15 @@ export const despiteHold: <P extends number>(
   after: P | null,
   limit: number,
 ) => { readonly expunged: readonly DespiteHold<P>[]; readonly next: P | null } = despiteHoldImpl;
+
+/** The same for a package some of whose tables in `under` hold what an AI wrote, which `forgetsWords` takes too: of those
+ *  (`words`) it tells only what went by the hold's answer for the whole store, since the rest is told with the document. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const despiteHoldWithWords: <P extends number>(
+  store: PackageStore,
+  owner: PackageName,
+  tables: readonly TableDeclaration[],
+  words: readonly TableDeclaration[],
+  after: P | null,
+  limit: number,
+) => { readonly expunged: readonly DespiteHold<P>[]; readonly next: P | null } = despiteHoldWithWordsImpl;

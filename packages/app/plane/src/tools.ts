@@ -111,7 +111,7 @@ import {
 import { personFactsOf } from "@civicsmith/substrate-people";
 import { readPolicy } from "@civicsmith/substrate-policies";
 import { readStandard } from "@civicsmith/substrate-standards";
-import { connectionsOf, proposeForTheme, themes } from "@civicsmith/substrate-ties";
+import { connectionsOf, proposeForTheme, THEME_FREE_WORDS, themes } from "@civicsmith/substrate-ties";
 import {
   datedFactsFor,
   eventsFor,
@@ -525,7 +525,7 @@ const PROPOSALS: readonly Proposal[] = [
       quotes: ["quote"],
     },
   ],
-  [proposeForTheme, "propose_connection", null],
+  [proposeForTheme, "propose_connection", null, { free: THEME_FREE_WORDS }],
   [suggestHeldCapture, "propose_connection", null, { made: heldSuggested }],
   // It names a published case and its edition.
   [suggestResponse, "propose_connection", listed(openSuggestedResponses), { parts: ["extract"], named: ["from.name"] }],
