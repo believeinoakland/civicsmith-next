@@ -586,9 +586,10 @@ export type PortionRelation = "same" | "within" | "around" | "apart" | "unsettle
 /** Takes two paths within one instrument, and whether it is a law (a statute, a regulation or an ordinance), and returns
  *  what the second is to the first, as their numbering shows it. It reads the paths alone: neither the text nor where a
  *  portion begins is asked, so it doesn't know whether either exists. "5(a)" lies in "5", and "5(b)" is apart from it.
- *  "5.1" and "5A" are apart from "5" in a law, and unsettled in anything else, where such a clause may lie in "5"; a
- *  number with more points than one is unsettled against its beginning in a law too ("2.20" may be the chapter of
- *  "2.20.040"). Unsettled too: a path it can't read, such as a list, a name, or a word it doesn't know; one that names a
+ *  "5.1" and "5A" are apart from "5" in a law, as "Chapter 5.1" is from "Chapter 5", and unsettled in anything else, or
+ *  of an item, a table or the like, where the longer may lie in the shorter. A number with more points than one, or with
+ *  a letter after a point, is unsettled against its beginning in a law too ("2.20" may be the chapter of "2.20.040", and
+ *  "2.20.030A" may be "2.20.030(A)"). Unsettled too: a path it can't read, such as a list, a name, or a word it doesn't know; one that names a
  *  larger part against one that doesn't ("Part 3" and "12"); and marks of different styles, or without the number they
  *  are of ("5(a)" and "5(1)", "(a)" and "12(a)"). Paths that a member wrote short may mislead it: "(a)" of one section
  *  and "(a)(1)" of another read as one in the other. */
