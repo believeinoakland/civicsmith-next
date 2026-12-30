@@ -118,7 +118,7 @@ test("whoever takes no part in its project reads it and is offered nothing", () 
 
 // canon:9k444v — Skeleton
 test("whoever is invited and has not joined finds it in short form, with joining", () => {
-  const outline = { action: "ACTN-1", kind: "other", to: { is: "undetermined" }, state: "awaiting" };
+  const outline = { action: "ACTN-1", kind: "other", label: null, to: { is: "undetermined" }, state: "awaiting" };
   const { says, acts } = shown({
     readings: {
       whole: { is: "refused", refusal: { code: "action_unknown" }, op: null },

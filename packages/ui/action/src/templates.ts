@@ -427,7 +427,7 @@ export function library(view: TextView, action: Action, may: boolean): View {
     "screen.send.templates",
     layout(
       "stack",
-      small(said("screen.send.templates-of"), space, kindSaid(action.kind)),
+      small(said("screen.send.templates-of"), space, kindSaid(action)),
       memory.library === null
         ? layout(
             "acts",

@@ -47,6 +47,7 @@ import {
   space,
   subjectNamed,
   valueOf,
+  wentFrom,
   worded,
   wordsOf,
 } from "./parts.ts";
@@ -160,10 +161,15 @@ function answering(view: TextView, action: Action, text: Text | null, isAsked: b
               choices: "plain",
             }),
         next === null ? null : small(said("screen.project.choices-part")),
+        wentFrom(
+          view,
+          open.flatMap(({ removed }) => removed),
+        ),
       );
     }),
     statingDate({
       ...{ action: String(action.action), laws: action.laws, court: readings.court, zone: readings.zone, remember },
+      liking: view.liking,
       ...{ basis: memory.basis, cites: memory.cites, looking: memory.looking, found: maybe(readings.held) },
     }),
   );

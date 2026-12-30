@@ -207,6 +207,7 @@ export type Ground = Bundle<
     readonly evidence?: Answer<"whereEvidenceStands">;
     readonly pressure?: Pressing;
     readonly templates: Answer<"templates">;
+    readonly kinds: Answer<"actionKinds">;
   }
 >;
 export type Reads = {
@@ -304,6 +305,7 @@ const groundOf = (which: Which, { of, for: is }: Draft): Ask<Ground> =>
       templates: look(OPS.templates, {
         ...{ kind: action === null ? null : String(action.kind), retired: false, after: null, limit: PAGE },
       }),
+      kinds: look(OPS.actionKinds, { office: null }),
     }),
   ) as Ask<Ground>;
 

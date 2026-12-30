@@ -24,7 +24,7 @@ export function fromOutside(
     const to = outlinedTo(one.to);
     return layout(
       "box",
-      strong(kindSaid(one.kind)),
+      strong(kindSaid(one)),
       line(
         together(
           said("screen.action.to"),

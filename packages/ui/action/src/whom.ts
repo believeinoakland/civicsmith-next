@@ -4,13 +4,13 @@
 import { codeWord } from "@civicsmith/edge-words";
 import { called, field, layout, type Phrase, said, together, type View } from "@civicsmith/ui-shell";
 import { choosingSubject, chosenShown, holderIn, officeStands, officesSuggested } from "./choosing.ts";
-import { givenOf, maybe, note, small, valueOf } from "./parts.ts";
+import { givenOf, type InLanguage, maybe, note, small, valueOf } from "./parts.ts";
 import { paused, type Texted } from "./start-judged.ts";
 import { type Memory, MOST, type StartView, type Whom } from "./start-seen.ts";
 
 type Kept = Pick<Memory, "whom" | "to" | "about" | "looking" | "texts">;
 /** What a screen on which somebody is chosen reads and keeps. */
-export type WhomView = {
+export type WhomView = InLanguage & {
   readonly memory: Kept;
   readonly remember: (some: Partial<Kept>) => void;
   readonly readings: Pick<StartView["readings"], "court" | "subjects" | "suggested" | "office" | "holder">;
@@ -93,7 +93,7 @@ export function whomTo(view: WhomView, among: readonly Whom[] = WHOM): View {
             called(to.name),
             whom !== "office"
               ? null
-              : officeStands({
+              : officeStands(view, {
                   stands: maybe(readings.office),
                   holder: givenOf(holder),
                   labels: valueOf(holder)?.each[0],
@@ -112,7 +112,7 @@ export function whomTo(view: WhomView, among: readonly Whom[] = WHOM): View {
           }),
     about === null || to !== null || whom !== "office"
       ? null
-      : officesSuggested(about, givenOf(readings.suggested), valueOf(readings.suggested)?.each[0], take),
+      : officesSuggested(view, about, givenOf(readings.suggested), valueOf(readings.suggested)?.each[0], take),
     sought === null || whom === "office"
       ? null
       : textField(view, "role", "screen.start-action.role", { help: "screen.start-action.role-help" }),

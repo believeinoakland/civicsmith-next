@@ -30,6 +30,7 @@ import {
   bundled,
   courtBefore,
   dayAt,
+  type InLanguage,
   isUnread,
   type Labels,
   labelledEach,
@@ -39,6 +40,7 @@ import {
   space,
   subjectNamed,
   valueOf,
+  wentFrom,
 } from "./parts.ts";
 
 /** What is being looked for, and for which choice on the screen. */
@@ -146,12 +148,13 @@ export type Office = {
   readonly holder: Reading<Answer<"holderAt">> | undefined;
   readonly labels: Reading<Answer<"labelsOf">> | undefined;
 };
-/** How an office stands in the record: whether anybody confirmed it, that it is really another, and who holds it today. */
+/** How an office stands in the record: whether anybody confirmed it, that it is really another, and who holds it today, by
+ *  what is left where something of that went. */
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
-export function officeStands({ stands, holder, labels }: Office): View {
+export function officeStands(view: InLanguage, { stands, holder, labels }: Office): View {
   const one = valueOf(stands)?.[0];
   const holds = valueOf(holder);
-  return line(
+  const told = line(
     isUnread(stands)
       ? said("screen.places.office-unread")
       : one === undefined
@@ -169,6 +172,7 @@ export function officeStands({ stands, holder, labels }: Office): View {
             ? said("screen.action.holder-none")
             : undetermined(said("screen.action.holder-untold")),
   );
+  return together(told, wentFrom(view, holds?.removed ?? []));
 }
 
 /** Choosing whom an action speaks to. Of what isn't of a fitting kind, who keeps it or answers for it can be asked. One
@@ -248,8 +252,10 @@ export function choosingSubject(given: {
   });
 }
 
-/** The offices that keep something or answer for it, as the record says; none is chosen for the member. */
+/** The offices that keep something or answer for it, as the record says, or that it names none, by what is left where
+ *  something of that went; none is chosen for the member. */
 export const officesSuggested = (
+  view: InLanguage,
   about: Named,
   suggested: Reading<Answer<"suggestOffices">> | undefined,
   labels: Reading<Answer<"labelsOf">> | undefined,
@@ -258,25 +264,24 @@ export const officesSuggested = (
   layout(
     "stack",
     small(said({ key: "screen.action.answers-for", values: { name: about.name } })),
-    state(
-      asked(suggested),
-      ({ offices }) =>
-        layout(
-          "sheet",
-          ...offices.map(({ office, because }) => {
-            const name = valueOf(labels)?.find(({ id }) => String(id) === String(office))?.label ?? null;
-            return row({
-              key: String(office),
-              words: subjectNamed(labels, String(office)),
-              beneath: said(codeWord("action", because)),
-              end: name === null ? null : choose(`suggested-${office}`, () => take({ id: String(office), name })),
-            });
-          }),
-        ),
-      {
-        none: ({ offices }) => offices.length === 0,
-        empty: small(said("screen.action.answers-for-none")),
-      },
+    state(asked(suggested), ({ offices, removed }) =>
+      together(
+        offices.length === 0
+          ? small(said("screen.action.answers-for-none"))
+          : layout(
+              "sheet",
+              ...offices.map(({ office, because }) => {
+                const name = valueOf(labels)?.find(({ id }) => String(id) === String(office))?.label ?? null;
+                return row({
+                  key: String(office),
+                  words: subjectNamed(labels, String(office)),
+                  beneath: said(codeWord("action", because)),
+                  end: name === null ? null : choose(`suggested-${office}`, () => take({ id: String(office), name })),
+                });
+              }),
+            ),
+        wentFrom(view, removed),
+      ),
     ),
   );
 
@@ -407,13 +412,14 @@ export const askLaws = (looked: Looking, name: string): Ask<Answer<"normsIn">> |
     : look(OPS.normsIn, {
         ...{ kind: null, instrument: null, path: null, citation: looked.words, at: null, after: null, limit: ASKED },
       });
-/** Choosing a rule that the record holds, by how it is cited. */
+/** Choosing a rule that the record holds, by how it is cited, each with what went of it. */
 export const choosingLaw = (given: {
   readonly name: string;
   readonly label: Phrase;
   readonly looking: Looking;
   readonly look: (looking: Looking) => void;
   readonly found: Reading<Answer<"normsIn">> | undefined;
+  readonly liking: InLanguage["liking"];
   readonly choose: (law: Named) => void;
 }): View =>
   looking<Answer<"normsIn">>({
@@ -421,10 +427,11 @@ export const choosingLaw = (given: {
     help: "screen.standard.law-help",
     shown: ({ items, next }) => ({
       whole: next === null && items.length <= MOST,
-      rows: items.slice(0, MOST).map(({ id, citation }) =>
+      rows: items.slice(0, MOST).map(({ id, citation, removed }) =>
         row({
           key: String(id),
           words: called(citation),
+          says: wentFrom(given, removed),
           end: choose(`${given.name}-${id}`, () => given.choose({ id: String(id), name: citation })),
         }),
       ),

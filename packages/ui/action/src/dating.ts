@@ -27,7 +27,18 @@ import {
 import { choosingPassage, chosenShown, type Looking, type Passage, placeSaid } from "./choosing.ts";
 import { type DueTold, dateShown, dueInLine, startWanted, workedOut } from "./due.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { courtBefore, joined, small, space, whenDay, worded, wordsOf, type Zone } from "./parts.ts";
+import {
+  courtBefore,
+  type InLanguage,
+  joined,
+  small,
+  space,
+  wentFrom,
+  whenDay,
+  worded,
+  wordsOf,
+  type Zone,
+} from "./parts.ts";
 import { clockSaid } from "./shown.ts";
 
 type Basis = Taken<"stateClock">["states"]["basis"];
@@ -39,9 +50,11 @@ const toldOf = ({ due }: ClockProposed): DueTold => ("ifTheirs" in due ? due.ifT
 export const wantedBy = (one: ClockProposed): string | null => startWanted(toldOf(one));
 
 /** A date that a rule would give: what is due, by whom, when, and how that was counted. Where it can't be told that the
- *  rule is for this office it says so, with what the date is if it is. */
+ *  rule is for this office it says so, with what the date is if it is; and where something went of what it is counted from,
+ *  that. */
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
-export function proposedSaid(name: string, one: ClockProposed): View {
+export function proposedSaid(view: InLanguage, one: ClockProposed): View {
+  const name = one.proposed;
   const told = toldOf(one);
   const { says, owedBy } = one.states;
   const isTheirs = !("ifTheirs" in one.due);
@@ -52,6 +65,7 @@ export function proposedSaid(name: string, one: ClockProposed): View {
     "ifTheirs" in one.due
       ? small(undetermined(said(codeWord("action", one.due.code))), space, said("screen.action.if-theirs"))
       : null,
+    wentFrom(view, one.removed),
     startWanted(told) === null || !isTheirs ? fold(`${name}-how`, "screen.due-date.how", workedOut(name, told)) : null,
   );
 }
@@ -76,6 +90,7 @@ export function proposals(given: {
   readonly letter?: (entry: string) => View | null;
   readonly court: Court;
   readonly zone: Zone;
+  readonly liking: InLanguage["liking"];
 }): View | null {
   const { action, dates, laws, needsLaw, zone } = given;
   const before = courtBefore(given.court, OPS.stateClock.name);
@@ -90,7 +105,7 @@ export function proposals(given: {
         const wanted = wantedBy(one);
         return row({
           key: one.proposed,
-          words: proposedSaid(one.proposed, one),
+          words: proposedSaid(given, one),
           beneath: one.entry === null ? null : (given.letter?.(String(one.entry)) ?? null),
           says:
             needsLaw && laws.length === 0
@@ -211,20 +226,21 @@ function basisGiven(
   };
 }
 
-const eventsToChoose = (found: Events["found"]): View =>
-  state(
-    found,
-    ({ items, next }) =>
-      together(
-        field({
-          name: "date-event",
-          label: "screen.action.which-event",
-          takes: { one: items.map((one) => ({ value: String(one.id), words: eventSaid(one) })) },
-          choices: "menu",
-        }),
-        next === null ? null : small(said("screen.project.choices-part")),
-      ),
-    { none: ({ items }) => items.length === 0, empty: small(said("screen.action.events-none")) },
+/** What went of any of them, or of what else went, is said once beneath the choice, which has no room for it. */
+const eventsToChoose = (view: InLanguage, found: Events["found"]): View =>
+  state(found, ({ items, next, removed }) =>
+    together(
+      items.length === 0
+        ? small(said("screen.action.events-none"))
+        : field({
+            name: "date-event",
+            label: "screen.action.which-event",
+            takes: { one: items.map((one) => ({ value: String(one.id), words: eventSaid(one) })) },
+            choices: "menu",
+          }),
+      next === null ? null : small(said("screen.project.choices-part")),
+      wentFrom(view, [...removed, ...items.flatMap((one) => one.removed)]),
+    ),
   );
 
 /** Stating a date by hand: what is due, whose it is, the day, and where that comes from. */
@@ -233,6 +249,7 @@ export function statingDate(given: {
   readonly laws: readonly LawShown[];
   readonly court: Court;
   readonly zone: Zone;
+  readonly liking: InLanguage["liking"];
   /** The replies that may state a day themselves, and the events a date may have to come before, where the screen has
    *  them. */
   readonly replies?: readonly { readonly value: string; readonly words: View }[];
@@ -301,7 +318,7 @@ export function statingDate(given: {
         from !== "dependency"
           ? field({ name: "date-day", label: "screen.due-date.stated-day", takes: "day" })
           : together(
-              events?.isAsked !== true ? null : eventsToChoose(events.found),
+              events?.isAsked !== true ? null : eventsToChoose(given, events.found),
               field({ name: "date-lead", label: "screen.due-date.lead", takes: "number" }),
               field({ name: "date-why", label: "screen.due-date.why", takes: "lines", most: 2_000, ownWords: true }),
             ),
@@ -354,13 +371,13 @@ export function statingDate(given: {
 }
 
 /** The dates that stand on an action, each as a sentence with how it was worked out. */
-export const datesStanding = (clocks: readonly ClockShown[]): View =>
+export const datesStanding = (view: InLanguage, clocks: readonly ClockShown[]): View =>
   layout(
     "sheet",
     ...clocks.map((clock) =>
       row({
         key: String(clock.clock),
-        words: clockSaid(clock),
+        words: clockSaid(view, clock),
         beneath:
           clock.due === null
             ? null

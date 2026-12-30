@@ -117,12 +117,12 @@ const nextOf = ({ action, state: stands }: Listed): View | null =>
 
 /** What stands on an action beside its name: its kind, what governs a filing, and what a reader has to know of it. What is
  *  undetermined has a line of its own. */
-function marks({ kind, tier: { governs }, confidential, basisMoved, held, withheld }: Listed): readonly View[] {
+function marks({ kind, label, tier: { governs }, confidential, basisMoved, held, withheld }: Listed): readonly View[] {
   const isTold = governs !== "undetermined";
   return [
     small(
       line(
-        kindSaid(kind),
+        kindSaid({ kind, label }),
         isTold ? tierSaid(governs) : null,
         confidential ? tag("screen.actions.confidential", { means: "screen.actions.confidential-means" }) : null,
         withheld ? said("screen.actions.part-withheld") : null,
@@ -167,7 +167,7 @@ function everyAction(view: DashboardView): View {
               },
               {
                 heading: "screen.actions.column-to",
-                cell: ({ to }) => layout("stack", addresseeSaid(to, labels), heldBySaid(to, labels)),
+                cell: ({ to }) => layout("stack", addresseeSaid(to, labels), heldBySaid(view, to, labels)),
                 undetermined: ({ to }) => (to.is === "undetermined" ? wordsOf(to.why) : null),
               },
               {
@@ -178,7 +178,7 @@ function everyAction(view: DashboardView): View {
               {
                 heading: "screen.actions.column-clock",
                 means: "screen.actions.column-clock-means",
-                cell: (one) => (one.next === null ? said("screen.actions.no-date") : clockSaid(one.next)),
+                cell: (one) => (one.next === null ? said("screen.actions.no-date") : clockSaid(view, one.next)),
               },
               { heading: "screen.actions.column-next", cell: nextOf },
             ],

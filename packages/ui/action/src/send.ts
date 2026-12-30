@@ -50,6 +50,7 @@ import {
   space,
   toCounsel,
   valueOf,
+  wentFrom,
   worded,
   wordsOf,
 } from "./parts.ts";
@@ -311,13 +312,16 @@ export function textsOf(view: TextView, action: Action, own: OwnLetter | null = 
 // ---- the dates an option hung on ----
 
 const OWED = ["them", "us", "undetermined"] as const;
-/** The dates of the option it was started from that aren't on the action yet, each put on it by the member. */
+/** The dates of the option it was started from that aren't on the action yet, each put on it by the member. One that is
+ *  owed no more since its law ended stands on the action already. */
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 export function datesOfOption(view: TextView, action: Action): View | null {
   const { from } = action;
   const plan = valueOf(maybe(valueOf(view.readings.whole)?.more.plan))?.plan;
   const option = plan?.options.find((one) => String(one.option) === from?.option);
-  const open = (option?.dates ?? []).filter(({ onClock, basis }) => onClock === null && basis !== null);
+  const open = (option?.dates ?? []).filter(
+    ({ onClock, basis, sourceEnded }) => onClock === null && sourceEnded === null && basis !== null,
+  );
   if (open.length === 0) return null;
   const before = courtBefore(view.readings.court, OPS.stateClock.name);
   return subsection(
@@ -358,6 +362,7 @@ export function datesOfOption(view: TextView, action: Action): View | null {
         }),
       ),
     ),
+    wentFrom(view, plan?.removed ?? []),
   );
 }
 
@@ -419,7 +424,7 @@ function ofAction(view: TextView, action: Action): View {
         strong(said("screen.start-action.dates")),
         state(readings.clocks, ({ items, next }) =>
           together(
-            items.length === 0 ? small(said("screen.action.dates-none")) : datesStanding(items),
+            items.length === 0 ? small(said("screen.action.dates-none")) : datesStanding(view, items),
             next === null ? null : small(said("screen.start-action.dates-more")),
           ),
         ),
@@ -484,7 +489,7 @@ export const startAndSend: Screen<Reads, Memory> = {
     return together(
       heading(
         "screen.send.purpose",
-        { thing: wordsOf(action.name), card: [wordsOf(action.name), kindSaid(action.kind)] },
+        { thing: wordsOf(action.name), card: [wordsOf(action.name), kindSaid(action)] },
         said("screen.send.sends-nothing"),
       ),
       ofAction(texts, action),

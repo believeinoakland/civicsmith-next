@@ -16,9 +16,21 @@ import {
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
-import { basisSaid, type DueTold, dueInLine } from "./due.ts";
+import { basisSaid, type DueTold, dueInLine, endedSaid } from "./due.ts";
 import type { Answer } from "./ops.ts";
-import { type Labels, line, sentences, small, space, subjectNamed, withheldSaid, wordsOf } from "./parts.ts";
+import {
+  type InLanguage,
+  type Labels,
+  line,
+  sentences,
+  small,
+  space,
+  subjectNamed,
+  valueOf,
+  wentFrom,
+  withheldSaid,
+  wordsOf,
+} from "./parts.ts";
 
 export type Listed = Answer<"actions">["items"][number];
 export type Tier = TierShown["governs"];
@@ -33,19 +45,24 @@ const OWN = {
   request_for_comment: "screen.action.kind-request-for-comment",
   other: "screen.action.kind-other",
 } as const;
-/** A kind by its name. One that a profile gives has no name in any answer, so its key is said, as words. */
-export const kindSaid = (kind: KindShown["kind"] | string): View => {
+/** A kind by its name: what the team's places call it; where they call it nothing, or not the same, the product's own word
+ *  for its own; and else its key, as words. */
+export const kindSaid = ({ kind, label }: Pick<KindShown, "label"> & { readonly kind: string }): View => {
   const own = OWN[kind as keyof typeof OWN];
-  return own === undefined ? called(String(kind).replaceAll("_", " ")) : said(own);
+  return label !== null ? called(label) : own === undefined ? called(kind.replaceAll("_", " ")) : said(own);
 };
 
+/** A kind that something names by its key alone, by what the kinds asked for call it. */
+export const kindAmong = (kinds: Reading<Answer<"actionKinds">> | undefined, kind: string): View =>
+  kindSaid({ kind, label: valueOf(kinds)?.kinds.find((one) => String(one.kind) === kind)?.label ?? null });
+
 /** An action by its name, which leads to its page. */
-export const actionNamed = ({ action, name, kind }: Pick<Listed, "action" | "name" | "kind">): View =>
+export const actionNamed = ({ action, name, kind, label }: Pick<Listed, "action" | "name" | "kind" | "label">): View =>
   thing({
     kind: "action",
     id: String(action),
     name: wordsOf(name),
-    card: [wordsOf(name), kindSaid(kind), said("screen.action.card")],
+    card: [wordsOf(name), kindSaid({ kind, label }), said("screen.action.card")],
   });
 
 // ---- whom it speaks to ----
@@ -78,11 +95,17 @@ export function addresseeSaid(to: Addressee, labels: Reading<Labels> | undefined
       return undetermined(wordsOf(to.why));
   }
 }
-/** Who holds the office an action speaks to, where the record names somebody. */
-export const heldBySaid = (to: Addressee, labels: Reading<Labels> | undefined): View | null =>
-  to.is !== "office" || to.heldBy === null || labels?.is !== "read"
+/** Who holds the office an action speaks to, where the record names somebody; and that something went by which it may have
+ *  named another, whoever is named now. */
+export const heldBySaid = (view: InLanguage, to: Addressee, labels: Reading<Labels> | undefined): View | null =>
+  to.is !== "office"
     ? null
-    : small(said("screen.action.held-by"), space, subjectNamed(labels, String(to.heldBy)));
+    : together(
+        to.heldBy === null || labels?.is !== "read"
+          ? null
+          : small(said("screen.action.held-by"), space, subjectNamed(labels, String(to.heldBy))),
+        wentFrom(view, to.holderRemoved),
+      );
 
 // ---- how much harm a wrong filing could do ----
 
@@ -133,11 +156,12 @@ function lawOf({ law, due }: ClockShown): View | null {
   return typeof cites === "string" && cites.trim() !== "" ? called(cites) : null;
 }
 
-/** A dated entry as a sentence: what is due, by whom and when; how that stands; and where the date comes from. */
+/** A dated entry as a sentence: what is due, by whom and when; how that stands; where the date comes from; and that
+ *  something went of what it is counted from. */
 // canon:9egx2d — The Action dashboard
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
-export function clockSaid(clock: ClockShown): View {
-  const { says, due, owedBy, stands, metOn, withheld } = clock;
+export function clockSaid(view: InLanguage, clock: ClockShown): View {
+  const { says, due, owedBy, stands, ended, metOn, removed, withheld } = clock;
   const when = due === null ? withheldSaid() : dueInLine(due as DueTold);
   const law = lawOf(clock);
   const stated =
@@ -160,8 +184,10 @@ export function clockSaid(clock: ClockShown): View {
         due === null ? null : basisSaid(due as DueTold),
         law,
         clock.lawSets || law === null ? null : said("screen.action.not-by-law"),
+        endedSaid(ended),
         withheld ? withheldSaid() : null,
       ),
     ),
+    wentFrom(view, removed),
   );
 }

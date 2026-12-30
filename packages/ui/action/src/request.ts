@@ -86,7 +86,7 @@ function answerBy(view: TextView, action: Action): View {
       "stack",
       state(readings.clocks, ({ items, next }) =>
         together(
-          items.length === 0 ? small(said("screen.action.dates-none")) : datesStanding(items),
+          items.length === 0 ? small(said("screen.action.dates-none")) : datesStanding(view, items),
           next === null ? null : small(said("screen.start-action.dates-more")),
         ),
       ),
@@ -102,7 +102,7 @@ function answerBy(view: TextView, action: Action): View {
             return together(
               proposals({
                 ...{ action: String(action.action), dates: dates.filter(isRunning), laws: action.laws },
-                ...{ needsLaw: true, court: readings.court, zone: readings.zone },
+                ...{ needsLaw: true, court: readings.court, zone: readings.zone, liking: view.liking },
               }),
               waiting.length === 0
                 ? null
@@ -110,7 +110,7 @@ function answerBy(view: TextView, action: Action): View {
                     note(said("screen.request.dates-says")),
                     layout(
                       "sheet",
-                      ...waiting.map((one) => row({ key: one.proposed, words: proposedSaid(one.proposed, one) })),
+                      ...waiting.map((one) => row({ key: one.proposed, words: proposedSaid(view, one) })),
                     ),
                     severalTimes(waiting),
                   ),
@@ -240,7 +240,7 @@ export const requestRecords: Screen<Reads, Memory> = {
     return together(
       heading(
         "screen.request.purpose",
-        { thing: wordsOf(action.name), card: [wordsOf(action.name), kindSaid(action.kind)] },
+        { thing: wordsOf(action.name), card: [wordsOf(action.name), kindSaid(action)] },
         said("screen.send.sends-nothing"),
       ),
       begun(view, texts, action),

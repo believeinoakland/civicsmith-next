@@ -15,8 +15,9 @@ import {
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
+import { howCurrent } from "./law-offered.ts";
 import type { Answer } from "./ops.ts";
-import { asked, choicesOf, joined, small, space, valueOf, wordsOf } from "./parts.ts";
+import { asked, choicesOf, type InLanguage, joined, small, space, valueOf, wordsOf } from "./parts.ts";
 import { kindSaid } from "./shown.ts";
 import type { StartView } from "./start-seen.ts";
 import { SOUGHT, textField } from "./whom.ts";
@@ -39,9 +40,9 @@ export const venueSaid = (venue: NonNullable<Kind["venue"]>): View =>
           venue.named === null ? null : together(called(" · "), called(venue.named.name)),
         );
 /** What the places' rules say of a kind for whom it would speak to: its risk, where it goes and under which laws. What they
- *  don't say is said to be not known, and none of it recommends anything. */
+ *  don't say is said to be not known, each law tells how current it is, and none of it recommends anything. */
 // canon:ws0537 — See what actions are available against an office
-export function kindTold({ venue, laws, recognition, guide }: Kind): View {
+export function kindTold(view: InLanguage, { venue, laws, recognition, guide }: Kind): View {
   return layout(
     "stack",
     venue === null ? null : small(said("screen.start-action.venue"), space, venueSaid(venue)),
@@ -51,8 +52,13 @@ export function kindTold({ venue, laws, recognition, guide }: Kind): View {
           said("screen.start-action.kind-laws"),
           space,
           joined(
-            laws.map(({ name, citation, untold }) =>
-              together(called(`${name}, ${citation}`), untold === null ? null : together(space, because(untold))),
+            laws.map((law) =>
+              together(
+                called(`${law.name}, ${law.citation}`),
+                law.untold === null ? null : together(space, because(law.untold)),
+                space,
+                howCurrent(view, law),
+              ),
             ),
             "; ",
           ),
@@ -74,12 +80,12 @@ export function ofKind(view: StartView): View {
         name: "kind",
         label: "screen.start-action.kind",
         help: "screen.start-action.kind-help",
-        takes: { one: kinds.map(({ kind }) => ({ value: String(kind), words: kindSaid(kind) })) },
+        takes: { one: kinds.map((one) => ({ value: String(one.kind), words: kindSaid(one) })) },
         choices: "menu",
         atOnce: { stands: memory.kind, choose: (kind) => remember({ kind }) },
       }),
     ),
-    chosen === undefined ? null : kindTold(chosen),
+    chosen === undefined ? null : kindTold(view, chosen),
   );
 }
 

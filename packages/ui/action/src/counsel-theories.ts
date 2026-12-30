@@ -108,6 +108,7 @@ function writing(view: CounselView, draft: Draft, one: Theory, change: Change): 
       looking: memory.looking,
       look: (looking) => remember({ looking }),
       found: maybe(readings.laws),
+      liking: view.liking,
       choose: (law) => {
         if (!norms.some(({ id }) => id === law.id)) mine({ norms: [...norms, law] });
         remember({ looking: null });

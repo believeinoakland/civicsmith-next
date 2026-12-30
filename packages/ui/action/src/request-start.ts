@@ -86,14 +86,14 @@ function whichKind(start: StartView, all: readonly Kind[]): View {
           name: "kind",
           label: "screen.request.kind",
           help: "screen.request.kind-help",
-          takes: { one: all.map(({ kind }) => ({ value: String(kind), words: kindSaid(kind) })) },
+          takes: { one: all.map((one) => ({ value: String(one.kind), words: kindSaid(one) })) },
           choices: "plain",
           atOnce: { stands: memory.kind, choose: (kind) => remember({ kind }) },
         }),
     chosen === undefined
       ? null
       : together(
-          kindTold(chosen),
+          kindTold(start, chosen),
           memory.whom === "office" && memory.to !== null && chosen.laws.length === 0
             ? layout("box", said("screen.request.laws-untold"))
             : null,

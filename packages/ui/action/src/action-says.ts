@@ -178,17 +178,17 @@ const pressSaid = ({ record, embargoUntil, releaseAt }: Press): View =>
 /** What it asks, of whom, for whom, and what it goes with, a line for each that something is held of. */
 // canon:xh9rrm — Action
 // canon:01a54q — An action is addressed to a role, never to a private individual
-export function says(view: Seen, action: Action): View {
+export function says(view: Told, action: Action): View {
   const labels = labelsHere(view);
   const { to, asks, contact, copied, partners, press, seeks, stake, follows, followedBy, step, replyOwed } = action;
   const reporter = to.is === "press" ? to.name : null;
   const lines: readonly (readonly [Phrase, ViewPart] | null)[] = [
-    ["screen.action.kind", kindSaid(action.kind)],
+    ["screen.action.kind", kindSaid(action)],
     [
       "screen.action.goes-to",
       together(
         addresseeSaid(to, labels),
-        heldBySaid(to, labels),
+        heldBySaid(view, to, labels),
         reporter === null ? null : small(wordsOf(reporter), space, said("screen.action.reporter-inside")),
       ),
     ],

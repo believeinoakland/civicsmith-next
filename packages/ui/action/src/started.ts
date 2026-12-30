@@ -4,7 +4,6 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
-  called,
   field,
   form,
   layout,
@@ -20,6 +19,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { datesStanding, proposals, statingDate } from "./dating.ts";
+import { lawsOffered } from "./law-offered.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, asked, courtBefore, isUnread, line, maybe, note, small, valueOf, worded, wordsOf } from "./parts.ts";
 import { actionNamed, addresseeSaid, isTier, kindSaid, TIERS, tiersSaid } from "./shown.ts";
@@ -94,22 +94,7 @@ function laws(view: StartView, action: Action): View | null {
       left.length === 0
         ? null
         : form(
-            field({
-              name: "laws",
-              label: "screen.start-action.laws-offered",
-              takes: {
-                any: left.map(({ name, citation, level, binds, untold }) => ({
-                  value: citation,
-                  words: line(
-                    strong(called(name)),
-                    called(citation),
-                    said(codeWord("action", level)),
-                    binds === null ? null : called(binds),
-                    untold === null ? null : said(codeWord("action", untold)),
-                  ),
-                })),
-              },
-            }),
+            lawsOffered(view, left),
             before.note,
             act(OPS.changeWithReason, {
               key: "laws",
@@ -139,7 +124,7 @@ function laws(view: StartView, action: Action): View | null {
 }
 
 export function started(view: StartView): View {
-  const { readings, memory, remember } = view;
+  const { readings, memory, remember, liking } = view;
   const { court, proposed, clocks, zone } = readings;
   return state(asked(readings.started), ({ given: { action }, each }) => {
     const subject = String(action.action);
@@ -149,7 +134,7 @@ export function started(view: StartView): View {
         "box",
         strong(said("screen.start-action.is-started")),
         actionNamed(action),
-        small(line(kindSaid(action.kind), addresseeSaid(action.to, each[0]))),
+        small(line(kindSaid(action), addresseeSaid(action.to, each[0]))),
         said("screen.start-action.nothing-sent"),
       ),
       section("screen.start-action.careful", layout("stack", tiersSaid(action.tier), statingTier(action, court))),
@@ -159,13 +144,13 @@ export function started(view: StartView): View {
         layout(
           "stack",
           note(said("screen.start-action.dates-basis")),
-          state(asked(clocks), ({ items }) => (items.length === 0 ? null : datesStanding(items))),
+          state(asked(clocks), ({ items }) => (items.length === 0 ? null : datesStanding(view, items))),
           dates?.next == null ? null : small(said("screen.start-action.dates-more")),
           state(asked(proposed), (told) =>
-            proposals({ action: subject, dates: told.dates, laws: action.laws, needsLaw: false, court, zone }),
+            proposals({ action: subject, dates: told.dates, laws: action.laws, needsLaw: false, court, zone, liking }),
           ),
           statingDate({
-            ...{ action: subject, laws: action.laws, court, zone, remember },
+            ...{ action: subject, laws: action.laws, court, zone, liking, remember },
             ...{ basis: memory.basis, cites: memory.cites, looking: memory.looking, found: maybe(readings.held) },
           }),
         ),

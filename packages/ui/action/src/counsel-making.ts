@@ -64,7 +64,7 @@ import {
   valueOf,
   worded,
 } from "./parts.ts";
-import { kindSaid, type Tier } from "./shown.ts";
+import { kindAmong, type Tier } from "./shown.ts";
 import { listedSaid } from "./start-rests.ts";
 import { citeAsked } from "./text-sentences.ts";
 import { strengthOf } from "./worth.ts";
@@ -387,7 +387,7 @@ function defense(view: CounselView, draft: Draft, change: Change, before: More):
 /** Whether it has a briefing, and whose words that is: the member's own, or a template's, whose blanks are filled from the
  *  record as the packet is read. */
 function briefing(view: CounselView, draft: Draft, change: Change): View {
-  const { templates } = valueOf(maybe(view.readings.ground))?.more ?? {};
+  const { templates, kinds } = valueOf(maybe(view.readings.ground))?.more ?? {};
   const all = (valueOf(templates)?.items ?? []).filter(({ use, latest }) => use === "brief" && latest !== null);
   const stands =
     draft.brief.startsWith("template:") && !all.some(({ template }) => draft.brief === `template:${template}`)
@@ -409,7 +409,7 @@ function briefing(view: CounselView, draft: Draft, change: Change): View {
               value: `template:${template}`,
               words: line(
                 title === null ? said("screen.send.template-unnamed") : called(title),
-                kindSaid(kind),
+                kindAmong(kinds, String(kind)),
                 needsReview ? said("screen.send.needs-review-short") : null,
               ),
             })),

@@ -53,6 +53,7 @@ import {
   small,
   space,
   valueOf,
+  wentFrom,
   withheldSaid,
   wordedOrNone,
   wordsOf,
@@ -89,7 +90,7 @@ export type OptionRead = Bundle<
 >;
 /** What the member said beside what the option states: nothing until they do. */
 export type OptionMemory = { readonly start: Partial<Kept> };
-export type OptionView = Pick<ScreenView<object, OptionMemory>, "me" | "memory" | "remember" | "go"> & {
+export type OptionView = Pick<ScreenView<object, OptionMemory>, "me" | "memory" | "remember" | "go" | "liking"> & {
   readonly readings: { readonly option: Reading<OptionRead> | undefined };
   readonly address: StartView["address"];
 };
@@ -353,6 +354,7 @@ export const startingOption = (view: OptionView): View =>
           small(optionHead(plan, option)),
           option.withheld || told?.given.withheld === true ? layout("box", said("screen.send.some-withheld")) : null,
           told === null ? null : optionSays(option, told.given, maybe(told.more.labels)),
+          wentFrom(view, plan.removed),
         ),
       ),
       state(own, () =>

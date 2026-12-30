@@ -33,7 +33,7 @@ import { actions } from "../src/actions.ts";
 import { OPS } from "../src/ops.ts";
 import { whenDay } from "../src/parts.ts";
 import { startAction } from "../src/start-action.ts";
-import { action, clock, drawn, judged, OWN, page, UNREAD, yes } from "./drawn.ts";
+import { action, clock, drawn, judged, OWN, page, UNREAD, WENT, yes } from "./drawn.ts";
 
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
@@ -91,6 +91,22 @@ test("the dashboard says whose move an action is, and its next date as a sentenc
   assert.ok(says("screen.actions.needs-none"));
 });
 
+// canon:tnxf4b — The removal of cited material is never silent
+test("beside who holds an office and beside a date stands that something they were read in went, though nobody be named", () => {
+  const says = (more: object) =>
+    drawn(actions, { readings: { all: listed(action(more)) } }).says("screen.subject.removed-from-letter");
+  assert.ok(!says({ next: clock({}) }));
+  assert.ok(says({ next: clock({ removed: [WENT] }) }));
+  assert.ok(says({ to: { is: "office", office: "ENT-1", heldBy: null, holderRemoved: [WENT] } }));
+});
+
+test("a kind goes by what the team's places call it, and by the product's own word only where they call it nothing", () => {
+  const says = (label: string | null) =>
+    drawn(actions, { readings: { all: listed(action({ label })) } }).says("screen.action.kind-other");
+  assert.ok(says(null));
+  assert.ok(!says("letter to a landlord"));
+});
+
 // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
 test("a member is told what a court can reach before the record says that they were, as a reminder is asked for again", () => {
   const item = {
@@ -142,6 +158,7 @@ test("what couldn't be read is never told as nothing", () => {
 const KINDS = yes({
   kinds: ["records_request", "request_for_comment", "other"].map((kind) => ({
     kind,
+    label: null,
     tier: "undetermined",
     evidenceSeeking: kind !== "other",
     recognition: false,
@@ -187,6 +204,16 @@ test("whoever is only invited to the project, or may not contribute, is offered 
   assert.deepEqual(reader.acts, []);
 });
 
+// canon:tnxf4b — The removal of cited material is never silent
+test("that the record names no office for something stands with what went of it", () => {
+  const { says } = drawn(startAction, {
+    subject: OWN.project,
+    readings: { ...READINGS, suggested: yes({ given: { offices: [], removed: [WENT] }, each: [] }) },
+    memory: { kind: "other", whom: "office", about: { id: "ENT-3", name: "The logs" } },
+  });
+  assert.ok(says("screen.action.answers-for-none") && says("screen.subject.removed-from-letter"));
+});
+
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
 test("a statement of Civicsmith's is put on it whole or not at all, and one that can't go is told beforehand with every way on", () => {
   const starting = (reads: object, refusedFor: readonly string[] = []) =>
@@ -228,6 +255,7 @@ test("once it is started, how careful to be and each date is the member's own ac
               basisKind: "rule",
               lawSet: true,
             },
+            removed: [],
           },
         ],
       }),

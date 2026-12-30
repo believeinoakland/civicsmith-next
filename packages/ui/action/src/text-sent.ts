@@ -204,7 +204,7 @@ export function wasSent(view: TextView, action: Action, text: Text, may: boolean
             state(asked(readings.proposed), ({ dates }) =>
               proposals({
                 ...{ action: of, dates, laws: action.laws, needsLaw: asksForRecords(view, action) === true },
-                ...{ court: readings.court, zone: readings.zone },
+                ...{ court: readings.court, zone: readings.zone, liking: view.liking },
                 letter: (id) => {
                   const one = entriesOf(view).find((some) => String(some.entry) === id);
                   return one === undefined ? null : small(said("screen.action.counted-from"), space, entryInLine(one));
@@ -213,6 +213,7 @@ export function wasSent(view: TextView, action: Action, text: Text, may: boolean
             ),
             statingDate({
               ...{ action: of, laws: action.laws, court: readings.court, zone: readings.zone, remember },
+              liking: view.liking,
               ...{ basis: memory.basis, cites: memory.cites, looking: memory.looking, found: maybe(readings.held) },
             }),
           ),

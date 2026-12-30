@@ -3,6 +3,7 @@
 // `ui/subjects` works out a duty's date doesn't open it, and it is told here, in that page's words.
 
 import { codeWord, findWord, type WordKey } from "@civicsmith/edge-words";
+import type { DateSourceEnded } from "@civicsmith/slice-action-dates";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import {
@@ -315,6 +316,24 @@ export function workedOut(name: string, told: DueTold, cited: ViewPart = null): 
             : undetermined(said("screen.due-date.not-read")),
       ),
     ),
+  );
+}
+
+/** That the law a date rests on, or the one provision of it that ended while the rest went on, ended before the date came,
+ *  with the last day it was in force, or the latest that may have been; nothing where it didn't end. */
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+export function endedSaid(ended: DateSourceEnded | null): View | null {
+  if (ended === null) return null;
+  const { exact, portion, lastDay } = ended;
+  return together(
+    portion === undefined
+      ? said(exact ? "screen.matter.law-last-day" : "screen.matter.law-last-day-latest")
+      : said({
+          key: exact ? "screen.matter.part-last-day" : "screen.matter.part-last-day-latest",
+          values: { path: portion },
+        }),
+    gapless,
+    dateShown(lastDay),
   );
 }
 

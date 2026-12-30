@@ -142,7 +142,7 @@ export function judged(view: StartView): View {
                               one === undefined
                                 ? link(`/app/action/${encodeURIComponent(String(id))}`, said("screen.find.kind-action"))
                                 : actionNamed(one),
-                            beneath: one === undefined ? null : kindSaid(one.kind),
+                            beneath: one === undefined ? null : kindSaid(one),
                           });
                         }),
                       ),
@@ -179,10 +179,7 @@ export function datesBefore(view: StartView): View {
               ]),
             ];
             return together(
-              layout(
-                "sheet",
-                ...dates.map((one) => row({ key: one.proposed, words: proposedSaid(one.proposed, one) })),
-              ),
+              layout("sheet", ...dates.map((one) => row({ key: one.proposed, words: proposedSaid(view, one) }))),
               ...starts.map((from) => {
                 const name = `from-${from}`;
                 const zone = whenDay(view.readings.zone, "");

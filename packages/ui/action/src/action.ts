@@ -87,18 +87,15 @@ function shown(view: ActionView, action: Action): View {
   return together(
     heading(
       "screen.action.purpose",
-      { thing: wordsOf(action.name), card: [wordsOf(action.name), kindSaid(action.kind)] },
+      { thing: wordsOf(action.name), card: [wordsOf(action.name), kindSaid(action)] },
       subjectsOf(action.to).length === 0 && action.to.is === "undetermined"
-        ? together(kindSaid(action.kind), called(" · "), addresseeSaid(action.to, labels))
-        : line(
-            kindSaid(action.kind),
-            together(said("screen.action.to"), called(" "), addresseeSaid(action.to, labels)),
-          ),
+        ? together(kindSaid(action), called(" · "), addresseeSaid(action.to, labels))
+        : line(kindSaid(action), together(said("screen.action.to"), called(" "), addresseeSaid(action.to, labels))),
     ),
     basisMoved(action),
     onlyReads(view, action),
     stands(action),
-    action.next === null ? null : layout("box", paragraph(clockSaid(action.next))),
+    action.next === null ? null : layout("box", paragraph(clockSaid(view, action.next))),
     isLate && may ? layout("box", askingOfSilence(view, action)) : null,
     held(view, action),
     waysOn(view, action),

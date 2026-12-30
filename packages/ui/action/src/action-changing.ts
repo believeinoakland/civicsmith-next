@@ -25,6 +25,7 @@ import {
 import { labelsHere, moreOf } from "./action-says.ts";
 import { type Action, type ActionView, keyOf, lawsKept, mayHere, PARTS, type Part } from "./action-seen.ts";
 import { choosingSubject, type Named } from "./choosing.ts";
+import { lawsOffered } from "./law-offered.ts";
 import { OPS, type Taken } from "./ops.ts";
 import {
   byAndWhen,
@@ -447,7 +448,9 @@ export const levelAndCite = (of: string): View =>
   );
 
 /** What a page on which an action's laws are changed reads. */
-type LawsView = Pick<ActionView, "me"> & { readonly readings: Pick<ActionView["readings"], "whole" | "own" | "court"> };
+type LawsView = Pick<ActionView, "me" | "liking"> & {
+  readonly readings: Pick<ActionView["readings"], "whole" | "own" | "court">;
+};
 /** The laws it goes under; what is proposed for them; taking some off and putting others on; and proposing another. What is
  *  given is what comes off and what is added, so that a law which somebody else puts on meanwhile stays. A page that shows
  *  no proposals (`isStep`) offers no proposing, and shows the list open while it holds none. */
@@ -479,24 +482,7 @@ export function laws(view: LawsView, action: Action, proposed: View | null, isSt
             })),
           },
         }),
-    offered.length === 0
-      ? null
-      : field({
-          name: "laws",
-          label: "screen.start-action.laws-offered",
-          takes: {
-            any: offered.map(({ name, citation, level, binds, untold }) => ({
-              value: citation,
-              words: line(
-                strong(called(name)),
-                called(citation),
-                said(codeWord("action", level)),
-                binds === null ? null : called(binds),
-                untold === null ? null : said(codeWord("action", untold)),
-              ),
-            })),
-          },
-        }),
+    lawsOffered(view, offered),
     isUnread(kinds) ? small(said("screen.project.choices-unread")) : null,
     small(said("screen.action.laws-by-hand")),
     levelAndCite("law-new"),

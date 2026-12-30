@@ -143,7 +143,7 @@ export function routes(
     readonly readings: Pick<ActionView["readings"], "routes">;
     readonly remember: (some: { readonly routes: string | null }) => void;
   },
-  action: Pick<Action, "kind">,
+  action: Pick<Action, "kind" | "label">,
 ): View {
   const { memory, readings, remember } = view;
   const isShown = memory.routes !== null;
@@ -151,7 +151,7 @@ export function routes(
     "screen.action.routes",
     layout(
       "stack",
-      small(said("screen.action.routes-says"), space, kindSaid(action.kind)),
+      small(said("screen.action.routes-says"), space, kindSaid(action)),
       layout(
         "acts",
         press({

@@ -62,7 +62,7 @@ export const clock = (more: object) => ({
     },
   },
   ...{ lawSets: true, owedBy: "them", law: null, stands: "pending", metOn: null, why: null, step: null, toldBy: null },
-  ...{ proposed: null, statedBy: "ana", at: AT, reminder: null, withheld: false },
+  ...{ proposed: null, statedBy: "ana", at: AT, reminder: null, removed: [], ended: null, withheld: false },
   ...more,
 });
 /** One of Civicsmith's statements as an action carries it, and the determination it is of, as that is read. */
@@ -72,10 +72,13 @@ export const judged = (more: object = {}) => ({
   ...{ determination: "DET-1", act: { event: null, office: "ENT-1" }, standing: { is: "live" }, rests: [] },
   norms: [{ norm: "NORM-1", portion: null, says: STATED, withheld: false, reads: "not_followed", ...more }],
 });
+/** That a passage of a letter something was read in went, as an answer tells it. */
+export const WENT = { went: "passage", document: "INFO-9", on: "2026-10-01" };
 /** An action of the project that awaits a reply. */
 export const action = (more: object) => ({
-  ...{ action: "ACTN-1", project: OWN.project, kind: "other", name: words("Letter on the lease") },
-  ...{ to: { is: "office", office: "ENT-1", heldBy: null }, state: "awaiting", move: "theirs", resolution: null },
+  ...{ action: "ACTN-1", project: OWN.project, kind: "other", label: null, name: words("Letter on the lease") },
+  to: { is: "office", office: "ENT-1", heldBy: null, holderRemoved: [] },
+  ...{ state: "awaiting", move: "theirs", resolution: null },
   tier: { ofKind: "file_freely", stated: "file_freely", governs: "file_freely" },
   ...{ confidential: false, basisMoved: false, withheld: false, by: "ana", at: AT, next: null, held: false },
   ...more,

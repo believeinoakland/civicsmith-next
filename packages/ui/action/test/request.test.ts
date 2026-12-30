@@ -8,10 +8,20 @@ import type { Approval } from "../src/text-seen.ts";
 import { drawn, OWN, page, whole, words, yes } from "./drawn.ts";
 
 const KIND = {
-  ...{ kind: "records_request", tier: "file_freely", evidenceSeeking: true, recognition: false, guide: null },
+  ...{
+    kind: "records_request",
+    label: null,
+    tier: "file_freely",
+    evidenceSeeking: true,
+    recognition: false,
+    guide: null,
+  },
   ...{ level: "city", venue: { name: "the city's records portal" }, laws: [] },
 };
-const LAW = { name: "Public Records Act", level: "state", citation: "Gov. Code § 7920.000", binds: null, untold: null };
+const LAW = {
+  ...{ name: "Public Records Act", level: "state", citation: "Gov. Code § 7920.000", binds: null, untold: null },
+  bases: [{ profile: "lakeshore", basis: "2026-09-02 https://leginfo.example" }],
+};
 const FEDERAL = { ...KIND, kind: "federal_records_request" };
 const ALWAYS = { own: yes([OWN]), court: yes({ tell: false, told: [] }), zone: yes({ zone: "America/Los_Angeles" }) };
 
@@ -56,6 +66,12 @@ test("a request is started where records can be asked for, and which law's kind 
   assert.ok(!two.says("screen.start-action.kind-laws"));
 });
 
+// canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+test("a law tells on what day it was read, as the kind is told and as it is offered to be put on", () => {
+  assert.ok(anew([{ ...KIND, laws: [LAW] }]).says("screen.elsewhere.read"));
+  assert.ok(begun({ ...KIND, laws: [LAW] }).says("screen.elsewhere.read"));
+});
+
 test("whoever was invited to the project joins it here, and starts nothing before that", () => {
   const { acts, says } = anew([KIND], { own: { ...OWN, position: "invited" } });
   assert.deepEqual(acts, ["join_project"]);
@@ -73,6 +89,7 @@ test("a date that a letter sent has started is put on the request only once a la
   const date = {
     ...{ proposed: "rule.1", entry: "CORR-1", states: { says: "Their answer", basis: {}, owedBy: "them" } },
     due: { due: { value: "2026-10-13", precision: "day", zone: "America/Los_Angeles" }, basisKind: "window" },
+    removed: [],
   };
   const proposed = yes({ dates: [{ ...date, due: { ...date.due, statedBy: "team", trace: {} } }] });
   const none = begun(KIND, {}, { proposed });

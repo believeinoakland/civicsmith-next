@@ -24,7 +24,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { DashboardView } from "./dashboard-seen.ts";
 import type { Answer } from "./ops.ts";
-import { line, space, turning } from "./parts.ts";
+import { line, space, turning, wentFrom } from "./parts.ts";
 import { isIn, type ProjectView, projectOf } from "./project-seen.ts";
 
 type Listed = Answer<"actions">["items"][number];
@@ -35,32 +35,37 @@ const OWN: Readonly<Record<string, Phrase>> = {
   request_for_comment: "screen.action.kind-request-for-comment",
   other: "screen.action.kind-other",
 };
-/** A kind of action by its name; one that a profile gives, which no answer names, by its key as words. */
+/** A kind of action by its name: what the team's places call it; where they call it nothing, or not the same, the
+ *  product's own word for its own; and else its key, as words. */
 // canon:d8jx0s — The product's own kinds of action are only records request, request for comment and other
-const kindSaid = (kind: string): View => {
+const kindSaid = ({ kind, label }: { readonly kind: string; readonly label: string | null }): View => {
   const own = OWN[kind];
-  return own === undefined ? called(kind.replaceAll("_", " ")) : said(own);
+  return label !== null ? called(label) : own === undefined ? called(kind.replaceAll("_", " ")) : said(own);
 };
 
 /** Its next date: what is due, and the day; or how that stands, where it is not one settled day still to come. How it was
- *  counted, and which law it is from, stand on the action's page. */
-function nextSaid({ next }: Listed): View {
+ *  counted, and which law it is from, stand on the action's page; that something went of what it is counted from stands
+ *  here too. */
+function nextSaid(view: Parameters<typeof wentFrom>[0], { next }: Listed): View {
   if (next === null) return said("screen.actions.no-date");
-  const { says, due, stands } = next;
+  const { says, due, stands, removed } = next;
   const at = due !== null && "due" in due && !("candidates" in due.due) ? due.due : null;
   const value = at === null ? null : typeof at === "string" ? at : String((at as { readonly value: unknown }).value);
   const isDay = value !== null && /^\d{4}-\d{2}-\d{2}/.test(value);
-  return line(
-    nameSaid(says),
-    stands === "pending" ? null : said(codeWord("action-dates", stands)),
-    isDay ? day(value.slice(0, 10)) : said("screen.project.action-day-untold"),
+  return together(
+    line(
+      nameSaid(says),
+      stands === "pending" ? null : said(codeWord("action-dates", stands)),
+      isDay ? day(value.slice(0, 10)) : said("screen.project.action-day-untold"),
+    ),
+    wentFrom(view, removed),
   );
 }
 
 /** One action: its name, which leads to it, its kind, whose move it is and its next date; ended ones say how. */
 // canon:9egx2d — The Action dashboard
-function actionRow(one: Listed): View {
-  const { action, name, kind, move, resolution, state: stands, withheld } = one;
+function actionRow(view: Parameters<typeof wentFrom>[0], one: Listed): View {
+  const { action, name, move, resolution, state: stands, withheld } = one;
   const shown = nameSaid(name);
   return row({
     key: String(action),
@@ -70,7 +75,7 @@ function actionRow(one: Listed): View {
           kind: "action",
           id: String(action),
           name: shown,
-          card: [shown, kindSaid(String(kind)), said("screen.action.card")],
+          card: [shown, kindSaid(one), said("screen.action.card")],
         }),
       ),
       space,
@@ -80,8 +85,8 @@ function actionRow(one: Listed): View {
             as: move === "ours" ? "strong" : "faint",
           }),
     ),
-    beneath: line(kindSaid(String(kind)), withheld ? said("screen.actions.part-withheld") : null),
-    says: move === "nobody" ? null : nextSaid(one),
+    beneath: line(kindSaid(one), withheld ? said("screen.actions.part-withheld") : null),
+    says: move === "nobody" ? null : nextSaid(view, one),
   });
 }
 
@@ -100,7 +105,7 @@ export function actionsHere(view: ProjectView): View {
       state(readings.actions, ({ items, next }) =>
         together(
           items.length > 0
-            ? layout("sheet", ...items.map(actionRow))
+            ? layout("sheet", ...items.map((one) => actionRow(view, one)))
             : layout(
                 "note",
                 said(
@@ -146,7 +151,7 @@ export function whoseMove(view: DashboardView): View | null {
     "screen.project.actions",
     layout(
       "stack",
-      going.length === 0 ? null : layout("sheet", ...going.slice(0, NAMED).map(actionRow)),
+      going.length === 0 ? null : layout("sheet", ...going.slice(0, NAMED).map((one) => actionRow(view, one))),
       read.is !== "read"
         ? layout("small", said("screen.project-dashboard.actions-unread"))
         : going.length > NAMED || isPart

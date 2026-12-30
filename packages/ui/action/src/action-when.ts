@@ -179,7 +179,7 @@ function dateRow(view: ActionView, action: Action, clock: Clock): View {
   const id = String(clock.clock);
   return row({
     key: id,
-    words: clockSaid(clock),
+    words: clockSaid(view, clock),
     end: stands === "overdue" ? tag("screen.action.passed", { as: "attention" }) : null,
     beneath: line(
       byAndWhen({ by: String(statedBy), at }),
@@ -228,7 +228,7 @@ function asFile(view: ActionView, action: Action): View {
 /** Every date of the action, those a rule would give, and stating one. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 export function dates(view: ActionView, action: Action): View {
-  const { memory, readings, remember } = view;
+  const { memory, readings, remember, liking } = view;
   const { court, zone } = readings;
   const subject = String(action.action);
   const office = subjectsOf(action.to)[0] ?? null;
@@ -258,14 +258,14 @@ export function dates(view: ActionView, action: Action): View {
                 : together(
                     small(said("screen.action.dates-proposed")),
                     proposals({
-                      ...{ action: subject, dates: told.dates, laws: action.laws, court, zone },
+                      ...{ action: subject, dates: told.dates, laws: action.laws, court, zone, liking },
                       needsLaw: asksForRecords(view, action) !== false,
                       letter: (entry) => withLetter(view, entry),
                     }),
                   ),
             ),
             statingDate({
-              ...{ action: subject, laws: action.laws, court, zone, remember },
+              ...{ action: subject, laws: action.laws, court, zone, liking, remember },
               ...{ basis: memory.basis, cites: memory.cites, looking: memory.looking, found: maybe(readings.held) },
               replies: lettersToChoose(view, ({ is }) => is === "received"),
               ...(office !== null && {

@@ -185,12 +185,11 @@ export function projectNamed(own: Reading<Answer<"ownProjects">> | undefined, id
   return thing({ kind: "project", id, name: shown, card: [shown, said("screen.projects.card")] });
 }
 
+/** What a part needs that writes a day out in the member's language. */
+export type InLanguage = { readonly liking: Pick<Liking, "language"> };
 /** That something it was read in was removed, and when, beside what may lack it; `null` where nothing was. */
 // canon:tnxf4b — The removal of cited material is never silent
-export const wentFrom = (
-  { liking }: { readonly liking: Pick<Liking, "language"> },
-  removed: readonly RemovedFrom[],
-): View | null =>
+export const wentFrom = ({ liking }: InLanguage, removed: readonly RemovedFrom[]): View | null =>
   removedSaid(
     removed,
     (letter) => screenAddress(["app", "document", ":subject"], { subject: letter }),
