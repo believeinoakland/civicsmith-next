@@ -125,6 +125,7 @@ import type {
 } from "@civicsmith/slice-question-keeping";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities } from "@civicsmith/substrate-entities";
+import type { Money } from "@civicsmith/substrate-money";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
@@ -225,6 +226,7 @@ export type QuestionReadingStart = {
   readonly organisations: Organisations;
   readonly norms: Norms;
   readonly obligations: Obligations;
+  readonly money: Money;
   readonly time: Time;
   readonly analysis: Analysis;
   readonly fence: ProjectFence;
@@ -521,7 +523,10 @@ export type GroupingRefused = LegUnknown | LegTwiceGrouped | CuttingLegInGround 
  *  - a passage: on capture, what `slice/content` answers; on connection, the edge (`ConnectedThrough`);
  *  - a law, policy or standard: on capture, its held text; on connection, none;
  *  - a calculation: on capture, its inputs; on connection, none;
- *  - an occurrence of an obligation: on capture, the held text of its rule and its trigger; on connection, none;
+ *  - an occurrence of an obligation: on capture, the held text of its rule, and its trigger: the record of its day, and,
+ *    where its duty states limits for an amount, of the amounts held of the event and of the limits, how each figure was
+ *    read and its document's capture; so undetermined where it can't be told whether the event lies within, or where
+ *    one of them was read from a table, whose document isn't told here; on connection, none;
  *  - a derived connection: on capture, none; on connection, its assertion and its weaker end;
  *  - another question, or a finding of a published case or of another team: none on either, since it takes that
  *    finding's strength, which a letter stated on connection can only lower. */
@@ -612,7 +617,8 @@ export type LegConditionCode =
   /** The obligation was withdrawn: it is undetermined. */
   | "obligation_withdrawn"
   /** The occurrence stands otherwise than when the leg was written, as one overdue that was then met: it counts as its
-   *  rule and its trigger now earn. */
+   *  rule and its trigger now earn. One whose event lies outside its duty's limits, as an amount read since says, is
+   *  `gone`. */
   | "occurrence_moved"
   /** An input of the calculation changed: it counts as computed. */
   | "stale"
@@ -629,7 +635,8 @@ export type LegMove = Branded<string, "LegMove">;
  *  cannot tell, when a move there and back between two readings is not known of either; and which move it was. The leg
  *  stays as it was written, and only a member's act moves it. A leg that counts for nothing or is undetermined says so
  *  in every strength, and each condition is said beside each strength that was read through it. One that would tell of
- *  something the call may not see, such as a later policy, is left out for that call. */
+ *  something the call may not see, such as a later policy, or an amount by which a duty's event lies within its limits or
+ *  outside, is left out for that call. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted

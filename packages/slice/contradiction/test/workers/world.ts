@@ -961,6 +961,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     organisations,
     norms,
     obligations,
+    money,
     time,
     analysis,
     contribute,
