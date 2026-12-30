@@ -59,10 +59,10 @@ export const Cases = casesObject({
       const of = statementOn({ ...one, determination });
       // No case of the team's own states it.
       (await open(w, one, of))();
-      const ann = await w.as("ann");
-      const before = () => value(judgeStated(actionsOf(w), ann, states(office, { states: [of] })));
+      // Each look is a call of its own, since a call asks but once what the accepted cases state.
+      const before = async () => value(judgeStated(actionsOf(w), await w.as("ann"), states(office, { states: [of] })));
       assert.deepEqual(
-        before().refusedFor.map(({ code }) => code),
+        (await before()).refusedFor.map(({ code }) => code),
         ["no_statement"],
       );
 
@@ -74,7 +74,7 @@ export const Cases = casesObject({
         stake: { says: "Two of us keep a boat at the pier." },
       };
       acceptedOf(w).states = [{ act: named, list, part: PART, reads: "not_followed", in: theirs }];
-      const told = before();
+      const told = await before();
       assert.deepEqual(told.refusedFor, []);
       assert.deepEqual(
         told.discloses.filter(({ discloses }) => discloses === "another_teams_case"),
