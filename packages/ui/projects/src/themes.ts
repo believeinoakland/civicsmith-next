@@ -240,7 +240,8 @@ function placed(view: ThemesView, one: Placement, at: number, documents: Reads["
       }),
       moment(one.at),
     ),
-    ...(note !== null && { says: explained(note) }),
+    // A member's own placement may go without one, and says nothing then.
+    ...((isHunch || note !== null) && { says: explained(note) }),
     end: layout(
       "acts",
       isHunch && proposal !== null
@@ -296,7 +297,7 @@ const asideHunches = (all: readonly Out[], isCut: boolean, documents: Reads["one
         words: outNamed(one, documents),
         by: { who: called(endedByHandle), at: endedAt },
         reason,
-        ...(note !== null && { says: explained(note) }),
+        says: explained(note),
         ...(taken !== undefined && { taken: { by: called(taken.byHandle), at: taken.at } }),
         ...(proposal !== null && { act: layout("acts", placingHunch(proposal, `aside-${at}`)) }),
       };

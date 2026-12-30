@@ -261,7 +261,8 @@ function placementRow(view: DocumentView, { theme }: ThemeRead, placed: Placemen
       }),
       moment(at),
     ],
-    ...(note !== null && { says: explained(note) }),
+    // A member's own placement may go without one, and says nothing then.
+    ...((hunch || note !== null) && { says: explained(note) }),
     end: layout(
       "acts",
       hunch
