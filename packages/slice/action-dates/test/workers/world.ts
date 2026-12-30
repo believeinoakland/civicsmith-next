@@ -242,7 +242,7 @@ export const words = (text: string) => ({ words: text, drafted: null });
 /** What an action to an office states, as far as a test says nothing else: a records request of `TIPS`. */
 export const states = (office: string, given: Partial<ActionAsked> = {}): ActionAsked => ({
   ...{ project: TIPS, kind: "records_request", name: words("The lease of the pier"), asks: null },
-  ...{ to: { is: "office", office }, rests: [], claimsBreach: false, override: null, replyOwed: null },
+  ...{ to: { is: "office", office }, rests: [], replyOwed: null },
   ...{ follows: null, forStep: null },
   ...given,
 });
