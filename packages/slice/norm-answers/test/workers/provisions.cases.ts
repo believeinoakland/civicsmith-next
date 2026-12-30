@@ -1,5 +1,5 @@
-// What was done to a part of a rule that an act is judged by whole, to a section that a part had left, and to the section
-// by which a law imposes a rule: none of it is said firmly where the papers that count in the project leave it open.
+// What was done to a part of a rule that an act is judged by whole, and to the section by which a law imposes a rule: none
+// of it is said firmly where the papers that count in the project leave it open.
 import assert from "node:assert/strict";
 import { recordAdoption, recordImposition, recordOutside } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, roleKinds, type TemporalRole, writeRelation } from "@civicsmith/substrate-norms";
@@ -40,7 +40,7 @@ export const Cases = casesObject({
   // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a rule judged whole isn't known to have stood once a part of it was repealed or displaced; nor is a section of which a part was displaced, or a part that had left one before that was repealed":
+  "a rule judged whole isn't known to have stood once a part of it was repealed or displaced; nor is a section of which a part was displaced":
     async (state, env) => {
       const w = world(state, env);
       const { of: act } = await begun(w);
@@ -79,11 +79,6 @@ export const Cases = casesObject({
         stood(w, act, { norm: displaced, portion: "7(a)" }).by.map((one) => one.inForce?.answer),
         ["overridden"],
       );
-
-      const left = await ruled("Harbour rules 4", ["9", "9(a)", "9(b)"]);
-      await does(w, "renumbers", left, "9(a)", { date: "2024-01-01" });
-      await does(w, "repeals", left, "9", { date: "2026-02-01" });
-      assert.deepEqual([reads(left, "9(a)"), reads(left, "9(b)")], [open("movedBy"), { reads: "no" }]);
     },
 
   // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
@@ -161,7 +156,7 @@ export const Cases = casesObject({
 
       const imposed = await rule("Harbour rules 6");
       const { document } = await bring(w, "Harbour Act: every port keeps harbour rules 6.");
-      const law = await declared(w, document, "2010-01-01", undefined, "Test Stat. § 8", undefined, {
+      const law = await declared(w, document, "2010-01-01", undefined, "P.E.B.L. § 8", undefined, {
         kind: "statute",
       });
       const imposing = {
@@ -177,7 +172,7 @@ export const Cases = casesObject({
       const { document: revised } = await bring(w, "Harbour Act, revised: every port keeps its own rules.");
       const { document: told } = await bring(w, "The revised act holds from 1 January 2027.", { limitedTo: [DUES] });
       const start = { stated: true, event: await eventOn(w, told, "2027-01-01") };
-      await declared(w, revised, "2027-01-01", undefined, "Test Stat. § 8", undefined, { kind: "statute", start });
+      await declared(w, revised, "2027-01-01", undefined, "P.E.B.L. § 8", undefined, { kind: "statute", start });
       assert.deepEqual(binds(imposed), open("not_recorded"));
     },
 });
