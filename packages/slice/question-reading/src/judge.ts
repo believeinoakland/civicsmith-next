@@ -17,7 +17,7 @@ import type * as C from "../contract.ts";
 import { BASIS_NAME } from "./declare.ts";
 import { type Earns, earnsOf, Look, stronger } from "./earns.ts";
 import { FOR_THE_TEAM } from "./legs.ts";
-import { compare, limitOf, type Now, namedBy, nowOf, type OccurrenceNow, reaches } from "./now.ts";
+import { compare, isNone, limitOf, type Now, namedBy, nowOf, type OccurrenceNow, reaches } from "./now.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 import { readsAs } from "./walk.ts";
@@ -265,7 +265,7 @@ function notCitable({ now, occurrence, held }: Asked): Judgment | null {
     case "calculation":
       return now.computed === null ? "target_unknown" : null;
     case "occurrence":
-      if (now.obligation === null || occurrence === "unknown") return "target_unknown";
+      if (now.obligation === null || isNone(occurrence)) return "target_unknown";
       return now.obligation.withdrawn === null ? null : "target_retired";
     case "derived_connection":
       return now.derived === null ? "connection_underived" : null;

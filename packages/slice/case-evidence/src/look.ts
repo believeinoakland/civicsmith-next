@@ -8,6 +8,7 @@ import {
   type CoverUnmade,
   carry,
   coverDocument,
+  isWebAddress,
   type PrintedDetails,
   printedDetails,
   type ToCover,
@@ -177,11 +178,6 @@ function coversOf(
   for (const one of marked) covers.set(json(one), one);
   return accept([...covers.values()]);
 }
-
-/** Whether words are the address of a page, and tell no name or password by which it opens. */
-const isWebAddress = (words: string): boolean =>
-  words.length <= ADDRESS_MAX && /^https?:\/\/[^\s/?#@]+\.[^\s/?#@]+([/?#]\S*)?$/i.test(words);
-const ADDRESS_MAX = 2_000;
 
 /** Whose code says why no copy could be made. */
 const ownerOf = (why: CoverUnmade) =>

@@ -33,6 +33,7 @@ export const redaction = vocabulary<Met>()({
   notes: "Notes",
   links: "Links",
   tracked_changes: "Tracked changes",
+  whole_cells: "Whole cells of a sheet, and results of its formulas, that could tell what is covered",
   chart_values: "The figures behind charts",
   fonts: "Letters the file brought along",
   hidden_words: "Words the document hides",

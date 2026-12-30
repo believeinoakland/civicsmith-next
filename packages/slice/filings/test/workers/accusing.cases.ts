@@ -210,17 +210,48 @@ export const Cases = casesObject({
       const cites = [mark(quote, { cites: [{ determination: on[3] ?? "" }] })];
       const { text, words: sent } = await prepare(w, elsewhere, quote, { marks: cites });
       await approve(w, text);
-      await send(w, text, 1, (await bring(w, "A scan that nobody can read.")).document);
+      const scan = "We changed this by hand.\n\nThe clerk broke the bylaw.";
+      await send(w, text, 1, (await bring(w, scan)).document);
       const theirs = await bring(w, `${sent.words}\n\nPage 1`);
       assert.deepEqual(
         await found(quote, [{ determination: await shown(w, one, [await passage(w, theirs.document, 0)]) }]),
         ["violated"],
       );
+      // And by those of the paper that was sent, which may differ from the text.
+      const paper = await bring(w, `${scan}\n\nPage 1`);
+      const onPaper = await shown(w, one, [await passage(w, paper.document, 1)]);
+      assert.deepEqual(await found('The paper says: "The clerk broke the bylaw."', [{ determination: onPaper }]), [
+        "broke the bylaw",
+      ]);
       const both = await bring(w, `We answer both of your letters.\n\n${sent.words}`);
       const answer = { is: "received", saidBy: "addressee", came: "to_us", held: { document: both.document } };
       const next = await opened(w, one.office, resting(one.determination));
       const answered = await letter(w, next, "2026-06-01", answer);
       assert.deepEqual(await foundIn(w, next)(quote, [{ entry: answered }]), ["violated"]);
+
+      // The same of a letter that another action says was sent, with no text, held by a file with other bytes.
+      const MORE = "The board broke the bylaw.";
+      const plain = `Dear board,\n\n${MORE}\n\nPlease answer us by Monday.`;
+      const again = await bring(w, `${plain}\n\nPage 1`);
+      const judged = async () => {
+        const determination = await shown(w, one, [await passage(w, again.document, 1)]);
+        return foundIn(w, next)(`The paper says: "${MORE}"`, [{ determination }]);
+      };
+      assert.deepEqual(await judged(), []);
+      await letter(w, elsewhere, "2026-05-28", { held: { document: (await bring(w, plain)).document } });
+      assert.deepEqual(await judged(), ["broke the bylaw"]);
+      const beneath = await bring(w, `We were late, and broke the rule.\n\n${plain}`);
+      const late = await letter(w, next, "2026-06-01", { ...answer, held: { document: beneath.document } });
+      await letter(w, elsewhere, "2026-06-02", {
+        held: { account: words('You wrote: "We were late, and broke the rule."') },
+      });
+      assert.deepEqual(
+        [
+          await foundIn(w, next)(`They wrote: "${MORE}"`, [{ entry: late }]),
+          await foundIn(w, next)('They wrote: "We were late, and broke the rule."', [{ entry: late }]),
+        ],
+        [["broke the bylaw"], []],
+      );
     },
 
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
@@ -264,6 +295,8 @@ export const Cases = casesObject({
     await send(w, text, 1, (await bring(w, "A scan that nobody can read.")).document);
     await letter(w, hidden, "2026-05-10", { held: { document: own.document } });
     await answer((await bring(w, `We got this:\n\n${sent.words}`)).document);
+    // One that the hidden action says was sent with no text.
+    await answer((await bring(w, `We got this too:\n\n${AUDITED}\n\nPlease answer us.`)).document);
     const all = async (who: Who) => {
       const found = [];
       for (const each of reads) found.push((await readAs(w, each, who)).sentences.map(({ accuses }) => accuses));
@@ -272,8 +305,8 @@ export const Cases = casesObject({
     assert.deepEqual(
       [await all("ann"), await all("dee")],
       [
-        [[["violated"]], [["violated"]]],
-        [[[]], [[]]],
+        [[["violated"]], [["violated"]], [["violated"]]],
+        [[[]], [[]], [[]]],
       ],
     );
   },

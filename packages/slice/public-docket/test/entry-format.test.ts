@@ -81,6 +81,12 @@ const BODIES: { readonly [K in EntryBody["kind"]]: readonly Extract<EntryBody, {
         copy: { as: "photo_copy", copy: cleaned.copy, pixels: sha256("pixels"), covered: true },
       },
     },
+    {
+      kind: "disclosure",
+      ...listed,
+      says: "We learned more",
+      captured: { ...copy, sealed: true, copy: { as: "photo_copy", copy: cleaned.copy, pixels: null, covered: false } },
+    },
   ],
   outcome: [
     {

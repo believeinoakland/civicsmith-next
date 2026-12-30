@@ -40,6 +40,7 @@ export const PARTS: readonly DraftPart[] = Object.freeze([
   ...SENTENCE_PARTS,
   "disclosures",
   "people",
+  "person_facts",
   "related_work",
   "comments",
   "offices",
@@ -97,8 +98,17 @@ export function partsOf(shelf: Shelf, draft: string): DraftParts {
       },
     ];
   });
-  return Object.fromEntries(held) as unknown as DraftParts;
+  const whole = Object.fromEntries(held) as { -readonly [Part in keyof DraftParts]: DraftParts[Part] };
+  // A draft from before this part and this reason were asked has neither.
+  whole.person_facts ??= { ...NOBODYS, stamp: `${draft} person_facts` as PartStamp };
+  if (whole.people.words !== null)
+    whole.people = {
+      ...whole.people,
+      words: whole.people.words.map((one) => ({ ...one, beside: one.beside ?? null })),
+    };
+  return whole;
 }
+const NOBODYS = { words: null, removed: null, by: null, at: null, began: null } as const;
 
 /** Writes one part whole. */
 export function putPart<Part extends DraftPart>(
@@ -133,7 +143,11 @@ export function wordsIn(part: DraftPart, words: DraftWords[DraftPart]): string |
   if (part === "disclosures")
     return keyOf((words as NonNullable<DraftWords["disclosures"]>).map(({ of, says }) => ({ of, says })));
   if (part === "people")
-    return keyOf((words as NonNullable<DraftWords["people"]>).map(({ name, basis }) => ({ name, basis })));
+    return keyOf(
+      (words as NonNullable<DraftWords["people"]>).map(({ name, basis, beside }) => ({ name, basis, beside })),
+    );
+  if (part === "person_facts")
+    return keyOf((words as NonNullable<DraftWords["person_facts"]>).map(({ fact, why }) => ({ fact, why })));
   return keyOf(words);
 }
 /** The words of a statement of what was left out: its sentences, and each thing left out with why. */
@@ -192,7 +206,7 @@ export function citedIn(part: DraftPart, words: DraftWords[DraftPart]): readonly
   const citing: readonly { readonly cites: readonly (DraftCite | Unseen)[] }[] =
     part === "left_out"
       ? (words as NonNullable<DraftWords["left_out"]>).sentences
-      : part === "people" || (SENTENCE_PARTS as readonly string[]).includes(part)
+      : part === "people" || part === "person_facts" || (SENTENCE_PARTS as readonly string[]).includes(part)
         ? (words as NonNullable<DraftWords["people"]> | readonly DraftSentence[])
         : [];
   return citing.flatMap((one) => one.cites.map(cited));

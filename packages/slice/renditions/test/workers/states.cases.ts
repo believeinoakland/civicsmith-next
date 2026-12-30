@@ -72,7 +72,12 @@ export const Cases = casesObject({
 
       const shot = await w.read(await photo(12, 12));
       const mark = (of: string, box: readonly [number, number, number, number]) =>
-        w.done("ann", markPhoto, { document: of, areas: [{ box, shows: "person", reason: null }] });
+        w.done("ann", markPhoto, {
+          document: of,
+          areas: [{ box, shows: "person", reason: null }],
+          lists: false,
+          publicAt: null,
+        });
       const first = await mark(shot, [0, 0, 4, 4]);
       const second = await mark(shot, [6, 6, 9, 9]);
       if (first.copy.is !== "made" || second.copy.is !== "made") throw new Error("no copy was made");

@@ -132,7 +132,9 @@ export const Cases = casesObject({
       const draft = await drafted(w, [question], [document], { of: first.case });
       await w.pass(SECOND);
 
-      const people = [{ key: "a", name: "Dana Ruiz", basis: "act", cites: [{ to: "finding", question }] }];
+      const people = [
+        { key: "a", name: "Dana Ruiz", basis: "act", beside: null, cites: [{ to: "finding", question }] },
+      ];
       const account = [
         { text: "The team wrote to the Board.", cites: [{ to: "action", action }], as: "fact", framedBy: null },
       ];
