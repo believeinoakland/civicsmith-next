@@ -134,7 +134,11 @@ import {
   draftsStating as draftsStatingImpl,
 } from "./src/held.ts";
 import { CASE_DRAFT_ID as CASE_DRAFT_IDImpl } from "./src/ids.ts";
-import { nameFinder as nameFinderImpl, namesInside as namesInsideImpl } from "./src/inside.ts";
+import {
+  nameFinder as nameFinderImpl,
+  namesInside as namesInsideImpl,
+  surnameOf as surnameOfImpl,
+} from "./src/inside.ts";
 import { textKept as textKeptImpl } from "./src/judge.ts";
 import {
   draftHoldReleased as draftHoldReleasedImpl,
@@ -240,8 +244,8 @@ export type DraftAside = "draft_aside";
 
 /** A text is blank, longer than its bound in `DRAFT_LIMITS`, on more than one line where it is one line, or not one
  *  that can be kept as it stands: it holds a control character; it is a title that has the person's name in it
- *  (`PersonTold`); or it names a person, or whom the case is addressed to, who may be one, and holds a telephone number or a street address, by `found/jurisdictions`' `contactFinder`. It is
- *  never cut (rule: what a refusal tells). */
+ *  (`PersonTold`); or it names a person, or whom the case is addressed to, who may be one, and holds a telephone number or
+ *  a street address, by `found/jurisdictions`' `contactFinder`. It is never cut (rule: what a refusal tells). */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type TextMalformed = "text_malformed";
 
@@ -431,16 +435,17 @@ export type DraftDisclosure = {
 
 /** How the case tells of a person: by their name, by a title or a role in the team's own words ("the head of the building
  *  department"), or by both. Where it is by title the name is for the team alone: neither the case nor a copy for a
- *  reader outside has it, but in what a document that goes with them says itself. A title is one line, never blank, and
- *  doesn't hold the name; else it is `TextMalformed`. */
+ *  reader outside has it, but in what a document that goes with them says itself; and a write by anybody but an owner that
+ *  gives the name, changes it or takes the person out is `NotAnOwner`. A title is one line, never blank, and doesn't hold
+ *  the name; else it is `TextMalformed`. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export type PersonTold = { readonly is: "by_name" } | { readonly is: "by_title" | "by_both"; readonly title: string };
 
 /** Why the case tells of a person: who, how they are told of, the recorded basis, and what bears it out. Whether the
- *  basis holds is judged as the case is composed, however they are told of. `beside` says why the case names a private person beside their race, ethnicity, sex, age or the
- *  like, `null` where nobody said: an owner alone writes it, and it is of the person as the entry then names them, so a
- *  write by anybody else that gives another reason, or another name, title or basis to an entry that has one, is
- *  `NotAnOwner`. */
+ *  basis holds is judged as the case is composed, however they are told of. `beside` says why the case names a private
+ *  person beside their race, ethnicity, sex, age or the like, `null` where nobody said: an owner alone writes it, and it is
+ *  of the person as the entry then names them, so a write by anybody else that gives another reason, or another name, title
+ *  or basis to an entry that has one, is `NotAnOwner`. */
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
 // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
 export type DraftPerson = {
@@ -457,13 +462,19 @@ export type DraftPerson = {
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export const namesInside: (people: readonly Pick<DraftPerson, "name" | "told">[]) => readonly string[] =
   namesInsideImpl;
-/** Takes names, and returns what takes a text and returns where any of them stands in it, whatever its capitals and
- *  whatever signs part its words, also with its last word first, and as an address escapes it. A name written otherwise,
- *  a surname alone or one with another first name, isn't found. */
+/** Takes names, and those that are given beside them, and returns what takes a text and returns where any of the first
+ *  stands in it, whatever its capitals and whatever signs part its words: with its surname first too, without the names in
+ *  the middle or what follows a name, as "Jr.", and as an address escapes it. One that is a part of a name given isn't
+ *  found, nor is a surname alone, or a name with another first name. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export const nameFinder: (
   names: readonly string[],
+  given?: readonly string[],
 ) => (text: string) => readonly { readonly from: number; readonly to: number }[] = nameFinderImpl;
+/** Takes a name, and returns the last word of its surname, before a comma where a register writes it so; `null` for a name
+ *  that has no other. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export const surnameOf: (name: string) => string | null = surnameOfImpl;
 
 /** A fact about people that this case may tell, since it is material to it: `fact` in the member's own words on one line,
  *  one fact an entry ("race"); why, never blank; and in `cites` the findings it is material to, one at least, and the
