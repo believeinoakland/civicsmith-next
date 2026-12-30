@@ -11,3 +11,9 @@
 - 15:22 plans PAPER ready; BLIND READER going -> b18-plans/paper-read.md. FOUR readers at once now: no builder before one returns
 - 15:22 acts paper READ (paper-read.md governs); BUILDER going (brief b18-1261/build.md)
 - 15:24 registers paper READ; BUILDER going. Settled: by-name removal of a machine's words asks the whole store's holds (5qbxm3); told Port of slice/action-dates + slice/guides
+- 15:26 packets paper READ; BUILDER going (without nzwg3fyp6, which waits for joint 39). Port mends action-dates + guides holds in joint 40
+- 15:27 plans paper READ; BUILDER going (raises the ui/matter notice itself). Four builders at once. NEXT: each gets a NEW reader of the code, the last reader runs the suites
+- 15:30 acts BUILT 01bf72671; READER 1 going (brief b18-1261/code-read.md). SUITES wait for the JOINT branch after joint 39, so each runs once
+- 15:33 acts SOUND (ea71a0076 a comment, read by me). Settled: a why left in an edit is the member's and goes with its document by that document's hold. DONE until the joint
+- 15:33 DRAWER of nagh8xrps + nb0k0387x going on claude/sm-b18-votes (stands on br-joint-39 9b8194ac2) -> b18-votes/paper.md; feeds in slice/determinations + success-records are Port's: agree before code
+- 15:34 registers BUILT 074345ad5c; READER 1 going -> b18-registers/read-1.md
