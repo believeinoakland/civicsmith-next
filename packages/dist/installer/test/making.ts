@@ -81,10 +81,20 @@ export function makingWorld() {
     return Response.json(state.told);
   });
 
+  /** The last question outside Cloudflare's management: whoever asked it lets go of it once it is answered. */
+  let open: Request | null = null;
+
   const reach: InstallerReach = {
     ...cloud.reach,
+    // Every question here gets its answer, so the time that one is given never runs out, however slow the machine is.
+    wait: async (ms) => {
+      const signal = open?.signal;
+      if (signal === undefined || signal.aborted) return cloud.reach.wait(ms);
+      await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+    },
     fetch: async (request) => {
       const url = new URL(request.url);
+      if (url.host !== "api.cloudflare.com") open = request;
       if (url.host === "registry.cloudflare.com") return registry(request, url);
       if (url.pathname.endsWith("/containers/registries/registry.cloudflare.com/credentials")) {
         const body: unknown = await request.json();
