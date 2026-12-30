@@ -1,6 +1,6 @@
 // `model.ts` and `rescore.ts` over a store on this machine, which is the real one's own code, with a stand-in for the model:
 // claiming, waiting, being broken off and going on, and scoring again. No model is asked, and nothing leaves this machine.
-//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-26>]
+//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-27>]
 // Without `--part` all of it is run, two parts at a time.
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
@@ -1309,7 +1309,39 @@ async function knowsWhatFellShort(): Promise<void> {
   console.log("what fell short over a long text is stored by its own name, a kept answer stays who asked it's, and a cut one's cost is told");
 }
 
-const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange, stopsInTime, goesOnAfterThem, findsItsTask, triesAgain, stopsItOnce, countsItemsOnce, waitsApart, namesTheRefused, leavesOthersAnswers, knowsWhatFellShort];
+async function asksTheFirst(): Promise<void> {
+  const names = ["page_clear", "check_tier"];
+  const db = storeWith(names);
+  const itemsOf = (name: string) => answersIn(db).filter(({ test }) => test === name).map(({ item }) => item).sort();
+  const most = async (first: number): Promise<number> => {
+    const dry = await model(db, ["--dry", `--first=${first}`]).over;
+    says(dry, new RegExp(`${2 * first} items of 2 tests`));
+    return Number(/items of 2 tests: \$([\d.]+) at the most/.exec(dry.out)?.[1]);
+  };
+  assert.ok((await most(2)) < (await most(10)), "the estimate counts the first alone");
+  const over = await model(db, ["--dry", "--first=11"]).over;
+  assert.equal(over.code, 1, over.out);
+
+  // One beyond the first is there already: it doesn't stand for one of them.
+  assert.equal((await trial(db, ["--forms=page_clear", "--each=10", "--items=7"]).over).code, 0);
+  const args = ["--first=2", `--only=${names}`];
+  const came = await model(db, args).over;
+  assert.equal(came.code, 0, came.out);
+  assert.deepEqual(names.map(itemsOf), [["page_clear-0", "page_clear-1", "page_clear-7"], ["check_tier-0", "check_tier-1"]]);
+  assert.deepEqual([...new Set(answersIn(db).filter(({ item }) => item !== "page_clear-7").map(({ test }) => test))], names, "in the order of --only");
+  areSettled(db);
+  assert.equal(inside(db, "SELECT * FROM ai_task WHERE kind = 'ask' AND state = 'done'").length, 0, "a test that lacks some of its ten isn't done in the store");
+  says(await model(db, args).over, /0 tests to ask/);
+
+  const rest = await model(db).over;
+  assert.equal(rest.code, 0, rest.out);
+  areWhole(db, names);
+  areSettled(db);
+  assert.equal(inside(db, "SELECT * FROM ai_task WHERE kind = 'ask' AND state = 'done'").length, 2);
+  console.log("with --first only the first items are asked and reckoned, in the order of --only, and a later run asks the rest and none twice");
+}
+
+const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange, stopsInTime, goesOnAfterThem, findsItsTask, triesAgain, stopsItOnce, countsItemsOnce, waitsApart, namesTheRefused, leavesOthersAnswers, knowsWhatFellShort, asksTheFirst];
 const part = option("part");
 try {
   if (part !== undefined) await (PARTS[Number(part) - 1] ?? assert.fail(`there is no part ${part}`))();

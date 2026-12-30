@@ -1,7 +1,7 @@
 // The workflow for one model: asks it every test that has no ten answers of it in the tests' store, and stores what it says.
 // Several sessions may run it at once, on as many accounts: a test is claimed before it is asked, so they share the tests.
 //   node --no-warnings tools/ai-first-tests/model.ts --model=<id> --store=<path of canon.mjs>
-//     --most=<dollars for the whole of it> [--drafts] [--only=<test,test>] [--anew] [--dry]
+//     --most=<dollars for the whole of it> [--drafts] [--only=<test,test>] [--first=<1-10>] [--anew] [--dry]
 // It asks the real model, for money, unless `CANON_DB` names a store on this machine: then a stand-in answers.
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -23,7 +23,7 @@ const MOST_REACHED = 8;
 const ALIAS: { readonly [P in Provider]: string } = { openai: "first-tests", anthropic: "default", "google-ai-studio": "default" };
 
 const given = process.argv.slice(2);
-const unknown = given.find((one) => !/^--(drafts|anew|dry|(model|store|only|most)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(drafts|anew|dry|(model|store|only|most|first)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const names = given.map((one) => one.split("=")[0]);
 if (new Set(names).size !== names.length) throw new Error("an option is given twice, and one would be passed over");
@@ -32,6 +32,11 @@ const [model, canon, only, isDry] = [option("model"), option("store"), option("o
 if (model === undefined || canon === undefined) throw new Error("give --model=<id> and --store=<path of canon.mjs>");
 const { provider, prices, long } = modelOf(model);
 const most = lowered(Number.POSITIVE_INFINITY, option("most"));
+/** `--first=<n>`: of each test only its first items, and a test that has those is done for this run. */
+const FIRST = Number(option("first") ?? ENOUGH);
+if (!(Number.isSafeInteger(FIRST) && FIRST >= 1 && FIRST <= ENOUGH)) throw new Error(`--first is to be a whole number of items, 1 to ${ENOUGH}`);
+/** Whether this run counts an item: each, or with `--first` those alone. */
+const isMeant = (item: string): boolean => FIRST === ENOUGH || Number(item.split("-").at(-1)) < FIRST;
 const isReal = !process.env.CANON_DB;
 if (isReal && !isDry && most === Number.POSITIVE_INFINITY) throw new Error("it asks for money: give the most that all of it may cost, --most=<dollars>");
 /** How long is waited for a place or for money that others hold: between two looks, and in the whole run. */
@@ -135,7 +140,7 @@ const wayOf = once(async (name): Promise<string> => {
 /** Which items of a test have an answer, whoever asked them. An item counts once, however many answers it has. */
 async function answered({ test, version, way }: { readonly test: string; readonly version: number; readonly way: string }): Promise<ReadonlySet<string>> {
   const { answers } = await ask<{ answers: readonly Listed[] }>("answers", `${test}@${version}`, model ?? "", "--protocol", way);
-  return new Set(answers.map(({ item }) => item));
+  return new Set(answers.map(({ item }) => item).filter(isMeant));
 }
 
 /** A test that is to be asked, and what came of it. */
@@ -171,8 +176,8 @@ function countOf({ answers }: Status, { test, version, way }: { test: string; ve
   const byCode = own?.by_code ?? 0;
   return { all: own?.items ?? 0, passed: (own?.flawless ?? 0) - (own?.cleared_counted ?? 0) + byCode, unread: (own?.unread ?? 0) + byCode };
 }
-/** How many of a test's items are asked: ten, or all that its folder holds. */
-const allOf = ({ folder, form }: { folder: string | null; form: FormAsked }): number => (folder === null ? ENOUGH : Math.min(ENOUGH, form.items.length));
+/** How many of a test's items are asked: ten, or the first of them, or all that its folder holds. */
+const allOf = ({ folder, form }: { folder: string | null; form: FormAsked }, most = FIRST): number => (folder === null ? most : Math.min(most, form.items.length));
 /** What a test needs to be asked, or nothing where it has all its answers by its own protocol. */
 async function prepared(present: Test, began: Status): Promise<Wanted | null> {
   const { name: test, version } = present;
@@ -185,7 +190,7 @@ async function prepared(present: Test, began: Status): Promise<Wanted | null> {
   // The store counts what was brought in as counted beside its own answers, and misses nothing where they are enough. Which
   // items those were nobody knows, so of a test that has too few of them all without an answer are asked.
   const brought = began.imported.find((one) => one.test === test && one.version === version && one.protocol === way && one.counts === 1)?.items ?? 0;
-  if (brought > 0 && before + brought >= allOf({ folder, form }) && only?.includes(test) !== true) {
+  if (brought > 0 && before + brought >= allOf({ folder, form }, ENOUGH) && only?.includes(test) !== true) {
     console.log(`  ${test}@${version} has ${brought} answers that were brought in as counted, and isn't asked again: --only=${test} asks it for money`);
     return null;
   }
@@ -222,7 +227,7 @@ async function leaveOld(tests: readonly Test[]): Promise<void> {
     const older = (await Promise.all(tests.filter(({ name, version }) => name === one.test && version < one.version).map(({ version }) => ask<{ answers: readonly Listed[] }>("answers", `${one.test}@${version}`, model ?? "", "--protocol", one.way)))).flatMap(({ answers }) => answers);
     const mine = one.before === 0 ? new Set<string>() : await answered(one);
     // Those of before the item was kept whole can't be scored again.
-    const some = older.filter(({ run, item }) => /-scored-\w{8}$/.test(run) && !mine.has(item)).sort((a, b) => (a.at < b.at ? 1 : -1));
+    const some = older.filter(({ run, item }) => /-scored-\w{8}$/.test(run) && isMeant(item) && !mine.has(item)).sort((a, b) => (a.at < b.at ? 1 : -1));
     if (some.length === 0) return;
     const said = `${one.test}@${one.version} lacks ${new Set(some.map(({ item }) => item)).size} answers that an earlier version has`;
     let why = "";
@@ -411,10 +416,10 @@ async function lackingOf(one: Wanted): Promise<{ readonly numbers: readonly numb
   if (!(await isOurs(one))) return null;
   const there = countOf(await status(), one).all === 0 ? new Set<string>() : await answered(one);
   // What is kept here is paid for, and will be sent.
-  const waiting = [...waitingFor(one)].filter((item) => !there.has(item));
+  const waiting = [...waitingFor(one)].filter((item) => isMeant(item) && !there.has(item));
   const known = new Set([...there, ...waiting]);
   // An invented item is drawn anew each time, and its number says of what kind it is.
-  const numbers = Array.from({ length: allOf(one) }, (_, n) => n).filter((n) => !known.has(`${one.test}-${n}`)).slice(0, Math.max(0, ENOUGH - known.size));
+  const numbers = Array.from({ length: allOf(one) }, (_, n) => n).filter((n) => !known.has(`${one.test}-${n}`)).slice(0, Math.max(0, FIRST - known.size));
   return { numbers, count: there.size, waiting: waiting.length };
 }
 /** So many items in a row, of whatever tests, to which the provider answered nothing are enough. */
@@ -448,7 +453,8 @@ async function work(one: Wanted): Promise<number> {
     const left = lacks.numbers.filter((n) => !over.has(n));
     const items = isFirst ? left.slice(0, 1) : left;
     if (items.length === 0 || stopped !== null) {
-      if (lacks.count >= ENOUGH) await ask("done", one.task ?? "").catch(codeOf);
+      // The store refuses that where the test hasn't its ten.
+      if (lacks.count >= FIRST) await ask("done", one.task ?? "").catch(codeOf);
       else if (lacks.waiting > 0 && one.why === "") one.why = `${lacks.waiting} answers of an earlier run are still to be sent`;
       else if (over.size > 0) one.why = passedOver();
       else if (one.why === "" && stopped === null) one.why = `its folder holds only ${one.form.items.length} items`;
@@ -649,8 +655,8 @@ try {
     }
   }, () => stopped !== null);
   if (!given.includes("--anew")) await leaveOld(tests);
-  // Those that lack only what brought no answer before come last.
-  wanted.sort((a, b) => a.before - b.before || (a.test < b.test ? -1 : 1));
+  // In the order of `--only`. Else those that lack only what brought no answer before come last.
+  wanted.sort((a, b) => (only === undefined ? 0 : only.indexOf(a.test) - only.indexOf(b.test)) || a.before - b.before || (a.test < b.test ? -1 : 1));
   console.log(`${model}, ${isReal ? "asked for money" : "a stand-in"}: ${wanted.length} tests to ask, ${not.length} that can't be, ${complete} that have all their answers`);
 
   sayOtherwise(await scoredOtherwise(ask, present.filter(({ name, version }) => began.answers.some((one) => one.test === name && one.version === version)), [model]));
@@ -714,7 +720,7 @@ try {
     await inTurn(wanted, AT_ONCE, async (one) => void there.set(one, countOf(now, one).all === 0 ? 0 : (await answered(one)).size));
     const rows = wanted.toSorted((a, b) => (a.test < b.test ? -1 : 1)).map((one) => {
       const all = there.get(one) ?? 0;
-      const why = all >= ENOUGH ? (one.asked === 0 ? "they were asked before, or by another session" : "") : `${ENOUGH - all} missing: ${one.why || (one.isOver ? "stopped" : stopped !== null ? "not reached" : one.task === "" ? "it was queued before, and the store gave others first: start this again" : "another session has it")}`;
+      const why = all >= FIRST ? (one.asked === 0 ? "they were asked before, or by another session" : "") : `${FIRST - all} missing: ${one.why || (one.isOver ? "stopped" : stopped !== null ? "not reached" : one.task === "" ? "it was queued before, and the store gave others first: start this again" : "another session has it")}`;
       return { asked: one.asked, passed: one.passed, one, why, isLacking: all < allOf(one) };
     });
     if (rows.some(({ isLacking }) => isLacking)) process.exitCode ||= INCOMPLETE;
