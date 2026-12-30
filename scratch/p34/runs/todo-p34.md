@@ -81,3 +81,4 @@
 - 02:10 UNIT 11 DONE AND READ (92dea6a20; ad28052e9 read by me, sound): wants the joint on main, main in, one check of each of its 15 packages, its PR from body.md. Left as known: findings-3.md.
 - 02:12 ARCH on 1191: new cases in a small test file of their own, that file first by once after typecheck, the rest after; no made-up value cast past its type. In worker.md; into the handoff and #35's prompt.
 - 02:13 NAMES WRITTEN (b99e5d89d6); nine commits unread: #35 starts its blind reader; joins by hand with unit 11 and 12a. Tell Bob its readings: done in chat.
+- 02:14 JOINT READY TO RUN at 5f66e0bf18 (8b in; hand-settled code read by me); 1287's ci FAILED (Port B's). Handoff being finished.
