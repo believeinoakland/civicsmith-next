@@ -525,8 +525,8 @@ export type GroupingRefused = LegUnknown | LegTwiceGrouped | CuttingLegInGround 
  *  - a calculation: on capture, its inputs; on connection, none;
  *  - an occurrence of an obligation: on capture, the held text of its rule, and its trigger: the record of its day, and,
  *    where its duty states limits for an amount, of the amounts held of the event and of the limits, how each figure was
- *    read and its document's capture; so undetermined where it can't be told whether the event lies within; on
- *    connection, none;
+ *    read and its document's capture; so undetermined where it can't be told whether the event lies within, or where
+ *    one of them was read from a table, whose document isn't told here; on connection, none;
  *  - a derived connection: on capture, none; on connection, its assertion and its weaker end;
  *  - another question, or a finding of a published case or of another team: none on either, since it takes that
  *    finding's strength, which a letter stated on connection can only lower. */

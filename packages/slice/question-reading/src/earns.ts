@@ -206,8 +206,8 @@ function passageEarns(state: State, { document, extent }: CitedPassage): readonl
 
 /** What an occurrence rests on besides, where its duty states limits: the amounts held of its event and the limits they
  *  are compared with, by the letters that bound each, how its figure was read and its document's capture; the documents
- *  they stand in, and whether those are all known. That it can't be told whether the event lies within the limits is a
- *  letter that can't be told. */
+ *  they stand in, and whether those are all known. That it can't be told whether the event lies within the limits, or
+ *  which document an amount stands in, is a letter that can't be told. */
 // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
 // canon:nvqmnn — Each step of derivation can only weaken a grade
 function amountsRead(
@@ -235,7 +235,11 @@ function amountsRead(
       const document = fact.source.passage.document as Id<string>;
       documents.add(document);
       letters.push(orNull(gradeOf(given.capturing, whole, document as Id<"INFO">))?.letter ?? null);
-    } else placed = false;
+    } else {
+      // A table's document isn't told here, and it may have come by a weaker way than the figure was read.
+      letters.push(null);
+      placed = false;
+    }
   }
   return { letters, documents: [...documents], placed };
 }
