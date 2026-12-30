@@ -1100,7 +1100,9 @@ export type QuestionAct = {
 };
 /** Takes a question, a position (or `null`) and a limit, and answers what was done to it, newest first. An act on a
  *  leg, a suggestion or a document the call may not see is left out, and so is one that names none and was on such
- *  legs or subjects alone, as a grouping may be (`linesSeen` of `slice/question-keeping`). A reminder is no act on
+ *  legs or subjects alone, as a grouping may be (`linesSeen` of `slice/question-keeping`). Of an AI's words that the
+ *  call may not be told nothing is told either: not what a question was first, nor why it was set aside while it stood
+ *  so, nor that such words were removed (`actsTold` there). A reminder is no act on
  *  the question. No act names the project it was done from. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
