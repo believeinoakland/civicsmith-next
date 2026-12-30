@@ -7,6 +7,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   type OpenProposal,
@@ -377,8 +378,6 @@ export async function openAnalysisProposalsRun(
   const args = parseProposalsAsked(given);
   if (!args.ok) return args;
   const { request, after, limit, aside, about } = args.value;
-  // Nothing is proposed on a question here, so an id that is no project the call sees finds nothing.
-  const projects = about?.filter((project) => seesItsProject(ctx, { project })) ?? null;
   const own = ctx.class === "assistant" ? ctx.caller : null;
   if (own === null && !(isMember(ctx) && suggestionsOn(state, ctx.caller))) return accept({ items: [], next: null });
   const isFor = (row: Row): boolean =>
@@ -396,7 +395,10 @@ export async function openAnalysisProposalsRun(
     .rows(
       sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, set_aside IS NOT NULL, taken_at IS NULL AND set_aside IS NULL) AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
     )
-    .filter((row) => isFor(row) && (projects === null || projects.includes(String(row.project))));
+    .filter(
+      (row) =>
+        isFor(row) && isMadeAbout(state.work, ctx, { by: text(row.proposer), project: textOrNull(row.project) }, about),
+    );
   const items: OpenProposal<AnalysisProposal>[] = [];
   for (const row of rows) {
     // Of one set aside, what was proposed may have gone with a document.

@@ -5,6 +5,7 @@ import { type CallContext, type ForeignCode, type OffendingItems, shapes } from 
 import {
   askForWork,
   declareWorkKind,
+  isMadeAbout,
   newProposalId,
   type OpenProposal,
   openProposalsShape,
@@ -271,8 +272,7 @@ export const runOpen: RunOf<typeof C.openComparisons> = async (
   const found: OpenProposal<C.ComparisonShown>[] = [];
   for (const proposal of (aside ? asideAfter : openAfter)(state, after, request)) {
     const seen = (aside ? asideSeen : openSeen)(state, ctx, proposal);
-    // Each is made for its project, and none on a question.
-    if (seen === null || (about !== null && !about.includes(seen.kept.project))) continue;
+    if (seen === null || !isMadeAbout(state.given.work, ctx, seen.kept, about)) continue;
     const { by, at, machine, request: of, aside: set, taken } = seen.kept;
     found.push({
       id: seen.kept.proposal,

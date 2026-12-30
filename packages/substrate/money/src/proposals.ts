@@ -6,6 +6,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import {
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   type OpenProposal,
@@ -41,7 +42,7 @@ import {
 } from "./judge.ts";
 import { areWordsKept, digitsOf, standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
-import { decidedSince, holdAct, isToldOf, latestActs, seesProject, setRow } from "./sets.ts";
+import { decidedSince, holdAct, isToldOf, latestActs, setRow } from "./sets.ts";
 import { isObject, json, keysAre, memberReason, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { standingDocument, standingInUse } from "./standing.ts";
 import { type MoneyState, runIn } from "./state.ts";
@@ -209,6 +210,9 @@ function proposalTold(state: MoneyState, ctx: CallContext, proposal: MoneyPropos
   return { fact: { ...fact, figure, standing, membersOnly: true } };
 }
 
+/** By whom a proposal was sent, and the project it is held for. */
+const madeBy = (row: Row) => ({ by: text(row.proposer), project: textOrNull(row.project) });
+
 /** A page of the proposals not yet decided, or of those set aside, oldest first, each only where the call may see all
  *  it names. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
@@ -221,8 +225,6 @@ export async function openMoneyProposalsRun(
   const args = parseProposalsAsked(given);
   if (!args.ok) return args;
   const { request, after, limit, aside, about } = args.value;
-  // Nothing is proposed on a question here, so an id that is no project the call sees finds nothing.
-  const projects = about?.filter((project) => seesProject(ctx, project)) ?? null;
   let position = 0;
   if (after !== null) {
     const [row] = state.rows(sql`SELECT seq, proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
@@ -234,7 +236,7 @@ export async function openMoneyProposalsRun(
   );
   const items: OpenProposal<MoneyProposal>[] = [];
   for (const row of rows) {
-    if (projects !== null && !projects.includes(String(row.project))) continue;
+    if (!isMadeAbout(state.work, ctx, madeBy(row), about)) continue;
     const held = heldIn(row);
     if (!seen(state, ctx, row, held)) continue;
     if (!aside && "inclusion" in held && decidedSince(latestActs(state, ctx, held.inclusion.set), row)) continue;

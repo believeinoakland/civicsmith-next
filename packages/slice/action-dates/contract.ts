@@ -941,8 +941,8 @@ export const proposeForAction: Op<
 > = proposeForActionImpl;
 
 /** Answers the proposals no member has decided on, or with `aside` those set aside, that name nothing the call may not
- *  see and nothing since gone; by `about`, those alone for an action of the projects named, or sent in a run over one.
- *  One whose words were expunged is in neither. */
+ *  see and nothing since gone; by `about`, those alone for an action of the projects named, or sent in a run over one
+ *  or over a question named. One whose words were expunged is in neither. */
 // canon:3c03sk — Proposal
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openActionProposals: Op<

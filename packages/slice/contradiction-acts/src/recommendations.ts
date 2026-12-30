@@ -135,11 +135,12 @@ export async function recommendRun(
 /** Whether a recommendation held already is the machine's and no member has decided on it. */
 function isMachinesOpen({ given }: ActsState, ctx: CallContext, proposal: WorkProposalId): boolean {
   for (let after: string | null = null; ; ) {
-    const page: ReturnType<typeof recommendationsOpen> = recommendationsOpen(given.acting, ctx, {
-      request: null,
-      after,
-      limit: 200,
-    });
+    const page: ReturnType<typeof recommendationsOpen> = recommendationsOpen(
+      given.acting,
+      ctx,
+      { request: null, after, limit: 200 },
+      given.work,
+    );
     const found = page.find(({ id }) => id === proposal);
     if (found !== undefined) return found.machine;
     after = page.at(-1)?.id ?? null;
@@ -153,7 +154,7 @@ export const openRun = async (
   ctx: CallContext,
   asked: ProposalsAsked,
 ): Answer<readonly OpenProposal<C.RecommendationProposal>[], never> =>
-  accept(recommendationsOpen(state.given.acting, ctx, asked));
+  accept(recommendationsOpen(state.given.acting, ctx, asked, state.given.work));
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export async function asideRun(

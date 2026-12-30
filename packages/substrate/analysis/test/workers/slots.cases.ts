@@ -15,7 +15,7 @@ import {
   captured,
   column,
   day,
-  heldUses,
+  heldDuty,
   hiddenEvent,
   looked,
   occurrenceOf,
@@ -35,7 +35,7 @@ export const Cases = casesObject({
     s,
   ) => {
     const w = await world(s);
-    const obligation = (await heldUses(w, ["waiver"])).power;
+    const { obligation } = await heldDuty(w);
     const occurrence = await occurrenceOf(w, obligation);
     const make = (cites: string, named = occurrence) =>
       act(w, createCalculation, {
@@ -81,7 +81,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s);
     const hearings = (entity: string) => ({ kind: "event", eventKind: "hearing", entity });
-    const { clerk, power: obligation } = await heldUses(w, [], false, hearings);
+    const { clerk, obligation } = await heldDuty(w, hearings);
     const key = value(await table(w, "a\r\n1\r\n", [column("a")])).written.key;
     const measuring = (occurrence: string) =>
       wrote(w, createCalculation, {

@@ -7,6 +7,7 @@ import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-st
 import {
   type Acceptance,
   askForWork,
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   newRequestId,
@@ -290,7 +291,7 @@ export async function openProposalsRun(
   )) {
     const held = heldFrom(row, state.instant());
     if ((held.aside !== null) !== aside || !seenBy(ctx, held)) continue;
-    if (about !== null && (held.project === null || !about.includes(held.project))) continue;
+    if (!isMadeAbout(state.given.work, ctx, held, about)) continue;
     if (await isGrounded(state, ctx, held)) found.push(held);
     if (found.length > limit) break;
   }

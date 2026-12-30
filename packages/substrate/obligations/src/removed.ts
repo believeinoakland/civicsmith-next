@@ -313,7 +313,7 @@ export function relationshipsRemoved(
     if (seenHeld(state, ctx, node) === null) return [];
     const met = isAsked(metBy)
       ? state.rows(
-          sql`SELECT event FROM ${MATCH} m WHERE obligation = ${node} AND event IS NOT NULL AND seq = (SELECT max(n.seq) FROM ${MATCH} n WHERE n.obligation = m.obligation AND n.occurrence = m.occurrence)`,
+          sql`SELECT event FROM ${MATCH} m WHERE obligation = ${node} AND event IS NOT NULL AND seq = (SELECT max(n.seq) FROM ${MATCH} n WHERE n.obligation = m.obligation AND n.occurrence = m.occurrence AND n.taken_back IS NULL) AND NOT EXISTS (SELECT 1 FROM ${MATCH} t WHERE t.obligation = m.obligation AND t.taken_back = m.seq)`,
         )
       : [];
     return [

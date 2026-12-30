@@ -1,7 +1,7 @@
 // What ties' ops tell a model: each op's purpose and the shape its parser takes, by the op's name, in English no
 // member reads. An op that admits the assistant and has no entry here fails as it is declared.
 import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
-import { proposedShape } from "@civicsmith/kernel-work";
+import { openProposalsShape, proposedShape } from "@civicsmith/kernel-work";
 
 const { json, orNull, record, text, whole } = shapes;
 
@@ -41,6 +41,11 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
     purpose:
       "Read a theme: its name and test, what members placed in it, and, apart, what is only proposed and what a member took out or rejected, with the reason. `removed` names a document from which something placed there, or taken out, was removed, and the day: say so.",
     args: record("The theme.", { theme, limit: limit(2000) }),
+  },
+  open_theme_proposals: {
+    purpose:
+      "List the placements in themes that were proposed and that no member has decided yet. None of them belongs to its theme.",
+    args: openProposalsShape,
   },
   themes: {
     purpose: "Search for themes whose name or test holds some words, newest first.",

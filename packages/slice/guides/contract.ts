@@ -639,9 +639,9 @@ export const proposeGuide: Op<
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, oldest first; by `about`, those alone sent in
- *  runs over projects named. One whose text is expunged is in neither. One sent in a run over a project is neither listed nor counted
- *  unless that project is in the call's sight; the assistant is answered only those sent in its own run. Admitted to a
- *  member's session and to the assistant's class. */
+ *  runs over projects or questions named. One whose text is expunged is in neither. One sent in a run over a project
+ *  is neither listed nor counted unless that project is in the call's sight; the assistant is answered only those sent
+ *  in its own run. Admitted to a member's session and to the assistant's class. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
