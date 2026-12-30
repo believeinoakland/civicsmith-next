@@ -282,19 +282,22 @@ test("what is placed is taken out by whoever placed it alone", () => {
 });
 
 // canon:s58h2s — Themes
-test("what was taken out of a theme stands apart, with who did it and why, and nothing is offered on it", () => {
-  const out = (standing: "member" | "hunch", ended: string, reason: string | null) => ({
-    ...{ placement: placement(standing, "ana"), ended, endedByHandle: "ana", endedAt: AT, reason },
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+test("a hunch rejected in a theme is set aside, to be placed all the same; what its placer took out is taken out, and nothing is offered on it", () => {
+  const out = (standing: "member" | "hunch", ended: string, reason: string | null, over: object = {}) => ({
+    ...{ placement: placement(standing, "ana", "p1"), ended, endedByHandle: "ana", endedAt: AT, reason, ...over },
   });
-  const { says, acts } = oneWith(
-    [],
-    [],
-    [out("member", "withdrawn", "It fails the test."), out("hunch", "rejected", null)],
-  );
-  for (const key of ["taken-out", "taken-out-by", "rejected-by", "taken-out-no-reason"])
-    assert.ok(says(`screen.themes.${key}`), key);
-  assert.deepEqual(acts, []);
-  assert.ok(!oneWith([], []).says("screen.themes.taken-out"));
+  const withdrawn = oneWith([], [], [out("member", "withdrawn", null)]);
+  for (const key of ["taken-out", "taken-out-by", "taken-out-no-reason"])
+    assert.ok(withdrawn.says(`screen.themes.${key}`), key);
+  assert.ok(!withdrawn.says("screen.shell.aside-count"));
+  assert.deepEqual(withdrawn.acts, []);
+  const rejected = oneWith([], [], [out("hunch", "rejected", null)]);
+  assert.ok(rejected.says("screen.shell.aside-count") && !rejected.says("screen.themes.taken-out"));
+  assert.deepEqual(rejected.acts, ["accept_theme_proposal"]);
+  const since = oneWith([], [], [out("hunch", "rejected", null, { taken: { byHandle: "dev", at: AT } })]);
+  assert.ok(since.says("screen.shell.aside-taken"));
+  assert.deepEqual(since.acts, []);
 });
 
 // canon:tnxf4b — The removal of cited material is never silent
