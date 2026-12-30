@@ -65,10 +65,9 @@
 // standing entry of an action says was sent, with a text or without, or by which it shows the receipt of a sending, unless
 // it is a reply too; one that holds a partner's signature; one of the same bytes as any of these, its redacted copy or
 // what it is the redacted copy of; and one that came only out of one, as what was attached to it. Nor is a copy of what
-// this action sent, of what a text of any sent, or of an earlier version of its texts, whatever file holds it, where the
-// words are the same and little stands beside them; nor words of a reply, or of a copy or part of one, that a letter which
-// may have come before it in that action, or one that a text of another sent, has too, as where the reply holds the letter
-// beneath it.
+// any action sent, by a text or without, or of an earlier version of this one's texts, whatever file holds it, where the
+// words are the same and little stands beside them; nor words of a reply, or of a copy or part of one, that a letter of any
+// action which may have come before it has too, as where the reply holds the letter beneath it.
 // Where one of them is kept from the call, whether the quotation stands can't be told (`text_withheld`). But a letter of an
 // action that the call may not see is as none, since a refusal by it would tell that it is there; nor is a copy known to
 // the call as one of a letter whose document, or whose words, are kept from it; nor does a document count as come another
