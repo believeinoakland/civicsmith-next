@@ -288,9 +288,17 @@ export const Cases = casesObject({
       const question = await finding(w, [{ document, place: paragraph(0) }]);
       const draft = await drafted(w, [question], [document]);
       const causes = [{ says: "The clerk was away.", shownBy: [] }, "not_established"];
+      const office = "Port Board";
+      const act: NonNullable<typeof slots.determined>["determinations"][number]["act"] = {
+        named: {
+          ...{ kind: "vote", days: null, office: { name: office, numbers: [] }, concerned: [], parties: [] },
+          ...{ within: null, rows: [], settles: false },
+        },
+        ...{ what: "A vote", office, when: null, actedBy: [] },
+      };
       const determinations = causes.map((cause, n) => ({
         ...{ determination: ["DTM-one", "DTM-two"][n], cause, rests: [], norms: [] },
-        ...{ act: { what: "A vote", office: "Port Board", when: null, actedBy: [] } },
+        act,
         ...{ by: { level: "name", name: "Ann" }, at: "2026-01-01T00:00:00Z" },
       }));
       slots.determined = { ...NOTHING_DETERMINED, determinations: determinations as never, carried: ["ACT-one"] };
