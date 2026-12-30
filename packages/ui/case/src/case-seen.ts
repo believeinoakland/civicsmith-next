@@ -208,7 +208,7 @@ type Conflict = {
 /** Each contradiction in the record that the case has to tell of: one that no owner has acknowledged, with the stamp of
  *  what is acknowledged; or one that somebody did, with who and when. */
 // canon:kz6rn4 — The disclosure is stated and attributed
-export const conflictsIn = ({ wants, notices }: Answer<"checkCase">) => [
+export const conflictsIn = ({ wants, notices }: Pick<Answer<"checkCase">, "wants" | "notices">) => [
   ...wants.flatMap((one) =>
     one.want === "conflict_acknowledged"
       ? [{ ...(one as Conflict), shown: String(one.shown), acknowledged: null, readInPart: false }]
@@ -222,7 +222,7 @@ export const conflictsIn = ({ wants, notices }: Answer<"checkCase">) => [
 ];
 
 /** The documents something is wanted of, each once. */
-export const wantedOf = ({ wants }: Answer<"checkCase">): readonly string[] =>
+export const wantedOf = ({ wants }: Pick<Answer<"checkCase">, "wants">): readonly string[] =>
   wants.flatMap((one) =>
     "document" in one
       ? [one.document as string]
@@ -232,7 +232,7 @@ export const wantedOf = ({ wants }: Answer<"checkCase">): readonly string[] =>
           ? [one.for.attested as string]
           : [],
   );
-export const candidatesOf = (checked: Answer<"checkCase">): readonly string[] =>
+export const candidatesOf = (checked: Pick<Answer<"checkCase">, "wants" | "notices">): readonly string[] =>
   conflictsIn(checked)
     .filter(({ unseen }) => !unseen)
     .map(({ conflict }) => conflict);

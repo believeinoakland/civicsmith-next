@@ -39,7 +39,7 @@ const ELSEWHERE = {
 
 export const casePreparation = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
   {
-    held: "Checked and held, ready to be signed",
+    held: "Checked and held, not signed yet",
     void: "The check no longer holds",
     published: "Published",
     undetermined: "Whether the check still holds can't be told",

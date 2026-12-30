@@ -21,7 +21,7 @@ import {
 import { calculationNamed, placeSaid } from "./case-needs.ts";
 import { evidenceOf, findingHere, questionByKey } from "./case-seen.ts";
 import { endedSaid, isOfLeftOut } from "./ceremony-left-out.ts";
-import { type CeremonyView, checkedIn, materialNamed, noticesIn } from "./ceremony-seen.ts";
+import { type CeremonyView, checkedIn, materialNamed, noticesIn, theirsIn } from "./ceremony-seen.ts";
 import {
   asked,
   byAndWhen,
@@ -39,8 +39,8 @@ import {
 } from "./parts.ts";
 import { isOfRules } from "./rules-seen.ts";
 
-/** Those that would tell something of a source, which stand together; the tensions, the events of the timeline and what was
- *  left out have sections of their own, and what is told of rules stands with those (`ceremony-rules.ts`). */
+/** Those that would tell something of a source, which stand together; the tensions, the events of the timeline, what seems
+ *  to be marked wrongly, the suggestions set aside and what was left out have sections of their own, and what is told of rules stands with those (`ceremony-rules.ts`). */
 const OF_SOURCES = [
   "source_shown",
   "shown_genuine_by",
@@ -50,7 +50,7 @@ const OF_SOURCES = [
   "judge_by_reading",
   "left_out",
 ] as const;
-const ELSEWHERE = ["conflict_stated", "timeline_events"] as const;
+const ELSEWHERE = ["conflict_stated", "marking_seems", "suggestion_aside", "timeline_events"] as const;
 const isAmong = (all: readonly string[], one: CaseNotice): boolean => all.includes(one.notice);
 
 const documentHere = materialNamed;
@@ -309,5 +309,7 @@ export function otherNotices(view: CeremonyView): View | null {
   );
   return others.length === 0
     ? null
-    : section("screen.publish.notices", rows(view, others), { means: "screen.publish.notices-means" });
+    : section(theirsIn(view) === null ? "screen.publish.notices" : "screen.publish.notices-agree", rows(view, others), {
+        means: "screen.publish.notices-means",
+      });
 }

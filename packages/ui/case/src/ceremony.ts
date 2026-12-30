@@ -28,6 +28,7 @@ import { faultRow, wantRow } from "./case-needs.ts";
 import { type Draft, isOpenTo } from "./case-seen.ts";
 import { tensions } from "./case-tensions.ts";
 import { against, isDecided } from "./ceremony-against.ts";
+import { agreement, agrees, askedToAgree, insteadOfTheirs, isAgreed } from "./ceremony-agree.ts";
 import { hasKey, keptHere, signingKey } from "./ceremony-key.ts";
 import { marking } from "./ceremony-marking.ts";
 import { ofSources, otherNotices } from "./ceremony-notices.ts";
@@ -36,6 +37,7 @@ import { held, ties } from "./ceremony-prepare.ts";
 import { rulesStated } from "./ceremony-rules.ts";
 import {
   asks,
+  asTheirs,
   type CeremonyView,
   checkedIn,
   draftIn,
@@ -43,14 +45,17 @@ import {
   isPrepared,
   type Memory,
   NOTHING,
+  type Prepared,
   preparedIn,
   type Reads,
   signingIn,
   takesPart,
+  theirRequests,
+  theirsIn,
   which,
 } from "./ceremony-seen.ts";
 import { computed, declaredBias, documents, leaves, named, permanent, preview, strengths } from "./ceremony-shown.ts";
-import { askOwner, sign, whereSigned } from "./ceremony-sign.ts";
+import { askOwner, requests, sign, whereSigned } from "./ceremony-sign.ts";
 import { thinking } from "./ceremony-thinking.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -84,9 +89,12 @@ const STEPS = [
   "marking",
   "preview",
   "ties",
+  "owners",
   "sign",
 ] as const;
-type Step = (typeof STEPS)[number];
+/** Those of an owner who agrees to the case that another prepared, or not. */
+const THEIRS = [...STEPS.filter((step) => !["ties", "owners", "sign"].includes(step)), "agree"] as const;
+type Step = (typeof STEPS)[number] | "agree";
 const STEP_WORDS: Readonly<Record<Step, Phrase>> = {
   what: "screen.publish.step-what",
   strength: "screen.publish.step-strength",
@@ -98,7 +106,9 @@ const STEP_WORDS: Readonly<Record<Step, Phrase>> = {
   marking: "screen.publish.step-marking",
   preview: "screen.publish.step-preview",
   ties: "screen.publish.step-ties",
+  owners: "screen.publish.step-owners",
   sign: "screen.publish.step-sign",
+  agree: "screen.publish.step-agree",
 };
 
 /** At which step something wanted is met; the first, where it is of the case as a whole. */
@@ -155,10 +165,13 @@ function whereNow(view: CeremonyView, draft: Draft): View {
   const prepared = valueIn(preparedIn(view));
   const isPublished = draft.stands.as === "published";
   const isHeld = prepared?.state.is === "held" && isMine(prepared, view.me);
+  const theirs = theirsIn(view);
   const waiting = new Set<Step>([
     ...(checked?.wants ?? []).map(({ want }) => WANTED_AT[want]),
     ...(checked?.faults ?? []).map(faultAt),
-    ...(isHeld ? [] : (["preview", "ties"] as const)),
+    ...(isHeld || theirs?.unseen === false ? [] : (["preview", "ties"] as const)),
+    ...(prepared !== null && isAgreed(prepared) ? [] : (["owners"] as const)),
+    ...(theirs !== null && agrees(view, theirs) ? [] : (["agree"] as const)),
     // What waits for this owner's decision, and nobody else's, of whom nothing is known here.
     ...(isOwner(view) && isDecided(view) !== true ? (["leaves"] as const) : []),
     // Asked only once nothing else keeps the case from having its whole text.
@@ -166,9 +179,12 @@ function whereNow(view: CeremonyView, draft: Draft): View {
     "sign",
   ]);
   const isDone = (step: Step): boolean => isPublished || (checked !== null && !waiting.has(step));
-  const here = STEPS.find((step) => !isDone(step));
+  // Where nobody else is asked, whoever prepared the case agrees by signing it.
+  const all: readonly Step[] =
+    theirs !== null ? THEIRS : STEPS.filter((step) => step !== "owners" || (isHeld && prepared.owners.length > 0));
+  const here = all.find((step) => !isDone(step));
   return steps(
-    STEPS.map((step) => ({
+    all.map((step) => ({
       word: STEP_WORDS[step],
       stands: isDone(step) ? "done" : step === here ? "here" : "ahead",
     })),
@@ -241,7 +257,39 @@ function before(view: CeremonyView, draft: Draft): View {
 
 const editionOf = ({ stands }: Draft): number => ("edition" in stands ? stands.edition : 1);
 
-function oneCase(view: CeremonyView, draft: Draft): View {
+/** The parts of the page where the reader is an owner and another owner prepared the case, in the same order: all that
+ *  whoever signs it is shown, of that very text, and then their answer. Where they may not see all that it rests on they
+ *  are told so once, and nothing is drawn that would have to leave out something without saying it. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+// canon:cg6zej — Publication ceremony
+function anothersCase(view: CeremonyView, draft: Draft, { unseen }: Prepared): View {
+  const open = theirRequests(view);
+  return together(
+    against(view, draft),
+    permanent(view, draft),
+    unseen ? null : strengths(view),
+    rulesStated(view, draft),
+    leaves(view, draft),
+    ...computed(view, draft),
+    named(view, draft),
+    unseen ? null : photos(view),
+    unseen ? null : tensions(view, draft),
+    unseen ? null : documents(view, draft),
+    unseen ? null : ofSources(view),
+    unseen ? null : otherNotices(view),
+    declaredBias(view, draft),
+    unseen ? null : marking(view, draft),
+    held(view),
+    thinking(view),
+    preview(view),
+    open?.is === "read" ? requests(view, open.value.requests) : null,
+    agreement(view),
+  );
+}
+
+function oneCase(given: CeremonyView, draft: Draft): View {
+  const theirs = isOpenTo(given, draft) ? theirsIn(given) : null;
+  const view = theirs === null ? given : asTheirs(given, draft);
   const { stands, aside, readers } = draft;
   const { project, draft: id } = which(view);
   const signing = valueIn(signingIn(view));
@@ -271,32 +319,37 @@ function oneCase(view: CeremonyView, draft: Draft): View {
       ? courtOver(view, OPS.writeDraft, OPS.readyEvidence, OPS.withdrawMark, OPS.judgeThinking, OPS.settlePrepared)
       : null,
     whereSigned(view),
+    theirs === null || isPublished ? null : askedToAgree(view, theirs),
+    isPublished ? null : insteadOfTheirs(view),
     isPublished
-      ? null
-      : together(
-          askOwner(view, draft),
-          canPrepare && !isUnderWay ? before(view, draft) : null,
-          against(view, draft),
-          permanent(view, draft),
-          canPrepare ? strengths(view) : null,
-          rulesStated(view, draft),
-          leaves(view, draft),
-          ...computed(view, draft),
-          named(view, draft),
-          canPrepare ? photos(view) : null,
-          isTheirs ? tensions(view, draft) : null,
-          canPrepare ? documents(view, draft) : null,
-          canPrepare ? ofSources(view) : null,
-          canPrepare ? otherNotices(view) : null,
-          declaredBias(view, draft),
-          marking(view, draft),
-          ties(view, draft),
-          held(view),
-          thinking(view),
-          preview(view),
-          canPrepare && !isUnderWay ? signingKey(view) : null,
-          sign(view, draft),
-        ),
+      ? agreement(view)
+      : theirs !== null
+        ? anothersCase(view, draft, theirs)
+        : together(
+            askOwner(view, draft),
+            canPrepare && !isUnderWay ? before(view, draft) : null,
+            against(view, draft),
+            permanent(view, draft),
+            canPrepare ? strengths(view) : null,
+            rulesStated(view, draft),
+            leaves(view, draft),
+            ...computed(view, draft),
+            named(view, draft),
+            canPrepare ? photos(view) : null,
+            isTheirs ? tensions(view, draft) : null,
+            canPrepare ? documents(view, draft) : null,
+            canPrepare ? ofSources(view) : null,
+            canPrepare ? otherNotices(view) : null,
+            declaredBias(view, draft),
+            marking(view, draft),
+            ties(view, draft),
+            held(view),
+            thinking(view),
+            preview(view),
+            agreement(view),
+            canPrepare && !isUnderWay ? signingKey(view) : null,
+            sign(view, draft),
+          ),
   );
 }
 

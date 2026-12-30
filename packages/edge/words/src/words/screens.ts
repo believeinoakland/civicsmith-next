@@ -13239,6 +13239,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.ended-way": { en: "Connect it to the question, and conclude again, to bring it into the case" },
   "screen.publish.support-left": { en: "Once connected in support of a claim, and left out: {count}" },
   "screen.publish.support-not-named": { en: "A case may not name it, so don't name it in what you left out." },
+  "screen.publish.notices-agree": { en: "Good to know before you agree" },
   "screen.publish.notices-means": { en: "None of this stops you. You decide whether it matters." },
   "screen.publish.open-public": { en: "Open the public page" },
   "screen.publish.opens": { en: "What opens of the rest of your project's thinking" },
@@ -13289,7 +13290,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.prepare-under-way": { en: "This case is being published now, so it can't be prepared again." },
   "screen.publish.prepared": { en: "The prepared case" },
   "screen.publish.prepared-another": {
-    en: "Another owner prepared it, and only they can sign it. To sign it yourself, prepare it again: the case then names you, and theirs is gone.",
+    en: "Another owner prepared it, and only they can sign it, once every owner agrees.",
   },
   "screen.publish.prepared-by": { en: "Prepared by" },
   "screen.publish.prepared-means": { en: "The exact text that would be signed, checked and held." },
@@ -13377,6 +13378,92 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.sign-decide-first": {
     en: 'Something suggested against the case waits for your decision before you can sign. It stands above, under "Suggested against the case".',
   },
+  "screen.publish.agreement": { en: "What the owners say of it" },
+  "screen.publish.agreement-means": {
+    en: "Every owner of the project agrees to what a case holds before one of them signs it.",
+  },
+  "screen.publish.agreement-was": {
+    en: "This is where the owners stood last. Nobody is asked about this edition any more.",
+  },
+  "screen.publish.agreement-all": { en: "Every owner who is asked agrees." },
+  "screen.publish.agreement-all-mine": { en: "Every owner who is asked agrees. You agree by signing it." },
+  "screen.publish.owner-agreed": { en: "Agrees" },
+  "screen.publish.owner-objects": { en: "Doesn't agree" },
+  "screen.publish.owner-asked": { en: "Their agreement is awaited" },
+  "screen.publish.owner-sees-part": {
+    en: "{owner} can't see all that this case rests on. Share it with them, or leave it out, so that they can agree.",
+  },
+  "screen.publish.owner-sight-untold": { en: "It can't be told here whether they can see all that the case rests on." },
+  "screen.publish.agree-agreed": { en: "You agree" },
+  "screen.publish.agree-objects": { en: "You don't agree" },
+  "screen.publish.agree-asked": { en: "You are asked to agree" },
+  "screen.publish.agree-top": {
+    en: "{by} prepared this case and asks every owner to agree to it. You read it here as it would be published. At the end you agree, or say what you object to.",
+  },
+  "screen.publish.agree-top-answered": {
+    en: "{by} prepared this case. You read it here as it would be published. What you said of it stands at the end, and you can change it there until the case is public.",
+  },
+  "screen.publish.agree-unseen": {
+    en: "This case rests on something you can't see, so you can't agree to it yet. Neither its text nor what was found as it was checked is shown to you. Ask {by} to share it with you, or to leave it out. You can say what you object to all the same.",
+  },
+  "screen.publish.agree-untold": {
+    en: "Whether this case still holds can't be told now, so nobody can agree to it. {by} has to check it again first. You can say what you object to all the same.",
+  },
+  "screen.publish.agree-decide-first": {
+    en: 'Something suggested against the case waits for your decision before you can agree. It stands above, under "Suggested against the case".',
+  },
+  "screen.publish.agree-draft-moved": {
+    en: 'The draft has changed since this case was prepared. You are asked to agree to the prepared text, which stands under "As a stranger will see it". What this page takes from the draft may say something else.',
+  },
+  "screen.publish.agree-ties": {
+    en: "If you have a tie to anyone this case is about and haven't declared it, do so before you agree.",
+  },
+  "screen.publish.agree-stops": { en: "This case is being published now. If you don't agree, that stops it." },
+  "screen.publish.agree-take-back": { en: "Take your agreement back" },
+  "screen.publish.agree-read-by": { en: "The other owners who can see all of the case read what you wrote." },
+  "screen.publish.objection": { en: "What do you object to?" },
+  "screen.publish.objection-help": {
+    en: "The other owners who can see all of the case read this. Nobody can sign the case until you agree.",
+  },
+  "screen.publish.objection-needed": { en: "Say what you object to." },
+  "screen.publish.objection-anew": { en: "Say it in other words" },
+  "screen.publish.anew": { en: "Prepare it yourself instead" },
+  "screen.publish.anew-means": {
+    en: "Shows what it takes for you to prepare and sign this case yourself. Nothing changes until you prepare it.",
+  },
+  "screen.publish.anew-say": {
+    en: "This is the draft as you would prepare it yourself. The case then names you as its publisher, and the one that {by} prepared is gone.",
+  },
+  "screen.publish.anew-back": { en: "Back to the case that was prepared" },
+  "screen.publish.anew-back-means": {
+    en: "Shows the case as the other owner prepared it, for you to agree to or not.",
+  },
+  "screen.publish.prepare-asks": {
+    en: "Once it is prepared, each other owner of the project is asked to agree to it. You can sign it when all of them do.",
+  },
+  "screen.publish.prepare-asks-anew": {
+    en: "What the owners said of the case prepared before ends with it. Each other owner is asked anew, and you can sign when all of them agree.",
+  },
+  "screen.publish.preview-say-agree": {
+    en: "This is the page word for word, and what you are asked to agree to. Read it to the end.",
+  },
+  "screen.publish.against-say-agree": {
+    en: "Decide on each before you agree. One owner's decision is enough. If it changes what the case says, the case has to be prepared again.",
+  },
+  "screen.publish.aside-rests": { en: "It rests on:" },
+  "screen.publish.aside-member": { en: "A member suggested this:" },
+  "screen.publish.aside-named": { en: "The case names it as set aside." },
+  "screen.publish.aside-unnamed": { en: "The case doesn't name it. It says only that a suggestion was set aside." },
+  "screen.publish.aside-limited": {
+    en: "The case says nothing of it, since it rests on something that isn't open to the whole project.",
+  },
+  "screen.publish.aside-cut": { en: "The case says nothing of it, since something it rested on is missing now." },
+  "screen.publish.marking-theirs": {
+    en: "Whoever prepared this case has read how each part is marked and said that it is right. If you think otherwise, say so at the end.",
+  },
+  "screen.publish.marking-seems-none": { en: "Nothing in it seems to be marked as what it isn't." },
+  "screen.publish.step-owners": { en: "Owners" },
+  "screen.publish.step-agree": { en: "Agree" },
   "screen.publish.sign-awaits": { en: "The agreement of these owners is still awaited before anybody can sign:" },
   "screen.publish.sign-first": { en: "You can sign once you have prepared the case and it is held." },
   "screen.publish.sign-hour": {

@@ -35,8 +35,9 @@ const key = {
 };
 const as = { case: "CASE-1", edition: 1 };
 const prepared = (state: object = { is: "held" }, more: object = {}) => ({
-  ...{ preparation: "PREP-1", draft: DRAFT, as, by: MEMBER.member, at: AT, findings: [], unseen: false },
+  ...{ preparation: "PREP-1", draft: DRAFT, as, by: MEMBER.member, at: AT, findings: [], beneath: [], unseen: false },
   ...{ opens: "closed", draftMoved: false, state, text: "one\n{}\n", notices: [], documents: [] },
+  ...{ owners: [], bar: null, weighed: [], objections: [] },
   ...more,
 });
 const statements = {
@@ -204,7 +205,7 @@ test("a prepared case that holds no more, that can't be told or that is another 
   const untold = at({ prepared: holding(prepared({ is: "undetermined" })) });
   assert.ok(untold.acts.includes("settle_prepared") && untold.says("screen.publish.untold-mine"));
   const theirs = at({ prepared: holding(prepared(undefined, { by: "dev" })) });
-  assert.ok(theirs.says("screen.publish.prepared-another") && theirs.acts.includes("prepare_case"));
+  assert.ok(theirs.says("screen.publish.prepared-another") && !theirs.acts.includes("prepare_case"));
   for (const one of [gone, untold, theirs]) assert.ok(!one.acts.includes("sign_case"));
 });
 

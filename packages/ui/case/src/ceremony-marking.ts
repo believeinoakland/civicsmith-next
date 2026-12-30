@@ -21,7 +21,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type Draft, isOpenTo } from "./case-seen.ts";
 import { placeOfText } from "./case-statements.ts";
-import { type CeremonyView, checkedIn, which } from "./ceremony-seen.ts";
+import { type CeremonyView, checkedIn, noticesIn, theirsIn, which } from "./ceremony-seen.ts";
 import { OPS } from "./ops.ts";
 import {
   asked,
@@ -126,12 +126,42 @@ function confirming(view: CeremonyView, { own, seems, shown }: Marking): View {
   );
 }
 
+/** What an owner who agrees to another's case is shown of its marking: that whoever prepared it has confirmed it, and what
+ *  seemed to be marked wrongly as they did. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+function theirs(view: CeremonyView): View {
+  const notices = noticesIn(view);
+  if (notices === null) return unreadSaid(asked(view.readings.check)) ?? note("screen.publish.marking-theirs");
+  const seems = notices.flatMap((one) => (one.notice === "marking_seems" ? one.seems : []));
+  return layout(
+    "stack",
+    note("screen.publish.marking-theirs"),
+    seems.length === 0
+      ? small(said("screen.publish.marking-seems-none"))
+      : subsection(
+          "screen.publish.marking-seems",
+          layout(
+            "sheet",
+            ...seems.map((one) =>
+              text(one, {
+                key: `seems-${one.at}`,
+                says: small(sentences(...one.why.map((why) => said(codeWord("case-judging.seems", why))))),
+              }),
+            ),
+          ),
+        ),
+    small(said("screen.publish.marking-misses")),
+  );
+}
+
+const MEANS = { means: "screen.publish.marking-means" } as const;
 /** It is asked once nothing else keeps the case from having its whole text, and of whoever prepares it alone. */
 // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
 // canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
 // canon:cg6zej — Publication ceremony
 export function marking(view: CeremonyView, draft: Draft): View | null {
   if (!isOwner(view) || !isOpenTo(view, draft)) return null;
+  if (theirsIn(view) !== null) return section("screen.publish.marking", theirs(view), MEANS);
   const checked = checkedIn(view);
   const want = checked?.wants.find((one) => one.want === "marking_confirmed");
   return section(
@@ -141,6 +171,6 @@ export function marking(view: CeremonyView, draft: Draft): View | null {
       : want === undefined
         ? note(checked.wants.length === 0 ? "screen.publish.marking-done" : "screen.publish.marking-later")
         : confirming(view, want),
-    { means: "screen.publish.marking-means" },
+    MEANS,
   );
 }

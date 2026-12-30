@@ -111,7 +111,7 @@ function addressee(view: CeremonyView, { to }: Request): View {
 
 /** The requests for comment still open on a finding of the case. They hold nothing back. */
 // canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
-const requests = (view: CeremonyView, all: ToSign["requests"]): View =>
+export const requests = (view: CeremonyView, all: ToSign["requests"]): View =>
   section(
     "screen.publish.requests",
     all === null

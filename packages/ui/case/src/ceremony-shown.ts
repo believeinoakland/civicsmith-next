@@ -38,6 +38,7 @@ import {
   documentsShown,
   materialNamed,
   preparedIn,
+  theirsIn,
   which,
   wholeIn,
 } from "./ceremony-seen.ts";
@@ -360,7 +361,7 @@ export function preview(view: CeremonyView): View {
             note(valueIn(read)?.unseen === true ? "screen.publish.preview-unseen" : "screen.publish.preview-none"))
         : layout(
             "stack",
-            note("screen.publish.preview-say"),
+            note(theirsIn(view) === null ? "screen.publish.preview-say" : "screen.publish.preview-say-agree"),
             fold(
               "preview",
               "screen.publish.preview-open",
