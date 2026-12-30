@@ -1,12 +1,38 @@
-// What the page and the guide share: a wizard as either draws it, whichever library it comes from, and how often it was
-// finished.
+// What the page and the guide share: a wizard as either draws it, whichever library it comes from, how often it was
+// finished, and how a page and an act are named.
 
+import { actWords, findWord } from "@civicsmith/edge-words";
+import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { ScriptInUse, ScriptVersion } from "@civicsmith/slice-wizard-scripts";
 import { layout, type Phrase, said, screenAddress, type View, type ViewPart, written } from "@civicsmith/ui-shell";
 import { LIBRARY, type LibraryWizard } from "./library.ts";
 
-export const AT = ["app", "wizards", ":subject"] as const;
-export const pageOf = (wizard: string | null): string => screenAddress(AT, { subject: wizard });
+export const AT = ["app", "wizards", ":subject", ":within"] as const;
+/** The address of a wizard, or of one version of a team's; of all of them, for `null`. */
+export const pageOf = (wizard: string | null, version: number | null = null): string =>
+  screenAddress(AT, { subject: wizard, within: version === null ? null : String(version) });
+
+/** Whether the member may write here: whoever may not reads every wizard, and may be walked through any. */
+export const contributes = ({ me }: { readonly me: MemberFacts | null }): boolean =>
+  me?.active === true && me.capabilities.includes("contribute");
+
+/** The screens that borrow their title from other words. */
+const BORROWED: Readonly<Record<string, Phrase>> = {
+  docket: "screen.docket-public.title",
+  elsewhere: "screen.places.elsewhere",
+  "help-spot-checks": "screen.calculation.how",
+  more: "screen.shell.place-more",
+  "published-edition": "screen.published.title",
+};
+/** A page by its own name, never by what it was about; `null` for one there no longer is. */
+export const screenNamed = (screen: string): Phrase | null =>
+  BORROWED[screen] ?? findWord(`screen.${screen}.title`)?.key ?? null;
+/** An act by the words of its button; `null` for one there no longer is. */
+export const actNamed = (act: string): Phrase | null =>
+  actWords({ name: act as Parameters<typeof actWords>[0]["name"] })?.label ?? null;
+
+/** The most characters each of these holds: `SCRIPT_LIMITS` of `slice/wizard-scripts`, to which the test holds them. */
+export const LIMITS = { name: 200, what: 300, why: 300 } as const;
 
 export const small = (...given: readonly ViewPart[]): View => layout("small", ...given);
 

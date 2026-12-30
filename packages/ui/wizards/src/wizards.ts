@@ -1,53 +1,49 @@
-// Wizards: every wizard there is, Civicsmith's own and the team's, and one of them read whole. Starting one is the guide's.
-//
-// Making a team's own (recording, revising, copying, putting in use, retiring, taking in and giving away) isn't here yet.
+// Wizards: every wizard there is, Civicsmith's own and the team's, and one of them read whole. Starting one is the guide's,
+// and so is recording one; one of the team's is `teams.ts`.
 //
 // canon:1zf3sf — Wizards
 
-import type { ScreenWordKey } from "@civicsmith/edge-words";
 import { codeWord } from "@civicsmith/edge-words";
 import {
   type Ask,
+  act,
   called,
+  each,
   empty,
   heading,
   layout,
   link,
-  list,
   look,
+  moment,
   type Phrase,
   press,
-  quiet,
   type Reading,
   row,
   type Screen,
-  type ScreenView,
   said,
   section,
   state,
   strong,
+  tabs,
   together,
   type View,
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
 import { LIBRARY, type LibraryWizard } from "./library.ts";
+import { records, takingIn } from "./making.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, OWN, ofTeam, pageOf, type Step, small, timesSaid, type Wizard } from "./parts.ts";
+import { AT, contributes, OWN, pageOf, small, timesSaid, type Wizard } from "./parts.ts";
+import { BLANK, type Memory, type Reads, type WizardsView } from "./seen.ts";
+import { stepsShown } from "./steps.ts";
+import { teamsWhole } from "./teams.ts";
+import { libraryTexts } from "./texts.ts";
 import { walker } from "./walker.ts";
 
-type Reads = {
-  readonly times: Answer<"timesFinished">;
-  readonly team: Answer<"listScripts">;
-  readonly script: Answer<"readScript">;
-};
-/** The scripts the member has turned to in the list of the team's, the last being the one before the page shown. */
-type Memory = { readonly turned: readonly string[] };
-type Whole = ScreenView<Reads, Memory>;
-/** What the page draws from: it asks for the list, or for the one wizard its address names. */
-type WizardsView = Omit<Whole, "readings"> & { readonly readings: Partial<Whole["readings"]> };
-
 const PAGE = 50;
+/** The version an address names, `null` where it names none. */
+const versionIn = (within: string | null): number | null =>
+  /^[1-9]\d{0,8}$/.test(within ?? "") ? Number(within) : null;
 const isTeams = (wizard: string): boolean => wizard.startsWith("WIZ-");
 
 const start = (wizard: string, tone: "primary" | null = null): View =>
@@ -107,29 +103,52 @@ function turning({ memory: { turned }, remember }: WizardsView, next: string | n
 
 const nameOf = (name: string | null): View => (name === null ? said("screen.wizards.unnamed") : written(name));
 
-/** The team's own that are in use, where it has any. */
-function teams(view: WizardsView, reading: Reading<Answer<"listScripts">>): View | null {
-  if (reading.is === "read" && reading.value.items.length === 0 && view.memory.turned.length === 0) return null;
+const SHOWN = ["in_use", "drafts", "awaiting", "retired"] as const;
+/** The team's own, by how they stand, and the ways to a new one. */
+function teams(view: WizardsView, reading: Reading<Answer<"listScripts">>): View {
+  const { shown, turned } = view.memory;
+  const listed = state(reading, ({ items, next }) =>
+    items.length === 0 && turned.length === 0
+      ? empty(shown === "in_use" ? "screen.wizards.team-none" : "screen.wizards.none-so")
+      : together(
+          layout(
+            "sheet",
+            ...items.map(({ script, name, broken, finished, newest, inUse, by, at }) =>
+              row({
+                key: script,
+                mark: withIcon("wizard"),
+                // Of a draft the newest version is meant, which isn't the one in use.
+                words: strong(link(pageOf(script, shown === "drafts" ? newest : null), nameOf(name))),
+                ...(broken ? { says: said("screen.wizards.broken") } : {}),
+                beneath:
+                  shown === "in_use"
+                    ? said(timesSaid(finished))
+                    : together(
+                        called(by),
+                        called(", "),
+                        moment(at),
+                        inUse === null ? null : [called(" · "), said("screen.wizards.older-in-use")],
+                      ),
+                // One put in use a moment ago by somebody else is started once the guide has read it.
+                end: shown !== "in_use" || broken || walker.find(script) === null ? null : start(script),
+              }),
+            ),
+          ),
+          turning(view, next),
+        ),
+  );
   return section(
     "screen.wizards.team",
-    state(reading, ({ items, next }) =>
-      together(
-        layout(
-          "sheet",
-          ...items.map(({ script, name, broken, finished }) =>
-            row({
-              key: script,
-              mark: withIcon("wizard"),
-              words: strong(link(pageOf(script), nameOf(name))),
-              ...(broken ? { says: said("screen.wizards.broken") } : {}),
-              beneath: said(timesSaid(finished)),
-              // One put in use a moment ago by somebody else is started once the guide has read it.
-              end: broken || walker.find(script) === null ? null : start(script),
-            }),
-          ),
-        ),
-        turning(view, next),
-      ),
+    together(
+      contributes(view) ? layout("acts", records(null, null, "screen.wizards.record")) : null,
+      tabs({
+        name: "shown",
+        label: "screen.wizards.team",
+        tabs: SHOWN.map((value) => ({ value, words: codeWord("wizard-scripts.shown", value) })),
+        stands: shown,
+        choose: (value) => view.remember({ shown: SHOWN.find((one) => one === value) ?? "in_use", turned: [] }),
+        body: listed,
+      }),
     ),
     { means: "screen.wizards.team-means" },
   );
@@ -137,47 +156,20 @@ function teams(view: WizardsView, reading: Reading<Answer<"listScripts">>): View
 
 // ---- one of them ----
 
-/** A screen by its name, or `null` for one that has none of its own. */
-const screenNamed = (id: string): Phrase | null => {
-  const key = `screen.${id}.title` as ScreenWordKey;
-  return LIBRARY_SCREENS.has(id) ? key : null;
-};
-/** The screens whose names are known to be there: those that Civicsmith's own wizards name. */
-const LIBRARY_SCREENS: ReadonlySet<string> = new Set(LIBRARY.flatMap(({ steps }) => steps.map(({ screen }) => screen)));
-
-function stepShown({ screen, what, why, draft, trip }: Step, fault: Phrase | null): View {
-  const named = screenNamed(screen);
-  const through = trip === null ? null : walker.find(trip);
-  return together(
-    what === null ? null : strong(what),
-    named === null
-      ? null
-      : [
-          called(" "),
-          quiet(said({ key: "screen.wizards.on-screen", values: { screen: { key: named as ScreenWordKey } } })),
-        ],
-    why === null ? null : small(why),
-    draft === null ? null : [small(said("screen.wizards.draft")), layout("passage", written(draft))],
-    through === null
-      ? null
-      : small(said("screen.wizards.through"), called(" "), link(pageOf(through.wizard), through.name)),
-    fault === null ? null : small(said(fault)),
-  );
-}
-const stepsShown = (steps: readonly Step[], faults: ReadonlyMap<number, Phrase> = new Map()): View =>
-  section(
-    "screen.wizards.steps",
-    layout(
-      "box",
-      list(
-        steps.map((step, at) => stepShown(step, faults.get(at + 1) ?? null)),
-        { numbered: true },
-      ),
-    ),
-  );
 const toAll = (): View => layout("links", link(pageOf(null), withIcon("back", said("screen.wizards.all"))));
 
-function ownWhole(found: LibraryWizard, wizard: Wizard, { readings: { times } }: WizardsView): View {
+/** Makes the team a copy, to be changed. It can't have the wizards whose first steps are taken before there is a member. */
+function copies(view: WizardsView, { wizard, begins }: LibraryWizard): View | null {
+  const body = libraryTexts().find((one) => one.wizard === wizard)?.body;
+  if (begins !== 1 || body === undefined || !contributes(view)) return null;
+  return act(OPS.copyScript, {
+    args: () => ({ from: { wizard, body }, name: null }),
+    then: ({ written: { script } }) => view.go(pageOf(script)),
+  });
+}
+
+function ownWhole(found: LibraryWizard, wizard: Wizard, view: WizardsView): View {
+  const { times } = view.readings;
   const count = times?.is === "read" ? times.value.finished[0] : null;
   return together(
     heading("screen.wizards.purpose", found.name, said(found.says)),
@@ -190,36 +182,9 @@ function ownWhole(found: LibraryWizard, wizard: Wizard, { readings: { times } }:
         )
       : together(
           found.begins > 1 ? small(said("screen.wizards.from-home")) : null,
-          layout("acts", start(found.wizard, "primary")),
+          layout("acts", start(found.wizard, "primary"), copies(view, found)),
         ),
     stepsShown(wizard.steps),
-    toAll(),
-  );
-}
-
-function teamsWhole(reading: Reading<Answer<"readScript">>): View {
-  return together(
-    state(reading, ({ script, body, faults, state: stands }) => {
-      const wizard = body === null ? null : ofTeam(script, body);
-      const name = body === null ? said("screen.wizards.unnamed") : written(body.name);
-      const canStart = stands === "in_use" && walker.find(script) !== null;
-      return together(
-        heading("screen.wizards.purpose", { thing: name, card: [] }, said(codeWord("wizard-scripts", stands))),
-        canStart
-          ? layout("acts", start(script, "primary"))
-          : stands !== "in_use"
-            ? small(said("screen.wizards.not-in-use"))
-            : faults.length === 0
-              ? null
-              : small(said("screen.wizards.broken")),
-        wizard === null
-          ? small(said("screen.wizards.words-gone"))
-          : stepsShown(
-              wizard.steps,
-              new Map(faults.map(({ code, step }) => [step, codeWord("wizard-scripts.fault", code)] as const)),
-            ),
-      );
-    }),
     toAll(),
   );
 }
@@ -237,16 +202,27 @@ export const wizards: Screen<Reads, Memory> = {
     if (found !== undefined) return said(found.name);
     return script?.is === "read" && script.value.body !== null ? written(script.value.body.name) : null;
   },
-  memory: { turned: [] },
-  asks: ({ subject }, { turned }) =>
+  memory: BLANK,
+  asks: ({ subject, within }, { shown, turned, versions, acts }) =>
     ({
       ...(subject === null && {
         times: look(OPS.timesFinished, { wizards: LIBRARY.map(({ wizard }) => wizard) }),
-        team: look(OPS.listScripts, { show: "in_use", after: turned.at(-1) ?? null, limit: PAGE }),
+        team: look(OPS.listScripts, { show: shown, after: turned.at(-1) ?? null, limit: PAGE }),
       }),
       ...(subject !== null &&
         LIBRARY.some(({ wizard }) => wizard === subject) && { times: look(OPS.timesFinished, { wizards: [subject] }) }),
-      ...(subject !== null && isTeams(subject) && { script: look(OPS.readScript, { script: subject, version: null }) }),
+      ...(subject !== null &&
+        isTeams(subject) && {
+          script: look(OPS.readScript, { script: subject, version: versionIn(within) }),
+          versions: each(
+            look(OPS.scriptVersions, { script: subject, after: versions.at(-1) ?? null, limit: PAGE }),
+            ({ items }) =>
+              items
+                .filter(({ beginning }) => beginning.how === "copied_from_civicsmith")
+                .map(({ script, version }) => look(OPS.readScript, { script, version })),
+          ),
+          history: look(OPS.scriptHistory, { script: subject, after: acts.at(-1) ?? null, limit: PAGE }),
+        }),
     }) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view: WizardsView) => {
     const { subject } = view.address;
@@ -256,11 +232,12 @@ export const wizards: Screen<Reads, Memory> = {
         heading("screen.wizards.purpose", "screen.wizards.title", said("screen.wizards.head-says")),
         own(view),
         team === undefined ? null : teams(view, team),
+        contributes(view) ? takingIn(view) : null,
       );
     const at = LIBRARY.findIndex(({ wizard }) => wizard === subject);
     const [found, wizard] = [LIBRARY[at], OWN[at]];
     if (found !== undefined && wizard !== undefined) return ownWhole(found, wizard, view);
-    if (script !== undefined) return teamsWhole(script);
+    if (script !== undefined) return together(teamsWhole(view, script), toAll());
     return together(
       heading("screen.wizards.purpose", "screen.wizards.title"),
       empty("screen.wizards.none-here"),

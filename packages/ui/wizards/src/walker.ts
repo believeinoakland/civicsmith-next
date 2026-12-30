@@ -1,14 +1,14 @@
 // The walk: which wizard a member is being taken through, at which step, and what of each kind they last had open. It is
 // held in the memory of the guide's panel, which lasts while they are signed in and the page is open, and nowhere else:
 // where somebody stopped is kept nowhere. The page Wizards and the mark on each screen begin a walk by this same walker,
-// which is the one thing in this package that outlives a screen.
+// which is the one thing in this package that outlives a screen. It holds a recording too, until the member keeps it.
 //
 // Nothing here presses an act, or fills in anything.
 //
 // canon:mrj45g — Wizards are on the main roads and never gates; leaving one at any step is a non-event
 // canon:skfwwy — A wizard never says or submits anything for a member; the member alone presses an act's button
 
-import type { ScriptInUse } from "@civicsmith/slice-wizard-scripts";
+import type { RecordedStep, ScriptInUse } from "@civicsmith/slice-wizard-scripts";
 import { type About, type GuideDesk, look, type Reading, type ScreenDesk } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
 import { OWN, ofTeam, type Step, type Wizard } from "./parts.ts";
@@ -63,14 +63,9 @@ const holding = (held: Held, screen: string, about: About): Held => {
     const kind = id === null ? null : kindOf(id);
     if (kind !== null && id !== null) kinds[kind] = id;
   }
-  return { screens: { ...held.screens, [screen]: about }, kinds };
+  const like = kindOf(about.subject) === "project" ? LIKE[screen] : undefined;
+  return { screens: { ...held.screens, [screen]: about, ...(like !== undefined && { [like]: about }) }, kinds };
 };
-
-/** What a screen was last open on in this walk, there or at the one like it. */
-function heldAt({ screens }: Held, screen: string): About | null {
-  const [here, like] = [screens[screen], screens[LIKE[screen] ?? ""]];
-  return here ?? (like?.subject != null && kindOf(like.subject) === "project" ? like : null);
-}
 
 /** A walk: the wizard; the step it is at, from 0; the steps whose act was answered; and the walk it is a side trip of. */
 export type Walk = {
@@ -79,11 +74,22 @@ export type Walk = {
   readonly done: ReadonlySet<number>;
   readonly from: Walk | null;
 };
+/** A recording under way: its number, which tells the name typed for it from another's; the script it is a new version of,
+ *  with its name, or `null` for a new one; and each step, with a number that tells it from its neighbors. A step is a page
+ *  that was opened or an act that was answered there: what the page was about, and what was typed, chosen or shown, the
+ *  guide isn't told or leaves out. */
+// canon:37g14z — A member authors a script by recording a walk-through or by asking the assistant
+export type Recording = {
+  readonly n: number;
+  readonly onto: { readonly script: string; readonly name: string } | null;
+  readonly steps: readonly (RecordedStep & { readonly n: number })[];
+};
 /** Everything the guide knows. `offered` is the screen whose wizards are listed to choose from; `here`, the screen before
  *  the member; `isAway`, that they asked for the step's button and it wasn't on the page; `team`, the team's own wizards
  *  that are offered, and `times`, how often each wizard was finished, as far as either was read. */
 export type Memory = {
   readonly walk: Walk | null;
+  readonly recording: Recording | null;
   readonly offered: string | null;
   readonly here: { readonly screen: string; readonly about: About } | null;
   readonly held: Held;
@@ -93,6 +99,7 @@ export type Memory = {
 };
 export const BLANK: Memory = {
   walk: null,
+  recording: null,
   offered: null,
   here: null,
   held: NOTHING,
@@ -107,18 +114,21 @@ export function lacksOf({ walk, held }: Pick<Memory, "walk" | "held">): Kind | n
   if (walk === null) return null;
   const { screen } = stepOf(walk);
   const needs = NEEDS[screen];
-  if (needs === undefined || heldAt(held, screen) !== null) return null;
+  if (needs === undefined || held.screens[screen] !== undefined) return null;
   return needs.any.some((kind) => held.kinds[kind] !== undefined) ? null : needs.asks;
 }
 
 /** The acts after which the team's own wizards, or the counts, may read otherwise. */
 const CHANGES_WIZARDS = /_wizard(_|$)/;
+/** The acts pressed in the guide itself, which are no step of what is recorded. */
+const GUIDES: readonly string[] = [OPS.finishWizard.name, OPS.recordScript.name];
 const PAGE = 50;
 
 export class Walker {
   #desk: GuideDesk | null = null;
   #panel: ScreenDesk<Memory> | null = null;
   #now: Memory = BLANK;
+  #count = 0;
 
   // ---- what it is told ----
 
@@ -131,6 +141,7 @@ export class Walker {
       if (offered !== null && offered !== screen) this.close();
       // What a colleague put in use since is startable where the page lists it.
       if (screen === "wizards") void this.#read();
+      this.#records({ screen, act: null });
       if (walk === null) return this.#set({ here });
       this.#set({ here, held: holding(held, screen, about), isAway: false });
       this.#ring();
@@ -138,7 +149,8 @@ export class Walker {
     desk.onAct((op, answered) => {
       if (!answered) return;
       if (CHANGES_WIZARDS.test(op)) void this.#read();
-      const { walk } = this.#now;
+      const { walk, here } = this.#now;
+      if (here !== null && !GUIDES.includes(op)) this.#records({ screen: here.screen, act: op });
       if (walk !== null && stepOf(walk).act === op)
         this.#set({ walk: { ...walk, done: new Set([...walk.done, walk.at]) }, isAway: false });
     });
@@ -170,17 +182,41 @@ export class Walker {
   through(screen: string): readonly Wizard[] {
     return [...OWN, ...this.#now.team].filter((one) => one.starts === screen && one.begins !== null);
   }
-  /** Starts the one that begins at a screen, or lists them where there are several. */
+  /** Lists those that start at a screen, to start one of or record another from there. */
   offer(screen: string): void {
-    const [first, ...others] = this.through(screen);
-    if (first !== undefined && others.length === 0) return this.start(first.wizard);
     this.#set({ offered: screen });
     this.#desk?.show(true);
   }
-  /** Closes that list; a walk that was under way stands behind it. */
+  /** Closes that list; a walk or a recording that was under way stands behind it. */
   close(): void {
     this.#set({ offered: null });
-    if (this.#now.walk === null) this.#desk?.show(false);
+    this.#hide();
+  }
+  /** Begins a recording: at a screen, or at the next that is opened, where none is given. One that is under way already
+   *  is only shown, since beginning another would lose it. */
+  record(screen: string | null, onto: Recording["onto"] = null): void {
+    if (this.#now.recording === null) {
+      this.#count += 1;
+      const steps = screen === null ? [] : [{ screen, act: null, n: 0 }];
+      this.#set({ recording: { n: this.#count, onto, steps } });
+    }
+    this.#set({ offered: null });
+    this.#desk?.show(true);
+  }
+  /** Takes a step out of the recording. */
+  takeOut(n: number): void {
+    const { recording } = this.#now;
+    if (recording !== null)
+      this.#set({ recording: { ...recording, steps: recording.steps.filter((step) => step.n !== n) } });
+  }
+  /** Ends the recording: it was kept, or the member lets it go. */
+  drop(): void {
+    this.#set({ recording: null });
+    this.#hide();
+  }
+  /** Opens the page of a script that was kept, at the version that was. */
+  opens(script: string, version: number): void {
+    this.#desk?.open("wizards", { subject: script, within: String(version) });
   }
   start(wizard: string): void {
     const found = this.find(wizard);
@@ -216,7 +252,7 @@ export class Walker {
     if (from !== null) return this.#arrive(finished ? { ...from, done: new Set([...from.done, from.at]) } : from);
     this.#set({ walk: null, offered: null, held: NOTHING, isAway: false });
     this.#desk?.ring(null);
-    this.#desk?.show(false);
+    this.#hide();
   }
   /** Opens the page of the step: where the member last had it, or on what they last had open of a kind that it takes. */
   go(): void {
@@ -226,7 +262,7 @@ export class Walker {
     if (here?.screen === screen) return this.#ring();
     const kind = NEEDS[screen]?.any.find((one) => held.kinds[one] !== undefined);
     const subject = kind === undefined ? null : (held.kinds[kind] ?? null);
-    this.#desk?.open(screen, heldAt(held, screen) ?? { ...NOWHERE, subject });
+    this.#desk?.open(screen, held.screens[screen] ?? { ...NOWHERE, subject });
   }
   /** Opens the page of the step on the one the member has chosen. */
   choose(subject: string): void {
@@ -242,6 +278,23 @@ export class Walker {
   }
 
   // ---- its own ----
+
+  /** Closes the dock where nothing is under way: what is recorded goes on in sight. */
+  #hide(): void {
+    if (this.#now.walk === null && this.#now.recording === null) this.#desk?.show(false);
+  }
+  /** Adds a step to the recording. An act takes the place of the page it is on, since a step is both; a page opened again,
+   *  as on something else of its kind, is no step more. */
+  #records({ screen, act }: RecordedStep): void {
+    const { recording } = this.#now;
+    if (recording === null) return;
+    const last = recording.steps.at(-1);
+    const isThere = last?.screen === screen;
+    if (act === null && isThere) return;
+    const before = isThere && last.act === null ? recording.steps.slice(0, -1) : recording.steps;
+    const n = Math.max(-1, ...recording.steps.map((step) => step.n)) + 1;
+    this.#set({ recording: { ...recording, steps: [...before, { screen, act, n }] } });
+  }
 
   #set(some: Partial<Memory>): void {
     this.#now = { ...this.#now, ...some };

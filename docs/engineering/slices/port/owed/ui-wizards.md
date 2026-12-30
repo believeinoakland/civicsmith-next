@@ -1,6 +1,6 @@
 # `ui-wizards`: Civicsmith's own wizards, the guide and the page Wizards
 
-`ui/wizards` (`2e0tnh`), a new package: 21 of the canon's 23 wizards, the guide in the dock, "Show me how" on every screen where a wizard starts, and the page Wizards, where each can be read and started. `ui/shell` tells a guide what a screen is about, opens a screen for it by its id, opens the fold a button stands in, and answers whether the button is on the page. No notice was open on it.
+`ui/wizards` (`2e0tnh`), a new package: 21 of the canon's 23 wizards, the guide in the dock, "Show me how" on every screen where a wizard starts, and the page Wizards, where each can be read and started, and where a team makes its own: recorded, copied or taken in from another team, revised, put in use, retired, given away, and its words removed for good. `ui/shell` tells a guide what a screen is about, opens a screen for it by its id, opens the fold a button stands in, and answers whether the button is on the page. No notice was open on it.
 
 ## Read, where the canon and the screens say two things
 
@@ -16,6 +16,11 @@
 - `trezqy`: the invitation has no id that anybody gives, so the step asks for the team's name for them alone.
 - `p7vefe`: the step names the part of the action's page where it is kept inside the team.
 - The hunch (`hr0fvt`) is kept on Question; settling a date and being reminded of it on Action, and of an option's date on Action plan.
+- `1zf3sf`, "Submit for approval; Approve": no button submits, and "Approve" stands on another team's alone (item 150). `f1x1mf`, `ezwtwp`: a revision words, reorders and leaves out; there is no editor by hand and no grant.
+- `37g14z`, "screens and acts, never values": a recording lists the pages opened and the acts answered, by their own names. What a page was about, its title and what was typed are left out, and the member can take out any step before keeping it, since every member can read which acts were pressed and by whom.
+- `p6cndm`, "a click starts one, or records a new one from there": the mark always opens the list, also where one wizard starts, since the recording begins there too. *Tradeoff:* one press more to start.
+- Set up and claim and Welcome a new member can't be copied: their first steps are no acts of a member's session, and the copy would be refused.
+- Recording again onto a script gives a version whose steps have no words (`recordScript`). *Tradeoff:* its words are written anew, from the earlier version that is still read.
 
 ## Met
 
@@ -23,7 +28,7 @@
 
 ## Owes
 
-- Wizards, a team's own: recording ("or records a new one from there", `p6cndm`), revising, copying, putting in use, retiring, versions and history, taking in, approving and giving away, removing words for good, and what the assistant proposed. Until then the page shows the team's that are in use, and says nothing of making one.
+- What the assistant is asked for and proposes (`37g14z`, `ktrr5h`): asking, and taking up or setting aside a proposal, with removing one's words for good. Nothing answers such a request yet (`slice/run-kinds`, `slice/assistant`), so no button for it stands on the page.
 - The words a wizard offers as a draft stand in the dock, labeled, and not in the field (`00kyqw`, DEC-120): the shell has no way to place them. None of Civicsmith's own has one.
 - Publication ceremony: publishing at a set time (item 82).
 
@@ -40,4 +45,4 @@
 
 ## Must act
 
-- `ui/shell` GuideDesk, StepWalked -> none: only `ui/wizards` guides, and `ui/entry`'s walk gives a step as before.
+- `ui/shell` GuideDesk, StepWalked -> none: the guide is told of the acts of the page before the member and of its own panel, and no longer of the assistant's, or of one that ended after its page was left; only `ui/wizards` guides, and `ui/entry`'s walk gives a step as before.

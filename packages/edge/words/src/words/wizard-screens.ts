@@ -15,6 +15,7 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.back": { en: "Back" },
   "screen.wizards.back-means": { en: "Goes back one step. What you did stays done." },
   "screen.wizards.back-to": { en: "When this ends you go back to" },
+  "screen.wizards.began": { en: "It began as:" },
   "screen.wizards.broken": {
     en: "Not offered now: a step of it can't be followed. It is offered again once that is put right.",
   },
@@ -171,6 +172,8 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.draft": {
     en: "Words offered by whoever made this wizard. They are yours only once you have made them so:",
   },
+  "screen.wizards.draft-out": { en: "Leave them out" },
+  "screen.wizards.draft-words": { en: "The words offered" },
   "screen.wizards.escalation": { en: "Take an escalation to its next stage" },
   "screen.wizards.escalation-1-what": {
     en: 'Read where the escalation stands. Each stage is a question, such as "Did we tell them?" or "What did they say?".',
@@ -224,6 +227,8 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.from-home": {
     en: "The first two steps are part of joining. Starting it takes you on from your team's home.",
   },
+  "screen.wizards.from-nobody": { en: "Its file names no team." },
+  "screen.wizards.from-team": { en: "Its file names the team {team}. Nothing proves that they made it." },
   "screen.wizards.get-record": { en: "Get a record" },
   "screen.wizards.get-record-1-what": {
     en: "Look first: is the record already public? Search what your team holds and where the office publishes.",
@@ -266,6 +271,7 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.head-says": {
     en: "Each takes you through something one step at a time, on the screens where it is done. Nothing depends on one, and you can leave at any step.",
   },
+  "screen.wizards.history": { en: "What was done to it" },
   "screen.wizards.invite": { en: "Invite a member" },
   "screen.wizards.invite-1-what": {
     en: "Who: the name your team has for them, never their legal name.",
@@ -319,13 +325,19 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.money-says": {
     en: "Walks you from a budget or a contract to a trail of figures, each with its source.",
   },
+  "screen.wizards.name": { en: "What it is called" },
+  "screen.wizards.name-help": {
+    en: "Every member sees it. Name the journey, and no person, project or anything your team keeps to itself.",
+    protected: true,
+  },
+  "screen.wizards.name-needed": { en: "Give it a name first." },
   "screen.wizards.needs-account": { en: "To begin, choose on Your AI what you connect. This step goes on there." },
   "screen.wizards.needs-action": { en: "Open the action first. This step goes on there." },
   "screen.wizards.needs-document": { en: "Open the document first. This step goes on there." },
+  "screen.wizards.needs-matter": { en: "Open the matter first, from its project. This step goes on there." },
   "screen.wizards.needs-option": {
     en: "At the option on its plan, press “Start…”. Where its action was started already, open that. This step goes on there.",
   },
-  "screen.wizards.needs-matter": { en: "Open the matter first, from its project. This step goes on there." },
   "screen.wizards.needs-project": { en: "Choose the project first." },
   "screen.wizards.needs-project-none": { en: "You take part in no project yet. Start or join one first." },
   "screen.wizards.needs-question": { en: "Open the question first, from its project. This step goes on there." },
@@ -335,9 +347,18 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.next": { en: "Next" },
   "screen.wizards.next-means": { en: "Goes to the next step. You can go on whether or not you did this one." },
   "screen.wizards.none-here": { en: "There is no wizard at this address." },
+  "screen.wizards.none-so": { en: "None now." },
   "screen.wizards.not-in-use": { en: "This wizard isn't in use, so it can't be started." },
+  "screen.wizards.not-whole": { en: "This version can't be put in use yet. What is missing stands at each step." },
   "screen.wizards.offered": { en: "Wizards that start here" },
+  "screen.wizards.older-in-use": { en: "an older version is in use" },
   "screen.wizards.on-screen": { en: "On {screen}" },
+  "screen.wizards.on-screen-act": { en: "On {screen}: {act}" },
+  "screen.wizards.only-looks": { en: "Only looked at" },
+  "screen.wizards.original": { en: "See the original" },
+  "screen.wizards.original-changed": { en: "The original has a newer version in use:" },
+  "screen.wizards.original-changed-ours": { en: "Civicsmith has changed the original since." },
+  "screen.wizards.original-gone": { en: "This release no longer has the original." },
   "screen.wizards.other-case": { en: "Use another team's case" },
   "screen.wizards.other-case-1-what": { en: "Import the case into its own read-only project." },
   "screen.wizards.other-case-1-why": { en: "Another team's work stays marked as theirs, and cannot be edited." },
@@ -354,6 +375,7 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.other-case-says": {
     en: "Walks you through bringing in another team's case and checking it before you rely on it.",
   },
+  "screen.wizards.other-in-use": { en: "Another version is in use." },
   "screen.wizards.own": { en: "Civicsmith's own" },
   "screen.wizards.own-means": { en: "They come with Civicsmith, for every team." },
   "screen.wizards.pick-up-plan": { en: "Pick up a plan" },
@@ -441,6 +463,32 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.purpose": {
     en: "Walks through what is done here in several steps, on the screens where it is done.",
   },
+  "screen.wizards.read-newest": { en: "Read the newest" },
+  "screen.wizards.record": { en: "Record a new wizard" },
+  "screen.wizards.record-again": { en: "Record its steps again" },
+  "screen.wizards.record-again-means": {
+    en: "The guide lists the pages you open and the buttons you press. They become a new version, whose steps have no words yet. The earlier versions stay.",
+  },
+  "screen.wizards.record-here": { en: "Record a new one from here" },
+  "screen.wizards.record-keep": { en: "Keep it as a draft" },
+  "screen.wizards.record-means": {
+    en: "Go through a journey as you always do. The guide lists the pages you open and the buttons you press, and nothing is kept until you say so.",
+  },
+  "screen.wizards.record-stop": { en: "Drop it" },
+  "screen.wizards.record-stop-means": {
+    en: "Ends the recording and keeps nothing of it. What you did on the pages stays done.",
+  },
+  "screen.wizards.recording": { en: "Recording" },
+  "screen.wizards.recording-none": { en: "Nothing is recorded yet. Open the page where the journey starts." },
+  "screen.wizards.recording-onto": { en: "A new version of" },
+  "screen.wizards.recording-says": {
+    en: "Go through the journey on the real pages: what you do there is really done. Each page you open and each button you press is listed here.",
+  },
+  "screen.wizards.recording-seen": {
+    en: "What you type, choose or read is never recorded, nor which project or document a page is about. Once you keep the recording, every member can read these steps and see that you recorded them, so take out any that you would rather not show.",
+    protected: true,
+  },
+  "screen.wizards.recording-too": { en: "Your recording goes on meanwhile." },
   "screen.wizards.refer": { en: "Refer it to an oversight body" },
   "screen.wizards.refer-1-what": { en: "Choose a referral to the oversight body as the option." },
   "screen.wizards.refer-1-why": { en: "Choosing records why this option, now." },
@@ -470,7 +518,28 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.refer-7-what": { en: "When they reply, record it, with their own words for its status." },
   "screen.wizards.refer-7-why": { en: "Outcomes are kept in the oversight body's own terms." },
   "screen.wizards.refer-says": { en: "Walks you through asking an oversight body to look into something." },
+  "screen.wizards.remove": { en: "Remove words of it for good" },
+  "screen.wizards.remove-every": { en: "What every version says" },
+  "screen.wizards.remove-needed": { en: "Choose which words first." },
+  "screen.wizards.remove-reason": { en: "The reason given at act" },
+  "screen.wizards.remove-says": {
+    en: "For words your team may not hold. Who did what, and when, stays. A file your team already gave away can't be reached.",
+  },
+  "screen.wizards.remove-version": { en: "What version {version} says" },
+  "screen.wizards.remove-which": { en: "Which words" },
+  "screen.wizards.removed": { en: "Those words are gone for good." },
+  "screen.wizards.removed-also": { en: "These may say the same, and are still there:" },
+  "screen.wizards.removed-proposals": { en: "So may something that was proposed for it." },
   "screen.wizards.required": { en: "Every team has this one." },
+  "screen.wizards.revise": { en: "Change what it says" },
+  "screen.wizards.revise-means": { en: "Opens its name and the words of each step, to be saved as a new version." },
+  "screen.wizards.revising": { en: "What the new version says" },
+  "screen.wizards.revising-says": {
+    en: "Every member can read what you write here, and so can another team, if a member gives them this wizard. Say what a step is and why it is needed. What to conclude is for whoever walks it.",
+    protected: true,
+  },
+  "screen.wizards.revising-stop": { en: "Leave it as it is" },
+  "screen.wizards.revising-stop-means": { en: "Closes this. No version is saved." },
   "screen.wizards.set-up": { en: "Set up and claim" },
   "screen.wizards.set-up-1-what": {
     en: "Make it yours: with the one-time password (already filled in if you came straight from the installer), choose your handle and your own password, and claim.",
@@ -543,6 +612,12 @@ export const WIZARD_SCREEN_WORDS = {
     protected: true,
   },
   "screen.wizards.set-up-says": { en: "Walks you from claiming a new Civicsmith to a team that is ready to work." },
+  "screen.wizards.share": { en: "Give it to another team" },
+  "screen.wizards.share-says": {
+    en: "Your team gets a file, and you send it yourself. It holds this version's name and every word of its steps, with your team's short name, and names no member. Read it through first: whoever has the file can read all of it, and it can't be taken back.",
+    protected: true,
+  },
+  "screen.wizards.share-send": { en: "This is the file. Send it to the other team as you like." },
   "screen.wizards.start": { en: "Start it" },
   "screen.wizards.start-means": {
     en: "Opens its first step, with a guide beside it. Nothing is changed by starting it.",
@@ -573,12 +648,28 @@ export const WIZARD_SCREEN_WORDS = {
     en: "Walks you from an option of a plan to an action that is sent and recorded.",
   },
   "screen.wizards.step": { en: "Step {step} of {steps}" },
+  "screen.wizards.step-at": { en: "Step {step}. " },
+  "screen.wizards.step-down": { en: "Move down" },
+  "screen.wizards.step-down-means": { en: "Puts this step after the next one." },
+  "screen.wizards.step-out": { en: "Leave this step out" },
+  "screen.wizards.step-out-means": { en: "The new version won't have it. The version you read keeps it." },
+  "screen.wizards.step-up": { en: "Move up" },
+  "screen.wizards.step-up-means": { en: "Puts this step before the one above." },
   "screen.wizards.steps": { en: "Its steps" },
+  "screen.wizards.steps-needed": { en: "Keep at least one step." },
   "screen.wizards.stop": { en: "Stop" },
   "screen.wizards.stop-means": { en: "Ends the walk. What you did stays done, and nobody is told." },
   "screen.wizards.stop-trip-means": {
     en: "Leaves this part and goes back to the step you came from. What you did stays done.",
   },
+  "screen.wizards.take-in": { en: "A wizard from another team" },
+  "screen.wizards.take-in-file": { en: "The file they gave you" },
+  "screen.wizards.take-in-needed": { en: "Choose the file first." },
+  "screen.wizards.take-in-says": {
+    en: "It is offered to nobody until a member of your team has read it, approved it and put it in use.",
+  },
+  "screen.wizards.take-out": { en: "Take out" },
+  "screen.wizards.take-out-means": { en: "This step won't be kept. What you did there stays done." },
   "screen.wizards.team": { en: "Your team's" },
   "screen.wizards.team-identity": { en: "Say who your team is" },
   "screen.wizards.team-identity-1-what": { en: "What kind of team are you? Pick one or more, or describe your own." },
@@ -600,7 +691,15 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.team-identity-says": {
     en: "Walks you through what new members, and readers if you like, are told of your team.",
   },
-  "screen.wizards.team-means": { en: "Wizards that members of your team made or brought in, and that are in use." },
+  "screen.wizards.team-means": {
+    en: "Wizards that members of your team made or brought in. Any member can start those in use.",
+  },
+  "screen.wizards.team-none": {
+    en: "None yet. Record one, or copy one of Civicsmith's from its page and change the copy.",
+  },
+  "screen.wizards.theirs": {
+    en: "Another team made this. Read each step first. Once a member approves it, your team can put it in use and change it.",
+  },
   "screen.wizards.through": { en: "From here you can go through" },
   "screen.wizards.ties": { en: "Your ties" },
   "screen.wizards.ties-1-what": { en: "List your employer, relatives, and businesses you have an interest in." },
@@ -642,7 +741,12 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.title": { en: "Wizards" },
   "screen.wizards.trip": { en: "This step can take you through" },
   "screen.wizards.trip-means": { en: "Takes you through it, and brings you back to this step. Next passes over it." },
+  "screen.wizards.trip-none": { en: "None" },
+  "screen.wizards.trip-through": { en: "Another wizard this step can lead through" },
   "screen.wizards.unnamed": { en: "A wizard whose name was removed" },
+  "screen.wizards.version": { en: "Version {version}" },
+  "screen.wizards.version-of": { en: "Version {version} of {newest}" },
+  "screen.wizards.versions": { en: "Its versions" },
   "screen.wizards.welcome": { en: "Welcome a new member" },
   "screen.wizards.welcome-1-what": { en: "Choose your language." },
   "screen.wizards.welcome-1-why": {
@@ -676,11 +780,13 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.welcome-says": {
     en: "Walks you through your first visit: where you are, two marks to know, and a first step.",
   },
+  "screen.wizards.what": { en: "What to do" },
   "screen.wizards.where": { en: "Show me where" },
   "screen.wizards.where-keys": { en: "Alt+Shift+W" },
   "screen.wizards.where-means": {
     en: "Brings you to the button of this step and draws a ring around it. Only you press it.",
   },
   "screen.wizards.why": { en: "Why:" },
+  "screen.wizards.why-needed": { en: "Why it is needed" },
   "screen.wizards.words-gone": { en: "What this wizard said was removed for good." },
 } as const satisfies Record<string, ScreenWord>;

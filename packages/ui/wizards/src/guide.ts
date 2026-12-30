@@ -1,4 +1,5 @@
-// The guide: what the dock says of the step a member is at, beside the real screen where it is done.
+// The guide: what the dock says of the step a member is at, beside the real screen where it is done; and what it lists of a
+// walk-through that a member records.
 //
 // canon:41emm8 — The wizard opens the surface that owns each step, never a copy, and says what, why and how it serves
 // canon:k8va12 — The wizard checks that each step is done before it moves on
@@ -10,6 +11,9 @@ import {
   called,
   defineScreen,
   docked,
+  empty,
+  field,
+  form,
   forWidth,
   type Guide,
   layout,
@@ -31,14 +35,25 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { records } from "./making.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { small, timesSaid } from "./parts.ts";
-import { BLANK, type Kind, lacksOf, type Memory, stepOf, type Walk, type Walker, walker } from "./walker.ts";
+import { actNamed, contributes, LIMITS, screenNamed, small, timesSaid } from "./parts.ts";
+import {
+  BLANK,
+  type Kind,
+  lacksOf,
+  type Memory,
+  type Recording,
+  stepOf,
+  type Walk,
+  type Walker,
+  walker,
+} from "./walker.ts";
 
 type Reads = { readonly own: Answer<"ownProjects"> };
 type Asked = { readonly own: Ask<Answer<"ownProjects">> };
 /** What the panel draws from: the member's projects are asked only where one has to be chosen. */
-type GuideView = Pick<ScreenView<Reads, Memory>, "memory"> & {
+type GuideView = Pick<ScreenView<Reads, Memory>, "me" | "memory"> & {
   readonly readings: Partial<ScreenView<Reads, Memory>["readings"]>;
 };
 
@@ -117,7 +132,10 @@ function whereItIs(view: GuideView, walk: Walk): View | null {
   );
 }
 
-const nameIn = (key: "screen.wizards.trip" | "screen.wizards.back-to", name: View): readonly View[] =>
+const nameIn = (
+  key: "screen.wizards.trip" | "screen.wizards.back-to" | "screen.wizards.recording-onto",
+  name: View,
+): readonly View[] =>
   // The name may be the team's own words, which no sentence takes in.
   [said(key), called(" "), name];
 
@@ -145,6 +163,7 @@ function walking(view: GuideView, walk: Walk): View {
       says: [
         step.why === null ? null : layout("note", strong(said("screen.wizards.why")), called(" "), step.why),
         from === null ? null : small(nameIn("screen.wizards.back-to", from.wizard.name)),
+        view.memory.recording === null ? null : small(said("screen.wizards.recording-too")),
         step.draft === null
           ? null
           : together(small(said("screen.wizards.draft")), layout("passage", written(step.draft))),
@@ -194,7 +213,7 @@ function walking(view: GuideView, walk: Walk): View {
 }
 
 /** The wizards that start where the member pressed the mark, to choose one of. */
-const offering = ({ times }: Memory, screen: string, from: Pick<Walker, "through" | "start">): View =>
+const offering = (view: GuideView, screen: string, from: Pick<Walker, "through" | "start">): View =>
   docked({
     beside: press({
       label: "screen.wizards.close",
@@ -208,7 +227,7 @@ const offering = ({ times }: Memory, screen: string, from: Pick<Walker, "through
       layout(
         "sheet",
         ...from.through(screen).map(({ wizard, name }) => {
-          const count = times.get(wizard);
+          const count = view.memory.times.get(wizard);
           return row({
             key: wizard,
             mark: withIcon("wizard"),
@@ -223,8 +242,91 @@ const offering = ({ times }: Memory, screen: string, from: Pick<Walker, "through
           });
         }),
       ),
+      // canon:p6cndm — Wherever wizards begin, a standard mark in a standard place: hover shows them and how often members finish them; a click starts or records one
+      contributes(view) ? layout("acts", records(screen, null, "screen.wizards.record-here")) : null,
     ),
   });
+
+/** What is recorded so far: pages and acts, by their names alone, any of which can be taken out before it is kept. */
+// canon:37g14z — A member authors a script by recording a walk-through or by asking the assistant
+function recorded({ n, onto, steps }: Recording): View {
+  const name = `recorded-name-${n}`;
+  return docked({
+    beside: press({
+      label: "screen.wizards.record-stop",
+      means: "screen.wizards.record-stop-means",
+      icon: "close",
+      tone: "quiet",
+      does: () => walker.drop(),
+    }),
+    body: together(
+      strong(said("screen.wizards.recording")),
+      onto === null
+        ? null
+        : small(
+            nameIn(
+              "screen.wizards.recording-onto",
+              onto.name === "" ? said("screen.wizards.unnamed") : written(onto.name),
+            ),
+          ),
+      small(said("screen.wizards.recording-says")),
+      steps.length === 0
+        ? empty("screen.wizards.recording-none")
+        : layout(
+            "sheet",
+            ...steps.map(({ screen, act: pressed, n: step }) => {
+              const page = screenNamed(screen);
+              const does = pressed === null ? null : actNamed(pressed);
+              return row({
+                key: String(step),
+                words: strong(page === null ? called(screen) : said(page)),
+                beneath: does === null ? said("screen.wizards.only-looks") : said(does),
+                end: press({
+                  key: String(step),
+                  label: "screen.wizards.take-out",
+                  means: "screen.wizards.take-out-means",
+                  tone: "quiet",
+                  does: () => walker.takeOut(step),
+                }),
+              });
+            }),
+          ),
+      layout("note", said("screen.wizards.recording-seen")),
+      form(
+        field({
+          name,
+          label: "screen.wizards.name",
+          help: "screen.wizards.name-help",
+          takes: "line",
+          most: LIMITS.name,
+          ...(onto !== null && { starts: onto.name }),
+        }),
+        layout(
+          "acts",
+          act(OPS.recordScript, {
+            key: String(n),
+            label: "screen.wizards.record-keep",
+            tone: "primary",
+            args: ({ typed }) =>
+              steps.length === 0
+                ? { missing: "screen.wizards.recording-none" }
+                : typed(name).trim() === ""
+                  ? { missing: "screen.wizards.name-needed" }
+                  : {
+                      script: onto?.script ?? null,
+                      name: typed(name).trim(),
+                      steps: steps.map(({ screen, act: pressed }) => ({ screen, act: pressed })),
+                    },
+            then: ({ written: { script, version } }) => {
+              walker.drop();
+              walker.opens(script, version);
+            },
+          }),
+        ),
+      ),
+    ),
+  });
+}
 
 export const panel: Screen<Reads, Memory> = {
   id: "wizard-guide",
@@ -235,9 +337,10 @@ export const panel: Screen<Reads, Memory> = {
   asks: (_, memory) => (lacksOf(memory) === "project" ? { own: look(OPS.ownProjects, {}) } : {}) as Asked,
   begins: (desk) => walker.panel(desk),
   draw: (view) => {
-    const { walk, offered } = view.memory;
-    if (offered !== null) return offering(view.memory, offered, walker);
-    return walk === null ? docked({ body: null }) : walking(view, walk);
+    const { walk, offered, recording } = view.memory;
+    if (offered !== null) return offering(view, offered, walker);
+    if (walk !== null) return walking(view, walk);
+    return recording === null ? docked({ body: null }) : recorded(recording);
   },
 };
 
