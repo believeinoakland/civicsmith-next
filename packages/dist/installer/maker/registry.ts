@@ -72,6 +72,7 @@ export async function fetched(
   const asked = async (path: string): Promise<Response> => {
     // It lasts minutes, and a layer may take as long.
     const leave = await reach(`${HUB_LEAVE}${repository}:pull`);
+    if (!leave.ok) throw new Error("away");
     const { token } = (await leave.json()) as { readonly token?: string };
     const answer = await reach(`${HUB}/${repository}/${path}`, {
       headers: { authorization: `Bearer ${token}`, accept: MANIFESTS },
@@ -93,6 +94,9 @@ export async function fetched(
     };
     // A list of images for several platforms has neither, and no Dockerfile of a release names one.
     if (manifest.config === undefined || manifest.layers === undefined) throw new Failure("base_unread");
+    // Each names a file here too.
+    if (![manifest.config, ...manifest.layers].every(({ digest: of }) => /^sha256:[0-9a-f]{64}$/.test(of)))
+      throw new Failure("base_unread");
     const config = (await held(`blobs/${manifest.config.digest}`, manifest.config.digest)) as Config;
     if (config.os !== "linux" || config.architecture !== "amd64") throw new Failure("base_unread");
     const layers: { file: string; type: string }[] = [];

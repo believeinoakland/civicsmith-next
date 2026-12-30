@@ -29,8 +29,13 @@ async function tarOver(file: string, args: readonly string[]): Promise<string> {
   const ended = new Promise<number | null>((resolve, reject) => tar.on("error", reject).on("close", resolve));
   const [code] = await Promise.all([
     ended,
-    // It may be done before the last of the padding was read.
-    pipeline([createReadStream(file), ...(await unpackerOf(file)), tar.stdin]).catch(() => {}),
+    // It may be done before the last of the padding was read. A layer that ends too early is another thing: `tar` may take
+    // what there is of it for the whole.
+    pipeline([createReadStream(file), ...(await unpackerOf(file)), tar.stdin]).catch(
+      ({ code: why }: { code?: string }) => {
+        if (/^(?:Z_|ZSTD_|EIO$|ENOENT$)/.test(why ?? "")) throw new Unusable("a layer can't be read");
+      },
+    ),
   ]);
   if (code !== 0) throw new Unusable("a layer can't be unpacked");
   return Buffer.concat(wrote).toString();
@@ -49,6 +54,7 @@ export async function laidOut({ layers }: Fetched, root: string): Promise<void> 
     for (const name of names.filter((one) => basename(one).startsWith(".wh."))) {
       const folder = await within(root, dirname(name));
       const gone = basename(name).slice(".wh.".length);
+      if (gone === "" || gone === "." || gone === "..") throw new Unusable("a layer leads out of its image");
       if (gone !== ".wh..opq") await rm(join(folder, gone), { recursive: true, force: true });
       else for (const one of await readdir(folder).catch(() => [])) await rm(join(folder, one), { recursive: true });
     }

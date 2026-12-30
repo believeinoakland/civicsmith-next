@@ -79,8 +79,14 @@ export function handler(request: IncomingMessage, response: ServerResponse): voi
   const pieces: Buffer[] = [];
   request.on("data", (piece: Buffer) => pieces.push(piece));
   request.on("end", () => {
-    const told = maker.asked(JSON.parse(Buffer.concat(pieces).toString()) as Parameters<Maker["asked"]>[0]);
-    response.setHeader("content-type", "application/json");
-    response.end(JSON.stringify(told));
+    try {
+      const told = maker.asked(JSON.parse(Buffer.concat(pieces).toString()) as Parameters<Maker["asked"]>[0]);
+      response.setHeader("content-type", "application/json");
+      response.end(JSON.stringify(told));
+    } catch {
+      // Such as the program itself, brought again because the answer to its first coming was lost.
+      response.statusCode = 400;
+      response.end();
+    }
   });
 }
