@@ -9,7 +9,7 @@ import { LIBRARY } from "../src/library.ts";
 import { OPS } from "../src/ops.ts";
 import { lacksOf, type Memory, stepOf, Walker } from "../src/walker.ts";
 
-// canon:rzqj80 — A package uses another only through a typed reference, never by name
+// canon:rzqj80 — Every use of another package names an item of its contract
 test("the ops asked and pressed here are their owners'", () => {
   assert.deepEqual(
     misnamed(OPS, { finishWizard, listScripts, ownProjects, readScript, scriptsInUse, timesFinished }),
@@ -70,7 +70,8 @@ function walking() {
     walker,
     told,
     signsIn: () => walker.panel(desk),
-    opens: (screen: string, subject: string | null = null) => onScreen(screen, ON(subject)),
+    opens: (screen: string, subject: string | null = null, within: string | null = null) =>
+      onScreen(screen, { subject, within }),
     presses: (op: string, answered = true) => onAct(op, answered),
     take: () => told.splice(0),
   };
@@ -120,4 +121,28 @@ test("a walk opens each step's page on what the member had open, marks what was 
   assert.equal(walker.now.walk === null ? null : stepOf(walker.now.walk).screen, "home");
   ends();
   assert.equal(walker.now.walk, null);
+});
+
+test("a walk keeps the draft of a case from its publication to the case, says where an option is started, and lists what starts at a screen", () => {
+  const { walker, signsIn, opens, take } = walking();
+  signsIn();
+  opens("publish", "PROJ-2026-one", "draft-one");
+  walker.start("publish");
+  walker.to(2);
+  assert.deepEqual(walker.now.here, { screen: "case", about: { subject: "PROJ-2026-one", within: "draft-one" } });
+
+  opens("plan", "PLAN-2026-one");
+  walker.start("start-send");
+  walker.to(1);
+  assert.equal(lacksOf(walker.now), "option");
+  opens("send", "PLAN-2026-one", "option-one");
+  assert.equal(lacksOf(walker.now), null);
+
+  // Several wizards start at Add: they are listed before the walk, which stands behind them.
+  opens("add");
+  take();
+  walker.offer("add");
+  assert.deepEqual([walker.now.offered, walker.now.walk?.wizard.wizard, take()], ["add", "start-send", ["shown"]]);
+  opens("plan", "PLAN-2026-one");
+  assert.deepEqual([walker.now.offered, walker.now.walk?.wizard.wizard, take()], [null, "start-send", []]);
 });

@@ -252,6 +252,7 @@ export const WIZARD_SCREEN_WORDS = {
   },
   "screen.wizards.get-record-8-why": {
     en: "Sending tells the office what your team is looking at. Recording the send starts the clock.",
+    protected: true,
   },
   "screen.wizards.get-record-9-what": {
     en: "Confirm the due date worked out from the law. Download it to your calendar if you like.",
@@ -267,10 +268,10 @@ export const WIZARD_SCREEN_WORDS = {
   },
   "screen.wizards.invite": { en: "Invite a member" },
   "screen.wizards.invite-1-what": {
-    en: "Who: a short id for the invitation, and the cover your team uses for them. Not a legal name.",
+    en: "Who: the name your team has for them, never their legal name.",
   },
   "screen.wizards.invite-1-why": {
-    en: "They choose their own handle when they join. The record never needs a legal name; administrators keep the cover so they know who is who.",
+    en: "They choose their own handle when they join. The record never needs a legal name; administrators keep that name so they know who is who.",
   },
   "screen.wizards.invite-2-what": { en: "What they may do. Contributing is the default." },
   "screen.wizards.invite-2-why": { en: "Give only what the person needs; you can change it later." },
@@ -321,6 +322,9 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.needs-account": { en: "To begin, choose on Your AI what you connect. This step goes on there." },
   "screen.wizards.needs-action": { en: "Open the action first. This step goes on there." },
   "screen.wizards.needs-document": { en: "Open the document first. This step goes on there." },
+  "screen.wizards.needs-option": {
+    en: "At the option on its plan, press “Start…”. Where its action was started already, open that. This step goes on there.",
+  },
   "screen.wizards.needs-matter": { en: "Open the matter first, from its project. This step goes on there." },
   "screen.wizards.needs-project": { en: "Choose the project first." },
   "screen.wizards.needs-project-none": { en: "You take part in no project yet. Start or join one first." },
@@ -457,7 +461,7 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.refer-5-what": { en: "Send it, then record that you sent it." },
   "screen.wizards.refer-5-why": { en: "The record keeps what your team sent, and when." },
   "screen.wizards.refer-6-what": {
-    en: "If the referral shouldn't be published, make the action confidential, with your reason.",
+    en: "If the referral shouldn't be published, open “Who sees it, and whether a reply is owed” on its action and keep it inside the team, with your reason.",
   },
   "screen.wizards.refer-6-why": {
     en: "A confidential action is seen inside the team and never published.",
@@ -499,6 +503,7 @@ export const WIZARD_SCREEN_WORDS = {
   },
   "screen.wizards.set-up-3-why": {
     en: "Readers can then confirm that a published case really comes from your team. The public page names the site, so a team that wants to stay unnamed skips this.",
+    protected: true,
   },
   "screen.wizards.set-up-4-what": {
     en: "Open “Where your team works”: choose your place, and the languages your members read.",
@@ -535,6 +540,7 @@ export const WIZARD_SCREEN_WORDS = {
   },
   "screen.wizards.set-up-9-why": {
     en: "A court order your team cannot defeat can require anything not public to be shown. Some teams want every member told; the explanation is always one tap away.",
+    protected: true,
   },
   "screen.wizards.set-up-says": { en: "Walks you from claiming a new Civicsmith to a team that is ready to work." },
   "screen.wizards.start": { en: "Start it" },
@@ -557,6 +563,7 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.start-send-6-what": { en: "Send it, then record that you sent it." },
   "screen.wizards.start-send-6-why": {
     en: "This tells the office what your team is looking at, and starts the clock.",
+    protected: true,
   },
   "screen.wizards.start-send-7-what": {
     en: "See when the reply is due, and ask to be reminded. A next step of the plan can wait on the reply.",
@@ -626,7 +633,7 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.timeline-4-what": { en: "Keep a suspected cause as a hunch, never as a fact." },
   "screen.wizards.timeline-4-why": { en: "A hunch is marked as yours and is never evidence." },
   "screen.wizards.timeline-5-what": {
-    en: "Review the two lanes before the case is signed: what they did, and what we did. Leave out an event that the case has no need of; one that bears on a claim is then named as left out.",
+    en: "Review the two lanes before the case is signed: what they did, and what we did.",
   },
   "screen.wizards.timeline-5-why": { en: "The timeline is frozen into the case when it is signed." },
   "screen.wizards.timeline-says": {

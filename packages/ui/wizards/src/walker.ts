@@ -24,7 +24,7 @@ const PREFIXES = {
   question: "INQ-",
   subject: "ENT-",
 } as const;
-export type Kind = keyof typeof PREFIXES | "account";
+export type Kind = keyof typeof PREFIXES | "account" | "option";
 const kindOf = (id: string): Kind | null =>
   (Object.keys(PREFIXES) as (keyof typeof PREFIXES)[]).find((kind) => id.startsWith(PREFIXES[kind])) ?? null;
 
@@ -40,9 +40,13 @@ const NEEDS: Readonly<Record<string, { readonly any: readonly Kind[]; readonly a
   project: { any: ["project"], asks: "project" },
   publish: { any: ["project"], asks: "project" },
   question: { any: ["question"], asks: "question" },
-  send: { any: ["action"], asks: "action" },
+  // An option that wasn't started has no action yet: its plan leads there.
+  send: { any: ["action"], asks: "option" },
   timeline: { any: ["subject"], asks: "subject" },
 };
+
+/** The screens with one form of address, so that the draft of a case open at one is opened at the other. */
+const LIKE: Readonly<Record<string, string>> = { case: "publish", publish: "case" };
 
 const NOWHERE: About = { subject: null, within: null };
 /** What the member last had open in this walk: at each screen, and of each kind. */
@@ -61,6 +65,12 @@ const holding = (held: Held, screen: string, about: About): Held => {
   }
   return { screens: { ...held.screens, [screen]: about }, kinds };
 };
+
+/** What a screen was last open on in this walk, there or at the one like it. */
+function heldAt({ screens }: Held, screen: string): About | null {
+  const [here, like] = [screens[screen], screens[LIKE[screen] ?? ""]];
+  return here ?? (like?.subject != null && kindOf(like.subject) === "project" ? like : null);
+}
 
 /** A walk: the wizard; the step it is at, from 0; the steps whose act was answered; and the walk it is a side trip of. */
 export type Walk = {
@@ -97,7 +107,7 @@ export function lacksOf({ walk, held }: Pick<Memory, "walk" | "held">): Kind | n
   if (walk === null) return null;
   const { screen } = stepOf(walk);
   const needs = NEEDS[screen];
-  if (needs === undefined || held.screens[screen] !== undefined) return null;
+  if (needs === undefined || heldAt(held, screen) !== null) return null;
   return needs.any.some((kind) => held.kinds[kind] !== undefined) ? null : needs.asks;
 }
 
@@ -115,8 +125,12 @@ export class Walker {
   begin(desk: GuideDesk): void {
     this.#desk = desk;
     desk.onScreen((screen, about) => {
-      const { walk, held } = this.#now;
+      const { walk, held, offered } = this.#now;
       const here = { screen, about };
+      // What starts here is listed for as long as the member is here.
+      if (offered !== null && offered !== screen) this.close();
+      // What a colleague put in use since is startable where the page lists it.
+      if (screen === "wizards") void this.#read();
       if (walk === null) return this.#set({ here });
       this.#set({ here, held: holding(held, screen, about), isAway: false });
       this.#ring();
@@ -163,6 +177,11 @@ export class Walker {
     this.#set({ offered: screen });
     this.#desk?.show(true);
   }
+  /** Closes that list; a walk that was under way stands behind it. */
+  close(): void {
+    this.#set({ offered: null });
+    if (this.#now.walk === null) this.#desk?.show(false);
+  }
   start(wizard: string): void {
     const found = this.find(wizard);
     if (found === null) return;
@@ -207,7 +226,7 @@ export class Walker {
     if (here?.screen === screen) return this.#ring();
     const kind = NEEDS[screen]?.any.find((one) => held.kinds[one] !== undefined);
     const subject = kind === undefined ? null : (held.kinds[kind] ?? null);
-    this.#desk?.open(screen, held.screens[screen] ?? { ...NOWHERE, subject });
+    this.#desk?.open(screen, heldAt(held, screen) ?? { ...NOWHERE, subject });
   }
   /** Opens the page of the step on the one the member has chosen. */
   choose(subject: string): void {

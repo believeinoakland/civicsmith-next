@@ -10,6 +10,7 @@ import {
   called,
   defineScreen,
   docked,
+  forWidth,
   type Guide,
   layout,
   link,
@@ -47,6 +48,7 @@ const FOUND: Readonly<Record<Exclude<Kind, "project">, { readonly at: string; re
   action: { at: "/app/actions", says: "screen.wizards.needs-action" },
   document: { at: "/app/find", says: "screen.wizards.needs-document" },
   matter: { at: "/app/projects", says: "screen.wizards.needs-matter" },
+  option: { at: "/app/actions", says: "screen.wizards.needs-option" },
   outcome: { at: "/app/projects", says: "screen.wizards.needs-matter" },
   plan: { at: "/app/projects", says: "screen.wizards.needs-project" },
   question: { at: "/app/projects", says: "screen.wizards.needs-question" },
@@ -108,7 +110,8 @@ function whereItIs(view: GuideView, walk: Walk): View | null {
         icon: "wizard",
         does: () => walker.show(),
       }),
-      quiet(said("screen.wizards.where-keys")),
+      // The keys bring the member to what is rung, and what was done isn't.
+      walk.done.has(walk.at) ? null : forWidth(quiet(said("screen.wizards.where-keys")), called("")),
     ),
     memory.isAway ? small(said("screen.wizards.button-away")) : null,
   );
@@ -161,7 +164,8 @@ function walking(view: GuideView, walk: Walk): View {
             ),
       ],
       ways: [
-        at === 0
+        // No guide stands beside the pages before the step it takes a wizard up at.
+        at < (wizard.begins ?? 1)
           ? null
           : press({
               label: "screen.wizards.back",
@@ -197,7 +201,7 @@ const offering = ({ times }: Memory, screen: string, from: Pick<Walker, "through
       means: "screen.wizards.close-means",
       icon: "close",
       tone: "quiet",
-      does: () => walker.leave(),
+      does: () => walker.close(),
     }),
     body: together(
       strong(said("screen.wizards.offered")),
@@ -232,8 +236,8 @@ export const panel: Screen<Reads, Memory> = {
   begins: (desk) => walker.panel(desk),
   draw: (view) => {
     const { walk, offered } = view.memory;
-    if (walk !== null) return walking(view, walk);
-    return offered === null ? docked({ body: null }) : offering(view.memory, offered, walker);
+    if (offered !== null) return offering(view.memory, offered, walker);
+    return walk === null ? docked({ body: null }) : walking(view, walk);
   },
 };
 

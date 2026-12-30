@@ -12,6 +12,9 @@
 - `8y34bx` is shorter, in 300 characters; `6y940q`: that no reply is owed is said where the action is started.
 - `hehpdr`, "Civicsmith offers a first step from each": that is the home's "What happened?", and not on Project; left out.
 - `dfs8d1`: the member opens one of the team's questions, since nothing says which is the latest worth showing.
+- `yqwgxt`: leaving an event out of the case's timeline isn't said, since no screen can do it yet (item 1111, not built).
+- `trezqy`: the invitation has no id that anybody gives, so the step asks for the team's name for them alone.
+- `p7vefe`: the step names the part of the action's page where it is kept inside the team.
 - The hunch (`hr0fvt`) is kept on Question; settling a date and being reminded of it on Action, and of an option's date on Action plan.
 
 ## Met
@@ -27,6 +30,7 @@
 ## Owed by others
 
 - `dist/installer`: the four steps of Set up and claim that are its own (`gp8jqk`), each with its why; and Update your team's Civicsmith (`vh36x3`).
+- Whoever builds item 1111, leaving a dated event out of a case's timeline: the last step of Build a timeline says so again.
 - Translate the interface (`j8x901`): with item 82.
 
 ## For the canon

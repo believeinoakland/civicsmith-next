@@ -183,7 +183,8 @@ export const walked = ({ where, says, ways, ...step }: StepWalked): View =>
     element("div", { class: "cs-wizard" }, [
       element("span", { class: "step" }, [icon("wizard"), element("span", {}, parts(where))]),
       "words" in step
-        ? element("h2", { class: "what" }, parts(step.words))
+        ? // Said as it changes, since the member's own press keeps the focus where it was.
+          element("h2", { class: "what", "aria-live": "polite" }, parts(step.words))
         : element("h1", { class: "what" }, [sayIt(step.title)], { key: "heading", tip: guidance(sayIt(step.purpose)) }),
       ...parts(says),
       element("div", { class: "nav" }, parts(ways)),

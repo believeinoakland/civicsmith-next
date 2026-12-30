@@ -775,7 +775,7 @@ class Running {
         signedIn: (device, opens) => void this.#signedIn(device, opens),
         signedOut: () => void this.#hasLeft("signed_out"),
         pressed: (op, answered) => {
-          if (this.#ring?.op === op) this.#ring = null;
+          if (answered && this.#ring?.op === op) this.#ring = null;
           this.#onAct(op, answered);
         },
         sound: (kind) => this.#sound(kind),

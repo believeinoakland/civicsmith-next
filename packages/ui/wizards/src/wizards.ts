@@ -207,7 +207,11 @@ function teamsWhole(reading: Reading<Answer<"readScript">>): View {
         heading("screen.wizards.purpose", { thing: name, card: [] }, said(codeWord("wizard-scripts", stands))),
         canStart
           ? layout("acts", start(script, "primary"))
-          : small(said(stands === "in_use" ? "screen.wizards.broken" : "screen.wizards.not-in-use")),
+          : stands !== "in_use"
+            ? small(said("screen.wizards.not-in-use"))
+            : faults.length === 0
+              ? null
+              : small(said("screen.wizards.broken")),
         wizard === null
           ? small(said("screen.wizards.words-gone"))
           : stepsShown(

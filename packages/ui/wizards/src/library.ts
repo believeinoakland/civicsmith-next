@@ -13,7 +13,8 @@ export type ScreenId = ScreenWordKey extends infer K ? (K extends `screen.${infe
 type Word = Extract<ScreenWordKey, `screen.wizards.${string}`>;
 
 /** A step: its screen; the act it leads to, by its op's name, which the test holds to the acts there are, or `null` where
- *  the member only looks; what it is and why, by their words; and the wizard it may take them through. */
+ *  the member only looks, where a later step sends the form that this one fills in, or where other acts of that op stand on
+ *  the page, whose buttons would be rung too; what it is and why, by their words; and the wizard it may take them through. */
 export type LibraryStep = {
   readonly screen: ScreenId;
   readonly act: string | null;
@@ -148,9 +149,9 @@ export const LIBRARY: readonly LibraryWizard[] = [
       // canon:vrw2gx — If you find it, capture it from its address
       step("add", "capture_address", "screen.wizards.get-record-2-what", "screen.wizards.get-record-2-why"),
       // canon:3xqb4q — If not, choose the office that holds the records
-      step("request", "create_action", "screen.wizards.get-record-3-what", "screen.wizards.get-record-3-why"),
+      step("request", null, "screen.wizards.get-record-3-what", "screen.wizards.get-record-3-why"),
       // canon:6s8hvq — Say plainly what records you want
-      step("request", "create_action", "screen.wizards.get-record-4-what", "screen.wizards.get-record-4-why"),
+      step("request", null, "screen.wizards.get-record-4-what", "screen.wizards.get-record-4-why"),
       // canon:nx9jve — Choose the law the request goes under, from your team's places
       step("request", "create_action", "screen.wizards.get-record-5-what", "screen.wizards.get-record-5-why"),
       // canon:bgtmr9 — Read the draft request and edit it until it is yours
@@ -331,26 +332,11 @@ export const LIBRARY: readonly LibraryWizard[] = [
     begins: 1,
     steps: [
       // canon:wsr3hj — What kind of team are you?
-      step(
-        "identity",
-        "set_team_description",
-        "screen.wizards.team-identity-1-what",
-        "screen.wizards.team-identity-1-why",
-      ),
+      step("identity", null, "screen.wizards.team-identity-1-what", "screen.wizards.team-identity-1-why"),
       // canon:m3a5n6 — What do you focus on: issues, places, offices or agencies?
-      step(
-        "identity",
-        "set_team_description",
-        "screen.wizards.team-identity-2-what",
-        "screen.wizards.team-identity-2-why",
-      ),
+      step("identity", null, "screen.wizards.team-identity-2-what", "screen.wizards.team-identity-2-why"),
       // canon:zde93c — Why does the team exist?
-      step(
-        "identity",
-        "set_team_description",
-        "screen.wizards.team-identity-3-what",
-        "screen.wizards.team-identity-3-why",
-      ),
+      step("identity", null, "screen.wizards.team-identity-3-what", "screen.wizards.team-identity-3-why"),
       // canon:d7qnty — Who should see this: members only, or also your public page and the network directory?
       step(
         "identity",
@@ -370,7 +356,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
     begins: 1,
     steps: [
       // canon:trezqy — Who: a short id for the invitation, and the cover the team knows them by
-      step("members", "invite_member", "screen.wizards.invite-1-what", "screen.wizards.invite-1-why"),
+      step("members", null, "screen.wizards.invite-1-what", "screen.wizards.invite-1-why"),
       // canon:bx2yc3 — What they may do
       step("members", "invite_member", "screen.wizards.invite-2-what", "screen.wizards.invite-2-why"),
       // canon:6scxbk — Send the link yourself
@@ -518,7 +504,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
       // canon:6y940q — Send it, then record that you sent it
       step("send", "record_text_sent", "screen.wizards.refer-5-what", "screen.wizards.refer-5-why"),
       // canon:p7vefe — If the referral shouldn't be published, make the action confidential, with your reason
-      step("action", "change_with_reason", "screen.wizards.refer-6-what", "screen.wizards.refer-6-why"),
+      step("action", null, "screen.wizards.refer-6-what", "screen.wizards.refer-6-why"),
       // canon:1kehw2 — When they reply, record it, with their own words for its status
       step("action", "record_received", "screen.wizards.refer-7-what", "screen.wizards.refer-7-why"),
     ],
