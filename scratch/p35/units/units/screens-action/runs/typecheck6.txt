@@ -4,3 +4,9 @@
 > civicsmith@ typecheck /home/user/ui-action
 > node --no-warnings tools/build-cache/src/cli.ts run typecheck
 
+Passed: 223 tasks in 3.4 minutes
+  103 had passed before (63 from the shared cache, 40 from this machine's)
+  120 ran, 0 failed
+  slowest: @civicsmith/ui-feed#typecheck 27 s, @civicsmith/slice-wizard-scripts#typecheck 23 s, @civicsmith/template#typecheck 20 s, @civicsmith/slice-contradiction-acts#typecheck 20 s, @civicsmith/slice-renditions#typecheck 18 s, @civicsmith/slice-publication#typecheck 17 s, @civicsmith/slice-watches#typecheck 16 s, @civicsmith/substrate-judgments#typecheck 16 s
+  107 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798610179026.log
