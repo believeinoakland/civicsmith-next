@@ -8,7 +8,7 @@
 >
 > **On Port #35's own account:** two small files of `ui/matter`, `test/plan` and `test/plan-laid`, ran twice on 30 December, since a reader ran them before the last mend. And the checks of `slice/case-document` and `slice/case-judging`, with that of `slice/publication` begun, were for nothing on joint 36: the branch lacked six commits of unit 11, since 12a had taken that branch in before its last readings. Bob and Arch were told. **So before a joined branch runs, `git log --no-merges <joint>..origin/<branch>` is empty for every branch it is made of.**
 
-As of 30 December 2026, 05:20 UTC, by Port #35 (`session_012hdw2SbUxpiSH7PKYqi9Tg`, depth 29), for **Port #36, depth 30**, which Port #35 starts itself (item [1137](rulings/1137.md)). **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
+As of 30 December 2026, 06:05 UTC, by Port #35 (`session_012hdw2SbUxpiSH7PKYqi9Tg`, depth 29), for **Port #36, depth 30**, which Bob starts: he typed to Port #35 on 30 December, about 05:58 UTC, "Your context is 50%. Present a prompt and prepare to refresh.". **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
 
 **Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "Under the guidelines provided in your last prompt, continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." What it covers: item [1160](rulings/1160.md). Questions go into the viewer, and the work that doesn't hang on one goes on (item [1138](rulings/1138.md)).
 
@@ -24,9 +24,9 @@ In the order in which it lands. "Read" means by somebody other than its writer. 
 
 ### 1. The joint: `claude/ui-action`, items 1240, 1247, 1250, 1251
 
-The action screens; the half of item [1157](rulings/1157.md) in the case; notices unit 14a; a docket's public documents; Port B's unit 8b. Folder `units/screens-action/`. Read to the end but for `3cad4ba89d` (a page of `port/owed/`) and what its lander mended last.
+The action screens; the half of item [1157](rulings/1157.md) in the case; notices unit 14a; a docket's public documents; Port B's unit 8b. Folder `units/screens-action/`. Read to the end, up to `3cad4ba89d` and `27b1617a8e`; what its lander mended after them (`ded2c8f24e`, two lines of a test, the merges, and what `left.md` names) is still to be read.
 
-**LAST STATE of the joint** (05:15 UTC, `41927ef7d4`, `main` with 1294 and 1295 in): 19 of the 31 packages passed. `slice/case-signing` and `slice/filings` failed once, were mended and run again from 05:10. After them: `edge/words`, the `ui/` packages and `app/plane`. *(Port #35 fills this in as it ends.)*
+**LAST STATE of the joint** (06:02 UTC): 28 of the 31 packages of its list have passed. `ui/home` passed at 05:50 and failed at 05:53, and its cause was still being looked for; `ui/interface` and `app/plane` hadn't begun. `main` with 1298 is merged in; that merge is no reason to run a package again, `ci` does it. **How its lander ended stands in `units/screens-action/left.md`:** which packages passed on which commit, what still runs, what nobody else has read. Where a pull request of `claude/ui-action` is open, its `ci` comes next, and then `merge26.sh`.
 
 - **When it merges,** close the 74 of `ids.txt`. `nsf5b1t4j` was taken out of it: not met (`slice/determinations` `src/acting.ts` doesn't say that a thing it can't name is missing). Close `n5sj7p4ke` and `nxf26e081` with it, met by its code. `n98e54kzd` and `nzaxfgg19` stay open.
 - **Tell** Arch, with the entries under "For the canon", and Port B: its 1252, 1254 and the last part of `n98e54kzd` wait for it.
@@ -81,7 +81,7 @@ Then **part 3,** the pages (`ui/case`, `ui/published`), and two blind readers on
 
 ## What Port #35 brought
 
-- **Merged:** nothing of its own by 05:15 UTC; since then, see "LAST STATE".
+- **Merged:** no pull request with code by 06:02 UTC; the joint is the nearest.
 - **Written and read:** joint 36, with the names of a case by one rule and the pages of 12a; the plan screen; the wizards. **Written:** 1268, 1270, 12b in part.
 - **The 238 notices of our packages sorted:** `units/notices/sorted-35.md`: 110 are in hand; 44 were met, of which 20 are closed and 24 close as the joints merge; 34 go with units 13, 14b, 15 and 6c, 18 with 1270; 32 wait, most for what comes after the walk.
 
