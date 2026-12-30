@@ -1825,6 +1825,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "PageChanged",
       "PageGone",
       "TeamsNotWritten",
+      "ToolPart",
       "ToolView",
       "ToolWordKey",
     ],

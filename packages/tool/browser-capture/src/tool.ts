@@ -186,9 +186,11 @@ class Pressed implements Tool {
   /** Changes the list as it now stands in the storage, which another page of the tool may have written meanwhile. */
   #change(to: (teams: readonly TeamKept[]) => readonly TeamKept[]): Promise<boolean> {
     const changed = this.#writing.then(async () => {
-      const teams = await this.#readKept();
-      const next = to(teams);
+      let next: readonly TeamKept[];
       try {
+        // A list that can't be read is never written over: the teams in it would be lost.
+        const teams = readKept(await this.#host.kept());
+        next = to(teams);
         if (next !== teams && !(await this.#host.keep(next))) return false;
       } catch {
         return false;
