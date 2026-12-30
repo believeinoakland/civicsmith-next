@@ -65,13 +65,12 @@ function heldOn({ first_day, last_day }: Row, day: string): "yes" | "not_known" 
   if ((from !== null && day < from.first) || (to !== null && to.last < day)) return "no";
   return (from === null || from.last <= day) && (to === null || day <= to.first) ? "yes" : "not_known";
 }
-/** The days on which that turns, and the day before each: so between two of them it is one all the while, and was asked at
- *  both ends, whatever starts in between. */
+/** The days on which that turns, each the first of what it is then. */
 export const outsideTurns = ({ first_day, last_day }: Row): readonly string[] => {
   const [from, to] = [boundDays(first_day), boundDays(last_day)];
   return [
-    ...(from === null ? [] : [from.first, from.last].flatMap((day) => [beside(day, -1), day])),
-    ...(to === null ? [] : [to.first, to.last].flatMap((day) => [day, beside(day, 1)])),
+    ...(from === null ? [] : [from.first, from.last]),
+    ...(to === null ? [] : [to.first, to.last].map((day) => beside(day, 1))),
   ];
 };
 

@@ -192,7 +192,7 @@ test("a draft that was set aside stands apart and can still be taken up, and wha
   const apart = (proposal: object) =>
     at({ suggestedAside: yes([{ id: "PR-1", request: null, machine: true, by: "agent", at: AT, proposal, aside }]) });
   const { acts, says } = apart(account);
-  assert.ok(says("screen.shell.aside-count") && says("screen.shell.aside-no-reason"));
+  assert.ok(says("screen.shell.aside-count") && says("screen.shell.no-explanation"));
   assert.deepEqual([count(acts, "take_up_drafting"), count(acts, "set_drafting_aside")], [1, 0]);
   assert.ok(apart(flags).says("screen.case.sentence-at") && count(apart(flags).acts, "take_up_drafting") === 0);
   assert.ok(at({ suggestedAside: refused("failed") }).says("screen.case.aside-unread"));

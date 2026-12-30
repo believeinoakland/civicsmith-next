@@ -65,9 +65,11 @@ import {
   type RecordHold,
   readBundle,
   registerProjectReader,
+  registerRestrictionJudge,
   registerTeamReader,
   registerUseReader,
   replaceOriginal,
+  restrictBundles,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -266,10 +268,20 @@ export const STATUS = "in_hand";
 
 /** The project Ann sees and Bo does not; Ada owns it. */
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
+/** Two projects of Ada's that neither Ann nor Bo is in. Bea is in the first of them, and Carl there and in project A. */
+export const PROJECT_B = "PRJ-2026-0002" as Id<string>;
+export const PROJECT_C = "PRJ-2026-0003" as Id<string>;
+/** These and three more, two more than are told apart one by one. */
+export const PROJECTS: readonly Id<string>[] = [
+  ...[PROJECT_A, PROJECT_B, PROJECT_C],
+  ...["PRJ-2026-0004", "PRJ-2026-0005", "PRJ-2026-0006"].map((one) => one as Id<string>),
+];
 
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
   bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-2" as SessionId },
+  bea: { caller: actor("bea"), class: "interface", actsFor: actor("bea"), session: "s-4" as SessionId },
+  carl: { caller: actor("carl"), class: "interface", actsFor: actor("carl"), session: "s-5" as SessionId },
   ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
@@ -289,12 +301,17 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 const SIGHTS: Readonly<Record<string, Sight>> = {
   ann: { projects: [PROJECT_A], skeleton: [], administers: false },
   bo: { projects: [], skeleton: [], administers: false },
+  bea: { projects: [PROJECT_B], skeleton: [], administers: false },
+  carl: { projects: [PROJECT_A, PROJECT_B], skeleton: [], administers: false },
   ada: { projects: "all", skeleton: [], administers: true },
   cy: { projects: [], skeleton: [], administers: false },
 };
 
 export type Contexts = Readonly<
-  Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "inRun" | "another" | "scheduler", CallContext>
+  Record<
+    "ann" | "bo" | "bea" | "carl" | "ada" | "sessionless" | "assistant" | "inRun" | "another" | "scheduler",
+    CallContext
+  >
 >;
 
 // ---- the test layers ----
@@ -447,7 +464,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
-  value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  value(registerProjectReader(kernel, (project) => (PROJECTS.includes(project) ? { owners: [actor("ada")] } : null)));
   const missingPassages = new Set<string>();
   const untoldPassages = new Set<string>();
   const notInUse = new Set<string>();
@@ -502,6 +519,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType, accountType]));
   const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
+  value(registerRestrictionJudge(intakeHold, "document" as ObjectTypeName, () => true));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -798,6 +816,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const ctx: Contexts = {
     ann: value(await admitCaller(ops, "ann")),
     bo: value(await admitCaller(ops, "bo")),
+    bea: value(await admitCaller(ops, "bea")),
+    carl: value(await admitCaller(ops, "carl")),
     ada: value(await admitCaller(ops, "ada")),
     sessionless: value(await admitCaller(ops, "sessionless")),
     assistant: value(await admitCaller(ops, "assistant")),
@@ -899,10 +919,14 @@ function documentText(author: string, cites: readonly string[], type: "document"
 
 let captures = 0;
 
-/** A captured document, held team-wide, or restricted to project A where asked, written by the author given and citing
- *  what is given; answers its id. */
-export const captured = (w: World, restricted = false, author = "tester", cites: readonly string[] = []): string =>
-  bundled(w, "document", restricted, author, cites);
+/** A captured document, held team-wide, or restricted to project A, or to the project named, where asked, written by the
+ *  author given and citing what is given; answers its id. */
+export const captured = (
+  w: World,
+  restricted: boolean | Id<string> = false,
+  author = "tester",
+  cites: readonly string[] = [],
+): string => bundled(w, "document", restricted, author, cites);
 
 /** A member's own account, held team-wide, whose words are a file of its own and no captured one; answers its id. */
 export const account = (w: World, author = "ann"): string => bundled(w, "observation", false, author, []);
@@ -910,7 +934,7 @@ export const account = (w: World, author = "ann"): string => bundled(w, "observa
 function bundled(
   w: World,
   type: "document" | "observation",
-  restricted: boolean,
+  restricted: boolean | Id<string>,
   author: string,
   cites: readonly string[],
 ): string {
@@ -927,7 +951,7 @@ function bundled(
             create: type as ObjectTypeName,
             year: 2026,
             slug: null,
-            ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
+            ...(restricted === false ? {} : { restrictedTo: [restricted === true ? PROJECT_A : restricted] }),
           },
           writer: { writer: "authored" },
           files: [
@@ -947,6 +971,21 @@ function bundled(
   );
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Limits a document that the team holds to project A, as whoever received it in confidence does afterwards. */
+export function limitedSince(w: World, document: string): void {
+  const { hold: docs, store } = w.intake;
+  value(
+    transact(store, { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") }, (tx) =>
+      restrictBundles(docs, tx, w.ctx.ada, {
+        bundles: [document as Id<string>],
+        restrictedTo: [PROJECT_A],
+        projects: [PROJECT_A],
+        reason: "It was given in confidence.",
+      }),
+    ),
+  );
 }
 
 /** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
@@ -1107,6 +1146,7 @@ export async function payment(
   figure = "$1,000.00",
   restricted = false,
   over: Record<string, unknown> = {},
+  ctx: CallContext = w.ctx.ann,
 ): Promise<MoneyFactId> {
   const side = (entity: string) => ({
     stated: true,
@@ -1117,26 +1157,31 @@ export async function payment(
     identifier: null,
   });
   return (
-    await wrote(w, recordFact, {
-      figure,
-      kind: "payment",
-      phase: "actual",
-      stage: "paid",
-      adjusts: null,
-      standing: null,
-      basis: "cash",
-      period: { period: day("2025-03-01"), fiscal: null },
-      debtPart: null,
-      payer: side(payer),
-      payee: side(payee),
-      balanceClass: null,
-      buys: null,
-      concerns: [],
-      source: { passage: page(captured(w, restricted)) },
-      method: "typed",
-      inquiry: null,
-      ...over,
-    })
+    await wrote(
+      w,
+      recordFact,
+      {
+        figure,
+        kind: "payment",
+        phase: "actual",
+        stage: "paid",
+        adjusts: null,
+        standing: null,
+        basis: "cash",
+        period: { period: day("2025-03-01"), fiscal: null },
+        debtPart: null,
+        payer: side(payer),
+        payee: side(payee),
+        balanceClass: null,
+        buys: null,
+        concerns: [],
+        source: { passage: page(captured(w, restricted)) },
+        method: "typed",
+        inquiry: null,
+        ...over,
+      },
+      ctx,
+    )
   ).fact;
 }
 
@@ -1331,6 +1376,18 @@ export function forgetFigures(state: DurableObjectState): void {
   const held = named("%analysis%held_json");
   db.exec(`UPDATE ${held} SET run = json_remove(run, '$.figures') WHERE holder LIKE '% results'`);
   db.exec(`UPDATE ${held} SET run = json_remove(run, '$.judged') WHERE holder LIKE '% read'`);
+}
+
+/** Makes of the last staling marked one of before whom it concerns was kept: named by its calculation. */
+export function forgetReading(state: DurableObjectState): void {
+  const db = state.storage.sql;
+  const [table] = db
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%analysis%staled'")
+    .toArray();
+  if (table === undefined) assert.fail("no table of stalings is held");
+  db.exec(
+    `UPDATE "${table.name}" SET supersession = 'judged:' || calculation, reading = NULL WHERE seq = (SELECT max(seq) FROM "${table.name}")`,
+  );
 }
 
 /** The spreadsheet with one of its parts changed, for what the writer cannot write: in place, at the same length, and

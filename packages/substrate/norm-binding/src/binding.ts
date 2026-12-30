@@ -13,6 +13,7 @@ import {
   type DateMalformed,
   type EntityUnknown,
   type InForceAnswer,
+  inForceTurns,
   type Norm,
   type NormId,
   type NormUnknown,
@@ -29,6 +30,7 @@ import { adoptionFrom, benchmarkFrom, impositionFrom, outsideFrom, relianceFrom,
 import { type AskedOf, adoptionsAbove, fromAbove, isCarried, outsideTurns } from "./from-above.ts";
 import type { Ground } from "./grounds.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { beside } from "./part-on.ts";
 import { proposalRow } from "./proposal-sight.ts";
 import { bindingRemoved, held, listRemoved, oneEach, outsideHeldAt, outsideHeldOf } from "./removed.ts";
 import { calendarDate, json, text, textOrNull } from "./shapes.ts";
@@ -357,8 +359,16 @@ function outsideAt(state: BindingState, ctx: CallContext, norm: Norm | null, fro
   );
 }
 
+/** The days given on which something turns, and the day before each, in order: so of each stretch between two of them both
+ *  ends are asked. An adoption gives no day: it only ever begins to hold, and what comes of it then shows at the end of the
+ *  stretch in which it does. The day after the last a calendar holds is none. */
+const withDayBefore = (turns: readonly string[]): readonly string[] =>
+  [...new Set(turns.filter(calendarDate).flatMap((day) => [beside(day, -1), day]))].sort();
+
 /** What it turns on whether a norm binds a body, each norm that leads to it once. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+// canon:m1nrdd — An imposition binds from the imposing law's own in-force date
+// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 export function bindingTurnsOn(
   bindings: C.NormBindings,
   ctx: CallContext,
@@ -371,6 +381,9 @@ export function bindingTurnsOn(
   const eitherOf = (row: Row) => [text(row.body), state.given.readAs(text(row.body) as EntityId)] as EntityId[];
   const isIts = (row: Row) => eitherOf(row).some(isBody);
   const isOf = (bodies: readonly string[]) => above.filter(({ body }) => bodies.includes(body));
+  const forceTurns = (one: NormId) =>
+    must(inForceTurns(state.given.norms, ctx, { norm: one, path: null }), "the days on which a norm's force turns")
+      .days;
   const found: C.BindingTurnsOn[] = [];
   for (const id of leadingTo(state, ctx, norm)) {
     const its = state.norm(ctx, id);
@@ -403,6 +416,8 @@ export function bindingTurnsOn(
       ...isOf(issuer === null ? [] : [issuer, state.given.readAs(issuer)]),
       ...isOf([...fromParts, ...outside].flatMap(eitherOf)),
     ];
+    // Each law's own days: between two that impose the norm there may be days on which none did.
+    const laws = [...new Set(impositions.map((row) => text(row.by_norm) as NormId))];
     found.push({
       norm: id,
       facts: [
@@ -412,8 +427,12 @@ export function bindingTurnsOn(
         ...facts("outside", outside),
       ],
       lines: [...new Set(ways.flatMap(({ lines }) => lines))],
-      days: [...new Set([...ways.flatMap(({ days }) => days), ...outside.flatMap(outsideTurns)])].sort(),
-      laws: [...new Set(impositions.map((row) => text(row.by_norm) as NormId))],
+      days: withDayBefore([
+        ...ways.flatMap(({ days }) => days),
+        ...outside.flatMap(outsideTurns),
+        ...[id, ...laws].flatMap(forceTurns),
+      ]),
+      laws,
       events: [
         ...new Set([...adoptions.flatMap(adoptionEvents), ...reliances.map((row) => text(row.decision) as EventId)]),
       ],

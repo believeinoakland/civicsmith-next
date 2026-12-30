@@ -15,8 +15,9 @@ import {
   type ProposalSetAside,
   parseProposed,
   parseSettingAside,
+  uptakeKept,
 } from "@civicsmith/kernel-work";
-import type { CitedPassage, PositionMalformed } from "@civicsmith/substrate-entities";
+import { type CitedPassage, entityOf, type PositionMalformed } from "@civicsmith/substrate-entities";
 import {
   type ArgumentsMalformed,
   actCiting,
@@ -38,6 +39,7 @@ import {
   PASSAGES_MAX,
   type PassageUnknown,
   type ProposalId,
+  portionOf,
   type RelationKindUnregistered,
   type RelationWrite,
   relationToPropose,
@@ -48,10 +50,11 @@ import type * as C from "../contract.ts";
 import { FORCES, NORMS_WORK_KIND, parseAcceptance, parseProposals, parseReadProposal } from "./declare.ts";
 import { recordAdoptionRun, recordImpositionRun } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
-import { named, proposalRow, proposalSeen } from "./proposal-sight.ts";
+import { named, proposalHeld, proposalRow, proposalsSeen } from "./proposal-sight.ts";
 import { textRefused } from "./refusals.ts";
 import {
   CITATION_MAX,
+  calendarDate,
   canonical,
   isObject,
   json,
@@ -93,16 +96,17 @@ function endOf(value: unknown): { readonly norm: NormId; readonly path: HeldPort
 
 /** A proposal from outside, judged: of one of the five shapes, every norm and passage it names held and seen, but for a
  *  relation's, which `relationToPropose` judges with its kind and its detail when it is proposed, and the act that
- *  writes it when it is taken up. */
+ *  writes it when it is taken up. Why it is proposed may be left out where it `mayBeSilent`, as a machine may. */
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
 function judged(
   state: BindingState,
   ctx: CallContext,
   value: unknown,
+  mayBeSilent: boolean,
 ): Outcome<C.NormsProposal, Judged, OffendingItems> {
   if (!isObject(value) || Object.keys(value).length !== 1) return refuse("arguments_malformed");
   const seen = (one: CitedPassage) => state.sees(ctx, one.document);
-  const why = (p: { readonly why?: unknown }) => memberText(p.why, REASON_MAX);
+  const why = (p: { readonly why?: unknown }) => (mayBeSilent && p.why === "" ? "" : memberText(p.why, REASON_MAX));
   if (isObject(value.norm)) {
     const p = value.norm;
     if (!keysAre(p, ["citation", "kind", "issuer", "text", "why", "project"])) return refuse("arguments_malformed");
@@ -283,6 +287,24 @@ export async function proposeToNormsRun(
   return actCiting(state.given.norms, ctx, () => proposalJudged(state, ctx, given));
 }
 
+/** Whether a proposal's date is one, and each body it names by its id, and each portion by its path, is one that the call
+ *  sees: any other text there would be a machine's own words, told as if they were none. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+function areNamesOfThings(state: BindingState, ctx: CallContext, proposal: C.NormsProposal): boolean {
+  const isHeld = (entity: unknown) => entityOf(state.given.entities, ctx, entity).ok;
+  if ("norm" in proposal) {
+    const { issuer } = proposal.norm;
+    return issuer === null || "name" in issuer || isHeld(issuer.entity);
+  }
+  const isPortion = ({ norm, path }: RelationWrite["from"]) =>
+    path === null || portionOf(state.given.norms, ctx, norm, path).ok;
+  if ("force" in proposal) return isPortion(proposal.force);
+  if ("imposition" in proposal) return isHeld(proposal.imposition.body) && isPortion(proposal.imposition.by);
+  if (!("relation" in proposal)) return true;
+  const { effective, from, to } = proposal.relation.write;
+  return (effective === null || !("date" in effective) || calendarDate(effective.date)) && [from, to].every(isPortion);
+}
+
 type ProposalCodes = Judged | EventUnknown | RelationKindUnregistered | DetailRefused | DetailNotTaken;
 
 /** What is proposed as it is held, and the project it is made for: the assistant's is made for the project its run is
@@ -301,14 +323,16 @@ function proposalJudged(
 ): ReturnType<CitingAct<{ readonly proposal: ProposalId }, ProposalCodes>> {
   const args = parseProposed<C.NormsProposal>(given);
   if (!args.ok) return args;
-  const read = judged(state, ctx, args.value.proposal);
+  const isMachine = ctx.class !== "interface";
+  const read = judged(state, ctx, args.value.proposal, isMachine);
   if (!read.ok) return read;
   const { proposal, project } = heldFor(ctx, read.value);
-  const words = ctx.class === "interface" ? memberWords(proposal, null) : read;
+  const words = isMachine ? read : memberWords(proposal, null);
   if (!words.ok) return words;
   const parts =
     "relation" in proposal ? relationToPropose(state.given.norms, ctx, proposal.relation.write) : accept([]);
   if (!parts.ok) return parts;
+  if (isMachine && !areNamesOfThings(state, ctx, proposal)) return refuse("arguments_malformed");
   const names = named(proposal, parts.value);
   // Held with an event its proposer can't see, or that nobody holds, it would be answered to nobody, them included.
   if (!names.events.every((one) => state.seesEvent(ctx, one))) return refuse("event_unknown");
@@ -319,7 +343,7 @@ function proposalJudged(
       return state.transact(ctx, (tx) => {
         runIn(
           tx,
-          sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(proposal)}, ${parts.value.length === 0 ? null : canonical(parts.value)}, ${project}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${state.nowOf(names.passages.map(({ document }) => document))})`,
+          sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(proposal)}, ${parts.value.length === 0 ? null : canonical(parts.value)}, ${project}, ${ctx.caller}, ${isMachine ? 1 : 0}, ${state.nowOf(names.passages.map(({ document }) => document))})`,
         );
         holdUndetermined(tx, id, undetermined);
         return accept({ proposal: id });
@@ -352,14 +376,18 @@ export async function acceptNormsProposalRun(
   const uptake = judgeUptake(NORMS_WORK_KIND, args.value.taken);
   if (!uptake.ok) return refuse(uptake.code);
   const held = json<C.NormsProposal>(row.proposal);
-  const read = uptake.value.uptake === "as_proposed" ? accept(held) : judged(state, ctx, uptake.value.content);
+  // What is taken up is what the member was told, a reason that they weren't told among it.
+  const isSilent = reasonsOf(held).some(([, words]) => words === "");
+  const read =
+    uptake.value.uptake === "as_proposed" ? accept(held) : judged(state, ctx, uptake.value.content, isSilent);
   if (!read.ok) return read;
   const content = read.value;
   // An edit is of what was proposed: a norm stays a norm, and an adoption an adoption.
   if (Object.keys(content)[0] !== Object.keys(held)[0]) return refuse("arguments_malformed");
   const words = memberWords(content, held);
   if (!words.ok) return words;
-  const taking: Taking = { id: text(row.id) as ProposalId, uptake: uptake.value as unknown as JsonValue };
+  const kept = uptakeKept(proposalHeld(state, text(row.id)), held, uptake.value);
+  const taking: Taking = { id: text(row.id) as ProposalId, uptake: kept as unknown as JsonValue };
   const reason = args.value.reason;
   const d = fieldsOf(args.value.declaration);
   const inNorms = (makes: NormTaking<ProposalClosed>["makes"]) =>
@@ -495,22 +523,24 @@ export async function proposalsRun(
     if (row === null) return refuse("position_malformed");
     position = Number(row.seq);
   }
+  const seen = proposalsSeen(state, ctx);
   const rows = (
     about !== null
       ? state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE seq > ${position} ORDER BY seq`)
       : project === null
         ? state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project IS NULL AND seq > ${position} ORDER BY seq`)
         : state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project = ${project} AND seq > ${position} ORDER BY seq`)
-  ).filter((row) => {
+  ).flatMap((row) => {
     const made = { by: text(row.proposer), project: textOrNull(row.project) };
-    if (!isMadeAbout(state.given.work, ctx, made, about) || !proposalSeen(state, ctx, row)) return false;
-    const { adoptedAs, setAside } = proposalFrom(state, ctx, row);
+    const told = isMadeAbout(state.given.work, ctx, made, about) ? seen(row) : null;
+    if (told === null) return [];
+    const one = proposalFrom(state, ctx, told);
+    const { adoptedAs, setAside } = one;
     // One set aside and adopted since is both, with both acts told.
-    if (which === "set_aside") return setAside !== null;
-    if (which === "adopted") return adoptedAs !== null;
-    return which === "all" || (setAside === null && adoptedAs === null);
+    if (which === "set_aside") return setAside !== null ? [one] : [];
+    if (which === "adopted") return adoptedAs !== null ? [one] : [];
+    return which === "all" || (setAside === null && adoptedAs === null) ? [one] : [];
   });
-  const page = rows.slice(0, limit);
-  const items = page.map((row) => proposalFrom(state, ctx, row));
+  const items = rows.slice(0, limit);
   return accept({ items, next: rows.length > limit ? (items.at(-1)?.id ?? null) : null });
 }

@@ -10,9 +10,10 @@ import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type DocumentWent,
-  despiteHold,
+  despiteHoldWithWords,
   type ExpungedDocument,
   type FileWent,
+  forgetsWords,
   whenExpunged,
 } from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -25,11 +26,13 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import { type Uptake, type WordsForgetter, withoutFreeWords } from "@civicsmith/kernel-work";
 import { type CitedPassage, type DocumentId, type EntityId, mentionsOf } from "@civicsmith/substrate-entities";
 import type { Ties, TiesExpungedDespiteHold, TiesUnderHoldPosition } from "../contract.ts";
 import { restingNow } from "./connections.ts";
-import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { PACKAGE_NAME, PRODUCED_BY, THEME_FREE_WORDS } from "./declare.ts";
 import { must } from "./outcome.ts";
+import type { Aside } from "./placed.ts";
 import { keepConnectionNote, keepMemberNote } from "./removed.ts";
 import { placedAt, runIn, TiesState, text } from "./state.ts";
 import { AWAITING_USE, CHOICE, CONNECTION, DERIVATION_MADE, EXPUNGED, PLACEMENT, SHARED } from "./tables.ts";
@@ -175,6 +178,34 @@ function takeStrongest(tx: Transaction, went: ExpungedDocument): void {
   }
 }
 
+/** Removes the note that a run proposed a placement with, once something it had read is expunged, and why the hunch was set
+ *  aside; the placement stands, and what a member made their own of it. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const forgetThemeWords = (state: TiesState): WordsForgetter =>
+  forgetsWords({
+    store: state.store,
+    producedBy: PRODUCED_BY,
+    forget: (tx, { by, from }, rows) => {
+      for (const row of runIn(
+        tx,
+        sql`SELECT * FROM ${PLACEMENT} WHERE machine = 1 AND proposed_by = ${by} AND proposed_at >= ${from}`,
+      )) {
+        const held = { note: row.proposal_note === null ? null : text(row.proposal_note) };
+        const taken = row.uptake === null ? null : (JSON.parse(text(row.uptake)) as Uptake<typeof held>);
+        const note = withoutFreeWords(THEME_FREE_WORDS, held, taken)?.note ?? null;
+        const aside = row.aside === null ? null : (JSON.parse(text(row.aside)) as Aside);
+        const isRejected = row.ended === "rejected" && row.ended_reason !== null;
+        if (note === held.note && !isRejected && (aside?.reason ?? null) === null) continue;
+        rows.put(PLACEMENT, { proposal: text(row.proposal) }, row, {
+          proposal_note: note,
+          ...(isRejected && { ended_reason: null }),
+          ...(aside && { aside: JSON.stringify({ ...aside, reason: null } satisfies Aside) }),
+        });
+      }
+    },
+  });
+
 /** The consumer `ties-expunged`. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -207,5 +238,12 @@ export function tiesExpungedUnderHold(
 ): { readonly expunged: readonly TiesExpungedDespiteHold[]; readonly next: TiesUnderHoldPosition | null } {
   const state = TiesState.of(ties);
   state.served = true;
-  return despiteHold(state.store, PACKAGE_NAME, [DERIVATION_MADE, EXPUNGED.gaveWay], after, limit);
+  return despiteHoldWithWords(
+    state.store,
+    PACKAGE_NAME,
+    [DERIVATION_MADE, EXPUNGED.gaveWay],
+    [PLACEMENT],
+    after,
+    limit,
+  );
 }

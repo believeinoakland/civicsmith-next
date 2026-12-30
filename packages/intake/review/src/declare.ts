@@ -12,6 +12,7 @@ import {
   type Weight,
 } from "@civicsmith/kernel-ops";
 import { type CorpusScope, type PackageDeclaration, parseActor, parsePackageName } from "@civicsmith/kernel-store";
+import { freeWordsOf } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
 import { type Check, either, flag, list, must, number, orNull, parser, record, text, word } from "./values.ts";
@@ -31,10 +32,12 @@ export const REVIEW_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
       "kernel-authority",
       "kernel-credentials",
       "kernel-ops",
+      "kernel-passages",
       "kernel-provenance",
       "kernel-record",
       "kernel-scheduler",
       "kernel-store",
+      "kernel-work",
       "intake-captured-files",
       "intake-capture",
       "intake-gathering",
@@ -314,6 +317,14 @@ export const dismissedSuggestions: typeof C.dismissedSuggestions = look(
   "dismissed_suggestions",
   PARSE.dismissedSuggestions,
 );
+/** Where a machine's own words stand in a suggestion: why it is made, and what it names as connecting the two, which are
+ *  looked up. */
+export const SUGGESTION_FREE_WORDS: typeof C.SUGGESTION_FREE_WORDS = freeWordsOf<ArgsOf<typeof C.suggestHeldCapture>>({
+  document: null,
+  question: null,
+  reason: "beside",
+  "connects.*": "beside",
+});
 /** Nothing in the record changes by it: linking the document stays open to every member. */
 export const answerSuggestion: typeof C.answerSuggestion = act("answer_suggestion", PARSE.answerSuggestion, {
   rung: "reversible",

@@ -3,12 +3,12 @@
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
-import type { Table } from "@civicsmith/substrate-datasets";
-import type { MoneyFact, MoneyFactId } from "@civicsmith/substrate-money";
+import type { Table, TableKey } from "@civicsmith/substrate-datasets";
+import { documentUnder, factOf, type MoneyFact, type MoneyFactId } from "@civicsmith/substrate-money";
 import type { FiguresChosen } from "../contract.ts";
 import { chosenHeld } from "./chosen.ts";
 import { heldAs, heldOrNone } from "./held.ts";
-import { type Bound, bindInput, type InputGiven, inputsHeld } from "./inputs.ts";
+import { type Bound, bindInput, countedSeen, type InputGiven, inputsHeld } from "./inputs.ts";
 import type { EvaluationRead, FiguresJudged } from "./settings.ts";
 import { text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -87,41 +87,75 @@ export function judgeFigures(
 export const judgedHeld = (state: AnalysisState, row: Row): FiguresJudged | null =>
   chosenHeld(row) === null ? null : (heldOrNone<EvaluationRead>(state, heldAs.read(text(row.id)))?.judged ?? null);
 
-/** What is told of each input's figures as the call reads them now, by its name; of a calculation made already, by `all`
- *  of the facts' words (`moneyCounted`). */
-export function toldNow(
+/** The figures of these inputs as the call reads them now; of a calculation made already, by `all` of the facts' words
+ *  (`moneyCounted`). */
+function judgedNow(
   state: AnalysisState,
   ctx: CallContext,
   inputs: readonly InputGiven[],
   chosen: FiguresChosen,
   words?: "all",
-): FiguresJudged["told"] {
+): Judged {
   const money = new Map<string, MoneyBound>();
   for (const input of inputs) {
     if (!("moneyFacts" in input.ref)) continue;
     const one = bindInput(state, ctx, input, chosen, words);
     if (typeof one !== "string") money.set(input.name, one);
   }
-  return judgeFigures(state, ctx, inputs, chosen, money).kept.told;
+  return judgeFigures(state, ctx, inputs, chosen, money);
 }
 
-/** The first input of a held calculation whose figures the call would now read as judged otherwise, or `null`: another
+/** What is told of each input's figures as the call reads them now, by its name. */
+export const toldNow = (
+  state: AnalysisState,
+  ctx: CallContext,
+  inputs: readonly InputGiven[],
+  chosen: FiguresChosen,
+): FiguresJudged["told"] => judgedNow(state, ctx, inputs, chosen).kept.told;
+
+/** That a call reads a held calculation's figures otherwise: the first input whose it does; and the documents by which it
+ *  does, that is those that its own judgment names and that the calculation's didn't, none where an act alone did it. */
+export type ReadOtherwise = { readonly input: string; readonly papers: () => readonly string[] };
+
+/** Whether the call would now read a figure of a held calculation as judged otherwise, `null` where none: another
  *  counts, or is left out, or stands otherwise, or a choice is waited for; or a table that counts among states of the
  *  same is superseded by one that isn't among them, which its member had nothing to choose of. Whatever a call doesn't
  *  see, as a state said since in a document kept from it, is no news to it. */
 // canon:m3nb22 — A count is a disclosure
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
-export function judgedOtherwise(state: AnalysisState, ctx: CallContext, row: Row): string | null {
+export function judgedOtherwise(state: AnalysisState, ctx: CallContext, row: Row): ReadOtherwise | null {
   const chosen = chosenHeld(row);
   const held = judgedHeld(state, row);
   if (chosen === null || held === null) return null;
   const inputs = inputsHeld(state, text(row.id));
-  const now = toldNow(state, ctx, inputs, chosen, "all");
+  const now = judgedNow(state, ctx, inputs, chosen, "all");
   const among = new Set(inputs.flatMap(({ ref }) => ("table" in ref ? [ref.table] : [])));
-  const isPassed = ({ name, ref }: InputGiven): boolean => {
-    if (!("table" in ref) || !held.states.includes(name) || held.out.includes(name)) return false;
+  /** The table that took the place of an input's, where none of the others is it. */
+  const passedBy = ({ name, ref }: InputGiven): TableKey | null => {
+    if (!("table" in ref) || !held.states.includes(name) || held.out.includes(name)) return null;
     const by = tableTold(state, ctx, ref.table)?.supersededBy ?? null;
-    return by !== null && !among.has(by);
+    return by === null || among.has(by) ? null : by;
   };
-  return inputs.find((one) => now[one.name] !== held.told[one.name] || isPassed(one))?.name ?? null;
+  const input = inputs.find((one) => now.kept.told[one.name] !== held.told[one.name] || passedBy(one) !== null)?.name;
+  if (input === undefined) return null;
+  const under = (facts: readonly MoneyFactId[]) => facts.flatMap((fact) => documentUnder(state.money, ctx, fact) ?? []);
+  const papers = (): readonly string[] => {
+    const given = inputs.flatMap(({ ref }) => ("moneyFacts" in ref ? ref.moneyFacts : []));
+    const before = new Set<string>([...held.saidIn, ...under([...given, ...Object.values(held.beside).flat()])]);
+    const waiting = now.waits.flatMap(({ figures }) => figures.flatMap(({ fact }) => fact ?? []));
+    const news = [
+      ...now.kept.saidIn,
+      ...waiting.flatMap((id) => {
+        const fact = factOf(state.money, ctx, id, "all");
+        return fact.ok ? saidIn(fact.value) : [];
+      }),
+      ...under([...Object.values(now.kept.beside).flat(), ...waiting]),
+      ...inputs.flatMap((one) => {
+        const by = passedBy(one);
+        return by === null ? [] : (countedSeen(state, ctx, { table: by })?.document ?? []);
+      }),
+    ];
+    return [...new Set(news)].filter((one) => !before.has(one)).sort();
+  };
+  return { input, papers };
 }

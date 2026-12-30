@@ -405,6 +405,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
   const reviewing = value(
     startReview({
       ...given,
+      work: value(bindWorkPackage(work, REVIEW_PACKAGE.name, [])),
       derived: value(openFiles(timeless(env.FILES), name, "derived", REVIEW_PACKAGE.name)),
       provenance,
       fetching,

@@ -38,6 +38,9 @@ test("an opinion that seems to make a claim is shown with why, and one that judg
     ["fact", "We believe that the rent is high.", ["reads_as_view"]],
     ["fact", "Why did the mayor wait?", ["reads_as_view"]],
     ["fact", "The code says that the council should ask.", []],
+    // What one sentence reports spares the next one nothing, also where the first ends within a quotation.
+    ["fact", "The clerk said no. The council should have asked.", ["reads_as_view"]],
+    ["fact", "The clerk said “no.” That is unfair.", ["reads_as_view"]],
     ["fact", "The pier was let at fair market value.", []],
   ];
   for (const [as, text, why] of rows) {

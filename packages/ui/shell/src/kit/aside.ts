@@ -2,7 +2,7 @@
 
 import type { Phrase, SetAsideShown, View, ViewPart } from "../../contract.ts";
 import { fold, layout, row, subsection } from "./layout.ts";
-import { called, moment, said, together, written } from "./words.ts";
+import { called, explained, moment, said, together } from "./words.ts";
 
 const byWhom = (word: Phrase, who: View, at: string): View =>
   together(said(word), called(" "), who, called(", "), moment(at));
@@ -14,7 +14,7 @@ const asideRow = ({ key, words, mark, by, reason, says, taken, act }: SetAsideSh
     words: mark === undefined ? words : together(mark, called(" "), together(words)),
     beneath: [
       by === null ? null : byWhom("screen.shell.aside-by", by.who, by.at),
-      reason === null ? said("screen.shell.aside-no-reason") : written(`“${reason}”`),
+      explained(reason, "quoted"),
       taken === undefined ? null : byWhom("screen.shell.aside-taken", taken.by, taken.at),
     ],
     says: layout("stack", says ?? null, taken === undefined ? (act ?? null) : null),

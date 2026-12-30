@@ -86,8 +86,10 @@ export const MATCH = table(
 /** Every recorded change of an occurrence's state, appended by the consumer alone and never rewritten: the obligation
  *  and occurrence, the state, the instant derived as of, when it was recorded, its cause, the occurrence's trigger, the
  *  derivation and what the state rests on beyond the obligation (the governing match's event or money facts, the
- *  measured evidence that counted; each as JSON), the documents its days were read from (as JSON), and the system actor
- *  that recorded it. Its order of writing is the feeds' order. */
+ *  measured evidence that counted; each as JSON), the documents that the day of its trigger was read from and, where it says
+ *  that nothing is owed, those that say so (as JSON), and the system actor
+ *  that recorded it. What its source was read to say is kept apart (`SOURCE_SAID`), but of those recorded before that was:
+ *  they have it in their derivation, and its documents among their own. Its order of writing is the feeds' order. */
 // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
@@ -101,6 +103,24 @@ export const TRANSITION = table(
     sql`CREATE INDEX ${t}_by_occurrence ON ${t} (obligation, occurrence)`,
     sql`CREATE INDEX ${t}_by_state ON ${t} (state)`,
   ]).concat(adding(2, (t) => [sql`ALTER TABLE ${t} ADD COLUMN documents TEXT`])),
+);
+
+/** What the source of an occurrence was read to say as a change of its state was recorded, under that change's own key: the
+ *  answer, with the end of the source and its last day where the change says so (as JSON), the documents that it was read in
+ *  (as JSON), and when it was recorded. No state rests on it but one that says that nothing is owed, so it goes with its
+ *  documents alone, and the change stays in its order, each reader then told what they read of the source themselves; and it
+ *  goes whenever the change does. */
+// canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+// canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+export const SOURCE_SAID = table(
+  "source_said",
+  "exported",
+  "append-only",
+  ["obligation", "occurrence", "state", "as_of"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (obligation TEXT NOT NULL, occurrence TEXT NOT NULL, state TEXT NOT NULL, as_of TEXT NOT NULL, recorded_at TEXT NOT NULL, said TEXT NOT NULL, documents TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_change ON ${t} (obligation, occurrence, state, as_of)`,
+  ]),
 );
 
 /** Every member's act linking an event to a power or unlinking it, numbered per power in the order made; the latest
@@ -191,6 +211,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   VERSION,
   MATCH,
   TRANSITION,
+  SOURCE_SAID,
   USE_LINK,
   PROPOSAL,
   RUN,

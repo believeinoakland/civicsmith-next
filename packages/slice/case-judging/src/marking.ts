@@ -73,13 +73,15 @@ const REPORTS_ALL = anyOf(
 );
 
 const has = (form: RegExp, text: string): boolean => text.search(form) !== -1;
-/** Whether a text judges in words of its own, and not in what it reports. */
+/** Whether a sentence judges in words of its own, and not in what it reports. */
 const judges = (own: string, form = JUDGES, reports = REPORTS): boolean =>
   [...own.matchAll(form)].some(({ index }) => !has(reports, own.slice(0, index)));
 /** Where one sentence ends and the next begins: not after an abbreviation or an initial. */
 const NEXT =
   /(?<=(?<!(?<!\p{L})(?:Mr|Mrs|Ms|Dr|St|No|Nos|Sec|Art|Ch|Gov|Sen|Rep|Prof|Jr|Sr|Inc|Co|Corp|Ltd|vs?|\p{Lu}))[.!?][")]?) (?=["(]?[\p{Lu}\p{Nd}])/u;
 const sentencesOf = (own: string): readonly string[] => own.split(NEXT).filter((one) => !blank(one));
+/** A text's own words, the stop that closes a quotation counted as the sentence's own, so that the next is read apart. */
+const ownOf = (says: string): string => ownWords(says.replace(/[.!?](["”])(?=\s|$)/g, "$1."));
 const isAsked = (one: string): boolean => /\?[")]?$/.test(one.trim());
 /** Whether a sentence of a text says something as plainly as a fact is said: of an opinion or a comment, one with no word by
  *  which somebody judges, wishes or proposes, and that asks nothing; and of a question, one that asks nothing. */
@@ -108,6 +110,7 @@ const STATED_AS_FACT: ReadonlySet<string> = new Set([
   "determinations[].rules[].rows[].did.says",
   "exclusions[].what",
   "exclusions[].why",
+  "outcomes[].says",
   "personFacts[].fact",
 ]);
 const SENTENCE = /^(?:account|statements\.[a-z_]+)\[\]\.text$/;
@@ -122,12 +125,12 @@ export function seemsMismarked(document: CaseDocument): readonly SeemsMismarked[
     return last.length > 2 ? [whole, last] : [whole];
   });
   const whyOf = ({ as, says, pattern }: Marked): readonly SeemsWhy[] => {
-    const own = ownWords(says);
+    const own = ownOf(says);
     if (as === "fact") {
       const isSentence = SENTENCE.test(pattern);
       if (!isSentence && !STATED_AS_FACT.has(pattern)) return [];
-      const isView = judges(own.toLowerCase()) || has(BELIEVES, own.toLowerCase());
-      return isView || (isSentence && sentencesOf(own).some(isAsked)) ? ["reads_as_view"] : [];
+      const isView = (one: string): boolean => judges(one.toLowerCase()) || has(BELIEVES, one.toLowerCase());
+      return sentencesOf(own).some((one) => isView(one) || (isSentence && isAsked(one))) ? ["reads_as_view"] : [];
     }
     const { quotations, dates, figures } = statedIn(says);
     const isStating =

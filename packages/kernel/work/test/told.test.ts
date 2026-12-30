@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Actor } from "@civicsmith/kernel-store";
 import {
   bindWorkPackage,
   type FreeWords,
@@ -19,7 +20,7 @@ import { contexts, kernel, pkg, refusedWith, value } from "./support.ts";
 const ctx = (await contexts()).interface;
 const [EARLY, LATE] = ["2026-12-30T04:00:00.000Z", "2026-12-30T05:00:00.000Z"] as Instant[] as [Instant, Instant];
 const byAi = (at: Instant): MadeBy => ({ by: "ai:1", machine: true, at });
-const ASIDE: SetAside = { by: ctx.caller, at: LATE, reason: "It says what the letter says." };
+const ASIDE: SetAside = { by: "bo" as Actor, at: LATE, reason: "It says what the letter says." };
 const SAID = {
   record: "FND-1",
   why: "The letter tells of it.",
@@ -68,6 +69,9 @@ test("a machine's words are told where all its run had read by then may be seen,
     },
     aside: { ...ASIDE, reason: null },
   });
+  // Whoever wrote why is told it, or its going would tell them that something is hidden.
+  const own = { ...ASIDE, by: ctx.caller };
+  assert.deepEqual(told(byAi(LATE), { ...held, aside: own })?.aside, own);
   assert.equal(SAID.why, "The letter tells of it.", "what is held is left as it is");
   assert.equal("aside" in (told(byAi(LATE), { proposal: SAID }) ?? {}), false);
   assert.deepEqual(asked, [ctx], "one answer asks once");

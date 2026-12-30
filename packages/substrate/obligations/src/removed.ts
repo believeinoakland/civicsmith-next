@@ -16,7 +16,7 @@ import {
   removedNotes,
 } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-record";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import { factOf, factsWent } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
@@ -30,7 +30,7 @@ import { itemOf } from "./named.ts";
 import { datedBeside, type EventBeside, entityIds, eventSeen, forceOf, idsIn, type Rests } from "./rests.ts";
 import { canonical, json, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
-import { EXPUNGED, MATCH, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
+import { EXPUNGED, MATCH, OBLIGATION, PROPOSAL, SOURCE_SAID, TRANSITION, VERSION } from "./tables.ts";
 import { toldIn } from "./whom.ts";
 
 /** The letters of which a file ever gave way and the documents expunged whole, as JSON, by which only what rests on them
@@ -152,35 +152,42 @@ const occurrencesNoted = (obligation: unknown): NotePlace => ({
 /** What a recorded change was read in, and what else it takes to see it, as `restsSeen` judges: what a match names and is
  *  dated by, the calculation that counted, what the in-force answer names and turned on, and the amounts, where only whoever sees these is told, and what set the occurrence running: an item
  *  of a trigger source, or an event, but where whoever sees the documents sees it by them, since it may have gone with
- *  the one that went (`eventBeside`). A document that is a text the obligation was adopted from takes nothing with it. */
-function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
-  const documents = row.documents === null ? [] : json<readonly string[]>(row.documents);
+ *  the one that went (`eventBeside`). A document that is a text the obligation was adopted from takes nothing with it. Of
+ *  what its source was read to say (`said`, its own row) the same, and all that this turned on, since whoever doesn't see
+ *  that was told their own in its place: nothing where each was. An event that it turned on may have gone with the document
+ *  that dated it, and whoever sees the documents that attest it, which are among these, sees it by them. */
+function changeRead(row: Row, texts: ReadonlySet<string>, said?: Row): readonly ReadThen[] {
+  const listed = (documents: unknown) => (documents === null ? [] : json<readonly string[]>(documents));
+  const documents = listed((said ?? row).documents);
   const { triggerSource, concerning = null, match, evidence, dated, amounts, ...rests } = json<Rests>(row.rests);
   const trigger = json<OccurrenceTrigger>(row.trigger);
-  const { sourceInForce } = json<{ readonly sourceInForce: unknown }>(row.derivation);
+  const { sourceInForce } = json<{ readonly sourceInForce?: unknown }>(said?.said ?? row.derivation);
   const force = forceOf(row);
+  if (said !== undefined && rests.own === true) return [];
   const isToSome = toldIn(rests)?.sets.every((set) => set.length > 0) === true;
-  const turnedOn = force?.to === "seers" || isToSome ? force : null;
+  const turnedOn = force?.to === "seers" || isToSome || said !== undefined ? force : null;
+  const isApart = (id: string) => said !== undefined && force !== null && id.startsWith("EVT-");
   const { eventBeside: beside = { entity: concerning, governing: null, status: null } } = rests;
-  return {
-    readIn: asIds(documents.filter((one) => !texts.has(one))),
-    seenBy: asIds([
-      ...documents.filter((one) => texts.has(one)),
-      ...(match?.event == null ? [] : [match.event]),
-      ...(match?.payment ?? []),
-      ...(dated ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
-      ...(evidence === null ? [] : [evidence.calculation]),
-      ...(force === null || turnedOn !== null ? idsIn(sourceInForce) : []),
-      ...(turnedOn?.by ?? []).filter((one) => !documents.includes(one)),
-      ...(turnedOn?.events ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
-      ...((isToSome ? amounts?.by : undefined) ?? []),
-      ...(trigger.kind === "event" && beside !== null ? [needed({ event: trigger.ref, ...beside })] : []),
-      ...(trigger.kind === "source"
-        ? [needed({ obligation: text(row.obligation), source: triggerSource ?? "", item: trigger.ref })]
-        : []),
-    ]),
-    at: text(row.recorded_at) as Instant,
-  };
+  const seenBy = asIds([
+    ...documents.filter((one) => texts.has(one)),
+    ...(said === undefined ? [] : listed(row.documents).filter((one) => !documents.includes(one))),
+    ...(match?.event == null ? [] : [match.event]),
+    ...(match?.payment ?? []),
+    ...(dated ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
+    ...(evidence === null ? [] : [evidence.calculation]),
+    ...(force === null || turnedOn !== null ? idsIn(sourceInForce) : []).filter((one) => !isApart(one)),
+    ...(turnedOn?.by ?? []).filter((one) => !documents.includes(one) && !isApart(one)),
+    ...(said === undefined ? (turnedOn?.events ?? []) : []).map((one) =>
+      needed({ event: one.event, ...datedBeside(one) }),
+    ),
+    ...((isToSome ? amounts?.by : undefined) ?? []),
+    ...(trigger.kind === "event" && beside !== null ? [needed({ event: trigger.ref, ...beside })] : []),
+    ...(trigger.kind === "source"
+      ? [needed({ obligation: text(row.obligation), source: triggerSource ?? "", item: trigger.ref })]
+      : []),
+  ]);
+  const readIn = asIds(documents.filter((one) => !texts.has(one)));
+  return [{ readIn, seenBy, at: text(row.recorded_at) as Instant }];
 }
 
 /** What the call is told went from what was recorded of the occurrences of an obligation it sees, whose days may have
@@ -210,17 +217,37 @@ export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, he
     .rows(
       sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${text(row.id)} AND EXISTS (SELECT 1 FROM json_each(documents) d WHERE d.value IN (SELECT value FROM json_each(${letters})))`,
     )
-    .map((one) => changeRead(one, texts));
+    .flatMap((one) => changeRead(one, texts));
+  const said = state
+    .rows(
+      sql`SELECT * FROM ${SOURCE_SAID} WHERE obligation = ${text(row.id)} AND EXISTS (SELECT 1 FROM json_each(documents) d WHERE d.value IN (SELECT value FROM json_each(${letters})))`,
+    )
+    .flatMap((one) =>
+      changeUnder((statement) => state.rows(statement), one).flatMap((change) => changeRead(change, texts, one)),
+    );
   return oneEach([
-    ...removedNotes(keeps(state), ctx, occurrencesNoted(row.id), { holds: "several", rests, about: "other" }),
+    ...removedNotes(keeps(state), ctx, occurrencesNoted(row.id), {
+      holds: "several",
+      rests: [...rests, ...said],
+      about: "other",
+    }),
     ...starting,
     ...meeting,
     ...measuring,
   ]);
 }
-/** Marks that a recorded change of an obligation goes, given the obligation's row and the change's. */
-export const keepChangeNote = (state: ObligationsState, tx: Transaction, row: Row, change: Row): void =>
-  keepRemovedNote(tx, keeps(state), occurrencesNoted(row.id), [changeRead(change, textsOf(row))]);
+/** The recorded change of a key, which its own row and that of what its source said both have; none once it went. */
+export const changeUnder = (
+  rows: (statement: Statement) => readonly Row[],
+  { obligation, occurrence, state, as_of }: Row,
+): readonly Row[] =>
+  rows(
+    sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${text(obligation)} AND occurrence = ${text(occurrence)} AND state = ${text(state)} AND as_of = ${text(as_of)}`,
+  );
+/** Marks that a recorded change of an obligation goes, given the obligation's row and the change's; or that what its source
+ *  was read to say goes, and the change stays (`said`). */
+export const keepChangeNote = (state: ObligationsState, tx: Transaction, row: Row, change: Row, said?: Row): void =>
+  keepRemovedNote(tx, keeps(state), occurrencesNoted(row.id), changeRead(change, textsOf(row), said));
 
 // ---- on the lists of an entity ----
 

@@ -386,7 +386,7 @@ export const Cases = casesObject({
       { name: "size", value: 501 },
       { name: "bound", value: 500 },
     ]);
-    refusedTelling(await propose(w, 1, proposedNorm(doc, { why: "" })), "text_malformed", [
+    refusedTelling(await propose(w, 1, proposedNorm(doc, { why: " " })), "text_malformed", [
       { name: "field", code: "why", owner: "@civicsmith/substrate-norm-binding" },
     ]);
     // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
