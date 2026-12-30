@@ -19,7 +19,7 @@ import type {
 } from "@civicsmith/found-calc";
 import type { DateTime, Weekday } from "@civicsmith/found-civil-time";
 import type { EnvelopeItem, Extent } from "@civicsmith/found-passages";
-import type { ListPart, OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
+import type { ActNamed, ListPart, OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type {
@@ -352,8 +352,25 @@ export type DeterminedOn =
       readonly publishedOn: CaseDay | null;
     };
 
+/** An act as a case tells it: `what` Civicsmith calls it, which is `actCalled` of `slice/case-facts` of `named`; the
+ *  office judged, by the name that `named` has of it; `when` it was, as its event gives that, `null` where that is
+ *  undetermined, or the outcome goes by other days; and who decided, signed or carried it out. `named` has every detail
+ *  as data: what it concerned, the other parties, the larger event and their published numbers, by which another team's
+ *  copy, or a stranger, tells whether two cases speak of one act (`isSameAct` of `found/rule-questions`). Each detail is
+ *  there only where a document that states it goes with the case; a person is there without a name or a number; and no
+ *  id of the team's own record is. The checker makes the words again (`act_words_differ` of `tool/case-checker`). */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+// canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+export type CaseAct = {
+  readonly what: string;
+  readonly named: ActNamed;
+  readonly office: string;
+  readonly when: DateTime | null;
+  readonly actedBy: readonly string[];
+};
+
 /** What the evidence shows of one act of an office, as it stands when the case is prepared: the determination's id; the
- *  act, in words, the office, when the act was, `null` where that is undetermined, and those who decided, signed or
+ *  act, in words and as data (`CaseAct`), the office, when the act was, `null` where that is undetermined, and those who decided, signed or
  *  carried it out, by name, beside the office and never in its place; the findings it rests on; each rule set beside
  *  the act, with what Civicsmith states of it; why the act fell short, or that the cause is not established, and what
  *  came of it, `null` where that is not stated, both a member's words with what shows them and stated only where a rule
@@ -371,12 +388,7 @@ export type DeterminedOn =
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 export type CaseDetermination = {
   readonly determination: Id<"DETR">;
-  readonly act: {
-    readonly what: string;
-    readonly office: string;
-    readonly when: DateTime | null;
-    readonly actedBy: readonly string[];
-  };
+  readonly act: CaseAct;
   readonly rests: readonly DeterminedOn[];
   readonly norms: readonly NormJudged[];
   readonly rules?: readonly CaseRule[];
@@ -1367,6 +1379,7 @@ export type FixedWordKey =
   // canon:16nmcn — Determination
   | "determination.no_strength"
   | "determination.act"
+  | "determination.act_more"
   | "determination.acted_by"
   | `determination.on.${DeterminedOn["from"]}`
   | "determination.its_claim"

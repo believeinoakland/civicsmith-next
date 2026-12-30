@@ -8,7 +8,7 @@ import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsm
 import type { CaseDetermination, CaseDocument, CaseRule } from "@civicsmith/slice-case-document";
 import { type Material, type RuleGiven, stateRule } from "@civicsmith/slice-case-facts";
 import { readStatedParts, type StatedParts, writeExtractedText } from "../contract.ts";
-import { caseOf, determination, digest, document, extent, inOrder } from "./support.ts";
+import { caseOf, determination, digest, document, extent, inOrder, namedOf } from "./support.ts";
 
 const held = ruleList("port-ellery-contracts-over-50000");
 const id = profileId("test-port-ellery");
@@ -184,7 +184,7 @@ export function ruled(
     materials: inOrder([...plain.materials, ...all]),
     determinations: [
       determination({
-        act: { ...ACT, when: null, actedBy: [] },
+        act: { ...ACT, named: namedOf(ACT.office), when: null, actedBy: [] },
         norms: [],
         rules,
         cause: "not_established",

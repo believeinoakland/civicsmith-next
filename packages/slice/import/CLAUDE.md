@@ -48,7 +48,7 @@ Export classes: exported; the feeds' last positions and the secret, never.
 - **What is held** is asked for in `held.ts`, never kept here. The history's line `brought_in` is the one order of editions here.
 - **Rows** (`tables.ts`). What is of one edition has its id in `edition` and goes with it (`OF_ONE`); every text somebody wrote stands in a table of texts by the act that wrote it (`texts.ts`), so that it goes alone and what was done stays.
 - **Flags** (`flags.ts`): `Eyes` asks inquiry whether the call sees work that cites an edition. Whatever tells of flags goes through it, and an act asks before its transaction, which can't wait.
-- Acceptances are read in `acceptances.ts` and changed in `accepting.ts`; `acceptancesRaised` tells what is raised, with a mark that is another whenever more is. `reads.ts` and `expunge.ts` are what they say.
+- Acceptances are read in `acceptances.ts` and changed in `accepting.ts`; `acceptancesRaised` tells what is raised, with a mark that is another whenever more is. `reads.ts` and `expunge.ts` are what they say. `outcomes.ts` gives what outcomes the accepted cases state (`outcomesAccepted`), by which a letter may say what one does.
 - A reason that nothing can cut later but with the edition is taken by `reasonKept` (`values.ts`), and refused where it begins with a web address.
 
 ## Dependencies

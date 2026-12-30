@@ -83,7 +83,7 @@ function daysStated(state: State, all: readonly StatedOf[], can: Pick<CarriedInC
   return each[0] ?? (zone === null ? null : { zone, days: null });
 }
 
-export type ActTold = Pick<CaseDetermination["act"], "what" | "when" | "actedBy">;
+export type ActTold = Pick<CaseDetermination["act"], "what" | "named" | "when" | "actedBy">;
 /** What a case may say of the act of a determination. `goes` says of a document whether it may go for any rule of it;
  *  `stated` has its norms. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
@@ -100,14 +100,14 @@ export function actTold(
   const event = act.event === null ? null : eventIn(state, project, act.event);
   const { given } = state;
   if (event === null) {
-    const { what } = actNamed(
+    const { what, named } = actNamed(
       given.determinations,
       { project, event: null, office: act.office },
       null,
       UNTOLD,
       () => false,
     );
-    return { what, when: null, actedBy: [] };
+    return { what, named, when: null, actedBy: [] };
   }
   const papers = byDocuments(state, project, event);
   /** What a passage gives is told only where the words stand in what travels as they were read: of a word that is
@@ -157,11 +157,7 @@ export function actTold(
     { kind: isKindTold ? event.kind : null, when },
     mayGo,
   );
-  return {
-    what: called.what,
-    when,
-    actedBy: [...new Set(labels)],
-  };
+  return { what: called.what, named: called.named, when, actedBy: [...new Set(labels)] };
 }
 
 /** The pieces that show the act of a determination, of those the record holds: those named for it; else those laid

@@ -1,11 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { get, profileId } from "@civicsmith/found-jurisdictions";
+import type { ActNamed } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CaseRule } from "@civicsmith/slice-case-document";
 import type { OutcomeTold } from "@civicsmith/slice-case-facts";
-import { type CheckerWords, runProgram } from "../contract.ts";
-import { altered, byCalendar, PAGES, PLACE_TEXT, REGISTER, read, ruled, SHAS, STATED } from "./rules-support.ts";
+import { type CheckerWords, runProgram, sameActs } from "../contract.ts";
+import {
+  ACT,
+  altered,
+  byCalendar,
+  NAMED,
+  PAGES,
+  PLACE_TEXT,
+  REGISTER,
+  read,
+  ruled,
+  SHAS,
+  STATED,
+} from "./rules-support.ts";
 import { checkOf, codes, keep, of, pack, results } from "./support.ts";
 
 const told = STATED as CaseRule & OutcomeTold;
@@ -47,6 +60,29 @@ test("a false statement of a rule counts against the findings it rests on, and t
   const accused = await checkOf({ ...doc, chain: doc.chain.map((one) => ({ ...one, claim })) });
   assert.ok(of(accused, "lease").differs.some((one) => one.code === "stated_fails"));
   assert.deepEqual(codes((await checkOf({ ...doc, area: claim })).differs), ["stated_fails"]);
+});
+
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+test("a case that calls an act otherwise than its details make doesn't recreate what rests on it", async () => {
+  const others = [
+    { what: "the signing of contract 24-119" },
+    { named: { ...NAMED, concerned: [] } },
+    { named: { ...NAMED, office: { ...NAMED.office, name: "The Port Board" } } },
+  ];
+  for (const other of others) {
+    const act = { ...ACT, named: NAMED, when: null, actedBy: [], ...other };
+    const { differs } = of(await checkOf(ruled([STATED], { act })), "lease");
+    assert.ok(differs.some((one) => one.code === "act_words_differ" && one.determination === 0));
+  }
+});
+
+// canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+test("which acts of two cases are one is told by the numbers that both give", () => {
+  const by = (named: Partial<ActNamed>) => ruled([STATED], { act: { ...act, named: { ...NAMED, ...named } } });
+  const act = { ...ACT, when: null, actedBy: [] };
+  const award = { kind: "award" };
+  assert.deepEqual(sameActs(by(award), by(award)), [{ first: 0, second: 0 }]);
+  assert.deepEqual(sameActs(by(award), by({ ...award, settles: false })), []);
 });
 
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case

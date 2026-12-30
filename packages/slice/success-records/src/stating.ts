@@ -170,7 +170,11 @@ export class Determining {
     if (!office.ok) return "unread";
     const each = held.norms.map((norm) => asking(state, held, norm, can));
     const goes = (document: Id<string>) => each.map(({ of }) => can.mayGo(document, of)).includes(true);
-    const act: Act = { ...actTold(state, held, can, goes, each), office: office.value.label };
+    const told = actTold(state, held, can, goes, each);
+    const { label } = office.value;
+    // The office judged is told always, in the data by the same name as in words.
+    const named = { ...told.named, office: { ...told.named.office, name: label } };
+    const act: Act = { ...told, named, office: label };
     const rules = each.flatMap((one) => ruled(state, held, one, can, act) ?? []);
     return rules.length === 0 ? "without_rule" : { held, act, rules };
   }

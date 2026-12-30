@@ -316,6 +316,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "determination.no_strength":
     "Each is what a member of this team determined of one act of an office, from the findings named with it. It is judged against each norm by itself, and no outcome is made of several. A determination has no grade of its own, and no finding of this case rests on one.",
   "determination.act": "{office}: {what}. When: {when}",
+  "determination.act_more": "Of what it concerned, and of the others who took part, not named above: {names}",
   // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
   "determination.acted_by": "Decided, signed or carried out by: {names}. The duty was the office's.",
   "determination.on.this_case": "Rests on {finding} of this case",

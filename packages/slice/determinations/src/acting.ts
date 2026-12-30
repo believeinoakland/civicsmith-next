@@ -12,6 +12,7 @@ import {
 } from "@civicsmith/found-rule-questions";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
+import { type ActKind, actCalled } from "@civicsmith/slice-case-facts";
 import { type ActDated, daysGiven } from "@civicsmith/slice-norm-answers";
 import { type Entity, entitiesNamed, entityOf } from "@civicsmith/substrate-entities";
 import {
@@ -27,7 +28,7 @@ import {
   eventsOfDays,
 } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { actCalled, daysCalled } from "./called.ts";
+import { daysCalled } from "./called.ts";
 import { isOffice } from "./spelling.ts";
 import { idOf, State } from "./state.ts";
 
@@ -204,11 +205,14 @@ class Naming {
   }
 }
 
+/** The words for an act know every kind that an event has. */
+const kindCalled = (kind: Event["kind"]): ActKind => kind;
+/** All days that a when may be, a doubtful one's too, by which another act is found alike. */
 const daysOf = (when: Told["when"], dated: ActDated | null): ActDated["days"] =>
   dated?.days ?? (when === null ? null : daysGiven(when, dated?.zone ?? when.zone));
 
 /** An act by what may be told of it (rule: which act it is). `isInside` for a place within the team, where people are
- *  named; `told` for a kind and a when that the caller judged. */
+ *  named, and the data gives the days as the record holds them; `told` for a kind and a when that the caller judged. */
 export function detailsTold(
   state: State,
   ctx: CallContext,
@@ -225,7 +229,7 @@ export function detailsTold(
   const event = of.event === null ? null : eventListed(time, ctx, idOf(of.event));
   // That a number of the office isn't told holds nothing back of the act.
   naming.isCut = false;
-  if (event === null) return finished(office, null, NONE, dated, naming);
+  if (event === null) return finished(office, null, NONE, dated, naming, isInside);
   const showing = new Showing(state, ctx, event, goes);
   const { kind, when } = told ?? showing.told();
   const details = eventDetails(time, ctx, event.id) ?? { concerns: [], within: [] };
@@ -257,9 +261,11 @@ export function detailsTold(
     }
   }
   const larger = largerTold(state, ctx, details.within, showing, naming, goes);
-  const act = { concerned, parties, within: larger?.within ?? null, rows: naming.rows(event) };
-  return finished(office, act, { kind, when }, dated, naming, larger?.when ?? null);
+  const act = { concerned, parties, larger, rows: naming.rows(event) };
+  return finished(office, act, { kind, when }, dated, naming, isInside);
 }
+/** The larger event as it may be told, with its when. */
+type Larger = Told & Pick<ActNamed, "rows">;
 /** The larger event, where what states it may be told and no other is stated beside it that it isn't within itself. */
 function largerTold(
   state: State,
@@ -268,7 +274,7 @@ function largerTold(
   showing: Showing,
   naming: Naming,
   goes: Goes,
-): { readonly within: NonNullable<ActNamed["within"]>; readonly when: Told["when"] } | null {
+): Larger | null {
   const { time } = state.given;
   const [first] = all;
   if (first === undefined) return null;
@@ -286,31 +292,45 @@ function largerTold(
   const { kind, when } = its.told();
   if (kind !== event.kind || (when === null && dateGiven(event) !== null)) naming.isCut = true;
   naming.from.push(...showing.documents(first.by), ...its.documents(event.attestations.map(({ id }) => id)));
-  return { within: { kind, days: daysOf(when, null), rows: naming.rows(event) }, when };
+  return { kind, when, rows: naming.rows(event) };
 }
 function finished(
   office: ThingNamed,
-  act: Pick<ActNamed, "concerned" | "parties" | "within" | "rows"> | null,
+  act: (Pick<ActNamed, "concerned" | "parties" | "rows"> & { readonly larger: Larger | null }) | null,
   { kind, when }: Told,
   dated: ActDated | null,
   naming: Naming,
-  larger: Told["when"] = null,
+  isInside: boolean,
 ): Details {
-  const { concerned, parties, within, rows } = act ?? { concerned: [], parties: [], within: null, rows: [] };
-  const days = daysOf(when, dated);
-  const written = daysCalled(when, dated);
+  const { concerned, parties, larger, rows } = act ?? { concerned: [], parties: [], larger: null, rows: [] };
+  /** The act by days that are told so. A larger event is told by its day in the zone of the act's. */
+  const by = (daysTold: typeof daysOf): Omit<ActNamed, "settles"> => {
+    const on = dated === null ? null : { zone: dated.zone, days: null };
+    const within =
+      larger === null
+        ? null
+        : {
+            ...{ kind: larger.kind === null ? null : kindCalled(larger.kind), rows: larger.rows },
+            days: daysTold(larger.when, on),
+          };
+    const its = { concerned, parties, within, rows };
+    return { kind: kind === null ? null : kindCalled(kind), days: daysTold(when, dated), office, ...its };
+  };
+  const told = by(daysCalled);
   const lacks: readonly ActDetail[] = [
     ...(kind === null ? (["kind"] as const) : []),
-    ...(written === null ? (["day"] as const) : []),
+    ...(told.days === null ? (["day"] as const) : []),
     ...(concerned.length === 0 && !CONCERNS_NOTHING.has(kind ?? "") ? (["concerned"] as const) : []),
     ...(concerned.some(({ numbers }) => numbers.length === 0) ? (["number"] as const) : []),
     ...(parties.length === 0 ? (["party"] as const) : []),
-    ...(within === null ? (["within"] as const) : []),
+    ...(larger === null ? (["within"] as const) : []),
   ];
   const isShort = lacks.some((one) => one !== "party" && one !== "within" && one !== "number");
-  const named = { kind, days, office, concerned, parties, within, rows, settles: !isShort && !naming.isCut };
-  const what = actCalled(named, written, larger === null ? null : daysCalled(larger, null), lacks);
-  return { named, what, lacks, from: [...new Set(naming.from)].sort() };
+  const settles = !isShort && !naming.isCut;
+  return {
+    ...{ named: { ...(isInside ? by(daysOf) : told), settles }, what: actCalled({ ...told, settles }), lacks },
+    from: [...new Set(naming.from)].sort(),
+  };
 }
 
 /** The other acts that a project sees and that hold all that is told of one, the first of them; and whether more may be. */

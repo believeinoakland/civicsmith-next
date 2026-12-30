@@ -643,7 +643,7 @@ test("in a copy put back every page about a case, and a file held, says that som
 // canon:nh6ewp — The published form of an obligation-against-act finding
 test("a determination that an act fell short of nothing says nothing of a cause", () => {
   const judged = (outcome: string) => {
-    const act = { what: "The vote", office: "Port Board", when: null, actedBy: [] };
+    const act = { what: "The vote", named: ACT_NAMED, office: "Port Board", when: null, actedBy: [] };
     const norm = {
       title: "Charter",
       citedAs: "s. 1",
@@ -741,9 +741,16 @@ const ruled = (over: object = {}) => {
     ...over,
   };
 };
+const ACT_NAMED = {
+  ...{ kind: "signing", days: null, office: { name: "Port Board", numbers: [] }, concerned: [], parties: [] },
+  ...{ within: null, rows: [], settles: false },
+};
 const acted = (rules: readonly object[] | undefined, over: object = {}) => ({
   determination: "DETR-2026-2k7m2p9qa3xtn6bw",
-  act: { what: "The signing of the lease", office: "Port Board", when: null, actedBy: ["Pat Doe"] },
+  act: {
+    ...{ what: "The signing of the lease", named: ACT_NAMED, office: "Port Board", when: null },
+    actedBy: ["Pat Doe"],
+  },
   rests: [{ from: "this_case", finding: "lease" }],
   norms: [],
   ...(rules !== undefined && { rules }),

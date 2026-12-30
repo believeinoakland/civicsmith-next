@@ -31,6 +31,7 @@ import type {
   RuleCheck,
   SignatureCheck,
 } from "../contract.ts";
+import { actsMiscalled } from "./acts.ts";
 import type { Done, FileFound, Judged } from "./progress.ts";
 import { byOurs, checkRules, documentsOfRules, foundByOurs } from "./rules.ts";
 import { judgeSignature, signaturesOf } from "./signatures.ts";
@@ -185,6 +186,9 @@ function tellDocument(file: OpenCaseFile, files: Files, whose: Whose, tell: Tell
               : [];
     tell({ differs: { code: "check_fails", fault } }, findings, calculation === null ? [] : [calculation]);
   }
+
+  for (const determination of actsMiscalled(document))
+    tell({ differs: { code: "act_words_differ", determination } }, whose.determination(determination));
 
   // canon:hps4gm — No case file is "import-only": it always carries the complete edition
   const edition = files.get(caseFilePath({ is: "complete_edition" }));

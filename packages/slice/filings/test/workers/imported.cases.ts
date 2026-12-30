@@ -1,14 +1,16 @@
 // Another team's finding that this team accepted: what it claims fills a blank, bears out or contradicts a sentence that
 // cites it, and is disclosed with whose it is.
 import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
 import { readBundle } from "@civicsmith/kernel-record";
-import type { FindingAsked } from "@civicsmith/slice-determinations";
+import { actNamed, type FindingAsked } from "@civicsmith/slice-determinations";
 import {
   acceptImported,
   expungeImported,
   importedEdition,
   importedFindings,
   importedGaps,
+  outcomesAccepted,
   registerWrittenOn,
 } from "@civicsmith/slice-import";
 import {
@@ -31,12 +33,14 @@ import { fetchingOf, pagesOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { passage } from "@civicsmith/world/slice-content";
+import { determinationsOf } from "@civicsmith/world-actions";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
-import { CASE, caseOf, LEASED, Publisher, pack, TEAM } from "@civicsmith/world-imported";
-import { beneathArrivalsOf } from "@civicsmith/world-stances/reevaluating";
+import { CASE, caseOf, LEASED, Publisher, pack, ruledCase, TEAM } from "@civicsmith/world-imported";
+import { beneathArrivalsOf, importingOf } from "@civicsmith/world-stances/reevaluating";
 import { beforePreparing, briefingOf, disclosuresFor, FILINGS_PACKAGE } from "../../contract.ts";
-import { codes, mark, readBy, stating } from "./cited.ts";
+import { awarded, carrying, codes, mark, numbered, readBy, statementsOpened, stating } from "./cited.ts";
+import { acceptedOf } from "./family.ts";
 import { approve, prepare, readAs } from "./saying.ts";
 import { filingsOf, opened, world } from "./world.ts";
 
@@ -68,14 +72,14 @@ const arrivalsOf = starter("slice-import-arrivals", (w) => {
   );
 });
 /** Another team's case, brought in from its pages and accepted whole; and its finding that the lease was approved. */
-async function accepted(w: World): Promise<Extract<FindingAsked, { from: "accepted" }>> {
+async function accepted(w: World, document = caseOf()): Promise<Extract<FindingAsked, { from: "accepted" }>> {
   const pages = pagesOf(w);
   const served = {
     set: (address: string, { type, body }: { readonly type?: string; readonly body: Uint8Array }) =>
       pages.set(address, { type: type ?? "application/octet-stream", body }),
   };
   const theirs = await Publisher.at({ pages: served, hosts: new Set() } as never);
-  theirs.publish(await pack(caseOf(), theirs.key));
+  theirs.publish(await pack(document, theirs.key));
   const how = { edition: null, into: "beside", again: false } as const;
   await w.done("ann", importFromAddress, { address: theirs.casePage(), ...how });
   // A host is asked no faster than its pace.
@@ -94,7 +98,45 @@ async function accepted(w: World): Promise<Extract<FindingAsked, { from: "accept
   return { from: "accepted", imported: ref.imported, edition: ref.edition, finding: String(ref.finding) };
 }
 
+const LETTER = "We write about the award. {{statement}} Please answer us in writing.";
 export const Cases = casesObject({
+  // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+  // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  "a statement stands in a letter by another team's case file, brought in and accepted, that gives the act the same numbers":
+    async (state, env) => {
+      const w = world(state, env);
+      arrivalsOf(w);
+      value(registerWrittenOn(beneathArrivalsOf(w).within, () => null));
+      const one = await oneOfEach(w);
+      const { office, rule, question, project } = one;
+      await numbered(w, office, "office", "SEAT-007");
+      const { event } = await awarded(w, "The quay", "24-118", "2026-03-03");
+      const findings = [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: question }] as const;
+      const award = { ...one, determination: await judged(w, { event, office, rule, findings }, "noncompliant") };
+      await statementsOpened(w, award, award.determination);
+      const action = await opened(w, office, carrying(award, "not_followed"));
+      const { text } = await prepare(w, action, LETTER);
+      const its = { project, event: event as Id<string>, office: office as Id<string> };
+      const { named } = actNamed(determinationsOf(w), its, null, null, () => true);
+      const [quay] = named.concerned;
+      assert.ok(quay !== undefined);
+      // The other team calls the office and the contract by names of its own.
+      const theirs = {
+        ...{ ...named, office: { ...named.office, name: "Clerk of the Town" } },
+        concerned: [{ ...quay, name: "Quay works" }],
+      };
+      const stands = async () => {
+        acceptedOf(w).states = outcomesAccepted(importingOf(w));
+        const [placed] = (await readAs(w, text)).statements;
+        return [placed?.stands, placed?.statedBy];
+      };
+      assert.deepEqual(await stands(), ["no_case", null]);
+      const { imported, edition, finding } = await accepted(w, ruledCase(theirs));
+      const of = { kind: "imported_finding", imported, edition, finding };
+      const by = { team: TEAM, case: CASE, edition: 1, findings: [of], stake: "not_read" };
+      assert.deepEqual(await stands(), ["stands", { accepted: by }]);
+    },
   // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
   // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
   "another team's finding fills a blank, is held to as its edition states it, and is disclosed with whose it is":
