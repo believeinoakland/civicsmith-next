@@ -33,6 +33,7 @@ import type {
   StandingWordsItem,
   StandingWordsPosition,
   standingWordsExpungedUnderHold as UnderHold,
+  WordsBeneath,
   WordsHeld,
 } from "../contract.ts";
 import { follow, heldNow } from "./acting.ts";
@@ -280,13 +281,17 @@ const holdingOf = ({ project, take }: WordsHeld, ground: ExpungeGround, by: Acto
   take: (tx, hold) => take(tx, ground, by, hold),
 });
 
-/** What an act was taken up from, by whoever holds it. */
-const beneath = (state: ActsState, act: ActId): readonly WordsHeld[] =>
-  [state.slots.proposal, state.slots.declined].flatMap((source) => source?.under(act) ?? []);
+type Told = WordsBeneath["told"];
+/** What an act was taken up from, by whoever holds it, of which one of these is told. */
+const beneath = (state: ActsState, ctx: CallContext, act: ActId, ...of: readonly Told[]): readonly WordsBeneath[] =>
+  [state.slots.proposal, state.slots.declined]
+    .flatMap((source) => source?.under(ctx, act) ?? [])
+    .filter(({ told }) => of.includes(told));
 
 /** Expunges an act's words, then what it was taken up from. That goes with its project and is asked of the
  *  hold by that, so each takes a transaction of its own; that nothing bars it is asked first, and one left behind by a
- *  call cut short is taken by the same act asked again. */
+ *  call cut short is taken by the same act asked again. What the call is told no word of goes last, along with what it
+ *  is, and neither whether it goes nor what keeps it is answered. */
 async function expungeAct(
   state: ActsState,
   ctx: CallContext,
@@ -294,11 +299,12 @@ async function expungeAct(
   own: () => Holding | null,
   ground: ExpungeGround,
 ): Promise<WordsExpunged> {
-  const isLeft = beneath(state, act).length > 0;
+  const named = () => beneath(state, ctx, act, "to_all", "to_call");
+  const isLeft = named().length > 0;
   const hasOwn = own() !== null;
   if (!hasOwn && !isLeft) return refuse("nothing_to_expunge");
   if (ground.ground === "confidential")
-    for (const { project } of beneath(state, act)) {
+    for (const { project } of named()) {
       const stands = await askHold(state.given.store, overProject(project), (hold) => hold.stands);
       if (stands !== false) return refuse(kept(stands));
     }
@@ -310,27 +316,32 @@ async function expungeAct(
     isDone = true;
     await state.arm();
   }
-  for (let left = beneath(state, act).length; left > 0; left -= 1) {
-    const done = await take(state, ctx, ground, firstBeneath(state, ctx, act, isDone, ground), told);
-    // One that another call has expunged meanwhile is gone as asked.
-    if (!done.ok && done.code !== "nothing_to_expunge") return done;
-    isDone ||= done.ok;
+  for (const of of ["to_all", "to_call", "to_others"] as const) {
+    if (of === "to_others" && !isDone) break;
+    for (let left = beneath(state, ctx, act, of).length; left > 0; left -= 1) {
+      const done = await take(state, ctx, ground, firstBeneath(state, ctx, act, of, isDone, ground), told);
+      // One that another call has expunged meanwhile is gone as asked.
+      if (!done.ok && done.code !== "nothing_to_expunge" && of !== "to_others") return done;
+      isDone ||= done.ok;
+    }
   }
   return isDone ? accept({ expunged: true, remains: null }) : refuse("nothing_to_expunge");
 }
 
-/** Finds the first that is left of what an act was taken up from, and adds it to the act's history unless that says so
- *  already. The hold is asked of its project, so another that stands first by then is none. */
+/** Finds the first that is left of what an act was taken up from and is told so, and adds it to the act's history unless
+ *  that says so already, or would tell somebody of words that they weren't told. The hold is asked of its project, so
+ *  another that stands first by then is none. */
 function firstBeneath(
   state: ActsState,
   ctx: CallContext,
   act: ActId,
+  of: Told,
   isNoted: boolean,
   ground: ExpungeGround,
 ): () => Holding | null {
   let asked: string | null | undefined;
   return () => {
-    const [held] = beneath(state, act);
+    const [held] = beneath(state, ctx, act, of);
     if (held === undefined || (asked !== undefined && held.project !== asked)) return null;
     asked = held.project;
     const from = holdingOf(held, ground, ctx.caller);
@@ -338,7 +349,7 @@ function firstBeneath(
       ...from,
       take: (tx, hold) => {
         const barred = from.take(tx, hold);
-        if (barred === null && !isNoted) noteExpunged(state, tx, ctx, act, ground);
+        if (barred === null && !isNoted && of === "to_all") noteExpunged(state, tx, ctx, act, ground);
         return barred;
       },
     };

@@ -25,6 +25,16 @@
 // word is written beside the thing named within a day; until it is, a bundle named here of which the record has no
 // history at all was purged.
 //
+// Rule: whose words an AI's are, and who is told them. What an AI writes of its own as it proposes a hypothesis rests on
+// all that its run had read by then (rule: on what a machine's words rest, of `kernel/work`), so it is told only to a call
+// that may see all of that. What is supposed is what is proposed: to any other call there is no such proposal, in any list,
+// item, act or refusal, whether its words stand or were expunged, but where the call sees the hypothesis as which a member
+// took it up as it was, or, in an edit that left that sentence as it was, is told it there: that is theirs. How it was
+// worked out, and what each thing contributes, then stand as a text of nothing, as where the AI gave none, but where
+// all was taken up as proposed; and why another member set it aside is `null`. Once something that the run had read is
+// expunged, the words of an AI's that are left go for good, with why one was set aside, by a litigation hold on
+// anything in the team. The hypothesis that a member holds of it stays.
+//
 // Rule: two acts that meet. An act judges all it rests on, and in the transaction that writes, which waits for nothing,
 // judges again what is held here, the question, the caller's place in a project and who sees each thing named. So the
 // second of two acts that meet is refused by what the first left, or stands under it: a question divided, a proposal
@@ -84,6 +94,7 @@ import type {
 import type {
   Acceptance,
   DraftMark,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -154,6 +165,7 @@ import {
   writeNote as writeNoteImpl,
 } from "./src/declare.ts";
 import { HYPOTHESIS_FIND_FIELDS as HYPOTHESIS_FIND_FIELDSImpl } from "./src/dimension.ts";
+import { HYPOTHESIS_FREE_WORDS as HYPOTHESIS_FREE_WORDSImpl } from "./src/free-words.ts";
 import { hypothesisOf as hypothesisOfImpl } from "./src/hypotheses.ts";
 import { UNDERSTANDING_ITEMS as UNDERSTANDING_ITEMSImpl } from "./src/items.ts";
 import { noteToShare as noteToShareImpl } from "./src/notes.ts";
@@ -645,8 +657,8 @@ export const weighSideBySide: Op<
 
 /** What is proposed as a hypothesis: the question; the project a member proposes it from, which they have joined, or
  *  `null`; what it supposes; how it was worked out, in the proposer's words; and each thing it was worked out from,
- *  with what that contributes, at most `ABOUT_MAX` of them. The assistant names no project, since its run says it; one
- *  it names is refused as malformed, as is a proposal of its that says nothing it was worked out from. It has no place
+ *  with what that contributes, at most `ABOUT_MAX` of them. For the last two an AI may give a text of nothing. The
+ *  assistant names no project, since its run says it; one it names is refused as malformed, as is a proposal of its that says nothing it was worked out from. It has no place
  *  for how likely, important or suspicious anything is. */
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 export type HypothesisProposal = {
@@ -659,6 +671,10 @@ export type HypothesisProposal = {
   readonly how: string;
   readonly from: readonly { readonly matter: MatterAsked; readonly contributes: string }[];
 };
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`): what is supposed is what is
+ *  proposed, and how it was worked out stands beside it. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const HYPOTHESIS_FREE_WORDS: FreeWords = HYPOTHESIS_FREE_WORDSImpl;
 /** The largest share of false alarms an AI may have been measured at for its hypotheses to be held. */
 // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
 export const FALSE_ALARMS_MAX: "0.20" = FALSE_ALARMS_MAXImpl;
@@ -743,7 +759,8 @@ export const openHypothesisProposals: Op<
   ArgumentsMalformed | QuestionUnknown,
   "look"
 > = openHypothesisProposalsImpl;
-/** The proposal is not held, or names something the call may not see; or, to an act, was taken up already, or set aside
+/** The proposal is not held, or names something the call may not see, or the call isn't told of it (rule: whose words an
+ *  AI's are); or, to an act, was taken up already, or set aside
  *  where the act is to set it aside, as far as the call may see; all alike. */
 export type ProposalUnknown = "proposal_unknown";
 /** What became of a proposal: taken up, how, as which hypothesis, `null` for one the call may not see, by whom and
@@ -1230,8 +1247,8 @@ export type NoticedCode =
   | "by_condition"
   | "date_untold";
 /** What an item about a hypothesis of the system's says: what kind it is, with its `statement`; and that it was worked
- *  out from what the record holds, with `how` and the `false_alarms`. */
-export type HypothesisOfferedCode = HypothesisKind | "worked_out_from";
+ *  out from what the record holds, with `how` and the `false_alarms`; or, where the AI gave no `how`, with these alone. */
+export type HypothesisOfferedCode = HypothesisKind | "worked_out_from" | "no_explanation";
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each names only
  *  what whoever reads it may see.
@@ -1287,7 +1304,7 @@ export const hypothesisWords: Op<
   "look"
 > = hypothesisWordsImpl;
 
-/** An act or a proposal named wrote no words that are still held, or the call may not see them; a fact names each, as
+/** An act or a proposal named wrote no words that are still held, or the call may not see them, or isn't told them; a fact names each, as
  *  an `act` or a `proposal`. */
 export type NothingThere = "nothing_there";
 /** No active profile lists a lawful demand of the kind named. */

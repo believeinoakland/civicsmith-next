@@ -1036,6 +1036,10 @@ export type StandingWordsExpunged = { readonly expunged: true; readonly remains:
  *  Of an act every earlier version goes whole, since the record can't tell which of them said it, and every reason in
  *  its history, to which this act is then added. The proposal it was taken up from goes with it. It runs on as it did,
  *  and stands for whom it stood for; a run of a sweep under way is cut where `instead` is given, as at any change.
+ *  A proposal of which the caller is told no word, since it is an AI's whose run had read what they may not see, is never
+ *  all that there is to take; and where it goes with other words, but a hold keeps it, it stays and nothing says so.
+ *  Where all that went was a proposal's words that not everybody is told, the act's history says nothing, since it would
+ *  tell of them.
  *  Whether `instead` may stand is judged by the act's kind, as any title or description of its is
  *  (`ActKindSpec.faults`), and is refused where the kind has no such text. What it says now beside its title and
  *  description, such as a term or an address, directs what is fetched, and is first changed by `changeRequest` of
@@ -1119,13 +1123,18 @@ export type WordsHeld = {
   ) => GroundIncomplete | HoldInPlace | HoldUnknown | null;
 };
 
-/** A package's words of one sort. `find` answers what it holds of an item that the call may see, `null` alike for
- *  none, none left and none the call may see. `under` answers, with no sight, what an act was taken up from, which
- *  goes with the act's own words. Each waits for nothing, and is asked again in the transaction that takes the words,
- *  since the hold was asked in between; one that throws undoes it. */
+/** The same of what an act was taken up from, with who is told any word of it, as an AI's own words are told by all that
+ *  its run had read: everybody who sees what it names (`to_all`); not everybody, but the call (`to_call`); or not the
+ *  call (`to_others`), as where it says nothing. */
+export type WordsBeneath = WordsHeld & { readonly told: "to_all" | "to_call" | "to_others" };
+
+/** A package's words of one sort. `find` answers what it holds of an item that the call may see and is told a word of,
+ *  `null` alike for none, none left and none such. `under` answers all that an act was taken up from, which goes with the
+ *  act's own words, whether or not the call sees it. Each waits for nothing, and is asked again in the transaction that
+ *  takes the words, since the hold was asked in between; one that throws undoes it. */
 export type WordsSource<Item> = {
   readonly find: (ctx: CallContext, item: Item) => WordsHeld | null;
-  readonly under: (act: ActId) => readonly WordsHeld[];
+  readonly under: (ctx: CallContext, act: ActId) => readonly WordsBeneath[];
 };
 
 /** Takes the hold of a kind and a source of words, and registers it, or refuses where the sort has one: `proposal`, by

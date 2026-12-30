@@ -36,7 +36,6 @@ import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { traverseOf } from "@civicsmith/world/substrate-traverse";
 import {
-  HYPOTHESIS_WORK,
   type HypothesisId,
   holdHypothesis,
   type NoticedInstance,
@@ -46,6 +45,7 @@ import {
   UNDERSTANDING_ITEMS,
   UNDERSTANDING_PACKAGE,
 } from "../../contract.ts";
+import { workOf } from "./runs.ts";
 
 export const stepsOf = starter("slice-steps", (w) => {
   const own = w.holds(STEPS_PACKAGE);
@@ -180,7 +180,7 @@ export const understandingOf = starter("slice-understanding", (w) => {
       ops: own.ops,
       record: own.record(),
       scheduler: own.scheduler,
-      work: own.work([HYPOTHESIS_WORK]),
+      work: workOf(w),
       items: own.items(UNDERSTANDING_ITEMS),
       dimension: dimensionOf(w, UNDERSTANDING_PACKAGE),
       opener: openerOf(w, UNDERSTANDING_PACKAGE.name),

@@ -57,8 +57,14 @@ import {
 import { openSuggestedResponses, RESPONSE_FREE_WORDS, suggestResponse } from "@civicsmith/slice-docket-inbox";
 import { FILINGS_FREE_WORDS, openFilingsProposals, proposeForFilings, readOutgoing } from "@civicsmith/slice-filings";
 import { findInThis, search } from "@civicsmith/slice-find";
-import { openFollowProposals, proposeFollow } from "@civicsmith/slice-following";
-import { guidesInForce, openGuideProposals, procedureGuides, proposeGuide } from "@civicsmith/slice-guides";
+import { FOLLOW_FREE_WORDS, openFollowProposals, proposeFollow } from "@civicsmith/slice-following";
+import {
+  GUIDE_FREE_WORDS,
+  guidesInForce,
+  openGuideProposals,
+  procedureGuides,
+  proposeGuide,
+} from "@civicsmith/slice-guides";
 import { importedFindings } from "@civicsmith/slice-import";
 import { QUESTION_FREE_WORDS, surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { type LookGiven, readFrontier } from "@civicsmith/slice-looks";
@@ -77,8 +83,9 @@ import { readRow, searchRegisters } from "@civicsmith/slice-registers";
 import { type ToolGiven } from "@civicsmith/slice-run-kinds";
 import { readWebPage, searchWeb } from "@civicsmith/slice-run-web";
 import { alikeSteps, openStepProposals, proposeStep, readStep, STEP_FREE_WORDS, steps } from "@civicsmith/slice-steps";
-import { openStandingProposals, proposeStanding } from "@civicsmith/slice-sweeps";
+import { openStandingProposals, proposeStanding, STANDING_FREE_WORDS } from "@civicsmith/slice-sweeps";
 import {
+  HYPOTHESIS_FREE_WORDS,
   hypotheses,
   noticedFindings,
   openHypothesisProposals,
@@ -701,7 +708,7 @@ const PROPOSALS: readonly Proposal[] = [
     "propose_hypothesis",
     listed(openHypothesisProposals, (proposal) => ({ question: at(proposal, "question") })),
     // Its owner has the project of the run itself, and refuses one that is named.
-    { ofProject: (sent) => forProject(sent, null) },
+    { ofProject: (sent) => forProject(sent, null), free: HYPOTHESIS_FREE_WORDS },
   ],
   [
     proposeStep,
@@ -760,15 +767,25 @@ const PROPOSALS: readonly Proposal[] = [
     { repeats: ["sentence"], free: FILINGS_FREE_WORDS },
   ],
   [proposeTheory, "propose_for_filing", listed(openTheories), { ofProject: forProject }],
-  [proposeStanding, "propose_standing", listed(openStandingProposals), { ofProject: forProject, worded: AS_REASON }],
-  [proposeFollow, "propose_standing", listed(openFollowProposals), { ofProject: forProject, worded: AS_REASON }],
+  [
+    proposeStanding,
+    "propose_standing",
+    listed(openStandingProposals),
+    { ofProject: forProject, worded: AS_REASON, free: STANDING_FREE_WORDS },
+  ],
+  [
+    proposeFollow,
+    "propose_standing",
+    listed(openFollowProposals),
+    { ofProject: forProject, worded: AS_REASON, free: FOLLOW_FREE_WORDS },
+  ],
   ...ofRegisters<Proposal>([
     proposeForRegisters,
     "propose_standing",
     listed(openRegisterProposals),
     { ofProject: forProject },
   ]),
-  [proposeGuide, "propose_guide", listed(openGuideProposals), { worded: AS_TASK }],
+  [proposeGuide, "propose_guide", listed(openGuideProposals), { worded: AS_TASK, free: GUIDE_FREE_WORDS }],
   [
     flagForRedaction,
     "propose_redaction",

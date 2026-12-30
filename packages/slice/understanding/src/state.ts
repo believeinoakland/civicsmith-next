@@ -30,6 +30,7 @@
 //   what an act wrote, by whom, and what is left of it                     `writtenIn` (`texts.ts`)
 //   whether this call may see a hypothesis, and how it stands              `hypothesisFor` (`hypotheses.ts`)
 //   whether this call may see a proposal, and what it may be told of it    `proposalFor` (`proposals.ts`)
+//   what of an AI's words in a proposal a call is told, and whose they are   `free-words.ts`, asked by `Look.tells`
 //   which leg a thing is, and whether the call may see that                `legsOf` (`bearings.ts`)
 //   whether something is noticed now                                       `noticedNow` (`noticed.ts`)
 //   what an act tells, and to whom it is news                              `TELLS` and `writeAct`, here

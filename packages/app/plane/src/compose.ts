@@ -2867,6 +2867,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       understanding,
       aspiring,
       acts,
+      sweeping,
       following,
       watches,
     },

@@ -27,8 +27,8 @@ Sweeping listing pages, what is proposed, and the slate of all that is due. That
 - **Sweeps:** `draftSweep`, `changeSweep`, `ratifySweep`; `sweeps`, `readSweep`, `sweepRuns`, `sweepPassedOver`; `SILENT_RUNS`, `YIELD_ANOMALY`; and `takeOutOfForce`, the instance's door. It is stopped by `stopAct` of `slice/standing-acts`.
 - **What is wrong with a request or a sweep:** `checkStanding`, by what the kind's own package answers.
 - **What is due:** `dueSlate`, of all three kinds, for the team or for one project.
-- **Proposals** of a watch, a request or a sweep: `STANDING_WORK`, `askForStanding`, `proposeStanding`, `openStandingProposals`, `acceptStanding`, `declineStanding`. One is taken up only for the project it was made for, or for none as it was (`other_project`), so that how it was taken up stands where whoever saw it can read it.
-- **Binding:** `SWEEPS_PACKAGE`, `SWEEPS_READINGS`, `sweepsRebuild`, `startSweeps`, `SWEEPS_ITEMS`. It starts after `startOperations`.
+- **Proposals** of a watch, a request or a sweep: `STANDING_WORK`, `STANDING_FREE_WORDS`, `askForStanding`, `proposeStanding`, `openStandingProposals`, `acceptStanding`, `declineStanding`. One is taken up only for the project it was made for, or for none as it was (`other_project`), so that how it was taken up stands where whoever saw it can read it.
+- **Binding:** `SWEEPS_PACKAGE`, `SWEEPS_READINGS`, `sweepsRebuild`, `startSweeps`, `SWEEPS_ITEMS`, and `proposedWordsExpungedUnderHold`, for the package that keeps the holds. It starts after `startOperations`.
 
 Consumers: `gathering-sweep`, and `sweep-findings`, which fetches nothing.
 
@@ -43,6 +43,7 @@ A sweep is seen only by those who see its project. What a run says of a document
 - **Words of a held document** (`held.words` of a link passed over) are given to a call by `keptFrom` of `intake/text`, as the document's own words are; the member behind the sweep was told them (`5cajqx`).
 - **What is remembered of a link** (`swept`): the order it was first met in, whether it was filed, how often in a row it could not be had. The backlog is what a sweep filed and nobody has looked at.
 - **Taking up a proposal** (`proposing.ts`) is one transaction of this package: the act made in it, by `standAsked` of `slice/operations` or here for a sweep, then the proposal marked. `keepBrowser` is called before it: it cannot be called within one.
+- **An AI's own words** (`free-words.ts`): where they stand in a proposal, what a call is told of them by all that its run had read, whose they are once a member took one up (`proposal.theirs`), and `forgetProposedWords`, which removes them once something of that is expunged, by the hold on the whole store. `proposalSeen` (`proposing.ts`) is the only way to one proposal for a call, an expunging too (`kinds.ts`). An act stores what is held, and judges how it was taken up by what the member was told.
 - **Conditions** (`conditionsOf`) are worked out as they are read. Only since when a sweep is held is kept, in `sweep.held_since`, gone over once a day.
 
 ## Dependencies

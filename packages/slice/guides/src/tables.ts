@@ -117,15 +117,18 @@ export const REVIEW_WORDS = table(
 
 /** Each proposal, apart from the guides: by whom, in which run and over which project, if any; and how it was
  *  decided: its uptake, by whom and when, with the guide it became; or who set it aside and when; or both, of one taken
- *  up after it was set aside. A purge of the project takes its proposals with it. */
+ *  up after it was set aside. `theirs` is 1 where whoever took it up left every word as it was. A purge of the project takes its proposals with it. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
   "mutable",
   ["id"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, run TEXT, project TEXT, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, guide TEXT, aside_by TEXT, aside_at TEXT)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, run TEXT, project TEXT, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, guide TEXT, aside_by TEXT, aside_at TEXT)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN theirs INTEGER`],
+  ),
   { bundleColumn: "project" },
 );
 

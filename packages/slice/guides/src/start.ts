@@ -11,13 +11,14 @@ import {
   provideOp,
   type StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type { Guides, GuidesStart, LibraryGuide } from "../contract.ts";
 import * as acts from "./acts.ts";
 import * as between from "./between.ts";
 import * as D from "./declare.ts";
-import { expungeForeseen, expungeGuideWordsRun } from "./expunge.ts";
+import { expungeForeseen, expungeGuideWordsRun, forgetProposedWords } from "./expunge.ts";
 import { CIVICSMITH_GUIDES } from "./library.ts";
-import { accept } from "./outcome.ts";
+import { accept, must } from "./outcome.ts";
 import { procedureGuidesRun } from "./procedures.ts";
 import * as proposals from "./proposals.ts";
 import * as reads from "./reads.ts";
@@ -120,6 +121,7 @@ export function startOver(
     read(D.procedureGuides, D.PARSE.procedureGuides, procedureGuidesRun),
   ];
   for (const provided of provisions) if (!provided.ok) return provided;
+  must(registerWordsForgetter(start.work, forgetProposedWords(state)), "what removes an AI's words");
   const held: object = state;
   return accept(held as Guides);
 }

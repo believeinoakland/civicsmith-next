@@ -14,12 +14,14 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import type { WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { type Judged, judgedOn, legsOf, standing, weighedSeen, whyOf } from "./bearings.ts";
 import { type ArgsOf, TEXT_MAX, UNDERSTANDING_PAGE_MAX } from "./declare.ts";
+import { partsForgotten } from "./free-words.ts";
 import { hypothesisFor, standsNow, writtenOf } from "./hypotheses.ts";
 import { isPurged, Look, restingOn } from "./named.ts";
-import { proposalFor } from "./proposals.ts";
+import { decidedIn, proposalFor } from "./proposals.ts";
 import { actRefused, nextPosition, type Part, positionRefused, runIn, type State } from "./state.ts";
 import {
   ACT,
@@ -233,6 +235,45 @@ export function cutsNaming(state: State, record: string, until: Instant | null, 
     }),
   ]);
 }
+
+// ---- an AI's words, once something its run had read is gone ----
+
+/** The words of all that one run proposed from an instant on, but for what a member made theirs. */
+const cutsOfRun = (state: State, by: string, from: Instant): readonly Cut[] =>
+  [TAKEN, OFFERED].flatMap((tables) =>
+    state
+      .rows(sql`SELECT proposal FROM ${tables.proposal} WHERE machine = 1 AND by_actor = ${by} AND at >= ${from}`)
+      .flatMap(({ proposal }) => {
+        const id = String(proposal);
+        const held = state.rows(sql`SELECT part, words FROM ${tables.words} WHERE owner = ${id}`);
+        const words = new Map(held.map((one) => [String(one.part), String(one.words)]));
+        const decided = state.rows(sql`SELECT * FROM ${tables.decided} WHERE proposal = ${id} ORDER BY n`);
+        return partsForgotten(state, decided.map(decidedIn), words).map((part) => ({
+          ...{ table: tables.words, key: { owner: id, part }, project: null },
+        }));
+      }),
+  );
+/** Removes them for good, by the hold's answer for the whole team, since what they rest on is another thing than what they
+ *  are about. That each was proposed and decided, by whom and when stays, and what a member holds of it. */
+// canon:2fvj3r — Expunging
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const forgetProposedWords =
+  (state: State): WordsForgetter =>
+  async ({ by: proposer, from }, { ground, by }) => {
+    let went = false;
+    const judge = () => accept(cutsOfRun(state, proposer, from));
+    const done = await removeAsking<never>(
+      state,
+      null,
+      { ground, by, isWholeTeam: true },
+      judge,
+      (_tx, _over, cuts) => {
+        went = cuts.length > 0;
+      },
+    );
+    return done.ok ? accept(went) : done;
+  };
 
 // ---- a member's act ----
 
