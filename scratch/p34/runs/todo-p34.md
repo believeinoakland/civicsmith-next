@@ -26,3 +26,6 @@
 - 00:31 8b MENDED (sm-b14-binds fab2debf2; scratch/port-b15/units/b14-binds/mends.md on claude/port-b15-scratch): NEW READER WANTED at the next free place. Flaws nz5rje4tv, n98e54kzd raised by Port B. Port B's two points on earns.ts sent to small-p34-1's reader. 1244 built (sm-b15-contrary f5fdf2142), 'For Port' 5 and 8 changed.
 - 00:33 act-case WRITTEN (6a5af3e7b; lands with 8b's case-checks): READER WANTED (next place; judge its doubt 6). STARTED: new reader of 8b's mends (fab2debf2).
 - 00:36 14a READ (mends ddc35fd1a, f484f93e0: its LANDER reads them, above all signRun and isLive). STARTED: blind reader of act-case.
+- 00:37 8b's mends READ (findings-2.md): two more to mend, Port B told.
+- 00:37 small-p34-1 = PR 1284 (1246): reader's three commits being read by me; then merge26.
+- 00:38 1284's three commits READ by me, sound; merge26 runs (merge1284.log). STARTED: ui/action brought up to main (claude/ui-action, part 1); small-p34-2 on br-joint-34 (slice/docket ny9m7gf7q; 'aside' of openDraftings, openActionProposals, openComparisons).
