@@ -14,6 +14,7 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
+import { forgetSaidOf, forgetSaidOn } from "./said.ts";
 import { actRefused, isEarlier, isLegHeld, onQuestion, runIn, State } from "./state.ts";
 import { forgetOrigins, keptSince, lineOf, type Suggested } from "./suggested.ts";
 import { PAIRED, SUGGESTED, TO_INTERPRET, UNDER_HOLD } from "./tables.ts";
@@ -61,8 +62,9 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     const reason = textJudged(args.reason, "reason");
     return reason.ok ? accept({ before: before.value, reason: reason.value }) : reason;
   };
-  /** Removes the row of an account suggested. */
+  /** Removes the row of an account suggested, with what owners said of it. */
   const goes = (tx: Transaction, proposal: string, question: string, hold: HoldAnswer) => {
+    forgetSaidOf(tx, proposal);
     const gone = expunge(tx, SUGGESTED, { proposal, question }, ground, ctx.caller, hold);
     if (gone.ok) return accept(true);
     const { code } = gone;
@@ -103,6 +105,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
         before.id,
         versions.map(({ name }) => name),
       );
+    for (const { name } of versions) forgetSaidOn(tx, before.id, name);
     // What is still kept of one of which a version was made says again what the version said, or a note, and why it was set
     // aside may quote either.
     const notes = held.flatMap((place) => (place.at === "note" ? [String(place.leg)] : []));
