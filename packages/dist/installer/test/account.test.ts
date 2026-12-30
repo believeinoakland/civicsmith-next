@@ -183,5 +183,7 @@ test("no place is guessed where Cloudflare doesn't say enough", () => {
     assert.equal(nearestTo(from), null, JSON.stringify(from));
   assert.equal(nearestTo({ continent: "EU", longitude: "13.4" }), "weur");
   assert.equal(nearestTo({ continent: "AS", longitude: "139.7" }), "apac");
+  assert.equal(nearestTo({ continent: "AS", longitude: "-172.9" }), "apac");
+  assert.equal(nearestTo({ continent: "NA", longitude: "173.1" }), "wnam");
   assert.equal(nearestTo({ continent: "OC" }), "oc");
 });

@@ -3,7 +3,7 @@ import type { Begun, Ended, InstallerBuild, InstallerReach, PermissionAsked, Per
 import { Permission, SIGN_IN } from "./cloudflare/call.ts";
 import { brought, cleared, kept, SIGNING_IN_SECONDS } from "./cookies.ts";
 import { INSTALLER_PATHS } from "./paths.ts";
-import { base64url } from "./read.ts";
+import { base64url, digestOf } from "./read.ts";
 
 /** By Cloudflare's own names for them, as its program `wrangler` 4.177.0 lists them. */
 // canon:dcq61x — The installer works under a scoped, short-lived permission the founder grants on the provider's own page, and keeps nothing
@@ -17,9 +17,6 @@ export const PERMISSIONS: readonly PermissionAsked[] = Object.freeze([
 ]);
 
 type Signing = Pick<InstallerBuild, "client" | "address">;
-
-const digestOf = async (text: string): Promise<string> =>
-  base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))));
 
 /** The permission that a request brought, or `null`. */
 export function held(request: Request): Permission | null {
@@ -82,10 +79,12 @@ export async function returned(
 ): Promise<{ readonly to: string; readonly cookies: readonly string[] }> {
   const begun = signingIn(request);
   const page = begun?.for === "update" ? INSTALLER_PATHS.update : INSTALLER_PATHS.install;
-  const missed = (why: PermissionMissed) => ({ to: `${page}?permission=${why}`, cookies: [cleared("signing_in")] });
+  const to = (why: PermissionMissed): string => `${page}?permission=${why}`;
+  const missed = (why: PermissionMissed) => ({ to: to(why), cookies: [cleared("signing_in")] });
   const said = new URL(request.url).searchParams;
-  // Another site can send a browser here too: without this browser's own text, nothing that it says is taken.
-  if (begun === null || said.get("state") !== begun.state) return missed("failed");
+  // Another site can send a browser here too: without this browser's own text, nothing that it says is taken, and a
+  // sign-in that goes on here isn't ended by it.
+  if (begun === null || said.get("state") !== begun.state) return { to: to("failed"), cookies: [] };
   if (said.get("error") === "access_denied") return missed("declined");
   const code = said.get("code");
   if (code === null || reach.now() - begun.since > SIGNING_IN_SECONDS * 1_000) return missed("failed");

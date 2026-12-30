@@ -6,7 +6,8 @@ import type { Offers } from "../contract.ts";
 import { isFields } from "./read.ts";
 
 /** Where Cloudflare says that a request came from, as the nearest place for a record; `null` where it doesn't say
- *  enough. The lines between two places of one continent are by longitude. */
+ *  enough. The lines between two places of one continent are by longitude, which begins again
+ *  at 180 degrees: Alaska's last islands and Asia's farthest east lie beyond it. */
 // canon:atr5ve — A team's record is placed near the team, chosen at install from the founder's location, and a team with a legal requirement can pick a region
 // canon:c9jebq — Where the founder's location cannot be read, no region is guessed
 export function nearestTo(from: unknown): LocationHint | null {
@@ -17,9 +18,9 @@ export function nearestTo(from: unknown): LocationHint | null {
   if (continent === "OC") return "oc";
   const east = typeof longitude === "string" && longitude.trim() !== "" ? Number(longitude) : Number.NaN;
   if (!Number.isFinite(east) || Math.abs(east) > 180) return null;
-  if (continent === "NA") return east < -98 ? "wnam" : "enam";
+  if (continent === "NA") return east < -98 || east > 0 ? "wnam" : "enam";
   if (continent === "EU") return east < 20 ? "weur" : "eeur";
-  if (continent === "AS") return east < 60 ? "me" : "apac";
+  if (continent === "AS") return east > 0 && east < 60 ? "me" : "apac";
   return null;
 }
 

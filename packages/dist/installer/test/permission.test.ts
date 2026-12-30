@@ -61,7 +61,9 @@ test("a permission that wasn't given is said to be declined, or not to be had", 
   const failed = "/?permission=failed";
   const second = await asking(cloud);
   const allowed = cloud.allows(second.address);
-  assert.equal(await (await asking(cloud)).back(allowed), failed, "another sign-in's answer");
+  const other = await asking(cloud);
+  assert.equal(await other.back(allowed), failed, "another sign-in's answer");
+  assert.equal(await other.back(cloud.allows(other.address)), "/", "which doesn't end the one that goes on here");
   assert.equal(await second.back(allowed), "/");
   assert.equal(await second.back(allowed), failed, "the same answer twice");
 
