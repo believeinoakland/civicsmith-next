@@ -155,9 +155,10 @@ function decidingOn(view: QuestionView, question: string, { name, state: stands,
   );
 }
 
-/** Taking up a reading that was suggested: as it is, or with words of the member's own; and setting it aside for good.
+/** Taking up a reading that was suggested: as it is, or with words of the member's own; and setting it aside.
  *  One that only a hidden project sees is shown to the whole team by it, which is asked for once that is so. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
 function takingUp(view: QuestionView, { id, proposal }: Proposed): View {
   const { memory, remember } = view;
@@ -238,6 +239,9 @@ function takingUp(view: QuestionView, { id, proposal }: Proposed): View {
       `${key}-aside`,
       "screen.question.reject-suggestion",
       form(
+        proposal.legs.some(({ role }) => role === "cuts_against")
+          ? layout("note", said("screen.question.reject-published"))
+          : null,
         whyField(of("aside")),
         layout(
           "acts",
