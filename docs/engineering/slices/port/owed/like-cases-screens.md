@@ -60,6 +60,7 @@ No member is asked whether a rule was followed, and none words a breach. What an
 - `ui/subjects` `calculation` -> none: the screen stays the same one, at the same addresses.
 - `edge/words` * -> none: words added, and three acts told so that they are true of a power too.
 - `ui/subjects` `power`, `person` -> none: `ui/interface` and `app/plane` have the new screen in this pull request.
+- `ui/subjects` * -> none: no other package reads what the pages show.
 - `substrate/office-acts` `OFFICE_ACTS_WORK_KIND` -> none: it has a type of what is asked, and `app/plane` asks and hands it over in this pull request.
 - `substrate/office-acts` `openOfficeActsProposals`, `proposeToOfficeActs` -> none: the first takes `of`, which may be left out; of the second the comment alone is new.
 - `ui/feed` `AskedSays`, `AskedSaysOfOther` -> none: one member more, worded in `edge/words` in this pull request.
