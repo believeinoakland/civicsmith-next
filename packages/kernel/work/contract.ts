@@ -311,10 +311,10 @@ export const proposalsTold: (
  *  place: of one still open, the words beside, or all of it where they are the proposal; of one set aside the same, and
  *  why it was, while by whom and when stay; of one taken up, what is kept of the AI's own text beside what the member
  *  made, which itself stays. It asks the hold of its own rows (`askHold` of `kernel/store`), and tells of what went on
- *  under one as of any expunging of its own. It is asked again after a
- *  stop, after a hold and for another document, and then finds nothing where it was before; and it is asked once for each
- *  name by which the run may be kept, so it answers `false` for one that names nothing here. What goes because the
- *  document that a proposal cites is expunged stays the package's own to find, as before. */
+ *  under one as of any expunging of its own. It is asked again after a stop, after a hold and for another document, and
+ *  then finds nothing where it was before; and it is asked once for each name by which the run may be kept, so it answers
+ *  `false` for one that names nothing here. What goes because the document that a proposal cites is expunged stays the
+ *  package's own to find, as before. */
 // canon:2fvj3r — Expunging
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type WordsForgetter = (

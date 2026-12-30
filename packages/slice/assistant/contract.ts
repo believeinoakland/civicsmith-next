@@ -44,11 +44,12 @@
 // not seen, how many looks, pages and proposals there were is told of those seen alone, and a run that one of these
 // three bounds ended says `bound` with none named.
 //
-// What a run was told of another run it has read as well: with each turn of a conversation given back, all that the run
-// had read which said it; with a package's request, what it names; and with each look that tells what another run proposed (`proposalsTold` of `kernel/work`), all
-// that this one had read by then. So a proposal rests on whatever its run had read by the time it went out, however it
-// came by that. Who may see all of it `runReads` answers, for whoever keeps the proposal. A proposal by an op whose words
-// are the proposal itself (`free` of `ToolGiven`) is counted to those alone who may.
+// What a run was told of another run it has read as well: with each turn of a conversation given back, all that the
+// run had read which said it; with a package's request, what it names; and with each look that tells what another
+// run proposed (`proposalsTold` of `kernel/work`), all that this one had read by then. So a proposal rests on
+// whatever its run had read by the time it went out, however it came by that. Who may see all of it `runReads`
+// answers, for whoever keeps the proposal. A proposal by an op whose words are the proposal itself (`free` of
+// `ToolGiven`) is counted to those alone who may.
 //
 // Rule: what its member may no longer see. A run over a project ends as its member leaves the project, and they drive
 // it no further: an act that finds it open ends it so, and is refused `run_closed`. It stays theirs to read, take,
