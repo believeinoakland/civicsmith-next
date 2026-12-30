@@ -660,7 +660,7 @@ export function isNotOwed(
  *  is no occurrence, where it is none (`none`: its event lies outside the condition, or the source wasn't in force on the
  *  day); the state that its dates and what met it give, or that its amount can't be told (`byAmount`); whether the source
  *  had ended before it was due, or had, but that what met it was in time (`openByMet`); what the source answered of
- *  the day; and what of its matches and its evidence its state rests on, one of these at most. */
+ *  the day; the match taken back that stands over an earlier one, which governs for whoever sees only that (`over`); and what of its matches and its evidence its state rests on, one of these at most. */
 export type Standing = {
   readonly none: "outside" | "source" | null;
   readonly stands: OccurrenceState;
@@ -670,6 +670,7 @@ export type Standing = {
   readonly openByMet: boolean;
   readonly inForce: ReturnType<SourceForce>["read"];
   readonly holds: ReturnType<SourceForce>["holds"];
+  readonly over: Rests["match"];
 } & Pick<Rests, "match" | "evidence"> & { readonly dated: readonly DatedBy[] };
 
 /** One occurrence as of the instant, and the sources that could not be read while deriving it. Where its event lies
@@ -781,6 +782,7 @@ export function deriveOccurrence(
       byAmount: why !== null,
       sourceEnded: wasMet ? null : ended,
       openByMet: wasMet && ended !== null,
+      over: met.governing.isOver ? matchRests(met.governing.takenBack?.match ?? null) : null,
       ...{ inForce, holds, match: met.match, evidence: met.evidence, dated: met.dated },
     } satisfies Standing;
   };

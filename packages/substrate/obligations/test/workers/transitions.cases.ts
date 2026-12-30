@@ -833,7 +833,7 @@ export const Cases = casesObject({
 
   // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "nobody is told that a duty is late against what they see met it: in a fifth project, or where a table doesn't tell whom its payment is limited to":
+  "nobody is told that a duty is late against what they see met it, or twice: in a fifth project, or where a table doesn't tell whom its payment is limited to":
     async (s) => {
       const w = await world(s);
       at(w, "2026-03-01T16:00:00Z");
@@ -842,7 +842,8 @@ export const Cases = casesObject({
       const eve = { ...w.ctx.bo, sight: { projects: [PROJECT_B], skeleton: [], administers: false } } as CallContext;
       const report = await declared(w, fields(clerk, n));
       const term = await payment(w, clerk, vendor);
-      const pay = await declared(w, fields(clerk, n, { performance: { act: "pay", moneyFacts: [term], reaches: [] } }));
+      const paying = fields(clerk, n, { performance: { act: "pay", moneyFacts: [term], reaches: [] } });
+      const [pay, paid] = [await declared(w, paying), await declared(w, paying)];
       const told = async (obligation: ObligationId, ...readers: CallContext[]) => {
         const out: unknown[] = [];
         for (const ctx of readers) {
@@ -884,6 +885,7 @@ export const Cases = casesObject({
       const ledger = await payment(w, clerk, vendor, "$1,000.00", [], false, undefined, source);
       await matching(pay, { payment: [await payment(w, clerk, vendor, "$1,000.00", [], true)] });
       await matching(pay, { payment: [ledger] });
+      await matching(paid, { payment: [term] });
       w.fakes.boundIn.set(table, PROJECT_B);
       for (const now of ["2026-03-01T17:00:00Z", "2026-03-04T16:00:00Z", "2026-03-04T17:00:00Z"]) {
         at(w, now);
@@ -899,6 +901,30 @@ export const Cases = casesObject({
         ["pending met", 0],
         ["pending met", 0],
         ["pending", 0],
+      ]);
+
+      // It is taken back, matched and taken back again; and once where another, that all see, stands under it.
+      const [met, none] = [{ payment: [ledger] }, {}];
+      const acts = [
+        [none, met],
+        [met, none],
+        [none, null],
+      ] as const;
+      for (const [at_, [ofPay, ofPaid]] of acts.entries()) {
+        at(w, `2026-03-04T18:0${at_}:00Z`);
+        await matching(pay, ofPay);
+        if (ofPaid !== null) await matching(paid, ofPaid);
+        await firePass(w);
+      }
+      assert.deepEqual(await told(pay, w.ctx.ada, eve, w.ctx.bo), [
+        ["pending met overdue", 1],
+        ["pending met overdue met overdue", 2],
+        ["pending overdue", 1],
+      ]);
+      assert.deepEqual(await told(paid, w.ctx.ada, eve, w.ctx.bo), [
+        ["pending met overdue", 1],
+        ["pending met overdue", 1],
+        ["pending met", 0],
       ]);
     },
 

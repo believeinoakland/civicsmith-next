@@ -65,8 +65,8 @@ export type EventBeside = {
  *  (`null` for a trigger of another kind); for an event trigger, the entity its event was read as concerning and the
  *  attestation that governed its when as read (`null` where none governed), and the attestation its status was read
  *  from (`null` where none stated one); the governing match's event or money facts (`null` where no match governs, or
- *  it names an exception), or, marked so in changes recorded before each was told to those it is one for (`told`), those
- *  of one whose being taken back made the change; the events that dated that match (absent from changes recorded before it was kept); what it
+ *  it names an exception), or, marked so, those of one that was taken back and whose limits can't be told, or, in changes recorded before each was
+ *  told to those it is one for (`told`), of any whose being taken back made the change; the events that dated that match (absent from changes recorded before it was kept); what it
  *  takes to see an event trigger beside the documents its day was read from (absent as those are); what its norm's
  *  in-force answer turned on (`null` for another source, and where no day sets it off); where its trigger had a condition,
  *  that, how its event lay to it, and every money fact that this was judged by (`amounts`); to whom the change is told,
