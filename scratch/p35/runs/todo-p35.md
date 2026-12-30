@@ -41,3 +41,12 @@
 - 04:07 FLAW IN THE JOINT found by Port B, true by my reading: slice/determinations boundBy pins `days`. Lander told to stop that check, mend, look at every other pin, go on.
 - n98e54kzd, form of the read (substrate/norms): inForceTurns(norms, ctx, {norm, path}) -> {days}; hand to daysToAsk(span, [...leads, turns]); ask on each; differing days = undetermined; never keep or show a day or how many. Ours: norm-answers, success-records src/rests.ts, determinations src/forces.ts. Notes on claude/port-b16-scratch, units/b16-norm-days/paper-read.md, not saved there yet at 04:08: fetch again. Two more flaws raised on slice/norm-answers (a portion's repeal lost where the answer names a version that doesn't count; an override by a policy that doesn't bind the office still displaces). ONE UNIT: "in force on every day", after the joint.
 - 04:07 ARCH: next free item 1267; the unit 'in force on every day' (n98e54kzd, upper half) goes BEFORE the case's other notices (12b, 13).
+- 04:12 12b ON PAPER (units/br-12b): new package slice/case-words (split of case-document), parts 1, 2a, 2b, 3; closes 22 with nn6p5zymg; 12b, 13 (and 15) land from ONE branch if ready within days. Nothing is Bob's; three readings to tell him. NEXT for a free slot: 12b part 1 on br-joint-36.
+- WIZARDS A READ (4435dca15, unread). STARTED: part B (reads it first), claude/ui-wizards.
+- STARTED: 'in force on every day' claude/br-every-day ON ui-action, takes claude/sm-b16-norm-days in. Item number still to ask.
+- 04:13 next free item 1268 (1267 = Arch, a ruling of Bob's); asked 1268 for br-every-day.
+- 1268 = br-every-day (Arch); next free 1269.
+- 04:14 JOINT 36 at 55ef1de7d: read, ny98cshqq built (accounts and observations held to a basis), 55 ids. STARTED: a reader of 954302d09, 07377ebe6, 55ef1de7d, who then writes 12b PART 1 on claude/br-12b (new package slice/case-words). natt9wj3h stays open (6c).
+- For Bob, joint 36: an observation counts as a place that names someone (277yj4); a basis by name or by title is enough.
+- 04:17 PORT B 1264 (found/redaction): followed also holds covered telephone numbers; ui/case's words by owed/br-1264.md on claude/sm-b16-redaction: LANDER OF JOINT 36 looks at 'these addresses'.
+- 04:22 JOINT: days mended 27b1617a8 (determinations; success-records seals what it keeps of an act): read by me, sound. PORT B 1266 (repeal of 5 reaches 5(a)) needs our filter in success-records src/rests.ts:112: given to br-every-day's worker; TELL PORT B when on main.

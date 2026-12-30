@@ -45,3 +45,9 @@
 04:03:07 slice/case-preparation check passed
 04:03:07 slice/determinations begins
 04:05:30 slice/determinations once passed
+04:11:27 slice/determinations check passed
+04:11:27 slice/success-records begins
+04:16:05 slice/determinations begins
+04:17:47 slice/determinations once passed
+04:24:36 slice/determinations check passed
+04:24:36 slice/success-records begins

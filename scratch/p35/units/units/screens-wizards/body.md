@@ -8,6 +8,10 @@ Civicsmith's own wizards, and the guide that walks a member through them on the 
 
 **app/plane** knows each wizard by its digest; a test compares them with the texts, since neither can import the other.
 
+Where several steps fill in one form, only the last names the form's button, so nothing is rung before it is time. *Tradeoff:* the earlier steps aren't marked as done.
+
+The step on leaving an event out of a case's timeline (`yqwgxt`) says nothing of it until item 1111 is built.
+
 *Tradeoff:* that an act still stands on the screen a step names is held by no test; whoever moves an act changes the step.
 
 A team's own wizards (recording, copying, sharing) come next. What is owed, and where words differ from the canon's: `docs/engineering/slices/port/owed/ui-wizards.md`.
