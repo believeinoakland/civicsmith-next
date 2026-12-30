@@ -1,6 +1,6 @@
 # The action screens
 
-The action screens are brought up to today's contracts, and Matter gets what it lacked at an escalation's stages. (Item number: to be asked for by the coordinator.)
+The action screens are brought up to today's contracts, and Matter gets what it lacked at an escalation's stages. (Item 1251.)
 
 ## What changes for a member
 - No member says that a rule was broken. An action, a letter and a counsel packet carry Civicsmith's own statement, whole or not at all (items 990, 991, 995, 1107). Nobody can write in the blank that holds it, and an account begun from the record has that blank in place of the words. Words that accuse are named at their sentence, with what to write instead.
@@ -252,7 +252,16 @@ One pull request, since the parts change the same packages and each is checked o
 
 - **A prepared case now ends by either:** what it says of an act comes to fit another act, or the record gives that act otherwise (item 1157); or anything moves by which a standard binds the body measured (item 1240). The owners' agreements end with it. What a case keeps for this has one new form, 5; a case prepared under the form before is prepared again.
 - **An act and the rule beside it are told apart:** a leg on a standard is measured on the days of the acts judged on its finding and gives none of them; the act's own days stand with the act alone, where they may be told.
-- Contracts, of 100,000 bytes: `slice/determinations` 99,918, its comments made shorter since the parts together passed the limit; `slice/docket` 99,147; `slice/case-facts` 97,842; `slice/filings` 97,736. The next change to `slice/determinations` or `slice/docket` has to split the package first.
+- Contracts, of 100,000 bytes: `slice/determinations` 99,936, its comments made shorter since the parts together passed the limit; `slice/docket` 99,147; `slice/case-facts` 97,842; `slice/filings` 97,736. The next change to `slice/determinations` or `slice/docket` has to split the package first.
+
+## Mended in landing
+
+- **No look and no prepared case keeps a day that a paper states** (`2fvj3r`, `qx9bnd`), since the paper may be expunged and its day with it. A look at a determination would have kept the days on which it may turn whether a norm binds (new with item 1240): they are left out, and a case holds that none is kept. A prepared case would have kept a plain digest over all that the record gives of an act (new with item 1157), by which its day could have been tried out: it is sealed under the copy's own secret, which `slice/success-records` now draws as it starts.
+- **What was suggested in a run over a question is found by that question** in `openDraftings`, `openComparisons` and `openActionProposals` too: they ask `isMadeAbout` of `kernel/work`, as pull request 1287 has it for every package beneath.
+- With pull request 1294 the word `screen.assistant.aside` is gone, since nothing uses it. The project's list of what was set aside still says that drafts of a case's account, dates of an action and comparisons aren't listed there: their reads are here now, and a row for each is still to come.
+- One made-up act in a test of `slice/case-checks` lacked its new details.
+
+**Runs.** Each package that changed ran here, but for `ui/shell`, which only `ci` can count. Some ran again: the files of `slice/case-checks` for that made-up act, which should have been seen in reading; `slice/determinations` whole, since its code changed for the first point after it had passed; and one run of `slice/success-records` was stopped for the same reason.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

@@ -77,3 +77,13 @@
 - 05:14 PORT B: 1270's two edits in counsel-packets are fine, IF saidByAction still finds every accusing word it found in what is left of an action (1270's blind reader checks). norm-binding's part (for n98e54kzd) starts once the joint is on main, by Port B #17. Its low joint waits for a reading, then for Bob's word on the merge (its permission check).
 - 05:20 HANDOVER DRAFTED claude/p35-handoff 4b0efaa836 (3 LAST STATE rows are mine). nsf5b1t4j taken out of the joint's ids (not met). n98e54kzd goes under Holds on publishing. ids of met-35 / ids-both saved as .md.
 - 05:21 ARCH: ui/case says one constant sentence for each PDF copy (line ends still show the length): given to joint 36's lander.
+- 05:31 PORT B #16 STOPS; PORT B #17 follows (list_sessions). 1298 = its low joint PR, ci running, waits for BOB'S WORD on the merge: don't merge it. 1268 lands after 1298. 1252, 1254 after our joint: tell Port B #17 (or Arch). Key of the PDF sentence: screen.document.copy-line-ends (given to lander 36).
+- JOINT at ui/published, ui/case; edge/words passed.
+- 05:35 PORT B #17 = session_012hdw2SyeiPDhzh9xSavtvd. TELL IT when the joint is on main (1252, 1254, norm-binding). It lands 1298 itself.
+- JOINT: ui/published passed; ui/action once FAILED 05:33, cause sought.
+- 05:36 next free item 1272 (1271 taken).
+- 05:41 JOINT 36 STOPPED: it lacked six commits of unit 11 (br-12a took br-held-to-evidence in at 4299ce6291). MY FAULT TOO: I said 12a held 11 whole, unchecked. Its lander merges them, mends, runs nothing; then a NEW READER of the joined result; then runs: case-document, case-judging and what rests on them AGAIN (needless first runs: told Arch, Bob). LESSON: before a joint runs, `git log --no-merges joint..origin/<each branch>` must be empty.
+- 05:43 12b PART 2b WRITTEN 55faff4a61 (9c8b76d65a, fc867a4781, 8adc307736 and two merges unread). LEFT: part 3 (pages), two blind readers; it lacks joint 36's unit-11 merge.
+- 05:42 n9405thrp is PORT B's (by my yes).
+- 05:44 ARCH #34 = session_012hdw2Sf52Lvkce4sF4GqML (Arch #33 stopped). 1272, 1273 Port B's; next free 1274. Tell it the joint's merge and Port #36's id.
+- 05:46 JOINT 36 at 50390c7536: unit 11 whole now, nothing of its branches missing; EVERY pass on it is void (case-document, case-judging ran for nothing; case-document's first check once more by order). STARTED: new blind reader of the joined result. Then all of left.md's list.
