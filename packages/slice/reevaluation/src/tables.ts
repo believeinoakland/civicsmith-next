@@ -146,7 +146,8 @@ export const LOOKED = table(
   { ...OF_A_QUESTION, ...STAYS },
   (t) => [
     sql`ALTER TABLE ${t} ADD COLUMN turn TEXT`,
-    sql`UPDATE ${t} SET turn = at`,
+    // Looked at anew, since a place kept before may not be one of the reader's own.
+    sql`UPDATE ${t} SET turn = at, owed = coalesce(owed, at)`,
     sql`DROP INDEX ${t}_in_turn`,
     sql`CREATE INDEX ${t}_by_turn ON ${t} (turn)`,
   ],
