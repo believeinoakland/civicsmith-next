@@ -23,7 +23,7 @@ import {
 import {
   type CaseView,
   chosenOf,
-  conflictsIn,
+  contradictionsIn,
   type Draft,
   documentsHeld,
   findingHere,
@@ -187,9 +187,7 @@ function groupsOf(view: CaseView, draft: Draft): readonly Group[] {
     "contradiction" in of ? [String(of.contradiction)] : [],
   );
   const checked = valueIn(check);
-  const conflicts = [
-    ...new Set([...explained, ...(checked === null ? [] : conflictsIn(checked.given).map(({ conflict }) => conflict))]),
-  ];
+  const conflicts = [...new Set([...explained, ...(checked === null ? [] : contradictionsIn(checked.given))])];
   const held = (valueIn(events)?.each ?? []).flatMap((one) =>
     one.is === "read" ? [...one.value.whatTheyDid, ...one.value.whatWeDid] : [],
   );

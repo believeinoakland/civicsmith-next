@@ -3,7 +3,7 @@
 // how what no feed tells stands now. Each movement is found as the check that it voids, with the cause: the table's own
 // (`CHECKED` of `slice/case-check-forms`).
 
-import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { type CHECKED, FORESEEN_VOIDS, type MovedCause } from "@civicsmith/slice-case-check-forms";
@@ -22,6 +22,7 @@ import type * as C from "../contract.ts";
 import { counselIn, type Found, filesOutdated, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
 import { derivedMark } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
+import { endKey, isStillApart } from "./ended.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
@@ -552,6 +553,17 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     const now = looking.ask(() => derivedMark(state, project, { target, ended }), null);
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
+  }
+  // That something not open to all the project tells the end of a duty's law otherwise no feed tells.
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  const today = instantAt(given.clock.now(), "second").slice(0, 10);
+  for (const { question, target } of pins.derived) {
+    if (target.kind !== "occurrence") continue;
+    const isSaid = pins.conflicts.some(
+      ({ candidate, finding }) => candidate === endKey(target) && finding === question,
+    );
+    if (isSaid && !looking.ask(() => isStillApart(state, project, target.obligation, today), true))
+      looking.moveOf("contradiction_undisclosed", "conflict_moved", question);
   }
   // An office corrected since, or whose correction was taken back, is another than the case names, though that was undone
   // since; and so may whether a standard binds the body measured be (`isTurned`).
