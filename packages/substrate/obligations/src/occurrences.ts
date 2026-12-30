@@ -195,6 +195,11 @@ function expandedIn({ from, to, today = to }: Days): readonly (readonly [string,
   return out;
 }
 
+/** Whether anything is ever owed under the obligation: under a power nothing is, whatever sets it off, so it gives no
+ *  instance by any door. */
+// canon:a1s848 — Power
+export const isOwed = ({ modality }: Pick<ObligationFields, "modality">): boolean => modality !== "power";
+
 /** What an obligation's trigger gives over some days: its instances, the sources that could not answer, and what each
  *  event's rests on beside its date. */
 export type Triggers = {
@@ -223,6 +228,7 @@ export async function triggersOf(
   const items: OccurrenceTrigger[] = [];
   const unread: SourceUnread[] = [];
   const resting = new Map<string, EventRests>();
+  if (!isOwed(fields)) return { items, unread, resting };
   const take = (event: Event): void => {
     items.push(eventTrigger(event));
     resting.set(event.id, eventRests(event));
@@ -322,7 +328,7 @@ export async function instancesOf(
   readonly unread: SourceUnread | null;
 }> {
   const t = fields.trigger;
-  if (t.kind !== "event") {
+  if (t.kind !== "event" || !isOwed(fields)) {
     const { items } = await triggersOf(state, ctx, obligation, fields, days, "concerning");
     const byRef = new Map(items.map((one) => [one.ref, one]));
     const read = (ref: string): Instance | null => {

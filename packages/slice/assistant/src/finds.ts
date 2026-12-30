@@ -289,7 +289,8 @@ export const findsAgainst: typeof C.findsAgainst = (assistant) => {
   };
 };
 
-/** What a run read once a proposal had gone out, its words can't tell of. */
+/** What a run read once a proposal had gone out, its words can't tell of; of what the run is over they may, though no use
+ *  of a tool read it. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export const proposalsRead: typeof C.proposalsRead = (assistant) => {
   const state = State.of(assistant);
@@ -309,7 +310,7 @@ export const proposalsRead: typeof C.proposalsRead = (assistant) => {
       const had = [...restsOf(state, run, Number(row.answer), "read").values()].filter(
         ({ read }) => Date.parse(read) <= Date.parse(asText(row.at)),
       );
-      return had.every((of) => sees(of) && isWorkOpen(ctx, of))
+      return sees(undefined) && had.every((of) => sees(of) && isWorkOpen(ctx, of))
         ? { read: [...new Set(had.flatMap(idsRead))], cut: had.some(({ old }) => old) }
         : null;
     });

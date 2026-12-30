@@ -627,17 +627,18 @@ export function stateKnownOnRead(
   return accept(known ?? null);
 }
 
-/** Whether an obligation is withdrawn, memoised for one read. */
-function withdrawnBy(state: ObligationsState): (obligation: string) => boolean {
+/** Whether nothing is owed under an obligation any more: it is withdrawn, or a revision made a power of the duty;
+ *  memoised for one read. */
+function owesNothingBy(state: ObligationsState): (obligation: string) => boolean {
   const memo = new Map<string, boolean>();
   return (obligation) => {
-    let withdrawn = memo.get(obligation);
-    if (withdrawn === undefined) {
-      const [row] = state.rows(sql`SELECT withdrawn_at FROM ${OBLIGATION} WHERE id = ${obligation}`);
-      withdrawn = row === undefined || row.withdrawn_at !== null;
-      memo.set(obligation, withdrawn);
+    let owesNothing = memo.get(obligation);
+    if (owesNothing === undefined) {
+      const [row] = state.rows(sql`SELECT withdrawn_at, modality FROM ${OBLIGATION} WHERE id = ${obligation}`);
+      owesNothing = row === undefined || row.withdrawn_at !== null || text(row.modality) === "power";
+      memo.set(obligation, owesNothing);
     }
-    return withdrawn;
+    return owesNothing;
   };
 }
 
@@ -663,7 +664,8 @@ export function benchmarkedFor(state: ObligationsState, ctx: CallContext): (obli
 /** The transitions to overdue of adopted obligations recorded after the position that the call may see, each once,
  *  with the position to read after: the feed the slice that shows "Noticed" reads. A position is one this read made
  *  for a call that may see it, so one naming a transition the call may not see is refused as one this package did not
- *  make. An obligation withdrawn, or a person's under a law that is a benchmark for them today, is left out. */
+ *  make. An obligation withdrawn, one that a revision made a power, or a person's under a law that is a benchmark for
+ *  them today, is left out. */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function overdueNoticedRead(
@@ -679,7 +681,7 @@ export function overdueNoticedRead(
   const seen = transitionSight(state, ctx);
   const from = after === null ? 0 : placeAfter(state, (row) => (row.state === "overdue" ? seen(row) : null), after);
   if (from === null) return refuse("position_malformed");
-  const withdrawn = withdrawnBy(state);
+  const owesNothing = owesNothingBy(state);
   const benchmarked = benchmarkedFor(state, ctx);
   const rows = scan(
     state,
@@ -689,7 +691,7 @@ export function overdueNoticedRead(
       state.rows(
         sql`SELECT * FROM ${TRANSITION} WHERE state = 'overdue' AND write_order > ${from} ORDER BY write_order LIMIT ${BATCH}`,
       ),
-    (row) => (withdrawn(text(row.obligation)) || benchmarked(text(row.obligation)) ? null : seen(row)),
+    (row) => (owesNothing(text(row.obligation)) || benchmarked(text(row.obligation)) ? null : seen(row)),
   );
   const page = rows.slice(0, limit);
   const last = page.at(-1);

@@ -67,6 +67,7 @@ export const AT = {
   money: ["app", "money", ":subject", ":within"],
   calculation: ["app", "calculation", ":subject"],
   standard: ["app", "standard", ":subject"],
+  power: ["app", "power", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 const EXPLORE = ["app", "explore", ":subject"];
 /** Explore connections, begun from one thing. */
@@ -85,6 +86,8 @@ export const calculationAt = (id: string): string => screenAddress(AT.calculatio
 export const tableAt = (key: string): string => calculationAt(`table-${key}`);
 export const drawAt = (key: string): string => calculationAt(`draw-${key}`);
 export const standardAt = (id: string): string => screenAddress(AT.standard, { subject: id });
+/** What an office may decide, with the acts that used it, by the id it is held under. */
+export const powerAt = (id: string): string => screenAddress(AT.power, { subject: id });
 /** A document's own page. */
 export const screenOfDocument = (id: string): string =>
   screenAddress(["app", "document", ":subject", ":within"], { subject: id });

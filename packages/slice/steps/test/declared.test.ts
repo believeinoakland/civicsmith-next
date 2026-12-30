@@ -46,7 +46,7 @@ test("every act is a member's at the rung its contract states, and the assistant
   assert.deepEqual(at("terminal"), ["delete_step", "expunge_from_step", "expunge_step_proposal"]);
   assert.deepEqual(at("own_settings"), ["follow_question", "remind_me_of_step"]);
   assert.deepEqual(at("observation"), ["record_step_look"]);
-  assert.equal(at("reversible").length, acts.length - 7);
+  assert.equal(at("reversible").length, acts.length - 6);
   assert.deepEqual(
     acts
       .filter(({ weight }) => weight?.neverUndone)

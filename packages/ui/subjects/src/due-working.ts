@@ -4,7 +4,8 @@
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import type { Occurrence } from "@civicsmith/substrate-obligations";
+import type { InForceAnswer } from "@civicsmith/substrate-norms";
+import type { InForceRead, Occurrence } from "@civicsmith/substrate-obligations";
 import {
   called,
   figure,
@@ -304,3 +305,18 @@ export const dueInLine = (told: DueTold): View =>
       : "undetermined" in told
         ? undetermined(becauseOf(told.why))
         : undetermined(said("screen.due-date.not-read"));
+
+/** Whether what a duty or a power rests on was in force on the day it was asked of. */
+export const forceSaid = (read: InForceRead): View =>
+  "answer" in read ? answerSaid(read.answer) : said(codeWord("obligations", read.heldAs));
+export const answerSaid = ({ answer, reason }: Pick<InForceAnswer, "answer" | "reason">): View =>
+  answer === "undetermined"
+    ? undetermined(said(whyUntold(reason)))
+    : said(codeWord("norms.in-force-answer.answer", answer));
+/** Why it can't be told whether it was in force: that it began or ended is stated nowhere, or something else. */
+export const whyUntold = (reason: InForceAnswer["reason"]): Phrase =>
+  "boundNotStated" in reason
+    ? reason.boundNotStated === "start"
+      ? "screen.standard.start-untold"
+      : "screen.standard.end-untold"
+    : "screen.due-date.force-untold";

@@ -32,7 +32,7 @@ import {
 } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { markCarried, saidJudged, versionMade, versionNow, versionRefused } from "./accounts.ts";
-import { documentsGone, documentsIn, leavesAgainst } from "./against.ts";
+import { documentsGone, documentsIn } from "./against.ts";
 import { carry, type Placed } from "./carry.ts";
 import { type ArgsOf, LEGS_MAX, VERSION_WORK, VERSIONS_MAX } from "./declare.ts";
 import { isRegrouped } from "./forms.ts";
@@ -43,6 +43,7 @@ import {
   authorOf,
   isFewerSee,
   keepSuggested,
+  leavesAgainst,
   lineOf,
   openAfter,
   type Suggested,
@@ -137,7 +138,7 @@ export async function suggestRun(
     if (question.value.state === "divided") return refuse("question_divided");
     const account = accountJudged(question.value, sent);
     if (!account.ok) return account;
-    const open = suggestedFor(state, ctx, question.value.id).filter((one) => one.aside === null);
+    const open = suggestedFor(state, ctx, question.value).filter((one) => one.aside === null);
     // canon:m3nb22 — A count is a disclosure
     if (open.length >= VERSIONS_MAX) return refuseOver("versions_over", "bound", VERSIONS_MAX);
     return accept({ question: question.value, account: account.value });

@@ -193,7 +193,9 @@ export const Cases = casesObject({
     const setAside = (who: Who, id: string, reason: string) =>
       w.done(who, setHypothesisAside, { proposal: id as never, reason });
     const takeUp = (id: string, project: string | null) => ({ ...AS_PROPOSED, proposal: id as never, project });
-    const [first, second] = [await proposed(w, AI, question), await proposed(w, aiIn(TIPS), question)];
+    const first = await proposed(w, AI, question);
+    w.clock.advance(1000);
+    const second = await proposed(w, aiIn(TIPS), question);
     await setAside("dee", first, "Another payment.");
     await setAside("bo", second, "Not in June.");
     const told = async () => [await apart(w, "bo"), await apart(w, "dee")];
