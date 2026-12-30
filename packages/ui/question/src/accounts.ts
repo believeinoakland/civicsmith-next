@@ -25,6 +25,7 @@ import {
   type RefusalCame,
   said,
   section,
+  setAside,
   state,
   strong,
   subsection,
@@ -35,11 +36,14 @@ import {
 } from "@civicsmith/ui-shell";
 import { accusesShown, hasGap, hasWords, lessWords, rewordingHead } from "./accusing.ts";
 import {
+  asideRest,
   changedAs,
   courtOver,
   isWorked,
+  keptAside,
   knowingly,
   mayDo,
+  nextOf,
   ownWordsField,
   suggestionsUntold,
   told,
@@ -49,8 +53,12 @@ import {
 import { type Answer, OPS } from "./ops.ts";
 import { asked, byWhom, line, projectNamed, space, untold, valueIn, valueOf, wentFrom } from "./parts.ts";
 import {
+  addressOf,
   claimSides,
+  forgetting,
   headKnown,
+  isSetAside,
+  isUntaken,
   isWaiting,
   knownOfVersion,
   type Listed,
@@ -64,6 +72,7 @@ import {
   type Strength,
   shownOf,
   stanceIn,
+  type Version,
   waitingIn,
 } from "./seen.ts";
 import { legNamed, strengthPlain, structureStated } from "./strength.ts";
@@ -155,18 +164,19 @@ function decidingOn(view: QuestionView, question: string, { name, state: stands,
   );
 }
 
-/** Taking up a reading that was suggested: as it is, or with words of the member's own; and setting it aside.
+/** Taking up a reading that was suggested, one set aside too: as it is, or with words of the member's own; and setting
+ *  aside one that is open.
  *  One that only a hidden project sees is shown to the whole team by it, which is asked for once that is so. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
-function takingUp(view: QuestionView, { id, proposal }: Proposed): View {
+function takingUp(view: QuestionView, { id, proposal, machine, aside }: Proposed): View {
   const { memory, remember } = view;
   const key = `take-${id}`;
   const known = knowingly(view, key);
   const of = (part: string): string => `${key}-${part}-${memory.done}`;
   const opens = memory.toOpen.includes(id);
-  const done = { then: () => remember({ done: memory.done + 1 }) };
+  const done = { then: () => remember({ done: memory.done + 1, ...forgetting(memory, id) }) };
   type Taking =
     { readonly uptake: "as_proposed" } | { readonly uptake: "edited" | "own_words"; readonly content: typeof proposal };
   /** A member who cites something limited knowingly says so in what they take up, which is then theirs. */
@@ -235,24 +245,27 @@ function takingUp(view: QuestionView, { id, proposal }: Proposed): View {
         ),
       ),
     ),
-    fold(
-      `${key}-aside`,
-      "screen.question.reject-suggestion",
-      form(
-        proposal.legs.some(({ role }) => role === "cuts_against")
-          ? layout("note", said("screen.question.reject-published"))
-          : null,
-        whyField(of("aside")),
-        layout(
-          "acts",
-          act(OPS.setAsideSuggestedVersion, {
-            key,
-            args: (given) => ({ proposal: id, reason: typedIn(given, of("aside")) }),
-            ...done,
-          }),
+    aside !== undefined
+      ? null
+      : fold(
+          `${key}-aside`,
+          "screen.question.reject-suggestion",
+          form(
+            // An owner may say of any that an AI made that it speaks against the claim, and the case then names it.
+            machine || proposal.legs.some(({ role }) => role === "cuts_against")
+              ? layout("note", said("screen.question.reject-published"))
+              : null,
+            whyField(of("aside")),
+            layout(
+              "acts",
+              act(OPS.setAsideSuggestedVersion, {
+                key,
+                args: (given) => ({ proposal: id, reason: typedIn(given, of("aside")) }),
+                ...done,
+              }),
+            ),
+          ),
         ),
-      ),
-    ),
   );
 }
 
@@ -262,11 +275,15 @@ function takingUp(view: QuestionView, { id, proposal }: Proposed): View {
  *  the suggestion. Neither stands where what it cites couldn't be read: accepting it would cite, in the member's name,
  *  what they weren't shown. */
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
-function suggestedShown(view: QuestionView, question: string, one: Listed, proposal: Proposed | null): View {
+function suggestedShown(
+  view: QuestionView,
+  question: string,
+  reading: Reading<Naming<Version>> | undefined,
+  proposal: Proposed | null,
+): View {
   const { memory, readings: read } = view;
-  const all = valueIn(read.suggestedVersions);
-  const at = all === null ? -1 : waitingIn(memory, all.given.items).findIndex(({ name }) => name === one.name);
-  return state(at < 0 ? asked<never>(notYet(read.suggestedVersions)) : asked(all?.each[at]), (version) => {
+  return state(asked(reading), (version) => {
+    const key = addressOf(version.given);
     const { basis } = version.given;
     const known = knownOfVersion(version, question, memory.every, view.address.within);
     return [
@@ -287,7 +304,7 @@ function suggestedShown(view: QuestionView, question: string, one: Listed, propo
         ? layout(
             "acts",
             press({
-              key: `suggested-${one.name}`,
+              key: `suggested-${key}`,
               label: "screen.question.write-read-all",
               means: "screen.question.show-rest-means",
               does: () => view.remember({ every: true }),
@@ -297,14 +314,41 @@ function suggestedShown(view: QuestionView, question: string, one: Listed, propo
           ? suggestionsUntold(read.offered, valueIn(read.offered) ?? undefined, {
               view,
               list: "offered",
-              key: `offered-${one.name}`,
+              key: `offered-${key}`,
             })
           : takingUp(view, proposal),
     ];
   });
 }
+/** What was read of a suggested reading that is listed. */
+function readOfSuggested({ memory, readings }: QuestionView, one: Listed): Reading<Naming<Version>> | undefined {
+  const all = valueIn(readings.suggestedVersions);
+  const at = waitingIn(memory, all?.given.items ?? []).findIndex((other) => addressOf(other) === addressOf(one));
+  return at < 0 ? notYet(readings.suggestedVersions) : all?.each[at];
+}
 const notYet = (reading: Reading<unknown> | undefined): Reading<never> | undefined =>
   reading === undefined || reading.is === "read" ? undefined : reading;
+
+/** Where an owner last said that a reading an AI suggested doesn't speak against the claim of another: for which project
+ *  and claim, who and when. That it does is said where a case is signed, and no act on it stands here. */
+// canon:vcecev — Question
+function saidNotAgainst({ readings }: QuestionView, one: Listed | undefined): readonly View[] {
+  const last = new Map((one?.suggested?.said ?? []).map((word) => [valueOf(word.project, word.version), word]));
+  const drawn = valueIn(readings.drawings);
+  return [...last.values()]
+    .filter(({ against }) => !against)
+    .map(({ project, version, by, at }) => {
+      const told = valueIn(drawn?.each[drawn.given.items.findIndex((other) => other.project === project)]);
+      return layout(
+        "small",
+        line(
+          projectNamed(project, told?.of === "project" ? told.project.name : null),
+          said({ key: "screen.question.said-not-against", values: { version } }),
+          byWhom(String(by), at),
+        ),
+      );
+    });
+}
 
 /** One reading: its name and what it is, who wrote it, where it stands and who decided so, what it is worth, and which
  *  projects stand on it. */
@@ -312,6 +356,7 @@ const notYet = (reading: Reading<unknown> | undefined): Reading<never> | undefin
 // canon:m3mcvj — The assistant is not an author
 function readingShown(view: QuestionView, question: Question, one: Listed, worth: View | null, on: readonly View[]) {
   const claims = valueIn(view.readings.claimMarks);
+  const address = addressOf(one);
   const marks =
     claims === null
       ? null
@@ -319,17 +364,17 @@ function readingShown(view: QuestionView, question: Question, one: Listed, worth
           { view, question: question.question },
           claimSides(question.question, view.memory, claims.given.items),
           claims.each[0],
-          [{ claim: { question: question.question, version: one.name } }],
-          `reading-${one.name}`,
+          [{ claim: { question: question.question, version: address } }],
+          `reading-${address}`,
         );
   const { name, description, claim, by, at, moved, suggested, hidden, state: stands, derivedFrom, drafted } = one;
-  const own = stanceIn(view)?.stance.stands?.version === name;
+  const own = stanceIn(view)?.stance.stands?.version === address;
   const waits = isWaiting(one);
   const proposal = waits
     ? (valueIn(view.readings.offered)?.find(({ id }) => id === suggested?.proposal) ?? null)
     : null;
   return event({
-    key: name,
+    key: address,
     ours: own,
     what: strong(called(name)),
     says: [
@@ -368,17 +413,71 @@ function readingShown(view: QuestionView, question: Question, one: Listed, worth
             moved.reason === null ? null : together(called(": "), written(`“${moved.reason}”`)),
           ),
       marks,
+      ...saidNotAgainst(view, one),
       ...on,
       worth,
       !isWorked(question)
         ? null
         : waits
-          ? suggestedShown(view, question.question, one, proposal)
-          : suggested !== null && suggested.uptake === null
+          ? suggestedShown(view, question.question, readOfSuggested(view, one), proposal)
+          : isUntaken(one)
             ? null
             : decidingOn(view, question.question, one),
     ],
   });
+}
+
+/** The readings that were suggested and set aside, apart from all others. What one rests on is read once a member looks at
+ *  it again, and the act that takes it up stands beside that. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function asideReadings(view: QuestionView, question: Question): View | null {
+  const { memory, readings: read, remember } = view;
+  const all = valueIn(read.offeredAside) ?? [];
+  const listed = valueIn(read.versions)?.given.items ?? [];
+  return setAside(
+    "readings",
+    all.map((one) => {
+      const { name, description, claim, legs } = one.proposal;
+      const { suggestedBy, ...kept } = keptAside(one, "screen.question.reading-by-machine");
+      const isOpen = memory.again === one.id && one.taken === undefined;
+      return {
+        ...kept,
+        words: strong(called(name)),
+        says: [
+          suggestedBy,
+          layout("small", written(description)),
+          claim === null ? null : layout("small", said("screen.question.claims"), space, written(`“${claim}”`)),
+          ...saidNotAgainst(
+            view,
+            listed.find(({ suggested }) => suggested?.proposal === one.id),
+          ),
+          isOpen
+            ? null
+            : layout("small", said({ key: "screen.question.suggestion-rests", values: { count: legs.length } })),
+        ].flatMap((part) => part ?? []),
+        ...(isWorked(question) && {
+          act: layout(
+            "stack",
+            layout(
+              "acts",
+              press({
+                key: `again-${one.id}`,
+                label: "screen.question.aside-look",
+                means: mayDo(view, OPS.acceptSuggestedVersion)
+                  ? "screen.question.aside-look-means"
+                  : { key: "screen.question.suggestion-rests", values: { count: legs.length } },
+                tone: "quiet",
+                on: isOpen,
+                does: () => remember({ again: isOpen ? null : one.id }),
+              }),
+            ),
+            isOpen ? suggestedShown(view, question.question, read.again, one) : null,
+          ),
+        }),
+      };
+    }),
+    { rest: asideRest(view, read.offeredAside, "offeredAside", nextOf(all)) },
+  );
 }
 
 // ---- writing one ----
@@ -429,7 +528,7 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
   const { legs, grounds } = shown.basis;
   const read = valueIn(shown.strength);
   if (!isWorked(question) || !mayDo(view, OPS.writeVersion) || legs.length === 0) return null;
-  if (shown.account?.state === "suggested") return null;
+  if (shown.account !== null && isUntaken(shown.account)) return null;
   const id = question.question;
   const of = (part: string): string => `reading-${part}-${shown.version ?? ""}-${memory.done}`;
   const known = knowingly(view, `reading-${shown.version ?? ""}`);
@@ -562,17 +661,18 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
 
 // ---- two beside each other ----
 
-/** A reading by its name, or as the question stands now. */
-const readingNamed = (version: string | null): View =>
-  version === null ? said("screen.question.reading-now") : called(version);
-
 /** The reading shown beside another: the things only one of them cites, what both cite otherwise, what each says, and
  *  what each is worth. It says which differ, and never which is better. */
 // canon:0rkcjg — A basis may hold several versions, each a complete alternative account
 function comparing(view: QuestionView, question: Naming<Question>, shown: Shown, all: readonly Listed[]): View | null {
   const { memory, readings, remember } = view;
   const id = question.given.question;
-  const others = [null, ...all.map(({ name }) => name)].filter((name) => name !== shown.version);
+  /** A reading by its name, or as the question stands now. */
+  const readingNamed = (version: string | null): View => {
+    const named = [shown.account, ...all].find((one) => one !== null && addressOf(one) === version)?.name ?? version;
+    return named === null ? said("screen.question.reading-now") : called(named);
+  };
+  const others = [null, ...all.map(addressOf)].filter((address) => address !== shown.version);
   if (all.length === 0 || others.length === 0) return null;
   const chosen = memory.compare?.second === shown.version ? memory.compare : null;
   const other = chosen === null || chosen.first === null ? null : valueIn(readings.comparedWith);
@@ -613,12 +713,12 @@ function comparing(view: QuestionView, question: Naming<Question>, shown: Shown,
       field({
         name: "compare-with",
         label: "screen.question.compare-with",
-        takes: { one: others.map((name) => ({ value: valueOf(name), words: readingNamed(name) })) },
+        takes: { one: others.map((address) => ({ value: valueOf(address), words: readingNamed(address) })) },
         choices: "menu",
         atOnce: {
           stands: chosen === null ? "" : valueOf(chosen.first),
           choose: (value) => {
-            const first = others.find((name) => valueOf(name) === value);
+            const first = others.find((address) => valueOf(address) === value);
             if (first !== undefined) remember({ compare: { first, second: shown.version } });
           },
         },
@@ -666,9 +766,12 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
   const { given } = question;
   const own = stanceIn(view)?.stance ?? null;
   const drawn = valueIn(read.drawings);
-  const stands = (name: string): readonly View[] =>
+  const isOffered =
+    waitingIn(memory, valueIn(read.versions)?.given.items ?? []).length > 0 ||
+    (valueIn(read.offeredAside) ?? []).some(({ taken }) => taken === undefined);
+  const stands = (address: string): readonly View[] =>
     (drawn?.given.items ?? []).flatMap(({ project, drawing }, at) => {
-      if (drawing?.stands?.version !== name) return [];
+      if (drawing?.stands?.version !== address) return [];
       const told = valueIn(drawn?.each[at]);
       return [
         layout(
@@ -687,13 +790,12 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
             view,
             OPS.moveVersion,
             OPS.writeVersion,
-            ...(waitingIn(memory, valueIn(read.versions)?.given.items ?? []).length === 0
-              ? []
-              : [OPS.acceptSuggestedVersion]),
+            ...(isOffered ? [OPS.acceptSuggestedVersion] : []),
             ...(own === null ? [] : [OPS.standOn]),
           )
         : null,
-      state(read.versions, ({ given: { items, next }, each }) => {
+      state(read.versions, ({ given: { items: all, next }, each }) => {
+        const items = all.filter((one) => !isSetAside(one));
         const listed = listedIn(memory, items);
         const unmarked = valueIn(read.claimMarks)?.each.find(({ is }) => is === "refused" || is === "unreached");
         const left = items.filter(({ hidden, state: at }) => hidden || at === "rejected").length;
@@ -715,7 +817,7 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
                       : worth.is === "read"
                         ? worthOf(view, given.question, worth.value, one)
                         : layout("small", said("screen.question.strength-unread"), space, untold(worth)),
-                    stands(one.name),
+                    stands(addressOf(one)),
                   );
                 }),
               ),
@@ -759,6 +861,7 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
         ? layout("acts", act(OPS.askForVersions, { tone: "quiet", args: () => ({ question: given.question }) }))
         : null,
       askedHere(view, ["versions"]),
+      asideReadings(view, given),
     ),
     { means: "screen.question.readings-means" },
   );

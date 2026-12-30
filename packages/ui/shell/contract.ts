@@ -31,6 +31,7 @@ import {
   openAssistant as openAssistantImpl,
 } from "./src/asked-work.ts";
 import { placeRows as placeRowsImpl } from "./src/frame.ts";
+import { setAside as setAsideImpl } from "./src/kit/aside.ts";
 import {
   act as actImpl,
   field as fieldImpl,
@@ -357,6 +358,27 @@ export const part: (
 // canon:0ggwx5 — An explanation that frames a screen folds to one line
 export const fold: (name: string, title: Phrase, body: ViewPart, options?: { readonly firstVisit?: boolean }) => View =
   foldImpl;
+
+/** One suggestion that a member set aside: what was suggested; whose, by its mark; who set it aside and when, `null` where
+ *  that wasn't kept; why; what else is told of it; and who took it up since, or the act that does. */
+export type SetAsideShown = {
+  readonly key: string;
+  readonly words: ViewPart;
+  readonly mark?: ViewPart;
+  readonly by: { readonly who: View; readonly at: string } | null;
+  readonly reason: string | null;
+  readonly says?: ViewPart;
+  readonly taken?: { readonly by: View; readonly at: string };
+  readonly act?: ViewPart;
+};
+/** Those of one kind, folded and counted, or open under a heading; `null` for none. `rest` says that there is more or that
+ *  it couldn't be read, and then nothing is counted. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const setAside: (
+  name: string,
+  all: readonly SetAsideShown[],
+  options?: { readonly heading?: Phrase; readonly rest?: ViewPart },
+) => View | null = setAsideImpl;
 
 /** Something the record holds, named in a view: its kind, as an op's `target` or an item's subject has it; its id; its
  *  name; and what its card says of it, one part to a line. */

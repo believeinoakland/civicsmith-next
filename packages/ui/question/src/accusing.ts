@@ -4,7 +4,7 @@
 import { called, layout, lit, press, row, said, strong, type View } from "@civicsmith/ui-shell";
 import { isWorked, mayDo } from "./acting.ts";
 import { OPS } from "./ops.ts";
-import { type Listed, type Question, type QuestionView } from "./seen.ts";
+import { isUntaken, type Listed, type Question, type QuestionView } from "./seen.ts";
 
 type Accuses = Listed["accuses"];
 
@@ -50,11 +50,11 @@ export function rewordingHead({ memory }: QuestionView, name: string, accuses: A
 export function accusesShown(
   view: QuestionView,
   question: Question,
-  { name, state: stands, accuses }: Pick<Listed, "name" | "state" | "accuses">,
+  { name, suggested, accuses }: Pick<Listed, "name" | "suggested" | "accuses">,
 ): View | null {
   if (accuses.length === 0) return null;
-  // A suggested one is taken up in the member's own words, where it is offered.
-  const isWritten = isWorked(question) && mayDo(view, OPS.writeVersion) && stands !== "suggested";
+  // A suggested one, set aside or not, is taken up in the member's own words, where it is offered.
+  const isWritten = isWorked(question) && mayDo(view, OPS.writeVersion) && !isUntaken({ suggested });
   return layout(
     "note",
     wordsSaid(accuses),

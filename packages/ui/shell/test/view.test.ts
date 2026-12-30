@@ -57,6 +57,7 @@ import {
   removedSaid,
   said,
   screenAddress,
+  setAside,
   state,
   storyInBrief,
   strength,
@@ -590,6 +591,25 @@ test("a part of a long task says its title, what it is for and whether it is nee
       keysIn(part(1, "screen.shell.path", "screen.shell.met", state as keyof typeof states, said("screen.shell.pick"))),
       ["screen.shell.path", "screen.shell.met", `screen.shell.${word}`, "screen.shell.pick"],
     );
+});
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+test("what was set aside is one line that counts what nobody took up since, each with its act, and no number where more may be", () => {
+  const at = "2026-03-03T09:00:00.000Z";
+  const press = act(opRef<typeof createProject>("create_project"), { args: () => ({ missing: "screen.shell.pick" }) });
+  const one = { key: "1", words: called("One"), by: { who: called("ana"), at }, reason: "not the bridge", act: press };
+  const all = [one, { ...one, key: "2", by: null, reason: null, taken: { by: called("dev"), at } }];
+  assert.equal(setAside("x", []), null);
+  const shown = setAside("x", all);
+  assert.ok(shown !== null);
+  assert.deepEqual(actsIn(shown), ["create_project"]);
+  assert.match(JSON.stringify(shown), /"screen.shell.aside-count","values":\{"count":1\}/);
+  assert.deepEqual(keysIn(shown).slice(1), [
+    ...["screen.shell.aside-says", "screen.shell.aside-by"],
+    ...["screen.shell.aside-no-reason", "screen.shell.aside-taken"],
+  ]);
+  const cut = setAside("x", all, { rest: said("screen.shell.aside-more") });
+  assert.ok(cut !== null && !keysIn(cut).includes("screen.shell.aside-count"));
 });
 
 test("a story keeps the order and the words of its events, and a path the acts of its steps", () => {
