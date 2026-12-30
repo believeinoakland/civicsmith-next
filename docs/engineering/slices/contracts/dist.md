@@ -85,6 +85,11 @@ The contracts are `packages/dist/bundler/contract.ts` and `packages/dist/install
 53. **A page says that a thing is deleted only where an answer said so.** What was to go and no answer told of is named apart, and so is what the installer never looks at (keys pasted into the account's Secrets Store, and AI providers where leave for gateways was declined). *Against:* a longer page.
 54. **"Update" on what an account holds opens the page of updates with no release named.** That page then says which release the installer holds, and asks the founder to go on only if an administrator chose it (`hz5wpf`), or if it runs there already, as when an AI provider's program is added (`mynezt`). *Against:* the installer takes their word; nothing outside the copy can tell it what was chosen there.
 55. **Which AI providers' programs a copy has isn't shown at an update,** since `Copy` doesn't tell it: the page says that those it has stay, ticked or not. *Against:* the design has them ticked and fixed.
+56. **Every file carried is a module of the installer's Worker, compressed one by one** (gzip, unpacked by the platform itself), and only what `releaseToEmbed` read as it accepted the release. *Against:* all of them lie packed in the Worker's memory beside the one that is unpacked. How much that is at a real release's size, and how Cloudflare counts it, isn't measured.
+57. **A release is opened anew for each request that needs it,** since the installer keeps nothing between two: its list, statement and ten settings are unpacked and one signature checked. *Against:* some milliseconds each time.
+58. **The page's files are carried and served by the Worker itself,** with its own headers, and not as Cloudflare's assets, so that nothing at all is bound. The page is 3 MB (1.4 compressed), 1.9 of it the words of `edge/words`, which come once and whole. *Against:* a founder waits a moment more at the first page. To bring the installer's words alone would be a third list in `edge/words`.
+59. **The page is bundled here by the options of `dist/bundler`'s interface, written a second time.** *Against:* two places. A function for both would be one more item of that contract.
+60. **Until images can be made (unit 8), the installer makes none and refuses a removal,** since it couldn't say of a copy's images what goes. Nobody meets this: no release can be built in yet (`credentials_unnamed`).
 
 ## What the installer's code needs
 
@@ -93,7 +98,7 @@ The contracts are `packages/dist/bundler/contract.ts` and `packages/dist/install
 - **The builder** of (6). It can only be proved on an account, so it is written last, behind one function: if the trial shows another way, nothing else changes.
 - **Pages:** drawn with `ui/assets`, their words in `edge/words` (`src/words/screens.ts`): a sentence for each `CheckName`, `StepName`, `StopCode`, `RequestCode`, `Without`, `PermissionReason`, `Working`, `Level`; the guide "Get ready"; who controls the copy (`ad1tdc`).
 - **The old situations** (`build/plan/install-situations.md`, S1 to S13 and F1 to F13, in the old repository): each is a test. The old `ready.mjs` holds Cloudflare's codes as measured: Free answers the list of containers with 401 and code 1000; a refused CPU limit is 100328.
-- **How the release is carried:** 25 MB of files, 17 MB of it scripts and data modules. As modules of the installer's own Worker, compressed, it fits the 64 MiB; read one at a time, it fits the memory. To be measured.
+- **How the release is carried:** 25 MB of files, 17 MB of it scripts and data modules. As modules of the installer's own Worker, compressed, it fits the 64 MiB; read one at a time, it should fit the memory. Built so (56); not measured at a real size, in workerd or at Cloudflare.
 
 ## What others must do
 

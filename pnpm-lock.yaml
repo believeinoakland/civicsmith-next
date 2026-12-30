@@ -680,19 +680,25 @@ importers:
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../../slice/public-read
-      '@civicsmith/ui-shell':
-        specifier: workspace:*
-        version: link:../../ui/shell
-    devDependencies:
       '@civicsmith/ui-assets':
         specifier: workspace:*
         version: link:../../ui/assets
-      '@types/node':
-        specifier: ^22
-        version: 22.20.8
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../../ui/shell
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+    devDependencies:
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      miniflare:
+        specifier: 5.20261216.0
+        version: 5.20261216.0(@types/node@22.20.8)
       typescript:
         specifier: 7.1.2
         version: 7.1.2
