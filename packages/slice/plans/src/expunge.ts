@@ -1,14 +1,16 @@
 // Removing for good what may not be held, by the acts that wrote it: the words of each, wherever they stand here, the
 // record's document of the plan and its versions among them. Plan by plan, each in one commit, once every hold is
-// asked. Then the feed of the removals that went on under a hold.
+// asked; an AI's words beside an option apart (`forgetting.ts`). Then the feed of the removals that went on under a hold.
 import type { CapabilityMissing, NotASession, PositionCode } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import { arm } from "@civicsmith/kernel-scheduler";
 import { askHold, type ExpungeGround, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { RemovedUnderHold } from "@civicsmith/slice-litigation-holds";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
+import { takeLeft } from "./forgetting.ts";
 import { PROPOSED } from "./options.ts";
 import { type ActHeld, type PlanRows, rowsOfAct, type Said } from "./rows.ts";
 import { callRefused, doorOf, seesAct } from "./sight.ts";
@@ -80,7 +82,8 @@ function found(
   return accept([...plans.values()]);
 }
 /** Whether an AI's own words stand under an act: what it proposed and a member changed, beside the option they made of it.
- *  It may rest on anything that its run had read, so on the ground of confidentiality it waits for any hold in the team. */
+ *  Those may rest on anything that its run had read, so they go apart, by the hold's answer for the whole team
+ *  (`takeLeft`), and what the member wrote by the plan's. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 const holdsAisWords = (rows: PlanRows, act: string): boolean =>
   rows.texts.get(act)?.has(PROPOSED) === true &&
@@ -90,15 +93,14 @@ const holdsAisWords = (rows: PlanRows, act: string): boolean =>
   );
 type Going = {
   readonly act: ActHeld;
-  /** The slots that go, where an AI's words stay behind; `null` where all goes that the act wrote. */
+  /** The slots that go, where an AI's words are left behind; `null` where all goes that the act wrote. */
   readonly slots: readonly string[] | null;
 };
-/** What goes of the acts. One whose words were expunged before is passed over, and so is one of which only an AI's words
- *  are left, where those stay (`aisStay`). */
-const goingOf = ({ rows, acts }: OfOnePlan, aisStay: boolean): readonly Going[] =>
+/** What goes of the acts by the plan's hold. One whose words were expunged before is passed over, though an AI's are left. */
+const goingOf = ({ rows, acts }: OfOnePlan): readonly Going[] =>
   acts.flatMap((act): readonly Going[] => {
     const held = [...(rows.texts.get(act.act)?.keys() ?? [])];
-    if (!aisStay || !holdsAisWords(rows, act.act)) return held.length === 0 ? [] : [{ act, slots: null }];
+    if (!holdsAisWords(rows, act.act)) return held.length === 0 ? [] : [{ act, slots: null }];
     const slots = held.filter((slot) => slot !== PROPOSED);
     return slots.length === 0 ? [] : [{ act, slots }];
   });
@@ -113,9 +115,8 @@ function remove(
   ctx: CallContext,
   of: OfOnePlan,
   { ground, reason, hold }: { readonly ground: ExpungeGround; readonly reason: Text; readonly hold: HoldAnswer },
-  aisStay: boolean,
 ): Outcome<true, Refused, OffendingItems> {
-  const going = goingOf(of, aisStay);
+  const going = goingOf(of);
   if (going.length === 0) return accept(true);
   const { plan } = of.rows;
   const answered: Said["expunged"]["hold"] =
@@ -163,24 +164,21 @@ export async function expungeRun(
   const first = found(state, ctx, ids);
   if (!first.ok) return first;
   const { store } = state.given;
-  const isConfidential = ground.value.ground === "confidential";
-  const takesAis = ({ rows, acts }: OfOnePlan) => isConfidential && acts.some(({ act }) => holdsAisWords(rows, act));
-  // While any hold stands in the team an AI's words stay, told to nobody any more (`adoptedProposal`), and what the member
-  // wrote beside them goes by the plan's own.
-  const aisStay =
-    first.value.some(takesAis) && (await askHold(store, { form: "whole" }, (hold) => hold.stands)) !== false;
-  const going = first.value.filter((of) => goingOf(of, aisStay).length > 0);
+  const going = first.value.filter((of) => goingOf(of).length > 0);
+  // Of a repeated act these alone may be left, on another ground than before.
+  const ais = first.value.flatMap(({ rows, acts }) =>
+    acts.flatMap(({ act }) => (holdsAisWords(rows, act) ? [act] : [])),
+  );
 
-  const over = (of: OfOnePlan) =>
-    !aisStay && takesAis(of) ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: of.rows.plan } as const);
+  const over = ({ rows }: OfOnePlan) => ({ form: "bundle", bundle: rows.plan }) as const;
   // Every hold is asked before anything goes, so that what one of them stops leaves the other plans whole too.
-  if (isConfidential)
+  if (ground.value.ground === "confidential")
     for (const of of going) {
       const stands = await askHold(store, over(of), (hold) => hold.stands);
       if (stands !== false)
         return refuse(
           stands === null ? "hold_unknown" : "hold_in_place",
-          naming(...goingOf(of, aisStay).map(({ act }) => act.act)),
+          naming(...goingOf(of).map(({ act }) => act.act)),
         );
     }
   for (const of of going) {
@@ -195,11 +193,18 @@ export async function expungeRun(
         const [still] = now.value;
         return still === undefined
           ? accept(true)
-          : remove(tx, state, ctx, still, { ground: ground.value, reason: reason.value, hold }, aisStay);
+          : remove(tx, state, ctx, still, { ground: ground.value, reason: reason.value, hold });
       }),
     );
     if (!done.ok) return done;
   }
+  if (ais.length > 0)
+    try {
+      await takeLeft(state, { acts: ais, ground: ground.value, by: ctx.caller });
+    } finally {
+      // What is left, by a hold or a stop, is the consumer's.
+      await arm(state.given.scheduler);
+    }
   return accept({ expunged: true });
 }
 

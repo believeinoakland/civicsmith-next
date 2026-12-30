@@ -367,7 +367,7 @@ export type PlansStart = {
  *  plans under whose actions a reply holds a document, and notes of each matter since when every promise it rests on
  *  has been met, for `planReader`.
  *
- *  It marks, notes and moves those reminders, and changes nothing else; asks no AI and no outside host; takes a bounded
+ *  It marks, notes, moves those reminders, removes what an expunging left (`expungeFromPlan`), and changes nothing else; asks no AI and no outside host; takes a bounded
  *  batch a firing; writes what it found before it moves its position; marks nothing twice on a second run; and wants no
  *  wake with nothing to read or ask. What has waited longer than a whole cadence goes first. */
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
@@ -1560,10 +1560,9 @@ export const forgetsProposed: (plans: Plans, free: FreeWords) => WordsForgetter 
 /** Takes the acts that wrote what is to go, the ground and why, and removes those words for good wherever they stand
  *  here (rule: whose words), a proposal's with its option's, leaving a tombstone. Who did what and when stays. While a
  *  litigation hold reaches the plan, by its project, or for one of none while any stands in the team, or that can't be
- *  told, the confidential ground waits and the other three go on. Where an AI's proposal that a member changed goes with
- *  its option, and any hold stands in the team, the confidential ground leaves that text alone, since it may rest on
- *  anything: it reads as expunged to everybody, and goes as the act is repeated once none stands, or by
- *  `forgetsProposed`. What is of several plans goes plan by plan, each in
+ *  told, the confidential ground waits and the other three go on. An AI's proposal that a member changed may rest on
+ *  anything: on that ground it is kept while any hold stands in the team, told to nobody, and the consumer removes it
+ *  within a day after. The answer doesn't say so, since not everybody may know. What is of several plans goes plan by plan, each in
  *  one commit, once every hold is asked. What is gone already is passed over, so the act is repeated after a stop. A
  *  reason that begins with a web address can't be cut later, and is `text_malformed`. It asks for the password. Rung:
  *  terminal, never undone. */
@@ -1652,7 +1651,8 @@ export const plansExpungedUnderHold: (
   after: string | null,
   limit: number,
 ) => ReturnType<RemovedUnderHoldSource> = plansExpungedUnderHoldImpl;
-/** The same of an AI's words beside options, which went since something that their run had read was expunged. */
+/** The same of an AI's words beside options, which went since something that their run had read was expunged, or the
+ *  option's own words were. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const proposedWordsExpungedUnderHold: (
   plans: Plans,

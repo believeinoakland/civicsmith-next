@@ -195,7 +195,8 @@ export const Cases = casesObject({
       assert.deepEqual([await removing([kept]), await removing([own])], ["hold_in_place", "accepted"]);
       const cutting = (act: string) => w.refused("ann", expungeFromPlan, { what: [{ act }], ...CONFIDENTIAL });
       const councils = () => w.keeps(PLANS_PACKAGE, "Ask the council").length > 0;
-      // Beside what a member wrote, the AI's text alone stays, told to nobody; asked again, it stays, with no word of it.
+      // Beside what a member wrote, the AI's text alone stays, told to nobody; asked again, nothing is said. The plans' own
+      // consumer removes it once no hold stands.
       assert.deepEqual(
         [await cutting(edited.summary.act), await cutting(edited.summary.act), await cutting(first.summary.act)],
         ["accepted", "accepted", "accepted"],
@@ -205,7 +206,6 @@ export const Cases = casesObject({
       const keptNow = (await told(w, "ann", plan)).each.find(([proposal]) => proposal === kept);
       assert.deepEqual([cut?.gone, keptNow, councils()], ["expunged", [kept, null, null, null], true]);
       w.here.hold = false;
-      assert.deepEqual([await cutting(edited.summary.act), councils()], ["accepted", false]);
       // The reason of one taken up goes though its turn is followed by another plan's.
       await w.done("ann", expungeOptionProposal, { proposals: [kept, elsewhere], ...UNLAWFUL });
       assert.deepEqual(

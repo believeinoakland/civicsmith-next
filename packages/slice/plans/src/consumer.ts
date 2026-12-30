@@ -1,6 +1,6 @@
 // The consumer. After each reply recorded it compares every plan the reply reaches and marks what changed (`marks.ts`); it
 // moves a reminder asked for here to the action's clock once the date stands there; and once a day it asks whether what
-// was promised in replies was kept. It decides nothing.
+// was promised in replies was kept. It finishes what an expunging left. It decides nothing.
 //
 // Whatever it finds is written before the place it goes on from, or with it, so it may be stopped at any instant and run
 // twice. What it is to do is asked afresh each time, of the feeds beneath from the places kept here and of its own rows.
@@ -11,6 +11,7 @@
 // | a reply, plan by plan | at once | its place is passed; until then `EXAMINED` names the plans gone through |
 // | a date stated on an action, where a reminder is kept here of an option it was started from | at once | its place is passed |
 // | the round: every reminder still here of an option started, and the promises of every open plan under whose actions a reply holds a document | a day after the last one ended | `ENDED` |
+// | an AI's words that an expunging left beside an option | at once; where a hold kept them, a day after | they are gone |
 import { compareInstants, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
@@ -18,6 +19,7 @@ import { type ActionPosition, type ResponseRecorded, responsesAfter } from "@civ
 import { type DatesPosition, datesChangedAfter } from "@civicsmith/slice-action-dates";
 import type * as C from "../contract.ts";
 import { supportsOf } from "./compared.ts";
+import { leftDue, takeLeft } from "./forgetting.ts";
 import { markPlan, type Ready } from "./marks.ts";
 import { moveReminders } from "./option-dates.ts";
 import { waitFor, wantedOf } from "./phases.ts";
@@ -218,6 +220,14 @@ async function goRound(state: State, most: number): Promise<number> {
   return done + 1;
 }
 
+// ---- what an expunging left ----
+
+/** Tried when it is due alone, since what a hold keeps would be tried at every firing. */
+async function forgetLeft(state: State, most: number): Promise<number> {
+  const now = state.instant();
+  return leftDue(state, now) === now ? takeLeft(state, most) : 0;
+}
+
 // ---- registered ----
 
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
@@ -225,7 +235,9 @@ async function goRound(state: State, most: number): Promise<number> {
 const next = (state: State, now: Instant): Instant | null =>
   uncompared(state, 1).length > 0 || nextReply(state) !== null || datesToRead(state).isWork
     ? now
-    : roundDue(state, now);
+    : earliest(roundDue(state, now), leftDue(state, now));
+const earliest = (one: Instant | null, other: Instant | null): Instant | null =>
+  one === null || (other !== null && compareInstants(other, one) < 0) ? other : one;
 
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
@@ -239,7 +251,7 @@ export const plansConsumer = (state: State): ConsumerSpec => ({
   holdsItself: false,
   async run() {
     let done = isLate(state, state.instant()) ? await goRound(state, BATCH) : 0;
-    for (const work of [noteNew, readReplies, readDates, goRound])
+    for (const work of [forgetLeft, noteNew, readReplies, readDates, goRound])
       if (done < BATCH) done += await work(state, BATCH - done);
     return { endedRows: done > 0 };
   },
