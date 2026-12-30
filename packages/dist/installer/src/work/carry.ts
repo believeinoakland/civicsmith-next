@@ -7,6 +7,7 @@ import { check } from "../check/check.ts";
 import { imagesOf } from "../check/there.ts";
 import { refusalOf } from "../cloudflare/codes.ts";
 import { goesOn, markOf } from "../form.ts";
+import { helperGone } from "../images/helper.ts";
 import { giveUpLock, holderOf, noteChecked, takeLock } from "../lock.ts";
 import { openAddresses } from "../put/addresses.ts";
 import { putContainers } from "../put/containers.ts";
@@ -186,6 +187,10 @@ async function stepped(work: Work, item: Item, isResumed: boolean): Promise<Told
 /** The last step, after which nothing is to be done. */
 async function ended(work: Work, isResumed: boolean): Promise<Told<CarriedOn>> {
   const step = "hand_over";
+  // Each image takes the maker away as it ends. One is left where the image it was at is no longer asked for.
+  const { permission, reach, plan } = work;
+  const cleared = await helperGone({ permission, reach, account: plan.account });
+  if (!cleared.ok && cleared.why !== "refused") return refusalOf(cleared, step, work.hasMade);
   const said = await handOver(work);
   if ("finished" in said) return { ok: true, value: said };
   if ("ok" in said) return refusalOf(said, step, work.hasMade);

@@ -67,13 +67,18 @@ export async function digestThere({ reach, account }: Asks, leave: Leave, name: 
   return { ok: true, value: `sha256:${sha256(new TextEncoder().encode(text))}` } as const;
 }
 
-/** Where the next page of the registry's list is, `null` for no more; an address elsewhere is none of its. */
+const CATALOG = "/v2/_catalog";
+
+/** Where the next page of the registry's list is, `null` for no more, and `undefined` where it says that there is one and
+ *  not where. Of its address the question alone is taken, and the tags are asked for again. */
 function nextOf(link: string | null): string | null | undefined {
   if (link === null) return null;
-  const [, to] = /<([^>]+)>\s*;\s*rel="?next"?/i.exec(link) ?? [];
-  if (to === undefined) return null;
-  const next = URL.parse(to, `https://${REGISTRY}`);
-  return next?.host === REGISTRY ? `${next.pathname}${next.search}` : undefined;
+  const [, to] = /<([^>]+)>[^<,]*;\s*rel\s*=\s*"?next\b/i.exec(link) ?? [];
+  if (to === undefined) return /\bnext\b/i.test(link) ? undefined : null;
+  const next = URL.parse(to, `https://${REGISTRY}${CATALOG}`);
+  if (next?.host !== REGISTRY || next.search === "") return undefined;
+  next.searchParams.set("tags", "true");
+  return `${CATALOG}${next.search}`;
 }
 
 /** The most pages of the registry's list that are read. */
@@ -85,7 +90,7 @@ export async function imagesThere(
   leave: Leave,
 ): Promise<Said<ReadonlyMap<string, readonly string[]>>> {
   const all = new Map<string, readonly string[]>();
-  let path: string | null | undefined = "/v2/_catalog?tags=true";
+  let path: string | null | undefined = `${CATALOG}?tags=true`;
   for (let page = 0; page < PAGES_MOST; page += 1) {
     const said: Said<Answer> = await asked(reach, leave, path);
     if (!said.ok) return said;

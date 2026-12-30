@@ -76,7 +76,9 @@ async function ownOf({ permission, reach, release, images }: ByLeave, { account,
     ...(gateways === null ? [] : [gateways]),
   ].find((said): said is Failed => !said.ok);
   if (unread !== undefined) return unread;
-  const kept = copy.marks.length === 0 ? null : await images.names({ permission, reach, account });
+  // An account that isn't on the paid plan any more has no containers to ask about, nor a registry.
+  const hasNoRegistry = copy.marks.length === 0 || saysFreePlan(applications);
+  const kept = hasNoRegistry ? null : await images.names({ permission, reach, account });
   if (kept?.ok === false) return kept;
 
   const kinds = kindsOf(there, release, name);

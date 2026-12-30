@@ -82,7 +82,8 @@ export async function helperUp(
   if (!spaces.ok) return spaces;
   if (!applications.ok) return applications;
   const space = spaces.value.find((one) => one.worker === MAKER && one.class === CLASS);
-  if (space === undefined) return UNREAD;
+  // It isn't listed yet: whoever asks next goes on from here.
+  if (space === undefined) return { ok: true, value: true };
   if (!applications.value.some((one) => one.space === space.id)) {
     const made = await permission.ask(reach, APPLICATIONS(account), {
       method: "POST",
