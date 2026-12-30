@@ -4661,12 +4661,38 @@ const INSIDE_SCREEN_WORDS = {
     en: "Who marked a passage, and for what, is not told. The letter is the most that a citation of it can claim.",
   },
   "screen.document.photo": { en: "What a published photo covers" },
-  "screen.document.photo-nothing": { en: "Nothing to cover" },
+  "screen.document.photo-anybody": { en: "Can anybody get this photo?" },
+  "screen.document.photo-anybody-say": {
+    en: "Then say where, and leave the rest empty. A case shows the photo as it is, with everybody in it, and its owners are told that you said so. Once it is published, that can't be taken back.",
+  },
+  "screen.document.photo-anybody-area": {
+    en: "Nothing is covered in a photo that anybody can get. Leave the area empty, or leave out where anybody can get it.",
+  },
+  "screen.document.photo-before": {
+    en: "What is marked below still counts. Somebody only has to say whether the photo lists private persons.",
+  },
+  "screen.document.photo-lists": {
+    en: "Does this photo show a list of private persons with their race, ethnicity, sex, age or the like?",
+  },
+  "screen.document.photo-lists-yes": { en: "Yes. A case then only names the photo, and shows nothing of it." },
+  "screen.document.photo-more": { en: "Cover something more" },
+  "screen.document.photo-listed": { en: "It shows a list of private persons." },
+  "screen.document.photo-gets": { en: "Anybody can get it here:" },
+  "screen.document.photo-public": {
+    en: "Civicsmith got this photo from a page that anybody can open without signing in. So a case shows it as it is, faces and license plates too, and only the camera's details are taken out. There is nothing you have to do.",
+  },
+  "screen.document.photo-public-said": {
+    en: "A member said that anybody can get this photo, so a case shows it as it is, with everybody in it. If that is wrong, take their mark off.",
+  },
+  "screen.document.photo-nothing": { en: "Looked at, with nothing marked to be covered" },
+  "screen.document.photo-other-file": {
+    en: "Add the same photo as a plain JPEG or PNG file, and rely on that one in place of this. If anybody can get this photo, say there where.",
+  },
   "screen.document.photo-nothing-here": { en: "I looked, and there is nothing to cover." },
   "screen.document.photo-or": { en: "Or" },
   "screen.document.photo-picture": { en: "The photo as it was taken" },
   "screen.document.photo-says": {
-    en: "If a case relies on this photo, a copy travels with it in which these areas are covered. The photo itself stays with your team as it was taken.",
+    en: "If a case relies on this photo, a copy travels with it. In a photo that wasn't public, the areas marked here are covered. The camera's details are left out of every copy. The photo itself stays with your team as it was taken.",
   },
   "screen.document.photo-unmarked": { en: "Nobody has marked this photo yet." },
   "screen.document.photo-withdrawn": { en: "{member} took this mark off:" },
@@ -12032,7 +12058,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.not-written": { en: "Nobody has written this yet." },
   "screen.case.of-project": { en: "Drafts and cases" },
   "screen.case.offices-help": {
-    en: "Write each telephone number or street address in the draft that belongs to an office or an organization on a line of its own, as it is written there. Somebody outside who reads the draft is shown these and no others. Never list anybody's home.",
+    en: "Write each telephone number or street address in the draft that belongs to an office or an organization on a line of its own, as it is written there. Somebody outside who reads the draft is shown these and no others, and the case can't be signed while its own words hold another. A case number that reads as a phone number is listed here too. Never list anybody's home.",
     protected: true,
   },
   "screen.case.outside": { en: "Drafts are written and read by those who have joined this project.", protected: true },
@@ -12322,6 +12348,78 @@ const INSIDE_SCREEN_WORDS = {
     en: "Ask the member who is in touch with the source first. The case prints these words, so nothing in them may tell who the source is.",
   },
   "screen.case.knows-needed": { en: "Choose one, and write the words if there are any." },
+  "screen.case.contact-observed": {
+    en: "A member's own account holds this, and the case carries that account whole. If it is where somebody lives or their own number, write another account without it, and rest the finding on that one. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+  },
+  "screen.case.contact-of-document": {
+    en: "The team's own words on this document hold this, or a member's signed account of it. If it is where somebody lives or their own number, whoever wrote them writes them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+  },
+  "screen.case.contact-told": {
+    en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+  },
+  "screen.case.fact-add": {
+    en: "Add this fact",
+  },
+  "screen.case.fact-findings": {
+    en: "Choose at least one finding that it matters to. If a calculation goes by it, choose that too.",
+  },
+  "screen.case.fact-matters-to": {
+    en: "It matters to",
+  },
+  "screen.case.fact-new": {
+    en: "Say that such a fact matters",
+  },
+  "screen.case.fact-new-means": {
+    en: "Opens a form for a fact about people, why it matters to this case, and which findings it matters to.",
+  },
+  "screen.case.fact-which": {
+    en: "Which fact",
+  },
+  "screen.case.fact-which-help": {
+    en: "One fact, such as race or age.",
+  },
+  "screen.case.fact-which-needed": {
+    en: "Write which fact it is.",
+  },
+  "screen.case.fact-why": {
+    en: "Why it matters to this case",
+  },
+  "screen.case.fact-why-help": {
+    en: "The published case gives this reason.",
+  },
+  "screen.case.fact-why-needed": {
+    en: "Write why it matters to this case.",
+  },
+  "screen.case.facts-means": {
+    en: "What the case gives of anybody's race, ethnicity, sex, age or the like, and why.",
+  },
+  "screen.case.facts-none": {
+    en: "No such fact is said to matter to this case, so its words have to leave them all out.",
+  },
+  "screen.case.facts-say": {
+    en: "A published case tells somebody's race, ethnicity, sex, age or the like only where that matters to the case. This is about the case's own words. Documents that were public go as they are.",
+  },
+  "screen.case.found-column": {
+    en: "It goes by what reads as a fact about people. If that matters to the case, say why under Facts about people that this case gives. If not, take the calculation out.",
+  },
+  "screen.case.found-none": {
+    en: "None of these tells such a fact about anybody",
+  },
+  "screen.case.found-person": {
+    en: "This case gives facts about people, and nothing says why they are named beside one. An owner can say why where the person is named.",
+  },
+  "screen.case.found-say": {
+    en: "Read the case as it now stands first. If its words change, you are asked again.",
+  },
+  "screen.case.person-beside": {
+    en: "Why the case names them beside their race, sex, age or the like",
+  },
+  "screen.case.person-beside-help": {
+    en: "Only an owner writes this. The published case gives it with their name, and it can't be taken back. A document that the finding rests on has to state the fact in its own words. Leave it empty if the case doesn't tell such a fact about them.",
+  },
+  "screen.case.person-beside-is": {
+    en: "Why they are named beside their race, sex, age or the like:",
+  },
   "screen.case.own-matter": { en: "Nothing in this case is about a private person" },
   "screen.case.own-matter-say": {
     en: "Read the case as it now stands first. No check can tell this from its words. If the case changes, you are asked again.",
@@ -12550,6 +12648,21 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.covered-fingerprint": {
     en: "An edition already published gives this document's own fingerprint, by which what is covered may be found by trying.",
   },
+  "screen.publish.facts-beside": {
+    en: "Named beside such a fact:",
+  },
+  "screen.publish.facts-none": {
+    en: "Nobody said that such a fact matters to this case, so its words have to give none.",
+  },
+  "screen.publish.facts-read": {
+    en: "No program can tell this from words. Read the case for it, captions and quotations too, before you agree to it.",
+  },
+  "screen.publish.facts-said": {
+    en: "Said to matter to this case:",
+  },
+  "screen.publish.facts-stated": {
+    en: "Where somebody is named beside such a fact, a document that the finding rests on has to state it in its own words.",
+  },
   "screen.publish.covered-left-out": { en: "Its copy also leaves out:" },
   "screen.publish.covered-unread": { en: "It may show words that nobody could read." },
   "screen.publish.delivered-by": { en: "sent in by" },
@@ -12628,17 +12741,18 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.photo-close": { en: "Close it" },
   "screen.publish.photo-looked-at": { en: "A member has looked at it" },
   "screen.publish.photo-open": { en: "Look at it" },
-  "screen.publish.photo-open-means": { en: "Shows the photo with what is covered in it, and lets you mark more." },
+  "screen.publish.photo-open-means": { en: "Shows the photo, what is said of it, and what you can still say." },
+  "screen.publish.photo-public": { en: "It was public, so it is shown as it is. Nothing is asked of you." },
+  "screen.publish.photo-named": { en: "It lists private persons, so the case only names it." },
   "screen.publish.photos": { en: "Photos" },
-  "screen.publish.photos-means": { en: "What is covered in each photo before anybody outside sees it." },
+  "screen.publish.photos-means": { en: "What anybody outside will see of each photo." },
   "screen.publish.photos-moved": {
     en: "If a mark changes after the case is prepared, prepare it again. If one changes after it is signed, it isn't published.",
   },
   "screen.publish.photos-none": { en: "This case carries no photo." },
   "screen.publish.photos-say": {
-    en: "Mark anyone in a photo who is not part of a finding, and any license plate. City staff at work are covered only with a reason. The public copy shows these places covered and leaves out the camera's details. Your team keeps the photo as it was taken. No AI looks at the photos.",
+    en: "In a photo that wasn't public, such as your team's own, mark anyone who is not part of a finding, any license plate, and where a person lives or their telephone number. City staff at work are covered only with a reason. A photo that was public is shown as it is. The camera's details are taken out of every copy, and your team keeps each photo as it was taken. No AI looks at the photos.",
   },
-  "screen.publish.photos-untold": { en: "Not every document of the case could be read, so there may be more photos." },
   "screen.publish.prepare-again": { en: "Prepare it again" },
   "screen.publish.prepare-holds": {
     en: "Preparing publishes nothing. The case is held, checked and unsigned, until you sign it or end it.",
@@ -13255,6 +13369,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.docket.told-persons": { en: "Its words may name a person in no public role:" },
   "screen.docket.told-persons-more": { en: "More persons may be named than could be looked for." },
+  "screen.docket.told-photo-public": {
+    en: "The photo goes with nobody covered, because a member said that anybody can get it:",
+  },
   "screen.docket.told-signed-in": {
     en: "The document was fetched while signed in, or that can't be told. Look for anything that belongs to that account.",
   },

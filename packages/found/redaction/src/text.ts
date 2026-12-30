@@ -5,7 +5,7 @@
 import { type CellsRead, type DelimiterName, type DocumentFormat, readCells } from "@civicsmith/found-formats";
 import { type ByteInput, decodeText } from "@civicsmith/found-formats-container";
 import type { Extent } from "@civicsmith/found-passages";
-import { type CellRange, readRange } from "./cells.ts";
+import { type CellRange, charsIn, readRange } from "./cells.ts";
 import { asRead, asShown, REFERENCE } from "./entities.ts";
 import { codeOf, onlyKept, proveKept, unseenOf } from "./page.ts";
 import type { Asked } from "./places.ts";
@@ -13,7 +13,16 @@ import { concat, utf8 } from "./platform.ts";
 import { isWithout, pause, type Reading, readPieces, readWhole, type Stretch, stretchesIn } from "./reading.ts";
 import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
 import { sayings } from "./said.ts";
-import { addTimes, type Copy, type LeftOuts, MARK, type Passages, shownOr, type Times } from "./words.ts";
+import {
+  addTimes,
+  type Copy,
+  type LeftOuts,
+  MARK,
+  type Passages,
+  shownOr,
+  type Times,
+  withoutStretches,
+} from "./words.ts";
 import { Edits, type Markup, scan, type Text, textOf, weightOf } from "./xml.ts";
 
 /** The formats a text is read as. */
@@ -476,13 +485,15 @@ async function redactRows(
   fields.forEach(({ row }, i) => {
     while (starts.length <= row) starts.push(i);
   });
-  const removed = new Set<Field>();
+  // What is taken out of each field: some of its characters, or with `null` all of them.
+  const removed = new Map<Field, (readonly [from: number, to: number])[] | null>();
   for (const { place, index } of asked) {
     if (place.at !== "extent") continue;
     const { extent } = place;
     if (extent.kind !== "sheet-cell" && (extent.kind !== "sheet-range" || extent.run !== undefined))
       throw noPlace("place_kind", index);
-    if (place.chars) throw noPlace("place_kind", index);
+    const { chars } = place;
+    if (chars && extent.kind !== "sheet-cell") throw noPlace("place_kind", index);
     const range: CellRange = readRange(extent, index);
     if (range.sheet !== "csv") throw noPlace("place_absent", index);
     const rows = fields.slice(starts[range.top] ?? fields.length, starts[range.bottom + 1] ?? fields.length);
@@ -491,12 +502,24 @@ async function redactRows(
     const filled = within.filter((f) => f.says.trim() !== "");
     if (!filled.length) throw noPlace("place_empty", index);
     for (const f of filled) {
-      removed.add(f);
-      passages.add(index, f.says);
+      const says = chars ? charsIn(f.says, chars, index) : f.says;
+      passages.add(index, says);
+      const own = removed.get(f);
+      if (!chars || own === null) removed.set(f, null);
+      else if (own === undefined) removed.set(f, [chars]);
+      else own.push(chars);
     }
   }
   const e = new Edits();
-  for (const f of removed) e.put(f.from, f.to, MARK);
+  const left = new Map<Field, string>();
+  for (const [f, stretches] of removed) {
+    const says = stretches === null ? MARK : withoutStretches(f.says, stretches);
+    left.set(f, says);
+    // A field keeps the quotes it was in, where anything of it stays.
+    const isQuoted =
+      says !== MARK && (text[f.from] === '"' || /["\r\n]/.test(says) || says.includes(delimiter ?? "\n"));
+    e.put(f.from, f.to, isQuoted ? `"${says.replaceAll('"', '""')}"` : says);
+  }
   const out = e.apply(text);
   const copy = encode(out, decoded.marked);
   const again = await readCells(copy, { whole: "delimited" });
@@ -506,10 +529,10 @@ async function redactRows(
   const shownAt: Extent[] = [];
   const inCells: Times = new Map();
   for (const f of fields) {
-    const left = now.get(`${f.row}:${f.column}`) ?? "";
-    if (left !== (removed.has(f) ? MARK : f.says)) throw unproven("copy_differs");
-    addTimes(inCells, passages.timesIn(left));
-    if (passages.inShown(left)) {
+    const says = now.get(`${f.row}:${f.column}`) ?? "";
+    if (says !== (left.get(f) ?? f.says)) throw unproven("copy_differs");
+    addTimes(inCells, passages.timesIn(says));
+    if (passages.inShown(says)) {
       const cell = `${letters(f.column)}${f.row}`;
       shownAt.push({ kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell });
     }

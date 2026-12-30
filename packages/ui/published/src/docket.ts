@@ -42,6 +42,7 @@ import {
 import { AT, caseAddress, docketAddress, editionAddress, entryAddress, fileAt } from "./addresses.ts";
 import { toCases } from "./cases.ts";
 import { DOCKET_OPS } from "./docket-ops.ts";
+import { photoLabel } from "./evidence.ts";
 import { OPS } from "./ops.ts";
 import {
   asked,
@@ -92,6 +93,7 @@ const capturedAs = (
         archived === null ? said("screen.docket-public.archived-none") : leading(archived),
       ),
     ),
+    copy?.as === "photo_copy" ? layout("small", said(photoLabel(copy.covered))) : null,
     carried && !isDeleted
       ? layout(
           "links",

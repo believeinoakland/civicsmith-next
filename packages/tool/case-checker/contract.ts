@@ -529,7 +529,7 @@ export type Unconfirmed =
   | { readonly code: "input_not_compared"; readonly calculation: Id<"CALC">; readonly input: string }
   /** A document is said to have been taken from a container, which was not opened to see. */
   | { readonly code: "container_not_opened"; readonly material: Sha256Hex; readonly container: Sha256Hex }
-  /** A photo's carried copy is not, byte for byte, the file the case lists, so it was written again since, and may hold
+  /** The carried copy of a photo whose pixels are stated is not, byte for byte, the file the case lists, so it was written again since, and may hold
    *  camera details or other data the case's own copy did not. Its picture is judged apart, by its pixels. `wanted` is
    *  the digest the case lists and `given` that of the copy given. */
   // canon:fdjans — A published rendering that is an image is verified by its pixels
@@ -778,7 +778,7 @@ export type CheckState =
  *     made again; and each passage laid before a rule's question, with every other place of the text that the question
  *     or a term finds;
  *  4. each photo's copy by its pixels: where they are the ones stated, the file's own bytes only inform, and a copy
- *     whose bytes alone are other than listed is not a difference;
+ *     whose bytes alone are other than listed is not a difference; one whose pixels aren't stated, by its bytes;
  *  5. each timestamp against the bytes and the time it is said to give;
  *  6. each recipe over its carried inputs, with the key its result is kept under, and each binding of a workbook, cell
  *     for cell, with its source, and the cells its results are read from with the values stated;

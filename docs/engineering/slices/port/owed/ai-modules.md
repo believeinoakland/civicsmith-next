@@ -4,7 +4,7 @@ Harvest map §6 items 1209 and 1210. `found/ai-gate`, `fleet/agent` and `fleet/a
 
 ## Owed by others
 
-- `found/ai-gate`, `fleet/ai-tester`, `dist/ai-scorer`: an answer that a reader cleared counts as right (`nyh9e4`, item 1183). On `main` nothing takes a reader's word: a result is what the program found. The part of it that exists is on `claude/ai-tests-answers`, in the programs that stay there.
+- `found/ai-gate`, `fleet/ai-tester`, `dist/ai-scorer`: an answer that a reader cleared counts as right (`nyh9e4`, item 1183). On `main` nothing takes a reader's word: a result is what the program found. The part of it that exists is on `claude/ai-tests-answers`, in the programs that stay there. `found/ai-gate`'s own code needs no change for it: its score is what the program finds, and a clearing is counted over that score, outside it, so its notice `nbjmxdekh` asks nothing of the package (decided by Arch #33 for pull request 1280).
 
 ## Must act
 

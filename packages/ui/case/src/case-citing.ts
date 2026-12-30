@@ -372,13 +372,14 @@ export const citesLine = (
   draft: Draft,
   cites: readonly CiteShown[],
   none: Phrase | null,
+  leads: Phrase = "screen.case.rests-on",
 ): View | null =>
   cites.length === 0
     ? none === null
       ? null
       : said(none)
     : sentences(
-        said("screen.case.rests-on"),
+        said(leads),
         together(
           ...cites.flatMap((cite, at) =>
             at === 0 ? [citeNamed(view, draft, cite)] : [called("; "), citeNamed(view, draft, cite)],

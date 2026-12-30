@@ -17,13 +17,21 @@ import { redactFile as redactFileImpl } from "./src/redact.ts";
  *   untrusted: a paragraph, a table's cell, a sheet's cell or range, a slide or a shape, a note, a comment or another
  *   part outside the body, an item of the envelope, an image, or a page of a PDF or a region of one. In an office file
  *   or a text it takes the words it covers, a slide's with those of its boxes, notes and comments, and a picture there
- *   goes by its own extent; of a PDF it takes everything it covers. `chars`, for an extent that names one passage of text (never a page of a PDF or a range of
+ *   goes by its own extent; of a PDF it takes everything it covers. A rectangle of a page is held to be made to fit words,
+ *   as `findPlaces` makes it: what was drawn to fit them too, as a line beneath, goes with them, and the black over them
+ *   doesn't tell how wide they were: it goes along their line to the letter, picture, drawing or note that stays
+ *   at either side, or to the page's edge, whatever words went. `chars`, for an extent that names one passage of text or one cell of a sheet (never a page of a PDF or a range of
  *   cells), narrows it to the characters `[from, to)` of that passage's text as `found/formats` reads it, so that a
  *   name goes and its sentence stays; of a slide's extent, those of the slide's own words, without its boxes and notes.
+ *   A cell of a workbook is cut so only where it holds plain words: a number, a date, a formula or what one gave, a
+ *   heading that its table names its column by, and words the format writes by codes go whole all the same, and
+ *   `whole_cells` tells it where more went than was named. What stays of a cell is written as plain words, in the look of
+ *   the cell.
  * - `area`: a rectangle `[x0, y0, x1, y1]` from the top left of a page of a PDF or of a picture, as it is shown (turned
  *   by its own rotation or orientation): in a picture's pixels, or in points of a PDF's page, 72 to the inch. Every
  *   letter, picture part and drawing in it goes, but for a straight rule, a ground or a shading that runs through it
- *   from side to side and is at least twice as long: that shows there only what it shows beside it.
+ *   from side to side and is at least twice as long: that shows there only what it shows beside it. On a page it is
+ *   somebody's own drawing, and the black is as they drew it.
  * - `page`: a whole page of a PDF, from zero, which stays in its place with nothing on it; or page 0, all of a picture.
  * - `metadata`: one of the file's own properties, by the name the file gives it (`Author` in a PDF, `creator` or a
  *   custom property's name in an office file); for a picture, any name, since its details all go together. */
@@ -81,7 +89,8 @@ export type LeftOut =
   /** Text a PDF or an office file states for those who cannot see its page, on the pages and in the passages changed,
    *  and the names of the drawings in those. */
   | "text_descriptions"
-  /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole; in an office
+  /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole; what a picture
+   *  that a PDF's words stood on showed beside them on their line, as far as the black over them goes; in an office
    *  file, pictures that went black with a marked one, or with words, since they stand in one drawing with it. */
   | "drawings"
   /** Comments, form fields and other notes laid on a page that reached into an area removed from beyond it, and went
@@ -91,7 +100,12 @@ export type LeftOut =
   | "links"
   /** Words deleted with changes tracked, in the paragraphs changed; the whole log of an OpenDocument workbook's. */
   | "tracked_changes"
-  /** Values a chart kept of cells that were removed. */
+  /** What else stood in a workbook's cells of which only some characters were named, and which could only go whole: a
+   *  number, a date, a formula or what one gave, a table's heading. And what a formula anywhere in the workbook gave
+   *  that reads a cell in which something was removed, straight or by names and other formulas, or of which it can't be
+   *  told that it doesn't: a mark stands for it, and the formula stays, so that a program works it out anew. */
+  | "whole_cells"
+  /** Values a chart kept of cells that were removed, or whose formulas read one, and words a drawing showed of such. */
   | "chart_values"
   /** Fonts carried in the file, where they would have told which letters were removed. */
   | "fonts"
@@ -117,6 +131,14 @@ export type LeftOut =
  * file that is itself a picture, `unsought` tells it. Of a web page, a text, JSON, XML and a delimited file it is empty: a
  * page's copy holds nothing that was not read, and a text in which something can't be is refused.
  *
+ * `followed` lists, by their index, the places of a PDF given by a rectangle of the page's own space by which the page
+ * still shows how wide the words were, so that whoever knows them for one of a few could measure which: those right
+ * after which a letter, or a drawing, a comment or a field no higher than a few lines, begins on the line, less than
+ * about two letters' width on, to the left where a script written from the right stays, or right after which another
+ * such place begins that is listed; and those on a line that isn't level, over which the black is the higher the longer
+ * they were. One that nearly fills its column is among them, though the next may begin there anyway. A larger area
+ * drawn there by hand hides it. Of any other file it is empty.
+ *
  * Not looked for: a passage of one word, or of fewer than eight letters or digits, where it is run on to another word
  * (any other is found run on too, but for a figure run on to a figure); a word or a figure among the format's own, such
  * as widths, counts and the names of its parts; a passage in what a font or a colour profile carried in the file says of
@@ -126,12 +148,14 @@ export type LeftOut =
  * with their sounds between them (ruby).
  *
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
- * such as a total beside the other figures, a sentence about it, the place of a row in a list sorted by it, or, on a
- * page of a PDF, the width of the gap before a letter that stays and of a column as wide as its longest cell. Where no
- * letter follows, the page says nothing of how many went, where each stood or how far they reached. Nor do the fonts
+ * such as a total beside the other figures (but for what a workbook's formula gave, `whole_cells`), a sentence about it,
+ * the place of a row in a list sorted by it, or, on a page of a PDF, the width of the gap before a letter that stays (`followed` says where), or where the words before it
+ * stand in a line set to the right, to the middle or to both edges, and of a column or a box of several lines as wide as
+ * the longest of them. Where no letter follows, the page says nothing of how many went, where each stood or how far they
+ * reached. Nor do the fonts
  * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
- * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths that a program
- * fits to a cell or a box, a column's filter, and where a removed cell's link leads.
+ * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths and
+ * heights that a program fits to a cell or a box, a column's filter, and where a removed cell's link leads.
  */
 export interface Redacted {
   readonly ok: true;
@@ -142,6 +166,7 @@ export interface Redacted {
   readonly unsought: readonly number[];
   readonly stillShown: readonly Extent[];
   readonly unread: readonly Extent[];
+  readonly followed: readonly number[];
 }
 
 // ---- refusals ----
@@ -204,12 +229,13 @@ export type RedactDetail =
   | "font_tells"
   /** What a page of a PDF paints is stored in a way not read here, so that what it shows, and hides, could not be told. */
   | "page_unread"
-  /** A picture that reaches into the area is coded in a way that cannot be rewritten here. */
+  /** A picture that reaches into the area is coded in a way that cannot be rewritten here; or a workbook keeps a picture
+   *  of a cell that was removed, or whose formula reads one. */
   | "picture_unread"
   /** A drawing in the area is made in a way whose parts cannot be told apart (a pattern, a mask or a mesh). */
   | "drawing_unread"
   /** The file holds a part whose content cannot be judged here: an embedded object, a control, a pivot table's own copy
-   *  of its data; in a text, JSON, XML or a delimited file, a file written in its characters, or an address of its own
+   *  of its data, the fields of a value that a removed cell shows only in part; in a text, JSON, XML or a delimited file, a file written in its characters, or an address of its own
    *  (`data:`) that holds no text. */
   | "part_unread"
   /** The copy read back differs from the original where nothing was to change, or does not read back whole. */
@@ -245,6 +271,13 @@ export interface RedactRefusal {
  *  switched off too, count as in sight. What another place takes out in the same words is looked for all the same, and
  *  an index that no place has changes nothing.
  *
+ *  `together` lists places that are the pieces of one thing, each by its index in `places` and in the thing's own order,
+ *  as `findPlaces` gives them for an address whose house number and street stand in two cells. They are looked for
+ *  as the whole that they make, and as what of it is a house number with words after it; not each by itself, or a street
+ *  called Main would refuse a copy that says "Main contractor". Pieces of which one says nothing that can be read or
+ *  several things, as a line of a page does that a comment lies on, and more than twelve, are looked for each by itself;
+ *  so is a place that a list of its own names, which is a thing by itself as well as a piece of another.
+ *
  *  `bySight` names the places, each by its index in `places`, that somebody marked by what they saw. Of those that lie on
  *  a page of a PDF, where one lies on a picture, or on no letter that shows, every letter goes from that page that shows
  *  nothing, wherever it stands, since a scan's words may be written there again, set off from it: letters drawn
@@ -259,6 +292,7 @@ export interface RedactOptions {
   readonly declaredType?: string | null;
   readonly shownElsewhere?: "refuse" | "allow";
   readonly mayStand?: readonly number[];
+  readonly together?: readonly (readonly number[])[];
   readonly bySight?: readonly number[];
   readonly yieldNow?: () => unknown;
 }
@@ -357,8 +391,8 @@ export interface TableDown {
 export const tableDown: () => TableDown = tableDownImpl;
 
 /** One thing found: the stretch as `look` gave it; its words as the file has them; the part of the file it stands in; and
- *  the places that take it out, all of them together, as `redactFile` takes them. A cell goes whole, and so does a
- *  comment or a field on a page. `places` is empty where the thing is shown and no place names it: its letters' places on the page can't be
+ *  the places that take it out, all of them together, as `redactFile` takes them: of a cell, its characters, and of what
+ *  stands over several cells of a row those of each. A comment or a field on a page goes whole. `places` is empty where the thing is shown and no place names it: its letters' places on the page can't be
  *  told, or it stands in a web page's menus, header or footer, which are no passage of it. */
 export interface FoundPlace<T extends Stretch> {
   readonly of: T;

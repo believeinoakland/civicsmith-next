@@ -615,8 +615,8 @@ function copyTold({ carries, entry, printed }: Composed): C.CarriedCopyTold | nu
   if (carries === null) return null;
   const copy = "captured" in entry.body ? (entry.body.captured?.copy ?? null) : null;
   const isOwnFile = copy === null || (copy.as === "cleaned_copy" && copy.nothingToClean);
-  const { signedIn, supplied } = carries;
-  return { signedIn, supplied, cleaned: isOwnFile ? null : copy.as, printed };
+  const { signedIn, supplied, publicBy } = carries;
+  return { signedIn, supplied, cleaned: isOwnFile ? null : copy.as, publicBy, printed };
 }
 /** Whether an entry may lead to the original of a copy it carries. A response goes as it was sent, and a reaction carries
  *  nothing; a statement is a copy of the team's own only where it was, or may have been, fetched signed in. */
