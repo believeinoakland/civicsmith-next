@@ -12,7 +12,7 @@ import {
   questionSeen,
   WORDS_REMOVED,
 } from "../../contract.ts";
-import { asked, code, holding, onQuestion, wait, write, wrote } from "./support.ts";
+import { asked, code, expunged, holding, onQuestion, wait, write, wrote } from "./support.ts";
 import { value, world } from "./world.ts";
 
 const raising = (words: string): Partial<HeldOpening> => ({
@@ -110,6 +110,11 @@ export const Cases = casesObject({
       // What nobody took up is deferred by the system, which may write nothing but the state.
       const deferred = wrote(w, system, w.read(system, raised.id), "set_aside", { state: "deferred" });
       assert.deepEqual([deferred.words, deferred.state], [WORDS_REMOVED, "deferred"]);
+
+      // There are no words there to remove, and those given in their place would be lost.
+      const words = [{ at: "words", instead: "Was the lease paid?" }] as const;
+      const ground = { ground: "unlawful_to_hold" } as const;
+      assert.equal(code(await expunged(w, ann, w.read(ann, raised.id), words, ground)), "nothing_there");
 
       const taken = wrote(w, bo, w.read(bo, raised.id), "taken_up", { words: "Was it paid?" });
       assert.deepEqual([taken.words, taken.askedBy, taken.state], ["Was it paid?", "bo", "open"]);

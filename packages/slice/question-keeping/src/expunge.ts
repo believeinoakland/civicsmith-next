@@ -69,7 +69,12 @@ function judged(state: State, ctx: CallContext, question: C.HeldQuestion, place:
         changedFirst: false,
       };
     case "words":
-      return { fact: { name: "part", code: place.at, owner: PACKAGE_NAME }, holds: true, changedFirst: !closed };
+      // Where an AI's words went and nobody gave others, none stand there, and what was given in their place would be lost.
+      return {
+        fact: { name: "part", code: place.at, owner: PACKAGE_NAME },
+        holds: raisedOf(state, question.id)?.isWordless !== true,
+        changedFirst: !closed,
+      };
     case "note": {
       const legs = [...question.live.legs, ...[...question.withdrawn, ...question.cleared].map(({ leg }) => leg)];
       const holds = legs.some(
