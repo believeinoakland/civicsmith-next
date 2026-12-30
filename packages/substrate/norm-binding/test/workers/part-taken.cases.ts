@@ -180,6 +180,13 @@ export const Cases = casesObject({
       assert.deepEqual(read(w, of9, null, board).restsOn, [by(other, []), { kindDefault: "undetermined" }]);
       // By each of its chapters the code rests on something else, and what makes it bind is named.
       assert.deepEqual(read(w, twice, null, board).restsOn, [by(first, []), by(second, [{ adoption: vote.id }])]);
+
+      // That the passage cited is one of chapter 8 doesn't show that chapter 8 takes it in.
+      const short = await made("ordinance", ["8"], { issuer: { entity: await entity(w, "body", "The town") } });
+      await adopted(short.norm, part("8"));
+      const untold = (await made("standard")).norm;
+      await taken(short, untold, WHOLE);
+      assert.deepEqual(told(w, untold, board, [null]), ["adoption_undetermined"]);
     },
 
   // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
@@ -254,6 +261,8 @@ export const Cases = casesObject({
     assert.deepEqual([told(w, its, board, ["3"]), gone()], [[NOTHING], [letter]]);
     await adopted(its, part("5"));
     assert.deepEqual([told(w, its, board, ["3"]), gone()], [[NOTHING], [letter]]);
+    await adopted(its, WHOLE, { localAmendments: ["§ 2"] });
+    assert.deepEqual([told(w, its, board, ["3"]), gone()], [[OPEN], [letter]]);
     await adopted(its, WHOLE);
     assert.deepEqual([told(w, its, board, ["3"]), gone()], [[BINDS], []]);
   },

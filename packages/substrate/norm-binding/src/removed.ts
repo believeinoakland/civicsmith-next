@@ -178,10 +178,12 @@ export function bindingRemoved(
         readIn.some((document) => gaveWay.has(document)) || seenBy.some((id) => id.startsWith("EVT-"));
       if (!each.some(({ read }) => mayBeGone(read))) return [];
       const facts = each.map(({ kind, row, read }) => ({ row, read, isSeen: rowSeen(state, ctx, kind, row) }));
-      // One that takes in another part of the norm stands in for none.
+      // One that takes in another part of the norm, or leaves open how much, stands in for none.
       const lastFor = (row: Row) =>
         Math.max(
-          ...facts.filter((one) => one.isSeen && standsInFor(one.row, row)).map(({ read }) => Date.parse(read.at)),
+          ...facts
+            .filter((one) => one.isSeen && standsInFor(state, one.row, row))
+            .map(({ read }) => Date.parse(read.at)),
         );
       for (const { read } of facts.filter(({ isSeen, read, row }) => isSeen && Date.parse(read.at) === lastFor(row)))
         for (const id of read.seenBy) if (id.startsWith("EVT-")) events.add(id);

@@ -25,9 +25,12 @@ const takenBy = (state: BindingState, relation: Relation): C.PartTaken =>
       ? { whole: true }
       : UNTOLD;
 
+/** What more than one section may have: a mark with no number before it, "(a)" or "subdivision (a)", or a piece of a section,
+ *  "paragraph 2". What reads as lying in it, or as the same written otherwise, may be of another section. */
+const OF_ANY_SECTION = /^(?:(?:section|division|part)s?\s*)?\(|^(?:¶|para|clause|item|sub(?:d|s|i|par|cl))/i;
+
 /** Whether what takes in so much of a norm reaches a portion of it, or the whole for `null`: it does; it says nothing of it;
- *  or that can't be told. A path that begins with a mark, as "(a)", may be of any section, so what reads as lying in it may
- *  not. */
+ *  or that can't be told. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function reaches(takes: C.PartTaken, { kind }: Pick<Norm, "kind">, path: PortionPath | null): Says {
@@ -35,7 +38,8 @@ export function reaches(takes: C.PartTaken, { kind }: Pick<Norm, "kind">, path: 
   if (takes.path === null || path === null) return "not_known";
   const relation = portionRelation(takes.path, path, isLaw(kind));
   if (relation === "apart") return "gone";
-  return relation === "same" || (relation === "within" && !takes.path.startsWith("(")) ? "holds" : "not_known";
+  const isIn = (relation === "same" || relation === "within") && !OF_ANY_SECTION.test(takes.path);
+  return isIn || takes.path === path ? "holds" : "not_known";
 }
 
 /** The same of an adoption or an imposition of the norm. An adoption that changes some of its clauses doesn't say here
@@ -43,9 +47,10 @@ export function reaches(takes: C.PartTaken, { kind }: Pick<Norm, "kind">, path: 
 // canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
 export function factReaches(state: BindingState, row: Row, norm: Norm, path: PortionPath | null): Says {
   const reach = reaches(takesOf(row), norm, path);
-  const isAmended = row.detail !== undefined && state.editions?.isAmended(json(row.detail)) === true;
-  return reach === "holds" && isAmended ? "not_known" : reach;
+  return reach === "holds" && isAmended(state, row) ? "not_known" : reach;
 }
+const isAmended = (state: BindingState, row: Row): boolean =>
+  row.detail !== undefined && state.editions?.isAmended(json(row.detail)) === true;
 /** The same of a relation by which the norm is taken in. */
 export const relationReaches = (state: BindingState, relation: Relation, norm: Norm, path: PortionPath | null): Says =>
   reaches(takenBy(state, relation), norm, path);
@@ -56,10 +61,10 @@ export const heldPerhaps = <T extends { readonly started: boolean; readonly unsu
   held: T,
 ): T => (held.started ? { ...held, started: false, unsure: "portion_undetermined" } : held);
 
-/** Whether one record stands in for another that went: it takes in the whole, or says the same of how much. */
-export const standsInFor = (one: Row, other: Row): boolean => {
-  if (one.takes === undefined || other.takes === undefined) return true;
-  const its = takesOf(one);
-  const went = takesOf(other);
-  return its.whole || (!went.whole && its.path === went.path);
+/** Whether one record stands in for another that went: it takes in the whole, or the same part, as it stands. One that
+ *  leaves open how much it takes in answers nothing that the other did. */
+export const standsInFor = (state: BindingState, one: Row, other: Row): boolean => {
+  if (one === other || one.takes === undefined || other.takes === undefined) return true;
+  const [its, went] = [takesOf(one), takesOf(other)];
+  return !isAmended(state, one) && (its.whole || (!went.whole && its.path !== null && its.path === went.path));
 };

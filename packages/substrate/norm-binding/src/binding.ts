@@ -140,15 +140,15 @@ function incorporating(state: BindingState, ctx: CallContext, norm: NormId): rea
   );
 }
 
-/** The norms that take one in, or so much of it as the portion asked about, each at the portion by which it does: the whole
- *  where that isn't one alone. */
+/** The norms that take one in, or so much of it as the portion asked about, each at the portion that the relation names, and
+ *  whole where it names none: that a held portion's passage covers the one cited doesn't show that it is by that portion,
+ *  since the next may begin in the same passage. */
 const takingIn = (state: BindingState, ctx: CallContext, norm: Norm, ask: Ask) =>
   incorporating(state, ctx, norm.id).flatMap((relation): readonly (TakenIn & { readonly at: At })[] => {
     const reach = relationReaches(state, relation, norm, ask.path);
     if (reach === "gone") return [];
     const said = takesIn(relation);
-    const [one, ...more] = provisionsOf(state, ctx, said);
-    const at = { norm: said.norm, path: one === undefined || more.length > 0 ? null : one.path };
+    const at = { norm: said.norm, path: said.path };
     const section = ask.force.says(said, false);
     const isPerhaps = section === "holds" && reach === "not_known";
     return [

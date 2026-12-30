@@ -21,6 +21,11 @@ test("what was taken in reaches the part named and what lies within it, says not
     ["Chapter 3", "3.2", "not_known"],
     ["(a)", "(a)", "holds"],
     ["(a)", "(a)(1)", "not_known"],
+    ["Subdivision (a)", "(a)(1)", "not_known"],
+    ["(a)", "subd. (a)", "not_known"],
+    ["paragraph 2", "paragraph 2", "holds"],
+    ["paragraph 2", "paragraph 2(a)", "not_known"],
+    ["Part 2", "Part 2(a)", "holds"],
   ] as const;
   for (const [taken, asked, reach] of rows)
     assert.equal(

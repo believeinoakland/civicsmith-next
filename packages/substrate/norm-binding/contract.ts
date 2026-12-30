@@ -63,11 +63,11 @@
 // takes in the whole reaches every portion. One that takes in a part reaches that part and what lies within it, and says
 // nothing of what is apart from it, by `portionRelation` of `found/passages`. Whether it reaches the rest can't be told
 // (`portion_undetermined`): what holds that part, among it the whole; what the numbering doesn't settle; and all else than
-// the very portion where the part is named by a mark alone, as "(a)", which more than one section may have. No more can it
+// the very portion where the part is named by what more than one section may have, as "(a)" or "paragraph 2". No more can it
 // where the record says that a part was taken in and not which, or says nothing of how much, which is never read as the
 // whole; nor of any portion where an adoption changes some of the clauses. What a body issued binds it whole, and so does a
-// policy that it relied on. A norm that takes another in is itself asked at the portion that does so: a body that took on one
-// chapter of a law isn't bound by what another chapter takes in.
+// policy that it relied on. A norm that takes another in is itself asked at the portion that is recorded to do so, or whole
+// where none is: a body that took on one chapter of a law isn't bound by what another chapter takes in.
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 // canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
@@ -766,7 +766,7 @@ export type Binding =
  *  either, by which one may have ended; or what recorded the office, or a body it is part of, as outside; or, where the answer names a body above
  *  or a line, any line at the bodies gone through (`PartsReader`), was read in a letter a passage of which was removed
  *  since, or in a document that was, and the day. Of the first three it is told till a later one of that same norm for
- *  the body, which the call may see and which takes in the whole or that same part, stands; of an adoption above, till a later one above does; of an office as outside, till a later such record does. That one is outside all of
+ *  the body, which the call may see and which takes in the whole or that same part, as it stands, stands; of an adoption above, till a later one above does; of an office as outside, till a later such record does. That one is outside all of
  *  a body which didn't issue the norm bears on it by that body's adoption: that either went is told to nobody from whom the
  *  other is hidden. Since it is asked of
  *  a body, what went as confidential is told only to whoever could see the document that was removed too. And that
