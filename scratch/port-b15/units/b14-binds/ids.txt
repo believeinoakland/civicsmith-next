@@ -16,3 +16,11 @@ n9s40my49
 nz5rje4tv
 # flaw, older than this unit, stays open
 n98e54kzd
+# held against the branch at b11d1a226 by the second reader of b15-notices, 30 December: met by it, none needs slice/case-checks
+n9jd60bfe ynygee policies
+nbgp3tyvg nyrt0k policies
+nrkfh862f eznhp2 policies
+nxsaqpwv1 3va9ag policies
+nm7gpxe3x kbbgga norm-binding
+ne9149c9h 3va9ag norm-binding
+n07cg2425 3va9ag ui/subjects
