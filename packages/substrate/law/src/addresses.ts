@@ -64,39 +64,77 @@ type Move = {
   readonly end: Relation["to"];
 };
 
+/** How the days of two moves stand: below nought where the first is the earlier, nought where they are of one day or one
+ *  event, `null` where that can't be told. */
+function daysBetween({ effective: a }: Relation, { effective: b }: Relation): number | null {
+  if (a === null || b === null) return null;
+  if ("event" in a) return "event" in b && a.event === b.event ? 0 : null;
+  if ("event" in b) return null;
+  return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+}
+
+/** How much farther from what holds a number the one move is than the other, each its own way: of those that led away the
+ *  later, of those that led there the earlier; nought and `null` as `daysBetween`. Of two that go two ways, whether the
+ *  one that led there came before the other led away. */
+const farther = (one: Move, other: Move): number | null =>
+  one.isLeaving ? daysBetween(one.relation, other.relation) : daysBetween(other.relation, one.relation);
+const isAbove = (n: number | null): boolean => n !== null && n > 0;
+const isBelow = (n: number | null): boolean => n !== null && n < 0;
+
 /** Whether one of the other moves may have taken the provision from what this one moved, or brought it there after: one,
- *  the same way, of something narrower that holds the provision, or may. Which came first isn't asked. */
+ *  the same way, of something narrower that holds the provision, or may, unless this one was the nearer by its day. */
 const isDoubtful = (held: Holds, one: Move, all: readonly Move[]): boolean =>
   all.some((other) => {
-    if (other.isLeaving !== one.isLeaving || other.moved === one.moved) return false;
+    if (other.isLeaving !== one.isLeaving || other.moved === one.moved || isBelow(farther(one, other))) return false;
     if (one.of?.less !== false || !(one.of.more || held?.more)) return false;
     if (other.of === null || other.of.less) return other.of === null || held?.more === true;
     return other.moved !== null && (one.moved === null || portionRelation(one.moved, other.moved, true) === "within");
   });
 
-/** Whether something came to a place by the one move before anything left it by the other. */
-const cameBefore = (came: Relation, left: Relation): boolean =>
-  came.effective !== null &&
-  "date" in came.effective &&
-  left.effective !== null &&
-  "date" in left.effective &&
-  came.effective.date < left.effective.date;
-
 /** Whether of two moves of one number, or of what lies in it, one led away and the other there, but not first: it may have
  *  been two provisions', as where "4" became "5" on the day that "5" became "6". */
 const isOfTwo = (one: Move, other: Move): boolean =>
-  one.isLeaving !== other.isLeaving &&
-  movedOf(one.moved, other.moved) !== undefined &&
-  !(one.isLeaving ? cameBefore(other.relation, one.relation) : cameBefore(one.relation, other.relation));
+  one.isLeaving !== other.isLeaving && movedOf(one.moved, other.moved) !== undefined && !isAbove(farther(one, other));
 
-/** Whether a move at a place may be another provision's than the one followed there. One that a move led there (`by`) goes
- *  on only the same way, in the order of the days: two that came to one place are two. Of two at the place asked that can't
- *  both be one provision's, the one recorded at the version asked is its own. */
-const isAnothers = (one: Move, all: readonly Move[], by: Move | null, asked: NormId): boolean =>
-  by === null
-    ? all.some((other) => isOfTwo(one, other) && !(one.at === asked && other.at !== asked))
-    : one.isLeaving !== by.isLeaving ||
-      !(one.isLeaving ? cameBefore(by.relation, one.relation) : cameBefore(one.relation, by.relation));
+const isWhole = (held: Holds | undefined): boolean => held !== undefined && held !== null && !held.less;
+
+/** Whether what one move is said to have moved had been moved by another before, the same way, or may have been: what left
+ *  "5" first was the provision, and what left it later something that came to the number since. Two of one day are of a
+ *  provision that was split, or put together. Of two at the place asked, the one recorded at the version asked is its
+ *  own. */
+function isTaken(one: Move, other: Move, asked: NormId | null): boolean {
+  if (one.isLeaving !== other.isLeaving || !(isWhole(other.of) || isWhole(movedOf(other.moved, one.moved))))
+    return false;
+  const far = farther(one, other);
+  if (far === 0) return false;
+  if (asked !== null && (one.at === asked) !== (other.at === asked)) return other.at === asked;
+  return far === null || far > 0;
+}
+
+/** Which of the moves at a place may be another provision's than the one followed there. One that a move led there (`by`)
+ *  goes on only the same way, in the order of the days: two that came to one place are two. At the place asked, one that
+ *  is recorded at another version is of that version's number, which `isOfAsked` says to be the asked one's or not. */
+function anothersAmong(
+  all: readonly Move[],
+  by: Move | null,
+  asked: NormId,
+  isOfAsked: (one: Move) => boolean,
+): ReadonlySet<Move> {
+  const isOn = (one: Move): boolean =>
+    by === null ? isOfAsked(one) : one.isLeaving === by.isLeaving && isAbove(farther(one, by));
+  // Those that may have been the provision's: one of the day that led there, or before it, was not.
+  const near = all.filter((one) => isOn(one) || (by !== null && farther(one, by) === null));
+  const isAnothers = (one: Move): boolean =>
+    !isOn(one) ||
+    near.some((other) => other !== one && isTaken(one, other, by === null ? asked : null)) ||
+    (by === null && all.some((other) => isOfTwo(one, other) && !(one.at === asked && other.at !== asked)));
+  return new Set(all.filter(isAnothers));
+}
+
+/** The first day on which a version was in force, where its declaration states one. */
+function firstDay({ period: { start } }: Norm): string | null {
+  return start.stated && "date" in start && start.date.precision === "day" ? start.date.value : null;
+}
 
 /** A place reached: its instrument, its portion, and what it holds of the provision. */
 type Place = { readonly norm: Norm; readonly path: PortionPath | null; readonly holds: Holds };
@@ -182,6 +220,25 @@ export function addresses(
         });
       });
     });
+  /** Whether a version came after another in the line of what superseded what. */
+  const isAfter = (later: NormId, earlier: NormId): boolean => {
+    for (let at: NormId | null = later; at !== null; ) {
+      const version = normOf(state.norms, ctx, at);
+      at = version.ok ? version.value.supersedes : null;
+      if (at === earlier) return true;
+    }
+    return false;
+  };
+  /** Whether a move at the place asked is of the number as the version asked holds it: it is recorded there, or that
+   *  version was in force before the number was left, or after it was come to; by its first day, else by the versions'
+   *  line. A version that holds a number which was left before it has something else under it. */
+  const isOfAsked = ({ relation: { effective }, isLeaving, at }: Move): boolean => {
+    if (at === norm) return true;
+    const from = firstDay(start.value);
+    if (from !== null && effective !== null && "date" in effective)
+      return isLeaving ? from < effective.date : effective.date <= from;
+    return isLeaving ? isAfter(at, norm) : isAfter(norm, at);
+  };
   const first: Place = { norm: start.value, path, holds: { more: false, less: false } };
   const out: C.Address[] = [{ instrument: keyOf(start.value), path, norm, movedBy: null, holds: "provision" }];
   const reached: Place[] = [first];
@@ -190,10 +247,11 @@ export function addresses(
   const [sure, unsure]: [Waiting[], Waiting[]] = [[], []];
   const lookAt = (place: Place, by: Move | null): void => {
     const all = movesAt(place, by);
+    const anothers = anothersAmong(all, by, norm, isOfAsked);
     for (const one of all) {
       const other = normOf(state.norms, ctx, one.end.norm);
       if (!other.ok) continue;
-      const isUntold = isDoubtful(place.holds, one, all) || isAnothers(one, all, by, norm);
+      const isUntold = anothers.has(one) || isDoubtful(place.holds, one, all);
       const holds = isUntold ? null : heldAfter(place.holds, one.of);
       (holds === null ? unsure : sure).push({ place: { norm: other.value, path: one.end.path, holds }, by: one });
     }

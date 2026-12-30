@@ -157,8 +157,8 @@ export const lawKinds: (law: Law) => Readonly<Record<LawRole, RelationshipKindNa
  *  (`portionRelation` of `found/passages`). `provision`: the provision itself. `more`: a section, or a whole law, that it
  *  lay in when that was moved; the provision's own number there isn't stated. `part`: a part of the provision, at least.
  *  `undetermined`: it can't be told that any of it was held there: the numbering doesn't say so; a part of what was moved
- *  had a move of its own that may have been the provision's; or the number may have been another provision's then, since
- *  something else came to it, or left it, on a day that doesn't tell the two apart. */
+ *  had a move of its own that may have been the provision's; or the number may have been another provision's then: the
+ *  provision had left it, or hadn't come to it, or may not have, by the days and the versions that the record states. */
 // canon:psn3md — Recodification is followed across addresses, and a provision answers every key and portion it was held under
 export type Address = {
   readonly instrument: InstrumentKey | null;

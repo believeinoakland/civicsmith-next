@@ -40,6 +40,8 @@ async function addressesAt(w: World, [{ id }, path]: End): Promise<readonly stri
   return [asked, ...others.sort()];
 }
 
+const open = (address: string) => `${address} undetermined`;
+
 /** The provision as read in 2025: its exceptions, definitions and references by their ids, and its limits. */
 async function readAt(w: World, { id }: Norm, path: string) {
   const read = value(await act(w, readProvision, { norm: id, path, date: "2025-06-01" }));
@@ -114,6 +116,26 @@ export const Cases = casesObject({
     await relate(w, "renumbers", [c, "22"], [a, "20"], "2021-01-01");
     await relate(w, "renumbers", [c, "22"], [b, "21"], "2021-01-01");
     assert.deepEqual(await of([a, "20"]), [`${c.id} 22 provision`, `${b.id} 21 undetermined`].sort());
+  },
+
+  // canon:psn3md — Recodification is followed across addresses, and a provision answers every key and portion it was held under
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "what left a number after the provision, or before the version asked, is not said to be the provision": async (s) => {
+    const w = await world(s);
+    const a = await law(w, 5, ["5", "5(a)"]);
+    const [b, c, d] = [await law(w, 7, ["7"]), await law(w, 9, ["9"]), await law(w, 11, ["11"])];
+    await relate(w, "renumbers", [b, "7"], [a, "5"], "2021-01-01");
+    await relate(w, "renumbers", [c, "9"], [a, "5"], "2023-01-01");
+    await relate(w, "renumbers", [d, "11"], [a, "5(a)"], "2024-01-01");
+    const of = async (end: End) => (await addressesAt(w, end)).slice(1);
+    assert.deepEqual(await of([a, "5"]), [`${b.id} 7 provision`, ...[`${c.id} 9`, `${d.id} 11`].map(open)].sort());
+    assert.deepEqual(await of([a, "5(a)"]), [`${b.id} 7 more`, ...[`${c.id} 9`, `${d.id} 11`].map(open)].sort());
+    // A later version, in force from the day that "20" became "21", holds a "20" again.
+    const [was, to] = [await law(w, 20, ["20"]), await law(w, 21, ["21"])];
+    await relate(w, "renumbers", [to, "21"], [was, "20"], "2020-01-01");
+    const later = await law(w, 20, ["20"], { supersedes: was.id });
+    assert.deepEqual(await of([was, "20"]), [`${to.id} 21 provision`]);
+    assert.deepEqual(await of([later, "20"]), [`${to.id} 21 undetermined`]);
   },
 
   // canon:9s14ee — Definitions, cross-references and exceptions are referential relations, so a requirement is read with its exceptions
