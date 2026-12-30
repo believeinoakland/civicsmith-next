@@ -1,23 +1,28 @@
 # claude/br-joint-40: what is left
+This file, body.md (the pull request's description), notice-left-after-hold.md and ids-final.txt stand in docs/harvest/br-joint-40/ on the branch, for whoever goes on. Remove that folder before the pull request.
 In it whole: claude/br-joint-39 as of 9b8194ac25, br-due-lines (item 1295), br-words-8 9f5e2e5f1a (1298), br-words-9 9d23abd85a (1299), origin/main 5bb5f1a4e2. **No test was run, `once` neither.** Later commits of 30 December build notice-hold-by-name.md, below. Whole typecheck, biome, package-keys and a frozen install pass. No pull request.
 
 **Before the first run:** once joint 39 is on main, `git fetch`, merge origin/main, and nothing else. `git log --no-merges HEAD..origin/<branch>` was empty for every branch above; look once more. Then a typecheck, then the list once. The case's stack (br-13c) and this both change slice/case-check-forms, slice/case-signing and edge/words, rows apart.
 
-## An AI's words removed by name under a hold elsewhere (`5qbxm3`): built but for two packages
-Typecheck, biome and package-keys pass; NO test was run. Read by nobody but its writer: 8b787c482d (action-dates), 328ea751e9 (guides), 97b522689a (docket-inbox), 585fa78a43 (filings), 3f4cf6c70b (question-keeping, citing, question-reading's test support, app/plane src/holds.ts), 6797fe61a4 (understanding), 69c27e41e0 (following), 8c724786ad (standing-acts, sweeps), 238da2fb35 (determinations).
-- **Rule in each:** an AI's words that no member made theirs, and why such a proposal was set aside, are asked of the whole team. Named by a member who may be told all of them: refused as confidential while any hold stands. Named by one who isn't told all of them, or lying beneath an act, entry or version named: what is the member's goes by the nearest hold, the rest stays in silence.
-- **The other three grounds (the coordinator's point 1):** right by `5qbxm3` ("the act records the hold"). In all nine the hold of the whole team is asked there too where such words go, and it is told to whoever placed it: `over` is `null`, by the tombstone or the package's own feed. `slice/citing`'s feed always named the question, so a hold elsewhere was never told, the forgetter's removals included: it has a column `whole` and a field `over` now.
-- Two things that the packages do differently, for a reader to weigh: beneath an act named, slice/standing-acts refuses the act where the caller is told the AI's words beneath (as it did for the project's hold); the others let the member's words go and leave the AI's. In slice/docket-inbox, slice/understanding and slice/guides (by another's reason alone) what is kept is told to nobody or to fewer; in the others whoever may see all of it still reads it.
-- slice/determinations: whoever isn't told all of an AI's comparison now removes only why they set it aside themselves; before, they removed all of it. `comparisonsOfGone` leaves out those too.
-
-**Not built: slice/steps `expungeRun`** (the step's hold; a proposal's `why` and its reason go along with the step's words, `wherever` in src/expunge.ts; the row of PROPOSAL_WORDS must be written anew without the work, unseen by all, and `forgetStepWords` passes over `gone = 1`), **and slice/case-drafts** (`takeOutWords`; the answer is asked by slice/review-copies src/expunge.ts; a proposal named wants the whole team, and with the account its flags go, whose whys are an AI's). Until then both ask the nearest hold only, on every ground.
+## An AI's words removed by name under a hold elsewhere (`5qbxm3`): built in all thirteen packages
+NO test was run, `once` neither.
+**Read by a second session, in the source:** 8b787c482d (action-dates), 328ea751e9 (guides), 97b522689a (docket-inbox), 585fa78a43 (filings), 3f4cf6c70b (question-keeping, citing, question-reading's test support, app/plane src/holds.ts), 6797fe61a4 (understanding), 69c27e41e0 (following), 8c724786ad (standing-acts, sweeps), 238da2fb35 (determinations). Their case lines were read against the code, but not each helper of each test world beneath: a wrong word there is found by the first `once`.
+**Read by nobody but its writer:** every commit after 238da2fb35 (`git log 238da2fb35..`): the mends of that reading, slice/steps, and slice/case-drafts with slice/review-copies. Read these before the first run.
+- **Mended:** (1) one way for all, below: slice/action-dates, slice/filings, slice/following and slice/citing changed. (2) slice/following hid from everybody a proposal whose address, key or identifier ends in a quotation mark (`isBare`).
+- **Rule in each:** an AI's words that no member made theirs, and why such a proposal was set aside, are asked of the whole team. Whoever may be told all of them is refused as confidential while any hold stands, whether they named the proposal or the act, entry, version or follow that lies on top of it. For anybody else what is the member's goes by the nearest hold, and the rest stays in silence.
+- **Where it differs, and why:** slice/docket-inbox (with a filing) and slice/understanding (beneath an act) don't refuse: what stays is shown to nobody from then on and goes by itself after the hold. slice/guides answers `remains`, which tells of it. slice/filings, where another package's words are copied into a text, and slice/citing, for what lies in the question's past and not beneath what is named, stay silent: the member named nothing of them.
+- **slice/determinations' narrower removal is right:** whoever isn't told an AI's comparison removes only why they set it aside. All else that they see of it is references and codes; and item 1261, reading 18, says that a suggestion that somebody isn't told of can't be removed by them.
+- **The other three grounds:** the whole team is asked there too where such words go, and whoever placed a hold is told (`over` is `null`). slice/citing's new column `whole` is empty in rows already there, which reads as "asked of the question", as they were.
+- slice/steps: beneath a step's words an AI's why stays in a row whose proposal is `gone`, seen by nobody; it goes with the next expunging of the step that no hold bars, or by `forgetStepWords`.
+- slice/case-drafts: `runWordsAt` says whether an AI's words are among what goes, and slice/review-copies asks the whole team then; its table `expunging` has a new column `whole`, and `over` in `draftsExpungedUnderHold` may be `null`. claude/br-13c changes both contracts and slice/case-drafts elsewhere: other files of src/, so only the contracts may meet.
 
 ## Not built: what a hold kept goes once the hold ends (the coordinator's point 2)
 Right by item 1261, reading 11 ("and go after it"). Our packages do come to that state wherever a member's words go and the AI's stay.
 - Done: slice/docket-inbox (its queue TO_EXPUNGE, tried daily) and slice/understanding (LEFT, by its consumer).
 - slice/citing in part: what stayed as its version went goes with the next expunging of the question; nothing does it by itself.
-- Not yet: slice/action-dates, slice/guides, slice/filings, slice/question-keeping with slice/citing, slice/following, slice/standing-acts with slice/sweeps. There the words stay until whoever may be told them removes them by name, or something their run had read is expunged. In slice/determinations nothing is due: the AI's words are none of what that member named.
-- Six packages, each a table of what is left, with the ground and the member, and a consumer that tries it daily: large, so not built. As slice/plans does it: claude/sm-b18-plans, 5620863276 (src/forgetting.ts, src/consumer.ts), with no second line in the history. The notice, not raised: notice-left-after-hold.md, beside this.
+- slice/steps likewise: with the next expunging of the step.
+- Not yet: slice/action-dates, slice/guides, slice/filings, slice/question-keeping with slice/citing, slice/following, slice/standing-acts with slice/sweeps, slice/steps, slice/case-drafts. There, but for slice/steps, the words stay until whoever may be told them removes them by name, or something their run had read is expunged. In slice/determinations nothing is due: the AI's words are none of what that member named.
+- Eight packages, each a table of what is left, with the ground and the member, and a consumer that tries it daily: large, so not built. As slice/plans does it: claude/sm-b18-plans, 5620863276 (src/forgetting.ts, src/consumer.ts), with no second line in the history. The notice, not raised: notice-left-after-hold.md, beside this. Best on slice/citing, item `expungeFromQuestion`, naming the others.
 
 ## Read since, nothing to mend
 - By the worker of the notice: 704bb264bd and 9f3d9a5a11, and the hand-settled parts of b084dc88cc and 3f88e22edc:
@@ -44,6 +49,8 @@ In each package's folder first the files named, by `pnpm -w once test/<file>`; t
 | 11 | slice/following | free-words.test.ts |
 | 12 | slice/question-reading | none (test/workers/support.ts changed) |
 | 13 | slice/steps | free-words.test.ts |
+| 13a | slice/case-drafts | free-words.test.ts |
+| 13b | slice/review-copies | the test file that runs removing.cases.ts |
 | 14 | slice/citing | kept.test.ts, free-words.test.ts |
 | 15 | slice/understanding | kept.test.ts, free-words.test.ts |
 | 16 | slice/project-stances | kept.test.ts |
@@ -64,7 +71,7 @@ In each package's folder first the files named, by `pnpm -w once test/<file>`; t
 | 28 | ui/case | none |
 | 29 | ui/subjects | subjects.test.ts |
 
-To `ci`: every package whose turbo.json names CHECK_HOST (none of the 32 does), and all whose own code didn't change.
+To `ci`: every package whose turbo.json names CHECK_HOST (none of these does), and all whose own code didn't change.
 
 ## The last reading, of one mistake
 What a member left as it was in an edit, told as theirs to who can't see what the edit names.
@@ -73,10 +80,13 @@ What a member left as it was in an edit, told as theirs to who can't see what th
 
 ## Doubtful
 - slice/citing and slice/question-keeping each tell whoever placed a hold of one expunging that took an AI's words of a question's history: two entries for one act.
+- slice/case-drafts: an open proposal of an AI's that goes on another ground under a hold is told twice, by its own feed and by slice/review-copies'.
+- slice/case-drafts: where sentences that a member took go, and somebody else's reason for setting them aside stays, nobody can name that reason any more; it goes only when something the run had read is expunged.
+- slice/following's check of what lies beneath a follow is asked before the removal: a hold placed between the two keeps the words in silence.
 - A hold placed in the milliseconds between two askings is met by keeping, or by `hold_unknown`.
 - slice/action-dates: a law or a claim taken off the action later counts as not seen, so the words of an edit that named it are judged as the AI's again.
 - slice/steps: the edit's own names are kept in the proposal's row (`made`), ids alone; a purge of one leaves the id there, as `became` does already.
-- Contracts near 100,000 bytes: slice/citing 99,995; slice/determinations 99,635; substrate/obligations 99,935; slice/plans 99,653; slice/project-stances 99,047. (slice/assistant's 102,235 are main's.) Whoever adds next makes room first.
+- Contracts near 100,000 bytes: slice/citing 99,999; slice/determinations 99,635; substrate/obligations 99,935; slice/plans 99,653; slice/project-stances 99,047. (slice/assistant's 102,235 are main's.) Whoever adds next makes room first.
 - slice/understanding owes a constant for `surfaceNoticed`; no harm meanwhile (owed/br-words-8.md).
 - Each unit's own doubts stand in its left.md.
 

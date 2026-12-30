@@ -61,3 +61,4 @@
 - 15:50 PORT B #18, two more on holds (record a hold anywhere on the act for the other three grounds; an AI's text kept by a hold goes when it ends: their slice/plans 5620863276): given to joint 40's worker.
 - 15:57 JOINT 39 = PR 1330 9b8194ac25, 31 suites green, 2 files ran twice, BOTH AVOIDABLE; test mends read by Port #38. merge26 runs (34 ids) -> runs/merge-1330.log. THEN: raise anew the two notices (left.md), tell Arch (with 1302) and Port B #18.
 - 16:01 JOINT 40 at 238da2fb35: holds (5qbxm3) built in 9 of 11 places, unread; left steps, case-drafts. STARTED: reader who finishes them. notice-left-after-hold.md TO RAISE by whoever lands joint 40 (after its merge).
+- 16:09 BOB, typed to Port #38: "Finish up your work. Development is about to move to another account. Prepare an initial prompt for the Port session under this other account." So Port #38 starts NO Port #39: Bob gets the prompt.
