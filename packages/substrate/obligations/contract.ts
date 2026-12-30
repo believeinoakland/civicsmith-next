@@ -318,13 +318,15 @@ export type SlotClosed = "slot_closed";
 export type SourceNameTaken = "source_name_taken";
 
 /** What a measured-evidence source is asked: the obligation, the version its occurrences are derived from, the
- *  occurrence's key, its trigger and its due date as derived. */
+ *  occurrence's key, its trigger, its due date as derived, and the duty's own rule with the body that owes it (`null` where
+ *  no law or order is its source), by which alone a calculation meets it. */
 export type EvidenceAsk = {
   readonly obligation: ObligationId;
   readonly version: number;
   readonly occurrence: OccurrenceKey;
   readonly trigger: OccurrenceTrigger;
   readonly due: AsJson<DueRead>;
+  readonly rule: { readonly norm: NormId; readonly path: PortionPath | null; readonly body: EntityId } | null;
 };
 
 /** What a source of measured evidence answers: the evidence, and what the call is told went of evidence that it held, read
@@ -345,8 +347,9 @@ export type OccurrenceEvidence = (
 
 /** Takes the handle, a source's name and the source, and adds it to what an occurrence reads as measured evidence;
  *  one per name. Filled once at startup by the composition root with `substrate/analysis`' `occurrenceEvidence`,
- *  under the name `analysis`; obligations imports not analysis. Evidence counts as a match only where no member's
- *  match governs. Until one is filled, no measured evidence is read, and each derivation lists the sources it read. */
+ *  under the name `analysis`; obligations imports not analysis. Evidence counts only where no member's match governs: as
+ *  a match where the duty's own rule is met by it (`MeasuredEvidence.meets`); where it can't be told whether that is
+ *  enough, what would be overdue is undetermined (`measure_not_judged`). Until one is filled, none is read. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:dhg5qm — What each dimension supplies to an obligation
 export const registerOccurrenceEvidence: (
@@ -1068,16 +1071,16 @@ export const matchOccurrence: Op<
  *  the call may see is refused as one never made. A transition is answered only to a call that may see all it rests on:
  *  the obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
  *  and its naming the trigger's entity), the governing match's event or money facts, with the attestations
- *  that dated it or say that its event is put off or canceled, the measured evidence that counted, and the clauses a
- *  contract's period beside it cites; the consumer derives with every project in sight, and what rests on confidential material or a project's own thinking is withheld, never a
- *  public document because a hidden project captured it. Whether its source was in force
- *  then, how its event lay to its trigger's condition, and what met it, is answered for each caller by the documents that they see, of the projects they are in, and each is told the
- *  changes that this gives, once each, and nothing of what others are told. Who is told a change is settled as it is
+ *  that dated it or say that its event is put off or canceled, and the measured evidence that counted; what rests on
+ *  confidential material or a project's own thinking is withheld, never a public document because a hidden project
+ *  captured it. Each caller is told what the occurrence comes to by the day, the status, the source, the amounts, the match and
+ *  the evidence that they see, once each, and nothing of what others are told: a change that says what the last one told
+ *  them says is left out, and its cause is one that they see. Who is told a change is settled as it is
  *  recorded: no later correction of the source takes it from them, and whoever comes to be in other projects is told
- *  what those in them were, as is whoever comes to see a match that doesn't tell whom it is limited to. One that was told to some alone goes from each whose answer turned on a document purged since.
+ *  what those in them were, as is whoever comes to see a match or a calculation, neither of which may tell whom it is limited to. One that was told to some alone goes from each whose answer turned on a document purged since.
  *  Where the documents are limited to more than four projects, whoever is in some of them and not in all goes by the
  *  first four alone, and may so be told otherwise than they read, never by a document they can't see, nor that a duty is late against a match that they see. Whoever may not see what an answer
- *  turned on is told beside the change what they read of the source and the amounts themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,
+ *  turned on is told beside the change what they read of the source, a contract's period and the amounts themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,
  *  `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
@@ -1150,7 +1153,7 @@ export const changeSeen: (
 export type ChangeLimits = { readonly limitedTo: LimitedTo; readonly item: Id<string> | null };
 /** Takes the handle, the context of the scheduler's own calls and one recorded change, as `changeSeen` does, and answers
  *  who may see it, for a package that chooses whom something goes to: shown to nobody. It never names as let in who may
- *  not see it, that `item` aside, and may leave out who may: an event counts as limited by each of its
+ *  not see it, that `item` aside, nor who would read in it what they were told last, and may leave out who may: an event counts as limited by each of its
  *  attestations, and a change that rests on measured evidence or on a money fact of a table, whose days were recorded
  *  without where they were read, that isn't told to everybody who sees more than one it is told to, or that isn't
  *  recorded, as seen by nobody. A matter's proceeding limits nobody: it is an

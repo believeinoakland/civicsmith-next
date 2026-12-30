@@ -14,6 +14,7 @@ import {
   relationsAt,
 } from "@civicsmith/substrate-norms";
 import { eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
+import type { EvidenceAsk } from "../contract.ts";
 import { documentsIn } from "./behind.ts";
 import { endingNorms } from "./ended.ts";
 import type { ForceRests } from "./force.ts";
@@ -25,16 +26,18 @@ import type { ObligationsState } from "./state.ts";
 /** The readings a change is told to, each by the projects that whoever has it is in: of `projects`, those that a document
  *  telling of the source, of an amount that its trigger's condition goes by, or of what met it, was limited to, or that an
  *  earlier change of the occurrence names, the first ones first. A match whose limits can't be told stands among them as
- *  what it names (`namedIn`): whoever sees that is "in" it. `joint` holds each limit of a document to several of these, and `on` the
+ *  what it names (`namedIn`): whoever sees that is "in" it. So does a calculation that somebody can't see, or that is stale
+ *  to some alone (`measuredIn`), with what its source was asked (`ask`). `joint` holds each limit of a document to several of these, and `on` the
  *  documents and norms that what is told turned on for each of `sets`, in their order. */
 export type Told = {
   readonly projects: readonly string[];
   readonly sets: readonly (readonly string[])[];
   readonly joint?: readonly (readonly string[])[];
   readonly on: readonly (readonly string[])[];
+  readonly ask?: EvidenceAsk;
 };
 /** The readings of an occurrence, before what is recorded is told to some of them. */
-type Readings = Omit<Told, "on">;
+type Readings = Omit<Told, "on" | "ask">;
 
 /** How many projects are told apart one by one: each more doubles the readings. Whoever sees more of them, and not all,
  *  goes by what the first of them show, so that they may be told otherwise than they read, and never by a document that they can't see. */
@@ -52,20 +55,39 @@ function matchIn(one: string): NonNullable<Rests["match"]> | null {
   return { event, payment };
 }
 
+/** A calculation of a source, as one key, which stands among the projects as a match does: whoever sees it is in the first,
+ *  and whoever sees it and isn't told that it is stale is in the second (`counts`). They are two, since who sees it as
+ *  stale was told of what it met, and who doesn't see it wasn't. */
+export const measuredIn = (source: string, calculation: string, counts = false): string =>
+  canonical({ source, calculation, ...(counts ? { counts } : {}) });
+/** Whether a call is in such a key, by what the source answers it now; `null` for a key of another kind. */
+function isInMeasured(state: ObligationsState, ctx: CallContext, key: string, ask: EvidenceAsk | undefined) {
+  if (!key.startsWith("{")) return null;
+  const { source, calculation, counts } = json<{ source: string; calculation: string; counts?: true }>(key);
+  const read = ask === undefined ? undefined : state.slots.evidence.get(source)?.(ctx, ask);
+  const one = read?.ok ? read.value.evidence.find((one) => one.calculation === calculation) : undefined;
+  return one !== undefined && (counts !== true || one.current);
+}
+
 /** Whoever goes by a reading: a call, or, as changes are recorded, the reading itself by what it is in (`set`), since
  *  a sight of projects doesn't say which match without limits it sees. */
 export type Reader = { readonly ctx: CallContext; readonly set?: readonly string[] };
 
+/** The projects that readings are told apart by. */
+type Among = Omit<Told, "sets" | "on">;
+
 /** Those of the projects given that a call is in. One of these that is kept from it (`Sight.keptAway`) counts as none of
  *  its own, nor does another that a document is limited to beside that one, since the call doesn't see it. */
-function ownOf(state: ObligationsState, { projects, joint = [] }: Omit<Readings, "sets">, { ctx, set }: Reader) {
+function ownOf(state: ObligationsState, { projects, joint = [], ask }: Among, { ctx, set }: Reader) {
   if (set !== undefined) return projects.filter((one) => set.includes(one));
   const { projects: sees, keptAway = [] } = ctx.sight;
-  if (sees === "all") return projects;
+  if (sees === "all") return projects.filter((one) => isInMeasured(state, ctx, one, ask) !== false);
   const isKept = (project: string) => (keptAway as readonly string[]).includes(project);
   return projects.filter((one) => {
     const match = matchIn(one);
     if (match !== null) return matchSeen(state, ctx, match);
+    const isIn = isInMeasured(state, ctx, one, ask);
+    if (isIn !== null) return isIn;
     return (
       (sees as readonly string[]).includes(one) &&
       !isKept(one) &&
@@ -75,7 +97,7 @@ function ownOf(state: ObligationsState, { projects, joint = [] }: Omit<Readings,
 }
 
 /** The reading, of the projects given, that a call has. */
-function readingOf(state: ObligationsState, of: Omit<Readings, "sets">, reader: Reader): readonly string[] {
+function readingOf(state: ObligationsState, of: Among, reader: Reader): readonly string[] {
   const mine = ownOf(state, of, reader);
   return mine.length === of.projects.length ? mine : mine.filter((one) => of.projects.indexOf(one) < APART_MAX);
 }
@@ -106,7 +128,7 @@ export const isToldTo = (state: ObligationsState, told: Told, reader: Reader): b
 };
 
 /** The readings that these projects make, the smallest first: by every choice of the first of them, and by all. */
-function setsOf(projects: readonly string[]): readonly (readonly string[])[] {
+export function setsOf(projects: readonly string[]): readonly (readonly string[])[] {
   const apart = projects
     .slice(0, APART_MAX)
     .reduce<readonly (readonly string[])[]>((sets, one) => [...sets, ...sets.map((set) => [...set, one])], [[]]);
@@ -114,8 +136,9 @@ function setsOf(projects: readonly string[]): readonly (readonly string[])[] {
 }
 
 /** Every reading of an occurrence, by whom the documents that may tell of its source, then those of the amounts held of its
- *  event, then those of what it was matched to, are limited to, and then by each match that doesn't tell this (`limits`, in that order), and by its changes before, the oldest first, whose projects stay the
- *  first ones. */
+ *  event, then those of what it was matched to, are limited to, and then by each match and calculation that doesn't tell
+ *  this (`limits`, in that order, after those of the event that set it off), and by its changes before, the oldest first,
+ *  whose projects stay the first ones. */
 export function readingsBy(
   state: ObligationsState,
   limits: readonly LimitedTo[],
@@ -143,8 +166,8 @@ export function limitsTold({ projects, sets, joint = [] }: Told): LimitedTo | nu
   const isTold = (set: readonly string[]) => sets.some((one) => one.length === set.length && has(one, set));
   if (!setsOf(projects).every((set) => isTold(set) || !sets.some((one) => has(set, one)))) return null;
   const least = sets.filter((set) => !sets.some((one) => one.length < set.length && has(set, one)));
-  // No limit says who sees a match that tells none.
-  if (least.some((set) => set.some((one) => matchIn(one) !== null))) return null;
+  // No limit says who sees a match or a calculation that tells none.
+  if (least.some((set) => set.some((one) => /^[[{]/.test(one)))) return null;
   // Somebody of each of the least: a project of every one, in each way that these can be chosen.
   const chosen = least.reduce<readonly string[][]>(
     (out, set) => out.flatMap((one) => set.map((project) => [...new Set([...one, project])])),

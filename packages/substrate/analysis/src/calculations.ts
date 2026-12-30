@@ -38,6 +38,7 @@ import { type SupersessionId, supersessionSeen, supersessionsOf, type TableKey }
 import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import type { ContactInText } from "@civicsmith/substrate-money";
 import type {
+  EvidenceAsk,
   EvidenceRead,
   MeasuredEvidence,
   OccurrenceEvidence,
@@ -870,10 +871,26 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
         when: json<Terms>(row.terms).measuresOn,
         grade: gradeSeen(state, ctx, row).grade,
         current: statusSeen(state, ctx, row) !== "stale",
+        meets: ask.occurrence === null ? null : meetsRule(row, ask.rule),
+        ...(isStaleBySight(state, text(row.id)) ? { bySight: true as const } : {}),
       });
     }
     return accept({ evidence, removed: calculationsRemoved(state, ctx, rows) });
   };
+}
+
+/** Whether what a calculation was judged by was met, where that is the rule asked about, for the body asked about, and
+ *  binds it; `null` for any other, which says nothing of that rule. */
+// canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+// canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
+// canon:8ghvb1 — Undetermined is a first-class answer
+function meetsRule(row: Row, rule: EvidenceAsk["rule"]): boolean | null {
+  if (rule === null || row.target === null || row.threshold === null) return null;
+  const { norm, body, reading } = json<TargetReading>(row.target);
+  const threshold = json<Threshold>(row.threshold);
+  const isOwn = norm === rule.norm && body === rule.body && "norm" in threshold && threshold.path === rule.path;
+  if (!isOwn || reading.binds !== true || reading.met === "undetermined") return null;
+  return reading.met === "met";
 }
 
 // ---- staleness ----
@@ -1056,6 +1073,13 @@ const stalingOf = (row: Row): Staling => ({
 /** A calculation's stalings, in the order marked, whoever may see their causes, those lapsed among them. */
 const stalingsOf = (state: AnalysisState, calculation: string): readonly Staling[] =>
   state.rows(sql`SELECT * FROM ${STALED} WHERE calculation = ${calculation} ORDER BY seq`).map(stalingOf);
+
+/** Whether a calculation may be stale to one call and not to another: every cause that stands holds only for who sees it. */
+// canon:m3nb22 — A count is a disclosure
+function isStaleBySight(state: AnalysisState, calculation: string): boolean {
+  const standing = stalingsOf(state, calculation).filter((one) => one.lapsed === null);
+  return standing.length > 0 && standing.every((one) => one.by !== null);
+}
 
 /** How a calculation is stale to the call: the input of the first cause that stands and holds for it, and the number of
  *  the staling since which it has been stale to it without a break, by whatever causes; `undefined` where it isn't. What

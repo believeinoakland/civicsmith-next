@@ -897,6 +897,7 @@ export const Cases = casesObject({
         when: day("2026-02-20") as never,
         grade: { scale: "capture", letter: "B" } as never,
         current: true,
+        meets: true,
       };
       w.fakes.evidence = new Map([[key, [measured]]]);
       w.fakes.withheldFrom.add("bo");

@@ -62,9 +62,11 @@ import {
   type RecordHold,
   readBundle,
   registerProjectReader,
+  registerRestrictionJudge,
   registerTeamReader,
   registerUseReader,
   replaceOriginal,
+  restrictBundles,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -336,8 +338,11 @@ export type Fakes = {
   /** What the trigger source `requests` holds, answered by the window or by the one reference asked, or a refusal
    *  code. */
   requests: readonly TriggerItem[] | string;
-  /** What the evidence source `analysis` answers, by occurrence key, or a refusal code. */
-  evidence: ReadonlyMap<string, readonly MeasuredEvidence[]> | string;
+  /** What the evidence source `analysis` answers, by occurrence key, or for the sight that asks, or a refusal code. */
+  evidence:
+    | ReadonlyMap<string, readonly MeasuredEvidence[]>
+    | ((ctx: CallContext, occurrence: string) => readonly MeasuredEvidence[])
+    | string;
   /** Callers to whom the trigger source and the evidence source answer nothing, as a project's material they may not
    *  see. */
   readonly withheldFrom: Set<string>;
@@ -669,7 +674,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
                 evidence:
                   ask.occurrence === null || fakes.withheldFrom.has(ctx.caller)
                     ? []
-                    : (fakes.evidence.get(ask.occurrence) ?? []),
+                    : typeof fakes.evidence === "function"
+                      ? fakes.evidence(ctx, ask.occurrence)
+                      : (fakes.evidence.get(ask.occurrence) ?? []),
                 removed: [],
               },
             },
@@ -855,6 +862,22 @@ export function captured(w: World, restricted: boolean | Id<string> = false, cit
   );
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Limits documents that the team holds to project A, as whoever received them in confidence does afterwards. */
+export function limitedSince(w: World, documents: readonly string[]): void {
+  const { hold: docs, store } = w.intake;
+  value(registerRestrictionJudge(docs, "document" as ObjectTypeName, () => true));
+  value(
+    transact(store, { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") }, (tx) =>
+      restrictBundles(docs, tx, w.ctx.ada, {
+        bundles: documents as readonly Id<string>[],
+        restrictedTo: [PROJECT_A],
+        projects: [PROJECT_A],
+        reason: "It was given in confidence.",
+      }),
+    ),
+  );
 }
 
 /** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */

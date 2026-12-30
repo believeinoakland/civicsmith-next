@@ -32,19 +32,21 @@ import {
   eventOf,
   eventsConcerning,
   eventsFor,
+  type LimitedTo,
+  limitedTo,
 } from "@civicsmith/substrate-time";
 import type {
   Derivation,
   DueBasis,
   DueRead,
   EventOutside,
+  EvidenceAsk,
   Match,
   MeasuredEvidence,
   NotOwed,
   ObligationFields,
   ObligationId,
   Occurrence,
-  OccurrenceKey,
   OccurrenceState,
   OccurrenceTrigger,
   SourceEnded,
@@ -307,13 +309,25 @@ export async function triggersOf(
   return { items, unread, resting };
 }
 
+/** Whether an instance lies in the days, or is placed nowhere. */
+export const isWithin = ({ when }: OccurrenceTrigger, { from, to }: Days): boolean => inWindow(when, from, to);
+
+/** Whom the documents that attest an event, or say its status, are limited to. A split may have left the attestation of
+ *  its status with the other event. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function limitsOfEvent(state: ObligationsState, { attestations, statusBy }: Event): LimitedTo {
+  const by = new Set([...attestations.map((one) => one.id), ...(statusBy === null ? [] : [statusBy])]);
+  return [...by].flatMap((one) => limitedTo(state.time, one));
+}
+
 /** One instance of a trigger, with what an event's rests on beside its date, or why it could not be read. */
 export type Instance =
   { readonly trigger: OccurrenceTrigger; readonly resting: EventRests | null } | { readonly unread: SourceUnread };
 
 /** Every instance of the obligation's trigger in the window by its reference, in the order of those, and the reading of
  *  one, `null` for a reference that is of no instance there after all; for the consumer, which takes them in parts. An
- *  event trigger's are named by the links to its entity alone, none cut, and each is read only as its part comes; any
+ *  event trigger's are named by the links to its entity alone, none cut, and each is read only as its part comes, one
+ *  outside the window too where a document of it is limited to somebody, whose day may be another; any
  *  other source answers its whole window at once. */
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export async function instancesOf(
@@ -344,8 +358,8 @@ export async function instancesOf(
   const read = (ref: string): Instance | null => {
     const event = eventOf(state.time, ctx, ref);
     if (!event.ok) return event.code === "event_unknown" ? null : { unread: refused(event.code) };
-    const isIn = placeOf(event.value) === null || isPlacedIn(event.value, days.from, days.to);
-    if (event.value.kind !== t.eventKind || !isIn || !namesEntity(event.value, ids)) return null;
+    if (event.value.kind !== t.eventKind || !namesEntity(event.value, ids)) return null;
+    if (!isWithin(eventTrigger(event.value), days) && limitsOfEvent(state, event.value).length === 0) return null;
     return { trigger: eventTrigger(event.value), resting: eventRests(event.value) };
   };
   return { refs: named.value, read, unread: null };
@@ -552,6 +566,15 @@ export const governingMatch = (
   asOf: string,
 ): Governing => governingOf(matchRows(state, obligation, key, asOf), (match) => matchSeen(state, ctx, match));
 
+/** An occurrence before what was recorded of it is read, which only whoever answers it does. */
+type Untraced = Omit<Occurrence, "transitions">;
+export const traced = (
+  state: ObligationsState,
+  ctx: CallContext,
+  obligation: string,
+  occurrence: Untraced,
+): Occurrence => ({ ...occurrence, transitions: transitionsFor(state, ctx, obligation, occurrence.key) });
+
 /** An occurrence's recorded transitions that the call may see, in the order recorded. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function transitionsFor(
@@ -568,35 +591,28 @@ export function transitionsFor(
     .flatMap((row) => seen(row) ?? []);
 }
 
+/** What a source answers of one calculation, with the source's name. */
+export type Measured = { readonly source: string } & MeasuredEvidence;
+
 /** The measured evidence registered sources answer for an occurrence, with what the call is told went of it, and the
  *  names of those read and those that refused. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
-function evidenceFor(
+export function evidenceFor(
   state: ObligationsState,
   ctx: CallContext,
-  obligation: string,
-  version: number,
-  key: OccurrenceKey,
-  trigger: OccurrenceTrigger,
-  due: DueDate,
+  ask: EvidenceAsk,
 ): {
-  readonly evidence: readonly ({ readonly source: string } & MeasuredEvidence)[];
+  readonly evidence: readonly Measured[];
   readonly removed: readonly RemovedNote[];
   readonly read: readonly string[];
   readonly unread: readonly SourceUnread[];
 } {
-  const evidence: ({ readonly source: string } & MeasuredEvidence)[] = [];
+  const evidence: Measured[] = [];
   const removed: RemovedNote[] = [];
   const read: string[] = [];
   const unread: SourceUnread[] = [];
   for (const [name, source] of [...state.slots.evidence].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const answered = source(ctx, {
-      obligation: obligation as ObligationId,
-      version,
-      occurrence: key,
-      trigger,
-      due: due as unknown as AsJson<DueRead>,
-    });
+    const answered = source(ctx, ask);
     if (!answered.ok) {
       unread.push({ source: name, why: "refused", code: answered.code });
       continue;
@@ -608,9 +624,20 @@ function evidenceFor(
   return { evidence, removed, read, unread };
 }
 
-/** The measured evidence that counts, where no match governs: the first that is current and dated. */
-export const countedOf = <E extends MeasuredEvidence>(evidence: readonly E[]): E | undefined =>
-  evidence.find((one) => one.current && one.when !== null);
+/** The measured evidence that counts, where no match governs: of what is current and dated, the first by which the duty's
+ *  own rule is met; else the first of which it can't be told whether it is enough. One that says that the rule isn't met
+ *  leaves the duty as it is without it. */
+// canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function countedOf<E extends MeasuredEvidence>(evidence: readonly E[]): E | undefined {
+  const told = evidence.filter((one) => one.current && one.when !== null && one.meets !== false);
+  return told.find((one) => one.meets === true) ?? told[0];
+}
+
+/** The rule by which alone a calculation meets the duty: that of its source, where it is a law or an order, for the body
+ *  that owes it. */
+const ruleOf = ({ source, obligor }: ObligationFields): EvidenceAsk["rule"] =>
+  source.kind === "norm" || source.kind === "court" ? { norm: source.norm, path: source.path, body: obligor } : null;
 
 /** The days of which one sets an occurrence off, for whether its source was in force then: its trigger's or, where the due
  *  date comes first, that, since what is to be done before a meeting is owed before it, or not at all. `null` where the
@@ -703,13 +730,23 @@ export function deriveOccurrence(
   force: SourceForce,
   resting: EventRests | null,
   withdrawnAt: string | null,
+  /** By whose sight the evidence is read, where a reading chooses of the whole record's (`by`). */
+  evidenceBy = ctx,
 ): {
-  readonly occurrence: Occurrence;
+  readonly occurrence: Untraced;
   readonly none: Standing["none"];
   /** How its event lies to its trigger's condition, as the call sees the amounts held of it. */
   readonly lies: Lies | null;
-  /** How it stands by another reading of the source, of its event's amounts and of its matches. */
-  readonly by: (force: SourceForce, lies: Lies | null, own: CallContext, sight: MatchSight) => Standing;
+  /** How it stands by another reading of the source, of its event's amounts, of its matches and of its evidence. */
+  readonly by: (
+    force: SourceForce,
+    lies: Lies | null,
+    own: CallContext,
+    sight: MatchSight,
+    evidence: readonly Measured[],
+  ) => Standing;
+  /** What the sources of evidence were asked. */
+  readonly ask: EvidenceAsk;
   readonly unread: readonly SourceUnread[];
   /** What it rests on by every reading alike. */
   readonly rests: Omit<Rests, "match" | "dated" | "evidence">;
@@ -720,11 +757,19 @@ export function deriveOccurrence(
   const key = occurrenceKeyOf(obligation as ObligationId, trigger.kind, trigger.ref);
   const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger, resting);
   const rows = matchRows(state, obligation, key, asOf);
-  const { evidence, removed, read, unread } = evidenceFor(state, ctx, obligation, version, key, trigger, due);
-  /** What the matches that a sight sees, or else the evidence, make of it by its dates, those of what dates a match by the
-   *  reading's own (`own`). The evidence is read with the call's. */
+  const ask: EvidenceAsk = {
+    obligation: obligation as ObligationId,
+    version,
+    occurrence: key,
+    trigger,
+    due: due as unknown as AsJson<DueRead>,
+    rule: ruleOf(fields),
+  };
+  const { evidence, removed, read, unread } = evidenceFor(state, evidenceBy, ask);
+  /** What the matches that a sight sees, or else the evidence given, make of it by its dates, those of what dates a match by
+   *  the reading's own (`own`). */
   // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
-  const datesBy = (own: CallContext, sight: MatchSight) => {
+  const datesBy = (own: CallContext, sight: MatchSight, evidence: readonly Measured[]) => {
     const governing = governingOf(rows, (one) => {
       const by = sight(one);
       return by !== null && matchSeen(state, by, one);
@@ -734,7 +779,9 @@ export function deriveOccurrence(
     // canon:0sqc31 — Nothing is owed for a meeting that did not happen
     if ("nothingOwed" in due) return { ...on, match: null, state: "discharged", reason: null } as const;
     if (match !== null && match.exception !== null) return { ...on, state: "discharged", reason: null } as const;
-    const measured = match === null ? countedOf(evidence) : undefined;
+    const counted = match === null ? countedOf(evidence) : undefined;
+    const measured = counted?.meets === true ? counted : undefined;
+    const restOn = (one: Measured) => ({ source: one.source, calculation: one.calculation, ask });
     const read =
       match !== null
         ? matchDate(state, own, match, sight(match) ?? own)
@@ -744,14 +791,7 @@ export function deriveOccurrence(
     const its = {
       ...on,
       dated: read?.from ?? [],
-      evidence:
-        measured === undefined
-          ? null
-          : {
-              source: measured.source,
-              calculation: measured.calculation,
-              ask: { obligation: obligation as ObligationId, version, occurrence: key, trigger, due: due as never },
-            },
+      evidence: measured === undefined ? null : restOn(measured),
     };
     const value = dueValue(due);
     const met = read === null ? null : metState(read.when, due, dueReason);
@@ -765,13 +805,19 @@ export function deriveOccurrence(
     if (value === null) return { ...its, state: "undetermined", reason: dueReason ?? "due_not_computed" } as const;
     const over = overdueOn({ due: value, at: until, side: "body" });
     if (over === "not_overdue") return { ...its, state: "pending", reason: null } as const;
+    // Once it was due, and not before, a figure that isn't judged by the duty's own rule makes it undetermined: until then
+    // it is pending with it or without it.
+    if (over === "overdue" && counted !== undefined && measured === undefined) {
+      const evidence = { ...restOn(counted), bare: true as const };
+      return { ...its, evidence, state: "undetermined", reason: "measure_not_judged" } as const;
+    }
     // An evidence source that could not be read might hold what meets it, so it is not said to be overdue.
     if (over === "overdue" && unread.length === 0) return { ...its, state: "overdue", reason: null } as const;
     if (over === "overdue") return { ...its, state: "undetermined", reason: "source_unread" } as const;
     const isBetween = typeof over === "object" && "code" in over && over.code === "possibly_overdue";
     return { ...its, state: "undetermined", reason: isBetween ? "due_between_days" : "due_not_computed" } as const;
   };
-  const dates = datesBy(ctx, () => ctx);
+  const dates = datesBy(ctx, () => ctx, evidence);
   const today = dayOf(state, asOf);
   const days = setOffOn(trigger, due);
   const dueFrom = dueDays(due)?.earliest ?? null;
@@ -826,11 +872,11 @@ export function deriveOccurrence(
       ...(takenBack === null ? {} : { matchTakenBack: takenBack }),
       evidence,
       derivation,
-      transitions: transitionsFor(state, ctx, obligation, key),
     },
     none,
     lies,
-    by: (reader, lies, own, sight) => by(reader, lies, datesBy(own, sight)),
+    by: (reader, lies, own, sight, evidence) => by(reader, lies, datesBy(own, sight, evidence)),
+    ask,
     unread,
     matches: matchesOf(rows),
     rests: {
@@ -901,16 +947,17 @@ export function deriveAll(
     const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, force, rests, withdrawnAt);
     if (seen.has(one.occurrence.key)) continue;
     seen.add(one.occurrence.key);
+    const occurrence = traced(state, ctx, id, one.occurrence);
     if (one.none === "outside") {
-      outside.push(outsideOf(one.occurrence));
+      outside.push(outsideOf(occurrence));
       continue;
     }
     if (one.none !== null) {
-      const { match, matchRemoved, transitions } = one.occurrence;
-      if (match !== null || matchRemoved.length + transitions.length > 0) notOwed.push(notOwedOf(one.occurrence));
+      const { match, matchRemoved, transitions } = occurrence;
+      if (match !== null || matchRemoved.length + transitions.length > 0) notOwed.push(notOwedOf(occurrence));
       continue;
     }
-    occurrences.push(one.occurrence);
+    occurrences.push(occurrence);
     for (const u of one.unread) if (!unreadAll.some((x) => x.source === u.source && x.why === u.why)) unreadAll.push(u);
   }
   return { occurrences, outside, notOwed, unread: unreadAll, whole: unread.length === 0 };
