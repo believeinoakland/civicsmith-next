@@ -1,0 +1,87 @@
+// The words of a proposal that rest on what a machine's run had read: its own, as far as no member made them theirs, and why
+// it was set aside. Such words may rest on another thing than their action, so what is confidential in them is kept while any
+// litigation hold stands in the team, though a member removes what they stand with.
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type ExpungeGround,
+  expunge,
+  type HoldAnswer,
+  type Row,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
+import { type Uptake, withoutFreeWords } from "@civicsmith/kernel-work";
+import { ACTION_FREE_WORDS } from "./declare.ts";
+import { type Audience, audienceOf, readingAll, removedBy } from "./gone.ts";
+import { runIn, type State } from "./state.ts";
+import { PROPOSAL, PROPOSED } from "./tables.ts";
+import { accept, jsonOf, refuse } from "./values.ts";
+
+/** Why such words stay, `null` where they go too: a hold stands somewhere in the team, or that can't be told. */
+export type Staying = "hold_in_place" | "hold_unknown" | null;
+export const stayingBy = ({ ground }: ExpungeGround, stands: boolean | null): Staying =>
+  ground !== "confidential" || stands === false ? null : stands === null ? "hold_unknown" : "hold_in_place";
+
+const madeOf = (row: Row) => (row.made === null ? null : jsonOf<Uptake<JsonValue>>(row.made));
+const says = (content: JsonValue, made: Uptake<JsonValue> | null): boolean =>
+  withoutFreeWords(ACTION_FREE_WORDS, content, made) !== content;
+/** Whether a proposal still holds any, by its row. */
+export const isResting = (row: Row): boolean =>
+  Number(row.machine) === 1 && (row.why !== null || says(jsonOf(row.content), madeOf(row)));
+
+const EVERY_PLACE = [...ACTION_FREE_WORDS.whole, ...ACTION_FREE_WORDS.beside];
+/** What is proposed without the words that a member made theirs. */
+function withoutTheirs(content: JsonValue, made: Uptake<JsonValue> | null): JsonValue {
+  if (made === null) return content;
+  const at = (beside: readonly string[]) => ({ whole: [], beside });
+  const theirs = EVERY_PLACE.filter((place) => withoutFreeWords(at([place]), content, made) === content);
+  return withoutFreeWords(at(theirs), content) ?? content;
+}
+
+type Going = { readonly proposal: string; readonly action: string };
+type Under = { readonly ground: ExpungeGround; readonly hold: HoldAnswer; readonly staying: Staying };
+type Barred = "hold_in_place" | "hold_unknown" | "ground_incomplete";
+/** Takes the words of one proposal, named or beside something named, and returns who may be told that they went, `null`
+ *  where none did. Where such words stay, those that a member made theirs go, and why whoever named it had set it aside; the
+ *  rest stays in silence, but where it is named by a member who is told all of it: that is refused. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function takeWords(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  { proposal, action }: Going,
+  { ground, hold, staying }: Under,
+  isNamed: boolean,
+): Outcome<Audience | null, Barred> {
+  const [row] = runIn(
+    tx,
+    sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${proposal}`,
+  );
+  if (row === undefined) return accept(null);
+  const isToldAll = readingAll(state, ctx)(row);
+  // What stayed as they removed it is as gone to them, so it is passed over like that.
+  if (isNamed && Number(row.machine) === 1 && !isToldAll && removedBy(state, ctx, row)) return accept(null);
+  const isLeft = staying !== null && isResting(row);
+  if (isLeft && isNamed && isToldAll) return refuse(staying);
+  const audience = audienceOf(row);
+  const content = jsonOf<JsonValue>(row.content);
+  const left = isLeft ? withoutTheirs(content, madeOf(row)) : null;
+  const why = isNamed && audience.asideBy === ctx.caller ? null : (row.why ?? null);
+  const isStanding = left !== null && (why !== null || says(left, null));
+  if (isStanding && row.made === null && why === row.why) return accept(null);
+  const gone = expunge(tx, PROPOSED, { proposal, action }, ground, ctx.caller, hold);
+  if (!gone.ok) {
+    const { code } = gone;
+    if (code === "hold_in_place" || code === "hold_unknown" || code === "ground_incomplete") return refuse(code);
+    throw new TypeError(`action-dates: an expunging was refused (${code})`);
+  }
+  if (!isStanding) return accept(audience);
+  runIn(
+    tx,
+    sql`INSERT INTO ${PROPOSED} (proposal, action, content, why) VALUES (${proposal}, ${action}, ${canonicalJson(left)}, ${why})`,
+  );
+  // Whoever wrote why it was set aside is told that this went only where it did.
+  return accept(why === null ? audience : { ...audience, asideBy: null });
+}

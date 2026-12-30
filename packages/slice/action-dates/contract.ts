@@ -1018,7 +1018,10 @@ export const setActionProposalAside: Op<
  *  `slice/litigation-holds`.
  *
  *  While a litigation hold reaches the action, or that can't be told, the confidential ground waits, and the other
- *  three go on. What is named of several actions goes action by action, each in one commit, and every hold is asked
+ *  three go on. A machine's own words in a proposal that no member made theirs, and why one was set aside, may rest on
+ *  something else that its run had read, so they wait while any hold stands in the team: a proposal of which the caller
+ *  may be told all of it is refused by that, and of any other what they were told goes, as it does where no hold stands.
+ *  Beside an act or an entry named such words are left as they are, whoever may be told them. What is named of several actions goes action by action, each in one commit, and every hold is asked
  *  before anything goes; one placed after that stops what is left. What is gone already is passed over, so the act is
  *  repeated after an interruption. The act's own reason can't be cut later, so one that begins with a web address is
  *  `text_malformed`. It asks for the member's password. Rung: terminal, and never undone. */
@@ -1055,8 +1058,8 @@ export const expungeFromAction: Op<
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the acts that expunged
  *  words here while a litigation hold stood over the action, or could not be asked, in order, each once however many
- *  words it took, and then those by which a machine's own words went, since something that their run had read was
- *  expunged (`over` is `null`); in the shape `registerRemovedUnderHold` of `slice/litigation-holds` takes; and `next`, the
+ *  words it took, and then those by which a machine's own words went while any stood, by their name or since something
+ *  that their run had read was expunged (`over` is `null`); in the shape `registerRemovedUnderHold` of `slice/litigation-holds` takes; and `next`, the
  *  position to read after: the one given where nothing followed. An act that took words of `slice/action` too is
  *  told by `actionsExpungedUnderHold` alone. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
