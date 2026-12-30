@@ -12,11 +12,13 @@ import {
   type Actor,
   append,
   type Clock,
+  joinTransaction,
   type PackageStore,
   parseActor,
   read,
   run,
   sql,
+  type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
 import type {
@@ -80,6 +82,18 @@ function recordedTeam(store: PackageStore): TeamSlug | null {
     sql`SELECT team FROM ${TEAM_TABLE} ORDER BY write_order DESC LIMIT 1`,
     "team",
   ) as TeamSlug | null;
+}
+
+/** Writes the producing team in the transaction given, or answers `false` where one is recorded: it is written once.
+ *  It is read inside the transaction, so no second recording can land between the read and the write. This read is what
+ *  refuses a second team: the slot's key refuses only a different row, and takes one identical to the held row as
+ *  already held. */
+// canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
+function writeTeam(tx: Transaction, team: TeamSlug, by: Actor): boolean {
+  const [held] = settled(run(tx, sql`SELECT team FROM ${TEAM_TABLE} LIMIT 1`), "a read of the team");
+  if (held !== undefined) return false;
+  settled(append(tx, TEAM_TABLE, { slot: 1, team, by }), "the team's write");
+  return true;
 }
 
 function recordedZone(store: PackageStore): string | null {
@@ -166,16 +180,10 @@ export function startInstance(
           return transact(
             store,
             { producedBy: { component: INSTANCE_NAME, version: INSTANCE_VERSION }, actor: ctx.caller },
-            (tx) => {
-              // Read inside the transaction, so no second recording can land between the read and the write. This
-              // read is what refuses a second team: the slot's key refuses only a different row, and takes one
-              // identical to the held row as already held.
-              // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
-              const [held] = settled(run(tx, sql`SELECT team FROM ${TEAM_TABLE} LIMIT 1`), "a read of the team");
-              if (held !== undefined) return { ok: false, code: "team_recorded" };
-              settled(append(tx, TEAM_TABLE, { slot: 1, team: team.value, by: ctx.caller }), "the team's write");
-              return { ok: true, value: { team: team.value } };
-            },
+            (tx) =>
+              writeTeam(tx, team.value, ctx.caller)
+                ? { ok: true, value: { team: team.value } }
+                : { ok: false, code: "team_recorded" },
           );
         },
         null,
@@ -374,6 +382,13 @@ export function installInstance(
   const choice = checkChoice(chosen);
   if (!choice.ok) return choice;
   return writeChoice(store, INSTALL, choice.value);
+}
+
+/** Records the team in the founder's claim, unless one is recorded. */
+// canon:xvg0vd — The store's recorded producing team governs
+// canon:48g26k — Choose your team's short name, then install
+export function recordTeamAtClaim(root: InstanceRoot, open: Transaction, team: TeamSlug, founder: Actor): void {
+  writeTeam(joinTransaction(open, Root.storeOf(root)), team, founder);
 }
 
 /** Returns the reader of the recorded producing team, which reads the store at every call. */

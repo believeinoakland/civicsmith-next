@@ -81,7 +81,6 @@ async function member(state: DurableObjectState, env: Parameters<typeof started>
     const value = said.value as { readonly written?: unknown };
     return (value.written ?? value) as T;
   };
-  await does("record_team", { team: "harbor-watch" });
   const bring = async (name: string, bytes: string) => {
     const { upload } = await does<{ upload: string }>("begin_upload", {
       sha256: createHash("sha256").update(bytes).digest("hex"),
@@ -783,7 +782,6 @@ export const Cases = casesObject({
       (await told(await post({ op: "claim", args: { oneTime: CLAIM, handle: "fay", password: PASSWORD } }))).ok,
     );
     const fay = await enter("fay");
-    await does(fay, "record_team", { team: "harbor-watch" });
     const { secret } = await does<{ secret: string }>(fay, "invite_member", {
       cover: "Bo",
       capabilities: ["contribute"],
@@ -862,7 +860,6 @@ export const Cases = casesObject({
       const claim = { oneTime: CLAIM, handle: "fay", password: PASSWORD };
       assert.ok((await told(await post({ op: "claim", args: claim }))).ok);
       const fay = await enter("fay");
-      await does(fay, "record_team", { team: "harbor-watch" });
       const capabilities = ["contribute", "create_projects"];
       const { secret } = await does<{ secret: string }>(fay, "invite_member", { cover: "Bo", capabilities });
       const enrolled = await post({ op: "enroll", args: { invitation: secret, handle: "bo", password: PASSWORD } });
@@ -1010,10 +1007,6 @@ export const Cases = casesObject({
       );
       const entered = await post({ op: "sign_in", args: { handle: "fay", password: PASSWORD } });
       const cookie = entered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
-      assert.ok(
-        (await told(await post({ op: "record_team", args: { team: "harbor-watch" }, password: PASSWORD }, { cookie })))
-          .ok,
-      );
       const limitAt = async (host: string) => {
         const args = {
           kind: "campaign_finance",
