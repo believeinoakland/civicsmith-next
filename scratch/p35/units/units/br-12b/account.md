@@ -11,3 +11,10 @@
 - The renewal: src/parts.ts `isConfirmed`, asked in src/drafting.ts `judgeParts`; `rewritten` takes `isOwnAct` for the old `isTaken`. The draft's author stays: no word was changed.
 - slice/review-copies: the order of parts, and what `CopyWords` says of the events. turbo.json of case-drafts: the new test files (and letting-out) belong to neither `writing` nor `moving`.
 - Whole typecheck passed before the last test files; case-drafts' own typecheck again after them. Biome and package-keys pass. No test was run.
+
+# Account of part 2b (item 1269)
+- Wrong before it: `derivedMark` (from before 12b, in the joint) was a plain digest over an event's day; `othersDiffer` would have told of a change while the timeline couldn't be read; rules left out weren't held to the names kept inside. In parts 1 and 2a, as far as 2b rests on them, nothing wrong was found.
+- New: slice/case-checks src/ended.ts, src/timeline-out.ts; test duty-ended, timeline-out, confirmed (cases never run). `ownSight` moved to src/seen.ts.
+- slice/success-records: `acts[].event` by src/act-told.ts and for-cases.ts; src/rests.ts untouched.
+- edge/words: the words of the two notices, of `stated` and of `event_left_out`, without which it doesn't compile.
+- Not tested by a case: an end by a relation of another rule (the world of slice/case-checks registers no layer of laws to write one), and one by an event.

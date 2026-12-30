@@ -150,3 +150,16 @@ For Arch to fold: `xpbt1b` and `78563s` (the case says it), `wg1gr8` and `yqwgxt
 1. The renewal asks the newest edition of the case that the draft is for, by the same comparison as the check (`at` before `publishedAt`), so the two can't differ. A write that changes only a cite confirms too.
 2. A draft that is moved to a case whose newest edition is older than its statement needs no new confirming: decision 6 of §10 as it stands.
 3. The op takes `timeline_out` from any writer, as `rules`; whether an event bears on a claim, or stands in the timeline at all, isn't asked there.
+
+## 13. What part 2b built otherwise or decided (30 December, its writer; over the sections above)
+
+1. **`stands` has `alike` in the place of `unnamed`:** left out, bears on a claim, and another event told in the very same words stays in (or is named), so the case names it not. What §5 meant by `unnamed` fell away with §11.1.
+2. **`duty_ended`** has `of` and `stated` (`shown`, `named`, `others`) in the place of `named`: told also where a document of the case shows the end.
+3. **The rule that ended a law is named only where the papers that show it may be told of too:** a paper limited to projects, unlawful, of a withheld source, or not public and looked through by nobody, gives the case no day. Then: something was left out.
+4. **Where the project's own sight doesn't have the end,** neither case nor owner is told anything. The duty then reads as before: no day given.
+5. What shows the end is found only where one thing alone gives the last day (its own bound, or one relation at the source). Where another version or a successor made it later: something was left out.
+6. **An event bears on a claim also where it was matched as having met a cited duty.** A calculation that counts events makes none of them bear on a claim.
+7. **`derivedMark` is made under the project's secret** (it was a plain digest, over the day of an event among others: the joint's fault, item 925), and of a duty that had ended it holds when too, so a change of that voids the case at the last look. Pins form 7: `eventsOut` (ids alone) and `derived[].ended`.
+8. **A rule left out is held to the names kept inside, as documents were** (an order of a court may be called by a person): evidence, a suggestion's things, an end, and the rules of `leftOut.rules`; then `others`. `left_out_against` tells `named: false` of such a rule.
+9. `judge_by_reading` lists each event named as left out, of a case with an unnamed source.
+10. `statement_unconfirmed` is judged of a case just composed, by part 1; its case is test/confirmed.

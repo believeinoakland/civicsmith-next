@@ -69,3 +69,12 @@
 05:03:38 ended: 19 of 31 passed; failed slice/case-signing slice/filings
 05:10:15 slice/filings begins
 05:10:15 slice/case-signing begins
+05:22:04 slice/case-signing check passed
+05:22:39 slice/filings check passed
+05:22:39 edge/words begins
+05:23:43 edge/words once passed
+05:28:22 edge/words check passed
+05:28:22 ui/case begins
+05:28:22 ui/published begins
+05:28:35 ui/published once passed
+05:28:51 ui/case once passed

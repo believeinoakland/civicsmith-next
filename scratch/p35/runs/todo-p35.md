@@ -75,3 +75,5 @@
 - 05:06 1270 WRITTEN claude/br-claim-out ac6c9de755 (8 commits unread; conflicts with main through ui-wizards: join main THERE first; blind reading; runs; ids.txt 18). Changed beyond Port B's leave: saidByAction in slice/counsel-packets src/accusing.ts and a phrase of its contract: TELL PORT B.
 - HANDOVER DRAFTER STARTED (claude/p35-handoff).
 - 05:14 PORT B: 1270's two edits in counsel-packets are fine, IF saidByAction still finds every accusing word it found in what is left of an action (1270's blind reader checks). norm-binding's part (for n98e54kzd) starts once the joint is on main, by Port B #17. Its low joint waits for a reading, then for Bob's word on the merge (its permission check).
+- 05:20 HANDOVER DRAFTED claude/p35-handoff 4b0efaa836 (3 LAST STATE rows are mine). nsf5b1t4j taken out of the joint's ids (not met). n98e54kzd goes under Holds on publishing. ids of met-35 / ids-both saved as .md.
+- 05:21 ARCH: ui/case says one constant sentence for each PDF copy (line ends still show the length): given to joint 36's lander.

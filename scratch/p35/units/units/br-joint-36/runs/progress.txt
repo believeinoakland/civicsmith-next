@@ -18,3 +18,9 @@
 05:13:48 slice/case-judging once rules passed
 05:13:52 slice/case-document begins
 05:14:04 slice/case-document once evidence passed
+05:26:59 slice/case-document check passed
+05:26:59 slice/case-judging begins
+05:27:02 slice/case-judging once told-by-title passed
+05:27:05 slice/case-judging once rules passed
+05:27:07 slice/case-judging once checks passed
+05:27:10 slice/case-judging once sentences passed
