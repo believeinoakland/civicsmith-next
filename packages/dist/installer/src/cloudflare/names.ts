@@ -33,9 +33,6 @@ export const TRIAL = "civicsmith_plan_trial";
 /** The tag by which a trial left behind is known to be the installer's. */
 export const TRIAL_TAG = "civicsmith:trial=plan";
 
-/** The setting of a copy's `installing` Worker that holds the plan, as JSON. */
-export const PLAN = "PLAN";
-
 export const SHORT_NAME_MOST = 48;
 
 export function shortNameFault(typed: string): ShortNameFault | null {

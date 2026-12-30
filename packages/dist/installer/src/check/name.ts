@@ -1,7 +1,7 @@
 // Whose the names are that a copy's things need: free, this copy's own, or somebody else's; and whether the work that a
 // plan asks for can go on at all.
 import type { CheckLine, Plan, PlanOther, VersionOlder } from "../../contract.ts";
-import { plainIn } from "../account.ts";
+import { namesBound } from "../account.ts";
 import { containersOf, isNamedFor, nameOf } from "../cloudflare/names.ts";
 import { goesOn, isBefore, markOf } from "../form.ts";
 import { putUp, type Release, saysFreePlan, storesOff, type There } from "./there.ts";
@@ -20,9 +20,11 @@ export async function stopOf(there: There, { version }: Release, plan: Plan): Pr
 }
 
 /** Whether the short name may be used by a plan: an install's while it is no copy's, or is that of the copy which this
- *  plan goes on with or finished; an update's while it is that of a copy which is whole, or which the plan goes on with. */
+ *  plan goes on with, or finished from this very release; an update's while it is that of a copy which is whole, or
+ *  which the plan goes on with. An install that finished from an older release would else update a copy that may have
+ *  been claimed since. */
 // canon:nepd3v — The check that nothing already exists probes the instance's file stores and fleet members, not only its main program
-async function isUsable(there: There, plan: Plan): Promise<CheckLine["is"]> {
+async function isUsable(there: There, { version }: Release, plan: Plan): Promise<CheckLine["is"]> {
   const { workers, copy } = there;
   if (!workers.ok) return "undetermined";
   // One that goes on by another plan was stopped before.
@@ -33,14 +35,18 @@ async function isUsable(there: There, plan: Plan): Promise<CheckLine["is"]> {
   if (copy.marks.length === 0) return plan.do === "install" ? "ready" : "not_ready";
   const finished = finishedBy(there);
   if (finished === null) return "not_ready";
-  return plan.do === "update" || finished === (await markOf(plan)) ? "ready" : "not_ready";
+  if (plan.do === "update") return "ready";
+  const isOfThisRelease = copy.marks.every(({ release }) => release === version);
+  return isOfThisRelease && finished === (await markOf(plan)) ? "ready" : "not_ready";
 }
 
-/** What the copy's own Workers are bound to, by the names of the things, or `null` where one of them can't be read. */
-function boundIn({ copy }: There): ReadonlySet<unknown> | null {
+/** What the copy's own Workers are bound to, by the names of the things, or `null` where which they are, or what one of
+ *  them is bound to, can't be read. */
+function boundIn({ workers, copy }: There): ReadonlySet<string> | null {
+  if (!workers.ok) return null;
   const read = [...copy.bindings.values()].flatMap((said) => (said.ok ? [said.value] : []));
   if (read.length < copy.bindings.size) return null;
-  return new Set(read.flatMap((of) => [...plainIn(of).values(), ...of.map(({ bucket_name: store }) => store)]));
+  return new Set(read.flatMap(namesBound));
 }
 
 type Thing = { readonly name: string; readonly isOwn: boolean };
@@ -53,9 +59,9 @@ type Kind = {
 
 /** The containers there are, or `null` where that, or whose objects they are for, isn't known. An account that isn't on
  *  the paid plan has none. */
-function applicationsThere(applications: There["applications"], spaces: There["spaces"]) {
+function applicationsThere({ workers, applications, spaces }: There) {
   if (saysFreePlan(applications)) return [];
-  return applications.ok && spaces.ok ? applications.value : null;
+  return workers.ok && applications.ok && spaces.ok ? applications.value : null;
 }
 
 /** What an account has of each kind of thing that has a name there, and whether it is this copy's own (rule: what is a
@@ -63,16 +69,14 @@ function applicationsThere(applications: There["applications"], spaces: There["s
 // canon:hcz2z9 — No install overwrites another instance's fleet
 // canon:ye16js — No instance shares another's file stores
 function kindsOf(there: There, release: Release, { name }: Plan): readonly Kind[] {
-  const { workers, spaces, applications, stores, gateways, copy } = there;
+  const { workers, spaces, stores, gateways, copy } = there;
   const bound = boundIn(there);
-  /** That this copy's work goes on: then whatever has the exact name of something of its is its own. */
-  const isMade = (one: string): boolean => copy.begun !== null && isNamedFor(name, one);
   const unmarked = (names: readonly string[]): readonly Thing[] | null =>
-    bound === null && copy.begun === null
+    bound === null && names.some((one) => isNamedFor(name, one) && !copy.made.has(one))
       ? null
       : names.map((one) => ({
           name: one,
-          isOwn: isMade(one) || (isNamedFor(name, one) && bound?.has(one) === true),
+          isOwn: isNamedFor(name, one) && (copy.made.has(one) || bound?.has(one) === true),
         }));
   const own = new Set(copy.marks.map(({ part }) => nameOf(name, part)));
   const ownSpaces = new Set(spaces.ok ? spaces.value.filter(({ worker }) => own.has(worker)).map(({ id }) => id) : []);
@@ -100,9 +104,9 @@ function kindsOf(there: There, release: Release, { name }: Plan): readonly Kind[
         containers.map((one) => containersOf(name, program, one.class)),
       ),
       there:
-        applicationsThere(applications, spaces)?.map((one) => ({
+        applicationsThere(there)?.map((one) => ({
           name: one.name,
-          isOwn: isMade(one.name) || (one.space !== null && ownSpaces.has(one.space)),
+          isOwn: one.space !== null && ownSpaces.has(one.space),
         })) ?? null,
     },
   ];
@@ -131,7 +135,7 @@ export async function namesIn(
     .filter(({ name, isOwn }) => !isOwn && !inTheWay.has(name) && name.startsWith(`${plan.name}-`))
     .map(({ name }) => name)
     .filter((name) => ![...others].some((copy) => isNamedFor(copy, name)));
-  const usable = await isUsable(there, plan);
+  const usable = await isUsable(there, release, plan);
   const lines = [
     ...(usable === "ready" ? [] : [line(usable)]),
     // The same name may be in the way twice over, as a Worker's and a store's.

@@ -174,6 +174,12 @@ test("a copy's name is taken for every install but the one that made it", async 
   await finishedCopy(account, planOf());
   assert.deepEqual(amiss(await checked(cloud)), [], "the hand-over may have been lost");
   assert.deepEqual(amiss(await checked(cloud, planOf({ forCopy: true }))), [["name", "not_ready", null]]);
+  const newer = await checked(cloud, planOf(), permitted(), released("1.4.0"));
+  assert.deepEqual(
+    amiss(newer),
+    [["name", "not_ready", null]],
+    "it may be claimed by now, and is no install's to update",
+  );
   assert.deepEqual(await asks(cloud, planOf(), permitted(), released("1.2.0")), {
     ...{ ok: false, code: "version_older", step: null, made: false, detail: null },
   });
@@ -183,9 +189,17 @@ test("a copy's name is taken for every install but the one that made it", async 
 test("work that was begun goes on by its own plan, and by no other", async () => {
   const { cloud, account } = readyAccount();
   const plan = planOf({ place: { near: "wnam" } });
-  account.put("harbor-installing", { copy: "harbor", part: "installing" }, { PLAN: JSON.stringify(plan) });
+  const told = { PLAN: JSON.stringify(plan), STATE: JSON.stringify({ made: ["harbor-captured"] }) };
+  account.put("harbor-installing", { copy: "harbor", part: "installing" }, told);
   account.holds.stores.push("harbor-captured");
   assert.deepEqual(amiss(await checked(cloud, { ...plan, aiPrograms: ["codex"] })), []);
+  // Leave for gateways may have been declined as the work began, and nobody then looked whether the names were free.
+  account.holds.gateways.push("harbor-ai");
+  assert.deepEqual(
+    amiss(await checked(cloud, plan)),
+    [["name", "not_ready", "harbor-ai"]],
+    "a gateway of the team's own",
+  );
   const other = { ok: false, code: "plan_other", step: null, made: false, detail: null };
   assert.deepEqual(await asks(cloud, planOf({ place: { near: "enam" } })), other);
   assert.deepEqual(await asks(cloud, planOf(UPDATE)), other);
@@ -256,6 +270,19 @@ test("what Cloudflare doesn't tell is not known, and a permission that lacks som
     ["name", "undetermined", null],
     ["address", "undetermined", null],
   ]);
+
+  // Whose a copy's things are is told by its Workers alone.
+  const other = readyAccount();
+  await finishedCopy(other.account, planOf());
+  const hiding = async (request: Request) =>
+    request.url.endsWith("/workers/scripts") ? refuses(403, 10000, "Not allowed") : other.cloud.reach.fetch(request);
+  const untold = await check(permitted(), { ...other.cloud.reach, fetch: hiding }, released("1.3.0"), planOf(), null);
+  assert.ok(untold.ok);
+  assert.deepEqual(
+    untold.value.lines.filter((line) => line.check === "name").map(({ is, what }) => [is, what]),
+    [["undetermined", null]],
+    "and nothing of its own is said to be in the way",
+  );
 
   cloud.signIn.revoked.push(TOKEN);
   assert.deepEqual(await asks(cloud), { ok: false, code: "permission_needed" });

@@ -27,6 +27,10 @@ export type Asking = {
   readonly body?: JsonValue | FormData;
   /** That doing it twice is as doing it once, which is known of every method but `POST` and `PATCH`. */
   readonly again?: boolean;
+  /** Every secret that the body has, none of which what Cloudflare answers may tell. */
+  readonly secrets?: readonly string[];
+  /** The token of an upload's own, which Cloudflare gave for this one upload and asks for in the permission's place. */
+  readonly session?: string;
 };
 
 /** An address beneath the API, each value in it as one step of the path, whatever characters it has. */
@@ -46,12 +50,28 @@ const PATIENCE = 30_000;
 const [WAIT_FIRST, WAIT_MOST] = [1_000, 8_000];
 
 type Answered = { readonly response: Response; readonly body: unknown };
+/** How the body of an answer is read. */
+type Reading = (response: Response) => Promise<unknown>;
 
-async function answerTo(reach: InstallerReach, request: Request): Promise<Answered | null> {
+const asJson: Reading = async (response) => jsonIn(await response.text());
+
+/** The modules of a Worker, each by its name, which come as the parts of a form; anything else is read as JSON. */
+const asModules: Reading = async (response) => {
+  if (!response.ok || response.headers.get("content-type")?.startsWith("multipart/form-data") !== true)
+    return asJson(response);
+  const modules = new Map<string, Uint8Array>();
+  for (const [name, part] of await response.formData())
+    modules.set(
+      name,
+      typeof part === "string" ? new TextEncoder().encode(part) : new Uint8Array(await part.arrayBuffer()),
+    );
+  return modules;
+};
+
+async function answerTo(reach: InstallerReach, request: Request, read: Reading): Promise<Answered | null> {
   try {
     const response = await reach.fetch(request);
-    const text = await response.text();
-    return { response, body: jsonIn(text) };
+    return { response, body: await read(response) };
   } catch {
     return null;
   }
@@ -64,10 +84,10 @@ async function patiently(
   reach: InstallerReach,
   request: () => Request,
   isRepeatable: boolean,
-  patience = PATIENCE,
+  { patience = PATIENCE, read = asJson }: { readonly patience?: number; readonly read?: Reading } = {},
 ): Promise<Answered | null> {
   for (let waited = 0, wait = WAIT_FIRST; ; wait = Math.min(wait * 2, WAIT_MOST)) {
-    const answered = await answerTo(reach, request());
+    const answered = await answerTo(reach, request(), read);
     const status = answered?.response.status ?? 0;
     const isAway = status === 0 || status === 429 || status >= 500;
     if (!isAway || !(isRepeatable || status === 429)) return answered;
@@ -83,6 +103,12 @@ async function patiently(
 
 /** The most characters of what Cloudflare said that are handed on. */
 const SAID_MOST = 300;
+/** So many characters of a secret in a row are taken for a part of it. */
+const PART = 8;
+const hasPartOf = (said: string, secret: string): boolean => {
+  for (let at = 0; at + PART <= secret.length; at += 1) if (said.includes(secret.slice(at, at + PART))) return true;
+  return false;
+};
 /** What a permission is written in: letters, digits and marks that a header takes, with no space. */
 const isToken = (value: unknown): value is string => typeof value === "string" && /^[\x21-\x7e]+$/.test(value);
 
@@ -149,6 +175,13 @@ export class Permission {
     return said.ok ? { ok: true, value: said.value["result"] } : said;
   }
 
+  /** Asks for the modules of a Worker as Cloudflare has them, and answers each by its name. */
+  async modules(reach: InstallerReach, path: string): Promise<Said<ReadonlyMap<string, Uint8Array>>> {
+    const answered = await this.#answerTo(reach, path, {}, asModules);
+    if (answered?.response.ok !== true) return this.#refused(answered, {});
+    return answered.body instanceof Map ? { ok: true, value: answered.body } : UNREAD;
+  }
+
   /** Asks for a list that comes in pages, and answers all of it. */
   async list(reach: InstallerReach, path: string): Promise<Said<readonly unknown[]>> {
     const all: unknown[] = [];
@@ -167,12 +200,25 @@ export class Permission {
   /** Gives it back to Cloudflare, and answers whether Cloudflare took it. `isAskedOnce` where nobody is to wait. */
   async giveBack(reach: InstallerReach, client: string, isAskedOnce = false): Promise<boolean> {
     const form = { client_id: client, token_type_hint: "access_token", token: this.#token };
-    const answered = await patiently(reach, () => posted("revoke", form), true, isAskedOnce ? 0 : PATIENCE);
+    const answered = await patiently(reach, () => posted("revoke", form), true, isAskedOnce ? { patience: 0 } : {});
     return answered?.response.ok === true;
   }
 
-  async #send(reach: InstallerReach, path: string, { method = "GET", body, again }: Asking): Promise<Said<Fields>> {
-    const headers = new Headers({ authorization: `Bearer ${this.#token}`, accept: "application/json" });
+  async #send(reach: InstallerReach, path: string, asking: Asking): Promise<Said<Fields>> {
+    const answered = await this.#answerTo(reach, path, asking, asJson);
+    if (answered?.response.status === 204) return { ok: true, value: {} };
+    const told = answered?.body;
+    if (answered?.response.ok === true && isFields(told) && told["success"] !== false) return { ok: true, value: told };
+    return this.#refused(answered, asking);
+  }
+
+  #answerTo(
+    reach: InstallerReach,
+    path: string,
+    { method = "GET", body, again, session }: Asking,
+    read: Reading,
+  ): Promise<Answered | null> {
+    const headers = new Headers({ authorization: `Bearer ${session ?? this.#token}`, accept: "*/*" });
     if (body !== undefined && !(body instanceof FormData)) headers.set("content-type", "application/json");
     const request = () =>
       new Request(`${API}${path}`, {
@@ -182,27 +228,32 @@ export class Permission {
         redirect: "manual",
         ...(body === undefined ? {} : { body: body instanceof FormData ? body : JSON.stringify(body) }),
       });
-    const isRepeatable = again ?? (method !== "POST" && method !== "PATCH");
-    const answered = await patiently(reach, request, isRepeatable);
+    return patiently(reach, request, again ?? (method !== "POST" && method !== "PATCH"), { read });
+  }
+
+  #refused(answered: Answered | null, { secrets = [], session }: Asking): Failed {
     if (answered === null) return { ok: false, why: "away", status: null, code: null, said: null };
     const { response, body: told } = answered;
-    if (response.status === 204) return { ok: true, value: {} };
-    if (response.ok && isFields(told) && told["success"] !== false) return { ok: true, value: told };
     const [first] = listIn(isFields(told) ? told["errors"] : null);
     const { code, message } = isFields(first) ? first : {};
+    const why = whyOf(response.status, told);
     return {
       ok: false,
-      why: whyOf(response.status, told),
+      // An upload's own token is refused by itself, and says nothing of the permission.
+      why: why === "permission" && session !== undefined ? "refused" : why,
       status: response.status,
       code: typeof code === "number" ? code : null,
-      said: this.#without(textIn(message)),
+      said: this.#without(textIn(message), session === undefined ? secrets : [...secrets, session]),
     };
   }
 
-  /** What Cloudflare said, without the permission, should it have repeated it. */
+  /** What Cloudflare said, without the permission and without any secret that was sent, should it have repeated one.
+   *  Where it repeated a part of one, nothing of what it said is handed on. */
   // canon:r39y0h — The final panel shows the address, the one-time password and the probe credential, once, and no credential appears anywhere else
-  #without(said: string | null): string | null {
-    return said?.replaceAll(this.#token, "…").slice(0, SAID_MOST) ?? null;
+  #without(said: string | null, secrets: readonly string[]): string | null {
+    if (said === null) return null;
+    const rest = [this.#token, ...secrets].reduce((text, secret) => text.replaceAll(secret, "…"), said);
+    return secrets.some((secret) => hasPartOf(rest, secret)) ? null : rest.slice(0, SAID_MOST);
   }
 }
 

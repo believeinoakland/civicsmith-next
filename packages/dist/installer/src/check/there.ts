@@ -9,7 +9,7 @@ import { type LockIs, lockOn } from "../lock.ts";
 import { type Fields, isFields, textIn } from "../read.ts";
 
 /** What of a release the installer's work rests on. */
-export type Release = Pick<OpenRelease, "version" | "programs" | "readAll">;
+export type Release = Pick<OpenRelease, "version" | "statement" | "programs" | "read" | "readAll">;
 
 /** The programs that are put up, the main program first: a member that this release's main program doesn't call isn't. */
 export const putUp = ({ programs }: Release): readonly ProgramSettings[] =>
@@ -26,10 +26,12 @@ export type Space = { readonly id: string; readonly worker: string; readonly cla
 export type Application = { readonly name: string; readonly space: string | null };
 
 /** What stands in the account of the copy that a plan names: its Workers' marks; by which plan its work was begun, `null`
- *  where none goes on; and what each of its programs is bound to. */
+ *  where none goes on; the names of what that work set out to make (`State.made`); and what each of its programs is
+ *  bound to. */
 export type CopyThere = {
   readonly marks: readonly Marks[];
   readonly begun: Known<Plan> | null;
+  readonly made: ReadonlySet<string>;
   readonly bindings: ReadonlyMap<ProgramName, Said<readonly Fields[]>>;
 };
 
@@ -46,7 +48,8 @@ export type There = {
   readonly copy: CopyThere;
 };
 
-type Asks = { readonly permission: Permission; readonly reach: InstallerReach; readonly account: string };
+/** By whose leave an account is asked, and which. */
+export type Asks = { readonly permission: Permission; readonly reach: InstallerReach; readonly account: string };
 
 /** A list whose every member can be read, or that nothing is known. */
 function all<T>(said: Said<readonly unknown[]>, one: (item: unknown) => T | null): Said<readonly T[]> {
@@ -67,6 +70,11 @@ const applicationIn = (item: unknown): Application | null => {
   return { name, space: isFields(objects) ? textIn(objects["namespace_id"]) : null };
 };
 
+/** The classes of objects of an account. */
+export async function spacesIn({ permission, reach, account }: Asks): Promise<Said<readonly Space[]>> {
+  return all(await permission.list(reach, at`/accounts/${account}/workers/durable_objects/namespaces`), spaceIn);
+}
+
 async function applicationsIn({ permission, reach, account }: Asks): Promise<Said<readonly Application[]>> {
   const said = await permission.ask(reach, at`/accounts/${account}/containers/applications`);
   if (!said.ok) return said;
@@ -74,7 +82,10 @@ async function applicationsIn({ permission, reach, account }: Asks): Promise<Sai
 }
 
 /** The file stores whose names have the short name in them. */
-async function storesNamed({ permission, reach, account }: Asks, name: string): Promise<Said<readonly string[]>> {
+export async function storesNamed(
+  { permission, reach, account }: Asks,
+  name: string,
+): Promise<Said<readonly string[]>> {
   const said = await permission.ask(reach, at`/accounts/${account}/r2/buckets?name_contains=${name}&per_page=1000`);
   if (!said.ok) return said;
   const stores = isFields(said.value) ? said.value["buckets"] : undefined;
@@ -100,7 +111,7 @@ async function copyIn(asks: Asks, name: string, workers: readonly Worker[]): Pro
   const { permission, reach, account } = asks;
   const marks = workers.flatMap(({ marks }) => (marks?.copy === name ? [marks] : []));
   const isAtWork = marks.some(({ part }) => part === "installing");
-  const [begun, bindings] = await Promise.all([
+  const [work, bindings] = await Promise.all([
     isAtWork ? begunWith(permission, reach, account, name) : null,
     Promise.all(
       marks.flatMap(({ part }) =>
@@ -110,8 +121,8 @@ async function copyIn(asks: Asks, name: string, workers: readonly Worker[]): Pro
       ),
     ),
   ]);
-  if (begun !== null && "ok" in begun) return begun;
-  return { marks, begun, bindings: new Map(bindings) };
+  if (work !== null && "ok" in work) return work;
+  return { marks, begun: work?.plan ?? null, made: new Set(work?.state.made), bindings: new Map(bindings) };
 }
 
 /** Whether an account that isn't on the paid plan answered so, as it does for its containers. The same code anywhere else
@@ -137,7 +148,7 @@ export async function readThere(
   if (hasEnded(workers)) return workers;
   const [copy, spaces, applications, stores, gateways, address, lock] = await Promise.all([
     copyIn(asks, name, workers.ok ? workers.value : []),
-    permission.list(reach, at`/accounts/${account}/workers/durable_objects/namespaces`),
+    spacesIn(asks),
     applicationsIn(asks),
     storesNamed(asks, name),
     permission.granted.includes("gateways") ? gatewaysIn(asks) : null,
@@ -148,5 +159,5 @@ export async function readThere(
   const others = [spaces, stores, gateways, address, lock, ...copy.bindings.values()];
   const ended = [saysFreePlan(applications) ? null : applications, ...others].find(hasEnded);
   if (ended !== undefined && ended !== null) return ended;
-  return { workers, spaces: all(spaces, spaceIn), applications, stores, gateways, address, lock, copy };
+  return { workers, spaces, applications, stores, gateways, address, lock, copy };
 }

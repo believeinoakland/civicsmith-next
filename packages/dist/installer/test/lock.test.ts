@@ -10,7 +10,7 @@ import { HARBOR, permitted, world } from "./world.ts";
 
 const [MINE, YOURS] = [await holderOf("mine"), await holderOf("yours")];
 const takes = (cloud: ReturnType<typeof world>, holder: string) => takeLock(permitted(), cloud.reach, HARBOR, holder);
-const ours = { ok: true, value: { is: "ours" } };
+const ours = { ok: true, value: { is: "ours", checked: null } };
 const held = (seconds: number) => ({ ok: true, value: { is: "held", seconds } });
 
 // The old installer's situation F9.

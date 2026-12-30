@@ -28,30 +28,39 @@ Six rules its code must keep.
 
 ## The code
 
-| In `src/`                     | What                                                                                         |
-| ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `cloudflare/call.ts`          | The one place that holds the permission: asking Cloudflare, asking again, and giving it back |
-| `cloudflare/codes.ts`         | Cloudflare's codes as they were measured, its pages, and what a refusal of its becomes here  |
-| `cloudflare/names.ts`         | What a copy's things are called, and the marks by which a Worker is known to be a copy's     |
-| `cloudflare/small.ts`         | A Worker of the installer's own, put there and taken away                                    |
-| `cookies.ts`, `permission.ts` | The three cookies; the sign-in at Cloudflare and its end                                     |
-| `form.ts`, `read.ts`          | The form of a plan, and one plan beside another; reading what came from outside              |
-| `account.ts`, `offers.ts`     | What the accounts hold; what an install is offered                                           |
-| `outside.ts`                  | Asking a copy, or the public registry, with no permission within reach                       |
-| `lock.ts`                     | One at a time in an account                                                                  |
-| `check/check.ts`              | Check my account: the lines, the trial of the plan; the account's name in addresses          |
-| `check/there.ts`              | What the account holds, read once for all the lines                                          |
-| `check/{name,room,parts}.ts`  | Whose the names are; the account's limits; the release's files and images                    |
-| `check/costs.ts`              | What a copy costs, and what it is without                                                    |
+| In `src/`                       | What                                                                                         |
+| ------------------------------- | -------------------------------------------------------------------------------------------- |
+| `cloudflare/call.ts`            | The one place that holds the permission: asking Cloudflare, asking again, and giving it back |
+| `cloudflare/codes.ts`           | Cloudflare's codes as they were measured, its pages, and what a refusal of its becomes here  |
+| `cloudflare/names.ts`           | What a copy's things are called, and the marks by which a Worker is known to be a copy's     |
+| `cloudflare/small.ts`           | A Worker of the installer's own, put there and taken away                                    |
+| `cookies.ts`, `permission.ts`   | The three cookies; the sign-in at Cloudflare and its end                                     |
+| `form.ts`, `read.ts`            | The form of a plan, and one plan beside another; reading what came from outside              |
+| `account.ts`, `offers.ts`       | What the accounts hold; what an install is offered                                           |
+| `outside.ts`                    | Asking a copy, or the public registry, with no permission within reach                       |
+| `lock.ts`                       | One at a time in an account                                                                  |
+| `check/check.ts`                | Check my account: the lines, the trial of the plan; the account's name in addresses          |
+| `check/there.ts`                | What the account holds, read once for all the lines                                          |
+| `check/{name,room,parts}.ts`    | Whose the names are; the account's limits; the release's files and images                    |
+| `check/costs.ts`                | What a copy costs, and what it is without                                                    |
+| `work/carry.ts`                 | One request of the work: the lock, the check, and the next step in its order                 |
+| `work/{work,state,ends}.ts`     | The work as one request has it; how far it is, in the `installing` Worker; how a step ends   |
+| `put/{stores,gateways}.ts`      | The two file stores; the two gateways and the AI providers told to the account's             |
+| `put/program.ts`                | Putting one program up and reading it back: script, modules, versions, set times             |
+| `put/{values,bindings}.ts`      | What each setting holds in this copy; what a program is bound to, and the secrets drawn      |
+| `put/{form,assets}.ts`          | The form of an upload, and whether what is there has it; the files beside the main program   |
+| `put/{containers,addresses}.ts` | A program's containers and their image; opening the copy's addresses                         |
 
 - The permission's text is a private field of `Permission`, and only `toCookie` gives it out. Nothing in this package writes to `console`.
 - A name goes into an address by `at` alone, which makes it one step of the path.
 - Nothing is taken for a copy's by its name: ask `marksOf`, or for what carries no mark, `check/name.ts`.
+- A name is written down (`Work.willMake`) before anything of that name is made, and only once nothing has it. That note, a mark or a binding is what makes a thing the copy's.
+- A secret that is sent goes into `Asking.secrets` too, so that no refusal repeats it.
 - What is not known is `undetermined`: a list that can't be read whole is no list, and never an empty one.
 
 ## Tests
 
-In Node, against Cloudflare as `test/world.ts` keeps it in memory, whose waits take no time, and a release made up in `test/release.ts`. No test reaches a real account or the network. The suite counts the machine's programs (`CHECK_HOST` in `turbo.json`), since its later parts run in workerd and Chromium, and is left to `ci`.
+In Node, against Cloudflare as `test/world.ts` and `test/platform.ts` keep it in memory, whose waits take no time, and a release made up in `test/release.ts`; `test/putting.ts` has the work done as the page does. No test reaches a real account or the network. The suite counts the machine's programs (`CHECK_HOST` in `turbo.json`), since its later parts run in workerd and Chromium, and is left to `ci`.
 
 ## Dependencies
 

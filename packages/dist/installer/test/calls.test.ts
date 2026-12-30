@@ -86,3 +86,24 @@ test("a name is one step of an address, whatever is in it", () => {
   assert.equal(at`/accounts/${"a"}/workers/scripts/${"b/../c?d"}`, "/accounts/a/workers/scripts/b%2F..%2Fc%3Fd");
   for (const step of ["", ".", ".."]) assert.throws(() => at`/accounts/${step}`, TypeError);
 });
+
+// canon:r39y0h — The final panel shows the address, the one-time password and the probe credential, once, and no credential appears anywhere else
+test("no secret that was sent is told again, whole or in part, and an upload's token is not the permission", async () => {
+  const { reach, faults, asked } = world();
+  const secret = "Zq3-drawn-for-one-binding_81";
+  const put = { method: "PUT", body: { text: secret }, secrets: [secret] } as const;
+  const told = async (message: string) => {
+    faults.push(() => refuses(400, 10021, message));
+    const said = await permitted().ask(reach, "/accounts", put);
+    return said.ok ? "nothing refused" : said.said;
+  };
+  assert.equal(await told(`text ${secret} is too long, ${TOKEN} says`), "text … is too long, … says");
+  assert.equal(await told(`text ${secret.slice(3, 14)} is cut off`), null);
+  assert.equal(await told("the text is too long"), "the text is too long");
+
+  faults.push(() => refuses(401, 10000, "Not the token given"));
+  const session = "of-one-upload-alone";
+  const refused = await permitted().ask(reach, "/accounts", { ...put, session });
+  assert.equal(refused.ok ? null : refused.why, "refused", "which says nothing of the permission");
+  assert.equal(asked.at(-1)?.headers.get("authorization"), `Bearer ${session}`);
+});

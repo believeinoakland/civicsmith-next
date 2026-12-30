@@ -15,9 +15,11 @@
 // Rule: what is a copy's. Every Worker that the installer puts up carries marks beside its program, which the account
 // shows: the copy it is of, which part of it, and the release. A Worker is a copy's by these marks together with its
 // name, and never by its name alone. What can carry no mark is a copy's by its exact name, and only while a Worker so
-// marked is bound to it or runs it, or the copy's work is not finished: a file store, a gateway, containers, an image in
-// the account's registry. An install begins only where each of those names is free (`name` of `CheckName`). So neither
-// another copy's thing nor another program of the team's own is ever taken for this copy's, written over or removed.
+// marked is bound to it or runs it, or the copy's work, not finished yet, wrote the name down before it made the thing: a
+// file store, a gateway, containers, an image in the account's registry. An install begins only where each of those names
+// is free (`name` of `CheckName`), and a name is written down only once nothing has it, whatever leave was declined
+// before. So neither another copy's thing nor another program of the team's own is ever taken for this copy's, written
+// over or removed.
 
 import type { FileAbsent, FileAltered, MemberName, OpenRelease, ProgramName, ReadFile } from "@civicsmith/dist-bundler";
 import type { ProfileId } from "@civicsmith/found-jurisdictions";
@@ -482,8 +484,8 @@ export type Working = {
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export const LOCK_SECONDS: 600 = LOCK_SECONDSImpl;
 
-/** What `carry_on` answers: the step it did, whether it took up work that was broken off, and what comes next; or,
- *  after the last, how it ended. The page asks again until then.
+/** What `carry_on` answers: the step it did, whether the lock was taken for work that had been broken off, and what comes
+ *  next; or, after the last, how it ended. The page asks again until then.
  *
  *  Nothing says how far the work was but the account itself, read anew each time. So a browser that was closed, or a
  *  permission that ended, loses nothing: the same plan sent again goes on from what is there. */
@@ -552,8 +554,9 @@ export type VersionOlder = "version_older";
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 export type PlanOther = "plan_other";
 /** The short name is a copy's already, or for an update no copy's. A copy that was begun and not finished is no reason:
- *  its own plan goes on. Nor is one that this very plan finished, while nobody has claimed it: it is handed over again
- *  (`Finished.once`). */
+ *  its own plan goes on. Nor is one that this very plan finished from this very release, while nobody has claimed it: it
+ *  is handed over again (`Finished.once`). Or, as the work goes on, something that isn't known to be the copy's has a name
+ *  that it needs: `detail` is that name, and the thing is left as it is. */
 // canon:nepd3v — The check that nothing already exists probes the instance's file stores and fleet members, not only its main program
 // canon:hcz2z9 — No install overwrites another instance's fleet
 export type NameTaken = "name_taken";
@@ -572,7 +575,7 @@ export type HeldUnreadable = "held_unreadable";
 export type CloudflareAway = "cloudflare_away";
 /** Cloudflare refused what was asked. */
 export type CloudflareRefused = "cloudflare_refused";
-/** What was read back from the account is not what the release has. */
+/** What was read back from the account is not what the release has: `detail` names the first thing that is otherwise. */
 // canon:zpfv0m — A deploy verified is not a build serving: each step is read back, not believed
 export type ReadBackDiffers = "read_back_differs";
 /** A part did not say within the time given that it serves this release: `detail` names each. */

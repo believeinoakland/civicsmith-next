@@ -4,11 +4,12 @@ import type { PageHead } from "@civicsmith/slice-public-read";
 import type { Account, Copy, InstallerReach, Known, Looked, Plan, Told } from "../contract.ts";
 import { at, type Failed, type Permission, type Said, UNREAD } from "./cloudflare/call.ts";
 import { refusalOf } from "./cloudflare/codes.ts";
-import { type Marks, marksOf, nameOf, PLAN } from "./cloudflare/names.ts";
-import { isAccountId, readPlan } from "./form.ts";
+import { type Marks, marksOf, nameOf } from "./cloudflare/names.ts";
+import { isAccountId } from "./form.ts";
 import { offersOf } from "./offers.ts";
 import { askOutside } from "./outside.ts";
 import { type Fields, isFields, jsonIn, listIn, textIn } from "./read.ts";
+import { NOTHING_DONE, planIn, readState, type State } from "./work/state.ts";
 
 // ---- the accounts, and the Workers of one ----
 
@@ -55,18 +56,35 @@ export async function workersIn(
 const markedAmong = (workers: readonly Worker[]): readonly Marks[] =>
   workers.flatMap(({ marks }) => (marks === null ? [] : [marks]));
 
-/** What a Worker is bound to, as the account shows it: a secret by its name and never its value. */
+/** How a Worker is set, as the account shows it: a secret by its name and never its value. */
+export async function settingsOf(
+  permission: Permission,
+  reach: InstallerReach,
+  account: string,
+  worker: string,
+): Promise<Said<Fields>> {
+  const said = await permission.ask(reach, at`/accounts/${account}/workers/scripts/${worker}/settings`);
+  if (!said.ok) return said;
+  return isFields(said.value) && Array.isArray(said.value["bindings"]) ? { ok: true, value: said.value } : UNREAD;
+}
+
+/** What a Worker is bound to. */
 export async function bindingsOf(
   permission: Permission,
   reach: InstallerReach,
   account: string,
   worker: string,
 ): Promise<Said<readonly Fields[]>> {
-  const said = await permission.ask(reach, at`/accounts/${account}/workers/scripts/${worker}/settings`);
-  if (!said.ok) return said;
-  const bindings = isFields(said.value) ? said.value["bindings"] : undefined;
-  return Array.isArray(bindings) ? { ok: true, value: bindings.filter(isFields) } : UNREAD;
+  const said = await settingsOf(permission, reach, account, worker);
+  return said.ok ? { ok: true, value: bindingsIn(said.value) } : said;
 }
+export const bindingsIn = (settings: Fields): readonly Fields[] => listIn(settings["bindings"]).filter(isFields);
+
+/** The names of the things that a Worker is bound to or told of. */
+export const namesBound = (bindings: readonly Fields[]): readonly string[] => [
+  ...plainIn(bindings).values(),
+  ...bindings.map(({ bucket_name: store }) => store).filter((store) => typeof store === "string"),
+];
 
 /** What a Worker is told in plain text, by the names of its settings. */
 export const plainIn = (bindings: readonly Fields[]): ReadonlyMap<string, string> =>
@@ -81,17 +99,17 @@ export const plainIn = (bindings: readonly Fields[]): ReadonlyMap<string, string
 const known = <T>(value: T): Known<T> => ({ known: true, value });
 const unknown = (why: "silent" | "older" | "untold"): Known<never> => ({ known: false, why });
 
-/** The plan that a copy's work was begun with, as it stands in the account. */
+/** The plan that a copy's work was begun with, and how far that work is, as both stand in the account. */
 export async function begunWith(
   permission: Permission,
   reach: InstallerReach,
   account: string,
   copy: string,
-): Promise<Known<Plan> | Failed> {
-  const told = await bindingsOf(permission, reach, account, nameOf(copy, "installing"));
-  if (!told.ok) return told.why === "permission" ? told : unknown("silent");
-  const plan = readPlan(jsonIn(plainIn(told.value).get(PLAN) ?? ""));
-  return plan?.account === account && plan.name === copy ? known(plan) : unknown("older");
+): Promise<{ readonly plan: Known<Plan>; readonly state: State } | Failed> {
+  const said = await bindingsOf(permission, reach, account, nameOf(copy, "installing"));
+  if (!said.ok) return said.why === "permission" ? said : { plan: unknown("silent"), state: NOTHING_DONE };
+  const told = plainIn(said.value);
+  return { plan: planIn(told, account, copy), state: readState(told) };
 }
 
 /** The address a copy is reached at, or `null`. Every program is told the copy's address before it is opened, so for
@@ -126,8 +144,9 @@ async function copyOf(
   const main = workers.find(({ part }) => part === "main");
   const isAtWork = workers.some(({ part }) => part === "installing");
   const finished = !isAtWork && main !== undefined && main.finished !== null;
-  const begun = isAtWork ? await begunWith(permission, reach, account, name) : finished ? null : unknown("older");
-  if (begun !== null && "ok" in begun) return begun;
+  const work = isAtWork ? await begunWith(permission, reach, account, name) : null;
+  if (work !== null && "ok" in work) return work;
+  const begun = work !== null ? work.plan : finished ? null : unknown("older");
   const address = main === undefined ? null : await addressOf(permission, reach, account, name, finished);
   if (address !== null && typeof address !== "string") return address;
   const members = workers.flatMap(({ part }): MemberName[] => (part === "main" || part === "installing" ? [] : [part]));

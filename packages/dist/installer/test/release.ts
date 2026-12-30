@@ -1,6 +1,6 @@
-// A small release for these tests, made up by hand, and a plan to install it: a main program, and four members with what the lines of the check and
-// the names of a copy's things rest on.
-import { type OpenRelease, type ProgramName, type ProgramSettings } from "@civicsmith/dist-bundler";
+// A small release for these tests, made up by hand, and a plan to install it: a main program, and four members with what
+// the lines of the check and the names of a copy's things rest on.
+import type { OpenRelease, ProgramName, ProgramSettings, ReleasedFile } from "@civicsmith/dist-bundler";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { Plan } from "../contract.ts";
 import type { Release } from "../src/check/there.ts";
@@ -16,7 +16,7 @@ export const planOf = (over: object = {}): Plan =>
     }),
   );
 
-type Stated = Partial<Omit<ProgramSettings, "program">>;
+export type Stated = Partial<Omit<ProgramSettings, "program">>;
 
 const provider = { from: "made_in_account", dockerfile: "container/Dockerfile", target: "npm", arguments: {} } as const;
 const DIGEST = `sha256:${"0".repeat(64)}`;
@@ -56,36 +56,53 @@ const STATED: Partial<Record<ProgramName, Stated>> = {
   "sheet-worker": { calledAs: null },
 };
 
-function programOf(program: ProgramName): OpenRelease["programs"][ProgramName] {
-  const settings: ProgramSettings = {
-    ...{ format: "civicsmith-settings/1", program, module: "worker.js", compatibilityDate: "2026-07-01" },
-    ...{ compatibilityFlags: [], cpuMilliseconds: null, subrequests: null, requestLogs: false, schedules: [] },
-    ...{ hasAddress: false, calledAs: program.toUpperCase(), bindings: [], containers: [], images: [], gateways: [] },
-    interface: null,
-    ...STATED[program],
+/** The files of a program beside its script, each its text by its place. */
+const FILES: Partial<Record<ProgramName, Readonly<Record<string, string>>>> = {
+  main: { "data.bin": "data", "interface/index.html": "<p>the page</p>", "interface/program/app.js": "let page;" },
+};
+const kindOf = (path: string): ReleasedFile["kind"] => (path.startsWith("interface/") ? "interface" : "module_data");
+
+/** The release of these tests. `altered` is a file of it that isn't as it was signed, and `more` states its programs
+ *  anew. */
+export function released(version: string, altered?: string, more: typeof STATED = {}): Release {
+  const bytes = new Map<string, Uint8Array>();
+  const fileOf = (program: ProgramName, path: string, kind: ReleasedFile["kind"], text: string): ReleasedFile => {
+    const written = new TextEncoder().encode(text);
+    bytes.set(`${program}/${path}`, written);
+    return { program, path, kind, sha256: sha256(written), bytes: written.length };
   };
+  const programOf = (program: ProgramName): OpenRelease["programs"][ProgramName] => ({
+    settings: {
+      ...{ format: "civicsmith-settings/1", program, module: "worker.js", compatibilityDate: "2026-07-01" },
+      ...{ compatibilityFlags: [], cpuMilliseconds: null, subrequests: null, requestLogs: false, schedules: [] },
+      ...{ hasAddress: false, calledAs: program.toUpperCase(), bindings: [], containers: [], images: [], gateways: [] },
+      interface: null,
+      ...STATED[program],
+      ...more[program],
+    },
+    script: fileOf(program, "worker.js", "script", `// ${program} of ${version}`),
+    files: Object.entries(FILES[program] ?? {}).map(([path, text]) => fileOf(program, path, kindOf(path), text)),
+  });
+  const refused = (file: string) => ({ ok: false, code: "file_altered", file }) as const;
   return {
-    settings,
-    script: { program, path: "worker.js", kind: "script", sha256: sha256(program), bytes: 1 },
-    files: [],
+    version,
+    statement: sha256(version),
+    programs: {
+      main: programOf("main"),
+      agent: programOf("agent"),
+      "ai-tester": programOf("ai-tester"),
+      "archive-worker": programOf("archive-worker"),
+      browser: programOf("browser"),
+      "file-scanner": programOf("file-scanner"),
+      keyholder: programOf("keyholder"),
+      "ocr-worker": programOf("ocr-worker"),
+      "pdf-worker": programOf("pdf-worker"),
+      "sheet-worker": programOf("sheet-worker"),
+    },
+    read: async ({ program, path }) => {
+      const file = `${program}/${path}`;
+      return file === altered ? refused(file) : { ok: true, value: there(bytes.get(file)) };
+    },
+    readAll: async () => (altered === undefined ? { ok: true, value: null } : refused(altered)),
   };
 }
-
-/** The release of these tests. `altered` is a file of it that isn't as it was signed. */
-export const released = (version: string, altered?: string): Release => ({
-  version,
-  programs: {
-    main: programOf("main"),
-    agent: programOf("agent"),
-    "ai-tester": programOf("ai-tester"),
-    "archive-worker": programOf("archive-worker"),
-    browser: programOf("browser"),
-    "file-scanner": programOf("file-scanner"),
-    keyholder: programOf("keyholder"),
-    "ocr-worker": programOf("ocr-worker"),
-    "pdf-worker": programOf("pdf-worker"),
-    "sheet-worker": programOf("sheet-worker"),
-  },
-  readAll: async () =>
-    altered === undefined ? { ok: true, value: null } : { ok: false, code: "file_altered", file: altered },
-});

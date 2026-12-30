@@ -7,6 +7,10 @@ import type { InstallerReach } from "../contract.ts";
 import { Permission } from "../src/cloudflare/call.ts";
 import { type Marks, tagsOf } from "../src/cloudflare/names.ts";
 import { isFields, textIn } from "../src/read.ts";
+import { gives, refuses } from "./answers.ts";
+import { filesBegun, filesTaken, type Holds, madeIn, ofWorker, uploaded, type Worker } from "./platform.ts";
+
+export { gives, refuses } from "./answers.ts";
 
 export const BUILD = { client: "the-installer-of-these-tests", address: "https://install.example.org" };
 export const [HARBOR, RIVER] = ["1".repeat(32), "2".repeat(32)] as const;
@@ -23,45 +27,7 @@ export function there<T>(value: T | null | undefined): T {
 export const permitted = (): Permission =>
   there(Permission.ofCookie(`account.programs.files.containers.gateways.logs~${encodeURIComponent(TOKEN)}`));
 
-/** Cloudflare's two forms of an answer. */
-export const gives = (result: JsonValue, info: JsonValue = null): Response =>
-  Response.json({ success: true, errors: [], result, result_info: info });
-export const refuses = (
-  status: number,
-  code: number,
-  message: string,
-  headers: Record<string, string> = {},
-): Response => Response.json({ success: false, errors: [{ code, message }], result: null }, { status, headers });
-
-type Worker = {
-  readonly tags: readonly string[];
-  readonly bindings: readonly JsonValue[];
-  readonly isOpen: boolean;
-  readonly schedules: readonly string[];
-};
-/** What an account has beside its Workers. A test changes it as it likes. */
-type Holds = {
-  /** Whether it is on the paid plan, and whether its storage of files is on. */
-  isPaid: boolean;
-  hasFiles: boolean;
-  /** Its name in addresses. */
-  address: string | null;
-  readonly stores: string[];
-  readonly gateways: string[];
-  /** The classes of objects, each `[id, Worker, class]`, and the containers, each `[name, id of the class]`. */
-  readonly spaces: (readonly [string, string, string])[];
-  readonly containers: (readonly [string, string])[];
-};
 type Account = { readonly name: string; readonly workers: Map<string, Worker> | "hidden"; readonly holds: Holds };
-
-/** What a Worker is put up with, as far as anything here asks. */
-const metadataOf = async (request: Request): Promise<Readonly<Record<string, unknown>>> => {
-  const part = (await request.formData()).get("metadata");
-  assert.ok(part instanceof Blob);
-  const metadata: unknown = JSON.parse(await part.text());
-  assert.ok(isFields(metadata));
-  return metadata;
-};
 
 export function world() {
   let now = Date.UTC(2026, 11, 30, 9, 30);
@@ -76,6 +42,9 @@ export function world() {
 
   /** What Cloudflare's management interface answers. */
   async function managed(request: Request, { pathname, searchParams }: URL): Promise<Response> {
+    const [, of] = /^\/client\/v4\/accounts\/(\w+)\/workers\/assets\/upload$/.exec(pathname) ?? [];
+    const owner = accounts.get(of ?? "");
+    if (owner !== undefined) return filesTaken(request, owner.holds);
     const bearer = request.headers.get("authorization");
     if (bearer !== `Bearer ${TOKEN}` || signIn.revoked.includes(TOKEN))
       return refuses(401, 10000, "Authentication error");
@@ -94,36 +63,30 @@ export function world() {
   }
 
   /** What it answers of an account's Workers. */
-  async function script(request: Request, rest: string, workers: Map<string, Worker>, { isPaid }: Holds) {
-    const [, name, of] = /^workers\/scripts(?:\/([\w-]+)(?:\/(\w+))?)?$/.exec(rest) ?? [];
+  async function script(request: Request, rest: string, workers: Map<string, Worker>, holds: Holds) {
+    const [, name, of] = /^workers\/scripts(?:\/([\w-]+)(?:\/([\w/-]+))?)?$/.exec(rest) ?? [];
     if (name === undefined)
       return gives(
         [...workers].map(([id, { tags, schedules }]) => ({
           ...{ id, tags: [...tags], handlers: schedules.length > 0 ? ["fetch", "scheduled"] : ["fetch"] },
         })),
       );
-    if (request.method === "PUT") {
-      const { bindings, tags, limits } = await metadataOf(request);
-      if (limits !== undefined && !isPaid)
-        return refuses(400, 100328, "CPU limits are not supported for the Free plan.");
-      const told = Array.isArray(bindings) ? bindings : [];
-      const tagged = (Array.isArray(tags) ? tags : []).filter((tag) => typeof tag === "string");
-      workers.set(name, { tags: tagged, bindings: told, isOpen: false, schedules: [] });
-      return gives({ id: name });
-    }
+    if (of === undefined && request.method === "PUT") return uploaded(request, name, workers, holds);
+    if (of === "assets-upload-session") return filesBegun(request, holds);
     const worker = workers.get(name);
     if (worker === undefined) return refuses(404, 10007, "This Worker does not exist on your account.");
     if (request.method === "DELETE") {
       workers.delete(name);
       return gives(null);
     }
-    if (of === "schedules") return gives({ schedules: worker.schedules.map((cron) => ({ cron })) });
-    return gives(of === "settings" ? { bindings: [...worker.bindings] } : { enabled: worker.isOpen });
+    return there(await ofWorker(request, { name, of }, worker, workers));
   }
 
   /** What it answers of all else in an account. */
   async function other(request: Request, rest: string, holds: Holds, asks: URLSearchParams): Promise<Response> {
-    const { stores, gateways, spaces, containers } = holds;
+    const { stores, gateways, spaces, containers, made, providers } = holds;
+    const answered = rest.startsWith("workers/") ? null : await madeIn(request, rest, holds);
+    if (answered !== null) return answered;
     if (rest === "r2/buckets") {
       if (!holds.hasFiles) return refuses(403, 10042, "Please enable R2 through the Cloudflare Dashboard.");
       const part = there(asks.get("name_contains"));
@@ -131,14 +94,17 @@ export function world() {
     }
     if (rest === "containers/applications") {
       if (!holds.isPaid) return refuses(401, 1000, "Unauthorized: You do not have access to Cloudflare Containers.");
-      return gives(containers.map(([name, id]) => ({ id: name, name, durable_objects: { namespace_id: id } })));
+      return gives(
+        containers.map(([name, id]) => ({ ...made.get(name), id: name, name, durable_objects: { namespace_id: id } })),
+      );
     }
     /** These come in pages, and Cloudflare says how many things there are and not how many pages. */
     const paged = (all: readonly JsonValue[]): Response => {
       const [page, size] = [Number(asks.get("page")), Number(asks.get("per_page"))];
       return gives(all.slice((page - 1) * size, page * size), { page, per_page: size, total_count: all.length });
     };
-    if (rest === "ai-gateway/gateways") return paged(gateways.map((id) => ({ id })));
+    if (rest === "ai-gateway/gateways") return paged(gateways.map((id) => ({ ...made.get(id), id })));
+    if (rest === "ai-gateway/custom-providers") return paged(providers);
     if (rest === "workers/durable_objects/namespaces")
       return paged(spaces.map(([id, script, of]) => ({ id, script, class: of })));
     assert.equal(rest, "workers/subdomain");
@@ -224,7 +190,8 @@ export function world() {
       const workers = new Map<string, Worker>();
       const holds: Holds = {
         ...{ isPaid: true, hasFiles: true, address: "port" },
-        ...{ stores: [], gateways: [], spaces: [], containers: [] },
+        ...{ stores: [], gateways: [], spaces: [], containers: [], providers: [], rollouts: [] },
+        ...{ made: new Map(), sessions: new Map() },
       };
       accounts.set(id, { name, workers: hidden ?? workers, holds });
       return {
