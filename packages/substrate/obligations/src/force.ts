@@ -14,6 +14,7 @@ import {
   overridesAt,
   type Relation,
   relationsAt,
+  roleKinds,
   takenBack,
   versionInForce,
 } from "@civicsmith/substrate-norms";
@@ -149,8 +150,8 @@ export const withSight = (ctx: CallContext, projects: "all" | readonly string[])
  *  another version of the instrument, or something done to the source, since it was of another day turns on what dates
  *  that, since whoever sees the one and not its day reads a doubt; and on no more of it, since whoever doesn't see it reads
  *  the same. An override that wasn't over counts though the source was in force, since it was then put aside for whoever
- *  owes, and with it all by which it is told whether its norm binds them (`bindingBehind`). Of one that was over, what ended it counts: whoever doesn't see that
- *  reads the source as displaced still. With `ofOwn` all counts too by which it is told whether the source itself binds
+ *  owes, and with it all by which it is told whether its norm binds them (`bindingBehind`). Of one that was over, what
+ *  ended it counts: whoever doesn't see that reads the source as displaced still. With `ofOwn` all counts too by which it is told whether the source itself binds
  *  whoever owes. */
 export function forceBehind(
   state: ObligationsState,
@@ -197,12 +198,14 @@ export function forceBehind(
   const takePortion = (norm: NormId, path: PortionPath | null): void => {
     portionsBy.set(norm, [...(portionsBy.get(norm) ?? []), path]);
   };
-  /** What says when a version began: its stated bound, or else the two captures that it rests on. */
+  /** What says when a version began: its stated bound, and the two captures that it rests on, which may shut out a day that
+   *  the bound doesn't. */
   const startOf = ({ period: { start }, basis }: Norm): readonly string[] => {
-    if (!start.stated) return basis !== null && "captures" in basis ? basis.captures.map((one) => one.document) : [];
-    if (!("event" in start)) return [start.cites.document];
+    const captures = basis !== null && "captures" in basis ? basis.captures.map((one) => one.document) : [];
+    if (!start.stated) return captures;
+    if (!("event" in start)) return [start.cites.document, ...captures];
     events.add(start.event);
-    return [];
+    return captures;
   };
   const endOf = ({ period: { end } }: Norm): readonly string[] => {
     if (!end.stated) return [];
@@ -228,6 +231,9 @@ export function forceBehind(
     const attested = [governing, putOffBy].flatMap((one) => (one === null ? [] : [attestedIn(state, ctx, id, one)]));
     if (!attested.every((one) => one.length > 0 && one.every((document) => by.includes(document)))) events.add(id);
   };
+  const takeDayOf = ({ cites, effective }: Relation): void => {
+    if (effective !== null && "event" in effective) takeDay(effective.event, [cites.document]);
+  };
   /** What says when a norm was in force, by its bounds and by the relations on it that count, or whose day does. */
   const takeNorm = (id: NormId, counts: (relation: Relation, norm: Norm) => boolean | "day"): void => {
     beside.push(id);
@@ -236,11 +242,25 @@ export function forceBehind(
     documents.push(...startOf(norm.value), ...endOf(norm.value));
     for (const relation of actsAt(id)) {
       const how = counts(relation, norm.value);
-      const { cites, effective } = relation;
       if (how === true) takeAct(relation);
-      else if (how === "day" && effective !== null && "event" in effective) takeDay(effective.event, [cites.document]);
+      else if (how === "day") takeDayOf(relation);
     }
   };
+  /** What took back a vote that enacted a norm, or that ended it or an override of it, where the answer turns on that, and
+   *  its day where it is passed over; and always the next version that such a vote enacted, which tells of it whenever it was,
+   *  and without which it would turn on it. */
+  const takeUndoing = (id: NormId, isTurning: boolean): void => {
+    for (const one of takenBack(state.norms, ctx, id)) {
+      if (one.next !== null) beside.push(one.next);
+      if (isTurning) {
+        documents.push(...one.documents);
+        events.add(one.event);
+      } else if (one.next === null) takeDay(one.event, one.documents);
+    }
+  };
+  const { renumbers, recodifies } = roleKinds(state.norms);
+  /** Whether an act moves a norm, or a part of it: an end that may have come with a move is none. */
+  const isMove = ({ kind }: Relation): boolean => kind === renumbers || kind === recodifies;
   /** What shuts a version of the instrument out on the days: its start, its end, or what was done to it. Of a version that
    *  is limited itself, not what whoever sees it sees anyway. */
   const takeShutOut = (norm: Norm): void => {
@@ -258,29 +278,26 @@ export function forceBehind(
       const reason = read.ok ? read.value.answer.reason : null;
       if (reason === null || !("excludedBy" in reason)) continue;
       const by = actsAt(norm.id).find(({ id }) => id === reason.boundBy);
+      if (reason.excludedBy === "end") {
+        takeUndoing(norm.id, false);
+        for (const one of actsAt(norm.id)) if (isMove(one) && actsOn(one, norm, source.path)) takeDayOf(one);
+      }
       if (by !== undefined) takeAct(by);
       else documents.push(...(reason.excludedBy === "start" ? startOf : endOf)(norm).filter((one) => !isSeenWith(one)));
     }
   };
-  // What was done to a version whose end nothing states may be what tells that it stood till then.
+  // What was done to a version whose end nothing states may be what tells that it stood till then; to a part alone of one
+  // asked of whole, it never is. Of one that surely wasn't in force, only when it was moved may make a doubt.
   const isCovered = answers.some(({ reason }) => "covered" in reason);
-  const howActs = (one: Relation, norm: Norm): boolean | "day" =>
-    actsOn(one, norm, source.path) && (withEnd || (isCovered && !norm.period.end.stated) || "day");
-  /** What took back the vote that enacted a norm, where the answer turns on that, and its day where it is passed over; and
-   *  always the next version that such a vote enacted, without which it would turn on it. */
-  const takeUndoing = (id: NormId, isTurning: boolean): void => {
-    for (const one of takenBack(state.norms, ctx, id)) {
-      if (one.next !== null) beside.push(one.next);
-      if (!isTurning) {
-        takeDay(one.event, one.documents);
-        continue;
-      }
-      documents.push(...one.documents);
-      events.add(one.event);
-    }
+  const isOut = answers.every(({ answer }) => answer === "not_in_force");
+  const howActs = (one: Relation, norm: Norm): boolean | "day" => {
+    if (!actsOn(one, norm, source.path)) return false;
+    const mayEnd = one.to.path === null || source.path !== null;
+    if (withEnd || (isCovered && !norm.period.end.stated && mayEnd)) return true;
+    return (!isOut || isMove(one)) && "day";
   };
   for (const id of norms) {
-    takeUndoing(id, isUnsure);
+    takeUndoing(id, isUnsure || withEnd);
     takeNorm(id, (one, norm) => isUnsure || boundBy.has(one.id) || howActs(one, norm));
     if (knownBy.size > 0) {
       const known = knownThroughOf(state.norms, ctx, id);
