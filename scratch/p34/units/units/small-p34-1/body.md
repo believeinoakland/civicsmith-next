@@ -17,7 +17,7 @@ Harvest map §6 item 1246.
 - **Money's handle, not `standsOn` alone.** The notice said "by `standsOn`". That answers ids without telling which are the amounts, and never how a figure was read (C, or B once a second member attested it), so the letter would have been too strong.
 - **One bound, `trigger`,** for the day and the amount, so that the closed list `BoundKind` of `slice/basis`, and with it the checker's recompute, stays as it is.
 - **An amount in a limited document doesn't limit the leg.** `withheld` tells it, as with a document that a passage's connection came through.
-- **An amount read from a table has no document that the record tells.** In a published reading the leg's letter then can't be told, and two legs aren't said to be independent.
+- **An amount read from a table has no document that the record tells.** The leg's letter then can't be told, since that document may have come by a weaker way than the figure was read, and two legs aren't said to be independent. Port B's `documentUnder` of `substrate/money` will tell the document; the leg takes it in once that is on `main` (`owed/b13-condition.md`).
 - **No day is compared for a copy of a letter sent without a text:** nobody can say since when its words are the team's. For a reply only a letter that isn't known to be later counts, since a later one may quote the reply.
 
 ## Notices met by the code already

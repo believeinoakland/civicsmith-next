@@ -23,3 +23,6 @@
 - 00:12 FINAL NUMBERS: 1246 = small-p34-1, 1247 = 14a, 1248 = Port B's duties step 2; next free 1249. ny1hrh6fv is ours (small-p34-1), Port B told.
 - 00:20 1249 = Port B's (screens, list of set aside); next free 1250. TO DO, small, after the joint: openDraftings, openActionProposals, openComparisons take 'aside' as parseProposalsAsked has it (Port B asks; tell it when in).
 - 00:21 14a WRITTEN (1b4baee3a); n75yfta4w closes with 12a. BLIND READER STARTED. Lander of the joint told of edge/words' missing words for photos.
+- 00:31 8b MENDED (sm-b14-binds fab2debf2; scratch/port-b15/units/b14-binds/mends.md on claude/port-b15-scratch): NEW READER WANTED at the next free place. Flaws nz5rje4tv, n98e54kzd raised by Port B. Port B's two points on earns.ts sent to small-p34-1's reader. 1244 built (sm-b15-contrary f5fdf2142), 'For Port' 5 and 8 changed.
+- 00:33 act-case WRITTEN (6a5af3e7b; lands with 8b's case-checks): READER WANTED (next place; judge its doubt 6). STARTED: new reader of 8b's mends (fab2debf2).
+- 00:36 14a READ (mends ddc35fd1a, f484f93e0: its LANDER reads them, above all signRun and isLive). STARTED: blind reader of act-case.
