@@ -1641,8 +1641,7 @@ test("what a contradiction, a person's basis or the timeline names is in the doc
     clean("reference_unlisted", person(basis));
     has("reference_unlisted", person(basis, []), {});
   }
-  for (const basis of ["consent", "already_public"] as const)
-    clean("reference_unlisted", person(basis, []));
+  for (const basis of ["consent", "already_public"] as const) clean("reference_unlisted", person(basis, []));
   has("reference_unlisted", person("consent", [], " "), {});
   const item = { when: null, what: "It was signed", source: { material: MEMO } };
   has("reference_unlisted", { timeline: { theyDid: [], weDid: [item] } }, { material: MEMO });
