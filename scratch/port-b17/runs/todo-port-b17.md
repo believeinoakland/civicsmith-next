@@ -78,3 +78,4 @@
 - 1310 MERGED 07:45 UTC. #17 has stopped; prompt for #18 in runs/PROMPT-PORT-B18.md
 - 09:17 Port #36: joint 36 (1313) and joint 37 (1314, with claude/br-every-day) are ON MAIN, so claude/sm-b17-portions and -ends WAIT FOR NOTHING any more: take main in, make displacing/own and asRule in slice/norm-answers, a new reader, the suites once, merge. n98e54kzd is closed; nh6e832yy stays ours. Port #37 follows #36 shortly
 - 09:27 Port #37 = session_012hdw2S8fAjPYSjakR6c27a has taken over from #36; it lands claude/br-14b next. Tell IT, not #36, that #18 has begun
+- 09:35 Bob: refresh now. Page updated by claude/sm-b17-handover-2; prompt in runs/PROMPT-PORT-B18.md
