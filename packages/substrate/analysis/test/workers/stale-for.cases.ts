@@ -49,6 +49,7 @@ import {
   PROJECT_A,
   PROJECT_B,
   PROJECT_C,
+  PROJECTS,
   page,
   payment,
   RULE,
@@ -344,6 +345,30 @@ export const Cases = casesObject({
     await pass(w);
     assert.deepEqual([since(w, id), marks(w, of)], [{ carl: "04-09" }, [[false, true]]]);
   },
+
+  // canon:m3nb22 — A count is a disclosure
+  "of more projects than are told apart, who is in all that a mark names isn't kept in it by a letter of one more":
+    async (s) => {
+      const w = await world(s);
+      const fact = await paid(w);
+      const id = await total(w, { moneyFacts: [fact] });
+      const isStaleTo = (projects: readonly Id<string>[]) => {
+        const ctx: CallContext = { ...w.ctx.bo, sight: { ...w.ctx.bo.sight, projects } };
+        return value(gradeFactsOf(w.analysis, ctx, id)).status === "stale";
+      };
+      const five = PROJECTS.slice(0, 5);
+      const [first, , , , , sixth] = PROJECTS;
+      if (first === undefined || sixth === undefined) assert.fail("there are six projects");
+      const all = () => [isStaleTo([]), isStaleTo([first]), isStaleTo(five), isStaleTo(PROJECTS)];
+
+      for (const [at, project] of five.entries()) await says(w, `2026-04-0${at + 1}`, fact, "preliminary", project);
+      await pass(w);
+      assert.deepEqual(all(), [false, true, true, true]);
+      for (const [at, project] of five.entries()) await says(w, `2026-04-1${at}`, fact, "final", project);
+      await says(w, "2026-04-20", fact, "preliminary", sixth);
+      await pass(w);
+      assert.deepEqual(all(), [false, false, false, true]);
+    },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a letter limited since takes from the others what they were told by it, and one that had no part in it nothing":

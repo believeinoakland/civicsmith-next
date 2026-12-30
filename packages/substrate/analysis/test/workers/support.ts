@@ -271,6 +271,11 @@ export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
 /** Two projects of Ada's that neither Ann nor Bo is in. Bea is in the first of them, and Carl there and in project A. */
 export const PROJECT_B = "PRJ-2026-0002" as Id<string>;
 export const PROJECT_C = "PRJ-2026-0003" as Id<string>;
+/** These and three more, two more than are told apart one by one. */
+export const PROJECTS: readonly Id<string>[] = [
+  ...[PROJECT_A, PROJECT_B, PROJECT_C],
+  ...["PRJ-2026-0004", "PRJ-2026-0005", "PRJ-2026-0006"].map((one) => one as Id<string>),
+];
 
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
@@ -459,11 +464,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
-  value(
-    registerProjectReader(kernel, (project) =>
-      [PROJECT_A, PROJECT_B, PROJECT_C].includes(project) ? { owners: [actor("ada")] } : null,
-    ),
-  );
+  value(registerProjectReader(kernel, (project) => (PROJECTS.includes(project) ? { owners: [actor("ada")] } : null)));
   const missingPassages = new Set<string>();
   const untoldPassages = new Set<string>();
   const notInUse = new Set<string>();

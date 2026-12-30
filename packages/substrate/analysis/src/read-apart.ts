@@ -83,14 +83,17 @@ export function areAllConcerned(
 export type Marking = { readonly input: string; readonly reading: Concerned };
 
 /** What a pass makes of a calculation whose figures were judged, given those of its marks that stand and say whom they
- *  concern: which of these stand on, that is those of which everybody whom they concern reads the figures otherwise still;
- *  and a new one for each reading that reads them so and that none of these concerns. `read` is how many readings were
- *  judged.
+ *  concern: which of these stand on, that is those of which everybody whom they concern reads the figures otherwise still,
+ *  who is in no project but the mark's among them, so that none stands on by what only another's paper does; and a new one
+ *  for each reading that reads them so and that none of these concerns. One whose limits to several projects aren't those
+ *  of now is made anew, since it says of who is kept from one of these what is so no more. `read` is how many readings
+ *  were judged.
  *
  *  Only the projects that change an answer tell readings apart, and those that a mark standing names, which keep their
  *  place: a letter of one project beside papers of three others makes one mark. A reading that doesn't see the calculation
  *  is none. Where it isn't known by what readers are told apart, or whoever is in all of them doesn't see it, whom a mark
- *  would tell of what they can't see isn't known either: none is made, and those that stand are left as they are. */
+ *  would tell of what they can't see isn't known either: none is made, and those that stand are left as they are, but for
+ *  one whose own reading reads the figures as they were. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 // canon:m3nb22 — A count is a disclosure
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -117,29 +120,49 @@ export function figuresMarked<Mark extends { readonly reading: Concerned }>(
     return found;
   };
 
+  /** Where no more can be judged of a mark than how who is in its projects alone reads the figures. */
+  const alone = () => ({
+    stay: standing.filter(({ reading }) => {
+      const own = readBy(reading.set);
+      return own === null || own.otherwise !== null;
+    }),
+    made: [],
+    read: known.size,
+  });
+
   const limits = limitsUnder(state, whole, calculation);
-  if (limits === null) return { stay: standing, made: [], read: 1 };
+  if (limits === null) return alone();
   const named = [...new Set(standing.flatMap(({ reading }) => reading.among))];
-  const several = [...standing.flatMap(({ reading }) => reading.joint), ...limits.filter((one) => one.length > 1)];
+  const several = new Map(limits.filter((one) => one.length > 1).map((one) => [one.toSorted().join(" "), one]));
+  /** The limits to several projects that bear on some of these, each by its key. */
+  const jointOf = (projects: readonly string[]) =>
+    [...several].filter(([, limit]) => limit.some((one) => projects.includes(one)));
+  const isJointNow = ({ among, joint }: Concerned): boolean => {
+    const held = new Set(joint.map((one) => one.toSorted().join(" ")));
+    const now = jointOf(among);
+    return now.length === held.size && now.every(([key]) => held.has(key));
+  };
 
   const answerOf = (set: readonly string[]) => {
     const one = readBy(set);
     return one === null ? "unseen" : one.otherwise !== null;
   };
   const all = [...new Set([...named, ...limits.flat().sort()])];
-  if (readBy(all) === null) return { stay: standing, made: [], read: known.size };
+  if (readBy(all) === null) return alone();
   const among = telling(all, named, answerOf);
   const readings = setsOf(among).flatMap((set) => {
     const one = readBy(set);
     return one === null ? [] : [{ set, ...one }];
   });
   const stay = standing.filter(({ reading }) => {
-    const readers = readings.filter(({ ctx }) => isConcerned(state, ctx, reading));
-    return readers.length > 0 && readers.every(({ otherwise }) => otherwise !== null);
+    // Past `APART_MAX` projects it may be none of the readings.
+    const own = readBy(reading.set);
+    if (own === null || own.otherwise === null || !isConcerned(state, own.ctx, reading)) return false;
+    return (
+      isJointNow(reading) && readings.every((one) => one.otherwise !== null || !isConcerned(state, one.ctx, reading))
+    );
   });
-  const joint = [...new Map(several.map((one) => [one.join(" "), one])).values()].filter((limit) =>
-    limit.some((one) => among.includes(one)),
-  );
+  const joint = jointOf(among).map(([, limit]) => limit);
   const made: Marking[] = [];
   for (const { set, ctx, otherwise } of readings) {
     if (otherwise === null || stay.some(({ reading }) => isConcerned(state, ctx, reading))) continue;
