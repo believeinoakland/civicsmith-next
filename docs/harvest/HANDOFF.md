@@ -2,11 +2,11 @@
 
 > **No test is run unnecessarily.** Bob, 29 December 2026, typed to Arch #30: "WHY are tests STILL being run unnecessarily??? You've been told in every possible way to not run tests unnecessarily." and "What I care about is that it stop - to the point that when I ask in the future whether tests are being run unnecessarily that truthful answer must always be: NO."
 >
-> Tests run only through the record: one file by `pnpm -w once test/x.test.ts` in the package's folder, a package by `pnpm check <package>`, each once on the same code; a hook refuses the ways round it. `main` is taken in before the first run and before `ci` starts, not after. No run "to be sure", none on `main` or beside it, none after a merge of `main` for code that didn't change. A failed test isn't run again before its cause is found. A reader reads. `BOB_ASKED_FOR` is set only for a run that Bob asked for in his own words.
+> Tests run only through the record: one file by `pnpm -w once test/x.test.ts` in the package's folder, a package by `pnpm check <package>`, each once on the same code; a hook refuses the ways round it. **`main` is taken in once, before the first run of a list, and never in the middle of it:** if `main` moves meanwhile, the list finishes on its own base, and `ci` tries the join. No run "to be sure", none on `main` or beside it, none after a merge of `main` for code that didn't change. A failed test isn't run again before its cause is found. A reader reads. `BOB_ASKED_FOR` is set only for a run that Bob asked for in his own words.
 >
 > **Gather first, then run once.** Every last reading and every mend, beneath a package too, is gathered before its one run, and a new test is read line by line against the code first. New cases go into a small test file of their own, which runs first by `once`, after its type check; the package's other files run once it is green, and a file that passed counts by itself (`tools/build-cache/README.md`). No made-up value in a test is cast past its type. Before a joined branch runs, `git log --no-merges <joint>..origin/<branch>` is empty for every branch it is made of. `runs/worker.md` says it all at its head.
 >
-> **On Port #36's own account:** the truthful answer was not yet no. **Joint 36: 22 runs of a test file could have been avoided;** each cause could be read in the text beforehand. **Joint 37:** [JOINT 37 RUNS]. The installer's units 1 to 4: none. Arch gets the count in one line with each merge. **The lesson: before the first run, search the older cases, in the package and in those above it, for the behavior that the unit changes.** The four causes in joint 36, to be looked for by name:
+> **On Port #36's own account:** the truthful answer was not yet no. **Joint 36: 22 runs of a test file could have been avoided;** each cause could be read in the text beforehand. **Joint 37:** 29 test files ran a second time: 26 because every new file had run first, by `once`, when Port #36 had `main` with 1308 taken in before the packages' checks (2 of them would have run again anyway); 2 for `edge/words`' own rules; 1 for a wrong new case. So each package's `once` files run directly before its own check, not all first. The installer's units 1 to 4: none. Arch gets the count in one line with each merge. **The lesson: before the first run, search the older cases, in the package and in those above it, for the behavior that the unit changes.** The four causes in joint 36, to be looked for by name:
 > 1. **An old case expects what held before** (`tool/case-checker`, 7 runs).
 > 2. **A new refusal that no older case or test helper knows:** a passage nobody compared with its page no longer counts for a finding (`slice/case-checks`, 9; `slice/case-signing`, 1).
 > 3. **The package's own rules, not read:** words that Civicsmith avoids, codes without words (`edge/words`, 3).
@@ -14,7 +14,7 @@
 >
 > The last of the 22, in `slice/success-records`, was a fault of the program that the test rightly found, and that a reading could have.
 
-As of 30 December 2026, [TIME] UTC, by Port #36 (`session_012hdw2RmZueQtGHr6jm3b8v`, depth 30), for **Port #37, depth 31**, which Port #36 starts itself (item [1137](rulings/1137.md)). **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
+As of 30 December 2026, 09:18 UTC, by Port #36 (`session_012hdw2RmZueQtGHr6jm3b8v`, depth 30), for **Port #37, depth 31**, which Port #36 starts itself (item [1137](rulings/1137.md)). **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
 
 **Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "Under the guidelines provided in your last prompt, continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." What it covers: item [1160](rulings/1160.md). Questions go into the viewer, and the work that doesn't hang on one goes on (item [1138](rulings/1138.md)).
 
@@ -28,51 +28,26 @@ His words, and how each was read, stand in the rulings; read those before you bu
 
 In the order in which it lands. "Read" means by somebody other than its writer. For each unit, `units/<folder>/` has `left.md` with **the one list of runs**, `body.md`, the pull request's description, and `ids-final.txt`, one line of ids for `merge26.sh`.
 
-### 1. Joint 36: `claude/br-joint-36`, pull request 1313, items 1256, 1257, 1258
+### 1. What the case still lacked: `claude/br-14b`, items 1269 (12b), 1278 (13, parts A and B), 1282 (14b)
 
-A case states no more than its evidence bears; what an AI suggested against it is decided on before signing, and the case says what it leaves out; a person is told of by name, title or both. Folder `units/br-joint-36/`. Head `7e041101a0`; read to the end; all 24 packages of its list have passed.
+One landing for three units: a case says that a cited duty's law had ended, names the events left out of its timeline, and has its statements confirmed for each edition; the publisher confirms what is marked as fact and what as opinion; and every owner reads the prepared case and agrees or objects. New package: `slice/case-words` (`jy9404`). Folder `units/br-14b/`; `br-13/left.md` and `br-12b/left.md` say what is doubtful; their own lists of runs are given up. Read to the end at `f34060b63a`.
 
-**LAST STATE of joint 36** (08:45 UTC): `ci` running, `merge26.sh` waiting for it (`runs/merge-1313.log`). [LAST STATE 1313]
+**LAST STATE of 12b, 13, 14b** (09:18 UTC, `f2e5019fd`): joint 36 and joint 37 are in it; no pull request is open, nothing runs. **Passed whole, nine of the 15:** `slice/case-facts`, `case-words`, `case-document`, `case-judging`, `tool/case-checker`, `slice/case-drafts`, `review-copies`, `case-check-forms`, `case-checks`. **Left, in this order:** `slice/case-preparation`, `success-records`, `case-signing`, `edge/words`, `ui/case`, `ui/published`. The gate refused `slice/case-preparation`, before any test ran, since `main` had moved: what runs behind it runs again in `ci`. So here, once, `main` is taken in before the list goes on: it differs from the branch only by a test helper of `ui/shell` and the installer (tried), and nothing that has passed runs again here. Avoidable runs so far: 3 files. **Read by nobody but the lander:** `2bacc5c15`, `bea1d5b6a`, `779caba04`, `f2e5019fd`, and the merge `41de990a2` (two files settled by hand).
 
-When it merges, the 78 of `ids-final.txt` close, `nzaxfgg19` among them; `natt9wj3h` and `nypft64td` stay open. Tell Arch, with the entries of `body.md` "For the canon, to fold", and Bob the readings below.
-
-### 2. The installer, unit 5: `claude/br-installer-5`, pull request 1312, item 1279
-
-It ends its work and removes a copy. Head `8efd3f5fb8`, read to the end, `ci` green. Folder `units/br-installer/`. No notice closes with it. The rest of the installer: 5, below.
-
-**LAST STATE of 1312** (08:45 UTC): `merge26.sh` waits for 1313, then takes `main` in (`runs/merge-1312.log`). [LAST STATE 1312]
-
-### 3. Joint 37: `claude/br-joint-37`, items 1262, 1263, 1268, 1270, and `naabq7n28`
-
-The plan's screen; the wizards; a rule asked on every day of an act; a member's claim of a breach out of the actions; and a new Civicsmith that knows its team from its founder's claim on. It holds `ui-wizards`, `br-claim-out`, `br-every-day` and `br-record-team` whole. Folder `units/br-joint-37/`. Head `a594e4cf65`.
-
-**LAST STATE of joint 37** (08:45 UTC): its whole list has passed (`runs/progress.txt` in its folder says `ended`), `main` up to 1311 is in, no pull request is open. [LAST STATE JOINT 37]
-
-1. Somebody else reads what its lander alone has read: `a594e4cf65`, and what `left.md` names. The avoidable runs go into `body.md` where RUNS stands; then the pull request.
-2. Joint 36 comes in with `main` first: git joins the two without a conflict (tried at these heads). `ci` runs what that touches, not we.
-3. When it merges, close the 26 of `ids-final.txt`, `n98e54kzd` among them. **Tell Port B at once:** its 1266 step 2, 1272, 1275 and 1276 wait for it.
-4. For Arch: the canon's list in `body.md`; whether the norm's own answer (`NormThen`) stays as it is, whomever an overriding policy binds.
-
-### 4. What the case still lacked: `claude/br-14b`, items 1269 (12b), 1278 (13, parts A and B), 1282 (14b)
-
-One landing for three units: a case says that a cited duty's law had ended, names the events left out of its timeline, and has its statements confirmed for each edition; the publisher confirms what is marked as fact and what as opinion; and every owner reads the prepared case and agrees or objects. New package: `slice/case-words` (`jy9404`). Folder `units/br-14b/`; `br-13/left.md` and `br-12b/left.md` say what is doubtful; their own lists of runs are given up. Head `f34060b63a`, read to the end. **No test of it has run.**
-
-**LAST STATE of 12b, 13, 14b** (08:45 UTC): a fresh lander has begun. [LAST STATE 14B]
-
-1. Joint 36 on `main` first; then `main` is taken in. It conflicts with joint 36's last commits in two files: `edge/words` `src/words/screens.ts` and `ui/case` `src/ceremony-left-out.ts`. Somebody else reads the joining.
-2. The older cases of the 15 packages are searched for what the three units change (the lesson above).
-3. The runs: `runs/run-br-14b-run.mjs` (`plan` prints the order and runs nothing).
-4. Close the 47 of `ids-final.txt`; `nebxk0z4n` stands in joint 36's list too. `nme2dn68p` and `nypft64td` stay open. Tell `tool/case-checker`'s "Must act" (`owed/br-13.md`).
+1. After that one merge the list goes on where it stopped, **and `main` isn't taken in again before it is through;** where the gate then wants it, its way out is `--behind-main`. The runner: `runs/run-br-14b-run.mjs` (`plan` prints the order and runs nothing); its state folder says what has passed.
+2. **Before that,** somebody else reads the commits named above.
+3. `main` in, the pull request by `body.md`, with the count of avoidable runs; then `merge26.sh`.
+4. Close the 47 of `ids-final.txt`; `nme2dn68p` and `nypft64td` stay open. Tell `tool/case-checker`'s "Must act" (`owed/br-13.md`).
 
 **Until it is on `main` a project with several active owners can publish nothing.**
 
-### 5. The rest of the installer: item 1279
+### 2. The rest of the installer: item 1279
 
 `units/installer/design.md` is the paper: §4 what others owe, §5 what only a real account shows, §6 the units, §7 the decisions.
 
 | Unit | State |
 |---|---|
-| **6a,** the pages of installing | Built: `claude/br-installer-6`, `20ba41af4f`, on 1312's branch, no pull request. No run; `ci` runs `dist/installer`. [LAST STATE 6A]. A reading to the end, `main` in once 1312 is there, then the pull request (`body-6a.md`) |
+| **6a,** the pages of installing | Built and read once: `claude/br-installer-6`, `60d0c2752`, no pull request. **The reader's own mends, `07b66250f` and `60d0c2752`, want somebody new;** then `main` in and the pull request (`body-6a.md`). No run here: `ci` runs `dist/installer` |
 | **6b,** the pages of what is there, removing, updating | Not begun. `left.md`, "For 6b" |
 | **7,** the built Worker with the release in it | Not begun, after 6a. `left.md`, "For unit 7" |
 | **8,** the images made in the account | Not begun, last. The largest unknown: only a real account shows whether it can work |
@@ -83,8 +58,8 @@ One landing for three units: a case says that a cited duty's law had ended, name
 
 ## What Port #36 brought
 
-- **Merged:** 1304, the joint (1240, 1247, 1250, 1251: the action screens, item [1157](rulings/1157.md) in the case, notices unit 14a, a docket's public documents); 1311, the installer's units 1 to 4. [MERGED SINCE]
-- **Written and read:** joint 37 with its last mends in `slice/norm-answers`, where one place now judges what counts; 12b's pages, 13 A and B, 14b; the installer on paper and its unit 5. **Written:** 6a.
+- **Merged:** 1304, the joint (1240, 1247, 1250, 1251: the action screens, item [1157](rulings/1157.md) in the case, notices unit 14a, a docket's public documents); 1311, the installer's units 1 to 4; 1313, joint 36 (1256, 1257, 1258, `nzaxfgg19`); 1314, joint 37 (the plan screen 1262, the wizards 1263, a rule asked on every day of an act 1268, a member's claim of a breach gone 1270, and `naabq7n28`); 1312, the installer's unit 5.
+- **Written and read:** 12b's pages, 13 A and B, 14b; the installer on paper. **Written, and read once:** its unit 6a.
 - **Raised:** `nypft64td`, and the question `qjgj4ejj1`.
 
 ## Holds on publishing
@@ -93,13 +68,10 @@ No case is published from a copy of the program, and no review link to a case wi
 
 | Hold | Where |
 |---|---|
-| **Notices unit 12a:** a case can be signed while an AI's suggestion against it waits | joint 36 |
-| **`nv8y23w3r`** (`ui/case`): no screen warns of the places where a covered copy may still show how long the covered words were | joint 36 |
-| **`n98e54kzd`:** a rule's force is asked on an act's first and last day alone, so that "not followed" can be said of an office wrongly | joint 37; Port B's half is on `main` |
 | **`nn6p5zymg`:** a case doesn't say that a cited duty's law had ended | `claude/br-14b` |
 | **Notices unit 13, parts A and B:** nobody confirms what is marked as fact and what as opinion | `claude/br-14b` |
 
-Of the same kind as `n98e54kzd`, and Port B's, due before the walk: [1275](rulings/1275.md), [1276](rulings/1276.md) and [1277](rulings/1277.md), by each of which a rule can be said to bind that doesn't.
+**Port B's**, due before the walk: [1275](rulings/1275.md), [1276](rulings/1276.md) and [1277](rulings/1277.md), by each of which a rule can be said to bind that doesn't.
 
 ## What is left, in order
 
@@ -129,10 +101,10 @@ Port B #17 (`session_012hdw2SyeiPDhzh9xSavtvd`) has stopped; **Port B #18** foll
 
 | Agreed | |
 |---|---|
-| **When joint 37 is on `main`, tell it** | It then takes `main` into `claude/sm-b17-portions` (1266 step 2, 1272) and makes two changes in our `slice/norm-answers` itself: `displacing` heeds the override's `own`, and a rule judged whole is asked with `asRule` |
+| **1314 is on `main`, and it was told** (09:18 UTC) | It takes `main` into `claude/sm-b17-portions` (1266 step 2, 1272) and makes two changes in our `slice/norm-answers` itself: `displacing` heeds the override's `own`, and a rule judged whole is asked with `asRule` |
 | **1275 and 1276** | On `claude/sm-b17-ends`, on top of that, landed by it; it mends `slice/determinations` `src/norms.ts` itself. `provisions` is ours afterwards, above |
 | **1261, step 4** | Ours in it: `determinations`, `action-dates`, `filings`, `case-drafts`. Its: `n10tadk81` (`slice/contradiction`), `n0dxbgh4n` (`slice/docket-inbox`). `n9405thrp` is its too |
-| **We owe its `ui/question`,** or it builds them | "Plan what to do", the link to `/app/action-plan/<question>` (`owed/ui-plans.md`, with joint 37); and who else said that another answer does or doesn't speak against a claim (`VersionListed`; `owed/br-12a.md`, with joint 36) |
+| **We owe its `ui/question`,** or it builds them | "Plan what to do", the link to `/app/action-plan/<question>` (`owed/ui-plans.md`); and who else said that another answer does or doesn't speak against a claim (`VersionListed`; `owed/br-12a.md`) |
 
 **Not ours:** Port B's `slice/counsel-packets`, `slice/plans`, `slice/plan-replies`, `slice/assistant`, `ui/ai`, `ui/question`, `slice/use-counts`, `substrate/norm-binding`, `substrate/office-acts`, `substrate/datasets`, `ui/subjects`, `kernel/work` with what item [1229](rulings/1229.md) changes, and every `claude/sm-b*`; the tests of AI models (Arch's).
 
@@ -144,9 +116,9 @@ None of it Bob's words. Each stands in its unit's `body.md`, with the entries to
 
 **Readings that Bob was told of, or is told of as each lands;** none is his word, and nothing waits for one:
 
-1. **Told:** those of 1304, six of them. [TOLD SINCE]
-2. **With joint 36:** a finding goes out only if somebody compared the text of a passage for it with the page, or something else that counts supports it, as a calculation or a photo cited as itself; the owner is told what to do. A surname alone only warns; once a name is kept inside, only an owner lists somebody whose name shares a word with it; "Grant" passes untold where the paper has "the grant"; no program holds a title to a source or a day.
-3. **With joint 37:** a team with a legal deadline and no statement of Civicsmith's sends the facts and what it asks for, without saying that a rule was broken. A rule of which a small part was repealed reads undetermined until the act is judged by the exact part.
+1. **Told:** those of 1304, six of them, and with 1313 those of 2 below.
+2. **Told, joint 36:** a finding goes out only if somebody compared the text of a passage for it with the page, or something else that counts supports it, as a calculation or a photo cited as itself; the owner is told what to do. A surname alone only warns; once a name is kept inside, only an owner lists somebody whose name shares a word with it; "Grant" passes untold where the paper has "the grant"; no program holds a title to a source or a day.
+3. **Told in the closing message, joint 37:** a team with a legal deadline and no statement of Civicsmith's sends the facts and what it asks for, without saying that a rule was broken. A rule of which a small part was repealed reads undetermined until the act is judged by the exact part.
 4. **With 12b:** a finding that rests on a duty nobody owed any more isn't refused, but the case says so; what the team itself published can't be left out of the timeline; any owner's write confirms the account of the bias; a duty may be shown by a document that the case gives only by its fingerprint or passages; an event tied to its subject only by testimony, or by a paper outside the case, is told in it no more.
 5. **With 13:** every case is confirmed, one without an opinion too; an outside reader's comment that a rule was broken or followed stays out; facts that read as a view are shown too.
 6. **With 14b:** a second owner reads the prepared case and not the draft; of a tie of their own they are only reminded; a suggestion set aside is shown with all it rests on.
@@ -169,7 +141,7 @@ Earlier ones: `git show b2ec1e072:docs/harvest/HANDOFF.md`, the same section; th
 - **No list is shipped as it stands:** the twelve are drafts that no person has checked ([1049](rulings/1049.md)).
 - **Court orders** (items [727](rulings/727.md), [731](rulings/731.md)): nothing new is built to remove, withhold or destroy something because a court orders it. One document that is illegal to possess can still be destroyed in a published case (item [772](rulings/772.md)).
 - **Nothing removes a whole follow, watch, request or sweep** (item [716](rulings/716.md)), nor a whole import from a register (item [799](rulings/799.md)).
-- **Contracts near the limit of 100,000 bytes,** measured on `main` at `b2ec1e072`. **Past it:** `slice/assistant` 102,235, `ui/shell` 100,420 (99,965 with joint 37). Near it: `substrate/norms` 99,989, `intake/capture` and `intake/interpretation` 99,986, `slice/contradiction` 99,984, `substrate/time` 99,974, `intake/text` 99,973, `substrate/money` 99,967, `slice/determinations` 99,936 (98,419 with joint 37), `slice/citing` 99,935, `slice/plans` 99,683, `slice/find` 99,519, `slice/docket` 99,147, `slice/project-stances` 98,977, `substrate/obligations` 98,869, `substrate/analysis` 98,185, `slice/case-facts` 97,842 (98,425 with 14b's branch), `slice/filings` 97,736. `slice/case-document` is 97,516 with joint 36 and 75,957 with 14b's branch. Whoever opens one shortens its comments first; the next change to `slice/docket` splits the package.
+- **Contracts near the limit of 100,000 bytes,** measured on `main` at `b2ec1e072`. **Past it:** `slice/assistant` 102,235, `ui/shell` 99,965 since 1314. Near it: `substrate/norms` 99,989, `intake/capture` and `intake/interpretation` 99,986, `slice/contradiction` 99,984, `substrate/time` 99,974, `intake/text` 99,973, `substrate/money` 99,967, `slice/determinations` 99,936 (98,419 with joint 37), `slice/citing` 99,935, `slice/plans` 99,683, `slice/find` 99,519, `slice/docket` 99,147, `slice/project-stances` 98,977, `substrate/obligations` 98,869, `substrate/analysis` 98,185, `slice/case-facts` 97,842 (98,425 with 14b's branch), `slice/filings` 97,736. `slice/case-document` is 97,516 with joint 36 and 75,957 with 14b's branch. Whoever opens one shortens its comments first; the next change to `slice/docket` splits the package.
 - **Never start** the old runs of workflows (`waveNN-pieces.js`, `six-pieces.js`, `small-p2*`, `wizard-scripts`): they are done.
 
 ## With Bob
