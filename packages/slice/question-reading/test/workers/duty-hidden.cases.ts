@@ -30,6 +30,9 @@ async function begin(state: DurableObjectState, env: Parameters<typeof world>[1]
   } as never);
   const document = await t.read("Every lease is posted by the first of February.\n", "https://port.example.org/rule");
   const cites = { document, extent: para(0) };
+  // Until a member attests its text nothing says how well the rule is held, and the duty earns no letter to lose.
+  const { id: beside } = await t.asked("What does the rule say?");
+  await t.attested(await t.cited(beside, t.cites({ document, place: para(0) })));
   const { id: norm } = await t.done("ann", declareNorm, {
     ...{ citation: "Oakland Municipal Code 1.01", kind: "ordinance", issuer: { name: "City of Oakland" } },
     ...{ held: { state: "text", text: [cites] }, basis: null, supersedes: null, inquiry: null },
