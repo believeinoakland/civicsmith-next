@@ -10,6 +10,8 @@ export type Act =
       readonly do: "run";
       readonly command: string;
       readonly mounts: readonly Mount[];
+      /** The arguments, which yield to what the base says of the same name, and what the Dockerfile says, which doesn't. */
+      readonly args: Readonly<Record<string, string>>;
       readonly env: Readonly<Record<string, string>>;
       /** Where it runs, `null` for where its base says. */
       readonly dir: string | null;
@@ -53,21 +55,27 @@ const refuse = (line: string): never => {
 type Line = { readonly word: string; readonly rest: string; readonly whole: string };
 type Written = { readonly name: string | null; readonly from: string; readonly lines: readonly Line[] };
 
-/** The instructions, each on one line: a comment is dropped, within one that goes on too. */
+/** The instructions, each on one line: a comment is dropped, within one that goes on too. Of two backslashes at the end
+ *  of a line the last doesn't have it go on. */
 const linesOf = (text: string): readonly Line[] =>
   text
     .split("\n")
     .filter((line) => !/^\s*(?:#|$)/.test(line))
     .join("\n")
-    .replaceAll(/\\[ \t]*\n/g, "")
+    .replaceAll(/(^|[^\\])\\[ \t]*\n/gm, "$1")
     .split("\n")
     .filter((line) => line.trim() !== "")
     .map((line) => {
+      // One that goes on where nothing follows.
+      if (/(?:^|[^\\])\\[ \t]*$/.test(line)) return refuse(line.trim());
       const [, word = "", rest = ""] = /^\s*([A-Za-z]+)\s+(.*?)\s*$/.exec(line) ?? refuse(line);
       return { word: word.toUpperCase(), rest, whole: line.trim() };
     });
 
 function writtenIn(text: string): readonly Written[] {
+  // Two kinds of comment at the top are none: they have the rest read otherwise.
+  const [, otherwise] = /^(?:#[^\n]*\n)*?(#[ \t]*(?:escape|syntax)[ \t]*=[^\n]*)/i.exec(text) ?? [];
+  if (otherwise !== undefined) return refuse(otherwise);
   const stages: { name: string | null; from: string; lines: Line[] }[] = [];
   for (const line of linesOf(text)) {
     if (line.word !== "FROM") {
@@ -76,6 +84,7 @@ function writtenIn(text: string): readonly Written[] {
     }
     const [, from = "", name = null] =
       /^([^\s$-]\S*)(?:\s+[Aa][Ss]\s+([a-z][\w.-]*))?$/.exec(line.rest) ?? refuse(line.whole);
+    if (name !== null && stages.some((one) => one.name === name)) return refuse(line.whole);
     stages.push({ name, from, lines: [] });
   }
   return stages;
@@ -118,6 +127,10 @@ function sourcesOf(source: string, files: readonly string[], line: string): read
       .map((text) => text.replace(/[.+$()|^{}]/g, "\\$&"))
       .join("[^/]*")}$`,
   );
+  // A folder that a pattern names would have to give what it holds, and isn't among the files.
+  const isFolders = (path: string): boolean =>
+    path.split("/").some((_, at, steps) => at > 0 && pattern.test(steps.slice(0, at).join("/")));
+  if (wanted.includes("*") && files.some(isFolders)) return refuse(line);
   const found = wanted.includes("*")
     ? files.filter((path) => pattern.test(path)).map((path) => ({ from: path, to: nameOf(path) }))
     : files
@@ -132,6 +145,8 @@ class Reader {
   readonly #given: Readonly<Record<string, string>>;
   readonly #files: readonly string[];
   readonly stages = new Map<number, Stage>();
+  /** The arguments of each stage, which one that begins from it has too. */
+  readonly #args = new Map<number, Readonly<Record<string, string>>>();
 
   constructor(text: string, given: Readonly<Record<string, string>>, files: readonly string[]) {
     this.#written = writtenIn(text);
@@ -154,7 +169,8 @@ class Reader {
       image !== undefined && digest !== undefined
         ? { image, digest }
         : { stage: this.#before(written, place, written) };
-    const stage = this.#read(from, "stage" in from ? this.needs(from.stage).says : NOTHING, lines, place);
+    const says = "stage" in from ? this.needs(from.stage).says : NOTHING;
+    const stage = this.#read(from, says, lines, place);
     this.stages.set(place, stage);
     return stage;
   }
@@ -166,7 +182,7 @@ class Reader {
   }
 
   #read(from: Stage["from"], base: Says, lines: readonly Line[], place: number): Stage {
-    const args: Record<string, string> = {};
+    const args: Record<string, string> = { ...("stage" in from ? this.#args.get(from.stage) : {}) };
     const acts: Act[] = [];
     let says = base;
     for (const { word, rest, whole } of lines) {
@@ -221,7 +237,7 @@ class Reader {
             };
           });
           if (after === "" || after.startsWith("[") || /<<-?["']?\w/.test(after)) return refuse(whole);
-          acts.push({ do: "run", command: after, mounts, env: { ...args, ...says.env }, dir: says.dir });
+          acts.push({ do: "run", command: after, mounts, args: { ...args }, env: says.env, dir: says.dir });
           break;
         }
         case "COPY":
@@ -231,6 +247,7 @@ class Reader {
           return refuse(whole);
       }
     }
+    this.#args.set(place, args);
     return { from, acts, says };
   }
 
@@ -243,14 +260,17 @@ class Reader {
   ): readonly Act[] {
     const { flags, after } = flagsOf(rest);
     const { from, chmod, ...more } = Object.fromEntries(flags) as Record<string, string | undefined>;
-    if (Object.keys(more).length > 0 || after.startsWith("[") || after.includes("<<")) return refuse(whole);
+    if (Object.keys(more).length > 0 || new Set(flags.map(([flag]) => flag)).size < flags.length) return refuse(whole);
+    if (after.startsWith("[") || after.includes("<<")) return refuse(whole);
     if (chmod !== undefined && !/^0?[0-7]{3}$/.test(chmod)) return refuse(whole);
     const mode = chmod === undefined ? null : Number.parseInt(chmod, 8);
     const words = after.split(/\s+/).map(full);
     const [target = "", sources] = [words.at(-1), words.slice(0, -1)];
     if (sources.length === 0) return refuse(whole);
     const to = placeIn(dir, target, whole);
-    const isInto = /(?:^|\/)\.?$/.test(target) || sources.length > 1;
+    const isInto = /(?:^|\/)\.?$/.test(target);
+    // What may be several goes into a folder, which is written as one.
+    if (!isInto && (sources.length > 1 || sources.some((source) => source.includes("*")))) return refuse(whole);
     if (from !== undefined)
       return sources.map((source): Act => {
         if (source.includes("*")) return refuse(whole);
@@ -258,7 +278,7 @@ class Reader {
       });
     const files = sources.flatMap((source) => {
       const found = sourcesOf(source, this.#files, whole);
-      const isOne = !isInto && !source.includes("*") && this.#files.includes(source.replace(/^\.\//, ""));
+      const isOne = !isInto && this.#files.includes(source.replace(/^\.\//, ""));
       return found.map((one) => ({ from: one.from, to: isOne ? to : `${to === "/" ? "" : to}/${one.to}` }));
     });
     return [{ do: "put", files, mode }];

@@ -44,7 +44,9 @@ const APART = ["--mount", "--propagation", "private", "/bin/sh", "-c"];
  *  away: the names of the network looked up as the machine does, and where the platform lets nothing be shown, devices of
  *  its own. */
 async function readied(root: string, undo: (() => Promise<unknown>)[]): Promise<readonly string[]> {
-  for (const name of ["dev", "proc"]) await mkdir(join(root, name), { recursive: true });
+  // One that is a link would have the machine's shown elsewhere.
+  for (const name of ["dev", "proc"])
+    if ((await folderIn(root, name)) !== join(root, name)) throw new CommandFailed(name);
   for (const path of ["/etc/resolv.conf", "/etc/hosts"]) {
     const at = await fileIn(root, path);
     const before = await readFile(at).catch(() => null);
@@ -84,7 +86,7 @@ const PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
 async function run(
   made: Made,
-  { command, mounts, env, dir }: Extract<Act, { do: "run" }>,
+  { command, mounts, args, env, dir }: Extract<Act, { do: "run" }>,
   stages: ReadonlyMap<number, Made>,
 ) {
   const { root, base } = made;
@@ -97,7 +99,7 @@ async function run(
     for (const mount of mounts) undo.push(await mounted(root, mount, there(stages.get(mount.from))));
     const where = dir ?? (base.config?.WorkingDir || "/");
     await folderIn(root, where);
-    const all = { PATH, HOME: "/root", ...envOf(base), ...env };
+    const all = { PATH, HOME: "/root", ...args, ...envOf(base), ...env };
     // `cd` is the image's own shell's, so that a link on the way is read as the image has it.
     const shell = ["/bin/sh", "-c", 'cd "$0" && exec /bin/sh -c "$1"', where, command];
     const code = await ran(program, [...first, ...shell], { env: all });
@@ -134,11 +136,10 @@ async function take(root: string, act: Extract<Act, { do: "take" }>, from: Made)
   const source = await within(from.root, act.source);
   if (!(await isThere(source))) throw new Absent(act.source);
   const copies = async (one: string, to: string): Promise<void> => {
-    const mode = act.mode === null ? [] : [`--mode=${act.mode.toString(8)}`];
-    // `install` sets a mode and `cp` keeps one.
-    const isDone = await (act.mode === null
+    // `install` sets a mode and `cp` keeps one. A link has none, and `install` would read what it leads to on this machine.
+    const isDone = await (act.mode === null || !(await lstat(one)).isFile()
       ? ran("cp", ["-a", "--no-preserve=ownership", one, to])
-      : ran("install", [...mode, one, to]));
+      : ran("install", [`--mode=${act.mode.toString(8)}`, one, to]));
     if (isDone !== 0) throw new Error("a file can't be copied");
   };
   if (!(await isFolder(source))) {

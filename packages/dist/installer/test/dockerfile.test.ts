@@ -66,9 +66,12 @@ test("a line that the maker doesn't know is refused, and named", () => {
     "ENV A=$B",
     "CMD node",
     "WORKDIR /app/../etc",
+    "COPY src/* /app",
+    "COPY s*c /app/",
+    "RUN true \\",
   ])
     assert.deepEqual(made(line), refused(line));
-  for (const line of ["FROM node:22", "FROM $BASE", "FROM later"])
+  for (const line of ["FROM node:22", "FROM $BASE", "FROM later", `${base}\n${base}`, `# escape=x\n${base}`])
     assert.equal(makingOf(line, null, {}, []).ok, false, line);
 
   const read = made(
@@ -92,6 +95,6 @@ test("a line that the maker doesn't know is refused, and named", () => {
       ],
     },
     // What a command names is its shell's to read.
-    { do: "run", command: "x $A", mounts: [], env: { A: "one", B: "one" }, dir: "/app" },
+    { do: "run", command: "x $A", mounts: [], args: { A: "one" }, env: { B: "one" }, dir: "/app" },
   ]);
 });
