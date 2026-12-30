@@ -13,6 +13,7 @@ import {
   versionInForce,
 } from "@civicsmith/substrate-norms";
 import type { ruleStands } from "../contract.ts";
+import { portionsIn } from "./behind.ts";
 import { answerFor, bindingBehind, type NormSource } from "./displaced.ts";
 import { endingNorms } from "./ended.ts";
 import { forceBehind, turnsFor } from "./force.ts";
@@ -116,6 +117,7 @@ export function ruleStandsRead(
   const on = [
     ...[...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event)],
     ...captures.map(({ document }) => document),
+    ...portionsIn(state, ctx, behind.portions),
   ];
   return { answer, throughout, on: [...new Set(on)].sort() as Id<string>[] };
 }

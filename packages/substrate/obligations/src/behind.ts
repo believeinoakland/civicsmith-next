@@ -1,17 +1,18 @@
 // The documents that an obligation, a proposal of one, or a recorded change rests on through what other packages hold,
 // so that nothing in its own row names them: that of a clause, those of a norm's text, those of money facts, and those a day was read from. They
 // are kept as the row is written, since once a document is expunged nothing beneath tells any more what was read from it.
+import type { PortionPath } from "@civicsmith/found-passages";
 import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { bundleHeld } from "@civicsmith/kernel-record";
 import { type ClauseRef, type ContractRead, clauseAt, readContract } from "@civicsmith/substrate-contracts";
 import { factOf } from "@civicsmith/substrate-money";
-import { normOf, portionOf } from "@civicsmith/substrate-norms";
+import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type AttestationId, datedFactOf, eventOf, type LimitedTo } from "@civicsmith/substrate-time";
 import type { InForceRead, ObligationFields, Occurrence, ProposedSource } from "../contract.ts";
 import { itemOf } from "./named.ts";
-import { type EventBeside, entityIds, type Rests } from "./rests.ts";
+import { type DatedBy, type EventBeside, entityIds, type Rests } from "./rests.ts";
 import { isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
@@ -128,6 +129,28 @@ export function attestedIn(
   const fact = datedFactOf(state.time, ctx, by.datedFact);
   return [fact, by].flatMap((one) => (one?.passage == null ? [] : [one.passage.document]));
 }
+
+/** Whether documents that tell of something give the day of an event it goes by too, so that whoever sees them reads it. */
+export const isDayIn = (
+  state: ObligationsState,
+  ctx: CallContext,
+  { event, governing, putOffBy }: DatedBy,
+  documents: readonly string[],
+): boolean =>
+  [governing, putOffBy].every((one) => {
+    const attested = one === null ? null : attestedIn(state, ctx, event, one);
+    return attested === null || (attested.length > 0 && attested.every((document) => documents.includes(document)));
+  });
+
+/** A portion of a norm. */
+export type PortionAt = { readonly norm: NormId; readonly path: PortionPath };
+/** The documents of the passages that portions were entered with: whoever doesn't see all of a portion's is told of none,
+ *  and reads the norm whole, or no answer. */
+export const portionsIn = (state: ObligationsState, ctx: CallContext, portions: readonly PortionAt[]) =>
+  portions.flatMap(({ norm, path }): readonly string[] => {
+    const held = portionOf(state.norms, ctx, norm, path);
+    return held.ok ? [held.value.passage, ...held.value.requires].map(({ document }) => document) : [];
+  });
 
 /** What it takes to see an occurrence's event, as it was read, beside the documents its day was read from (`triggerFrom`):
  *  nothing (`null`) where one of these attests its day, its status and that it names the entity, as whoever sees them then

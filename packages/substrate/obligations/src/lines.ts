@@ -2,15 +2,16 @@
 // none of its own is counted on that of the nearest office that it is part of. A line read in a document that some don't
 // see moves the due date for the others alone, so whom each is limited to makes readings, each reading's day is counted by
 // the lines that it sees, and what is recorded rests on them.
+import { bounds, type Validity, validAt } from "@civicsmith/found-civil-time";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { governingLines } from "@civicsmith/substrate-calendar";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { dueAsked } from "@civicsmith/substrate-obligation-forms";
-import { lineSeenBy, linesConcerning, officeReadAs } from "@civicsmith/substrate-organisations";
+import { type Line, lineSeenBy, linesConcerning, officeReadAs } from "@civicsmith/substrate-organisations";
 import { type EventId, eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
 import type { ObligationFields, OccurrenceTrigger } from "../contract.ts";
-import { attestedIn } from "./behind.ts";
+import { attestedIn, isDayIn } from "./behind.ts";
 import { withSight } from "./force.ts";
 import { limitsOfEvent } from "./occurrences.ts";
 import { type DatedBy, datedBeside, datedBy, eventSeen } from "./rests.ts";
@@ -52,36 +53,92 @@ export function linesFound(
   return ask === null ? [] : governingLines(state.calendar, ctx, ask).map((line) => lineBy(state, ctx, line));
 }
 
+/** The standing lines that lead up from a body, those that the sight sees. */
+function* linesUp(state: ObligationsState, sight: CallContext, body: string): Generator<Line> {
+  for (let after: string | null = null; ; ) {
+    const read = linesConcerning(state.organisations, sight, body as Id<string>, ["part_of"], "from", after, 1000);
+    if (!read.ok) return;
+    yield* read.value.lines;
+    after = read.value.lines.at(-1)?.id ?? null;
+    if (!read.value.more || after === null) return;
+  }
+}
+
 /** Every standing line that leads up from an office, whoever may see it and whenever it held, past an office with a
  *  calendar of its own too: one that ended for some may hold still for others, so more is asked than is needed and never
- *  too little. Memoised for one read. Of the one kind that `app/plane` gives calendar (`registerGoverningLines`). */
+ *  too little; or, with another `sight`, those that it sees, and those of so many steps up alone (`most`). Memoised for one
+ *  read. Of the one kind that `app/plane` gives calendar (`registerGoverningLines`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type LinesAbove = (office: EntityId | null) => readonly LineBy[];
-export function linesAbove(state: ObligationsState, ctx: CallContext): LinesAbove {
-  const whole = withSight(ctx, "all");
+export function linesAbove(
+  state: ObligationsState,
+  ctx: CallContext,
+  sight = withSight(ctx, "all"),
+  most = Number.POSITIVE_INFINITY,
+): LinesAbove {
   const memo = new Map<EntityId, readonly LineBy[]>();
   return (office) => {
     if (office === null) return [];
     const known = memo.get(office);
     if (known !== undefined) return known;
     const found = new Set<string>();
-    // A set is gone through to those added meanwhile, each body once.
-    const bodies = new Set<string>([officeReadAs(state.organisations, office)]);
-    for (const body of bodies)
-      for (let after: string | null = null; ; ) {
-        const read = linesConcerning(state.organisations, whole, body as Id<string>, ["part_of"], "from", after, 1000);
-        if (!read.ok) break;
-        for (const { id, to } of read.value.lines) {
-          found.add(id);
-          if ("entity" in to) bodies.add(to.entity);
-        }
-        after = read.value.lines.at(-1)?.id ?? null;
-        if (!read.value.more || after === null) break;
+    // A map is gone through to those added meanwhile, each body once, the nearest first, with the steps up to it.
+    const bodies = new Map<string, number>([[officeReadAs(state.organisations, office), 0]]);
+    for (const [body, steps] of bodies) {
+      if (steps >= most) break;
+      for (const { id, to } of linesUp(state, sight, body)) {
+        found.add(id);
+        if ("entity" in to && !bodies.has(to.entity)) bodies.set(to.entity, steps + 1);
       }
-    const lines = [...found].map((line) => lineBy(state, whole, line));
+    }
+    const lines = [...found].map((line) => lineBy(state, sight, line));
     memo.set(office, lines);
     return lines;
   };
+}
+
+/** Whether each of the lines by which the call finds a calendar is known to hold on the day that the date is counted from,
+ *  as `substrate/calendar` asks it: else the date is counted without it too, and so by lines further up. */
+// canon:n8z056 — A line carries validity in the common form; a missing end date is "not stated", never "current"
+function areSure(
+  state: ObligationsState,
+  ctx: CallContext,
+  office: EntityId,
+  found: readonly LineBy[],
+  { when }: OccurrenceTrigger,
+): boolean {
+  const span = when === null ? null : bounds(when);
+  if (span === null || "refused" in span || span.earliest === null) return false;
+  const bodies = new Set<string>([officeReadAs(state.organisations, office)]);
+  for (const body of bodies)
+    for (const { id, to, valid } of linesUp(state, ctx, body)) {
+      if (!found.some(({ line }) => line === id)) continue;
+      if (validAt(valid as unknown as Validity, span.earliest) !== "in") return false;
+      if ("entity" in to) bodies.add(to.entity);
+    }
+  return true;
+}
+
+/** What dates the events that bound the lines above the office that the call sees and doesn't find it by, but where the
+ *  line's own documents give the day: whoever sees such a line and not its day may find a calendar by it. None from as far
+ *  up as the office that it does find, or further, since the nearest one's calendar counts, but where it isn't known
+ *  whether every line up to that holds (`areSure`). */
+export function linesPassed(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: ObligationFields,
+  trigger: OccurrenceTrigger,
+  found: readonly LineBy[],
+): readonly DatedBy[] {
+  const office = officeCounted(fields);
+  if (office === null) return [];
+  const isNear = found.length > 0 && areSure(state, ctx, office, found, trigger);
+  const above = linesAbove(state, ctx, ctx, isNear ? found.length : undefined);
+  const passed = above(office).filter(({ line }) => !found.some((one) => one.line === line));
+  return passed.flatMap(({ line, dated }) => {
+    const own = lineSeenBy(state.organisations, line as Id<string>)?.documents ?? [];
+    return dated.filter((one) => !isDayIn(state, ctx, one, own));
+  });
 }
 
 /** Whether the call sees a line with what it was read to be bounded by: nobody does that went with its document. */
