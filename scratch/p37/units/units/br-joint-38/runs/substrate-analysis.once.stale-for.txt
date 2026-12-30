@@ -1,0 +1,16 @@
+(node:6583) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/stale-for.test.ts
+
+▶ stale-for.cases.ts
+  ✔ each is told of a calculation once, from the day that they came to read its figures otherwise (1539.807837ms)
+  ✔ of papers of two projects each is told by those they see, and one that undoes another is told to who sees both (886.166769ms)
+  ✔ two letters that do it only together do it for who sees both (752.480301ms)
+  ✔ of more projects than are told apart, who is in all that a mark names isn't kept in it by a letter of one more (745.465619ms)
+  ✔ a letter limited since takes from the others what they were told by it, and one that had no part in it nothing (847.905397ms)
+  ✔ beside papers of other projects that change nothing, one letter makes one mark (726.488848ms)
+  ✔ a calculation upon a limited paper is stale to who sees it, and that is everybody of these (670.124737ms)
+  ✔ one upon a calculation of a hidden project is stale to who is in that by what they see, not by what the whole record has (823.701912ms)
+  ✔ what one project's letter says of the table that a payment is a row of is told to its members, whatever another's says since (787.930199ms)

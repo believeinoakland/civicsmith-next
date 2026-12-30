@@ -45,3 +45,5 @@
 - 11:13 JOINT 38: ef77e3a004 (provisionsOf) and merge cd4b3c7a04 read by Port #37, sound. Waits for 1321, then runs.
 - 11:14 1321 ON MAIN (installer 7), Arch told; asked to keep code and lockfile off main until joint 38 is in.
 - 11:21 1287 FIRST READING: mends 3b916e6261 2f0d562a17; flaw nxy87nzpv raised (a provision entered wrongly can't be withdrawn). DECIDED: where no section is named, a section gone never ends it for certain (in 1287, not in the joint). STARTED: second reader who makes it.
+- 11:30 INSTALLER unit 8 BUILT claude/br-installer-8 a82997f713. STARTED: its reader; PR only after joint 38. Left of the installer: the two credentials (kernel), a real account, memory (Bob first).
+- 11:33 1287 READ TO THE END 4ff729d99a (be8fddf921 by Port #37, sound). DECIDED for Port #38: JOINT 39 = 1287 (claude/br-law-parts) + 1288 (claude/br-hidden-duty) + 1289 (nyxh4t3g3, substrate/norms, not begun): all low, so one landing; then nxy87nzpv and nh... flaws; then the case's stack 13 C, 6c (1285), 15; app/browser-tool (1284, claude/br-browser-tool, unread) lands by itself. HANDOVER draft begun (claude/p37-handoff).

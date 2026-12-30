@@ -23,3 +23,5 @@
 11:27:24 substrate/obligations once imposed passed
 11:27:45 substrate/obligations once displaced passed
 11:28:19 substrate/standards check passed
+11:33:10 substrate/obligations check passed
+11:33:10 substrate/analysis begins
