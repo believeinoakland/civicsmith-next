@@ -18,6 +18,7 @@ import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
 import { draftOn, reviewCopiesOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
+import { checkedText } from "../../../case-checks/test/workers/checked-text.ts";
 import { readsOf, rulesOf } from "./given.ts";
 import { day, event, laidIn, rested } from "./support.ts";
 import { byHand, checksOf, wholeWorld } from "./whole-world.ts";
@@ -90,6 +91,7 @@ const ready = async (w: World, draft: string) => {
  *  which the one that was not followed is put. */
 async function begun(w: World, isByHand = false) {
   const paper = await bring(w, "Item 7. The lease was signed.\n\nNo vote was taken.");
+  await checkedText(w, paper.document, paragraph(0));
   const question = await opened(w, "Was the lease put to a vote?");
   await cited(w, question, { document: paper.document, place: paragraph(0) });
   const claim = "The lease was not put to a vote";

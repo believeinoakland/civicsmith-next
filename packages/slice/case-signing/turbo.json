@@ -5,6 +5,7 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/packages/slice/case-checks/test/workers/checked-text.ts",
         "$TURBO_ROOT$/tools/clock/src/**",
         "$TURBO_ROOT$/tools/world-acquisition/src/**",
         "$TURBO_ROOT$/tools/world-analysis/src/**",
@@ -25,6 +26,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/slice/case-checks/test/workers/checked-text.ts",
         "$TURBO_ROOT$/tools/clock/src/**",
         "$TURBO_ROOT$/tools/world-acquisition/src/**",
         "$TURBO_ROOT$/tools/world-analysis/src/**",
@@ -46,6 +48,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/slice/case-checks/test/workers/checked-text.ts",
         "$TURBO_ROOT$/tools/clock/src/**",
         "$TURBO_ROOT$/tools/world-acquisition/src/**",
         "$TURBO_ROOT$/tools/world-analysis/src/**",

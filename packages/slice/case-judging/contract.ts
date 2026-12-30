@@ -152,7 +152,9 @@ export type DocumentCheck =
   | "finding_below_bar"
   /** A finding of the case, a supporting one too, has no leg that supports it and has an earned grade on some axis
    *  (`supportOf` of `slice/basis`), whatever the bar and where none is set; one whose legs' grades can't be told has
-   *  none. Weak evidence is enough. The owners leave the finding out, or a leg that counts is added to it. */
+   *  none. Weak evidence is enough. No reading of a text has a measured grade of itself, so a passage counts only once
+   *  a member has said that its text matches the page (`attestText` of `slice/content`). The owners have one compared so,
+   *  add a leg that counts, or leave the finding out. */
   // canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
   // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
   | "finding_unsupported"

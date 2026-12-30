@@ -36,7 +36,8 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
   {
     no_relied_on_finding: "The case rests on no finding.",
     finding_below_bar: "A finding falls short of the project's bar.",
-    finding_unsupported: "A finding has nothing for it that counts. Add evidence that supports it, or leave it out.",
+    finding_unsupported:
+      "A finding has nothing for it that counts. Compare the text of a passage that supports it with its page, and say that it matches; or add other evidence for it, or leave it out. Text that nobody has compared doesn't count.",
     strength_differs: "A finding's strength, worked out again, is not the one the case gives.",
     chain_incomplete: "Something a finding rests on is missing from the case.",
     evidence_unreached: "The case holds evidence that no finding rests on.",
