@@ -1592,7 +1592,7 @@ export const REFUSALS = {
     "Write each amount in figures, the least first, and a currency such as USD.",
   ],
   calculation_for_team: [
-    "This calculation goes by a table of what an office did, or whether it does can't be told now, and no case, letter or filing can carry that yet.",
+    "This calculation goes by acts of an office, or by events that somebody picked, or whether it does can't be told now. No case, letter or filing can carry that.",
     "Keep it for your team, and choose another here.",
   ],
   calculation_stale: [
@@ -3171,6 +3171,10 @@ export const REFUSALS = {
     "Something you chose is limited to a project, and this isn't asked for in that project.",
     "Name the project it is limited to, or leave it out.",
   ],
+  kept_from_assistant: [
+    "Some of this document's text is kept inside the team, so the assistant can't read it.",
+    "Read it yourself, and state what it says.",
+  ],
   suggestions_off: [
     "You have not switched on the assistant's suggestions.",
     "You can switch them on in your settings.",
@@ -4553,6 +4557,10 @@ export const OWNERS_REFUSALS = {
     texts_unreadable: [
       "Whether the document holds these words can't be told, because its text hasn't been read whole.",
       "A member who has read the page may state them.",
+    ],
+    too_many: [
+      "That is more acts than one request takes, or one is given twice.",
+      "Choose 20 at most. You can ask again for the others.",
     ],
   },
   organisations: {

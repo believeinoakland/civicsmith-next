@@ -36,6 +36,7 @@ export const ASKED_SAYS = [
   "recipe",
   "table",
   "lint",
+  "office_acts",
   "respects",
   "judgments",
   "drafting",
