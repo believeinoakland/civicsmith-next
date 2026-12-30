@@ -118,20 +118,22 @@ export const Cases = casesObject({
     },
 
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-  "a question that stands in an AI's words is named on no step to whoever isn't told them": async (state, env) => {
-    const w = await world(state, env);
-    const from = { instances: [await w.read("The Board met.")], why: WHY };
-    const { question } = await w.done("team", surfaceQuestion, { question: FEES, about: [], from });
-    const lease = await w.open(LEASE);
-    const both = await w.plan("Read the minutes", [lease, question]);
-    const alone = await w.plan("Ask the harbor master", question);
-    const place = async (who: CallerName) => (await w.shown(both, who)).place;
-    assert.deepEqual(await place("bo"), { on: "questions", questions: [lease, question] });
-    w.here.blind.add("bo");
-    assert.deepEqual(await place("bo"), { on: "questions", questions: [lease] });
-    assert.equal(await w.refused("bo", C.readStep, { step: alone }), "step_unknown");
-    assert.deepEqual(await place("ann"), { on: "questions", questions: [lease, question] });
-  },
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  "a question that stands in an AI's words is named to nobody who isn't told them, until a member plans a step on it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const from = { instances: [await w.read("The Board met.")], why: WHY };
+      const { question } = await w.done("team", surfaceQuestion, { question: FEES, about: [], from });
+      const lease = await w.open(LEASE);
+      const one = await w.plan("Read the minutes", lease);
+      const beside = await propose(w, refer(one, question));
+      w.here.blind.add("bo");
+      assert.deepEqual([await told(w, "bo"), await told(w, "ann")], [[], [[beside, null, WHY]]]);
+      // A step of Ann's would else go out of everybody's sight with the question.
+      const hers = await w.plan("Ask the harbor master", question);
+      assert.deepEqual((await w.shown(hers, "bo")).place, { on: "questions", questions: [question] });
+      assert.deepEqual(await told(w, "bo"), [[beside, null, ""]]);
+    },
 
   // canon:2fvj3r — Expunging
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -170,6 +172,12 @@ export const Cases = casesObject({
         await told(w, "ann", false, whole),
         (await told(w, "ann")).slice(1),
         "read on from one that went",
+      );
+      w.here.blind.add("bo");
+      assert.deepEqual(
+        await told(w, "bo", false, whole),
+        await told(w, "bo"),
+        "which is no place to whoever wasn't told",
       );
       assert.deepEqual(w.keeps("Zanzibar"), []);
       assert.ok(w.keeps("It is ours.").length > 0);

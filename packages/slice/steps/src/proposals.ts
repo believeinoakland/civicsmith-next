@@ -19,7 +19,7 @@ import {
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
-import { questionOf } from "@civicsmith/slice-inquiry";
+import { questionOf, questionWorkedOn } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { type ActRefused, actedOn } from "./acting.ts";
 import { areSame } from "./alike.ts";
@@ -132,6 +132,10 @@ export async function proposeRun(
       tx,
       sql`INSERT INTO ${PROPOSAL_WORDS} (proposal, bundle, work, why) VALUES (${proposal}, ${bundle}, ${work}, ${why})`,
     );
+    // What a member proposes is work of theirs on the question, whoever raised it.
+    const placed = place?.on === "questions" ? place.questions : [];
+    for (const one of machine === 1 ? [] : question === null ? placed : [question])
+      questionWorkedOn(state.given.inquiries, tx, one);
     return accept({ proposal });
   });
 }
@@ -244,10 +248,13 @@ export async function openRun(
   if (question !== null && !questionOf(state.given.inquiries, ctx, question).ok) return refuse("question_unknown");
   const eyes = new Eyes(state, ctx);
   const tells = tellingTo(state, ctx);
-  // One that the call isn't told of, taken for a place, is as one never held; one whose words went is a place still.
-  const last =
-    args.after === null ? null : state.row(sql`SELECT n, gone FROM ${PROPOSAL} WHERE proposal = ${args.after}`);
-  const after = last === null || bit(last.gone) || proposalSeen(eyes, String(args.after)) !== null ? last : null;
+  // One that the call isn't told of, taken for a place, is as one never held; one whose words went is a place still for
+  // whoever would be told it, and for nobody else, to whom the id would else begin to say something then.
+  // canon:m3nb22 — A count is a disclosure
+  const last = args.after === null ? null : state.row(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${args.after}`);
+  const isPlace = (row: Row) =>
+    seesProposal(eyes, row) && tells(proposalOf({ ...row, work: "", why: "", reason: null })) !== null;
+  const after = last !== null && isPlace(last) ? last : null;
   const most = limitOf(args.limit, STEPS_PAGE_MAX);
   const found: OpenProposal<C.StepProposal>[] = [];
   const rows = state.rows(
