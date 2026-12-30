@@ -86,9 +86,11 @@ const leftBehind = (state: State, most: number) =>
       by: String(row.by_actor) as Actor,
     }));
 
-/** When what is left behind is tried next, `null` where nothing is. */
+/** When what is left behind is tried next, `null` where nothing is. What no hold keeps, left by a stop, goes at once. */
 export function leftDue(state: State, now: Instant): Instant | null {
-  if (leftBehind(state, 1).length === 0) return null;
+  const [first] = leftBehind(state, 1);
+  if (first === undefined) return null;
+  if (first.ground.ground !== "confidential") return now;
   const tried = state.kept(TRIED);
   const at = tried === null ? now : instantAt(Date.parse(tried) + AGAIN, "millisecond");
   return compareInstants(at, now) < 0 ? now : at;
