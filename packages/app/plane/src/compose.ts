@@ -2864,6 +2864,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       answering,
       determining,
       successes,
+      drafts,
       copies: reviewCopies,
       evidencing,
       checking,

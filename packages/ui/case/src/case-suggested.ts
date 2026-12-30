@@ -6,6 +6,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { Drafting, DraftPart } from "@civicsmith/slice-case-drafts";
 import {
   act,
+  explained,
   field,
   form,
   gap,
@@ -168,7 +169,7 @@ const flagsSaid = (draft: Draft, { over, flags }: Extract<Drafting, { readonly i
         over === draft.parts.account.stamp
           ? said({ key: "screen.case.sentence-at", values: { n: sentence + 1 } })
           : null,
-        written(why),
+        explained(why),
       ),
     ),
   );
@@ -253,7 +254,8 @@ export function suggested(view: CaseView, draft: Draft, part: OfPart): View | nu
   );
 }
 
-/** What was said of one sentence of the account: that what it cites doesn't bear it out. */
+/** What was said of one sentence of the account: that what it cites doesn't bear it out, and why, where that is told. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:m115rj — The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs
 export const flagsAt =
   (view: CaseView, draft: Draft) =>
@@ -269,7 +271,7 @@ export const flagsAt =
       : layout(
           "stack",
           ...all.map(({ one, why }, place) => {
-            const says = [strong(said("screen.case.not-borne-out")), written(why)];
+            const says = [strong(said("screen.case.not-borne-out")), explained(why)];
             return layout(
               "stack",
               one.machine ? machineWork(byAndWhen(null, one.at), ...says) : layout("box", ...says),
