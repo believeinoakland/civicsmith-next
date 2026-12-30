@@ -145,10 +145,10 @@ export const withSight = (ctx: CallContext, projects: "all" | readonly string[])
  *  an event it goes by among them; the norms, and what else it names, by their ids; and the events. Of several days it
  *  turns on each answer that the norm gives over them (`daysAsked`), whichever of these is told. Where it is said, or
  *  isn't, that the source had ended, `withEnd` adds all that this is told by (`endReader`). An answer that passes over
- *  another version of the instrument, or something done to a part of the source, since it was of another day turns on what
- *  dates that: whoever sees the one and not its day reads a doubt. An override that wasn't over
- *  counts though the source was in force, since it was then put aside for whoever owes, and with it all by which it is told
- *  whether its norm binds them (`bindingBehind`). Of one that was over, what ended it counts: whoever doesn't see that
+ *  another version of the instrument, or something done to the source, since it was of another day turns on what dates
+ *  that, since whoever sees the one and not its day reads a doubt; and on no more of it, since whoever doesn't see it reads
+ *  the same. An override that wasn't over counts though the source was in force, since it was then put aside for whoever
+ *  owes, and with it all by which it is told whether its norm binds them (`bindingBehind`). Of one that was over, what ended it counts: whoever doesn't see that
  *  reads the source as displaced still. With `ofOwn` all counts too by which it is told whether the source itself binds
  *  whoever owes. */
 export function forceBehind(
@@ -196,27 +196,80 @@ export function forceBehind(
   const takePortion = (norm: NormId, path: PortionPath | null): void => {
     portionsBy.set(norm, [...(portionsBy.get(norm) ?? []), path]);
   };
-  /** What says when a norm was in force, by its bounds and by the relations on it that count. */
-  const takeNorm = (id: NormId, counts: (relation: Relation, norm: Norm) => boolean): void => {
+  /** What says when a version began: its stated bound, or else the two captures that it rests on. */
+  const startOf = ({ period: { start }, basis }: Norm): readonly string[] => {
+    if (!start.stated) return basis !== null && "captures" in basis ? basis.captures.map((one) => one.document) : [];
+    if (!("event" in start)) return [start.cites.document];
+    events.add(start.event);
+    return [];
+  };
+  const endOf = ({ period: { end } }: Norm): readonly string[] => {
+    if (!end.stated) return [];
+    if (!("event" in end)) return [end.cites.document];
+    events.add(end.event);
+    return [];
+  };
+  const actsAt = (id: NormId): readonly Relation[] => {
+    const relations = relationsAt(state.norms, ctx, id, "temporal");
+    return (relations.ok ? relations.value : []).filter(({ to }) => to.norm === id);
+  };
+  const takeAct = ({ from, cites, effective }: Relation): void => {
+    documents.push(cites.document);
+    beside.push(from.norm);
+    if (effective !== null && "event" in effective) events.add(effective.event);
+  };
+  /** The event of a relation that is passed over: a day that the relation states itself, or that its own document gives, is
+   *  read by whoever sees it. */
+  const takeDayOf = ({ cites, effective }: Relation): void => {
+    if (effective === null || !("event" in effective)) return;
+    const event = eventOf(state.time, ctx, effective.event);
+    if (!event.ok) return;
+    const { governing, putOffBy } = datedBy(event.value);
+    const attested = [governing, putOffBy].flatMap((by) =>
+      by === null ? [] : [attestedIn(state, ctx, effective.event, by)],
+    );
+    const isGiven = attested.every((one) => one.length > 0 && one.every((document) => document === cites.document));
+    if (!isGiven) events.add(effective.event);
+  };
+  /** What says when a norm was in force, by its bounds and by the relations on it that count, or whose day does. */
+  const takeNorm = (id: NormId, counts: (relation: Relation, norm: Norm) => boolean | "day"): void => {
     beside.push(id);
     const norm = normOf(state.norms, ctx, id);
     if (!norm.ok) return;
-    for (const bound of [norm.value.period.start, norm.value.period.end])
-      if (bound.stated) {
-        if ("event" in bound) events.add(bound.event);
-        else documents.push(bound.cites.document);
-      }
-    const relations = relationsAt(state.norms, ctx, id, "temporal");
-    for (const relation of relations.ok ? relations.value : []) {
-      const { from, to, cites, effective } = relation;
-      if (to.norm !== id || !counts(relation, norm.value)) continue;
-      documents.push(cites.document);
-      beside.push(from.norm);
-      if (effective !== null && "event" in effective) events.add(effective.event);
+    documents.push(...startOf(norm.value), ...endOf(norm.value));
+    for (const relation of actsAt(id)) {
+      const how = counts(relation, norm.value);
+      if (how === "day") takeDayOf(relation);
+      else if (how) takeAct(relation);
     }
   };
+  /** What shuts a version of the instrument out on the days: its start, its end, or what was done to it. Of a version that
+   *  is limited itself, not what whoever sees it sees anyway. */
+  const takeShutOut = (norm: Norm): void => {
+    const own = limitedTo(state.time, norm.id);
+    const isSeenWith = (document: string): boolean => {
+      const limits = limitedTo(state.time, document as Id<string>);
+      const isWithin = (limit: readonly string[]) => own.some((one) => one.every((project) => limit.includes(project)));
+      return limits.length > 0 && limits.every(isWithin);
+    };
+    for (const date of dates) {
+      const on = (path: PortionPath | null, asRule: boolean) =>
+        versionInForce(state.norms, ctx, { norm: norm.id, path, date, asRule });
+      const part = on(source.path, true);
+      const read = part.ok ? part : on(null, false);
+      const reason = read.ok ? read.value.answer.reason : null;
+      if (reason === null || !("excludedBy" in reason)) continue;
+      const by = actsAt(norm.id).find(({ id }) => id === reason.boundBy);
+      if (by !== undefined) takeAct(by);
+      else documents.push(...(reason.excludedBy === "start" ? startOf : endOf)(norm).filter((one) => !isSeenWith(one)));
+    }
+  };
+  // What was done to a version whose end nothing states may be what tells that it stood till then.
+  const isCovered = answers.some(({ reason }) => "covered" in reason);
+  const howActs = (one: Relation, norm: Norm): boolean | "day" =>
+    actsOn(one, norm, source.path) && (withEnd || (isCovered && !norm.period.end.stated) || "day");
   for (const id of norms) {
-    takeNorm(id, (one, norm) => isUnsure || boundBy.has(one.id) || actsOn(one, norm, source.path));
+    takeNorm(id, (one, norm) => isUnsure || boundBy.has(one.id) || howActs(one, norm));
     if (knownBy.size > 0) {
       const known = knownThroughOf(state.norms, ctx, id);
       for (const one of known.ok ? known.value : []) if (knownBy.has(one.id)) documents.push(one.source.document);
@@ -241,9 +294,10 @@ export function forceBehind(
     }
   }
   const all = endingNorms(state, ctx, source.norm, listed);
-  const own = canonical(all.get(source.norm)?.instrument ?? null);
-  for (const { id, instrument } of all.values())
-    if (!norms.has(id) && canonical(instrument) === own) takeNorm(id, (one, norm) => actsOn(one, norm, source.path));
+  const own = all.get(source.norm)?.instrument;
+  if (!withEnd && own !== undefined && "key" in own)
+    for (const norm of all.values())
+      if ("key" in norm.instrument && canonical(norm.instrument.key) === canonical(own.key)) takeShutOut(norm);
   for (const by of obligor === null ? [] : ofOwn ? new Set([source.norm, ...displacing]) : displacing) {
     const binding = bindingBehind(state, ctx, by, obligor as NonNullable<Owed["obligor"]>);
     documents.push(...binding.documents);

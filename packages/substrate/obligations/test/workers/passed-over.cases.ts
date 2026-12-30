@@ -17,6 +17,7 @@ import {
   firePass,
   hiddenFact,
   inForceNorm,
+  limitedSince,
   norm,
   page,
   portion,
@@ -29,6 +30,7 @@ import {
 const NOW = "2026-06-01T12:00:00Z";
 const DAY = "2026-02-05";
 const days = { earliest: DAY, latest: DAY };
+const PART = "2" as Parameters<typeof writeRelation>[2]["to"]["path"];
 
 /** A vote that all see, whose day a letter of project A alone tells: long after the duty's. Answers it and the letter. */
 async function later(w: World) {
@@ -98,15 +100,39 @@ export const Cases = casesObject({
       await portion(w, law, "2");
       const act = await inForceNorm(w, { citation: "By-law 22" });
       const [cites] = act.held.state === "text" ? act.held.text : [];
-      const path = "2" as Parameters<typeof writeRelation>[2]["to"]["path"];
       value(
         await writeRelation(w.laws, w.ctx.ann, {
           kind: roleKinds(w.norms).amends ?? assert.fail("the laws have the role"),
-          ...{ from: { norm: act.id, path: null }, to: { norm: law.id, path } },
+          ...{ from: { norm: act.id, path: null }, to: { norm: law.id, path: PART } },
           ...{ cites: cites ?? assert.fail("it holds text"), effective: { event: vote } },
           ...{ detail: null, reason: "As the by-law says.", proposal: null },
         }),
       );
       await onLetter(w, await dutyUnder(w, law), letter);
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a later amendment of a part that gives its own day keeps nothing from whoever doesn't see it, since they read the same":
+    async (s) => {
+      const w = await world(s);
+      const law = await inForceNorm(w, { citation: "P.E.B.L. § 233" });
+      await portion(w, law, "2");
+      const act = await inForceNorm(w, { citation: "By-law 23" });
+      const [cites] = act.held.state === "text" ? act.held.text : [];
+      assert.ok(cites);
+      value(
+        await writeRelation(w.laws, w.ctx.ann, {
+          kind: roleKinds(w.norms).amends ?? assert.fail("the laws have the role"),
+          ...{ from: { norm: act.id, path: null }, to: { norm: law.id, path: PART } },
+          ...{ cites, effective: { date: "2030-06-01" }, detail: null, reason: "As the by-law says.", proposal: null },
+        }),
+      );
+      const id = await dutyUnder(w, law);
+      limitedSince(w, [cites.document]);
+      for (const ctx of [w.ctx.ann, w.ctx.bo]) {
+        const { on, sourceInForce } = standsOn(w.obligations, ctx, { obligation: id, days, occurrence: null });
+        assert.equal(sourceInForce !== null && "answer" in sourceInForce && sourceInForce.answer.answer, "in_force");
+        assert.ok(!on.some((one) => one === cites.document));
+      }
     },
 });
