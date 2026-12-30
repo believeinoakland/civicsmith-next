@@ -6,7 +6,7 @@ import type { EntityId } from "@civicsmith/substrate-entities";
 import type { DateMalformed, EntityUnknown } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
-import { partOn } from "./part-on.ts";
+import { partOn, turnsOf } from "./part-on.ts";
 import { oneEach } from "./removed.ts";
 import { calendarDate } from "./shapes.ts";
 import { BindingState } from "./state.ts";
@@ -120,7 +120,10 @@ export function bodiesAbove(
   ctx: CallContext,
   ask: { readonly body: EntityId; readonly date: string | null },
 ): Outcome<
-  { readonly above: readonly C.BodyAbove[]; readonly removed: readonly RemovedNote[] },
+  {
+    readonly above: readonly (C.BodyAbove & { readonly days: readonly string[] })[];
+    readonly removed: readonly RemovedNote[];
+  },
   EntityUnknown | DateMalformed
 > {
   const state = BindingState.of(bindings).serve();
@@ -128,9 +131,16 @@ export function bodiesAbove(
   if (asked === null) return refuse("entity_unknown");
   if (ask.date !== null && !calendarDate(ask.date)) return refuse("date_malformed");
   const walk = walked(state, ctx, asked, ask.date);
+  const turning = new Map(walk.steps.flatMap(({ lines }) => lines.map((line) => [line.line, turnsOf(line)] as const)));
   const told = [...walk.above].map(([body, away]) => {
     const { part, lines } = wayTo(walk, body);
-    return { away, one: { body, lines, part: part === "yes" ? part : ("not_known" as const) } };
+    return {
+      away,
+      one: {
+        ...{ body, lines, part: part === "yes" ? part : ("not_known" as const) },
+        days: [...new Set(lines.flatMap((line) => turning.get(line) ?? []))].sort(),
+      },
+    };
   });
   told.sort((a, b) => a.away - b.away || (a.one.body < b.one.body ? -1 : 1));
   return accept({ above: told.map(({ one }) => one), removed: walk.removed });

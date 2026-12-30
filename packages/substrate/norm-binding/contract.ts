@@ -27,7 +27,9 @@
 // every way that leads through it; by another way that norm still holds. What the office issued, adopted or relied on
 // itself, what a law imposes on it, and what another norm that binds it incorporates, bind it as before. Where nothing
 // binds it, or may, the record shows that the norm doesn't: that is a benchmark, of a law too, and whether the office is
-// part of the body needs no telling then. But whether one is part of that office does: where that isn't known, neither
+// part of the body needs no telling then. That it is outside all of a body shows that of what the body issued, and of a
+// standard that it adopted; never of a law or a policy that another issued and the body adopted, which its adoption then
+// doesn't make bind, and of which nothing is recorded else (`not_recorded`). But whether one is part of that office does: where that isn't known, neither
 // is whether it is outside with it (`part_undetermined`).
 // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
 //
@@ -162,6 +164,7 @@ import {
   binds as bindsImpl,
   bindsWithout as bindsWithoutImpl,
   bodiesBound as bodiesBoundImpl,
+  daysToAsk as daysToAskImpl,
 } from "./src/binding.ts";
 import { bodiesAbove as bodiesAboveImpl } from "./src/bodies-above.ts";
 import { bindingChangesSeen as bindingChangesSeenImpl } from "./src/changes-seen.ts";
@@ -767,7 +770,8 @@ export type BodyAbove = {
 /** Takes the handle, the call's context, a body and a day, and answers at once every body it is part of then, or may be,
  *  each once and never itself, those by the fewest steps first and then by id; and with `null` for the day, every body that
  *  a standing line leads to, whatever its days, each `not_known` and with every line on every way there, for a package
- *  that keeps an answer, or has to ask of each line whether it counts. `removed` is what `partsOf` tells of the body and of
+ *  that keeps an answer, or has to ask of each line whether it counts. `days` are those on which what these lines tell may
+ *  turn, for `bindingTurnsOn`. `removed` is what `partsOf` tells of the body and of
  *  each above it. A line that the call may not see is as none, and nothing says so. The one place where these lines are
  *  walked for what holds for a body. */
 // canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
@@ -777,7 +781,10 @@ export const bodiesAbove: (
   ctx: CallContext,
   ask: { readonly body: EntityId; readonly date: string | null },
 ) => Outcome<
-  { readonly above: readonly BodyAbove[]; readonly removed: readonly RemovedNote[] },
+  {
+    readonly above: readonly (BodyAbove & { readonly days: readonly string[] })[];
+    readonly removed: readonly RemovedNote[];
+  },
   EntityUnknown | DateMalformed
 > = bodiesAboveImpl;
 
@@ -809,7 +816,9 @@ export type BindingFact = {
  *  that incorporates it; `facts`, the adoptions of it by the body and by each above it, its impositions on the body, the
  *  body's reliances on it, what records the body, or one above it, as outside, and the adoptions by a body that one is
  *  outside all of, since that record bears on the norm by these alone where the body didn't issue it; `lines`, each on a way to a body above
- *  that issued or adopted it, or to an office above that is outside it; `laws`, each that imposes it so, on whose own force that rests; and `events`, each at which
+ *  that issued or adopted it, or to an office above that is outside it; `days`, in order, each
+ *  on which whether it binds may turn by those lines and by the days of such records, and the day after: between two of
+ *  them the answer turns by neither (`daysToAsk`); `laws`, each that imposes it so, on whose own force that rests; and `events`, each at which
  *  such an adoption starts or by which it was made, or that is the decision of such a reliance. How a norm, a law, a line
  *  or an event stands is their owners' to tell, and nothing of it is said here. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
@@ -817,6 +826,7 @@ export type BindingTurnsOn = {
   readonly norm: NormId;
   readonly facts: readonly BindingFact[];
   readonly lines: readonly Id<string>[];
+  readonly days: readonly string[];
   readonly laws: readonly NormId[];
   readonly events: readonly EventId[];
 };
@@ -834,8 +844,18 @@ export const bindingTurnsOn: (
   ctx: CallContext,
   norm: NormId,
   isBody: (body: EntityId) => boolean,
-  above: readonly BodyAbove[],
+  above: readonly (BodyAbove & { readonly days: readonly string[] })[],
 ) => Outcome<readonly BindingTurnsOn[], NormUnknown> = bindingTurnsOnImpl;
+
+/** Takes the first and the last day that something may have been on, and what it turns on whether a norm binds the body; and
+ *  answers the days, in order, on which `binds` is asked to tell whether it bound then: the two, and each between them on
+ *  which that may turn. An office may be part of a body at both ends and not between, or be recorded as outside for a while,
+ *  so the two alone don't tell. Where the answers differ, it can't be told. */
+// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+export const daysToAsk: (
+  span: { readonly first: string; readonly last: string },
+  turns: readonly Pick<BindingTurnsOn, "days">[],
+) => readonly string[] = daysToAskImpl;
 
 /** A body on whose account `binds` may answer, as it was recorded; `binds`, whether by something that may put the norm in
  *  force for it, and not by a benchmark alone. */

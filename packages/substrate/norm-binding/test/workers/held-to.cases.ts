@@ -167,6 +167,7 @@ export const Cases = casesObject({
         norm: policy.id,
         facts: [fact(reliance.id, "reliance"), fact(record.id, "outside", town)],
         lines: ["L1"],
+        days: ["2000-01-01", "2000-01-02", "2030-12-31", "2031-01-01"],
         laws: [],
         events: [decision.id],
       });
@@ -187,6 +188,10 @@ export const Cases = casesObject({
       );
       assert.deepEqual(told(w, code, board), ["benchmark", "outside"]);
       assert.deepEqual(told(w, code, board, DAY, [adopted.id]), ["not_recorded", "kindDefault"]);
+      // That the city adopted another's law makes it no law of the city's, so the record doesn't show it not to bind.
+      const statute = await made("statute", "Harbour Act s. 9", { name: "The State" });
+      await adopts(statute, town, "2021-01-01");
+      assert.deepEqual([told(w, statute, board)[0], told(w, law, board)[0]], ["not_recorded", "benchmark"]);
       const all = value(bodiesBound(w.bindings, w.ctx.ann, policy.id));
       assert.deepEqual(
         [town, port, division].map((body) => all.find((one) => one.body === body)?.binds),

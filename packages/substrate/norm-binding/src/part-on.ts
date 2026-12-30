@@ -60,6 +60,16 @@ function read(line: PartLine): Read {
   return { line, first, last, shows: days.filter((day): day is string => day !== null && since(day) && until(day)) };
 }
 
+/** The days on which what a line tells may turn: each day that its first or its last may be at the latest or earliest, its
+ *  paper's own day, and the day after each. Between two of these it tells the same on every day. */
+export function turnsOf(line: PartLine): readonly string[] {
+  const { first, last } = read(line);
+  return withNext([first?.earliest, first?.latest, last?.earliest, last?.latest, line.shownOn]);
+}
+/** Each of these days that is one, and the day after it. */
+export const withNext = (days: readonly (string | null | undefined)[]): readonly string[] =>
+  days.flatMap((day) => (day != null && calendarDate(day) ? [day, beside(day, 1)] : []));
+
 /** Whether the line surely had not begun on the day, or had surely ended; never of one that ends before it begins. */
 function isOutside({ first, last }: Read, day: string): boolean {
   if (first?.earliest != null && last?.latest != null && last.latest < first.earliest) return false;

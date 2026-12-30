@@ -140,7 +140,11 @@ export function fromAbove(state: BindingState, ctx: CallContext, norm: Norm, ask
   );
   const those = (part: "yes" | "not_known") => outside.filter((one) => told.get(one)?.part === part);
   const groundsOf = (all: readonly Outside[]) => all.flatMap((one) => told.get(one)?.ground ?? []);
-  const [shown, perhaps] = [those("yes"), those("not_known")];
+  // That an office is outside all of a body doesn't show that a law or a policy which another issued, and that body only
+  // adopted, doesn't bind it: whether it does by the issuer isn't told by that.
+  const issuer = "entity" in norm.issuer ? asked.readAs(norm.issuer.entity) : null;
+  const settles = ({ of }: Outside): boolean => of === null || !isCarried(norm) || of === issuer;
+  const [shown, perhaps] = [those("yes").filter(settles), those("not_known").filter(settles)];
   return {
     grounds: [...holding, ...groundsOf(cutting)],
     outside:

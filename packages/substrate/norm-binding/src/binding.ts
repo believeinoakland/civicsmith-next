@@ -29,6 +29,7 @@ import { adoptionFrom, benchmarkFrom, impositionFrom, outsideFrom, relianceFrom,
 import { type AskedOf, adoptionsAbove, fromAbove, isCarried } from "./from-above.ts";
 import type { Ground } from "./grounds.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { withNext } from "./part-on.ts";
 import { proposalRow } from "./proposal-sight.ts";
 import { bindingRemoved, held, listRemoved, oneEach, outsideHeldAt, outsideHeldOf } from "./removed.ts";
 import { calendarDate, json, text, textOrNull } from "./shapes.ts";
@@ -360,7 +361,7 @@ export function bindingTurnsOn(
   ctx: CallContext,
   norm: NormId,
   isBody: (body: EntityId) => boolean,
-  above: readonly C.BodyAbove[],
+  above: Parameters<typeof C.bindingTurnsOn>[4],
 ): Outcome<readonly C.BindingTurnsOn[], NormUnknown> {
   const state = BindingState.of(bindings).serve();
   if (state.norm(ctx, norm) === null) return refuse("norm_unknown");
@@ -408,6 +409,12 @@ export function bindingTurnsOn(
         ...facts("outside", outside),
       ],
       lines: [...new Set(ways.flatMap(({ lines }) => lines))],
+      days: [
+        ...new Set([
+          ...ways.flatMap(({ days }) => days),
+          ...outside.flatMap((row) => withNext([textOrNull(row.first_day), textOrNull(row.last_day)])),
+        ]),
+      ].sort(),
       laws: [...new Set(impositions.map((row) => text(row.by_norm) as NormId))],
       events: [
         ...new Set([...adoptions.flatMap(adoptionEvents), ...reliances.map((row) => text(row.decision) as EventId)]),
@@ -416,6 +423,10 @@ export function bindingTurnsOn(
   }
   return accept(found);
 }
+
+/** The days of a span on which whether a norm binds is asked: its first and last, and each between on which that may turn. */
+export const daysToAsk: typeof C.daysToAsk = ({ first, last }, turns) =>
+  [...new Set([first, last, ...turns.flatMap(({ days }) => days).filter((day) => first < day && day < last)])].sort();
 
 /** Every body by which it is told whether a norm binds one: a benchmark counts of the norm asked about alone, and by it,
  *  as by a record of an office as outside, the norm binds nobody. */

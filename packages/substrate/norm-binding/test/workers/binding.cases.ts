@@ -631,6 +631,7 @@ export const Cases = casesObject({
         ...{ fact, is: is === undefined ? "adoption" : "imposition", body, allOf: null, document: doc },
       })),
       lines: [],
+      days: [],
       laws,
       events,
     });
