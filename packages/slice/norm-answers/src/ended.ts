@@ -4,8 +4,10 @@ import type { Ends } from "./act.ts";
 
 type FactId = Extract<InForceAnswer["reason"], { readonly movedBy: unknown }>["movedBy"];
 /** Something by which it stands no more, or no longer at its place: the first and the last day that may be the first on
- *  which that is so, each `null` where it isn't known; and the relation that says so, `null` for the norm's own end. */
-export type Turn = Ends & { readonly id: FactId | null; readonly isMove: boolean };
+ *  which that is so, each `null` where it isn't known; and the relation that says so, `null` for the norm's own end.
+ *  `isPart`: it was done to a part of the portion, or to something that it may be part of, so that the most it leaves is
+ *  that it isn't known whether the portion stands as it did. */
+export type Turn = Ends & { readonly id: FactId | null; readonly isMove: boolean; readonly isPart: boolean };
 
 /** A day some days after another, or before it. */
 export const dayBeside = (day: string, days: number): string =>
@@ -22,7 +24,9 @@ const mayBeOne = (end: Turn, move: Turn): boolean =>
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 export function endedOn(turns: readonly Turn[], date: string): InForceAnswer | null {
   const [moves, ends] = [turns.filter(({ isMove }) => isMove), turns.filter(({ isMove }) => !isMove)];
-  const over = ends.find((one) => one.last !== null && date >= one.last && !moves.some((move) => mayBeOne(one, move)));
+  const over = ends.find(
+    (one) => !one.isPart && one.last !== null && date >= one.last && !moves.some((move) => mayBeOne(one, move)),
+  );
   if (over !== undefined)
     return { answer: "not_in_force", reason: { excludedBy: "end", boundBy: over.id }, version: null };
   const hasBegun = ({ first }: Turn): boolean => first === null || date >= first;

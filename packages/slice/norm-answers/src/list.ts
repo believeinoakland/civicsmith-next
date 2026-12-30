@@ -2,7 +2,7 @@
 // how the rule and the list's other laws stood on the day of the act, by what counts in the project.
 import { type Jurisdiction, type Validity, validAt } from "@civicsmith/found-civil-time";
 import { ruleListFor, sameRuleText } from "@civicsmith/found-jurisdictions";
-import type { Passage, PortionPath } from "@civicsmith/found-passages";
+import { type Passage, type PortionPath, portionRelation } from "@civicsmith/found-passages";
 import { type RuleList, type RuleStands, readList, type Told } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -348,8 +348,13 @@ function displacedOn(state: State, within: CallContext | null, rule: Rule, date:
     ? { answer: "overridden", reason: { overriddenBy: on.by }, version: rule.norm }
     : { answer: "undetermined", reason: { noVersionDecides: [on.by.norm] }, version: null };
 }
-/** What ended a version, or a portion of it, or moved it to another place, by the relations on the one and the other that
- *  count here; and, `withEnd`, by the end stated for the whole too. An event has no day here but by what counts. */
+/** The kinds of norm whose sections are numbered apart: "5.1" isn't in "5". */
+const NUMBERED_APART: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
+/** What ended a version, or a portion of it, or moved it to another place, by the relations on the one, on the other and on
+ *  each portion that holds it, that count here; and, `withEnd`, by the end stated for the whole too. What was done to a part
+ *  of the portion, or to one of which the numbering doesn't say, or amended one that holds it, is among them as `isPart`;
+ *  what was done to one beside it isn't. An event has no day here but by what counts. */
+// canon:xhmky6 — Portion, of an instrument
 function turnsOf(
   state: State,
   within: CallContext | null,
@@ -363,19 +368,24 @@ function turnsOf(
     const when = its?.ok ? dateGiven(its.value) : null;
     return when === null ? { first: null, last: null } : endsOf(when, when.zone);
   };
-  const { renumbers, recodifies } = roleKinds(state.given.norms);
+  const { renumbers, recodifies, amends } = roleKinds(state.given.norms);
+  const isLaw = held.ok && NUMBERED_APART.includes(held.value.kind);
   const all = (read.ok ? read.value : []).flatMap(({ id, kind, to, cites, effective }): readonly Turn[] => {
     const isMove = kind === renumbers || kind === recodifies;
-    if (to.norm !== norm || (to.path !== portion && to.path !== null)) return [];
+    if (to.norm !== norm || (portion === null && to.path !== null)) return [];
+    const reach =
+      to.path === null || portion === null ? "same" : portionRelation(to.path, portion as PortionPath, isLaw);
+    if (reach === "apart") return [];
     if (effective === null || !counts(documentsIn(cites))) return [];
     const on = "event" in effective ? daysOf(effective.event) : { first: effective.date, last: effective.date };
-    return [{ id, isMove, ...on }];
+    const isPart = !(reach === "same" || (reach === "within" && kind !== amends));
+    return [{ id, isMove, isPart, ...on }];
   });
   const end = withEnd && held.ok ? held.value.period.end : null;
   if (!end?.stated || ("cites" in end && !counts(documentsIn(end.cites)))) return all;
   // A stated end is the last day on which it stood.
   const { first, last } = "event" in end ? daysOf(end.event) : endsOf(end.date, end.date.zone);
-  return [...all, { id: null, isMove: false, first, last: last === null ? null : dayBeside(last, 1) }];
+  return [...all, { id: null, isMove: false, isPart: false, first, last: last === null ? null : dayBeside(last, 1) }];
 }
 /** What a version, or the portion of it, answers on a day by what bounds it alone and counts here, `null` where that can't
  *  be told; no other version of it is asked, and no override. The one place where a version's own answer is taken from the
@@ -517,15 +527,19 @@ function takenInBy(state: State, norm: NormId) {
     .map(({ from, cites }) => ({ by: from.norm, documents: documentsIn(cites) }));
 }
 /** Whether an adoption that counts here itself starts at an event, or was made by one, of which only what doesn't count here
- *  tells: it is left out, and still may bind. */
+ *  tells, or a reliance is by such a decision: it is left out, and still may bind. */
 function isUndated(state: State, counts: (documents: readonly string[]) => boolean, lead: BindingTurnsOn): boolean {
-  if (lead.events.every((event) => counts(eventDocuments(state, event)))) return false;
+  const undated = lead.events.filter((event) => !counts(eventDocuments(state, event)));
+  if (undated.length === 0) return false;
   const adopted = adoptionsHeld(state, lead.norm);
-  return (adopted.ok ? adopted.value : []).some(
-    ({ adoption: { id, cites, act, from } }) =>
-      lead.facts.some(({ fact }) => fact === id) &&
-      counts(documentsIn(cites)) &&
-      ![...idsIn([act, from], "EVT")].every((event) => counts(eventDocuments(state, event))),
+  const adoptions = (adopted.ok ? adopted.value : [])
+    .filter(({ adoption: { id } }) => lead.facts.some(({ fact }) => fact === id))
+    .map(({ adoption: { cites, act, from } }) => ({ cites, events: idsIn([act, from], "EVT") }));
+  // The decisions relied on are named beside the events of adoptions, and by which reliance isn't said.
+  const isReliedOn = undated.some((event) => !adoptions.some(({ events }) => events.has(event)));
+  return (
+    (isReliedOn && lead.facts.some(({ is, document }) => is === "reliance" && counts([document]))) ||
+    adoptions.some(({ cites, events }) => counts(documentsIn(cites)) && undated.some((event) => events.has(event)))
   );
 }
 /** What the norm's owner answers on a day of whether it binds the office, with nothing else in the record than what counts

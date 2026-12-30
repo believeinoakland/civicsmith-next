@@ -4,8 +4,8 @@ import test from "node:test";
 import { endedOn, type Turn } from "../src/ended.ts";
 
 const move = "NRF-1" as NonNullable<Turn["id"]>;
-const end = (first: string | null, last = first): Turn => ({ id: null, isMove: false, first, last });
-const moved = (first: string | null, last = first): Turn => ({ id: move, isMove: true, first, last });
+const end = (first: string | null, last = first): Turn => ({ id: null, isMove: false, isPart: false, first, last });
+const moved = (first: string | null, last = first): Turn => ({ id: move, isMove: true, isPart: false, first, last });
 const whyOf = (turns: readonly Turn[], date = "2026-03-03") => {
   const answer = endedOn(turns, date);
   return answer === null ? null : [answer.answer, answer.reason];
@@ -24,4 +24,7 @@ test("what moved a portion ends nothing, nor does an end that may have come with
   assert.deepEqual(whyOf([end("2026-02-01"), moved(null)]), isOver, "no day of the move is known");
   const unknown = ["undetermined", { boundNotStated: "end" }];
   assert.deepEqual([whyOf([end(null)]), whyOf([end("2026-01-01", "2026-12-31")])], [unknown, unknown]);
+  const ofPart = { ...end("2026-02-01"), isPart: true };
+  assert.deepEqual([whyOf([ofPart]), whyOf([ofPart, end("2026-02-15")])], [unknown, isOver], "a part of it ended");
+  assert.equal(whyOf([ofPart], "2026-01-31"), null);
 });
