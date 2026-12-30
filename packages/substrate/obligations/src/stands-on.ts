@@ -103,18 +103,14 @@ export function standsOnRead(
   if (occurrence !== null) {
     const { key, trigger, derivation, match, matchTakenBack, evidence } = occurrence;
     const due = occurrence.due as unknown as DueDate;
-    // That it stands still, where it wasn't met in time, says that its source hadn't ended before it was due.
+    // Of one that wasn't met in time it is told too that its source hadn't ended before it was due, however it stands.
     const { sourceEnded } = derivation;
-    const dueFrom = ["pending", "overdue", "met_late"].includes(occurrence.state) ? dueDays(due)?.earliest : null;
+    const dueFrom = occurrence.state === "met" ? null : dueDays(due)?.earliest;
     const isOpen =
       dueFrom != null &&
       (source.kind === "norm" || source.kind === "court") &&
       mayReadEnded(state, ctx, source, dueFrom);
     takeAnswer(derivation.sourceInForce, setOffOn(trigger, due) ?? days, sourceEnded !== undefined || isOpen);
-    if (sourceEnded?.exact === true) {
-      const last = { earliest: sourceEnded.lastDay, latest: sourceEnded.lastDay };
-      takeAnswer(forceReader(state, ctx, fields)(last).read, last, true);
-    }
     if (trigger.kind === "source") take([trigger.ref]);
     take(triggerFrom(state, ctx, obligation, occurrence, { governing, triggerSource }));
     take(answerFrom(state, ctx, fields, derivation.sourceInForce));

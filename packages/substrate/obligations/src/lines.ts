@@ -54,30 +54,37 @@ export function linesFound(
 
 /** Every standing line that leads up from an office, whoever may see it and whenever it held, past an office with a
  *  calendar of its own too: one that ended for some may hold still for others, so more is asked than is needed and never
- *  too little; or, with another `sight`, those that it sees. Memoised for one read. Of the one kind that `app/plane` gives
- *  calendar (`registerGoverningLines`). */
+ *  too little; or, with another `sight`, those that it sees, and those of so many steps up alone (`most`). Memoised for one
+ *  read. Of the one kind that `app/plane` gives calendar (`registerGoverningLines`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type LinesAbove = (office: EntityId | null) => readonly LineBy[];
-export function linesAbove(state: ObligationsState, ctx: CallContext, sight = withSight(ctx, "all")): LinesAbove {
+export function linesAbove(
+  state: ObligationsState,
+  ctx: CallContext,
+  sight = withSight(ctx, "all"),
+  most = Number.POSITIVE_INFINITY,
+): LinesAbove {
   const memo = new Map<EntityId, readonly LineBy[]>();
   return (office) => {
     if (office === null) return [];
     const known = memo.get(office);
     if (known !== undefined) return known;
     const found = new Set<string>();
-    // A set is gone through to those added meanwhile, each body once.
-    const bodies = new Set<string>([officeReadAs(state.organisations, office)]);
-    for (const body of bodies)
+    // A map is gone through to those added meanwhile, each body once, the nearest first, with the steps up to it.
+    const bodies = new Map<string, number>([[officeReadAs(state.organisations, office), 0]]);
+    for (const [body, steps] of bodies) {
+      if (steps >= most) break;
       for (let after: string | null = null; ; ) {
         const read = linesConcerning(state.organisations, sight, body as Id<string>, ["part_of"], "from", after, 1000);
         if (!read.ok) break;
         for (const { id, to } of read.value.lines) {
           found.add(id);
-          if ("entity" in to) bodies.add(to.entity);
+          if ("entity" in to && !bodies.has(to.entity)) bodies.set(to.entity, steps + 1);
         }
         after = read.value.lines.at(-1)?.id ?? null;
         if (!read.value.more || after === null) break;
       }
+    }
     const lines = [...found].map((line) => lineBy(state, sight, line));
     memo.set(office, lines);
     return lines;
@@ -85,18 +92,16 @@ export function linesAbove(state: ObligationsState, ctx: CallContext, sight = wi
 }
 
 /** What dates the events that bound the lines above the office that the call sees and doesn't find it by, but where the
- *  line's own documents give the day: whoever sees such a line and not its day may find a calendar by it. */
+ *  line's own documents give the day: whoever sees such a line and not its day may find a calendar by it. None from as far
+ *  up as the office that it does find, or further, since the nearest one's calendar counts. */
 export function linesPassed(
   state: ObligationsState,
   ctx: CallContext,
   fields: ObligationFields,
   found: readonly LineBy[],
 ): readonly DatedBy[] {
-  const passed = linesAbove(
-    state,
-    ctx,
-    ctx,
-  )(officeCounted(fields)).filter(({ line }) => !found.some((one) => one.line === line));
+  const above = linesAbove(state, ctx, ctx, found.length === 0 ? undefined : found.length);
+  const passed = above(officeCounted(fields)).filter(({ line }) => !found.some((one) => one.line === line));
   return passed.flatMap(({ line, dated }) => {
     const own = lineSeenBy(state.organisations, line as Id<string>)?.documents ?? [];
     return dated.filter((one) => !isDayIn(state, ctx, one, own));

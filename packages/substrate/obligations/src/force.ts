@@ -398,7 +398,8 @@ export function forceBehind(
 }
 
 /** Whether somebody may read the source as ended by a day though the call, that sees more, doesn't: the version it names
- *  had, by itself; or it was moved, or the vote that made it taken back, by which an end that they see may be none. */
+ *  had, by itself; or something may have ended it, and it was moved, or the vote that made it taken back, by which an end
+ *  that they see may be none. */
 export function mayReadEnded(
   state: ObligationsState,
   ctx: CallContext,
@@ -409,10 +410,12 @@ export function mayReadEnded(
   const read = versionInForce(state.norms, ctx, { norm, path, date, asRule: true });
   const reason = read.ok ? read.value.answer.reason : null;
   if (reason !== null && "excludedBy" in reason && reason.excludedBy === "end") return true;
-  const [held, acts] = [normOf(state.norms, ctx, norm), relationsAt(state.norms, ctx, norm, "temporal")];
-  const isMoved = (one: Relation): boolean =>
-    (one.kind === renumbers || one.kind === recodifies) && held.ok && actsOn(one, held.value, path);
-  return (acts.ok && acts.value.some(isMoved)) || takenBack(state.norms, ctx, norm).length > 0;
+  const [held, all] = [normOf(state.norms, ctx, norm), relationsAt(state.norms, ctx, norm, "temporal")];
+  if (!held.ok) return false;
+  const acts = (all.ok ? all.value : []).filter((one) => actsOn(one, held.value, path));
+  const isMove = ({ kind }: Relation): boolean => kind === renumbers || kind === recodifies;
+  if (!held.value.period.end.stated && acts.every(isMove)) return false;
+  return acts.some(isMove) || takenBack(state.norms, ctx, norm).length > 0;
 }
 
 /** The norms that an answer's reason names. */
