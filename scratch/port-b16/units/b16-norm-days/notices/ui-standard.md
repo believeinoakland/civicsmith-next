@@ -1,0 +1,3 @@
+No page holds a part of a rule (`hold_norm_portion` is asked for by none), and the form that relates laws gives the whole at both ends (`related` in src/standard-forms.ts: `path: null`). So no member can record on a page that "5(a)" was repealed, or hold "5(b)" to cite it instead, which is the way out where it can't be told of the whole whether it still stands. Found by reading the code on main and on claude/ui-action, not by a run.
+
+To mend: a form that holds a part by its path and its passage, and a choice of the part at either end of a relation. `screen.standard.moved-provision` in `edge/words` says that no page can add one yet, and changes with it.

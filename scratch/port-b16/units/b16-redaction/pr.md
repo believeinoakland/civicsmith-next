@@ -12,18 +12,18 @@ This mends the notice `n29t204p9` (item 756, `vkn739`, `vdyj3p`), and `najfz6f92
 4. **Where a line can't be set anew and still say what it said, all of it goes under black,** town and all: on a scan, with words struck out or painted over, with a script written from the right on it, on a layer that isn't shown, or too long for its place. *Cost:* more is lost there. No paper is refused for this.
 5. **What the structure of the file says goes too:** widths, heights and indents of parts on a changed page, how far from the left a bookmark leads, the box of an article, and the box in a mark.
 6. **Covered telephone numbers are listed as addresses are.** They were left out before.
-7. **Whoever redacts a paper for release is told as well.** `app/plane` dropped the list; now it is kept with the copy and shown on the document's page, among what is told of the copy, in one new sentence.
+7. **Whoever redacts a paper for release is told as well.** `app/plane` dropped the list; now it is kept with the copy and shown on the document's page, among what is told of the copy, in one new sentence. Of a PDF's copy made before, each place of words is listed, since nobody looked then.
 
-**`followed`, for the screen that Port builds:** its form is unchanged, in `found/redaction` (indexes of places) and in `slice/renditions` (`ToCover[]`). Its **meaning changes**. No longer in it: words with a town, a comma or a number close behind them, since those lines are closed up. New in it: any place whose line is ended by a column, a drawing, a box or a field, on either side and however far off; one in a block that begins elsewhere than at the page's margin; one on a line set as only one other line is; and telephone numbers. Still in it: a line that isn't level, and a low drawing or note close behind. The advice changes with it: to hide the width, cover the whole table, column or page, not "the words after it too". `docs/engineering/slices/port/owed/br-1264.md` says so for `ui/case`; `nv8y23w3r` stays open, and until it is built nobody who prepares a case reads the list.
+**`followed`, for the screen that Port builds:** its form is unchanged, in `found/redaction` (indexes of places) and in `slice/renditions` (`ToCover[]`). Its **meaning changes**. No longer in it: words with a town, a comma or a number close behind them, since those lines are closed up. New in it: any place whose line is ended by a column, a drawing, a box or a field, on either side and however far off; one in a block that begins elsewhere than at the page's margin; one on a line set as only one other line is; one by whose line something else stands that may be fitted to it, though not on it (a column that is blank on its row, the head over it, the side of a box or a rule, a number raised beside it), also where nothing else stands on the line; one with a line drawn beneath it, since a browser breaks that at a letter that reaches below; and telephone numbers. Still in it: a line that isn't level, and a low drawing or note close behind. The advice changes with it: to hide the width, cover the whole table or page, not "the words after it too". `docs/engineering/slices/port/owed/br-1264.md` says so for `ui/case`; `nv8y23w3r` stays open, and until it is built nobody who prepares a case reads the list.
 
-8. **A font carried in a copy states its largest measures anew, of the letters left.** LibreOffice states them of the letters a file uses, so the copy still told how large the largest letter of the address was. Found while the unit was tried on real files, and added to the same notice.
+8. **A font carried in a copy states its largest measures anew, of the letters left,** and ends with the last of them. LibreOffice states them of the letters a file uses, so the copy still told how large the largest letter of the address was. A browser ends a font with the last letter used, which told which that was.
 
 *For Bob to overturn:*
 - A line that lost an address isn't as it was on the paper.
 - Columns are told of, not hidden. Hiding them would move other people's words and amounts.
 - An area that a member draws by hand is black exactly as drawn, and what stays beside it isn't listed.
 
-*What a page can still tell, and the contract says under "Not proved":* where the line broke; the size of letters shrunk to fit; whether a gap was very wide; that a letter reaching below the line broke the line drawn beneath it; by chance, a line that begins or ends exactly where others do.
+*What a page can still tell, and the contract says under "Not proved":* where the line broke; the size of letters shrunk to fit; whether a gap was very wide; into how many marked parts of the file's structure the words were cut (some programs mark each word); a column blank on the address's own row, where the words of every row around it end less than a letter's height before it, since such rows can't be told from sentences; by chance, a line that begins or ends exactly where others do.
 
 ## Where this differs from what was planned
 
@@ -33,11 +33,14 @@ This mends the notice `n29t204p9` (item 756, `vkn739`, `vdyj3p`), and `najfz6f92
 - A line that begins at the page's margin keeps doing so even where its end is shared by more lines.
 - A letter that nothing shows (clipped away, unseen) isn't written on such a line, and the copy says `hidden_words`.
 
+- What was set to stand off the line but by it (above) wasn't planned; it was found by trying pairs of files, and is listed, not hidden.
+- After a closed line the font and spacing are told again, since Civicsmith's reader doesn't take them back at the end of a saved state, and read the rest of such a page letter by letter.
+
 ## Copies already made
 
 The copies of PDFs that `slice/renditions` holds are made anew, and a prepared case that stated one is prepared again. Cases already published, and copies that were released, are as they were.
 
 ## Tests
 
-New: `packages/found/redaction/test/pdf-lines.test.ts`. It makes each layout twice, with a short and a long address, and holds the two copies to the same bytes; two files that LibreOffice wrote are held so too, fonts and all. Changed: what `pdf.test.ts` and `covering.cases.ts` expected of the old black, and the copy's account in `intake/withholding`. Papers printed by a browser and by LibreOffice were looked at before and after.
+New: `packages/found/redaction/test/pdf-lines.test.ts`. It makes each layout twice, with a short and a long address, and holds the two copies to the same bytes; two files that LibreOffice wrote are held so too, fonts and all. Two cases more hold that each such thing off the line is listed, that an amount stays under its head, and that what follows a closed line is read word by word. Changed: what `pdf.test.ts` and `covering.cases.ts` expected of the old black, and the copy's account in `intake/withholding`. Papers printed by a browser and by LibreOffice were looked at before and after.
 

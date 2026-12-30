@@ -47,3 +47,6 @@ Wed Dec 30 03:26:25 UTC 2026
 - norm-days part 1 SOUND; 1266 read (parts-read.md): BUILDER going on claude/sm-b16-norm-days for step A + B1 (then a reader). B2 (norms+obligations) waits for Port's filter in success-records src/rests.ts:112 and 1265. Arch asked to fold pegwa2
 - Arch: yes to (b),(c); folds pegwa2 at the merge of step A. FINISH AND LAND before opening another piece (answer-day waits)
 - 1261 STEP 1 BUILT 9a1d5778e (passed); FIRST READER going, who then builds the redaction flags on it (read-1.md, pr-2.md); a SECOND new reader after
+- Port: upper half of n98e54kzd = 1268, built on claude/br-every-day (norm-days merged in); its success-records filter for 1266 is there; wants portionRelation's commit when sound (TELL PORT). n98e54kzd stays open till norm-binding's part. Whole rule with a portion repealed: joined to nh6e832yy, mended in B2
+- 1264: first reader mended much (3a28600a0, 84119db6f, passed); SECOND NEW READER going -> read-2.md (invert: listed unless proved closed). Two silent cases left: a row like prose; structure marks per word. A flaw to raise in found/formats-pdf text.ts case Q
+- raised nq48rw1h9 (found/formats-pdf, Q gives no font back; stands on pageShowsText, meant for the text reader): not begun; low, for a next round
