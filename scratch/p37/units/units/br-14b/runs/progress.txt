@@ -65,3 +65,12 @@
 09:17:31 slice/case-preparation once agreeing passed
 09:17:53 slice/case-preparation check FAILED 1
 09:17:53 stopped
+09:33:25 slice/case-preparation begins
+09:36:03 slice/case-preparation check passed
+09:36:03 slice/success-records begins
+09:38:00 slice/success-records once act-told passed
+09:39:42 slice/success-records once whole passed
+09:45:30 slice/success-records check passed
+09:45:30 slice/case-signing begins
+09:45:56 slice/case-signing check FAILED 1
+09:45:56 stopped

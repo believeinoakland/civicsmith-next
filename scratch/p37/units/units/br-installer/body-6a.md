@@ -1,4 +1,4 @@
-The installer has its pages of installing: unit 6a of its design, on unit 5 (`docs/engineering/slices/contracts/dist.md`, choices 48 to 51).
+The installer has its pages of installing: unit 6a of its design, on units 1 to 5, which are on `main` (`docs/engineering/slices/contracts/dist.md`, choices 48 to 51).
 
 - **From "what you need" to the one-time password, a founder is led page by page:** four short steps for somebody without a Cloudflare account; the choices; the short name once more, since it is permanent; Cloudflare's permission, line by line; the account and what it holds; "Check my account"; the work, step by step; and the end, with the password shown once.
 - **One tab of a browser alone does the work.** Another says so. Against: a browser with no such lock can't install.
@@ -10,7 +10,9 @@ The installer has its pages of installing: unit 6a of its design, on unit 5 (`do
 
 What is not here yet: updating, and removing from the page; the built Worker; the maker of images.
 
-The suites are left to `ci`. No real account is reached.
+- **"Install now" is pressed for each account and each name:** whoever changes either after a stop checks again, and nothing begins by itself.
+
+No test was run here that could be avoided, and in fact none: the suites of `dist/installer` and `edge/words` run in `ci` alone. Type check, biome and the key lists pass. The pages were drawn in Chromium against the tests' stand-in for Cloudflare, wide and narrow. No real account is reached.
 
 Item 1279.
 

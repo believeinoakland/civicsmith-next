@@ -1,2 +1,11 @@
 # Port #37, hours UTC, 30 December 2026
 - 09:26 TAKEN OVER from Port #36.
+- 09:29 br-14b: main in, 033d5c69c, typecheck passed; 2bacc5c15 bea1d5b6a 779caba04 f2e5019fd and merge 41de990a2 read by Port #37, sound. STARTED: two readers of the tests left (before any run), installer 6a then 6b, 13 part C on claude/br-13c (on br-14b). 15 after 13C; browser-tool when a place is free.
+- 09:33 first reader: preparation, success-records, signing clean, nothing changed. RUNS of these three begun.
+- 09:33 STARTED: app/browser-tool (claude/br-browser-tool, from main).
+- 09:35 second reader: 48ee4a035 e95ee3de0 (tests of ui/case), read by Port #37, sound. edge/words, ui/case, ui/published run after the slices (runner run-br-14b-run.mjs, chained).
+- 09:36 INSTALLER 6a = PR 1317; 83139414d7 and merge 92726c06e6 read by Port #37, sound; merge26 runs. 6b being built (claude/br-installer-6b).
+- 09:36 case-preparation passed. STARTED: 6c (with nypft64td) designed on paper, units/br-6c/design.md.
+- 09:40 1317 ON MAIN (installer 6a), Arch told.
+- 09:42 6c DESIGNED (units/br-6c/design.md), taken by Port #37. ONE STACK, ONE LANDING: 13 C (claude/br-13c), then 6c with nypft64td, then 15. New flaw (a followed cure printed under the day it was linked) mended by 6c. Tell Bob its readings 1, 2, 4 at landing.
+- 09:43 STARTED: our open notices sorted anew (units/notices/sorted-37.md).
