@@ -164,6 +164,8 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   no_timestamp_to_show: "The case has no timestamp it can show for this document, and says so.",
   judge_by_reading: "Read this yourself: whether it tells who the source is, or when, no check can say.",
   names_in_a_row: "A row of a register holds what may be a person's name.",
+  words_to_check:
+    "Nothing found in the case holds these words, and a program can't tell whether they are so: an amount rounded or worked out, an office by another name, or something the case doesn't have. Check that what the case shows bears them out, or change them.",
   name_in_small_letters:
     "This may be a person's name, and the case gives no basis for naming them. If it is one, say why the case names them.",
   left_out: "This is left out, since it would tell the hour.",

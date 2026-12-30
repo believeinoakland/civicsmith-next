@@ -64,8 +64,9 @@ import { isOfCells, unsoundExtracts } from "./extracts.ts";
 import { hourTold } from "./hour.ts";
 import { documentsLaid, hasOutcome, namedBy, ownFindings, restedOn } from "./of-rules.ts";
 import { STATED_CHECKS } from "./rules.ts";
-import { checkSentences, isOfWhatIsLacked } from "./sentences.ts";
+import { checkSentences } from "./sentences.ts";
 import { blank, ownWords, plain } from "./stated.ts";
+import { unshownOf } from "./untold.ts";
 import { materialsOf, withheldDigests } from "./withheld.ts";
 
 type Place = Partial<Omit<CheckFault, "check">>;
@@ -98,29 +99,6 @@ function evidenceIn(part: StatementKind, { of, names }: SentenceEvidence): Sente
   return { of: itself, names };
 }
 
-/** The texts that cite nothing and state a figure, a date, a name or a quotation that nothing there shows. */
-// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
-function unheld(doc: CaseDocument): readonly HeldText[] {
-  const all = textsHeld(doc);
-  return [...new Set(all.map(({ names }) => names))].flatMap((names) => {
-    const its = all.filter((one) => one.names === names);
-    const of = (cite: Cite) => {
-      const held = cite.to === "exclusion" ? its[cite.item] : undefined;
-      return held === undefined ? null : { texts: held.texts, claim: null, role: null };
-    };
-    const faults = checkSentences(
-      its.map(({ text }, item): Sentence => ({ text, cites: [{ to: "exclusion", item }], as: "fact" })),
-      { of, names },
-    );
-    return faults.flatMap(({ sentence }) => {
-      const one = its[sentence];
-      const isTold =
-        one === undefined || (typeof one.is === "object" && "exclusion" in one.is && isOfWhatIsLacked(one.text));
-      return isTold ? [] : [one.is];
-    });
-  });
-}
-
 type LegAt = { readonly finding: ChainFinding; readonly leg: CaseLeg; readonly place: number };
 
 /** One reading of a document, which every check is asked over. */
@@ -140,7 +118,7 @@ class Reading {
   readonly sentences: readonly { readonly part: Part; readonly faults: readonly SentenceFault[] }[];
   /** The words of a determination or an outcome that what shows them does not bear out, each by its place and why. */
   readonly worded: readonly { readonly at: Place; readonly codes: ReadonlySet<SentenceFault["code"]> }[];
-  readonly unheld: readonly HeldText[];
+  readonly refused: readonly HeldText[];
   readonly #resolves: (cite: Cite) => boolean;
   readonly #strengths: ReadonlyMap<string, Strength>;
 
@@ -166,7 +144,7 @@ class Reading {
       { part: "account" as const, faults: checkSentences(account, evidence) },
       ...STATEMENTS.map((part) => ({ part, faults: checkSentences(doc.statements[part], evidenceIn(part, evidence)) })),
     ];
-    this.unheld = unheld(doc);
+    this.refused = unshownOf(textsHeld(doc)).refused;
     this.worded = wordedIn(doc).map(({ at, says, shownBy, names, beyond: isAllowed }) => {
       const { cites, beyond: isBeyond } = carriedOf(shownBy);
       const beyond = isAllowed && isBeyond;
@@ -1358,10 +1336,10 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         ),
       ),
 
-  claim_not_shown: ({ unheld: texts }) =>
+  claim_not_shown: ({ refused: texts }) =>
     texts.flatMap((one) => (typeof one === "object" && "claim" in one ? [{ finding: one.claim }] : [])),
 
-  words_not_shown: ({ unheld: texts }) =>
+  words_not_shown: ({ refused: texts }) =>
     texts.flatMap((one): readonly Place[] => {
       if (one === "title") return [{}];
       if ("claim" in one) return [];

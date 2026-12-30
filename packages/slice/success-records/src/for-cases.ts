@@ -9,7 +9,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { ActFits, RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases, RulesAsked, RulesHad, StatedInCase } from "@civicsmith/slice-case-checks";
-import type { CaseOutcome, JudgedRef, MachineDraft } from "@civicsmith/slice-case-document";
+import type { CaseOutcome, JudgedRef, MachineDraft, ShownBy } from "@civicsmith/slice-case-document";
 import type { RuleEvidence } from "@civicsmith/slice-case-evidence";
 import type { DeterminationHeld, Evidence } from "@civicsmith/slice-determinations";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
@@ -270,7 +270,7 @@ class Answering {
   readonly #unstated: Read["unstated"][number][] = [];
   readonly #unmentioned: Read["unmentioned"][number][] = [];
   readonly #unbroken: string[] = [];
-  /** The outcomes that nothing the case carries shows. */
+  /** The outcomes that nothing the case carries shows, or a success that only the team's own acts do. */
   readonly #uncarried: string[] = [];
   readonly #acts: Read["acts"][number][] = [];
   readonly #causeless: Id<string>[] = [];
@@ -632,7 +632,10 @@ class Answering {
     if (what === null || says === null || says.words === null) return;
     const shown = [...new Map(stated.shownBy(shownBy).map((by) => [JSON.stringify(by), by])).values()];
     // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
-    if (shown.every((by) => "notCarried" in by)) {
+    // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+    const isOwnAct = (by: ShownBy): boolean =>
+      "to" in by && (by.to === "action" || (by.to === "timeline" && by.lane === "we_did"));
+    if (shown.every((by) => "notCarried" in by || (what.is === "success" && isOwnAct(by)))) {
       this.#uncarried.push(carried);
       return;
     }

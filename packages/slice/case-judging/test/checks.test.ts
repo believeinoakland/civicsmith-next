@@ -23,7 +23,7 @@ import type {
   MemberAttestation,
   RecipeCalculation,
 } from "@civicsmith/slice-case-facts";
-import { CHECKS, checkCaseDocument, type DocumentCheck } from "../contract.ts";
+import { CHECKS, checkCaseDocument, type DocumentCheck, wordsToCheck } from "../contract.ts";
 import {
   ANA,
   CALCULATION,
@@ -1465,7 +1465,11 @@ test("a claim states no figure, date, name or quotation that its own legs lack, 
   has(check, on("The Port paid $4 million"), { finding: "lease" });
   has(check, on("The Port paid $4 million", { question: "Did the Port pay $4 million?" }), { finding: "lease" });
   has(check, on("The lease was approved for Dee Park"), { finding: "lease" });
-  // What another edition claims isn't in the case, so a claim that rests on it isn't judged.
+  // An amount may say that it is rounded, and then is what the paper has.
+  for (const amount of ["about $4,000", "more than $4,000", "almost $4,300"])
+    clean(check, on(`The Board approved the lease for ${amount}`));
+  has(check, on("The Board approved the lease for about $5,000"), { finding: "lease" });
+  // What another edition claims isn't in the case, so a claim that rests on it is told of and not refused.
   const accepted = everyForm().chain[0]?.legs.find((one) => "accepted" in one);
   assert.ok(accepted);
   clean(check, on("The Port paid $4 million", { legs: [...finding().legs, accepted] }));
@@ -1485,7 +1489,7 @@ test("the title, an exclusion, and words on a contradiction and on a calculation
 
   const left = (what: string, why: string) => ({ exclusions: [{ what, why }] });
   clean(check, left("A letter", "It bears on nothing here"));
-  has(check, left("An invoice for $2 million", "It bears on nothing here"), { exclusion: 0 });
+  clean(check, left("An invoice for $2 million", "It bears on nothing here"));
   clean(check, left("An invoice for $2 million", "We never got it"));
 
   const [side] = [{ at: { to: "leg", finding: "lease", leg: 0 }, says: "Approved" }] as const;
@@ -1506,6 +1510,42 @@ test("the title, an exclusion, and words on a contradiction and on a calculation
   const one = calculation({ recomputed: "differs", disclosed: "It is off by $77,777" });
   has(check, { calculations: [one] }, { calculation: one.calculation });
   clean(check, { calculations: [{ ...one, disclosed: "It is off" }] });
+});
+
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+test("what no program can tell is not borne out is told to the owner, and refuses nothing", () => {
+  const told = (over: Partial<CaseDocument>) => wordsToCheck(caseOf(over)).map(({ says }) => says);
+  const quoting = (claim: string, quoted: string) => ({
+    chain: [finding({ claim, legs: [contentLeg(MINUTES, MINUTES_ID, quoted)] })],
+  });
+  const paid = "The council paid Acme $1,200,000 on May 3, 2024, and $813,455 on June 4, 2024";
+  for (const [claim, says] of [
+    ["The city paid Acme $0.8 million in June 2024", ["$0.8 million"]],
+    ["In all the city paid Acme $2,013,455", ["$2,013,455"]],
+    ["The second payment was 68% of the first", ["68%"]],
+    ["The city paid Acme in 17 parts", ["17"]],
+    ["Oakland City Council paid Acme", ["Oakland City Council"]],
+    ["The City Attorney saw what was paid to Acme", ["City Attorney"]],
+    ["The city paid Acme about $2 million", ["$2 million"]],
+    ["The council paid Acme over $1,000,000 in May", []],
+  ] as const) {
+    const over = quoting(claim, paid);
+    assert.deepEqual(told(over), says, claim);
+    clean("claim_not_shown", over);
+  }
+  const wrong = quoting("The city paid Acme $4 million", paid);
+  assert.deepEqual(told(wrong), []);
+  has("claim_not_shown", wrong, { finding: "lease" });
+
+  const accepted = everyForm().chain[0]?.legs.find((one) => "accepted" in one);
+  assert.ok(accepted);
+  const resting = [finding({ claim: "The Port paid $4 million", legs: [...finding().legs, accepted] })];
+  assert.deepEqual(wordsToCheck(caseOf({ chain: resting })), [{ is: { claim: "lease" }, says: "$4 million" }]);
+  const left = (why: string) => ({ exclusions: [{ what: "An invoice for $2 million", why }] });
+  assert.deepEqual(wordsToCheck(caseOf(left("It bears on nothing here"))), [
+    { is: { exclusion: 0 }, says: "$2 million" },
+  ]);
+  assert.deepEqual(told(left("We never got it")), []);
 });
 
 // canon:s6dgdk — Checks other parts assign to publication run with these

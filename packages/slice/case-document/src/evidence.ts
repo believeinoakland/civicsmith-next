@@ -31,6 +31,7 @@ import type {
 import {
   amountsOf,
   cellWords,
+  chosenIn,
   countsWords,
   creditWords,
   dueWords,
@@ -38,7 +39,6 @@ import {
   figureIn,
   figureWords,
   strengthWords,
-  termsWords,
   whenWords,
 } from "./content.ts";
 import { cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
@@ -327,8 +327,22 @@ function outcomeTexts(say: Say, document: CaseDocument, one: CaseOutcome): Evide
 export const caseEvidence = (document: CaseDocument): SentenceEvidence => {
   const { of, names } = reading(document);
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
-  return { of, names: [document.title, ...names] };
+  return { of, names: [...titleNames(document, of), ...names] };
 };
+
+/** The names of the title that any sentence may use: the title itself, which is held to its evidence; and of one in which
+ *  every longer word begins with a capital, so that no name can be told in it, each run of words that stand there. */
+function titleNames({ title, findings }: CaseDocument, of: SentenceEvidence["of"]): readonly string[] {
+  if (!isInCapitals(title)) return [title];
+  const stands = new Set(
+    findings
+      .filter(({ role }) => role === "relied_on")
+      .flatMap(({ key }) => of({ to: "finding", finding: key })?.texts ?? [])
+      .flatMap((text) => text.toLowerCase().match(WORDS) ?? []),
+  );
+  return title.replace(WORDS, (word) => (stands.has(word.toLowerCase()) ? word : "\n")).split(/ *\n */);
+}
+const WORDS = /[\p{L}\p{M}\p{Nd}]+/gu;
 
 function reading(document: CaseDocument) {
   const say = sayIn(document.format);
@@ -355,8 +369,8 @@ function reading(document: CaseDocument) {
   // Any number of legs may rest on one finding or one calculation. Each is given the same list, which whoever checks
   // sentences then reads once.
   const ofFindings = new Map<ChainFinding, Evidence>();
-  /** What shows a finding's claim, which is what its legs state and the documents they are of say of themselves. The
-   *  claim and the form against an office are members' words. */
+  /** What shows a finding's claim, which is what its legs state and the documents they are of say of themselves; and
+   *  what a citation of it holds, the claim too: the checks hold that to the rest, so that a sentence may say it again. */
   // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
   // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
   const findingShown = (finding: ChainFinding): Evidence => {
@@ -373,13 +387,21 @@ function reading(document: CaseDocument) {
         }),
         ...(finding.againstOffice?.cause === "not_established" ? [say("office.cause_not_established")] : []),
         ...(strength === undefined ? [] : [strengthWords(say, strength)]),
-        ...(isShownElsewhere(finding) ? [finding.claim] : []),
       ],
       claim: claimOf(finding),
       role: null,
-      membersWords: [finding.claim, ...officeTexts(finding.againstOffice)],
+      membersWords: officeTexts(finding.againstOffice).filter((one) => one !== null),
     };
     ofFindings.set(finding, made);
+    return made;
+  };
+  const saidOf = new Map<ChainFinding, Evidence>();
+  const findingTexts = (finding: ChainFinding): Evidence => {
+    const known = saidOf.get(finding);
+    if (known !== undefined) return known;
+    const shown = findingShown(finding);
+    const made = { ...shown, texts: [finding.claim, ...shown.texts] };
+    saidOf.set(finding, made);
     return made;
   };
   const ofCalculations = new Map<string, readonly string[]>();
@@ -389,13 +411,20 @@ function reading(document: CaseDocument) {
     const calculation = lists.calculations.get(id);
     if (calculation === undefined) return null;
     const made = [
-      ...termsWords(say, calculation),
+      ...chosenIn(say, calculation),
       ...givenTexts(say, calculation),
       ...resultTexts(say, calculation),
       ...(calculation.recipe === null ? [] : asideTexts(say, calculation)),
     ];
     ofCalculations.set(id, made);
     return made;
+  };
+  /** What a member wrote of a calculation: what it works out, what it counts, out of what, and how that is defined. */
+  const definedBy = (id: Id<"CALC">): readonly string[] => {
+    const one = lists.calculations.get(id);
+    return one === undefined
+      ? []
+      : [one.question, one.terms.counts, one.terms.population, one.terms.definition].filter((said) => said !== null);
   };
   // Only a finding a project has concluded stands in a case, so its claim is one the record holds.
   // canon:enk06k — Only a concluded finding may be a member of a case
@@ -494,7 +523,7 @@ function reading(document: CaseDocument) {
       case "finding": {
         const finding = chain.get(cite.finding);
         if (finding === undefined) return null;
-        return findingShown(finding);
+        return findingTexts(finding);
       }
       case "leg": {
         const leg = chain.get(cite.finding)?.legs[cite.leg];
@@ -502,7 +531,8 @@ function reading(document: CaseDocument) {
         // A leg on a finding holds what that finding claims, so a sentence may no more deny it here than there.
         // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
         const beneath = leg.target.kind === "inquiry" ? lists.answering.get(leg.target.inquiry) : undefined;
-        return { texts: legTexts(leg), claim: beneath === undefined ? null : claimOf(beneath), role: leg.role };
+        const said = { texts: legTexts(leg), claim: beneath === undefined ? null : claimOf(beneath), role: leg.role };
+        return leg.target.kind === "calculation" ? { ...said, membersWords: definedBy(leg.target.calculation) } : said;
       }
       case "material": {
         const material = lists.materials.get(cite.material);
@@ -510,7 +540,7 @@ function reading(document: CaseDocument) {
       }
       case "calculation": {
         const held = calculationTexts(cite.calculation);
-        return held === null ? null : wordsOf([lists.calculations.get(cite.calculation)?.question ?? null], ...held);
+        return held === null ? null : wordsOf(definedBy(cite.calculation), ...held);
       }
       case "timeline": {
         const item = document.timeline[cite.lane === "they_did" ? "theyDid" : "weDid"][cite.item];
@@ -520,10 +550,10 @@ function reading(document: CaseDocument) {
         const act = document.actions[cite.item];
         return act === undefined
           ? null
-          : texts(
+          : wordsOf(
+              ["reason" in act ? act.reason : null],
               say(`action.${act.is}`, { what: act.what }),
               whenWords(say, act.when),
-              "reason" in act ? act.reason : null,
             );
       }
       case "determination": {
@@ -599,9 +629,14 @@ function reading(document: CaseDocument) {
   const names = [
     document.team.slug,
     ...document.people.map((one) => one.name),
-    ...document.determinations.flatMap(({ act }) => [act.office, ...thingsUnnamed(act.named), ...act.actedBy]),
+    ...document.determinations.flatMap(({ act, norms, rules = [] }) => [
+      act.office,
+      ...thingsUnnamed(act.named),
+      ...act.actedBy,
+      ...[...norms, ...rules].flatMap(({ title, citedAs }) => [title, citedAs]),
+    ]),
   ];
-  return { of, names, lists, chain, isShownElsewhere };
+  return { of, names, lists, chain, isShownElsewhere, findingShown, definedBy };
 }
 
 /** Whether every longer word of a title begins with a capital, so that no name in it can be told from another word. */
@@ -612,38 +647,45 @@ const isInCapitals = (title: string): boolean =>
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:kz6rn4 — The disclosure is stated and attributed
 export function textsHeld(document: CaseDocument): readonly TextHeld[] {
-  const { of, names, lists, chain, isShownElsewhere } = reading(document);
+  const { of, names, lists, chain, isShownElsewhere, findingShown, definedBy } = reading(document);
   const { title, findings, exclusions, contradictions, calculations } = document;
   const holds = (cite: Cite): readonly string[] => of(cite)?.texts ?? [];
-  // A finding beside its claim: that is held to the finding's own evidence, and what speaks of the finding to it.
-  const ofFinding = (key: string): readonly string[] => {
-    const finding = chain.get(key);
-    return finding === undefined ? [] : [finding.claim, ...holds({ to: "finding", finding: key })];
-  };
+  const ofFinding = (key: string): readonly string[] => holds({ to: "finding", finding: key });
   const relied = findings.filter(({ role }) => role === "relied_on").flatMap(({ key }) => ofFinding(key));
   const whole = [
     ...document.chain.flatMap(({ key }) => ofFinding(key)),
     ...document.materials.flatMap(({ sha256 }) => holds({ to: "material", material: sha256 })),
     ...calculations.flatMap(({ calculation }) => holds({ to: "calculation", calculation })),
   ];
+  const nothing: readonly string[] = [];
+  const plainly = { names, mayShow: nothing, mayName: whole, onlyTold: "none" } as const;
   return [
-    ...document.chain
-      .filter((finding) => !isShownElsewhere(finding))
-      .map(
-        ({ key, claim }): TextHeld => ({
-          is: { claim: key },
-          text: claim,
-          texts: holds({ to: "finding", finding: key }),
-          names,
-        }),
-      ),
-    { is: "title", text: title, texts: relied, names: isInCapitals(title) ? [title, ...names] : names },
+    ...document.chain.map(
+      (finding): TextHeld => ({
+        ...plainly,
+        is: { claim: finding.key },
+        text: finding.claim,
+        texts: findingShown(finding).texts,
+        mayShow: finding.legs.flatMap(({ target }) =>
+          target.kind === "calculation" ? definedBy(target.calculation) : [],
+        ),
+        onlyTold: isShownElsewhere(finding) ? "all" : "none",
+      }),
+    ),
+    {
+      ...plainly,
+      is: "title",
+      text: title,
+      texts: relied,
+      names: isInCapitals(title) ? [title, ...names] : names,
+    },
     ...exclusions.map(
       ({ what, why }, exclusion): TextHeld => ({
+        ...plainly,
         is: { exclusion },
         text: `${what.replace(/[.\s]+$/, "")}. ${why}`,
         texts: whole,
-        names,
+        onlyTold: "all",
       }),
     ),
     ...contradictions.flatMap(({ publisherSays, findings: on }, contradiction): readonly TextHeld[] =>
@@ -651,31 +693,30 @@ export function textsHeld(document: CaseDocument): readonly TextHeld[] {
         ? []
         : [
             {
+              ...plainly,
               is: { contradiction },
               text: publisherSays,
               texts: [...holds({ to: "contradiction", item: contradiction }), ...on.flatMap(ofFinding)],
-              names,
+              mayShow: whole,
             },
           ],
     ),
-    ...calculations.flatMap((one): readonly TextHeld[] =>
-      one.disclosed === null
+    ...calculations.flatMap(({ calculation, disclosed, inputs }): readonly TextHeld[] =>
+      disclosed === null
         ? []
         : [
             {
-              is: { calculation: one.calculation },
-              text: one.disclosed,
+              ...plainly,
+              is: { calculation },
+              text: disclosed,
               texts: [
-                ...holds({ to: "calculation", calculation: one.calculation }),
-                ...new Set(
-                  one.inputs.flatMap(({ readFrom }) =>
-                    readFrom.flatMap((material) =>
-                      lists.materials.has(material) ? holds({ to: "material", material }) : [],
-                    ),
-                  ),
+                ...holds({ to: "calculation", calculation }),
+                ...[...new Set(inputs.flatMap(({ readFrom }) => readFrom))].flatMap((material) =>
+                  lists.materials.has(material) ? holds({ to: "material", material }) : [],
                 ),
               ],
-              names,
+              mayShow: definedBy(calculation),
+              onlyTold: "names",
             },
           ],
     ),

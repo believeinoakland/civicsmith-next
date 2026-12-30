@@ -1615,12 +1615,18 @@ function materials(teller: Teller): readonly Block[] {
 
 /** What a calculation counts, over what period, and what is said of the money facts it was given. */
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
-export function termsWords(say: Say, { terms, period }: CaseCalculation): readonly string[] {
-  const { counts, population, definition, measuresOn, figures } = terms;
+const termsWords = (say: Say, one: CaseCalculation): readonly string[] => {
+  const { counts, population, definition } = one.terms;
   return [
     say("label.calculation_counts", { counts }),
     ...(population === null ? [] : [say("label.calculation_population", { population })]),
     ...(definition === null ? [] : [say("label.calculation_definition", { definition })]),
+    ...chosenIn(say, one),
+  ];
+};
+/** What was chosen of a calculation, in fixed words: its period, the date it measures and which figures. */
+export function chosenIn(say: Say, { terms: { measuresOn, figures }, period }: CaseCalculation): readonly string[] {
+  return [
     say("label.calculation_period", { when: whenWords(say, period) }),
     ...(measuresOn === null ? [] : [say("label.calculation_measures_on", { when: whenWords(say, measuresOn) })]),
     ...(figures === undefined ? [] : chosenWords(say, figures)),
