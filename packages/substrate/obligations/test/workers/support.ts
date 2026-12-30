@@ -341,6 +341,8 @@ export type Fakes = {
   readonly withheldFrom: Set<string>;
   /** Each caller's position in a project, by `caller project`; where none is given, whoever sees it has joined it. */
   readonly positions: Map<string, Position>;
+  /** The passage that each table was read from, by its key; none is named of any other. */
+  readonly tables: Map<string, CitedPassage>;
   /** Documents the use reader holds out of use. */
   readonly notInUse: Set<string>;
   /** What the passage reader answers of a document's passages; `true` where none is given. */
@@ -540,11 +542,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     }),
   );
   value(registerMoneyHypothesisTest(money, () => false));
-  // Every binding is one Ann adopted, and names no document its table is from.
+  // Every binding is one Ann adopted, and names no document its table is from but where a case says one.
+  const tables: Fakes["tables"] = new Map();
   value(
     registerBindingResolver(money, (_ctx, table, binding) => {
       const by = { adoptedBy: actor("ann"), at: "2026-01-01T00:00:00.000Z" as never };
-      return { ok: true, value: { binding, table, ...by } };
+      const passage = tables.get(table);
+      return { ok: true, value: { binding, table, ...(passage && { passage }), ...by } };
     }),
   );
   const contracts = value(
@@ -621,6 +625,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     positions: new Map(),
     requests: [],
     evidence: new Map(),
+    tables,
     withheldFrom: new Set(),
     notInUse,
     holds,

@@ -1345,7 +1345,10 @@ export const ACTS = {
     "Say whether this used a power",
     "It is counted among the uses of that power, or not any more, as you say.",
   ],
-  match_occurrence: ["Say what met this duty", "Whether that was in time is worked out from its day."],
+  match_occurrence: [
+    "Say what met this duty",
+    "Whether that was in time is worked out from its day. What is taken back is kept, and counts no more.",
+  ],
   propose_to_obligations: ["Propose", "It waits until a member decides."],
   revise_obligation: ["Revise this duty", "Earlier versions are kept."],
   set_aside_obligations_proposal: [
@@ -1835,7 +1838,7 @@ export const WARNED_ACTS = {
   ],
   place_entry: [
     "Publish on the docket",
-    "Everyone can read it from now on, signed with your key. Look first for a person's home address or phone number in its words and in what it carries: none may be published. What somebody sent to this docket goes as they sent it, and any other document as the copy you were told of. A later entry can take this one back, unless this one gives or ends standing or takes another back. What was read can't be called back.",
+    "Everyone can read it from now on, signed with your key. Look first for a person's home address or phone number in its words and in what it carries: none may be published, except in a document that anybody could get, which goes as it is. What somebody sent to this docket goes as they sent it, and any other document as the copy you were told of. A later entry can take this one back, unless this one gives or ends standing or takes another back. What was read can't be called back.",
   ],
   withdraw_editions: [
     "Withdraw",

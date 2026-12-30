@@ -8980,9 +8980,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.met-nearer": { en: "List only the later ones" },
   "screen.due-date.met-nearer-means": { en: "Leaves out the earlier events again." },
   "screen.due-date.met-needed": { en: "Choose the event first." },
-  "screen.due-date.met-no-way-back": {
-    en: "Choose with care. You can say later that something else met it, but you can't yet go back to saying that nothing did.",
-  },
   "screen.due-date.met-none": { en: "No event that you can see is on their timeline in these days." },
   "screen.due-date.met-on": { en: "Met on" },
   "screen.due-date.met-record": { en: "Record what happened, on its timeline" },
@@ -8993,6 +8990,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "You say only which event it was. Whether that was in time is worked out from its day.",
   },
   "screen.due-date.met-since": { en: "Events are listed up to today, from" },
+  "screen.due-date.met-take-back": { en: "Take back what was said to have met it" },
+  "screen.due-date.met-take-back-means": {
+    en: "You can take back what was said to have met it. Then nothing is said to have met it, until somebody says so. What was said stays readable, with your reason.",
+  },
+  "screen.due-date.met-taken-back": { en: "Had been said to have met it" },
+  "screen.due-date.met-taken-back-by": { en: "Who took it back, and why" },
   "screen.due-date.met-theirs": { en: "The events listed are on the timeline of" },
   "screen.due-date.met-undated": {
     en: "An event without a day isn't listed. Give it its day on the timeline first.",
@@ -9011,6 +9014,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.due-date.not-cited": { en: "its rule gives no citation" },
   "screen.due-date.not-counted": { en: "Not counted:" },
+  "screen.due-date.not-due-at-withdrawal": { en: "Not due yet when the duty was withdrawn" },
   "screen.due-date.not-owed": {
     en: "On these days what the duty rests on wasn't in force, so nothing was owed. What was recorded then stays.",
   },
@@ -9029,6 +9033,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "By the amounts that you can see, these lie outside what the duty covers, so it asks nothing of them. What was recorded of them is kept, and counts again if the amount turns out to lie within.",
   },
   "screen.due-date.own-day": { en: "The day your team sets" },
+  "screen.due-date.own-days": { en: "How long it gives, from what starts it" },
   "screen.due-date.part-named": { en: "The part that says so" },
   "screen.due-date.power": { en: "This is a power: it says what an office may decide, so nothing falls due under it." },
   "screen.due-date.purpose": { en: "Where a due date comes from, and how its days were counted." },
@@ -12288,7 +12293,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-close-means": { en: "Closes this without saving anything." },
   "screen.case.home-of": { en: "In" },
   "screen.case.home-say": {
-    en: "A published case never shows where a person lives or their telephone number. All that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save.",
+    en: "Where a person lives and their telephone number are published only in a document that anybody could get. In this one, all that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save.",
   },
   "screen.case.home-public": {
     en: "Civicsmith got this document from a page that anybody can open without signing in, so the case carries it as it is. There is nothing you have to do. You can still mark a place to be covered.",
@@ -13165,7 +13170,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.public-means": { en: "Everyone can read these. Each opens as the public sees it." },
   "screen.docket.publish": { en: "Publish it on the docket" },
   "screen.docket.publish-look": {
-    en: "Read the document through first. No person's home address or phone number may be published.",
+    en: "Read the document through first. No person's home address or phone number may be published, except in a document that anybody could get, which goes as it is.",
   },
   "screen.docket.publish-means": { en: "An owner of the project lists it, with a signing key of their own." },
   "screen.docket.publish-not-yet": { en: "It can't be listed as it stands. What keeps it is above." },
