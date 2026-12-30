@@ -47,12 +47,12 @@ export async function chainRead(
       version,
       claim: "claim" in basis ? (basis as C.SuggestedAccount).claim : null,
       seen: known !== null,
-      legs: one.legs.map(({ held, conditions }, place) => ({
-        leg: held.leg,
-        target: held.target,
-        by: held.by,
+      legs: one.legs.map((read, place) => ({
+        leg: read.held.leg,
+        target: read.held.target,
+        by: read.held.by,
         seen: seen.get(id)?.[place] === true,
-        conditions: conditionsTold(state, ctx, conditions),
+        conditions: conditionsTold(state, ctx, read),
       })),
       grounds: basis.grounds,
       origins: originsWithin(state, ctx, walked, id, seen),

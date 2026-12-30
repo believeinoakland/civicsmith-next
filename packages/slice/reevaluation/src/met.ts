@@ -83,6 +83,8 @@ export function lookedAt(
   question: string,
   look: {
     readonly at: Instant;
+    /** One last looked at in its turn by then was due again, whatever this look is for. */
+    readonly due: Instant;
     readonly asked: number;
     readonly newest: readonly (Instant | null)[];
     readonly heldBack: boolean;
@@ -92,15 +94,15 @@ export function lookedAt(
     readonly nobodys: readonly string[];
   },
 ): void {
-  const { at, asked, newest, heldBack, isFlagged, nobodys } = look;
+  const { at, due, asked, newest, heldBack, isFlagged, nobodys } = look;
   const [held, flagged] = [heldBack ? 1 : 0, isFlagged ? 1 : 0];
   const serves = rankOf(state, question);
   runIn(
     tx,
-    sql`INSERT INTO ${LOOKED} (question, at, owed, asked, held_back, flagged, serves) VALUES (${question}, ${at}, NULL, ${asked}, ${held}, ${flagged}, ${serves}) ON CONFLICT (question) DO UPDATE SET at = excluded.at, owed = CASE WHEN asked = excluded.asked THEN NULL ELSE owed END, held_back = excluded.held_back, flagged = excluded.flagged, serves = excluded.serves`,
+    sql`INSERT INTO ${LOOKED} (question, at, turn, owed, asked, held_back, flagged, serves) VALUES (${question}, ${at}, ${at}, NULL, ${asked}, ${held}, ${flagged}, ${serves}) ON CONFLICT (question) DO UPDATE SET at = excluded.at, turn = CASE WHEN turn > ${due} THEN turn ELSE excluded.turn END, owed = CASE WHEN asked = excluded.asked THEN NULL ELSE owed END, held_back = excluded.held_back, flagged = excluded.flagged, serves = excluded.serves`,
   );
   runIn(tx, sql`DELETE FROM ${LISTED} WHERE question = ${question}`);
-  for (const place of new Set(newest.map(placeOf)))
+  for (const place of newest.length === 0 ? [] : new Set([...newest.map(placeOf), LAST]))
     runIn(tx, sql`INSERT INTO ${LISTED} (question, newest) VALUES (${question}, ${place})`);
   runIn(tx, sql`DELETE FROM ${NOBODYS} WHERE question = ${question}`);
   for (const event of nobodys)
@@ -118,6 +120,12 @@ export function forgetLooked(tx: Transaction, question: string): void {
 export const seenByNobody = (state: State, question: string): readonly string[] =>
   state.rows(sql`SELECT event FROM ${NOBODYS} WHERE question = ${question}`).map(({ event }) => String(event));
 
+/** When a question was last looked at whole. */
+export function lastLook(state: State, question: string): Instant | null {
+  const [row] = state.rows(sql`SELECT at FROM ${LOOKED} WHERE question = ${question}`);
+  return (row?.at ?? null) as Instant | null;
+}
+
 /** The questions on which the record's flag stood as they were last looked at. */
 export const flaggedAtLastLook = (state: State): readonly string[] =>
   state.rows(sql`SELECT question FROM ${LOOKED} WHERE flagged = 1`).map(({ question }) => String(question));
@@ -126,7 +134,7 @@ export const flaggedAtLastLook = (state: State): readonly string[] =>
  *  since it began to wait. Answers the question it came to, or `null` at the end. */
 export function weigh(state: State, tx: Transaction, due: Instant, after: string, limit: number): string | null {
   const some = state.rows(
-    sql`SELECT question, serves FROM ${LOOKED} WHERE question > ${after} AND (owed IS NOT NULL OR at <= ${due}) ORDER BY question LIMIT ${limit}`,
+    sql`SELECT question, serves FROM ${LOOKED} WHERE question > ${after} AND (owed IS NOT NULL OR turn <= ${due}) ORDER BY question LIMIT ${limit}`,
   );
   for (const row of some) {
     const question = String(row.question);
@@ -135,8 +143,8 @@ export function weigh(state: State, tx: Transaction, due: Instant, after: string
   }
   return some.length < limit ? null : String(some.at(-1)?.question);
 }
-/** The questions to be looked at whole next: of those something moved under, and those last looked at a whole cadence ago,
- *  first what has waited longer than another, the longest first, and then by what work on them serves. */
+/** The questions to be looked at whole next: of those something moved under, and those whose last turn was a whole cadence
+ *  ago, first what has waited longer than another, the longest first, and then by what work on them serves. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export function nextUp(state: State, now: Instant, whole: number, limit: number): readonly string[] {
@@ -150,7 +158,7 @@ export function nextUp(state: State, now: Instant, whole: number, limit: number)
     sql`SELECT question, CASE WHEN owed < ${before(1)} THEN -1 ELSE serves END AS rank, owed AS since FROM ${LOOKED} WHERE owed IS NOT NULL ORDER BY rank, since, question LIMIT ${limit}`,
   );
   const inTurn = read(
-    sql`SELECT question, CASE WHEN at < ${before(2)} THEN -1 ELSE serves END AS rank, at AS since FROM ${LOOKED} WHERE owed IS NULL AND at <= ${before(1)} ORDER BY rank, since, question LIMIT ${limit}`,
+    sql`SELECT question, CASE WHEN turn < ${before(2)} THEN -1 ELSE serves END AS rank, turn AS since FROM ${LOOKED} WHERE owed IS NULL AND turn <= ${before(1)} ORDER BY rank, since, question LIMIT ${limit}`,
   );
   return [...moved, ...inTurn.map((one) => ({ ...one, since: one.since + whole }))]
     .sort((one, other) => one.rank - other.rank || one.since - other.since)
@@ -161,6 +169,8 @@ export function nextUp(state: State, now: Instant, whole: number, limit: number)
 
 /** Where a move lies in a list told newest first: by its instant, and one with no date before all that have one. */
 export const placeOf = (since: Instant | null): number => (since === null ? 8_640_000_000_000_000 : Date.parse(since));
+/** The end of a list, after every instant. */
+const LAST = -1;
 export type Place = { readonly question: string; readonly newest: number };
 /** The places of the questions on which anything may stand, after one of them, in the order of the list. */
 export const placesAfter = (state: State, { newest, question }: Place, limit: number): readonly Place[] =>
@@ -169,14 +179,15 @@ export const placesAfter = (state: State, { newest, question }: Place, limit: nu
       sql`SELECT question, newest FROM ${LISTED} WHERE newest <= ${newest} AND (newest < ${newest} OR question > ${question}) ORDER BY newest DESC, question LIMIT ${limit}`,
     )
     .map((row) => ({ question: String(row.question), newest: Number(row.newest) }));
-/** Of a question's places the one at which it is told to a call for which its newest move lies here. A call that may not
- *  be told of the newest finds it further down, and each question is found at one place alone. */
-export function placeFor(state: State, question: string, newest: number): number | null {
-  const [row] = state.rows(
-    sql`SELECT max(CASE WHEN newest <= ${newest} THEN newest END) AS its, min(newest) AS last FROM ${LISTED} WHERE question = ${question}`,
+/** Of a question's places the one at which it is told to a call that is told of these moves: that of the newest of them
+ *  that was met there, and where none was yet, the end of the list. So each question is found at one place alone, and never
+ *  at that of a move the call isn't told of. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function placeFor(state: State, question: string, moves: readonly (Instant | null)[]): number {
+  const met = new Set(
+    state.rows(sql`SELECT newest FROM ${LISTED} WHERE question = ${question}`).map(({ newest }) => Number(newest)),
   );
-  const place = row?.its ?? row?.last ?? null;
-  return place === null ? null : Number(place);
+  return moves.map(placeOf).reduce((newest, one) => (met.has(one) ? Math.max(newest, one) : newest), LAST);
 }
 /** The questions under which something moved that no look has met yet, the latest first. */
 export const movedSince = (state: State): readonly string[] =>
@@ -191,15 +202,17 @@ export const listedFrom = (state: State, from: string, past: string | null, limi
     )
     .map(({ question }) => String(question));
 
-/** Every question the consumer knows, with when it was last looked at whole, the longest ago first. */
+/** Every question the consumer knows, with when it was last looked at whole in its turn, the longest ago first. A
+ *  look between two turns was for something that moved, whoever may be told of it, so it isn't told of. */
+// canon:m3nb22 — A count is a disclosure
 export const looks = (state: State): readonly { readonly question: string; readonly at: Instant | null }[] =>
   state
-    .rows(sql`SELECT question, at FROM ${LOOKED} ORDER BY at IS NOT NULL, at`)
-    .map(({ question, at }) => ({ question: String(question), at: (at ?? null) as Instant | null }));
+    .rows(sql`SELECT question, turn FROM ${LOOKED} ORDER BY turn IS NOT NULL, turn`)
+    .map(({ question, turn }) => ({ question: String(question), at: (turn ?? null) as Instant | null }));
 /** When the consumer is next wanted for a look: at once where something waits. */
 export function nextLook(state: State, now: Instant, whole: number): Instant | null {
   const [row] = state.rows(
-    sql`SELECT count(*) AS held, count(CASE WHEN owed IS NOT NULL OR at IS NULL THEN 1 END) AS waits, min(at) AS first FROM ${LOOKED}`,
+    sql`SELECT count(*) AS held, count(CASE WHEN owed IS NOT NULL OR turn IS NULL THEN 1 END) AS waits, min(turn) AS first FROM ${LOOKED}`,
   );
   if (row === undefined || Number(row.held) === 0) return null;
   return Number(row.waits) > 0 ? now : instantAt(Date.parse(String(row.first)) + whole, "millisecond");

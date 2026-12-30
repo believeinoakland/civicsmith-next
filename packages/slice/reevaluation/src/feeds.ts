@@ -4,7 +4,6 @@
 
 import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Instant } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor, ExpungeGround, Transaction } from "@civicsmith/kernel-store";
 import { observationsChangedAfter } from "@civicsmith/slice-content";
 import { contradictionsChangedAfter, type Side } from "@civicsmith/slice-contradiction";
@@ -13,9 +12,9 @@ import { importChangesAfter } from "@civicsmith/slice-import";
 import { questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { movesAfter } from "@civicsmith/slice-publication";
-import { staleSince } from "@civicsmith/substrate-analysis";
 import { normsChangedAfter } from "@civicsmith/substrate-norms";
 import { obligationsChangedAfter } from "@civicsmith/substrate-obligations";
+import { calculationsMoved, keepMoved } from "./calculations.ts";
 import { CAUSES, type Feed } from "./causes.ts";
 import { idOfSide } from "./conflicts.ts";
 import { editionsOf, signedAt } from "./editions.ts";
@@ -24,7 +23,7 @@ import { leave } from "./leaving.ts";
 import { acted, owe } from "./met.ts";
 import { questionsAbove, questionsOn } from "./rests.ts";
 import { keep, type State } from "./state.ts";
-import { accept, must } from "./values.ts";
+import { accept, digestOf } from "./values.ts";
 
 /** What one thing told in a feed comes to here. */
 type Told = {
@@ -37,7 +36,7 @@ type Told = {
 };
 type Page = { readonly told: readonly Told[]; readonly next: unknown };
 /** One page of a feed after a position, as each owner gives it: `null` for the start. */
-type Read = (state: State, after: never, limit: number, ctx: CallContext | null) => Page;
+type Read = (state: State, after: never, limit: number) => Page;
 
 /** Where a feed is read on from: what its owner says, and else after the last thing it told. */
 const page = <T extends object>(items: readonly T[], next: unknown, told: (one: T) => Told | null): Page => ({
@@ -88,10 +87,15 @@ const FEEDS: Readonly<Record<Feed, Read>> = {
     const { changes, next } = normsChangedAfter(state.given.norms, after, limit);
     return page(changes, next, (one) => ({ ids: "norm" in one ? [one.norm] : one.norms }));
   },
-  calculations: (state, after, limit, ctx) => {
-    if (ctx === null) return { told: [], next: after };
-    const { items, next } = must(staleSince(state.given.analysis, ctx, after, limit), "the calculations gone stale");
-    return page(items, next, ({ calculation }) => ({ ids: [calculation] }));
+  // No feed of its owner's: `staleSince` tells a call only what went stale to it, and the consumer's isn't everybody's.
+  // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
+  calculations: (state, after, limit) => {
+    const moved = calculationsMoved(state, limit);
+    const at = state.instant();
+    return {
+      told: moved.map(([id, mark]) => ({ ids: [id], keeps: (tx) => keepMoved(tx, id, mark, at) })),
+      next: moved.length === 0 ? after : digestOf(after, ...moved.flat()),
+    };
   },
   editions: (state, after, limit) => {
     const { items, next } = movesAfter(state.given.publication, after, limit);
@@ -137,18 +141,18 @@ const positionHeld = (state: State, feed: Feed): string | number | null => {
 };
 const isPast = (next: unknown, held: string | number | null): boolean => next !== null && String(next) !== String(held);
 
-/** Whether a feed has told something since it was last read. That of the calculations can't be asked without a call. */
+/** Whether a feed has told something since it was last read. */
 export const hasTold = (state: State, feed: Feed): boolean => {
   const held = positionHeld(state, feed);
-  return isPast(FEEDS[feed](state, held as never, 1, null).next, held);
+  return isPast(FEEDS[feed](state, held as never, 1).next, held);
 };
 
 /** Reads a feed on by one page, and has every question looked at that something told in it reaches. Answers whether there
  *  was anything to read. */
 // canon:rmtktn — The consequences of a change are written before the record of the change
-export function hear(state: State, ctx: CallContext, feed: Feed, limit: number, at: Instant): boolean {
+export function hear(state: State, feed: Feed, limit: number, at: Instant): boolean {
   const held = positionHeld(state, feed);
-  const { told, next } = FEEDS[feed](state, held as never, limit, ctx);
+  const { told, next } = FEEDS[feed](state, held as never, limit);
   if (!isPast(next, held)) return false;
   const reaches = MAY_WEAKEN.has(feed) ? questionsAbove : questionsOn;
   const owed = new Set<string>();

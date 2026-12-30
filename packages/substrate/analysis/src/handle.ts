@@ -1,6 +1,6 @@
 // The slots higher packages fill at startup, and what analysis offers through its handle: the reads of the packages
 // above (grade facts, a calculation for a case, stalings) and the source a slot of a lower package is filled with.
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { HypothesisTest, SlotClosed } from "@civicsmith/substrate-datasets";
@@ -19,6 +19,7 @@ import {
   calculationRemovedRun,
   occurrenceEvidence as evidenceOf,
   gradeFactsOfRun,
+  markedStaleRun,
   staleSinceRun,
 } from "./calculations.ts";
 import { calculationForCaseRun } from "./for-case.ts";
@@ -79,6 +80,9 @@ export function staleSince(
 > {
   return staleSinceRun(AnalysisState.of(analysis).serve(), ctx, after, limit);
 }
+
+export const markedStale = (analysis: Analysis, ctx: CallContext, calculation: CalculationId): readonly Instant[] =>
+  markedStaleRun(AnalysisState.of(analysis).serve(), ctx, calculation);
 
 export const calculationRemoved = (analysis: Analysis, ctx: CallContext, of: string): readonly RemovedNote[] =>
   calculationRemovedRun(AnalysisState.of(analysis).serve(), ctx, of);
