@@ -99,7 +99,7 @@ const unnamed = ({ facts }: Stated, sha256: string): ViewPart => {
 };
 
 /** A place in a document, from the fields its address is made of, each counted as the signed text counts it. */
-function placeIn(extent: Extent): Fill {
+export function placeIn(extent: Extent): Fill {
   const page = (index: number): Fill => ({ key: "screen.published.place-page", values: { number: index + 1 } });
   const area = (rect: readonly [number, number, number, number] | undefined): readonly Fill[] =>
     rect === undefined
@@ -584,7 +584,7 @@ const leftOutOfAct = ({ leftOut }: Stated["facts"], act: number): readonly View[
         layout("small", partSaid(part)),
       ),
     );
-/** The same among what the case leaves out, each beneath its act; and that something more was, where no more is told. */
+/** The same among what the case leaves out (`left-out.ts`), each beneath its act. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export function rulesLeftOutOf(facts: Stated["facts"]): ViewPart {
   const { leftOut, determinations } = facts;
@@ -605,7 +605,6 @@ export function rulesLeftOutOf(facts: Stated["facts"]): ViewPart {
         ...leftOutOfAct(facts, at),
       );
     }),
-    leftOut.others ? paragraph(said("screen.published.rule-left_out_others")) : null,
   );
 }
 

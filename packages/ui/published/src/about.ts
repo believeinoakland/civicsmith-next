@@ -32,8 +32,9 @@ import {
 } from "@civicsmith/ui-shell";
 import { account, type Cited, citeCalled, documentCalled, findingCalled, numberOf, shown } from "./cites.ts";
 import type { Facts } from "./facts.ts";
+import { notInIt } from "./left-out.ts";
 import { caseWhen, credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
-import { isEarlier, partSaid, ruleCalled, rulesLeftOutOf } from "./rules.ts";
+import { isEarlier, partSaid, ruleCalled } from "./rules.ts";
 
 /** The parts of a case these draw, each `null` where a draft doesn't have it yet. */
 export type Some = { readonly [K in keyof Facts]?: Facts[K] | null };
@@ -150,7 +151,6 @@ export const leftOutOf = (facts: Facts): View => {
     together(
       paragraph(account(facts, facts.statements.left_out)),
       exclusionsOf(facts.exclusions),
-      rulesLeftOutOf(facts),
       layout(
         "small",
         "undetermined" in writer
@@ -165,6 +165,7 @@ export const leftOutOf = (facts: Facts): View => {
         named("screen.published.published-by", credited(facts.publisher)),
       ),
       subsection("screen.published.who-else-read", readers(facts.acknowledgments)),
+      notInIt(facts),
     ),
     { means: "screen.published.left-out-means" },
   );
