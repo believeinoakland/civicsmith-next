@@ -29,9 +29,13 @@ Three steps toward judging a rule rightly on the day of an act. The notices `n98
 
 ## Tests
 
-`packages/substrate/norms/test/turns.test.ts`, once, passed: over every day of fourteen months, no answer of the three reads turns on a day that isn't told, with a portion repealed alone in a month, two overrides, two known-through records, a codifier's copy with a later version, and a version resting on two captures; the exact days of bands; and that what the call may not see gives none.
+New, each passed by itself (the first ran again with its package, since the code under it changed):
+- `packages/substrate/norms/test/turns.test.ts`: over every day of fourteen months, no answer of the three reads turns on a day that isn't told; the exact days of bands; and that what the call may not see gives none.
+- `packages/substrate/norms/test/parts.test.ts`: a law moved whole, to the day before, from the day on, and with a repeal or a stated end after it; a move known to a month.
+- `packages/found/passages/test/portion-relation.test.ts`: one table of pairs of paths, asked both ways.
+- `packages/ui/subjects/test/moved.test.ts`: the page links the new place, or says where it is told.
 
-@@TESTS@@
+`pnpm check` once of `found/passages`, `substrate/norms`, `edge/words`, `ui/subjects` and `ui/matter`: passed. The types of everything that uses the two contracts pass. The suites of the other packages that use them run in `ci`.
 
 ## Who must act
 

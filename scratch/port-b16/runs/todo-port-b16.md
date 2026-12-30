@@ -64,3 +64,10 @@ nhsc7w00f  flaw  changeSeen  (open)
 - answer-day: Arch's LAST rule in b16-answer-day/rule.md; buildable once 1295 is on main and a slot is free
 - 1261 (step 1 + flags) SOUND after two readers, head 9945ac368, pr.md ready; ready for the first joint low PR (with 1264, 1265, norm-days/1266, offices, low-words)
 - next free item 1271; Port takes the member's claim of a breach + the override out of the action packages (1270) and will agree ONE LINE in slice/plans with us
+- Port may change CLAIMING (slice/plans src/starting.ts:158) + set-up lines in counsel-packets, plan-replies on claude/br-claim-out (1270): agreed
+- 1266 step A + B1 BUILT 3a6e9695b (passed); READER going -> b16-norm-days/read-code.md; then tell Port the final commit. B2 must also cover path null (the rule asked whole). Flaws raised, not begun: nfy8859cq (judgments standing), nvcx3pchz (law readProvision), n5rb96yaq (law addressesOf), n2455b02g (ui/subjects standard); part of nhqchj493 is in the wrong place (told Port)
+- BOB typed 'Merge 1294 when green' (after 04:50 UTC): lander for 1294 started by bg.sh. His word is for 1294 alone; ask again for the next merge unless he says more. When merged: a line to Arch (folds q0306b, 27322k) and Port
+- 1294 MERGED 02641c9d7, 14 closed
+- answer-day BUILDER going on claude/sm-b16-answer-day (rule final at 1295's 1c98cb25d5). ASKED BOB: a standing word to merge later PRs of this session + close their notices; until he answers, ask for each
+- 1264: 2nd reader turned the check round (listed UNLESS free) 1ec83fef3 (passed); THIRD new reader going -> read-3.md; Port told of followed's new meaning
+- 1265: first reader mended a leak + 3 (289f905b3, head d241c10a2, passed); SECOND NEW reader going -> b16-duties/read-2.md, who raises the matchOccurrence flaw
