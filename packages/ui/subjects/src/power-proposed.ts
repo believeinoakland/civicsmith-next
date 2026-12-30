@@ -174,8 +174,14 @@ function whole(names: Names, proposal: StatementProposal): readonly ViewPart[] {
           typeof known === "string" ? said(UNTOLD[known]) : eventSaid({ event: known, names: null }),
         ),
     facts([
-      [codeWord("office-acts", says.part), together(saidIn(says), layout("passage", written(words)))],
-      ["screen.power.whose-document", inLine(said(codeWord("office-acts", whose)), passageNamed(names, cites))],
+      [
+        codeWord("office-acts", says.part),
+        together(
+          saidIn(says),
+          layout("passage", written(words)),
+          layout("note", inLine(said(codeWord("office-acts", whose)), passageNamed(names, cites))),
+        ),
+      ],
       ["screen.power.proposed-why", written(why)],
     ]),
   ];
@@ -311,12 +317,12 @@ export function proposedOn(view: PowerView): ViewPart {
       const listed = new Set(items.map(({ id }) => id));
       const all = [...items, ...memory.decided.map(({ held }) => held).filter(({ id }) => !listed.has(id))];
       return together(
+        note("screen.power.proposed-says"),
         ...all.sort((one, other) => one.at.localeCompare(other.at)).map((held) => proposedRow(view, names, held)),
         pager("proposed", memory.turnedProposed, next, (turnedProposed) =>
           remember({ ...cleared(memory), form: "", decided: [], turnedProposed }),
         ),
       );
     }),
-    { means: "screen.power.proposed-says" },
   );
 }
