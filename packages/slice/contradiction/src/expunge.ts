@@ -27,9 +27,9 @@ import {
   isOfAside,
   seesRecommendation,
   seesWhole,
-  whyRaised,
 } from "./candidate.ts";
 import { type Clearing, clear, keepHold } from "./clearing.ts";
+import { tellingTo } from "./free-words.ts";
 import { wentOf } from "./given-way.ts";
 import { noteLost } from "./gone.ts";
 import { candidateId, drawn } from "./ids.ts";
@@ -72,8 +72,10 @@ function groundRefused(state: ContradictionState, ground: ExpungeGround): Ground
 // ---- a member's act ----
 
 /** What an act was done through or on, by which it is seen: an expunging of its words is seen by the same. */
-type Through = Pick<Act, "question" | "recommendation"> & { readonly aside: boolean };
-const OPEN: Through = { question: null, recommendation: null, aside: false };
+type Through = Pick<Act, "question" | "recommendation"> & { readonly aside: boolean; readonly raised: boolean };
+const OPEN: Through = { question: null, recommendation: null, aside: false, raised: false };
+/** Of why a candidate was raised: a machine's own words are told to fewer than see the candidate. */
+const raisedBy = ({ machine }: Candidate): Through => ({ ...OPEN, raised: machine });
 /** One project's own words to the others: as it asked, or in a response of an id. */
 type Exchange = { readonly project: string; readonly response: string | null };
 /** Words to go, and through what they were written; `null` for one project's own exchange, which is then named. */
@@ -146,19 +148,23 @@ function rowOf(eyes: Eyes, one: Candidate, isSeen: boolean, words: C.ExpungedWor
   if ("recommendation" in words) {
     const proposal = words.recommendation;
     const held = state.row(
-      sql`SELECT r.* FROM ${RECOMMENDATION} r JOIN ${REASONS} w ON w.proposal = r.proposal WHERE r.proposal = ${proposal} AND r.candidate = ${candidate}`,
+      sql`SELECT r.*, w.reasons FROM ${RECOMMENDATION} r JOIN ${REASONS} w ON w.proposal = r.proposal WHERE r.proposal = ${proposal} AND r.candidate = ${candidate}`,
     );
     if (held === null || !seesRecommendation(eyes, held)) return null;
     // What went with a letter's old file is there for nobody, though a hold may keep its row.
     if (Number(held.machine) === 1 && wentOf(state, candidate, String(held.at), proposal)) return null;
-    const through = { question: null, recommendation: String(held.proposal) as WorkProposalId, aside: false };
+    // Nor are words that the call isn't told, or that the machine never gave: neither is told from the other.
+    const made = { by: String(held.by_actor), machine: Number(held.machine) === 1, at: String(held.at) as Instant };
+    const { respects } = tellingTo(eyes).recommended(made, json(held.reasons), null);
+    if (respects.every(({ reason }) => reason === "")) return null;
+    const through = { ...OPEN, recommendation: String(held.proposal) as WorkProposalId };
     return { table: REASONS, key: { proposal, candidate }, through };
   }
   const isRaising = "raised" in words || words.act === sha256(candidate);
-  if (isRaising && whyRaised(state, one) === null) return null;
+  if (isRaising && !tellingTo(eyes).why(one)) return null;
   const act = isRaising ? candidate : "act" in words ? words.act : "";
   const done = isRaising ? undefined : actsSeen(eyes, candidate).find((each) => each.act === act);
-  const through = isRaising ? OPEN : done && { ...done, aside: isOfAside(done) };
+  const through = isRaising ? raisedBy(one) : done && { ...OPEN, ...done, aside: isOfAside(done) };
   const row = state.row(sql`SELECT 1 AS held FROM ${WORDS} WHERE act = ${act} AND candidate = ${candidate}`);
   return through === undefined || row === null ? null : { table: WORDS, key: { act, candidate }, through };
 }
@@ -222,7 +228,7 @@ export async function expungeRun(
       if (!again.ok) return again;
       const { one, going, reason } = again.value;
       const clearing = { tx, by: ctx.caller, ground: args.ground, hold };
-      const alike = sameWords(state, one.id, going);
+      const alike = sameWords(state, one, going);
       for (const { table, key } of [...going, ...alike]) {
         const cleared = clear(clearing, table, key);
         if (!cleared.ok) return cleared;
@@ -242,6 +248,7 @@ export async function expungeRun(
           question: through?.question ?? null,
           recommendation: through?.recommendation ?? null,
           ...(through?.aside === true ? { said: { ofAside: true } } : {}),
+          ...(through?.raised === true ? { said: { ofRaised: true } } : {}),
           wrote: { words: isNamed.has(key) ? reason : null },
         });
       if (all.size > 0) openToAll(tx, one);
@@ -256,12 +263,13 @@ const hasExchange = (state: ContradictionState, candidate: string, project: stri
     sql`SELECT 1 AS held FROM ${RESPONSE} WHERE candidate = ${candidate} AND project = ${project} UNION SELECT 1 FROM ${ASKING} WHERE candidate = ${candidate} AND project = ${project}`,
   ) !== null;
 const throughKey = (through: Through | null): string =>
-  JSON.stringify(through === null ? null : [through.question, through.recommendation, through.aside]);
+  JSON.stringify(through === null ? null : [through.question, through.recommendation, through.aside, through.raised]);
 
 /** The same words as those that go, wherever another act on the candidate wrote them, as its own words or beside a
  *  side: each goes too, and the rest of what that act wrote stays. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-function sameWords(state: ContradictionState, candidate: string, going: readonly Going[]): readonly Going[] {
+function sameWords(state: ContradictionState, one: Candidate, going: readonly Going[]): readonly Going[] {
+  const { id: candidate } = one;
   const texts = going.flatMap(({ table, key }): readonly string[] => {
     if (table === WORDS)
       return state.rows(sql`SELECT words FROM ${WORDS} WHERE act = ${key.act ?? null}`).map((row) => String(row.words));
@@ -272,7 +280,7 @@ function sameWords(state: ContradictionState, candidate: string, going: readonly
   const named = new Set(going.map(({ key }) => key.act));
   return state
     .rows(
-      sql`SELECT w.act, w.beside, a.question, a.recommendation, a.did, a.said FROM ${WORDS} w LEFT JOIN ${ACT} a ON a.act = w.act WHERE w.candidate = ${candidate} AND w.words IN (SELECT value FROM json_each(${JSON.stringify(texts)})) ORDER BY w.act, w.beside`,
+      sql`SELECT w.act, w.beside, a.question, a.recommendation, a.did, a.said FROM ${WORDS} w LEFT JOIN ${ACT} a ON a.act = w.act WHERE w.candidate = ${candidate} AND w.words <> '' AND w.words IN (SELECT value FROM json_each(${JSON.stringify(texts)})) ORDER BY w.act, w.beside`,
     )
     .filter(({ act }) => !named.has(act))
     .map(({ act = null, beside = null, question, recommendation, did, said }) => ({
@@ -281,6 +289,7 @@ function sameWords(state: ContradictionState, candidate: string, going: readonly
       through: {
         question: textOrNull(question),
         recommendation: textOrNull(recommendation),
+        raised: act === candidate && one.machine,
         aside: did !== null && isOfAside({ did: String(did) as Act["did"], said: said == null ? {} : json(said) }),
       },
     }));

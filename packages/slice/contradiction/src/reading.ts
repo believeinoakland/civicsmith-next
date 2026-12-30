@@ -8,7 +8,6 @@ import type * as C from "../contract.ts";
 import { aboutRead, isInKept, isOf } from "./about.ts";
 import {
   type Act,
-  actsSeen,
   type Candidate,
   candidateRead,
   candidateSeen,
@@ -22,9 +21,9 @@ import {
   seesWhole,
   standingOf,
   textsOf,
-  whyRaised,
 } from "./candidate.ts";
 import { factsOn } from "./facts.ts";
+import { actsTold, tellingTo } from "./free-words.ts";
 import { isGone } from "./given-way.ts";
 import { holdersOfBoth } from "./holders.ts";
 import { CONTRADICTION_PAGE_MAX, DAY_MS } from "./limits.ts";
@@ -100,7 +99,7 @@ function quotedIn(words: string | null, [from, to, digest]: Stretch): string | n
 /** Who raised a candidate, and the words of each side that were gone by, where both stand still and none was read in a
  *  file that gave way since. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-// canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
+// canon:5sn82d — The assistant never writes a member's reason, and tells why it thought there was one only to a member who may see what that rests on
 function raisedOf(eyes: Eyes, one: Candidate): C.Raised {
   const { state } = eyes;
   const isOld = [one.a, one.b].some((side) => {
@@ -113,7 +112,7 @@ function raisedOf(eyes: Eyes, one: Candidate): C.Raised {
       ? [null, null]
       : [quotedIn(eyes.words(one.a).words, quoted.a), quotedIn(eyes.words(one.b).words, quoted.b)];
   const words = a === null || b === null ? null : { a, b };
-  const raised = { at: one.at, reason: whyRaised(eyes.state, one), quoted: words };
+  const raised = { at: one.at, reason: tellingTo(eyes).why(one), quoted: words };
   if (!one.machine) return { ...raised, by: "member", member: one.by };
   const label = one.label === "world" || one.label === "record" ? one.label : "undetermined";
   return { ...raised, by: "machine", label };
@@ -308,11 +307,14 @@ export async function historyRun(
   if (!from.ok) return from;
   const most = limitOf(args.limit, CONTRADICTION_PAGE_MAX);
   // The raising is the oldest, below every act.
-  const acts = actsSeen(eyes, one.id).filter(({ n }) => n < from.value);
+  const acts = actsTold(eyes, one).filter(({ n }) => n < from.value);
   const raised = { n: 0, act: rawAct(one), did: "raised", by: one.by, at: one.at } as const;
   const all = [
-    ...acts.map(({ n, act, did, by, at }) => ({ n, act, did, by, at, words: textsOf(state, act).words })),
-    ...(from.value > 0 ? [{ ...raised, words: whyRaised(state, one) }] : []),
+    ...acts.map(({ n, act, did, by, at, isWordTold }) => ({
+      ...{ n, act, did, by, at, words: isWordTold ? textsOf(state, act).words : null },
+    })),
+    // Here a machine that gave no reason wrote nothing.
+    ...(from.value > 0 ? [{ ...raised, words: tellingTo(eyes).why(one) || null }] : []),
   ];
   const page = all.slice(0, most);
   const last = page.at(-1);

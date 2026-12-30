@@ -32,9 +32,11 @@ import { openSuggestedVersions, readVersion, suggestVersion, versionsOf } from "
 import { contentOfDocument, proposeCitable, readContent, readObservation } from "@civicsmith/slice-content";
 import { readCandidate } from "@civicsmith/slice-contradiction";
 import {
+  JUDGMENT_FREE_WORDS,
   openRecommendations,
   pairsToJudge,
   proposeJudgment,
+  RECOMMENDATION_FREE_WORDS,
   recommendRespects,
 } from "@civicsmith/slice-contradiction-acts";
 import { openTheories, proposeTheory } from "@civicsmith/slice-counsel-packets";
@@ -46,7 +48,7 @@ import {
   proposeComparison,
   readDetermination,
 } from "@civicsmith/slice-determinations";
-import { openSuggestedResponses, suggestResponse } from "@civicsmith/slice-docket-inbox";
+import { openSuggestedResponses, RESPONSE_FREE_WORDS, suggestResponse } from "@civicsmith/slice-docket-inbox";
 import { FILINGS_FREE_WORDS, openFilingsProposals, proposeForFilings, readOutgoing } from "@civicsmith/slice-filings";
 import { findInThis, search } from "@civicsmith/slice-find";
 import { openFollowProposals, proposeFollow } from "@civicsmith/slice-following";
@@ -563,7 +565,12 @@ const PROPOSALS: readonly Proposal[] = [
   [proposeForTheme, "propose_connection", null, { free: THEME_FREE_WORDS }],
   [suggestHeldCapture, "propose_connection", null, { made: heldSuggested, free: SUGGESTION_FREE_WORDS }],
   // It names a published case and its edition.
-  [suggestResponse, "propose_connection", listed(openSuggestedResponses), { parts: ["extract"], named: ["from.name"] }],
+  [
+    suggestResponse,
+    "propose_connection",
+    listed(openSuggestedResponses),
+    { parts: ["extract"], named: ["from.name"], free: RESPONSE_FREE_WORDS },
+  ],
   [
     proposeReading,
     "propose_reading",
@@ -690,8 +697,8 @@ const PROPOSALS: readonly Proposal[] = [
   ],
   ...ofJudging<Proposal>(
     // Of a pair for members alone nothing is told but that; and a conflict that a member flagged came as no proposal.
-    [proposeJudgment, "propose_judgment", null],
-    [recommendRespects, "propose_judgment", listed(openRecommendations)],
+    [proposeJudgment, "propose_judgment", null, { free: JUDGMENT_FREE_WORDS }],
+    [recommendRespects, "propose_judgment", listed(openRecommendations), { free: RECOMMENDATION_FREE_WORDS }],
   ),
   // It comes with its work alone, for the plan that was asked about and no other: one of another project's, or of none,
   // may be seen by more than may see what this run read. A run's are listed by its plan and the run, and none cut off. An id

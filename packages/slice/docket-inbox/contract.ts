@@ -52,6 +52,16 @@
 // before, those words go, and that it was decided stays, with why a member set it aside. What was suggested since
 // stays, as does what a member suggested, and what a filing states.
 //
+// Rule: whose words an AI's are, and who is told them. What an AI writes of its own rests on all that its run had read by
+// then (rule: on what a machine's words rest, of `kernel/work`), so it is told only to a call that may see all of that.
+// Who somebody is that the case doesn't name is such a word, and is what is suggested: to any other call one from such a
+// person isn't there, in any list, act or refusal. Of one from the subject or a holder, whose name is held to the case or
+// to the standing given, such a call is told all but why, a text of nothing standing there as where the AI gave none; and
+// `null` for why another member set it aside. A summary that isn't told, or that says nothing, is `null`. What a member
+// took as it was suggested, or left as it was, is theirs; what they weren't told isn't. Once something that the run had
+// read is expunged, the words of an AI's that are left go for good, with why one was set aside, by a litigation hold on
+// anything in the team: one that was those words goes whole. What a filing states stays.
+//
 // Rule: what a refusal tells. Beyond its code each says what it concerns, and nothing that the caller may not see: the
 // item, the document, the suggestion and the filing by their ids; and as facts (`RefusalFact` of `kernel/ops`) which
 // field of what was given is wrong (`field`), a text's length and its bound where it is too long (`size`, `bound`),
@@ -112,6 +122,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -165,6 +176,7 @@ import {
   takeUpResponse as takeUpResponseImpl,
 } from "./src/declare.ts";
 import { docketInboxExpungedUnderHold as docketInboxExpungedUnderHoldImpl } from "./src/expunging.ts";
+import { RESPONSE_FREE_WORDS as RESPONSE_FREE_WORDSImpl } from "./src/free-words.ts";
 import { DOCKET_ITEMS as DOCKET_ITEMSImpl } from "./src/items.ts";
 import { DOCKET_INBOX_READINGS as DOCKET_INBOX_READINGSImpl } from "./src/readings.ts";
 import { startDocketInbox as startDocketInboxImpl } from "./src/start.ts";
@@ -219,8 +231,8 @@ export type DocketInboxStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what the package is given; binds its two kinds of inbox item; registers its producer of items and its
- *  consumer, and with the docket what is called as a filing is expunged (`registerFilingExpunged`), which gives up the
+/** Takes what the package is given; binds its two kinds of inbox item; registers its producer of items, its consumer and
+ *  what removes an AI's words (`WordsForgetter` of `kernel/work`), and with the docket what is called as a filing is expunged (`registerFilingExpunged`), which gives up the
  *  suggestion that filing was taken up from; provides every op below; and returns the handle, or refuses. Called once
  *  by the composition root, at startup, after `slice/docket` has started.
  *
@@ -562,7 +574,7 @@ export const claimsSetAside: Op<
 // ---- what the assistant may suggest ----
 
 /** A document the assistant takes to be a response, a statement or a reaction to an edition: which, from whom, why it
- *  thinks so, and, for a reaction, a summary it drafted, or `null`. Whether it contests the case, whether it names a
+ *  thinks so, for which it may give a text of nothing, and, for a reaction, a summary it drafted, or `null`. Whether it contests the case, whether it names a
  *  private person or tells of anyone's home, where it goes and why are the member's to say. */
 // canon:3r4djs — How responses are found and placed after publication
 // canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
@@ -575,6 +587,11 @@ export type ResponseSuggestion = {
   readonly why: string;
   readonly summary: string | null;
 };
+/** Where a machine's own words stand in what it suggests (`FreeWords` of `kernel/work`): the name is what is suggested, and
+ *  why, and a summary, stand beside it. Here the name counts so only of somebody that the case doesn't name (rule: whose
+ *  words an AI's are). */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const RESPONSE_FREE_WORDS: FreeWords = RESPONSE_FREE_WORDSImpl;
 
 /** The kind of work by which a member has responses to a case looked for among what the record holds. */
 // canon:3r4djs — How responses are found and placed after publication
@@ -618,7 +635,8 @@ export const suggestResponse: Op<
  *  those set aside, oldest first. By `about`, it answers those alone of a case of a project that is named and that the
  *  caller sees, or made in a run over such a hidden project. One whose document the caller may not see is left out, and
  *  so is one whose words were expunged, and one made of a letter's file that gave way since (rule: what an AI suggested
- *  of a letter's old file). That one made in a run over a hidden project was set aside is told in that project alone,
+ *  of a letter's old file), and one that the caller isn't told of (rule: whose words an AI's are). A position that names
+ *  such a one is refused as one never given. That one made in a run over a hidden project was set aside is told in that project alone,
  *  once it is taken up too. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
@@ -632,7 +650,8 @@ export const openSuggestedResponses: Op<
 > = openSuggestedResponsesImpl;
 
 /** No suggestion of that id waits to be taken up, or, for the act that sets one aside, is open; the caller may not see
- *  it; or an AI made it of a letter's file that gave way since (rule: what an AI suggested of a letter's old file). */
+ *  it, or isn't told of it (rule: whose words an AI's are); or an AI made it of a letter's file that gave way since
+ *  (rule: what an AI suggested of a letter's old file). */
 export type SuggestionUnknown = "suggestion_unknown";
 
 /** What the member states is not of the document, the case or the edition suggested. */
@@ -645,7 +664,7 @@ export type SuggestionOther = "suggestion_other";
  *  `subjectsOf`. A summary the machine drafted keeps its mark. Rung: reasoned. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:3r4djs — How responses are found and placed after publication
-// canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
+// canon:5sn82d — The assistant never writes a member's reason, and tells why it thought there was one only to a member who may see what that rests on
 export const takeUpResponse: Op<
   Acceptance<ResponseSuggestion> & { readonly states: AsData<FilingStated>; readonly came: CameNamed | null },
   Filed,
@@ -698,7 +717,7 @@ export type DocketInboxPlace =
  *  of several documents, or a claim beside a suggestion, then goes one after another, since a hold is asked of each
  *  alone: once the first is gone the act stands, and what a stop, or a hold placed since, left of it goes later, on
  *  the same ground and in the same name, by the consumer. Admitted to a session of a member who holds contribute and
- *  may see what is named. It asks for the member's password. Rung: terminal, and never undone. */
+ *  may see what is named, and is told of it. It asks for the member's password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -734,8 +753,9 @@ export type DocketInboxPosition = Branded<number, "DocketInboxPosition">;
  *  while a litigation hold covered it or could not be asked, in order, for the package that keeps the holds: the
  *  suggestion, or the item whose claim was set aside; the case's project; what the hold was asked of (`over`), by which
  *  its placers are found, `null` for the whole store; the ground, by whom and when. A suggestion that went with its
- *  filing is told by `docketExpungedUnderHold` of `slice/docket` alone. One is told of twice where first what an AI had
- *  written of a letter's old file went, and later why a member had set it aside. Internal: it applies no sight. */
+ *  filing is told by `docketExpungedUnderHold` of `slice/docket` alone. One is told of again each time that more of its
+ *  words went, as where first what an AI had written of a letter's old file did, and later why a member had set it aside.
+ *  Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const docketInboxExpungedUnderHold: (
   docketInbox: DocketInbox,

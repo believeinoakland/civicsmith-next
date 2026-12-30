@@ -5,7 +5,7 @@ Step 1 of item 1261: the judge and the remover in `kernel/work`, what fills them
 ## Owes
 
 - `substrate/office-acts`, `substrate/money`, `substrate/obligations`, `substrate/norm-binding`, `substrate/ties`, `substrate/analysis-proposals`, `substrate/organisations`, `intake/interpretation`, `intake/review`: the five things of the rule "on what a machine's words rest" of `kernel/work`.
-- `slice/citing`, `slice/steps`, `slice/docket-inbox`, `slice/question-keeping`, then `slice/understanding`, `slice/plan-replies` with `slice/plans`, `slice/counsel-packets`, `slice/following`, `slice/sweeps`, `slice/guides`, `slice/register-imports`, `slice/contradiction` with `slice/contradiction-acts`, `slice/wizard-scripts`: the same.
+- `slice/citing`, `slice/steps`, `slice/question-keeping`, then `slice/understanding`, `slice/plan-replies` with `slice/plans`, `slice/counsel-packets`, `slice/following`, `slice/sweeps`, `slice/guides`, `slice/register-imports`, `slice/wizard-scripts`: the same. `slice/contradiction` with `slice/contradiction-acts` and `slice/docket-inbox` do it since [`br-contra-words`](br-contra-words.md).
 - `slice/case-drafts` (the main chain's): the same. `slice/determinations`, `slice/action-dates` and `slice/filings` do it since [`br-ai-why`](br-ai-why.md).
 - `substrate/time`, `slice/bias`: a constant that states no free words.
 - `slice/run-kinds`, `slice/assistant`: once all have done it, `free` is required of a tool that proposes, and the assistant doesn't start with one that has free words and no `WordsForgetter`. The flaw notice on `kernel/work` closes then, and not before.

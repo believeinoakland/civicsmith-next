@@ -5,7 +5,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { aboutRead, isOf } from "./about.ts";
-import { candidatesOver, type Joining, noConflictOf, type Stretch, seesSides, seesThrough } from "./candidate.ts";
+import { candidatesOver, type Joining, type Stretch, seesSides, seesThrough } from "./candidate.ts";
+import { mayGiveNone, noConflictOf, tellingTo } from "./free-words.ts";
 import { MARKED_MAX, TEXT_MAX } from "./limits.ts";
 import { accept, type Judged, refuse, textRead } from "./outcome.ts";
 import { Stated } from "./shown.ts";
@@ -57,6 +58,7 @@ export function pairsStanding(
   if (!read.ok) return refuse("about_unknown");
   return accept((pairs) => {
     within(pairs.length);
+    const tells = tellingTo(eyes);
     return pairs.map(({ a: one, b: other, through: joined }): C.PairStanding | null => {
       const [a, b] = [eyes.named(one), eyes.named(other)];
       if (a === null || b === null || !eyes.isHeld(a) || !eyes.isHeld(b) || eyes.areOne(a, b)) return null;
@@ -74,7 +76,7 @@ export function pairsStanding(
         b,
         turned: inOrder(a, b).turned,
         candidate: conflict?.id ?? null,
-        noConflict: none === null ? null : noConflictOf(state, none),
+        noConflict: none === null ? null : noConflictOf(tells, none),
         ...(kept === "seen" && { membersOnly: true }),
       };
     });
@@ -123,7 +125,7 @@ export function raiseCandidate(
     judged === null ? null : { a: placeIn(eyes, one, judged.quoted.a), b: placeIn(eyes, other, judged.quoted.b) };
   const missing = quoted === null ? [] : NAMES.filter((name) => quoted[name] === null);
   if (missing.length > 0) return refuseSides("quote_absent", missing);
-  const reason = textRead("reason", raised.reason, TEXT_MAX.reason);
+  const reason = mayGiveNone(eyes, raised.reason) ? accept("") : textRead("reason", raised.reason, TEXT_MAX.reason);
   if (!reason.ok) return reason;
 
   const { a, b, turned } = inOrder(one, other);
