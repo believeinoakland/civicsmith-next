@@ -1389,12 +1389,13 @@ export type WordsPlace =
  *  part, that it was done (`PartShown.removed`); or refuses, `place` telling which of the places given, from 0. With
  *  the account go the flags on its sentences, open and decided. A proposal that names what the caller may not see is as
  *  one not there, by its id, whether that is hidden from them or gone; and so, by either place, is one whose sentences a
- *  machine wrote that had read more than they may see. Of `proposals_of_gone` go those alone of which
- *  the caller may see all that isn't gone (`CopyKeeper.gone`): one that names a hidden thing too stays, untold, for
- *  somebody who may see that; and where none goes there is nothing there. Where a part goes, the copy is dated by it, as
- *  a change of words; else the caller says what changed (`copyJoined`). Whether the member may expunge and whether the ground is complete and listed, the caller judges
- *  first, and the caller takes the evidence away, which `CopyKeeper` is not asked to do from here. A throw or a refusal
- *  undoes the whole act. */
+ *  machine wrote that had read more than they may see. So too, by its id, is one that flags sentences of which they are
+ *  told no word, neither why nor why it was set aside, whether none stands there or it is kept from them. Of
+ *  `proposals_of_gone` go those alone of which the caller may see all that isn't gone (`CopyKeeper.gone`): one that names
+ *  a hidden thing too stays, untold, for somebody who may see that; and where none goes there is nothing there. Where a
+ *  part goes, the copy is dated by it, as a change of words; else the caller says what changed (`copyJoined`). Whether
+ *  the member may expunge and whether the ground is complete and listed, the caller judges first, and the caller takes
+ *  the evidence away, which `CopyKeeper` is not asked to do from here. A throw or a refusal undoes the whole act. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

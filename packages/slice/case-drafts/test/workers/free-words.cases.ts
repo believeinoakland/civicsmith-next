@@ -75,9 +75,16 @@ export const Cases = casesObject({
       assert.equal((await setAside(w, "ann", flagged, "Zanzibar did sign.")).ok, true);
       assert.deepEqual(await told(w, "ann", { aside: true }), [[flagged, "Zanzibar signed it.", "Zanzibar did sign."]]);
       assert.deepEqual(await told(w, "bo", { aside: true }), [[flagged, "", null]]);
+      // Nor can he remove words that he isn't told; that the AI gave none is told from that by nothing.
+      for (const proposal of [flagged, silent])
+        assert.deepEqual(await w.takeOut(draft, [{ at: "proposal", proposal }]), nothing);
       // His own he reads, though the words it is about are kept from him.
       assert.equal((await setAside(w, "bo", silent, "It says nothing.")).ok, true);
       assert.deepEqual((await told(w, "bo", { aside: true }))[1], [silent, "", "It says nothing."]);
+      assert.equal(await w.takeOut(draft, [{ at: "proposal", proposal: silent }]), "gone");
+      assert.deepEqual(await told(w, "bo", { aside: true }), [[flagged, "", null]]);
+      assert.equal(await w.takeOut(draft, [{ at: "proposal", proposal: flagged }], "unlawful_to_hold", "ann"), "gone");
+      assert.deepEqual(await told(w, "bo", { aside: true }), []);
     },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
