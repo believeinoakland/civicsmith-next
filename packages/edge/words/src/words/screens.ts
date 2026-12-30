@@ -12803,7 +12803,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.open-none": { en: "Say what this rule leaves open" },
   "screen.case.open-help": {
-    en: "Some rules use words that no text or court has settled, such as “promptly”. You can describe them here. Everything you write is stated as fact, with what shows it. Write no reason of anybody's that isn't in a document: quote the document.",
+    en: "Some rules use words that give no measure, such as “promptly”. You can describe them here. Everything you write is stated as fact, with what shows it. Write no reason of anybody's that isn't in a document: quote the document.",
   },
   "screen.case.open-words-help": {
     en: "Copy each piece as it stands in the rule, one to a line.",

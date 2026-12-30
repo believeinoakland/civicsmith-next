@@ -68,7 +68,8 @@ function teamSays({ given: { standing, determination } }: Act, one: Rule): View 
   );
 }
 
-/** One act as a box: what is told of it, and a row for each rule. Those chosen stand first. */
+/** One act as a box: what is told of it, and a row for each rule. Those chosen stand first. `isDraft`: it stands on the
+ *  draft's own page, where what is said of a rule's open words is written. */
 function actBox(
   view: CaseView,
   draft: Draft,
@@ -76,6 +77,7 @@ function actBox(
   here: RulesHere,
   told: ReturnType<typeof rulesTold>,
   offers: boolean,
+  isDraft: boolean,
 ): View | null {
   const reading = here.acts.get(id) ?? { is: "waiting" as const };
   const act = valueIn(reading);
@@ -121,7 +123,7 @@ function actBox(
           says: layout(
             "stack",
             caseSays(view, rule),
-            openWords(view, draft, rule),
+            isDraft ? openWords(view, draft, rule) : null,
             ...told.ofRule(rule, stated !== null && "none" in stated.rule ? stated.rule.none : null),
           ),
           end: may ? choosing(view, draft, rule, true) : null,
@@ -154,7 +156,7 @@ export function actsHere(view: CaseView, draft: Draft, notices: readonly CaseNot
   const others = isOffered ? here.others : [];
   const isUnseen = (draft.parts.rules.words ?? []).some(({ rule }) => "unseen" in rule);
   const boxes = [...own, ...others].flatMap((id) => {
-    const box = actBox(view, draft, id, here, told, isOffered);
+    const box = actBox(view, draft, id, here, told, isOffered, offers);
     return box === null ? [] : [{ id, box }];
   });
   // What is told of an act or a rule that isn't drawn, as of one whose place another took, still stands below.
