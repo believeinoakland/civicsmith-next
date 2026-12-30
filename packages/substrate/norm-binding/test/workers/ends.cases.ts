@@ -396,7 +396,7 @@ export const Cases = casesObject({
       const later = await event(w, DAY, "vote");
       const { id: relation } = await reversed(vote, later);
       const { own } = turnsOf(w, its, board);
-      assert.deepEqual(own.reversals, [{ relation, event: later.id, documents: [] }]);
+      assert.deepEqual(own.reversals, [{ relation, event: later.id, documents: [], next: null }]);
       assert.deepEqual([...own.events].sort(), [vote.id, later.id].sort());
       for (const day of [EVE, DAY]) assert.ok(own.days.includes(day), day);
       assert.equal(told(w, its, board, DAY, [relation]), BINDS, "what says so counts for nothing");

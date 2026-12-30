@@ -312,6 +312,8 @@ function bindingRests(
         ...events.map((event) => eventRests(state, event)),
         // That a vote was taken back is said by a letter of its own.
         reversals.flatMap(({ documents }) => documents.map((document) => ({ document }))),
+        // Where the vote that did so enacted the next version, this tells what became of the one before.
+        ...reversals.map(({ next }) => (next === null ? [] : versionRests(state, next, null, span))),
       ];
     }),
   );

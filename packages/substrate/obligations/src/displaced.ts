@@ -74,7 +74,7 @@ export function answerFor(
 
 /** What it turns on, as the call sees it, whether a norm binds whoever owes, on any day: the documents of the facts, of
  *  the lines and of what says that a vote was taken back; the events; the norms that lead to it, itself first, and the laws that impose one or by which one was
- *  adopted, whose own force counts; the portions by which these do so, `null` for one of which any part counts; and the
+ *  adopted, whose own force counts, and the version that a vote enacted by which it took back the one before, since that tells what became of it; the portions by which these do so, `null` for one of which any part counts; and the
  *  days on which it may turn, which are never kept or shown. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function bindingBehind(
@@ -94,6 +94,7 @@ export function bindingBehind(
   const read = bindingTurnsOn(state.bindings, ctx, norm, (one) => ids.has(one), above.ok ? above.value.above : []);
   const turns = read.ok ? read.value : [];
   const lines = turns.flatMap((one) => one.lines.flatMap((line) => lineSeenBy(state.organisations, line) ?? []));
+  const next = turns.flatMap(({ reversals }) => reversals.flatMap((one) => one.next ?? []));
   return {
     documents: [
       ...turns.flatMap(({ facts }) => facts.map(({ document }) => document)),
@@ -101,7 +102,7 @@ export function bindingBehind(
       ...turns.flatMap(({ reversals }) => reversals.flatMap(({ documents }) => documents)),
     ],
     events: [...turns.flatMap(({ events }) => events), ...lines.flatMap(({ events }) => events)],
-    norms: [...new Set([norm, ...turns.flatMap((one) => [one.norm, ...one.laws])])],
+    norms: [...new Set([norm, ...turns.flatMap((one) => [one.norm, ...one.laws]), ...next])],
     provisions: turns.flatMap(({ provisions }) => provisions),
     days: turns.flatMap(({ days }) => days),
   };
