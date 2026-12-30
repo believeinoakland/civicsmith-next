@@ -425,19 +425,19 @@ export function numberText(n: number): string {
   return /e/i.test(s) ? n.toFixed(10).replace(/\.?0+$/, "") : s;
 }
 
-/** How far to the side and up something stands, in a space that `by` leads from to the page, to a hundredth of a point
- *  there: what is reckoned by the widths of words that went, and taken back again, leaves a rest that differs with them. */
+/** A number that was reckoned with others, some of them taken off again, without the rest that leaves in its last figures. */
+export const steadyText = (n: number): string => numberText(Number(n.toPrecision(9)));
+/** How far to the side and up letters or what they are clipped to stand, in a space that `by` leads from to the page, to a
+ *  hundredth of a point there: a program that writes each by the one before, in rounded steps, leaves a rest that differs
+ *  with the widths of words that went. */
 export function placeText(at: readonly number[], [a, b, c, d]: readonly number[] = [1, 0, 0, 1]): string {
   const unit = Math.max(Math.hypot(a!, b!), Math.hypot(c!, d!), 1e-9);
   const least = 10 ** -Math.floor(Math.log10(0.02 / unit));
   return at.map((n) => numberText(Number((Math.round(n * least) / least).toPrecision(12)))).join(" ");
 }
-/** A matrix as a PDF writes one, where it leads by `placeText`. */
-export const matrixText = (m: readonly number[], by?: readonly number[]): string =>
-  `${m
-    .slice(0, 4)
-    .map((n) => numberText(Number(n.toPrecision(9))))
-    .join(" ")} ${placeText(m.slice(4), by)}`;
+/** The matrix of a text as a PDF writes one, on a page that `by` leads to. */
+export const matrixText = (m: readonly number[], by: readonly number[]): string =>
+  `${m.slice(0, 4).map(steadyText).join(" ")} ${placeText(m.slice(4), by)}`;
 
 /** A name as a PDF writes one. */
 export function nameText(v: string): string {

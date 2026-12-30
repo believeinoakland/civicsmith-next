@@ -24,6 +24,7 @@ import {
   ref,
   refOf,
   type Stream,
+  steadyText,
   stringText,
   textOf,
   valueText,
@@ -740,7 +741,6 @@ class Content {
   private settle(): void {
     const { waiting } = this;
     this.waiting = [];
-    let by = this.told;
     for (const [i, one] of waiting.entries()) {
       this.walk.scope.give(STATE_WEIGHT + one.bytes.length);
       if (one.is === "text") this.isInText = true;
@@ -750,12 +750,10 @@ class Content {
           waiting[waiting.indexOf(next)] = { ...next, by: times(next.by, one.by) };
           continue;
         }
-        this.out.put(bytesOf(`${matrixText(one.by, by)} cm\n`));
-        by = times(one.by, by);
+        this.out.put(bytesOf(`${one.by.map(steadyText).join(" ")} cm\n`));
         continue;
       }
       this.out.put(concat([one.bytes, NEWLINE]));
-      if (one.by) by = times(one.by, by);
     }
   }
 
@@ -1311,7 +1309,7 @@ class Content {
     const { Metadata: _m, PieceInfo: _p, ...rest } = x.dict;
     // Its bounds would tell what they were fitted to, as a clip does.
     const wider = box && this.widened(box, ctm);
-    const of = wider ? { ...rest, BBox: list(wider.map((n) => Number(n.toPrecision(9)))) } : rest;
+    const of = wider ? { ...rest, BBox: list(wider.map((n) => Number(steadyText(n)))) } : rest;
     use(await compressed({ ...of, Resources: dict(again.resources) }, again.bytes));
   }
 

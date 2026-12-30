@@ -248,12 +248,13 @@ const reachOf = (rows: readonly Row[]): Run => ({
 const isNear = (a: number, b: number): boolean => Math.abs(a - b) <= SAME_PLACE;
 const middleOfRun = ({ from, to }: Run): number => (from + to) / 2;
 
-/** Whether a column begins between two runs of a line, some way apart: by what stands on the other rows. */
+/** Whether a column begins between two runs of a line, some way apart: by what stands on the other rows. `isEven` says whether
+ *  the blank between them is as wide as others, and is null behind the sign before a part of a list. */
 function isColumn(
   rows: readonly Row[],
   { to: low }: Run,
   { from: high, to: end, firstTo }: Run & { readonly firstTo: number },
-  isEven: boolean,
+  isEven: boolean | null,
   { at: foot, size }: Frame,
 ): boolean {
   const gap = high - low;
@@ -276,7 +277,7 @@ function isColumn(
     const isPlace = ({ to, isEven: isWords }: Blank, i: number): boolean =>
       !(isEven && isWords) && (isNear(to, high) || isNear(blanks[i + 1]?.from ?? runs.at(-1)!.to, firstTo));
     const isNearby = Math.abs(at - foot) <= NEARBY * size;
-    if (isNearby && blanks.some(isPlace)) return true;
+    if (isEven !== null && isNearby && blanks.some(isPlace)) return true;
     // Where the two stand no further apart than words do, only what follows something else on its row is a column's.
     const isShared = (one: Run, i: number): boolean =>
       (isNear(one.from, high) && (i > 0 || gap > WIDE * size)) ||
@@ -409,9 +410,10 @@ function stretchOf(page: Page, area: Area, own: readonly Letter[], frame: Frame)
     // A blank as wide as others parts words, unless the rows next to it say otherwise.
     const isEven = blanks.get(run.to)?.isEven ?? false;
     const by = isEven ? rowsBy(rows, frame, run).by : rows;
-    if (!isColumn(by, before, after, isEven, frame)) return null;
+    const isListed = isSign(items.slice(0, i + 1), page);
+    if (!isColumn(by, before, after, isListed ? null : isEven, frame)) return null;
     const at = run.to - Math.min(gap / 2, SPACE * size);
-    return { from: at, to: at, isSign: isSign(items.slice(0, i + 1), page) };
+    return { from: at, to: at, isSign: isListed };
   };
   const [one, last] = [items.indexOf(own[0]!), items.indexOf(own.at(-1)!)];
   let [i, k] = [Math.min(one, last), Math.max(one, last)];
