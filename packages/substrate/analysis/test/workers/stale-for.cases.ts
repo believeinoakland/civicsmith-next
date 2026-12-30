@@ -101,6 +101,88 @@ async function paid(w: World, restricted = false, by?: Awaited<ReturnType<typeof
   return payment(w, town, vendor, "$900.00", restricted, { standing });
 }
 
+/** A payment read from the row of a table that its source calls final, declared in a project where one is named; answers it
+ *  with the table and its capture, and what a letter says of how settled the table's data is (`by`). */
+async function fromRow(w: World, [town, vendor]: Awaited<ReturnType<typeof parties>>, focus: string | null = null) {
+  await identifier(w, town, "vendor", "V-999");
+  await identifier(w, vendor, "vendor", "V-100");
+  const csv = "vendor,payer,amount,paid\r\nV-100,V-999,1500.00,2025-03-15\r\n";
+  const from = capture(w, csv);
+  const by = (standing: string, to: boolean | Id<string> = false) => ({
+    standing: { standing, words: `It is ${standing}`, passage: page(captured(w, to)) },
+    resolution: null,
+    sourceDate: null,
+  });
+  const columns = [
+    column("vendor", "string", { role: "payee", resolves: { space: "vendor" } }),
+    column("payer", "string", { role: "payer", resolves: { space: "vendor" } }),
+    column("amount", "number", { role: "amount", unit: "USD" }),
+    column("paid", "date", { role: "period" }),
+  ];
+  const { key } = value(await table(w, csv, columns, { capture: from, said: by("final"), focus })).written;
+  const roles = {
+    ...{ amount: { column: "amount" }, payer: { column: "payer" }, payee: { column: "vendor" } },
+    ...{ period: { column: "paid" }, kind: { value: "payment" }, phase: { value: "actual" } },
+    ...{ stage: { value: "paid" }, basis: { value: "cash" }, currency: { value: "USD" } },
+  };
+  const binding = await wrote(w, adoptBinding, { table: key, roles, reason: "It is so." });
+  const { ingest } = await wrote(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
+  await fireOnce(w);
+  const [row] = (await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 })).outcomes.items;
+  if (row === undefined || !("written" in row)) assert.fail("the row is written as a payment");
+  return { from, by, key, fact: row.written };
+}
+
+/** The share that a table of one office has of one of two, set against a policy's target; answers it with the first
+ *  table and how its data is said to stand by a letter, which is limited where asked. */
+async function share(w: World, norm: string, evidenceOf: Total["evidenceOf"] = []) {
+  const columns = [column("office")];
+  const csv = "office\r\nClerk\r\n";
+  const from = capture(w, csv);
+  const final = { standing: "final", words: "As adopted", passage: page(captured(w)) };
+  const said = { standing: final, resolution: null, sourceDate: null };
+  const part = value(await table(w, csv, columns, { capture: from, said })).written.key;
+  const whole = value(await table(w, "office\r\nClerk\r\nPorts\r\n", columns)).written.key;
+  const { id } = await wrote(w, createCalculation, {
+    question: "What share was answered?",
+    terms: { counts: "answers", population: "requests", definition: "answered", measuresOn: day("2026-02-20") },
+    period: YEAR,
+    kind: "target",
+    inputs: [
+      { name: "part", ref: { table: part } },
+      { name: "all", ref: { table: whole } },
+    ],
+    recipe: {
+      method: "bio-calc/1",
+      inputs: [
+        { name: "part", kind: "table" },
+        { name: "all", kind: "table" },
+      ],
+      steps: [
+        { as: "n", op: "count", from: "part" },
+        { as: "d", op: "count", from: "all" },
+        { as: "share", op: "ratio", numerator: "n", denominator: "d" },
+      ],
+      output: "share",
+    },
+    threshold: { norm, path: null },
+    methodNote: null,
+    evidenceOf,
+    focus: null,
+  });
+  const states = async (on: string, standing: string, to: boolean | Id<string> = false) => {
+    w.clock.set(Date.parse(`${on}T10:00:00Z`));
+    const by = { standing, words: `It is ${standing}`, passage: page(captured(w, to)) };
+    await wrote(
+      w,
+      stateTableData,
+      { table: part, capture: from, focus: null, said: { ...said, standing: by } },
+      w.ctx.ada,
+    );
+  };
+  return { id, states };
+}
+
 /** On a day, a letter says of the payment how settled it is; answers the letter. */
 async function says(w: World, on: string, fact: string, standing: string, to: boolean | Id<string> = false) {
   w.clock.set(Date.parse(`${on}T10:00:00Z`));
@@ -345,34 +427,8 @@ export const Cases = casesObject({
   "what one project's letter says of the table that a payment is a row of is told to its members, whatever another's says since":
     async (s) => {
       const w = await world(s);
-      const [town, vendor] = await parties(w);
-      await identifier(w, town, "vendor", "V-999");
-      await identifier(w, vendor, "vendor", "V-100");
-      const csv = "vendor,payer,amount,paid\r\nV-100,V-999,1500.00,2025-03-15\r\n";
-      const from = capture(w, csv);
-      const by = (standing: string, to: boolean | Id<string> = false) => ({
-        standing: { standing, words: `It is ${standing}`, passage: page(captured(w, to)) },
-        resolution: null,
-        sourceDate: null,
-      });
-      const columns = [
-        column("vendor", "string", { role: "payee", resolves: { space: "vendor" } }),
-        column("payer", "string", { role: "payer", resolves: { space: "vendor" } }),
-        column("amount", "number", { role: "amount", unit: "USD" }),
-        column("paid", "date", { role: "period" }),
-      ];
-      const { key } = value(await table(w, csv, columns, { capture: from, said: by("final") })).written;
-      const roles = {
-        ...{ amount: { column: "amount" }, payer: { column: "payer" }, payee: { column: "vendor" } },
-        ...{ period: { column: "paid" }, kind: { value: "payment" }, phase: { value: "actual" } },
-        ...{ stage: { value: "paid" }, basis: { value: "cash" }, currency: { value: "USD" } },
-      };
-      const binding = await wrote(w, adoptBinding, { table: key, roles, reason: "It is so." });
-      const { ingest } = await wrote(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
-      await fireOnce(w);
-      const [row] = (await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 })).outcomes.items;
-      if (row === undefined || !("written" in row)) assert.fail("the row is written as a payment");
-      const id = await total(w, { moneyFacts: [row.written] });
+      const { from, by, key, fact } = await fromRow(w, await parties(w));
+      const id = await total(w, { moneyFacts: [fact] });
       const states = async (on: string, standing: string, to: Id<string>) => {
         w.clock.set(Date.parse(`${on}T10:00:00Z`));
         await wrote(w, stateTableData, { table: key, capture: from, focus: null, said: by(standing, to) }, w.ctx.ada);
@@ -381,6 +437,38 @@ export const Cases = casesObject({
       await states("2026-04-06", "final", PROJECT_A);
       await pass(w);
       assert.deepEqual(since(w, id), { bea: "04-06" });
+    },
+
+  // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "another state of a payment, read from a table of a hidden project, is told to who is in that": async (s) => {
+    const w = await world(s);
+    const by = await parties(w);
+    const row = await fromRow(w, by, PROJECT_A);
+    const paidOn = { period: day("2025-03-15"), fiscal: null };
+    const fact = await payment(w, ...by, "$900.00", false, { period: paidOn });
+    const id = await total(w, { moneyFacts: [fact] });
+    w.clock.set(Date.parse("2026-04-05T10:00:00Z"));
+    await wrote(w, sayWhetherSame, { facts: [fact, row.fact], same: true, reason: "One invoice." }, w.ctx.ada);
+    await pass(w);
+    assert.deepEqual([since(w, id), staleTo(w, id)], [{ ann: "04-05", carl: "04-05" }, ["ann", "carl"]]);
+  },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+  "one set against a policy that is itself limited, though its text isn't, is stale to who sees the policy by what they see":
+    async (s) => {
+      const w = await world(s);
+      const harbour = await entity(w, "body", "Harbour Board");
+      const least = { value: "0.2", sign: "+", precision: "exact" };
+      const only = { restrictedTo: [PROJECT_A] };
+      const { id: norm } = await targetPolicy(w, harbour, "at_least", least, false, false, undefined, only);
+      const { id, states } = await share(w, norm);
+      await states("2026-04-05", "preliminary");
+      await states("2026-04-06", "final", PROJECT_B);
+      await pass(w);
+      // To Carl, who sees both letters, nothing changed; Bo and Bea see no such calculation.
+      assert.deepEqual([since(w, id), staleTo(w, id)], [{ ann: "04-06" }, ["ann"]]);
     },
 
   // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
@@ -459,48 +547,8 @@ export const Cases = casesObject({
       clause: "The harbour answers a fifth of its requests.",
     });
     const occurrence = await occurrenceOf(w, obligation);
-    const columns = [column("office")];
-    const csv = "office\r\nClerk\r\n";
-    const from = capture(w, csv);
-    const final = { standing: "final", words: "As adopted", passage: page(captured(w)) };
-    const said = { standing: final, resolution: null, sourceDate: null };
-    const part = value(await table(w, csv, columns, { capture: from, said })).written.key;
-    const whole = value(await table(w, "office\r\nClerk\r\nPorts\r\n", columns)).written.key;
-    const { id } = await wrote(w, createCalculation, {
-      question: "What share was answered?",
-      terms: { counts: "answers", population: "requests", definition: "answered", measuresOn: day("2026-02-20") },
-      period: YEAR,
-      kind: "target",
-      inputs: [
-        { name: "part", ref: { table: part } },
-        { name: "all", ref: { table: whole } },
-      ],
-      recipe: {
-        method: "bio-calc/1",
-        inputs: [
-          { name: "part", kind: "table" },
-          { name: "all", kind: "table" },
-        ],
-        steps: [
-          { as: "n", op: "count", from: "part" },
-          { as: "d", op: "count", from: "all" },
-          { as: "share", op: "ratio", numerator: "n", denominator: "d" },
-        ],
-        output: "share",
-      },
-      threshold: { norm, path: null },
-      methodNote: null,
-      evidenceOf: [{ obligation, occurrence }],
-      focus: null,
-    });
+    const { id, states } = await share(w, norm, [{ obligation, occurrence }]);
     await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
-    const states = async (on: string, standing: string, to: boolean) => {
-      w.clock.set(Date.parse(`${on}T10:00:00Z`));
-      const by = { standing, words: `It is ${standing}`, passage: page(captured(w, to)) };
-      const given = { table: part, capture: from, focus: null, said: { ...said, standing: by } };
-      await wrote(w, stateTableData, given);
-      await pass(w);
-    };
     const noticed = () =>
       (["ann", "bo"] as const).map((who) =>
         value(overdueNoticed(w.obligations, w.ctx[who], null, 50)).items.map(({ asOf }) => asOf.slice(5, 10)),
@@ -508,10 +556,13 @@ export const Cases = casesObject({
     await pass(w);
     assert.deepEqual(noticed(), [[], []]);
     await states("2026-04-05", "preliminary", true);
+    await pass(w);
     assert.deepEqual(noticed(), [["04-05"], []]);
-    await states("2026-04-20", "preliminary", false);
+    await states("2026-04-20", "preliminary");
+    await pass(w);
     assert.deepEqual(noticed(), [["04-05"], ["04-20"]]);
-    await states("2026-04-25", "final", false);
+    await states("2026-04-25", "final");
+    await pass(w);
     await pass(w);
     assert.deepEqual([staleTo(w, id), noticed()], [[], [["04-05"], ["04-20"]]]);
   },
