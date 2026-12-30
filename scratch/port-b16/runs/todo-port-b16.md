@@ -44,3 +44,6 @@ Wed Dec 30 03:26:25 UTC 2026
 - norm-days part 1 BUILT 34b7595d2/99601df00 (small file passed; the package's check NOT run, on purpose: after 1266's part is built). READER going for the code + blind for parts.md (1266) -> parts-read.md. 3 points asked of Arch (5.1 in a standard; override/renumbering reach within; unsettled numbering). Later notices from it on judgments, law, norm-answers
 - Arch's yes to 1266 + two additions: b16-norm-days/arch-1266.md (sent to the reader)
 - 1264 BUILT 7308ae7b8 (passed); FIRST READER going -> b16-redaction/read.md, a second after. One known silent case (an underline broken by a descender) to be mended or listed. Port told of the meaning of followed
+- norm-days part 1 SOUND; 1266 read (parts-read.md): BUILDER going on claude/sm-b16-norm-days for step A + B1 (then a reader). B2 (norms+obligations) waits for Port's filter in success-records src/rests.ts:112 and 1265. Arch asked to fold pegwa2
+- Arch: yes to (b),(c); folds pegwa2 at the merge of step A. FINISH AND LAND before opening another piece (answer-day waits)
+- 1261 STEP 1 BUILT 9a1d5778e (passed); FIRST READER going, who then builds the redaction flags on it (read-1.md, pr-2.md); a SECOND new reader after
