@@ -35,7 +35,7 @@ export const OBLIGATION = table(
   "obligation",
   "exported",
   "mutable",
-  [],
+  ["id"],
   created((t) => [
     sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, version INTEGER NOT NULL, modality TEXT NOT NULL, obligor TEXT NOT NULL, obligee TEXT, enforcer TEXT, matter TEXT, commits_to TEXT, adopted_by TEXT NOT NULL, adopted_at TEXT NOT NULL, clause TEXT NOT NULL, proposal TEXT, proposed_by TEXT, proposed_machine INTEGER, proposed_why TEXT, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_obligor ON ${t} (obligor, id)`,
@@ -142,14 +142,15 @@ export const USE_LINK = table(
  *  the record could not place (as JSON), who proposed it, whether the machine did, and when; and how it was taken up,
  *  by whom, when and the obligation it made, or who set it aside, when and why; or both. Once a document that a decided
  *  one cites is expunged, or the file it was read in gave way, `proposal` holds the document it was read from alone,
- *  and how it was taken up says by `whyKept`, and no more, that the member kept why it was proposed. `behind` is as an
- *  obligation's. */
+ *  and how it was taken up says by `whyKept`, and no more, that the member kept why it was proposed. Once something is
+ *  expunged that the AI had read, its own words go from it: of one that a member set aside all but that document, and of
+ *  one taken up those that the member changed, marked by `wordsGone`. `behind` is as an obligation's. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
   "exported",
   "mutable",
-  [],
+  ["id"],
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, undetermined TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
   ])

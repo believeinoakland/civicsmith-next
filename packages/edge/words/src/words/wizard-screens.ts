@@ -739,7 +739,7 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.timeline-4-what": { en: "Keep a suspected cause as a hunch, never as a fact." },
   "screen.wizards.timeline-4-why": { en: "A hunch is marked as yours and is never evidence." },
   "screen.wizards.timeline-5-what": {
-    en: "Review the two lanes before the case is signed: what they did, and what we did.",
+    en: "Review the two lanes before the case is signed: what they did, and what we did. The owners of the case can leave out an event that it has no need of; one that bears on a finding is then named as left out. What your team published stays in.",
   },
   "screen.wizards.timeline-5-why": { en: "The timeline is frozen into the case when it is signed." },
   "screen.wizards.timeline-says": {

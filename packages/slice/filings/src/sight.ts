@@ -140,6 +140,18 @@ export function sayingTo(state: State, ctx: CallContext): (one: ProposalKept) =>
   };
 }
 
+const ANY_WHY = { proposal: { sentences: [{ why: "any" }] } };
+/** What tells whether a call is told why a proposal points a sentence out, or, of one whose words went, would be. Of any
+ *  other, whether the machine gave no reason or it is kept from the call is told by nothing. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function whyTold(state: State, ctx: CallContext): (one: ProposalKept) => boolean {
+  const [saying, told] = [sayingTo(state, ctx), proposalsTold(state.given.work, ctx, FILINGS_FREE_WORDS)];
+  return (one) =>
+    one.says === null
+      ? isToldOf(ctx, one) && told(one, ANY_WHY) === ANY_WHY
+      : (saying(one)?.sentences ?? []).some(({ why }) => why !== "");
+}
+
 /** A text as a call reaches it: the only way to one, so that a text of an action it may not see is not there for it. */
 export type TextSeen = { readonly text: TextHeld; readonly eyes: Eyes };
 export function textSeen(state: State, ctx: CallContext, id: unknown): TextSeen | null {

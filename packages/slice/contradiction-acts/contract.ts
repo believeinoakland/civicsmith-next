@@ -12,6 +12,11 @@
 // A pair, a candidate or a question opened of one is answered only to a call that may see both sides; to any other it
 // answers exactly as one that does not exist, and is left out of every list and count.
 //
+// Why a machine judged a pair as it did, or recommended a respect, is its own words: told only to a call that may see all
+// that its run had read, and gone once something of that is expunged (rule: on what a machine's words rest, of
+// `kernel/work`). `slice/contradiction` keeps them, and alone judges it, wherever one is answered here: to any other call
+// a text of nothing stands there, as where the machine gave none.
+//
 // What a refusal names is told in its facts, an id in its items; what a package beneath told of a refusal is passed on
 // with it; and nothing in either tells of a thing hidden from the caller.
 
@@ -53,6 +58,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   DraftMark,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -132,11 +138,13 @@ import {
   exploreRespect as exploreRespectImpl,
   flagCandidate as flagCandidateImpl,
   howJudgmentsFared as howJudgmentsFaredImpl,
+  JUDGMENT_FREE_WORDS as JUDGMENT_FREE_WORDSImpl,
   JUDGMENT_WORK as JUDGMENT_WORKImpl,
   openRecommendations as openRecommendationsImpl,
   pairsToCompare as pairsToCompareImpl,
   pairsToJudge as pairsToJudgeImpl,
   proposeJudgment as proposeJudgmentImpl,
+  RECOMMENDATION_FREE_WORDS as RECOMMENDATION_FREE_WORDSImpl,
   RECOMMENDATION_WORK as RECOMMENDATION_WORKImpl,
   recommendRespects as recommendRespectsImpl,
   reopenCandidate as reopenCandidateImpl,
@@ -404,7 +412,8 @@ export const MACHINE_INSTRUCTIONS: {
 } = MACHINE_INSTRUCTIONSImpl;
 
 /** A judgment of one pair, as it is proposed: the pair; the label; the words of each side it goes by, word for word;
- *  and one sentence of reason. It says nothing of cause, of which side is wrong, or of what should be done. */
+ *  and one sentence of reason, or a text of nothing from a machine that gives none. It says nothing of cause, of which
+ *  side is wrong, or of what should be done. */
 // canon:vpkf33 — The judgment returns one of five labels, both sides quoted, and one sentence of reason
 // canon:rdd7cd — The judgment never assigns cause, edits a side, grades or closes anything
 export type JudgmentProposal = {
@@ -413,6 +422,10 @@ export type JudgmentProposal = {
   readonly quoted: { readonly a: string; readonly b: string };
   readonly reason: string;
 };
+/** Where a machine's own words stand in a judgment that it proposes (`FreeWords` of `kernel/work`): its reason, beside what
+ *  is proposed. The words that it quotes are the sides'. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const JUDGMENT_FREE_WORDS: FreeWords = JUDGMENT_FREE_WORDSImpl;
 
 /** The label is `record`, and a side is not the team's own claim or conclusion; or it is `world`, and both are: only
  *  what the team itself asserts is a duty to put right, and there it always is. */
@@ -549,12 +562,17 @@ export const registerMeasured: (acts: ContradictionActs, reader: MeasuredReader)
 // ---- what the machine recommends ----
 
 /** The respects in which two sides may differ, as recommended: the candidate, and for each respect one sentence of
- *  reason. It has no place for which side is wrong, nor for whether the conflict is genuine. */
+ *  reason, or a text of nothing from a machine that gives none. It has no place for which side is wrong, nor for whether
+ *  the conflict is genuine. */
 // canon:74bbh4 — The machine recommends only which coordinates may differ
 export type RecommendationProposal = {
   readonly candidate: string;
   readonly respects: readonly { readonly respect: Respect; readonly reason: string }[];
 };
+/** The same of a recommendation: why each respect is recommended. A member takes the respect, in words of their own, so
+ *  these stay the machine's. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const RECOMMENDATION_FREE_WORDS: FreeWords = RECOMMENDATION_FREE_WORDSImpl;
 /** The kind of work by which respects are recommended; accepting one vouches for no statement. */
 // canon:74bbh4 — The machine recommends only which coordinates may differ
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
@@ -647,7 +665,8 @@ export const recommendRespects: Op<
 /** Answers the recommendations no member has decided on, on candidates the call may see. One leaves when a member takes
  *  a respect from it, sets it aside, or closes or takes up its candidate, by an act the call may see. With `aside` it
  *  answers those that a member set aside instead, however their candidates stand, each with who took a respect from it
- *  since; that one of a run over a hidden project was set aside is told in that project alone. By `about`, those alone
+ *  since; that one of a run over a hidden project was set aside is told in that project alone, and why another member set
+ *  one aside only where the machine's own reasons are told. By `about`, those alone
  *  that a run over a project or question named came to, or of a side that is of a question or project named. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides

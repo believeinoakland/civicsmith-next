@@ -752,7 +752,6 @@ import {
   type PartsReader,
   registerCommitmentsReader,
   startNormBinding,
-  takenBackBy,
 } from "@civicsmith/substrate-norm-binding";
 import {
   inForceResolver,
@@ -763,6 +762,7 @@ import {
   normsResting,
   openNorms,
   startNorms,
+  takenBackBy,
 } from "@civicsmith/substrate-norms";
 import {
   bindingReader,
@@ -1640,6 +1640,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       provenance,
       entities,
       time,
+      takenBackBy: takenBackBy(time, dimensions),
     }),
   );
   kept(normsFollowExpunged(norms, normsHolds.scheduler));
@@ -1683,7 +1684,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       norms,
       entities,
       time,
-      takenBackBy: takenBackBy(time, dimensions),
       partsOf,
       readAs: (body) => officeReadAs(organisations, body),
     }),
@@ -1958,6 +1958,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(CONTRADICTION_PACKAGE),
       items: itemsOf(CONTRADICTION_PACKAGE, UNSEEN_ITEMS),
       dimension: dimensionOf(CONTRADICTION_PACKAGE),
+      work: workOf(CONTRADICTION_PACKAGE, []),
       inquiries,
       reading,
       citing,
@@ -2864,6 +2865,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       answering,
       determining,
       successes,
+      drafts,
       copies: reviewCopies,
       evidencing,
       checking,
@@ -3001,6 +3003,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => datasetsHypotheses(datasets, isHypothesis),
     () => analysisHypotheses(analysis, isHypothesis),
     () => registerOverlapKinds(ties, [...overlapKinds(organisations), ...Object.values(eventKinds(time).roles)]),
+    // `substrate/obligations` asks to whom each line of this one kind is told (its src/lines.ts), so the two go together.
     () => registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]),
     () =>
       registerOfficeReader(calendar, (ctx, named) => {

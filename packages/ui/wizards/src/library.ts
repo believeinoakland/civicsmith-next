@@ -281,7 +281,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
       // canon:hr0fvt — Keep a suspected cause as a hunch, never as a fact
       step("question", "hold_hypothesis", "screen.wizards.timeline-4-what", "screen.wizards.timeline-4-why"),
       // canon:yqwgxt — Review the two lanes before the case is signed: what they did, and what we did
-      step("timeline", null, "screen.wizards.timeline-5-what", "screen.wizards.timeline-5-why"),
+      step("case", null, "screen.wizards.timeline-5-what", "screen.wizards.timeline-5-why"),
     ],
   },
   // canon:2149dt — Keep asking this

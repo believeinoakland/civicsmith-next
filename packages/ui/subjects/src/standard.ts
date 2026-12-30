@@ -82,7 +82,6 @@ import {
   benchmark,
   entering,
   imposed,
-  kindsOf,
   leavesOpen,
   related,
   stillInForce,
@@ -114,11 +113,15 @@ import {
   sent,
   type WhomKey,
 } from "./standard-page.ts";
+import { kindsOf } from "./standard-parts.ts";
+import { enteringProvision, overridesOn } from "./standard-provisions.ts";
 import { askEventsOf } from "./timeline-page.ts";
 
-const SOURCES: readonly SourceKey[] = ["through", "adopt", "impose", "relate", "declare", "rely", "outside"];
-const WHOM: readonly WhomKey[] = ["adopt", "impose", "benchmark", "issuer", "proceeding", "rely", "outside"];
-const LAW_KEYS: readonly LawKey[] = ["adopt", "impose", "relate", "supersedes"];
+const SOURCES: readonly SourceKey[] = ["through", "adopt", "impose", "relate", "declare", "rely", "outside", "portion"];
+const WHOM: readonly WhomKey[] = [
+  ...(["adopt", "impose", "benchmark", "issuer", "proceeding", "rely", "outside", "override"] as const),
+];
+const LAW_KEYS: readonly LawKey[] = ["adopt", "impose", "relate", "supersedes", "override"];
 const LISTED = 50;
 const RELATED = 100;
 /** The most passages of its text whose words are read out, and of what its provisions require. */
@@ -129,7 +132,9 @@ const REQUIRED = 12;
 
 /** What a rule names, for their names. */
 const askNamed = (norm: string): Ask<Named<NormRead>> =>
-  named(askNorm(norm), ({ norm: { issuer, held, period, copy, detail }, portions, forces, whom, knownThrough }) => {
+  named(askNorm(norm), (read) => {
+    const { portions, forces, overrides, whom, knownThrough } = read;
+    const { issuer, held, period, copy, detail } = read.norm;
     const { adoptions, impositions, benchmarks, commitments, reliances, outside } = whom;
     const under = Array.isArray(commitments) ? commitments : [];
     const bounds = [period.start, period.end];
@@ -150,6 +155,7 @@ const askNamed = (norm: string): Ask<Named<NormRead>> =>
         ]),
         ...bounds.flatMap((bound) => ("event" in bound ? [bound.event] : [])),
         ...reliances.map(({ decision }) => decision),
+        ...overrides.flatMap(({ until }) => ("event" in until ? [until.event] : [])),
       ],
       documents: [
         ...knownThrough.map(({ source }) => source.document),
@@ -165,7 +171,7 @@ const askNamed = (norm: string): Ask<Named<NormRead>> =>
           ...[copy.currentThrough, own.editionDate ?? null].flatMap((one) => (one === null ? [] : [one.cites])),
           ...portions.flatMap(({ passage, requires }) => [passage, ...requires]),
         ].map(({ document }) => document),
-        ...[...forces, ...adoptions, ...impositions, ...under, ...reliances, ...outside].map(
+        ...[...forces, ...overrides, ...adoptions, ...impositions, ...under, ...reliances, ...outside].map(
           ({ cites }) => cites.document,
         ),
       ],
@@ -173,13 +179,17 @@ const askNamed = (norm: string): Ask<Named<NormRead>> =>
   });
 /** The other rules that whom it binds rests on, and those it replaces or is replaced by. */
 const askCited = (norm: string): Ask<Cited> =>
-  bundled(askNorm(norm), ({ norm: { supersedes, supersededBy }, whom }) =>
+  bundled(askNorm(norm), ({ norm: { supersedes, supersededBy }, overrides, whom }) =>
     citations([
+      ...overrides.map(({ by }) => by.norm),
       ...whom.adoptions.flatMap(({ act: by }) => ("norm" in by ? [by.norm] : [])),
       ...whom.impositions.map(({ by }) => by.norm),
       ...[supersedes, supersededBy].filter((one) => one !== null),
     ]),
   );
+/** Another rule with the provisions it lists, and the documents that these are in. */
+const askParts = (norm: string): Ask<Named<NormRead>> =>
+  named(askNorm(norm), ({ portions }) => ({ documents: portions.map(({ passage }) => passage.document) }));
 const otherEnd = ({ from, to }: Relation, norm: string): string => (from.norm === norm ? to.norm : from.norm);
 const askRelations = (norm: string, set: "temporal" | "referential", turned: Turned): Ask<Relations> =>
   bundled(
@@ -204,6 +214,7 @@ const askInForce = (norm: string, path: string, date: string): Ask<NonNullable<R
     ]),
     ...askHeld([
       ...("eventUndated" in reason ? [reason.eventUndated] : []),
+      ...("takenBackBy" in reason ? [reason.takenBackBy] : []),
       ...("covered" in reason
         ? [reason.covered.start, reason.covered.end].flatMap((bound) => ("event" in bound ? [bound.event] : []))
         : []),
@@ -446,36 +457,49 @@ function itsWords(view: StandardView, { given: { norm }, names }: Told): ViewPar
   );
 }
 
+/** Whether two passages are one place, which is then named once. */
+const isSamePlace = (one: CitedPassage, other: CitedPassage): boolean =>
+  one.document === other.document && one.extent.kind === other.extent.kind && one.extent.ref === other.extent.ref;
 /** What each of its provisions requires, in the rule's own words. */
 function provisionsOn(view: StandardView, { given, names }: Told): ViewPart {
-  const { portions } = given;
-  if (portions.length === 0) return null;
+  const { norm, portions } = given;
+  const isText = norm.held.state === "text";
+  if (portions.length === 0 && !isText) return null;
   const read = new Set(readOut(given).map(([key]) => key));
   return section(
     "screen.standard.provisions",
-    layout(
-      "sheet",
-      ...portions.map(({ id, path, passage, requires, placeUndetermined }) =>
-        row({
-          key: id,
-          mark: withIcon("standard"),
-          words: strong(provision(path)),
-          beneath: passageNamed(names, placed(passage, placeUndetermined)),
-          says:
-            requires.length === 0
-              ? said("screen.standard.requires-none")
-              : layout(
-                  "stack",
-                  ...requires.map((one, nth) => {
-                    const key = requiredKey(id, nth);
-                    return together(
-                      read.has(key) ? wordsAt(view, key, one) : null,
-                      layout("small", passageNamed(names, placed(one, placeUndetermined))),
-                    );
-                  }),
-                ),
-        }),
-      ),
+    together(
+      portions.length === 0
+        ? note("screen.standard.provisions-none")
+        : layout(
+            "sheet",
+            ...portions.map(({ id, path, passage, requires, placeUndetermined }) =>
+              row({
+                key: id,
+                mark: withIcon("standard"),
+                words: strong(provision(path)),
+                beneath: passageNamed(names, placed(passage, placeUndetermined)),
+                says:
+                  requires.length === 0
+                    ? said("screen.standard.requires-none")
+                    : layout(
+                        "stack",
+                        ...requires.map((one, nth) => {
+                          const key = requiredKey(id, nth);
+                          return together(
+                            read.has(key) ? wordsAt(view, key, one) : null,
+                            isSamePlace(one, passage)
+                              ? null
+                              : layout("small", passageNamed(names, placed(one, placeUndetermined))),
+                          );
+                        }),
+                      ),
+              }),
+            ),
+          ),
+      isText
+        ? fold(`portion-${view.memory.made.portion}`, "screen.standard.record-portion", enteringProvision(view, norm))
+        : null,
     ),
   );
 }
@@ -529,6 +553,8 @@ function whyInForce(
       return said(reason.boundNotStated === "start" ? "screen.standard.start-untold" : "screen.standard.end-untold");
     if ("eventUndated" in reason)
       return inLine(said("screen.standard.event-undated"), eventNamed(names, reason.eventUndated));
+    if ("takenBackBy" in reason)
+      return inLine(said("screen.standard.taken-back"), eventNamed(names, reason.takenBackBy));
     if ("movedBy" in reason) {
       const temporal = atTimes(readings.temporal);
       const came = temporal?.is === "read" ? temporal.value : null;
@@ -631,6 +657,10 @@ function onADay(view: StandardView, { given: { norm, portions, knownThrough } }:
   );
 }
 
+/** The provision of a rule that says something of this one; or that which it is isn't recorded. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const sayingSo = (path: string | null): ViewPart => provision(path) ?? said("screen.standard.part-unsaid");
+
 const withdrawing = (fact: string): View => act(OPS.withdrawNormFact, asWithdrawal(fact));
 
 // ---- whom it binds ----
@@ -689,7 +719,9 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
           gapless,
           entityNamed(names, is.body),
           called(" · "),
-          "norm" in is.act ? normIn(cited, is.act.norm) : eventNamed(names, is.act.event),
+          "norm" in is.act
+            ? inLine(normIn(cited, is.act.norm), sayingSo(is.act.path ?? null))
+            : eventNamed(names, is.act.event),
         ),
         inLine(
           more.edition === undefined
@@ -715,7 +747,7 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
           gapless,
           entityNamed(names, is.body),
           called(" · "),
-          inLine(normIn(cited, is.by.norm), provision(is.by.path)),
+          inLine(normIn(cited, is.by.norm), sayingSo(is.by.path)),
         ),
         inLine(takesSaid(is.takes), passageNamed(names, placed(is.cites, is.placeUndetermined))),
         is.author,
@@ -772,7 +804,7 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
           gapless,
           inLine(
             normIn({ is: "read", value: links?.is === "read" ? links.value : { more: {} } }, from.norm),
-            provision(from.path),
+            sayingSo(from.path),
           ),
         ),
         beneath: [takesSaid(takenBy({ to, detail })), boundBy(takenBy({ to, detail }))],
@@ -864,7 +896,8 @@ const REPLACED = {
 } as const;
 
 /** How it stands to other rules, each named by its citation, and the versions of it. */
-function relationsOn(view: StandardView, { given: { norm, portions } }: Told): View {
+function relationsOn(view: StandardView, whole: Told): View {
+  const { norm, portions } = whole.given;
   const { readings, memory, remember } = view;
   const cited = atTimes(readings.cited) as Reading<Bundled> | undefined;
   const [temporal, referential] = [atTimes(readings.temporal), atTimes(readings.referential)];
@@ -953,6 +986,7 @@ function relationsOn(view: StandardView, { given: { norm, portions } }: Told): V
         ? note("screen.standard.relations-none")
         : null,
       fold(`relate-${memory.made.relate}`, "screen.standard.relate", related(view, norm, portions)),
+      overridesOn(view, whole),
     ),
   );
 }
@@ -1212,7 +1246,7 @@ export const standard: Screen<Reads, Memory> = {
   opens: ["norm"],
   memory: BEGUN,
   asks: ({ subject }, memory, _me, _beside, now) => {
-    const { source, whom, law, turned, words, listed: kind, held, adoptedBy } = memory;
+    const { source, whom, law, turned, words, listed: kind, held, adoptedBy, within } = memory;
     const events = adoptedBy === "event" ? whom.adopt.chosen : null;
     return {
       ...(subject === null
@@ -1248,6 +1282,7 @@ export const standard: Screen<Reads, Memory> = {
             }),
           }),
       ...(events !== null && { events: askEventsOf(events.id) }),
+      ...(whom.override.chosen !== null && { ends: askEventsOf(whom.override.chosen.id) }),
       ...(whom.rely.chosen !== null && {
         decisions: askEventsOf(whom.rely.chosen.id, after(memory.turnedDecisions[whom.rely.chosen.id] ?? [])),
       }),
@@ -1255,7 +1290,7 @@ export const standard: Screen<Reads, Memory> = {
         SOURCES.flatMap((key) =>
           source[key].words === "" || source[key].chosen !== null
             ? []
-            : [[`source-${key}`, lookForSource(source[key].words)]],
+            : [[`source-${key}`, lookForSource(source[key].words, key === "portion" ? within : null)]],
         ),
       ),
       ...Object.fromEntries(
@@ -1269,6 +1304,13 @@ export const standard: Screen<Reads, Memory> = {
         LAW_KEYS.flatMap((key) =>
           law[key].words === "" || law[key].chosen !== null ? [] : [[`law-${key}`, lookForLaw(law[key].words)]],
         ),
+      ),
+      // Which provisions each rule chosen lists, but of one that is only replaced.
+      ...Object.fromEntries(
+        LAW_KEYS.flatMap((key) => {
+          const { chosen } = law[key];
+          return chosen === null || key === "supersedes" ? [] : [[`parts-${key}`, askParts(chosen.id)]];
+        }),
       ),
     } as ReturnType<Screen<Reads, Memory>["asks"]>;
   },

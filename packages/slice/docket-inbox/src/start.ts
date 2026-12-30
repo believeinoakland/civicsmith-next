@@ -4,11 +4,12 @@ import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import { registerFilingExpunged } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import { goneConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
-import { expungeRun, filingExpunged } from "./expunging.ts";
+import { expungeRun, filingExpunged, forgetSuggestedWords } from "./expunging.ts";
 import { asidesRun, fileRun, sentRun, setAsideRun } from "./filing.ts";
 import { producer } from "./items.ts";
 import { doorRun, sendRun, standingRun, subjectsRun } from "./outside.ts";
@@ -31,6 +32,7 @@ export const startDocketInbox: typeof C.startDocketInbox = (start) => {
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, goneConsumer(state))],
+    ["kernel/work", () => registerWordsForgetter(start.work, forgetSuggestedWords(state))],
     ["slice/docket", () => registerFilingExpunged(start.docket, filingExpunged(state))],
   ];
   for (const [name, register] of registrations) {

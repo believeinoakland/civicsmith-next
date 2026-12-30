@@ -38,5 +38,25 @@
       "packages/fleet/ocr-worker/src/assets/eng.traineddata"
     ],
     "provedBy": "packages/fleet/ocr-worker/test/engine-bytes.test.ts"
+  },
+  {
+    "name": "browser-tool-icons",
+    "built": [
+      "packages/app/browser-tool/src/icons/16.png",
+      "packages/app/browser-tool/src/icons/32.png",
+      "packages/app/browser-tool/src/icons/48.png",
+      "packages/app/browser-tool/src/icons/128.png"
+    ],
+    "from": [
+      "packages/app/browser-tool/src/icons.ts",
+      "packages/app/browser-tool/src/sizes.ts",
+      "packages/ui/assets/src/files/mark.svg",
+      "packages/ui/assets/src/palette.ts"
+    ],
+    "rebuild": {
+      "in": "packages/app/browser-tool",
+      "run": ["node", "src/icons.ts"]
+    },
+    "digest": "4125d7a5f99d53531d03141a9dd4a4fd1acf341674a280047706036937fed7e0"
   }
 ]

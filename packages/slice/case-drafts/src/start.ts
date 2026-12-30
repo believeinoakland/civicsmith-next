@@ -2,11 +2,13 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type Nature, type Op, provideOp, type StandingCheck } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { keptVersionsGoing } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { asideRun, setCaseRun, startRun, takeUpRun, writeRun } from "./drafting.ts";
 import { ENDS, RESUMES, standing, WRITES } from "./drafts.ts";
+import { forgetDraftingWords } from "./free-words.ts";
 import { keptRun } from "./keeping.ts";
 import { accept, refuse } from "./outcome.ts";
 import * as P from "./proposals.ts";
@@ -20,6 +22,8 @@ export const startCaseDrafts: typeof C.startCaseDrafts = (start) => {
   const state = new DraftsState(start);
   const consumer = registerConsumer(start.scheduler, keptVersionsGoing(state));
   if (!consumer.ok) return refuse("registration_refused", { package: "kernel/scheduler", packageCode: consumer.code });
+  const forgetter = registerWordsForgetter(start.work, forgetDraftingWords(state));
+  if (!forgetter.ok) return refuse("registration_refused", { package: "kernel/work", packageCode: forgetter.code });
 
   /** Provides an op whose arguments are read by its own parser first, so that a package's call is held to the same
    *  checks as a request from outside. */

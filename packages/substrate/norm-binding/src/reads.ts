@@ -7,18 +7,19 @@ import {
   knownThroughOf,
   type NormId,
   type NormUnknown,
+  overridesAt,
   portionsOf,
   withNewerCaptures,
 } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { whomOf } from "./binding.ts";
 import { parseNormArgs } from "./declare.ts";
-import { accept } from "./outcome.ts";
+import { accept, refuse } from "./outcome.ts";
 import type { BindingState } from "./state.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
-/** A norm with its portions, its provisions' forces (withdrawn ones marked), whom it binds, and the days through which
+/** A norm with its portions, its provisions' forces (withdrawn ones marked), its standing overrides, whom it binds, and the days through which
  *  it was recorded as known in force. The norm is waited for; the rest is read in the turn that answers. */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
@@ -38,12 +39,19 @@ export async function readNormRun(
   if (!portions.ok) return portions;
   const forces = forcesOf(norms, ctx, id);
   if (!forces.ok) return forces;
+  // Which stand is the same on every day: the day asked about bears only on what each does then.
+  const overrides = overridesAt(norms, ctx, { norm: id, path: null, date: state.now().slice(0, 10) });
+  if (!overrides.ok) {
+    if (overrides.code === "norm_unknown") return refuse(overrides.code);
+    throw new TypeError(`norm-binding: norms refused to tell a norm's overrides today (${overrides.code})`);
+  }
   const knownThrough = knownThroughOf(norms, ctx, id);
   if (!knownThrough.ok) return knownThrough;
   return accept({
     norm: norm.value,
     portions: portions.value,
     forces: forces.value,
+    overrides: overrides.value.map(({ override }) => override),
     whom: whomOf(state, ctx, id),
     knownThrough: knownThrough.value,
   });

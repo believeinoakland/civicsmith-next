@@ -1,14 +1,16 @@
 // What was in force on a date: each version read against its stated period, the events that bound it, the adopted
 // temporal relations that end it or move it to another place, the captures its start rests on, a member's known-
-// through record, a codifier's current-through date and the overrides of a portion; and an instrument's versions read
-// together, two that both cover the date answered undetermined, naming both. Writes nothing. Dates are compared as
-// local days, each bound in its own zone; an imprecise bound is read as its band of days and never guessed.
+// through record, a codifier's current-through date, whether the vote that enacted it was taken back and the overrides of
+// a portion; and an instrument's versions read together, two that both cover the date answered undetermined, naming
+// both. Writes nothing. Dates are compared as local days, each bound in its own zone; an imprecise bound is read as its
+// band of days and never guessed.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { EventId } from "@civicsmith/substrate-time";
@@ -29,13 +31,14 @@ import {
   successorOf,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
-import { type Asked, reaching, reachOf, WHOLE } from "./portions.ts";
+import { type Asked, alike, reaching, reachOf, WHOLE } from "./portions.ts";
 import { overrideFrom, relationSeen } from "./relations.ts";
 import { type Bearing, withRemoved } from "./removed.ts";
 import { retrievalsBetween } from "./retrieval.ts";
 import { addDays, calendarDate, canonical, dayBand, json, text, textOrNull } from "./shapes.ts";
 import { type Asker, madeAt, NO_SIGHT, NormsState } from "./state.ts";
 import { KNOWN, NORM, OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
+import { enactmentTakenBack, endTakenBack, ofEvents, signOn, statedEndTakenBack } from "./taken-back.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -73,24 +76,29 @@ const notWithdrawn = (state: NormsState, id: unknown) =>
 /** A temporal relation's end of a version: the band of last days it may leave the version in force (`first` the
  *  earliest, `last` the latest, `null` where the band is open), or the event with no date it rests on. One that `moves` it
  *  ends nothing: the version goes on at another place, and from then on it can't be told here whether it stands. `at` is
- *  the portion that it acts on, `null` for the whole; `by`, the norm that does it; and `repeals`, whether it repeals. */
+ *  the portion that it acts on, `null` for the whole; `by`, the norm that does it; `event`, the one it goes by, if any; and
+ *  `repeals`, whether it repeals. */
 type RelationEnd =
   | {
       readonly id: string;
       readonly by: string;
+      readonly event: EventId | null;
       readonly at: string | null;
       readonly moves: boolean;
       readonly repeals: boolean;
       readonly first: string | null;
       readonly last: string | null;
     }
-  | { readonly id: string; readonly by: string; readonly undated: EventId };
+  | { readonly id: string; readonly by: string; readonly moves: boolean; readonly undated: EventId };
 
 /** Whether a relation is of a kind that moves a law to another place and ends nothing. */
 function isMove(state: NormsState, row: Row): boolean {
   const role = state.kindInfo.get(text(row.kind) as RelationshipKindName)?.role;
   return role === "renumbers" || role === "recodifies";
 }
+
+/** Whether something by which a version ends or moves counts for nothing for whoever asks. */
+const isLeftOut = ({ ofEnds, uncounted }: Asked, id: string): boolean => ofEnds === true && uncounted?.has(id) === true;
 
 const dayBefore = (day: string | null): string | null => (day === null ? null : addDays(day, -1));
 
@@ -99,7 +107,7 @@ const dayBefore = (day: string | null): string | null => (day === null ? null : 
  *  from its event's band of days, or the event with no date it rests on. Those of `ends` act on all that is asked; those of
  *  `doubts` on a part of it, or on something that it may be part of, or amend a portion that holds it, by which it isn't
  *  known whether it reads as it did. */
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 // canon:8ghvb1 — Undetermined is a first-class answer
 function relationEnds(
   state: NormsState,
@@ -112,19 +120,19 @@ function relationEnds(
   );
   const [ends, doubts]: [RelationEnd[], RelationEnd[]] = [[], []];
   for (const { row, reach } of reaching(norm, rows, "to_path", asked)) {
-    if (!notWithdrawn(state, row.id) || !relationSeen(state, ctx, row)) continue;
+    if (!notWithdrawn(state, row.id) || !relationSeen(state, ctx, row) || isLeftOut(asked, text(row.id))) continue;
     const role = state.kindInfo.get(text(row.kind) as RelationshipKindName)?.role;
     const out = reach === "all" || (reach === "within" && role !== "amends") ? ends : doubts;
     const [id, by, at] = [text(row.id), text(row.from_norm), textOrNull(row.to_path)];
-    const did = { id, by, at, moves: isMove(state, row), repeals: role === "repeals" };
     const effective = row.effective === null ? null : json<{ date?: string; event?: EventId }>(row.effective);
+    const did = { id, by, at, event: effective?.event ?? null, moves: isMove(state, row), repeals: role === "repeals" };
     if (effective?.date !== undefined) {
       const last = addDays(effective.date, -1);
       out.push({ ...did, first: last, last });
     } else if (effective?.event !== undefined) {
-      const days = eventDays(state, ctx, effective.event);
+      const days = isLeftOut(asked, effective.event) ? null : eventDays(state, ctx, effective.event);
       if (days === null || (days.earliest === null && days.latest === null))
-        out.push({ id, by, undated: effective.event });
+        out.push({ id, by, moves: did.moves, undated: effective.event });
       else out.push({ ...did, first: dayBefore(days.earliest), last: dayBefore(days.latest) });
     }
   }
@@ -141,7 +149,8 @@ const isPast = (one: RelationEnd, date: string): boolean => "first" in one && (o
  *  leaves it, and that its stated end does, each `null` where none does for certain. A move gives a first day and never a last; nor does an end
  *  that may come with a move, of a part of it too, since a law that is recodified is repealed where it stood on the day it
  *  goes on elsewhere. Nor does the end of a section from which what is asked, or a portion that holds it, may have been
- *  moved by then: it had left. What only leaves a doubt (`relationEnds`) stands apart, or the days before it would read as though
+ *  moved by then: it had left. Nor, from the day on which that may have been, does an end that a later vote took back:
+ *  `undone` is that vote, of an end that was past. What only leaves a doubt (`relationEnds`) stands apart, or the days before it would read as though
  *  an end were known. */
 type Ending = {
   readonly stated: Read;
@@ -153,12 +162,27 @@ type Ending = {
   readonly boundBy: string | null;
   readonly repealed: string | null;
   readonly stops: string | null;
+  readonly undone: EventId | null;
 };
 
-/** What ends the version, or what is asked of it: the one place it is worked out, for a call or with no sight. */
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
-function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked): Ending {
-  const stated = readBound(state, ctx, boundSeen(state, ctx, json<PeriodHeld>(row.period).end, madeAt(row)));
+/** What ends the version, or what is asked of it, as a day has it (`null` for none, by which no end is taken back): the one
+ *  place it is worked out, for a call or with no sight, which reads nothing of what took an end back. */
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
+// canon:8ghvb1 — Undetermined is a first-class answer
+function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked, date: string | null): Ending {
+  const seen = boundSeen(state, ctx, json<PeriodHeld>(row.period).end, madeAt(row));
+  const isLost = seen.stated && "cites" in seen && isLeftOut(asked, seen.cites.document);
+  const end: BoundHeld = isLost ? { stated: false } : seen;
+  const isUndated = end.stated && "event" in end && isLeftOut(asked, end.event);
+  const stated: Read = isUndated ? { undated: end.event } : readBound(state, ctx, end);
+  let undone: EventId | null = null;
+  /** Whether an end that was past by the day had been taken back by then, or may have been. */
+  const isUndone = (last: string | null, of: Parameters<typeof endTakenBack>[3]): boolean => {
+    if (date === null || ctx === NO_SIGHT || last === null || date <= last) return false;
+    const by = signOn(endTakenBack(state, ctx, row, of), asked, date);
+    undone ??= by?.event ?? null;
+    return by !== null;
+  };
   const { ends: relations, doubts } = relationEnds(state, ctx, row, asked);
   /** Whether an end, by the band of its last days, may be that of a move. */
   const isOfMove = (from: string | null, to: string | null): boolean =>
@@ -181,7 +205,8 @@ function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked): Ending
     );
   // A source may give as its last day the very day of the move.
   const isMoved = "days" in stated && isOfMove(dayBefore(stated.days.earliest), stated.days.latest);
-  const stops = "days" in stated && !isMoved ? stated.days.latest : null;
+  const given = "days" in stated && !isMoved ? stated.days.latest : null;
+  const stops = isUndone(given, { event: end.stated && "event" in end ? end.event : null, by: null }) ? null : given;
   let last: string | null = stops;
   let repealed: string | null = null;
   let first: string | null = "days" in stated ? stated.days.earliest : null;
@@ -189,7 +214,7 @@ function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked): Ending
   let boundBy: string | null = null;
   for (const one of relations)
     if ("first" in one) {
-      if (one.last !== null && !isOfMove(one.first, one.last) && !hasLeft(one)) {
+      if (one.last !== null && !isOfMove(one.first, one.last) && !hasLeft(one) && !isUndone(one.last, one)) {
         if (one.repeals && (repealed === null || one.last < repealed)) repealed = one.last;
         if (last === null || one.last < last) {
           last = one.last;
@@ -199,17 +224,60 @@ function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked): Ending
       if (one.first === null) open = true;
       else if (first === null || one.first < first) first = one.first;
     }
-  return { stated, relations, doubts, first, last, open, boundBy, repealed, stops };
+  return { stated, relations, doubts, first, last, open, boundBy, repealed, stops, undone };
 }
 
 /** Whether the latest day on which what ends a version may leave it in force is before the date. */
 const isOver = ({ last }: Ending, date: string): boolean => last !== null && date > last;
 
+export const endOn: typeof C.endOn = (norms, ctx, { norm, path, date, asRule = false, uncounted }) => {
+  const state = NormsState.of(norms).serve();
+  if (!calendarDate(date)) return refuse("date_malformed");
+  const row = state.normRow(ctx, norm);
+  if (row === null) return refuse("norm_unknown");
+  const ending = endingOf(state, ctx, row, { path, asRule, uncounted, ofEnds: true }, date);
+  if (isOver(ending, date))
+    return accept(decided("not_in_force", { excludedBy: "end", boundBy: ending.boundBy as C.FactId | null }, null));
+  const { stated } = ending;
+  const all = [...ending.relations, ...ending.doubts];
+  /** Whether one may have come: one whose event counts for nothing on any day, and one that nothing dates on none. */
+  const mayHaveCome = (one: RelationEnd): boolean =>
+    "undated" in one ? uncounted.has(one.undated) : isPast(one, date);
+  const moved = all.find((one) => one.moves && mayHaveCome(one));
+  if (moved !== undefined) return accept(decided("undetermined", { movedBy: moved.id as C.FactId }, null));
+  const isStatedPast =
+    "undated" in stated
+      ? uncounted.has(stated.undated)
+      : "days" in stated && (stated.days.earliest === null || date > stated.days.earliest);
+  if (isStatedPast || all.some(mayHaveCome)) return accept(decided("undetermined", { boundNotStated: "end" }, null));
+  const undated = [stated, ...all].find((one) => "undated" in one);
+  return accept(
+    undated !== undefined && "undated" in undated
+      ? decided("undetermined", { eventUndated: undated.undated }, null)
+      : null,
+  );
+};
+
 /** Whether the end of the version, the whole of it, has come by the date, with no sight; `false` where its text is not
- *  held. */
+ *  held. Once a context over the whole record is given (`TextsRead`), an end counts only where everybody who sees the norm
+ *  sees one, and that it was taken back only where they all see that: what is shown by this, as that a policy is watched
+ *  no more, or again, would tell the others of a paper that they may not see. */
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
-export const endedBy = (state: NormsState, row: Row, date: string): boolean =>
-  json<C.Held>(row.held).state === "text" && isOver(endingOf(state, NO_SIGHT, row, WHOLE), date);
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function endedBy(state: NormsState, row: Row, date: string): boolean {
+  if (json<C.Held>(row.held).state !== "text") return false;
+  if (!isOver(endingOf(state, NO_SIGHT, row, WHOLE, date), date)) return false;
+  const whole = state.texts?.whole();
+  if (whole === undefined) return true;
+  const seenBy = wholeRestriction(state.record, text(row.id) as Id<string>);
+  const sights = seenBy === null ? [[]] : seenBy.map((project) => [project]);
+  const seen = sights.map((projects) => {
+    const sight = { projects, skeleton: [], administers: false };
+    return endingOf(state, { ...whole, sight } as unknown as CallContext, row, WHOLE, date);
+  });
+  const isStanding = (one: Ending): boolean => isOver(one, date);
+  return seen.every((one) => isStanding(one) || one.undone !== null) && (seen.length === 0 || seen.some(isStanding));
+}
 
 /** The standing known-through records of the version the call may see, by `knownSeen`, the latest date first. */
 const knownRows = (state: NormsState, ctx: CallContext, norm: Row): readonly Row[] =>
@@ -285,7 +353,7 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
   if (held.state !== "text") return decided("undetermined", { textNotHeld: held.state }, null);
   const period = periodSeen(state, ctx, row);
   const start = readBound(state, ctx, period.start);
-  const ending = endingOf(state, ctx, row, asked);
+  const ending = endingOf(state, ctx, row, asked, date);
   const { stated: end, first, boundBy } = ending;
   const captures = captureDays(state, ctx, row);
   // A stated bound that excludes the date decides first.
@@ -314,6 +382,7 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
   if (answer === null && moved !== undefined) answer = decided("undetermined", { movedBy: moved.id as C.FactId }, null);
   if (answer === null && partMoved !== undefined)
     answer = decided("undetermined", { partChanged: partMoved.id as C.FactId }, null);
+  if (answer === null && ending.undone !== null) answer = decided("undetermined", { takenBackBy: ending.undone }, null);
   if (answer === null && (ending.open || (first !== null && date > first)))
     answer = decided("undetermined", { boundNotStated: "end" }, null);
   if (answer === null && first === null) {
@@ -328,8 +397,11 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
   const past = pastThrough(state, ctx, row, date);
   if (answer.answer === "in_force" && past !== null && laterVersions(state, ctx, row, past).length === 0)
     answer = decided("undetermined", { pastCurrentThrough: past }, null);
-  // What was done to a part of it, or to something it may be part of, is asked last: no end by it is firm.
   if (answer.answer !== "in_force") return answer;
+  // What a later vote that took back the one by which it was enacted left of it isn't told by any of these.
+  const undone = signOn(enactmentTakenBack(state, ctx, row), asked, date);
+  if (undone !== null) return decided("undetermined", { takenBackBy: undone.event }, null);
+  // What was done to a part of it, or to something it may be part of, is asked last: no end by it is firm.
   const changed = ending.doubts.find((one) => isPast(one, date));
   if (changed !== undefined) return decided("undetermined", { partChanged: changed.id as C.FactId }, null);
   const undatedChange = ending.doubts.find((one) => "undated" in one);
@@ -416,7 +488,7 @@ function startOfActing(state: NormsState, ctx: CallContext, { by }: RelationEnd)
  *  and may say the same still. Whatever else may have ended or changed it leaves that open. `among` are the versions
  *  that are no later ones: its corrections, each asked by itself, and what it superseded. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 function endedAt(
   state: NormsState,
   ctx: CallContext,
@@ -425,14 +497,16 @@ function endedAt(
   date: string,
   among: ReadonlySet<string>,
 ): C.VersionInForce["ended"] {
-  const ending = endingOf(state, ctx, row, asked);
+  const ending = endingOf(state, ctx, row, asked, date);
   if (ending.repealed !== null && date > ending.repealed) return "yes";
-  if (revisionsOf(state, ctx, row, date).some(({ by, ended }) => ended !== "no" && !among.has(by))) return "not_known";
+  if (revisionsOf(state, ctx, row, asked, date).some(({ by, ended }) => ended !== "no" && !among.has(by)))
+    return "not_known";
   if (ending.stops !== null && date > ending.stops) return "yes";
   if ("undated" in ending.stated || ending.open || (ending.first !== null && date > ending.first)) return "not_known";
   if (ending.doubts.some((one) => isPast(one, date))) return "not_known";
   if ([...ending.relations, ...ending.doubts].some((one) => undatedMayHaveCome(state, ctx, one, date)))
     return "not_known";
+  if (signOn(enactmentTakenBack(state, ctx, row), asked, date) !== null) return "not_known";
   const isDisplaced = [...overridesOn(state, ctx, row, asked, date)].some(
     ({ own, ends }) => own !== "not_in_force" && !ends.some(({ ended }) => ended === "yes"),
   );
@@ -450,7 +524,9 @@ function endedOf(state: NormsState, ctx: CallContext, row: Row, asked: Asked, da
 }
 /** What is asked of a correction: the portion where it holds that; else its whole, by which something is judged. */
 const askedOfCorrection = (state: NormsState, ctx: CallContext, row: Row, asked: Asked): Asked =>
-  asked.path === null || holdsPortion(state, ctx, row, asked.path) ? asked : { path: null, asRule: true };
+  asked.path === null || holdsPortion(state, ctx, row, asked.path)
+    ? asked
+    : { path: null, asRule: true, ...alike(asked) };
 
 /** One version's own answer on a date, with the known-through records and the later versions it rests on. */
 export function versionInForce(
@@ -464,7 +540,7 @@ export function versionInForce(
   if (row === null) return refuse("norm_unknown");
   const { path = null, asRule = false } = ask;
   if (path !== null && !holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
-  const asked = { path, asRule };
+  const asked = { path, asRule, ...alike(ask) };
   const answer = versionAt(state, ctx, row, asked, ask.date);
   const isKnown = "knownThrough" in answer.reason;
   const past = answer.answer === "in_force" ? pastThrough(state, ctx, row, ask.date) : null;
@@ -487,16 +563,18 @@ export type HeldOver = "in" | "out" | "undetermined";
 
 /** The days on which `boundedAt`'s answer for a version, or a portion of it, may change: where its start's band begins
  *  and ends, the same of its captures, the first day of a norm that acts on it at an event with no day, and the day after each last day its end, a relation, any known-through record or
- *  a current-through date leaves it. Every known-through record counts, not the latest alone: whoever leaves one out
- *  falls back on an earlier. */
+ *  a current-through date leaves it; and the first on which a later vote may have taken back the one that enacted it, or
+ *  what ended it or an override of it. Every
+ *  known-through record counts, not the latest alone: whoever leaves one out falls back on an earlier. */
 function turns(state: NormsState, ctx: CallContext, row: Row, asked: Asked): readonly string[] {
   const start = readBound(state, ctx, periodSeen(state, ctx, row).start);
-  const { stated: end, relations, doubts } = endingOf(state, ctx, row, asked);
+  const { stated: end, relations, doubts } = endingOf(state, ctx, row, asked, null);
   const captured = captureDays(state, ctx, row);
   const begins = [
     ...("days" in start ? [start.days.earliest, start.days.latest] : []),
     captured?.through ?? null,
     ...[...relations, ...doubts].flatMap((one) => ("undated" in one ? startOfActing(state, ctx, one) : [])),
+    ...undoingsOf(state, ctx, row).flatMap(({ from, until = null }) => [from, until]),
   ];
   const lasts = [
     captured?.after ?? null,
@@ -586,13 +664,24 @@ function revisionRows(state: NormsState, ctx: CallContext, norm: Row): readonly 
   );
 }
 
+/** Whether what ends an override has by the date: not for certain once a later vote may have taken it back. */
+const stillEnded = (come: Come, all: () => readonly C.Undoing[], asked: Asked, date: string): Come =>
+  come === "yes" && signOn(all(), asked, date) !== null ? "undetermined" : come;
+
 /** Each of these, by which an override until one ends, and whether it has by the date: it starts later and has
  *  started. */
-const revisionsOf = (state: NormsState, ctx: CallContext, norm: Row, date: string): C.OverrideHeld["ends"] =>
+const revisionsOf = (
+  state: NormsState,
+  ctx: CallContext,
+  norm: Row,
+  asked: Asked,
+  date: string,
+): C.OverrideHeld["ends"] =>
   revisionRows(state, ctx, norm).map((one) => {
     const both = [comeBy(startDays(state, ctx, one), date), laterThan(state, ctx, one, norm)];
     const ended = both.includes("no") ? "no" : both.includes("undetermined") ? "undetermined" : "yes";
-    return { by: text(one.id) as C.NormId, ended };
+    const undone = () => enactmentTakenBack(state, ctx, one);
+    return { by: text(one.id) as C.NormId, ended: stillEnded(ended, undone, asked, date) };
   });
 
 /** The portion by which an override displaces another, asked of the norm that overrides. */
@@ -620,7 +709,7 @@ function overridesSeen(
 
 /** The same, each with what the overriding portion's own bounds answer on the date, at most that it isn't known where the
  *  override may not reach all that is asked; and with what ends it. */
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 function* overridesOn(
   state: NormsState,
   ctx: CallContext,
@@ -629,15 +718,49 @@ function* overridesOn(
   date: string,
 ): Iterable<Omit<C.OverrideHeld, "override"> & { readonly row: Row }> {
   for (const { row, by, event, isAll } of overridesSeen(state, ctx, norm, asked)) {
-    const { answer } = boundedAt(state, ctx, by, byPortion(row), date);
+    const { answer } = boundedAt(state, ctx, by, { ...byPortion(row), ...alike(asked) }, date);
     const own = answer === "in_force" && !isAll ? "undetermined" : answer;
     const ends =
       event === null
-        ? revisionsOf(state, ctx, by, date)
-        : [{ by: event, ended: comeBy(eventDays(state, ctx, event), date) }];
+        ? revisionsOf(state, ctx, by, asked, date)
+        : [
+            {
+              by: event,
+              ended: stillEnded(
+                comeBy(eventDays(state, ctx, event), date),
+                () => ofEvents(state, ctx, [event]),
+                asked,
+                date,
+              ),
+            },
+          ];
     yield { row, own, ends };
   }
 }
+
+/** All that took back a vote by which it is told whether a version stood, or a portion of it: that enacted it, or that ended
+ *  it, a part of it or an override of it. */
+function undoingsOf(state: NormsState, ctx: CallContext, norm: Row): readonly C.Undoing[] {
+  const { ends, doubts } = relationEnds(state, ctx, norm, { path: null, asRule: true });
+  const all = [
+    ...enactmentTakenBack(state, ctx, norm),
+    ...statedEndTakenBack(state, ctx, norm),
+    ...[...ends, ...doubts].flatMap((one) => ("first" in one && !one.moves ? endTakenBack(state, ctx, norm, one) : [])),
+    ...overridesSeen(state, ctx, norm, { path: null, asRule: true }).flatMap(({ by, event }) =>
+      event === null
+        ? revisionRows(state, ctx, by).flatMap((one) => enactmentTakenBack(state, ctx, one))
+        : ofEvents(state, ctx, [event]),
+    ),
+  ];
+  return [...new Map(all.map((one) => [`${one.relation} ${one.next ?? ""} ${one.after ?? ""}`, one])).values()];
+}
+
+export const takenBack: typeof C.takenBack = (norms, ctx, of) => {
+  const state = NormsState.of(norms).serve();
+  if (typeof of !== "string") return ofEvents(state, ctx, of);
+  const row = state.normRow(ctx, of);
+  return row === null ? [] : undoingsOf(state, ctx, row);
+};
 
 /** How what is asked of the version is overridden on the date, or `null` where nothing overrides it: by a portion the call
  *  may see whose own bounds don't exclude it, until an event, or a later revision of its own key, has come, and whose norm
@@ -663,14 +786,14 @@ function overriddenAt(
   return unsure;
 }
 
-export const overridesAt: typeof C.overridesAt = (norms, ctx, { norm, path, date }) => {
+export const overridesAt: typeof C.overridesAt = (norms, ctx, { norm, path, date, ...counting }) => {
   const state = NormsState.of(norms).serve();
   if (!calendarDate(date)) return refuse("date_malformed");
   const row = state.normRow(ctx, norm);
   if (row === null) return refuse("norm_unknown");
   if (path !== null && !holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
   return accept(
-    [...overridesOn(state, ctx, row, { path, asRule: true }, date)].map(({ row: held, ...on }) => ({
+    [...overridesOn(state, ctx, row, { path, asRule: true, ...alike(counting) }, date)].map(({ row: held, ...on }) => ({
       override: overrideFrom(state, ctx, held),
       ...on,
     })),
@@ -705,12 +828,13 @@ const answersAt = (
 ): readonly VersionAnswer[] =>
   rows.map((row) => {
     const holds = holding.includes(row);
-    return { id: text(row.id) as C.NormId, answer: versionAt(state, ctx, row, holds ? asked : WHOLE, date), holds };
+    const its = holds ? asked : { ...WHOLE, ...alike(asked) };
+    return { id: text(row.id) as C.NormId, answer: versionAt(state, ctx, row, its, date), holds };
   });
 
-/** Whether an answer is undetermined by what another law did to the version, or to a part of it. */
+/** Whether an answer is undetermined by what another law, or a later vote, did to the version, or to a part of it. */
 const isByAct = (reason: C.InForceReason): boolean =>
-  "movedBy" in reason || "partChanged" in reason || "overriddenBy" in reason;
+  "movedBy" in reason || "partChanged" in reason || "overriddenBy" in reason || "takenBackBy" in reason;
 
 /** The one answer of an instrument's competing versions on a date, from each one's own. A version in force that holds
  *  no such portion doesn't decide of it: the portion may stand there unrecorded. `asked` is the version asked of, where
@@ -724,8 +848,8 @@ function amongVersions(answers: readonly VersionAnswer[], asked: string | null =
   const unsure = answers.filter((one) => one.answer.answer === "undetermined");
   const [one] = covering;
   if (covering.length === 1 && unsure.length === 0 && one?.holds) return one.answer;
-  // A law that was moved, changed in part or overridden says so, though earlier versions of it are held, or nobody would
-  // learn by what. Asked of another version, the answer names the one that was, since the relation alone doesn't.
+  // A law that was moved, changed in part, taken back or overridden says so, though earlier versions of it are held, or
+  // nobody would learn by what. Asked of another version, the answer names the one that was, since the relation alone doesn't.
   const [open] = unsure;
   if (covering.length === 0 && unsure.length === 1 && open?.id === asked && isByAct(open.answer.reason))
     return open.answer;

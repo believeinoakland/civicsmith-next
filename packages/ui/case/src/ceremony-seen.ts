@@ -383,7 +383,7 @@ export const photosIn = (view: CeremonyView): ReadonlyMap<string, PhotoStands> =
     ),
   );
 /** A document or an observation of the case by its name, which the draft's copy gives where it isn't read by itself. */
-export function materialNamed(view: CeremonyView, id: string): View {
+export function materialNamed(view: onCase.CaseView, id: string): View {
   if (onCase.isObservation(id)) {
     const name = said("screen.find.kind-observation");
     return thing({ kind: "observation", id, name, card: [name] });

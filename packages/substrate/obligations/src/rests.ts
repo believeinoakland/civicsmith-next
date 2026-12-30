@@ -17,6 +17,7 @@ import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { setsOf } from "@civicsmith/substrate-obligation-forms";
+import { lineSeenBy } from "@civicsmith/substrate-organisations";
 import {
   type AttestationId,
   type Event,
@@ -45,6 +46,7 @@ import { evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, idsOfEvent, type Lies, liesTo } from "./condition-read.ts";
 import { type ForceReader, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
 import { type Gone, goneSeen, type Held, seenBy, seenHeld } from "./held.ts";
+import { type LineBy, type LinesAbove, lineSeen, linesAbove, linesFound, officeCounted } from "./lines.ts";
 import {
   countedOf,
   dayOf,
@@ -84,7 +86,9 @@ export type EventBeside = {
  *  of one whose being taken back made the change, or of one of which it can't be told whether it had happened (`isUnsure`); the events that dated that match (absent from changes recorded before it was kept); what it
  *  takes to see an event trigger beside the documents its day was read from (absent as those are); what its norm's
  *  in-force answer turned on (`null` for another source, and where no day sets it off); where its trigger had a condition,
- *  that, how its event lay to it, and every money fact that this was judged by (`amounts`); to whom the change is told,
+ *  that, how its event lay to it, and every money fact that this was judged by (`amounts`); the lines between offices by
+ *  which the calendar of its due date was found, where that is counted at an office (`lines`, absent from changes recorded
+ *  before it was kept); to whom the change is told,
  *  where not to all, by the reading that each has of the source, the amounts and what met it (`told`); that its event was canceled, so that nothing was owed whatever met it (`calledOff`); that the answer of its source, which
  *  decides nothing of it, is another to some, so that each is told their own beside it (`own`); and the
  *  measured evidence that counted, with what its source was asked (`null` where none counted), and whether it was one that
@@ -98,6 +102,7 @@ export type Rests = {
   readonly eventBeside?: EventBeside | null;
   readonly force?: ForceRests | null;
   readonly amounts?: Pick<Lies, "lies" | "by"> & { readonly condition: TriggerCondition };
+  readonly lines?: readonly LineBy[];
   readonly told?: Told;
   readonly calledOff?: true;
   readonly own?: true;
@@ -273,20 +278,36 @@ function saidThen(
   return { said: json(held.said), documents: documentsOf(held) };
 }
 
-/** Whether a call sees what a recorded change names as having met its occurrence, with what dated that as read; or a
- *  reading, by the sight that it asks of a match (`sight`). */
+/** The version of an obligation that stood at an instant. */
+const stoodAt = (versions: Held["versions"], at: string) =>
+  versions.findLast((one) => one.at <= at) ?? (versions[0] as (typeof versions)[number]);
+
+/** The lines by which the calendar of a recorded change's due date was found; of one recorded before that was kept, every
+ *  one that leads up from its office, since nothing says whether one of these moved the day. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const linesOf = (
+  row: Record<string, unknown>,
+  { lines }: Rests,
+  versions: Held["versions"],
+  above: LinesAbove,
+): readonly LineBy[] => lines ?? above(officeCounted(stoodAt(versions, text(row.recorded_at)).fields));
+
+/** Whether a call sees what a recorded change names as having met its occurrence, with what dated that as read, and the
+ *  lines by which its due date was counted; or a reading, by the sight that it asks of a match (`sight`). */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function metSeen(
   state: ObligationsState,
   ctx: CallContext,
   { match, dated = [] }: Rests,
+  lines: readonly LineBy[],
   sight: MatchSight = () => ctx,
 ): boolean {
   const by = match === null ? ctx : sight(match);
   return (
     by !== null &&
     (match === null || matchSeen(state, by, match)) &&
-    dated.every((one) => eventSeen(state, ctx, one.event, datedBeside(one)))
+    dated.every((one) => eventSeen(state, ctx, one.event, datedBeside(one))) &&
+    lines.every((one) => lineSeen(state, ctx, one))
   );
 }
 
@@ -295,9 +316,16 @@ const LATE: ReadonlySet<string> = new Set(["overdue", "met_late"]);
 
 /** Whether a change to one of those, or one that rests on a calculation, holds for a call that is in more projects than its
  *  reading goes by (`isCut`), and so may see another day, match or calculation than its reading does, or that this is stale: where those that govern for it, of the matches made by
- *  then and the calculations as they are now, and what dates them, that counted by then, are what the change rests on. Any other call is told each change of its reading. */
+ *  then and the calculations as they are now, and what dates them, that counted by then, and the lines by which its calendar
+ *  is found, are what the change rests on. Any other call is told each change of its reading. */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
-function lateStands(state: ObligationsState, ctx: CallContext, row: Record<string, unknown>, rests: Rests): boolean {
+function lateStands(
+  state: ObligationsState,
+  ctx: CallContext,
+  row: Record<string, unknown>,
+  rests: Rests,
+  fields: ObligationFields,
+): boolean {
   const told = toldIn(rests);
   const mayDiffer = LATE.has(text(row.state)) || rests.evidence !== null;
   if (told === null || !mayDiffer || !isCut(state, told, ctx)) return true;
@@ -307,6 +335,8 @@ function lateStands(state: ObligationsState, ctx: CallContext, row: Record<strin
     const { governing = null, statusBy } = event.ok ? eventRests(event.value) : { statusBy: null };
     if (governing !== (rests.governing ?? null) || statusBy !== (rests.status ?? null)) return false;
   }
+  const named = (lines: readonly LineBy[] | null) => canonical(lines?.map(({ line }) => line) ?? []);
+  if (rests.lines !== undefined && named(linesFound(state, ctx, fields, trigger)) !== named(rests.lines)) return false;
   // As of when the change was derived: what has happened since took nothing from what was so then.
   const asOf = text(row.as_of);
   const { match } = governingMatch(state, ctx, text(row.obligation), text(row.occurrence), asOf);
@@ -363,11 +393,12 @@ function restsSeen(
   row: Record<string, unknown>,
   { versions, gone: goneAt }: Pick<Held, "versions" | "gone">,
   own: OwnReading,
+  above: LinesAbove,
 ): Own | null {
   const at = text(row.recorded_at) as Instant;
   const gone = goneAt(at);
   const rests = json<Rests>(row.rests);
-  if (!metSeen(state, ctx, rests)) return null;
+  if (!metSeen(state, ctx, rests, linesOf(row, rests, versions, above))) return null;
   if (rests.evidence !== null) {
     const { source: name, calculation, ask } = rests.evidence;
     const source = state.slots.evidence.get(name);
@@ -384,7 +415,8 @@ function restsSeen(
   // One recorded before the word on its source was kept may rest on it.
   if (!isNamedSeen && rests.force === undefined) return null;
   if (!triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests)) return null;
-  if (!lateStands(state, ctx, row, rests)) return null;
+  const { fields } = stoodAt(versions, at);
+  if (!lateStands(state, ctx, row, rests, fields)) return null;
   const beside = amountsSeen(state, ctx, rests, row);
   const isAllSeen =
     rests.own !== true &&
@@ -395,8 +427,7 @@ function restsSeen(
   if (isAllSeen) return { ...then.said, ...beside };
   const saysEnded = force?.ended === true || then?.said.sourceEnded !== undefined;
   const day = dayOf(state, text(row.as_of));
-  const stood = versions.findLast((one) => one.at <= at) ?? (versions[0] as (typeof versions)[number]);
-  const { source, obligor } = stood.fields;
+  const { source, obligor } = fields;
   const { sourceInForce: mine, sourceEnded: ended } = own(
     { ...(force ?? { source, days: { earliest: day, latest: day } }), obligor },
     row,
@@ -566,6 +597,7 @@ export function changeSight(
 } {
   const memo = new Map<string, Held | null>();
   const own = ownReading(state, ctx);
+  const above = linesAbove(state, ctx);
   const none: ReturnType<Gone> = new Map();
   return (row) => {
     const obligation = text(row.obligation);
@@ -577,7 +609,7 @@ export function changeSight(
     if (held === null) return { is: "apart", own: null, gone: none };
     const gone = held.gone(text(row.recorded_at) as Instant);
     if (!daysStand(state, row, gone) || !isTheirs(state, ctx, row, gone)) return { is: "apart", own: null, gone };
-    const source = restsSeen(state, ctx, row, held, own);
+    const source = restsSeen(state, ctx, row, held, own, above);
     return { is: source === null ? "hidden" : "seen", own: source, gone };
   };
 }
@@ -675,13 +707,17 @@ function limitsBy(
   // One with a word on its source kept, here or apart, says the same to whoever may not see what that names.
   const inForce = force === null ? idsIn(json<Partial<OnSource>>(row.derivation).sourceInForce) : turnedOn;
   if (!turnedOn.every((id) => id.startsWith("EVT-") || isTold(id))) return SEEN_BY_NOBODY;
-  const dated = [...(rests.dated ?? []), ...(seers?.events ?? [])];
+  const lines = linesOf(row, rests, held.versions, linesAbove(state, whole));
+  const linesBy = lines.map(({ line }) => lineSeenBy(state.organisations, line as Id<string>));
+  if (linesBy.some((one) => one === null || one.purged)) return SEEN_BY_NOBODY;
+  const dated = [...(rests.dated ?? []), ...lines.flatMap((one) => one.dated), ...(seers?.events ?? [])];
   const events = [
     ...[rests.match?.event ?? null, trigger.kind === "event" ? trigger.ref : null],
     ...[...dated.map(({ event }) => event), ...inForce.filter((id) => id.startsWith("EVT-"))],
   ];
   const statuses = [rests.status ?? null, ...dated.map(({ putOffBy }) => putOffBy)];
-  const others = [...inForce.filter((id) => !id.startsWith("EVT-")), ...read];
+  const readIn = new Set<string>([...read, ...linesBy.flatMap((one) => one?.documents ?? [])]);
+  const others = [...inForce.filter((id) => !id.startsWith("EVT-")), ...readIn];
   const limits = [
     ...toSome,
     ...named,

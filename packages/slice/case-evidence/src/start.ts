@@ -11,6 +11,7 @@ import { goneConsumer } from "./consumer.ts";
 import { heldCredit, isHeld } from "./credit.ts";
 import { askedRun, askRun, chooseRun, creditsRun } from "./credits.ts";
 import * as D from "./declare.ts";
+import { dutyIn } from "./duties.ts";
 import { bytesIn } from "./files.ts";
 import { producer } from "./items.ts";
 import { checkRun, homeRun } from "./look.ts";
@@ -82,6 +83,8 @@ export const materialBehind: typeof C.materialBehind = (evidencing, material) =>
   behindOf(State.of(evidencing), material, "any");
 export const connectionBehind: typeof C.connectionBehind = (evidencing, ctx, target) =>
   connectionIn(State.of(evidencing), ctx, target);
+export const dutyBehind: typeof C.dutyBehind = (evidencing, ctx, project, asked) =>
+  dutyIn(State.of(evidencing), ctx, project, asked);
 export const amountsBehind: typeof C.amountsBehind = (evidencing, ctx, occurrence) =>
   amountsIn(State.of(evidencing), ctx, occurrence);
 export const materialOf: typeof C.materialOf = (evidencing, ctx, reach, of) =>

@@ -14,6 +14,7 @@ import { type ActionDates, datesExpungedUnderHold } from "@civicsmith/slice-acti
 import { aspirationsExpungedUnderHold } from "@civicsmith/slice-aspirations";
 import { type Assistant, assistantExpungedUnderHold } from "@civicsmith/slice-assistant";
 import { checksExpungedUnderHold } from "@civicsmith/slice-case-checks";
+import { draftingWordsExpungedUnderHold } from "@civicsmith/slice-case-drafts";
 import { evidenceExpungedUnderHold } from "@civicsmith/slice-case-evidence";
 import { type Preparing, preparationsExpungedUnderHold, preparedCaseSeen } from "@civicsmith/slice-case-preparation";
 import { questionsExpungedUnderHold } from "@civicsmith/slice-citing";
@@ -231,6 +232,7 @@ export type HoldFeedsGiven = {
   readonly pursued: First<typeof projectWorkExpungedUnderHold>;
   readonly determining: First<typeof determinationsExpungedUnderHold>;
   readonly successes: First<typeof successesExpungedUnderHold>;
+  readonly drafts: First<typeof draftingWordsExpungedUnderHold>;
   readonly copies: First<typeof draftsExpungedUnderHold>;
   readonly evidencing: First<typeof evidenceExpungedUnderHold>;
   readonly checking: First<typeof checksExpungedUnderHold>;
@@ -304,6 +306,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
     source(comparisonWordsExpungedUnderHold, given.determining),
   ),
   "slice/success-records": source(successesExpungedUnderHold, given.successes),
+  "slice/case-drafts": byProject(draftingWordsExpungedUnderHold, given.drafts, given.projects),
   "slice/review-copies": byProject(draftsExpungedUnderHold, given.copies, given.projects),
   "slice/case-evidence": byProject(evidenceExpungedUnderHold, given.evidencing, given.projects),
   "slice/case-checks": byProject(checksExpungedUnderHold, given.checking, given.projects),

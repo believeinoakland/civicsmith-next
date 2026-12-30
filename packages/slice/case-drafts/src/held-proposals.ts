@@ -21,6 +21,8 @@ export type Held = {
   /** Who set it aside, when and why, `null` for an open one; and who took it up since and when, or `null`. */
   readonly aside: SetAside | null;
   readonly taken: Omit<SetAside, "reason"> | null;
+  /** Whether its words are those of the member who took it up, since they left each as it was. */
+  readonly theirs: boolean;
 };
 
 /** What became of one that was set aside. */
@@ -30,6 +32,8 @@ function becameOf(row: Row): Pick<Held, "aside" | "taken"> {
   if (row.decided === "set_aside") return { aside: { ...decided, reason: textOrNull(row.reason) }, taken: null };
   return { aside: json<SetAside>(String(row.aside)), taken: decided };
 }
+/** Whether whoever took up what a row holds left every word of it as it was. */
+export const isTheirs = (row: Row): boolean => row.decided === "as_proposed" || Number(row.theirs ?? 0) === 1;
 function heldOf(shelf: Shelf, row: Row, isAside = false): Held {
   const id = String(row.proposal) as WorkProposalId;
   return {
@@ -42,6 +46,7 @@ function heldOf(shelf: Shelf, row: Row, isAside = false): Held {
     machine: Number(row.machine) === 1,
     at: String(row.at) as Instant,
     ...(isAside ? becameOf(row) : { aside: null, taken: null }),
+    theirs: isTheirs(row),
   };
 }
 /** One that was set aside, taken up since or not; `null` for one that wasn't, and for one whose words went. */
@@ -56,14 +61,10 @@ export function heldProposal(shelf: Shelf, id: string): Held | null {
   const row = shelf.row(sql`SELECT * FROM ${PROPOSAL} WHERE project = ${shelf.project} AND proposal = ${id}`);
   return row === null ? null : heldOf(shelf, row);
 }
-/** What a proposal decided on proposed for a draft; `null` for one not held there, and for one whose words went. */
-export function decidedProposal(shelf: Shelf, draft: string, id: string): Drafting | null {
-  const { project } = shelf;
-  const row = shelf.row(
-    sql`SELECT proposal FROM ${DECIDED} WHERE project = ${project} AND draft = ${draft} AND proposal = ${id}`,
-  );
-  const text = row === null ? null : getText(shelf, DECIDED_WORDS, id);
-  return text === null ? null : json<Drafting>(text);
+/** One decided on, however it was; `null` for any other, and for one whose words went. */
+export function decidedProposal(shelf: Shelf, id: string): Held | null {
+  const row = shelf.row(sql`SELECT * FROM ${DECIDED} WHERE project = ${shelf.project} AND proposal = ${id}`);
+  return row === null || getText(shelf, DECIDED_WORDS, id) === null ? null : heldOf(shelf, row, true);
 }
 /** The proposals after a place in their order, the open ones or those set aside whose words are held, one at a time, so
  *  that a page reads no more than it answers. */
@@ -96,7 +97,8 @@ export const nextPlace = (tx: Transaction, shelf: Shelf): number =>
     )[0]?.n ?? 0,
   ) + 1;
 
-/** Moves a proposal among those decided: by whom, `null` where no member did; how; and why, where they said. */
+/** Moves a proposal among those decided: by whom, `null` where no member did; how; why, where they said; and whether its
+ *  words are theirs, as `Held` has it. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export function moveDecided(
   tx: Transaction,
@@ -105,11 +107,12 @@ export function moveDecided(
   by: Actor | null,
   decided: "as_proposed" | "edited" | "own_words" | "set_aside" | "closed",
   reason: string | null,
+  theirs = false,
 ): void {
   const { project } = shelf;
   runIn(
     tx,
-    sql`INSERT INTO ${DECIDED} (project, proposal, draft, n, proposes, request, by_actor, machine, at, decided_by, decided_at, decided, reason) SELECT project, proposal, draft, n, proposes, request, by_actor, machine, at, ${by}, ${shelf.state.instant()}, ${decided}, ${reason} FROM ${PROPOSAL} WHERE project = ${project} AND proposal = ${id}`,
+    sql`INSERT INTO ${DECIDED} (project, proposal, draft, n, proposes, request, by_actor, machine, at, decided_by, decided_at, decided, reason, theirs) SELECT project, proposal, draft, n, proposes, request, by_actor, machine, at, ${by}, ${shelf.state.instant()}, ${decided}, ${reason}, ${theirs ? 1 : 0} FROM ${PROPOSAL} WHERE project = ${project} AND proposal = ${id}`,
   );
   putText(tx, shelf, DECIDED_WORDS, id, getText(shelf, PROPOSAL_WORDS, id));
   putText(tx, shelf, PROPOSAL_WORDS, id, null);
@@ -124,10 +127,11 @@ export function takeFromAside(
   { id, aside }: Held,
   by: Actor,
   uptake: "as_proposed" | "edited" | "own_words",
+  theirs: boolean,
 ): void {
   runIn(
     tx,
-    sql`UPDATE ${DECIDED} SET aside = ${JSON.stringify(aside)}, decided_by = ${by}, decided_at = ${shelf.state.instant()}, decided = ${uptake}, reason = NULL WHERE project = ${shelf.project} AND proposal = ${id}`,
+    sql`UPDATE ${DECIDED} SET aside = ${JSON.stringify(aside)}, decided_by = ${by}, decided_at = ${shelf.state.instant()}, decided = ${uptake}, reason = NULL, theirs = ${theirs ? 1 : 0} WHERE project = ${shelf.project} AND proposal = ${id}`,
   );
 }
 

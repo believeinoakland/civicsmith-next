@@ -775,8 +775,9 @@ export const actionsAtAGlance: Op<
 
 /** One act in an action's history: its id, what was done, by whom, `null` for the system, when, and the member's
  *  words or `null`; with the entry or date it concerns, or `null`. What `slice/action` keeps of its own acts, and
- *  what was done to the dates, in one row of time. That a proposal of a run over a project was expunged is told to
- *  whoever sees that project alone. Its litigation holds tell their own (`litigationHolds`). */
+ *  what was done to the dates, in one row of time. That a machine's proposal was expunged is told to whoever sees the
+ *  project its run was over and may see all that the run had read, and to whoever did it; to whoever had said why they
+ *  set it aside, without the reason; and to nobody else. Its litigation holds tell their own (`litigationHolds`). */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type ActionAct = {
   readonly act: string;
@@ -1007,10 +1008,13 @@ export const setActionProposalAside: Op<
  *  leaving a tombstone, in an approved text's file that prints them too (`registerWordsCopied` of `slice/action`),
  *  which goes first. With an entry goes whatever was proposed about it, open, set aside or taken up. Of what was proposed
  *  and names something since gone (rule: how a proposal stands) nobody is shown an id, so `proposalsOfGone` takes an action
- *  and names all of that at once. One that also names what is hidden from the caller, or that they aren't told of, stays,
- *  untold, for somebody who may see that; and where none goes there is nothing there, so that it is left out where the act
- *  is repeated. That something was sent or came, and when, stays. A document goes by its own package's act, and
- *  pressure recorded outside any action, or a hold's words, by `expungeFromHolds` of `slice/litigation-holds`.
+ *  and names all of that at once. One that also names what is hidden from the caller, or a machine's whose run had read
+ *  what they may not see, whether it says anything or not, stays, untold, for somebody who may see that; and where none
+ *  goes there is nothing there, so that it is left out where the act is repeated. A proposal of which the caller is told
+ *  no word, neither its own nor why it was set aside, is as one not there, whether none stands there or it is kept from
+ *  them; and so it stays for them once its words are gone. That something was sent or came, and when, stays. A document
+ *  goes by its own package's act, and pressure recorded outside any action, or a hold's words, by `expungeFromHolds` of
+ *  `slice/litigation-holds`.
  *
  *  While a litigation hold reaches the action, or that can't be told, the confidential ground waits, and the other
  *  three go on. What is named of several actions goes action by action, each in one commit, and every hold is asked

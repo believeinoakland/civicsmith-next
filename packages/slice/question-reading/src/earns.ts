@@ -10,12 +10,12 @@ import { type GradeLetter, type Id, parseId, sha256 } from "@civicsmith/kernel-g
 import { call } from "@civicsmith/kernel-ops";
 import type { Bound, BoundKind, LegTarget } from "@civicsmith/slice-basis";
 import { type Content, earnedBy, OBSERVATION_ID, portionEarns } from "@civicsmith/slice-content";
-import type { Subject } from "@civicsmith/slice-question-keeping";
+import type { HeldQuestion, Subject } from "@civicsmith/slice-question-keeping";
 import { type CitedPassage, mentionsOf, type Page } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
-import { occurrenceAt } from "@civicsmith/substrate-obligations";
 import { type Connection, connectionsOf } from "@civicsmith/substrate-ties";
 import type * as C from "../contract.ts";
+import { dutyRead } from "./duties.ts";
 import { amountsOf, isRead, type Now, nowOf, type OccurrenceNow } from "./now.ts";
 import type { State } from "./state.ts";
 import { must, orNull } from "./values.ts";
@@ -70,11 +70,17 @@ const untold = (kind: BoundKind): C.Earning => earning([{ kind, letter: null }])
 const bound = (kind: BoundKind, grade: Grade | undefined): readonly Bound[] =>
   grade === undefined ? [] : [{ kind, letter: grade.letter }];
 
-/** Reads what a thing earns a leg of a question about these subjects, as things stand. */
+/** Reads what a thing earns a leg of a question about these subjects and limited to these projects, as things stand;
+ *  `startedBy` is the event that an occurrence was last known to be set running by. */
 // canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
-export async function earnsOf(look: Look, target: LegTarget, about: readonly Subject[]): Promise<Earns> {
+export async function earnsOf(
+  look: Look,
+  target: LegTarget,
+  { about, limitedTo }: { readonly about: readonly Subject[]; readonly limitedTo: HeldQuestion["limitedTo"] },
+  startedBy: Id<string> | null,
+): Promise<Earns> {
   const { state } = look;
-  const occurrence = target.kind === "occurrence" ? await occurrenceRead(look, target) : null;
+  const occurrence = target.kind === "occurrence" ? await dutyRead(state, target, limitedTo, startedBy) : null;
   const now = nowOf(state, target);
   const base = {
     now,
@@ -242,22 +248,6 @@ function amountsRead(
     }
   }
   return { letters, documents: [...documents], placed };
-}
-
-async function occurrenceRead(
-  look: Look,
-  target: Extract<LegTarget, { readonly kind: "occurrence" }>,
-): Promise<NonNullable<OccurrenceNow>> {
-  const { obligation, occurrence } = target;
-  const read = await occurrenceAt(look.state.given.obligations, look.state.whole, {
-    obligation,
-    occurrence,
-    asOf: look.state.second(),
-  });
-  if (read.ok) return read.value;
-  if (read.code === "date_malformed") throw new TypeError("question-reading: the present was refused as an instant");
-  if (read.code === "occurrence_unread") return "unread";
-  return "outside" in read && read.outside !== undefined ? read.outside : "unknown";
 }
 
 // ---- a passage's connection to what the question is about ----
