@@ -9,8 +9,8 @@ import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { cited, citingOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
-import { composed, drafted, finding, worded } from "./support.ts";
-import { world } from "./world.ts";
+import { composed, drafted, finding, type Id, worded } from "./support.ts";
+import { NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
 
 const MINUTES = "The Board met in May.\n\nThe lease was approved without a vote.";
 const CLAIM = "The lease was approved without a vote";
@@ -40,12 +40,12 @@ export const Cases = casesObject({
         await w.pass(SECOND);
         const people = [{ key: "a", name: "Tom Davis", basis: "act", beside: null, cites, told }];
         const { document: made } = await composed(w, draft, { as }, "ann", { ...worded(question), people } as never);
-        const { evidence, suggestions, others, othersAside } = made?.leftOut ?? {
+        const { rules, evidence, suggestions, others, othersAside } = made?.leftOut ?? {
           ...NOTHING,
           others: false,
           othersAside: false,
         };
-        return [evidence.length, suggestions.map(({ reason }) => reason), others, othersAside];
+        return [rules.length, evidence.length, suggestions.map(({ reason }) => reason), others, othersAside];
       };
 
       await cited(w, question, { document: memo, place: paragraph(0) }, { role: "cuts_against" });
@@ -65,7 +65,11 @@ export const Cases = casesObject({
       const reason = "Davis says it is of another lease.";
       await w.done("ann", setAsideSuggestedVersion, { proposal: proposal ?? assert.fail("it was not held"), reason });
 
-      assert.deepEqual(await leftOut({ is: "by_both", title: "the head" }), [1, [reason], false, false]);
-      assert.deepEqual(await leftOut({ is: "by_title", title: "the head" }), [0, [], true, true]);
+      // An order of a court may have it too, as a rule that the owners left out is called.
+      const order = { norm: "STD-2026-aaaaaaaaaaaaaaaa" as Id<"STD">, title: "Port v. Davis", citedAs: "12 PC 34" };
+      const named = [{ at: 0, ...order, portion: null, part: null }];
+      slotsOf(w).determined = { ...NOTHING_DETERMINED, leftOut: { named, others: false } };
+      assert.deepEqual(await leftOut({ is: "by_both", title: "the head" }), [1, 1, [reason], false, false]);
+      assert.deepEqual(await leftOut({ is: "by_title", title: "the head" }), [0, 0, [], true, true]);
     },
 });

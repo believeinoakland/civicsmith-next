@@ -164,7 +164,9 @@ function toldOf(view: DocketView, { told: its }: Prepared): readonly View[] {
     said(its.final ? "screen.docket.told-final" : "screen.docket.told-not-final"),
     its.stamps.length === 0 ? null : sentences(said("screen.docket.told-stamps"), editions(its.stamps)),
     its.lacksTarget ? said("screen.docket.told-lacks-target") : null,
-    its.otherLimited ? said("screen.docket.told-other-limited") : null,
+    its.otherLimited
+      ? sentences(said("screen.docket.told-other-limited"), said("screen.docket.record-not-shown"))
+      : null,
     its.senderUntold ? said("screen.docket.sender-untold") : null,
     its.withdrawnOnce ? said("screen.docket.withdrawn-once") : null,
     its.mayBeListedAs.length === 0

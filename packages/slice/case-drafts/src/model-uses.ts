@@ -46,9 +46,9 @@ const sentences = list(
   record("A sentence.", {
     text: text("Its words, at most 2,000 characters."),
     cites: list("What it rests on, each once.", cite, { most: 50 }),
-    as: word("Whether it states a fact, an opinion or a question. A reason is the member's to write.", [
+    // canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
+    as: word("Whether it states a fact or a question. An opinion and a reason are the member's to give.", [
       "fact",
-      "opinion",
       "question",
     ]),
     framedBy: nothing,

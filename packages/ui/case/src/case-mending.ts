@@ -22,6 +22,7 @@ import {
 } from "./case-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
 import {
+  at,
   courtOver,
   docketOf,
   formDone,
@@ -263,6 +264,8 @@ export function mending(view: CaseView, draft: Draft, want: CaseWant): View | nu
       return isOpen ? ownMatter(view, want) : null;
     case "person_facts_said":
       return factsFound(view, want, isOpen);
+    case "marking_confirmed":
+      return isOpen ? small(way(at("publish", projectOf(view.address), draft.draft), "screen.case.marking-way")) : null;
     case "acceptance_words":
       return small(said("screen.case.mend-acceptance"));
     case "falsifier_stated":

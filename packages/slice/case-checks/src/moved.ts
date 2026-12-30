@@ -403,6 +403,8 @@ const ACKNOWLEDGED_AS = {
   self_attested: ["self_attested_misstated", "check_fails"],
   own_matter: ["person_without_basis", "check_fails"],
   person_facts: ["person_fact_unsaid", "check_fails"],
+  // No case pins this one (`markingAsked`).
+  marking: ["marking_unconfirmed", "check_fails"],
 } as const satisfies Readonly<Record<string, readonly [Checked, MovedCause]>>;
 
 /** What owners acknowledged since, in the place of an act the case quotes; and each act it quotes whose words went. */
@@ -535,8 +537,8 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     if (!markStands(looking, after, `calculation ${calculation}`, mark, now))
       looking.move("calculation_misstated", "calculation_changed", { calculation: calculation as Id<"CALC"> });
   }
-  for (const { question, leg, target, mark } of pins.derived) {
-    const now = looking.ask(() => derivedMark(state, target), null);
+  for (const { question, leg, target, ended, mark } of pins.derived) {
+    const now = looking.ask(() => derivedMark(state, project, { target, ended }), null);
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
   }

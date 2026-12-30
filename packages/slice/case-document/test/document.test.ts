@@ -1,12 +1,13 @@
 // The signed text: what is written is what is read, and nothing else is.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FrozenStrength } from "@civicsmith/slice-basis";
+import { fixedWords } from "@civicsmith/slice-case-words";
 import {
   CASE_FORMAT,
   CASE_LIMITS,
   type CaseDocument,
-  fixedWords,
   readCaseDocument,
   writeCaseDocument,
   writeCompleteEdition,

@@ -122,6 +122,7 @@ export const Cases = casesObject({
     const key = (await w.shown(first)).parts.left_out.words?.exclusions[0]?.key;
     await w.write(first, {
       rules: [{ determination: "DETR-1", norm: "LAW-1", portion: null }],
+      timeline_out: [{ event: "EVT-1" }],
       scope: [
         says(scope, { as: "own_reason", cites: [onFinding(it.question), { to: "exclusion", key }] }),
         says("They hid it.", { as: "narrative" }),
@@ -171,6 +172,7 @@ export const Cases = casesObject({
       "account",
       "left_out",
       "rules",
+      "timeline_out",
       "says",
       "why_this_subject",
       "acknowledgment",

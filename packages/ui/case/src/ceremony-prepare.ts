@@ -23,6 +23,7 @@ import { checkingAgain } from "./case-mending.ts";
 import type { Draft } from "./case-seen.ts";
 import { findingHere, isOpenTo } from "./case-seen.ts";
 import { isDecided } from "./ceremony-against.ts";
+import { othersAsked } from "./ceremony-agree.ts";
 import {
   type CeremonyView,
   type Checked,
@@ -32,6 +33,7 @@ import {
   type Prepared,
   preparedIn,
   signingIn,
+  theirsIn,
   which,
 } from "./ceremony-seen.ts";
 import { OPS } from "./ops.ts";
@@ -41,7 +43,6 @@ import {
   formDone,
   formOf,
   isOwner,
-  line,
   missing,
   note,
   sentences,
@@ -83,6 +84,7 @@ const preparing = (view: CeremonyView, checked: Checked, of: string): View =>
   form(
     opening(view),
     checked.replaces === null ? null : note("screen.publish.prepare-replaces"),
+    othersAsked(view),
     isDecided(view) === false ? note("screen.publish.prepare-undecided") : null,
     courtOver(view, OPS.prepareCase),
     field({
@@ -106,7 +108,7 @@ const preparing = (view: CeremonyView, checked: Checked, of: string): View =>
               }
             : missing("screen.publish.ties-needed"),
         ...told(view, OPS.prepareCase),
-        then: () => view.remember(formDone(view, "no-tie")),
+        then: () => view.remember({ ...formDone(view, "no-tie"), anew: false }),
       }),
       checkingAgain(view, "prepare", view.memory.opens),
     ),
@@ -192,10 +194,13 @@ export function held(view: CeremonyView): View | null {
           key: preparation,
           mark: withIcon(state.is === "held" ? "accepted" : state.is === "void" ? "sever" : "undetermined"),
           words: strong(said(codeWord("case-preparation", state.is))),
-          beneath: line(sentences(said("screen.publish.prepared-by"), whoAndWhen(by, at)), said(OPENS_WORDS[opens])),
+          beneath: sentences(said("screen.publish.prepared-by"), whoAndWhen(by, at)),
           says: layout(
             "stack",
             state.is === "held" ? small(said("screen.publish.held-say")) : null,
+            state.is === "void"
+              ? null
+              : small(strong(said("screen.publish.opens")), called(": "), said(OPENS_WORDS[opens])),
             state.is === "void"
               ? layout(
                   "stack",
@@ -209,7 +214,7 @@ export function held(view: CeremonyView): View | null {
             state.is === "undetermined"
               ? small(said(mine ? "screen.publish.untold-mine" : "screen.publish.untold-theirs"))
               : null,
-            draftMoved && state.is !== "void" ? note("screen.publish.draft-moved") : null,
+            draftMoved && state.is !== "void" && theirsIn(view) === null ? note("screen.publish.draft-moved") : null,
             unseen ? small(said("screen.publish.unseen")) : null,
             state.is === "held" && isOwner(view) && !mine ? note("screen.publish.prepared-another") : null,
           ),

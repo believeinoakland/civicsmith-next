@@ -14,14 +14,14 @@ export function saidBy(document: Partial<CaseDocument>): unknown {
     ties: ties?.map(({ at, ...tie }) => (tie.signs ? tie : { ...tie, at })) ?? null,
     acknowledgments: acknowledgments === undefined ? null : { ...acknowledgments, draft: null },
   };
-  // The day on which a standard was found to bind a body is that of the look, unless it was read as of the body's acts, of
-  // which no day is given (`ASKED_ON` of `said.ts`).
   return JSON.parse(
-    JSON.stringify(said, (key, value: unknown) =>
-      key === "because" && typeof value === "string" ? value.replace(/^as of \d{4}-\d\d-\d\d, /, "") : value,
-    ),
+    JSON.stringify(said, (key, value: unknown) => (typeof value === "string" ? withoutAskedOn(key, value) : value)),
   );
 }
+/** A text, by the path at which it stands, without the day on which a standard was found to bind a body: it is that of the
+ *  look, unless it was read as of the body's acts, of which no day is given (`ASKED_ON` of `said.ts`). */
+export const withoutAskedOn = (at: string, text: string): string =>
+  /(?:^|\.)because$/.test(at) ? text.replace(/^as of \d{4}-\d\d-\d\d, /, "") : text;
 
 /** Wants the owner's word on a member's own matter until one gives it of the case as it stands. It is asked of every
  *  such case, since no check can read whom the words are about. */

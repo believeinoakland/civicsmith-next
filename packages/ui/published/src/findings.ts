@@ -2,7 +2,7 @@
 // on and what would overturn it.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CaseLeg, ChainFinding, DividedFrom } from "@civicsmith/slice-case-facts";
+import type { CaseLeg, ChainFinding, CitedOccurrence, DividedFrom } from "@civicsmith/slice-case-facts";
 import type { CasePage, FindingOpening, FindingPage } from "@civicsmith/slice-public-read";
 import {
   article,
@@ -47,6 +47,27 @@ type IconName = Parameters<typeof withIcon>[0];
 /** What the evidence is looked up in. A draft has its facts in parts, some of which may not be there yet. */
 export type Held = { readonly [K in "findings" | "chain" | "materials"]: Facts[K] | null };
 
+/** That the law or the order behind a duty ended before it fell due, and which documents of the case show it. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+const endedSaid = (
+  facts: Held,
+  { lastDay, exact, shownIn }: NonNullable<CitedOccurrence["ended"]>,
+): readonly ViewPart[] => [
+  said({
+    key: exact ? "screen.published.due-ended" : "screen.published.due-ended-latest",
+    values: { day: lastDay },
+  }),
+  shownIn.length === 0
+    ? null
+    : sentences(
+        said("screen.published.ended-shown"),
+        joined(
+          shownIn.map((shown) => documentCalled(facts, shown)),
+          "; ",
+        ),
+      ),
+];
+
 /** What one leg rests on, by its kind: never a bare id. */
 function restsOn(
   facts: Held,
@@ -81,7 +102,7 @@ function restsOn(
     };
   }
   if ("occurrence" in leg) {
-    const { duty, owedBy, owedTo, due } = leg.occurrence;
+    const { duty, owedBy, owedTo, due, ended } = leg.occurrence;
     return {
       icon: "due",
       is: called(duty),
@@ -91,6 +112,7 @@ function restsOn(
           owedTo === null ? null : named("screen.published.owed-to", called(owedTo)),
           due === null ? null : named("screen.published.fell-due", worldTime(due)),
         ),
+        ...(ended === undefined ? [] : endedSaid(facts, ended)),
       ],
     };
   }
@@ -125,7 +147,7 @@ const keyOf = ({ chain }: Held, question: string): string | null =>
   chain?.find(({ inquiry }) => inquiry === question)?.key ?? null;
 
 /** A finding's legs, in order, each supporting it or cutting against it. */
-export const legsOf = (facts: Held, { legs }: ChainFinding): View =>
+export const legsOf = (facts: Held, { legs }: Pick<ChainFinding, "legs">): View =>
   layout(
     "sheet",
     ...legs.map((leg, at) => {

@@ -530,7 +530,7 @@ test("a member's words that accuse are found wherever they stand, and quotation 
   });
   assert.deepEqual(accused(account("The clerk broke the law, I think.", "opinion")), ["account[1].text"]);
   assert.deepEqual(accused(account("The mayor “violated” the charter.")), ["account[1].text"]);
-  // The finding's question asks and says nothing; the rule's own words, and an outsider's, are nobody's here.
+  // The finding's question asks and says nothing; the rule's own words are nobody's here.
   const [one] = doc.chain;
   assert.ok(one);
   assert.deepEqual(accused({ chain: [{ ...one, question: "Did the board violate the charter?" }] }), []);
@@ -551,7 +551,7 @@ test("a member's words that accuse are found wherever they stand, and quotation 
   assert.deepEqual(opened({ why: null }), ["thinking[1].text"]);
   assert.deepEqual(opened({ ...leftOut, text: accuses }), ["thinking[1].text"]);
   const comment = (by: object) => [{ by, at: instant(), text: "The board violated its charter." }] as never;
-  assert.deepEqual(accused({ comments: comment({ recipient: "The Port Board" }) }), []);
+  assert.deepEqual(accused({ comments: comment({ recipient: "The Port Board" }) }), ["comments[0].text"]);
   assert.deepEqual(accused({ comments: comment(ANA) }), ["comments[0].text"]);
   // A document's words spare the same words quoted, and a member's own account spares none and is judged itself.
   const [leg] = one.legs;
@@ -603,7 +603,10 @@ test("the checks of the document judge a determination by its rules as by its no
   assert.deepEqual(faultsOf(ruled([none as CaseRule]), "determination_overstated"), []);
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   const other = { at: 0, norm: "LAW-2026-0099-other" as typeof norm, title, citedAs, portion, part: null };
-  const NOTHING = { rules: [], evidence: [], suggestions: [], others: false, othersAside: false };
+  const NOTHING = {
+    ...{ rules: [], evidence: [], suggestions: [], events: [], ends: [] },
+    ...{ others: false, othersAside: false },
+  };
   const leftOut = (named: readonly object[], of = ruled([STATED])) =>
     ({ ...of, leftOut: { ...NOTHING, rules: named } }) as CaseDocument;
   assert.deepEqual(faultsOf(leftOut([other]), "determination_unsupported"), []);

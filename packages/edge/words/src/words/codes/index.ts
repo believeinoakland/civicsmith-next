@@ -135,7 +135,9 @@ import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { breachEffects } from "./slice-breach-effects.ts";
 import {
   caseChecks,
+  caseChecksAside,
   caseChecksCause,
+  caseChecksEvent,
   caseChecksLeftFrom,
   caseChecksNotice,
   caseChecksWant,
@@ -143,6 +145,7 @@ import {
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
 import { caseEvidence } from "./slice-case-evidence.ts";
+import { caseJudgingSeems } from "./slice-case-judging.ts";
 import { casePreparation, casePreparationOwner } from "./slice-case-preparation.ts";
 import { caseSigning, caseSigningStoppedBy } from "./slice-case-signing.ts";
 import { citing, citingAgainstFrom, citingIn, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
@@ -564,7 +567,10 @@ export const VOCABULARIES = {
   "case-checks.cause": caseChecksCause,
   "case-checks.want": caseChecksWant,
   "case-checks.left-from": caseChecksLeftFrom,
+  "case-checks.aside": caseChecksAside,
+  "case-checks.event": caseChecksEvent,
   "case-checks.notice": caseChecksNotice,
+  "case-judging.seems": caseJudgingSeems,
   "case-evidence": caseEvidence,
   "case-preparation": casePreparation,
   "case-preparation.owner": casePreparationOwner,

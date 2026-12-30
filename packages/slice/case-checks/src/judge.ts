@@ -133,7 +133,7 @@ const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
   self_attested_undisclosed: RESTS,
   capture_grade_differs: ["chain", "materials"],
   acceptance_incomplete: ["chain"],
-  left_out_inconsistent: ["chain"],
+  left_out_inconsistent: ["chain", "materials", "timeline"],
   determination_unsupported: [...RESTS, ...ENDS],
   determination_overstated: ENDS,
   outcome_unsupported: [...RESTS, ...ENDS],

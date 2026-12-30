@@ -2,7 +2,7 @@
 
 The contract is `contract.ts`; it is this package's only export. It is pure: no storage, no clock, no network. It imports only pure packages, the foundations, `kernel/grammar`, `slice/basis`, `slice/case-facts` and `slice/case-document`, and may import no other: `tool/case-checker` bundles it into a stranger's program, which must not carry the store, so that whoever prepares a case and whoever checks one judge it by the same code.
 
-It answers in codes. The words of a case itself are `slice/case-document`'s.
+It answers in codes. The words of a case itself are `slice/case-document`'s and `slice/case-words`'.
 
 ## Keys this package implements
 

@@ -78,12 +78,17 @@ const ready = async (w: World, draft: string) => {
   await w.done("ann", readyEvidence, { ...on, after: null });
   await w.settle();
   for (const one of (await check(w, draft)).wants) {
+    if (one.want === "marking_confirmed") continue;
     assert.equal(one.want, "self_attested_acknowledged", JSON.stringify(one));
     if (one.want !== "self_attested_acknowledged") continue;
     const of = { selfAttested: one.document, reason: "The clerk publishes nothing else." };
     await rested();
     await w.done("ann", acknowledgeForCase, { ...on, shown: one.shown as string, of });
   }
+  const marking = (await check(w, draft)).wants.find((one) => one.want === "marking_confirmed");
+  if (marking?.want !== "marking_confirmed") assert.fail("its marking isn't wanted");
+  await rested();
+  await w.done("ann", acknowledgeForCase, { ...on, shown: marking.shown as string, of: { marking: true } });
   await w.settle();
   await w.pass(SECOND);
 };
@@ -247,7 +252,7 @@ export const Cases = casesObject({
       await limit(w, own[0] as string, [TIPS]);
       assert.deepEqual(await compose(), {
         ...before,
-        leftOut: { rules: [], evidence: [], suggestions: [], others: true, othersAside: false },
+        leftOut: { rules: [], evidence: [], suggestions: [], events: [], ends: [], others: true, othersAside: false },
       });
       assert.deepEqual((await copy()).copy.evidence, null, "it rested on what may be told no more");
 

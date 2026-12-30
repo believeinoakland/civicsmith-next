@@ -20,6 +20,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { elsewhere, whatIsAsked } from "./case-asked.ts";
 import { cited } from "./case-cited.ts";
+import { confirming, sayingAgain } from "./case-confirming.ts";
 import { credits } from "./case-credits.ts";
 import { details } from "./case-details.ts";
 import { documents } from "./case-documents.ts";
@@ -29,7 +30,7 @@ import { leftOut } from "./case-left-out.ts";
 import { needs, toBias } from "./case-needs.ts";
 import { people } from "./case-people.ts";
 import { personFacts } from "./case-person-facts.ts";
-import { searched, timeline } from "./case-record.ts";
+import { searched } from "./case-record.ts";
 import { rules } from "./case-rules.ts";
 import {
   asks,
@@ -46,6 +47,8 @@ import {
 import { statement } from "./case-statements.ts";
 import { asking, flagsAt, suggested, versions } from "./case-suggested.ts";
 import { tensions } from "./case-tensions.ts";
+import { timeline } from "./case-timeline.ts";
+import { sentencesBack } from "./case-writing.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -129,6 +132,7 @@ const takenBefore = ({ before, stands }: Draft): View | null =>
 // canon:r61a2m — The acknowledgment is given anew for each edition, and may say the same as the last
 // canon:1m777p — The acknowledgment is authored by the publisher, never prefilled
 function bias(view: CaseView, draft: Draft): View {
+  const words = draft.parts.acknowledgment.words ?? [];
   const lens = asked(view.readings.lens);
   return statement(view, draft, "acknowledgment", {
     title: "screen.case.bias",
@@ -151,8 +155,13 @@ function bias(view: CaseView, draft: Draft): View {
       ),
       toBias(view),
       isOwner(view) ? null : small(said("screen.case.bias-owner")),
+      confirming(view, draft, "acknowledgment", () => sentencesBack(words)),
     ),
-    under: small(said("screen.case.bias-never-blocks")),
+    under: layout(
+      "stack",
+      small(said("screen.case.bias-never-blocks")),
+      words.length === 0 ? sayingAgain(view, draft, "acknowledgment") : null,
+    ),
   });
 }
 
@@ -237,7 +246,7 @@ function oneDraft(view: CaseView, draft: Draft): View {
         }),
     tensions(view, draft),
     searched(view),
-    timeline(view),
+    timeline(view, draft, true),
     details(view, draft),
     versions(view, draft),
     whole(view, draft),
