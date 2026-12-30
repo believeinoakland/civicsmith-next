@@ -107,6 +107,7 @@ export const Cases = casesObject({
     const end = await does(w, "repeals", left, "7", { date: "2026-02-01" });
     assert.deepEqual(over(w, left, day, { path: "7(a)" }), moved(move));
     assert.deepEqual(over(w, left, day, { path: "7(a)", without: [move] }), past(end));
+    assert.deepEqual(over(w, left, day, { path: "7(b)" }), past(end), "one that the record doesn't hold ended with it");
   },
 
   // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date

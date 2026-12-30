@@ -235,7 +235,6 @@ export const endOn: typeof C.endOn = (norms, ctx, { norm, path, date, asRule = f
   if (!calendarDate(date)) return refuse("date_malformed");
   const row = state.normRow(ctx, norm);
   if (row === null) return refuse("norm_unknown");
-  if (path !== null && !holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
   const ending = endingOf(state, ctx, row, { path, asRule, uncounted, ofEnds: true }, date);
   if (isOver(ending, date))
     return accept(decided("not_in_force", { excludedBy: "end", boundBy: ending.boundBy as C.FactId | null }, null));

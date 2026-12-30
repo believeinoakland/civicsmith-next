@@ -1310,10 +1310,10 @@ export const versionInForce: (
   ask: Partial<Pick<InForceAsk, "path" | "asRule" | "uncounted">> & { readonly norm: NormId; readonly date: string },
 ) => Outcome<VersionInForce, NormUnknown | PortionUnknown | DateMalformed> = inforce.versionInForce;
 
-/** Answers what had ended a version, or a portion of it, or moved it, by a date, by that alone, as `inForce` judges it:
- *  `not_in_force`; `undetermined` where it may have, or its end was taken back; `null` for nothing. `uncounted` names, beside
- *  what `isTakenBack` says, each relation that is as not recorded, each event that gives no day, so that what goes by it
- *  may have come on any, and the document of a stated end that is as none. `eventUndated`: nothing dates it at all. */
+/** Answers what had ended a version, or a portion of it (held or not), or moved it, by a date, by that alone, as `inForce`
+ *  judges it: `not_in_force`; `undetermined` where it may have, or its end was taken back; `null` for nothing. `uncounted`
+ *  names, beside what `isTakenBack` says, each relation that is as not recorded, each event that gives no day, so that what
+ *  goes by it may have come on any, and the document of a stated end that is as none. `eventUndated`: nothing dates it. */
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 export const endOn: (
   norms: Norms,
@@ -1322,7 +1322,7 @@ export const endOn: (
     readonly norm: NormId;
     readonly uncounted: ReadonlySet<string>;
   },
-) => Outcome<InForceAnswer | null, NormUnknown | PortionUnknown | DateMalformed> = inforce.endOn;
+) => Outcome<InForceAnswer | null, NormUnknown | DateMalformed> = inforce.endOn;
 
 /** Answers, in order, each day on which what `inForce`, `versionInForce` or `overridesAt` answers of a norm, or of
  *  another version of its instrument, may turn. Over a span, ask on its first day, its last, and each of these
