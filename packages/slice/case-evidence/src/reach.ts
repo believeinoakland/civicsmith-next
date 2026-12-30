@@ -16,7 +16,7 @@ import { gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { normDocuments } from "@civicsmith/substrate-norms";
 import { type OccurrenceRead, occurrenceAt } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
-import { connectionIn } from "./connections.ts";
+import { amountsBehind, connectionIn } from "./connections.ts";
 import { heldCredit, remember, wordId } from "./credit.ts";
 import { goneFor, isLimited } from "./gone.ts";
 import { isSession, type State } from "./state.ts";
@@ -65,13 +65,20 @@ function ofCalculation(state: State, who: CallContext, id: Id<"CALC">): Behind |
     unread: rests.every((one) => one.whole || one.why === "word_alone") ? null : "calculations",
   };
 }
-/** The days a case states of an occurrence: what set it running, when it was due, and whether what it rests on had ended
- *  by then, on which day. */
+/** What a case states of an occurrence, or stands on: what set it running, when it was due, whether what it rests on had
+ *  ended by then, on which day, and whether its event lies within the limits of its duty. */
 const daysOf = ({ occurrence: { derivation } }: OccurrenceRead): string =>
-  json([derivation.triggerDate, derivation.dueDate, derivation.sourceEnded ?? null]);
-/** The documents that hold an occurrence's rule and the date that set it running. One that its duty gives no more has
+  json([
+    derivation.triggerDate,
+    derivation.dueDate,
+    derivation.sourceEnded ?? null,
+    derivation.heldAgainst?.lies ?? null,
+  ]);
+/** The documents that hold an occurrence's rule, the date that set it running, and the amounts and limits by which it is
+ *  one. An amount that the call can't be told of leaves the leg unread. One that its duty gives no more has
  *  none, and whoever states the leg says so. One of which the record gives other days than the call sees is `null`, as
  *  one it may not see is: the days it sees are wrong by what it may not see. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 async function ofOccurrence(
   state: State,
@@ -84,9 +91,10 @@ async function ofOccurrence(
   if (!read.ok) return !given.ok && given.code === "occurrence_unknown" ? NOTHING : null;
   if (!given.ok || daysOf(given.value) !== daysOf(read.value)) return null;
   const passages = [...read.value.source.passages, ...(read.value.trigger?.passages ?? [])];
+  const amounts = amountsBehind(state, who, read.value);
   return {
-    documents: unique(passages.map(({ document }) => document as Id<string>)),
-    unread: read.value.unread.length > 0 ? "materials" : null,
+    documents: unique([...passages.map(({ document }) => document as Id<string>), ...(amounts ?? [])]),
+    unread: read.value.unread.length > 0 || amounts === null ? "materials" : null,
   };
 }
 /** The documents that hold a derived connection. One that is derived no more has none, and whoever states the leg says so. */

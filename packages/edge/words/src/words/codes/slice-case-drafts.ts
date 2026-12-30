@@ -21,6 +21,8 @@ type Told =
   | "several_lines"
   | "not_plain"
   | "contact"
+  | "has_the_name"
+  | "person_title"
   | "person_fact"
   | "beside"
   | "findings";
@@ -76,6 +78,7 @@ export const caseDrafts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     why: "Why",
     explanation: "The team's explanation",
     name: "Name",
+    person_title: "The title that stands in place of the name, or beside it",
     team: "Team",
     work_title: "Title of the work",
     address: "Address",
@@ -84,6 +87,7 @@ export const caseDrafts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     several_lines: "It has to be on one line.",
     not_plain: "It holds a character that can't be shown.",
     contact: "It holds a phone number or a street address.",
+    has_the_name: "It holds the name that it stands for.",
     finding: "A finding",
     leg: "Something a finding rests on",
     material: "A document or other material",

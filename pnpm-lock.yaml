@@ -6475,6 +6475,9 @@ importers:
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
@@ -6508,6 +6511,9 @@ importers:
       '@civicsmith/slice-case-evidence':
         specifier: workspace:*
         version: link:../case-evidence
+      '@civicsmith/slice-citing':
+        specifier: workspace:*
+        version: link:../citing
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
@@ -6587,9 +6593,6 @@ importers:
       '@civicsmith/intake-text':
         specifier: workspace:*
         version: link:../../intake/text
-      '@civicsmith/kernel-credentials':
-        specifier: workspace:*
-        version: link:../../kernel/credentials
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension
@@ -6617,9 +6620,6 @@ importers:
       '@civicsmith/slice-case-judging':
         specifier: workspace:*
         version: link:../case-judging
-      '@civicsmith/slice-citing':
-        specifier: workspace:*
-        version: link:../citing
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../content
@@ -18017,6 +18017,9 @@ importers:
       '@civicsmith/slice-action-keeping':
         specifier: workspace:*
         version: link:../../slice/action-keeping
+      '@civicsmith/slice-assistant':
+        specifier: workspace:*
+        version: link:../../slice/assistant
       '@civicsmith/slice-basis':
         specifier: workspace:*
         version: link:../../slice/basis

@@ -917,5 +917,11 @@ test("a chain of a thousand findings, each on the next, is answered", async () =
   const read = await checkCaseFile(open, OPTIONS);
   assert.ok(read.ok && read.value.state === "checked");
   assert.equal(read.value.check.findings.length, 1001);
-  assert.equal(of(read.value.check, "f-0").result, "recreated");
+  // What it rests on is followed six deep and no further, so nothing is known to count for it.
+  const { result, differs, strength } = of(read.value.check, "f-0");
+  assert.deepEqual([result, strength.connection.state], ["did_not_recreate", "undetermined"]);
+  assert.deepEqual(
+    differs.map((one) => one.code === "check_fails" && one.fault.check),
+    ["finding_unsupported"],
+  );
 });

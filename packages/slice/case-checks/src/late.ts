@@ -45,8 +45,8 @@ export const lateDisclosuresOf =
     const signed = editionAsSigned(state.given.publication, at);
     if (!signed.ok) return null;
     const { document } = signed.value;
-    // What the case says already of one that didn't come to the same is owed no more.
-    const stated = document.calculations.filter(({ disclosed }) => disclosed === null);
+    // What the case says of a workbook that nobody recomputed doesn't say that it differs, as is known since.
+    const stated = document.calculations;
     const found: LateDisclosure[] = [];
     if (stated.length > 0) {
       const marked = markedStale(state, ctx);

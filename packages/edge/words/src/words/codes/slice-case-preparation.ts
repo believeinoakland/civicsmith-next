@@ -30,6 +30,7 @@ const ELSEWHERE = {
     "register_changed",
     "actions_changed",
     "determination_changed",
+    "left_out_changed",
     "edition_overtaken",
     "material_deleted",
     "check_fails",

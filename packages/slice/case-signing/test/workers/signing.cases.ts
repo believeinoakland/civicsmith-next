@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { fileKey } from "@civicsmith/kernel-store";
 import { dayOf } from "@civicsmith/slice-case-facts";
 import { agreeToCase, withholdAgreement } from "@civicsmith/slice-case-preparation";
+import { sayWhetherAgainst } from "@civicsmith/slice-citing";
 import { listCases } from "@civicsmith/slice-public-read";
 import { dropCarried, publishedEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -11,6 +12,7 @@ import { revoke } from "@civicsmith/world/keys";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import * as C from "../../contract.ts";
 import {
+  answeredOtherwise,
   atFile,
   credited,
   filesOf,
@@ -313,6 +315,23 @@ export const Cases = casesObject({
     assert.deepEqual(stopped(await w.done("ann", C.signCase, third)), why);
     assert.equal(isOut(w, its), false);
     await agrees();
+
+    // What the AI suggests in between, as that last thing is waited for, is decided on before it is public. Of why it
+    // waits nothing is told, and once one owner has said that it isn't against the claim the agreements given stand.
+    // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+    const between = await toSign(w, its);
+    let proposal = "";
+    atFile(w, 4, async () => {
+      proposal = await answeredOtherwise(w, its);
+    });
+    assert.deepEqual(stopped(await w.done("ann", C.signCase, between)), why);
+    assert.equal(isOut(w, its), false);
+    const undecided = await w.done("ann", C.whatToSign, on);
+    assert.ok(!undecided.ready);
+    assert.deepEqual([undecided.awaits, undecided.faults, undecided.wants], [["bo", "cy", "ann"], [], []]);
+    const version = its.document.chain[0]?.version ?? assert.fail("it has no finding");
+    await w.done("bo", sayWhetherAgainst, { project: TIPS, version, proposal, against: false });
+    await w.settle();
 
     // One that is over stands in no new one's way before its stop is written, and is stopped by its own reason.
     const fourth = await toSign(w, its);

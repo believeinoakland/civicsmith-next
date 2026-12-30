@@ -89,7 +89,7 @@ import {
   statesNotFollowed as statesNotFollowedImpl,
 } from "./src/determinations.ts";
 import { writeCompleteEdition as writeCompleteEditionImpl } from "./src/edition.ts";
-import { caseEvidence as caseEvidenceImpl } from "./src/evidence.ts";
+import { caseEvidence as caseEvidenceImpl, textsHeld as textsHeldImpl } from "./src/evidence.ts";
 import { capturesOf as capturesOfImpl, chainFacts as chainFactsImpl, listsOf as listsOfImpl } from "./src/facts.ts";
 import { writeFinding as writeFindingImpl } from "./src/finding.ts";
 import {
@@ -187,7 +187,8 @@ export type Sentence = {
  *  whether it is adopted; for a leg, its role; and for a determination alone, what it is called by each rule:
  *  compliant, noncompliant or unclear, and nothing by one that reads otherwise or of which no outcome is stated. A text
  *  that is one number and nothing else is read as a value whose unit is not stated, so an edition's number is given as
- *  `edition 2`. */
+ *  `edition 2`. `membersWords`, where there are any, are what a member wrote there: they show only a sentence that says
+ *  what the team says, sought or left out, and never one about what happened. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type Evidence = {
   readonly texts: readonly string[];
@@ -195,11 +196,15 @@ export type Evidence = {
   readonly role: LegRole | null;
   // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
   readonly determined?: readonly NormJudged["outcome"][];
+  // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+  readonly membersWords?: readonly string[];
 };
 
 /** What sentences are checked against: a reader of what each cite holds, `null` for one that names nothing; and the
- *  names any sentence may use, whatever it cites, which for a case are its title, its team's slug and the people it
- *  names. `names` answers for a name alone, never for a figure, a date or a quotation. */
+ *  names any sentence may use, whatever it cites, which for a case are its title, itself held to its evidence
+ *  (`textsHeld`), its team's slug, the people it tells of, by name and by title, the offices, parties and
+ *  things of the acts it tells, and the rules beside them.
+ *  `names` answers for a name alone, never for a figure, a date or a quotation. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type SentenceEvidence = {
   readonly of: (cite: Cite) => Evidence | null;
@@ -229,7 +234,8 @@ export type CaseFinding = {
 // ---- what the team determined, and what came of it ----
 
 /** What shows something that a determination or an outcome states: a part of this case, or something in the team's
- *  record that the case does not carry, which is said to be so and no more. Nothing is carried for the sake of either:
+ *  record that the case does not carry, which is said to be so and no more, and never bears out words by itself: an
+ *  outcome, a cause or an effect is stated only where the case carries what shows it. Nothing is carried for the sake of either:
  *  a document crosses only as evidence that a finding rests on. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 export type ShownBy =
@@ -261,8 +267,8 @@ export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[]; readonl
 /** What Civicsmith states of an act of a case, that the case's owners left out though it points the other way than what is
  *  stated here. `named`: each rule, once for an act; `at`, the first determination here that states of the same act that a
  *  rule was followed where this one was not, or that one was not where this one was; and `part`, the part of the rule that
- *  the outcome left out speaks of, `null` for all of it; in the order of `at`, and of the citations within it. `others`: that something was left out so which can't be told of, and no more is said than that. It
- *  is Civicsmith's, and stays while the rule is left out. A document with neither is `case_malformed`. */
+ *  the outcome left out speaks of, `null` for all of it; in the order of `at`, and of the citations within it. `others`:
+ *  that something was left out so which can't be told of. A case states both in its `LeftOutOfCase`. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
@@ -272,6 +278,47 @@ export type RulesLeftOut = {
     readonly part: ListPart | null;
   })[];
   readonly others: boolean;
+};
+/** What a case names though it doesn't carry it: a document, by its title, the fingerprint a leg would give for it, and
+ *  the place in it, `null` for all of it; a rule; or a finding of a published case. */
+export type LeftOutThing =
+  | {
+      readonly is: "document";
+      readonly title: string;
+      readonly sha256: Sha256Hex;
+      readonly place: Extent | null;
+    }
+  | ({ readonly is: "rule" } & Pick<RuleNamed, "norm" | "title" | "citedAs" | "portion">)
+  | {
+      readonly is: "published_finding";
+      readonly case: Id<"CASE">;
+      readonly edition: number;
+      readonly finding: Id<"INQ">;
+      readonly address: string;
+    };
+/** What points the other way than a case and isn't in it, stated by Civicsmith as long as it stays out. `rules`: as
+ *  `RulesLeftOut` has them. `evidence`: each thing that a member once connected as cutting against a finding, by its key,
+ *  and that no leg of the finding rests on; a document as a whole though one cites a place in it as support.
+ *  `suggestions`: each made against a finding that the team set aside, never told as evidence, nor who set it aside:
+ *  whether an AI or a member made it, its claim, `null` where it makes no other than the finding's, the things it names,
+ *  each with what it says of that or `null`, and the reason given or `null`. `others`: that something more, of the first
+ *  two, was left out that can't be told of, and which of them isn't said; `othersAside`: that a suggestion more was set
+ *  aside. A document or a suggestion whose title or words have a word of the name of somebody told of by
+ *  title alone can't be told of. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+export type LeftOutOfCase = {
+  readonly rules: RulesLeftOut["named"];
+  readonly evidence: readonly { readonly finding: string; readonly thing: LeftOutThing }[];
+  readonly suggestions: readonly {
+    readonly finding: string;
+    readonly by: "ai" | "member";
+    readonly claim: string | null;
+    readonly things: readonly { readonly thing: LeftOutThing; readonly says: string | null }[];
+    readonly reason: string | null;
+  }[];
+  readonly others: boolean;
+  readonly othersAside: boolean;
 };
 /** Takes the rules of a determination and returns whether any was not followed. Where none was there is no cause and no
  *  effect to state. */
@@ -353,12 +400,12 @@ export type DeterminedOn =
     };
 
 /** An act as a case tells it: `what` Civicsmith calls it, which is `actCalled` of `slice/case-facts` of `named`; the
- *  office judged, by the name that `named` has of it; `when` it was, as its event gives that, `null` where that is
- *  undetermined, or the outcome goes by other days; and who decided, signed or carried it out. `named` has every detail
- *  as data: what it concerned, the other parties, the larger event and their published numbers, by which another team's
- *  copy, or a stranger, tells whether two cases speak of one act (`isSameAct` of `found/rule-questions`). Each detail is
- *  there only where a document that states it goes with the case; a person is there without a name or a number; and no
- *  id of the team's own record is. The checker makes the words again (`act_words_differ` of `tool/case-checker`). */
+ *  office judged, by the name that `named` has of it; `when` it was, by its event, `null` where that is undetermined, or
+ *  the outcome goes by other days; and who decided, signed or carried it out, each once and as `people` tells of them.
+ *  `named` has every detail as data: what it concerned, the other parties, the larger event and their published numbers,
+ *  by which anybody tells whether two cases speak of one act (`isSameAct` of `found/rule-questions`). Each is there only
+ *  where a document that states it goes with the case; a person without a name or a number; and no id of the team's
+ *  record. The checker makes the words again (`act_words_differ`). */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 export type CaseAct = {
@@ -370,15 +417,13 @@ export type CaseAct = {
 };
 
 /** What the evidence shows of one act of an office, as it stands when the case is prepared: the determination's id; the
- *  act, in words and as data (`CaseAct`), the office, when the act was, `null` where that is undetermined, and those who decided, signed or
- *  carried it out, by name, beside the office and never in its place; the findings it rests on; each rule set beside
- *  the act, with what Civicsmith states of it; why the act fell short, or that the cause is not established, and what
+ *  act (`CaseAct`), those who decided, signed or carried it out beside the office and never in its place; the findings it
+ *  rests on; each rule set beside the act, with what Civicsmith states of it; why the act fell short, or that the cause is not established, and what
  *  came of it, `null` where that is not stated, both a member's words with what shows them and stated only where a rule
  *  was not followed; and `by`, who set the act beside the rules, credited as they chose, and when, which is never whose
  *  outcome it is. It has no strength of its own, and no finding's strength rests on it; a finding it rests on carries
  *  what is stated here. One that reads undetermined because a finding fell, or whose place another took, is not stated.
- *  `rules` is left out only of the earlier form, and `norms` is then its rules; with `rules`, `norms` is empty and
- *  `effect` is there. */
+ *  `rules` is left out only of the earlier form, whose rules `norms` has; else `norms` is empty and `effect` there. */
 // canon:16nmcn — Determination
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
@@ -403,9 +448,9 @@ export type CaseDetermination = {
 export type JudgedRef = { readonly determination: number; readonly norm: number };
 
 /** One thing that Civicsmith states against an office in a finding, made from the determination that rests on it: which
- *  determination and rule, by their places; the office; what it is measured against, the rule's citation, portion and
- *  words, as one it had to follow or one it is only compared with; what was done; the whole of what Civicsmith says;
- *  and the cause and the effect, as the determination has them. Nothing in it is stated apart. */
+ *  determination and rule, by their places; the office; the rule's citation, portion and words, as one it had to follow
+ *  or is only compared with; what was done; the whole of what Civicsmith says; and the cause and the effect, as the
+ *  determination has them. */
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 // canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:wbsmnh — A finding against an office names what the office is measured against
@@ -616,14 +661,19 @@ export type DisclosedContradiction = {
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type CarriedSide = { readonly at: Cite; readonly says: string };
 
-/** A person the case names, and the recorded basis for naming them: a documented act, position, tie or interest that
- *  bears on a finding; consent; prior publication; or that they are named as a private party. `beside` is why the case's
- *  owners name them beside their race, ethnicity, sex, age or the like, and is left out where the case doesn't. */
+/** A person the case tells of: by name, by title or by both, as its owners chose, `name` being `null` where the case
+ *  keeps it inside; and the recorded basis: a documented act, position, tie or interest that bears on a finding; consent;
+ *  prior publication; or that they are named as a private party, which, as each of the first four, needs something in the
+ *  case that shows why. `beside` is why they are named beside their race, sex or the like; then `cites` has the passage of
+ *  a finding's leg that states it. `title` and `beside` are left out where there is none. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+// canon:894grr — They are named with their documented acts, the positions they held, and their ties and interests where these bear on the finding
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
 // canon:q9592d — A person outside any official, professional or public role is identified only where their documented act, tie or interest bears on the finding
 // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
 export type NamedPerson = {
-  readonly name: string;
+  readonly name: string | null;
+  readonly title?: string;
   readonly basis: "act" | "position" | "tie" | "interest" | "consent" | "already_public" | "private_party";
   readonly beside?: string;
   readonly cites: readonly Cite[];
@@ -647,10 +697,9 @@ export type TieAttestation = {
   readonly ties: readonly string[];
 };
 
-/** A part of a case that holds words a member may have begun from a draft: its title, whom it is addressed to and
- *  for what, the area it addresses, a statement, its exclusions, a section of the complete edition none of these is
- *  in, or one finding, by its key in the chain. The type admits statements that no machine drafts, such as what was
- *  left out and the acknowledgment of bias: the package that keeps the drafts never marks one as drafted. */
+/** A part of a case that holds words a member may have begun from a draft: its title, whom it is addressed to and for
+ *  what, its area, a statement, its exclusions, a section of the complete edition none of these is in, or one finding,
+ *  by its key in the chain. Statements that no machine drafts are among them, and are never marked as drafted. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type DraftablePart =
   | "title"
@@ -664,8 +713,8 @@ export type DraftablePart =
     >
   | { readonly finding: string };
 
-/** A part of the case in which some text began as the assistant's draft, as the record keeps it, and whether a member
- *  revised that text or adopted it as it stood; `revised` where the part holds both. The signed page and the complete
+/** A part of the case in which some text began as the assistant's draft, and whether a member revised that text or
+ *  adopted it as it stood; `revised` where the part holds both. The signed page and the complete
  *  edition each carry one line written from these: it names every such part and says that a member revised or adopted
  *  them and signed the case. A part is listed once, and a case with none carries no line. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
@@ -777,8 +826,8 @@ export type CaseDocument = {
   /** What the evidence shows of the acts set beside a rule on the findings of this case, and what the outcomes below
    *  name. */
   readonly determinations: readonly CaseDetermination[];
-  /** What points the other way than these and was left out; left out itself where nothing was. */
-  readonly rulesLeftOut?: RulesLeftOut;
+  /** What points the other way than the findings and these, and was left out; left out itself where nothing was. */
+  readonly leftOut?: LeftOutOfCase;
   /** What members carried into this edition of what came of it. */
   readonly outcomes: readonly CaseOutcome[];
   readonly lens: BiasManifest;
@@ -871,7 +920,7 @@ export type CaseTooLarge = "case_too_large";
  *  material, calculation or bias statement of one list, and the edition of another team's work where the leg that rests
  *  on it names another. So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and
  *  `rows` beside an outcome, a reason of `WhyUntold` or words not given, `words_unread` beside words or a passage
- *  that holds them, `rulesLeftOut` that names nothing and says of nothing else, `personFacts` that hold none, and `before` beside a rule without an outcome, with the outcome that the
+ *  that holds them, `leftOut` that names nothing and says of nothing else, `personFacts` that hold none, and `before` beside a rule without an outcome, with the outcome that the
  *  rule has now, or of an edition that isn't before this one. The path is the names from the document down, joined by periods, a place
  *  in a list in brackets, from zero, as in `findings[0].claim`. */
 export type CaseMalformed = "case_malformed";
@@ -947,7 +996,8 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
 /** Takes a case document and returns what its sentences are checked against, read from the document alone, so that
  *  whoever prepares a case and whoever checks it get one answer. Each cite holds:
  *
- *  - a finding: its question and claim, its form where it is against an office, and its strength in the format's words;
+ *  - a finding: its claim, itself held to its evidence (`textsHeld`); what its legs hold, and what the documents they
+ *    are of say of themselves; and its strength in the format's words. Its question is nobody's evidence;
  *  - a leg: its passages' words, or all it states of what it rests on, and its role; and where that is a finding of the
  *    case, that finding's claim;
  *  - a material: its title, its named author and source, or why its source is withheld, how they know and what shows it
@@ -955,20 +1005,52 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *    that any leg of the case quotes or that a rule is worked out from; and for a register's rows, their cells, the
  *    register and its address, where their file came from and when, and since when a row no longer stands. The rest of
  *    its text is not in the document, and a sentence that leans on it needs a leg or a passage that quotes it;
- *  - a calculation: its question, terms and period, what was chosen of its figures among them, the figures it was given
+ *  - a calculation: its period, what was chosen of its figures, the figures it was given
  *    and what it came to, as printed, with how many figures counted, of what standing, and which days they reach, how
  *    many were left out, how many rows were set aside, how many each step left out of the periods asked for and why,
  *    and how many withdrawn money facts were left out, where any were, and that it was given transfers between funds
- *    where it was; a workbook's results being the values of the cells it names;
+ *    where it was; a workbook's results being the values of the cells it names; and its question and
+ *    what a member wrote that it counts, as members' words;
  *  - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias
- *    statement, a contradiction or the edition before: all the document states of it; of a rule its words, Civicsmith's
+ *    statement, a contradiction or the edition before: all the document states of it, what a search
+ *    looked for, why the team stopped pursuing something, an exclusion, a bias statement, the publisher's words on a
+ *    contradiction and the edition before as members' words; of a rule its words, Civicsmith's
  *    sentences, what an earlier edition is said to have read, what each question asks and quotes, and the words of every passage laid, those of a look and of a
  *    keeper among them, but none that a machine read and nobody checked, which count for nothing in an outcome; and what
- *    was left out of the case though it points the other way (`RulesLeftOut`). */
+ *    was left out of the case though it points the other way (`LeftOutOfCase`). */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 export const caseEvidence: (document: CaseDocument) => SentenceEvidence = caseEvidenceImpl;
+
+/** A text of members' that stands in a case by itself and cites nothing: a finding's claim, by its key; the title; an
+ *  exclusion or the publisher's words on a contradiction, by its place; or what is said of a calculation. */
+export type HeldText =
+  | "title"
+  | { readonly claim: string }
+  | { readonly exclusion: number }
+  | { readonly contradiction: number }
+  | { readonly calculation: Id<"CALC"> };
+/** One of them: `texts` show it, and it may use `names` besides. What only `mayShow` holds, and a name that only `mayName`
+ *  does, is told to the owner and refused by nothing, as is all (`onlyTold`) of a text of what the case doesn't hold. No
+ *  claim is among a claim's `mayName`: it would show its own names. */
+export type TextHeld = {
+  readonly is: HeldText;
+  readonly text: string;
+  readonly texts: readonly string[];
+  readonly names: readonly string[];
+  readonly mayShow: readonly string[];
+  readonly mayName: readonly string[];
+  readonly onlyTold: "all" | "names" | "none";
+};
+/** Takes a case document and returns every such text with what it is held to: a claim to its own legs; the title to the
+ *  relied-on findings; words on a contradiction to its sides and findings; and words on a calculation to that and what
+ *  its inputs were read from. A claim with a leg on another edition and an exclusion speak of what the case doesn't
+ *  hold. Of a title each of whose longer words begins with a capital no name can be told, so its words are only told. */
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+// canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+// canon:kz6rn4 — The disclosure is stated and attributed
+export const textsHeld: (document: CaseDocument) => readonly TextHeld[] = textsHeldImpl;
 
 // ---- the complete edition ----
 
@@ -1454,6 +1536,14 @@ export type FixedWordKey =
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   | "rule.left_out_against"
   | "rule.left_out_others"
+  | "left_out.evidence"
+  | `left_out.by_${LeftOutOfCase["suggestions"][number]["by"]}`
+  | "left_out.claims"
+  | "left_out.says"
+  | "left_out.reason"
+  | "left_out.no_reason"
+  | "left_out.published"
+  | "left_out.others_aside"
   | `rule.reads.${QuestionRead["reads"]}`
   | `rule.through.${Exclude<ReadThrough, "whole">}`
   | `rule.left_out.${LeftOutTold["why"]}`
@@ -1475,6 +1565,7 @@ export type FixedWordKey =
   | "team.named"
   | "team.name_not_signed"
   // canon:bxd3z6 — Every ungraded leg is named
+  // An axis may be unrated only of a finding with a leg for it that counts on another (`finding_unsupported`).
   // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
   | `inert.${InertWhy}`
   | `undetermined.${UndeterminedWhy}`

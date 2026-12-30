@@ -22,6 +22,7 @@ import {
   state,
   strong,
   subsection,
+  together,
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
@@ -64,7 +65,7 @@ const AREA: Readonly<Record<(typeof SIDES)[number], Phrase>> = {
 const pageSaid = (page: number): View => said({ key: "screen.document.page", values: { page: page + 1 } });
 const placed = (extent: unknown): Placed => extent as Placed;
 /** Where something stands: its page, or what the document calls the place. */
-function placedAt(extent: unknown): View {
+export function placedAt(extent: unknown): View {
   const { page, ref } = placed(extent);
   return typeof page === "number" ? pageSaid(page) : ref === undefined ? said("screen.document.whole") : called(ref);
 }
@@ -292,6 +293,16 @@ function copySaid({ copy, cannot }: Shown): View | null {
           space,
           joined(copy.unsought.map(({ place }) => markedAt(place as Place))),
         ),
+    copy.format === "pdf" ? small(said("screen.document.copy-line-ends")) : null,
+    copy.followed.length === 0
+      ? null
+      : small(
+          said("screen.case.home-copy-followed"),
+          space,
+          together(joined(copy.followed.map(({ place }) => markedAt(place as Place))), called(".")),
+          space,
+          said("screen.case.home-copy-followed-do"),
+        ),
     copy.unread.length === 0
       ? null
       : small(said("screen.case.home-copy-unread"), space, joined(copy.unread.map(placedAt))),
@@ -313,7 +324,8 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
   const may = isIn(view) && contributes(view);
   const { checked: before, unread, unheaded, readsStreets, notLookedThrough, publicBy, lists } = shown;
   const isAsked = publicBy?.by !== "record";
-  const given = { address: "", office: "", ...(publicBy?.by === "member" ? publicBy.where : {}) };
+  const saidPublic =
+    publicBy?.by === "member" ? line(said("screen.case.home-public-said"), called(gotAt(publicBy.where))) : null;
   const { over } = looking;
   return form(
     over === null || over === shown.shown
@@ -331,14 +343,14 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
         ? said("screen.case.home-unchecked")
         : sentences(said("screen.case.home-checked"), byAndWhen(before.by, before.at)),
     ),
+    // Whoever is asked anew where anybody can get it reads beside the question what was said before.
     publicBy === null
       ? layout("note", said("screen.case.home-say"))
-      : layout(
-          "note",
-          publicBy.by === "record"
-            ? said("screen.case.home-public")
-            : line(said("screen.case.home-public-said"), called(gotAt(publicBy.where))),
-        ),
+      : saidPublic === null
+        ? layout("note", said("screen.case.home-public"))
+        : may
+          ? null
+          : layout("note", saidPublic),
     notLookedThrough === null
       ? null
       : layout("note", said("screen.case.home-not-looked"), space, said(codeWord("redaction", notLookedThrough))),
@@ -387,21 +399,20 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
       ? layout(
           "stack",
           layout("note", said("screen.case.home-not-public")),
+          // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
           field({
             name: `${of}-public-at`,
             label: "screen.case.home-public-at",
             help: "screen.case.home-public-at-help",
             takes: "line",
-            starts: given.address,
           }),
           field({
             name: `${of}-public-office`,
             label: "screen.case.home-public-office",
             help: "screen.case.home-public-office-help",
             takes: "line",
-            starts: given.office,
           }),
-          // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+          saidPublic === null ? null : small(saidPublic),
           field({
             name: `${of}-lists`,
             label: "screen.case.home-lists",
@@ -413,8 +424,15 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
               ],
             },
             choices: "plain",
-            ...(lists === null ? {} : { starts: lists ? "yes" : "no" }),
           }),
+          lists === null
+            ? null
+            : small(
+                sentences(
+                  said("screen.case.home-lists-before"),
+                  said(lists ? "screen.case.home-lists-before-yes" : "screen.case.home-lists-before-no"),
+                ),
+              ),
         )
       : null,
     may

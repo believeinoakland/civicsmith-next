@@ -61,9 +61,14 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   const kept = new Set<string>();
   const keptFrom = (norm: string, one: string) => `${one} for ${norm}`;
   const covers = new Map<string, string>();
+  /** Whom the case's owners tell of otherwise than by the record's name, and how, by a test. */
+  const titles = new Map<string, string>();
   /** What the call that reads may not see, by a test. */
   const hidden = new Set<string>();
   const brought = new Set<string>([document]);
+  /** Whether findings of the case cite whatever shows an outcome or a cause, by a test; and what they cite so. */
+  const cites = { all: false };
+  const cited = new Set<string>();
   const askedOf = new Set<string>();
   const digestOf = (one: string) => (one === document ? paper.sha256 : sha256(one));
   const mayGo = (one: D, rule?: RuleOf) =>
@@ -76,6 +81,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     mayGo,
     listed: (one) => (brought.has(one) ? { sha256: digestOf(one), copy: "B" } : null),
     asCarried,
+    toldAs: (person) => titles.get(person) ?? null,
     ruleWords: (norm) => {
       const passages = value(normOf(normsOf(w), w.whole(), norm as never)).passages.map(({ passage }) => passage);
       if (passages.map((one) => mayGo(one.document as D)).includes(false)) return null;
@@ -94,6 +100,11 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
       all.map((one) => {
         if ("piece" in one && brought.has(one.piece.document))
           return { to: "material", material: digestOf(one.piece.document) };
+        if (cites.all && "piece" in one) {
+          cited.add(one.piece.document);
+          return { to: "material", material: digestOf(one.piece.document) };
+        }
+        if (cites.all) return { to: "finding", finding: key };
         return "question" in one && one.question === question ? { to: "finding", finding: key } : { notCarried: true };
       }),
     finding: (one, digest) => (one === question && (digest === null || digest === text) ? key : null),
@@ -141,8 +152,19 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   };
   /** What the case's own checks find in what it is given, stated in its next edition. */
   const faults = ({ determinations, outcomes, leftOut = null }: Facts) => {
-    const materials = [...brought].map((one) => ({ ...paper, sha256: digestOf(one) }));
-    const told = leftOut === null ? {} : { rulesLeftOut: leftOut };
+    const materials = [...new Set([...brought, ...cited])].map((one) => ({ ...paper, sha256: digestOf(one) }));
+    const told =
+      leftOut === null
+        ? {}
+        : {
+            leftOut: {
+              rules: leftOut.named,
+              evidence: [],
+              suggestions: [],
+              others: leftOut.others,
+              othersAside: false,
+            },
+          };
     return checkCaseDocument({ ...signed, materials, edition: signed.edition + 1, determinations, outcomes, ...told })
       .filter(({ determination, outcome }) => determination !== null || outcome !== null)
       .map(({ check, determination, outcome }) => [check, determination, outcome]);
@@ -171,11 +193,13 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     slot,
     of,
     chosen,
+    cites,
     stated,
     key,
     kept,
     keptFrom,
     covers,
+    titles,
     hidden,
     settle,
     materialOf,

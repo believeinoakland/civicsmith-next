@@ -78,9 +78,13 @@ const reason = "It has to be.";
 const place = (w: World) => w.here.projects.get(TIPS) ?? assert.fail("no project");
 
 /** What brings each cause about. Another team's work taken back, which a package beneath would have to bring, and an input
- *  of a calculation that reads otherwise are not here; a row of a register has a case of its own. */
+ *  of a calculation that reads otherwise are not here; a row of a register has a case of its own, and what is held
+ *  against a claim stands in `left-out.cases.ts`. */
 const BRINGS: Readonly<
-  Record<Exclude<MovedCause, "acceptance_lapsed" | "register_changed" | "calculation_changed">, Step>
+  Record<
+    Exclude<MovedCause, "acceptance_lapsed" | "register_changed" | "calculation_changed" | "left_out_changed">,
+    Step
+  >
 > = {
   finding_moved: async (w, { question }) => {
     const { entity } = await w.done("ann", createEntity, { kind: "office", label: "Harbor Board", aliases: [] });
@@ -536,6 +540,10 @@ export const Cases = casesObject({
           ["person_without_basis", "owners"],
           ["stake_misstated", "readers"],
         ]);
-      assert.deepEqual(C.seenOfCase(checksOf(w), await w.as("bo"), of.pins), { findings: [question], unseen: false });
+      assert.deepEqual(C.seenOfCase(checksOf(w), await w.as("bo"), of.pins), {
+        findings: [question],
+        beneath: [],
+        unseen: false,
+      });
     },
 });

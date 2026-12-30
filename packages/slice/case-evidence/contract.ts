@@ -140,7 +140,7 @@ import type {
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { BindingResolver, Money } from "@civicsmith/substrate-money";
 import type { Norms } from "@civicsmith/substrate-norms";
-import type { Obligations } from "@civicsmith/substrate-obligations";
+import type { Obligations, OccurrenceRead } from "@civicsmith/substrate-obligations";
 import type { Ties } from "@civicsmith/substrate-ties";
 import type { Time } from "@civicsmith/substrate-time";
 import { cannotCarry as cannotCarryImpl } from "./src/cannot-carry.ts";
@@ -169,6 +169,7 @@ import {
   caseEvidenceRebuild as caseEvidenceRebuildImpl,
 } from "./src/readings.ts";
 import {
+  amountsBehind as amountsBehindImpl,
   bytesOf as bytesOfImpl,
   connectionBehind as connectionBehindImpl,
   creditOf as creditOfImpl,
@@ -530,6 +531,17 @@ export const connectionBehind: (
   ctx: CallContext,
   target: ConnectionBehind["target"],
 ) => Outcome<ConnectionBehind, ConnectionUnderived | ConnectionUnseen | ConnectionUnread> = connectionBehindImpl;
+
+/** Takes the handle, the call's context and an occurrence as `occurrenceAt` of `substrate/obligations` reads it, and
+ *  returns the documents that hold the amounts of its event and the limits of its duty: none where the duty states no
+ *  limits, and `null` where one can't be told to the call. `reachOf` goes by it, and whoever states the leg lists them
+ *  with what else holds the occurrence. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+export const amountsBehind: (
+  evidencing: Evidencing,
+  ctx: CallContext,
+  occurrence: OccurrenceRead,
+) => readonly Id<string>[] | null = amountsBehindImpl;
 
 // ---- a document as a case may tell it ----
 

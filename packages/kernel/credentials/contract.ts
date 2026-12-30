@@ -256,11 +256,13 @@ export const startCredentials: (
  *  produces sight. It opens no session, is no use of one, and is made anew for each look. Whoever holds this looks for
  *  a member only at what that member asked for; but `intake/source-parts` looks for every active member at what they
  *  may see of a source, asked or not, while a complete copy of the team's record is made, to lock it for them alone or
- *  to tell them alone that it isn't locked; and the composition root looks for the member behind a sweep, whether the
- *  team already holds a more final document of what a link of its run names, and for a member who has a request for
- *  work, or is to be given one, whether they may see all it names. What is found is told to that member alone, but such
- *  a document, which whoever reads the sweep is told, and which is only ever one that the whole team may see; and that
- *  a request for work isn't with that member, or can't be given to them, with no reason. */
+ *  to tell them alone that it isn't locked; `slice/case-preparation` looks for each owner of a project whether something
+ *  suggested against a claim of a prepared case waits for their decision, of which others learn only that their
+ *  agreement is awaited; and the composition root looks for the member behind a sweep, whether the team already holds
+ *  a more final document of what a link of its run names, and for a member who has a request for work, or is to be
+ *  given one, whether they may see all it names. What is found is told to that member alone, but such a document, which
+ *  whoever reads the sweep is told, and which is only ever one that the whole team may see; and that a request for work
+ *  isn't with that member, or can't be given to them, with no reason. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
@@ -268,9 +270,10 @@ export const startCredentials: (
 export type AwayCredentials = (member: Actor) => AwayCredential;
 
 /** Takes credentials' hold, and returns what makes the credential of a member away, for the composition root to give
- *  the package that keeps standing questions and `intake/source-parts`, which locks each member's part of a team's
- *  copy, and no other; the root itself uses it to answer `heldLater` of `intake/gathering` for the member behind a
- *  sweep, and `mayBeAsked` of `ui/feed` for a member a request for work is with. */
+ *  the package that keeps standing questions, `slice/case-preparation`, which keeps prepared cases and what their owners
+ *  agreed to, and `intake/source-parts`, which locks each member's part of a team's copy, and no other; the root itself
+ *  uses it to answer `heldLater` of `intake/gathering` for the member behind a sweep, and `mayBeAsked` of `ui/feed` for
+ *  a member a request for work is with. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 export const awayCredentials: (root: CredentialsRoot) => AwayCredentials = awayCredentialsImpl;
 

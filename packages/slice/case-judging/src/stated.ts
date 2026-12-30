@@ -171,6 +171,15 @@ const DATES: readonly {
   readonly form: string;
   readonly read: (named: Named) => readonly string[];
 }[] = [
+  // `FY24`, `FY 2023-24`: a year as an office writes its own.
+  {
+    group: "y12",
+    form: `FY ?'?(?<y12>${YEAR}|\\d{2})(?:[-/](?<z12>\\d{4}|\\d{2}))?(?!\\p{Nd})`,
+    read: ({ y12, z12 }) => {
+      const [first, last] = [y12, z12].map((year) => (year?.length === 2 ? `20${year}` : year));
+      return last === undefined ? [first as string] : [`${first}/${last}`];
+    },
+  },
   {
     group: "y1",
     form: `(?<y1>\\d{4})-(?<m1>0[1-9]|1[0-2])-(?<d1>${DAY})(?!\\p{Nd})`,
@@ -244,7 +253,12 @@ const MONTH_ALONE = new RegExp(
 
 type Dated = { readonly said: string; readonly from: number; readonly to: number; readonly days: readonly string[] };
 
-export function datesIn(text: string): readonly Dated[] {
+/** A month written in capitals, as minutes and letterheads have it. */
+const MONTH_IN_CAPITALS =
+  /(?<!\p{L})(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER|JAN|FEB|MAR|APR|JUN|JUL|AUG|SEPT?|OCT|NOV|DEC)(?!\p{L})/gu;
+
+export function datesIn(written: string): readonly Dated[] {
+  const text = written.replace(MONTH_IN_CAPITALS, (month) => `${month.slice(0, 1)}${month.slice(1).toLowerCase()}`);
   const found: Dated[] = [];
   for (const match of text.matchAll(DATE)) {
     const named = match.groups as Named;
@@ -286,8 +300,17 @@ function spokenOf(day: string): readonly string[] {
 /** One reading of a figure: its value in one spelling, with a minus sign where it is below nothing, and its unit:
  *  `percent`, `points` of a percentage, a currency's code, `digest` for a fingerprint, or `edition` for the number of
  *  one, which is a name and no amount. */
-type Reading = { readonly value: string; readonly unit: string | null };
-type Figure = { readonly said: string; readonly readings: readonly Reading[] };
+export type Reading = { readonly value: string; readonly unit: string | null };
+export type Figure = {
+  readonly said: string;
+  readonly readings: readonly Reading[];
+  /** Of a figure a sentence states: how it says that the amount isn't given to the last digit, `null` where it doesn't;
+   *  and what the last place it prints is worth, `null` where it prints an amount in full. */
+  readonly hedged?: Hedge | null;
+  readonly place?: number | null;
+};
+/** `near` it either way; `over` it; `under` it and close, as `nearly` is; or `below` it, which may be far. */
+type Hedge = "near" | "over" | "under" | "below";
 
 const SMALL =
   "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
@@ -313,8 +336,8 @@ const IN_HEX = "(?<![\\p{L}\\p{Nd}])(?<digest>[0-9a-f]{64})(?![\\p{L}\\p{Nd}])";
 const FIGURE = new RegExp(`${IN_HEX}|${IN_DIGITS}|${IN_WORDS}`, "giu");
 
 const EDITION = "edition";
-const PERCENT = "percent";
-const POINTS = "points";
+export const PERCENT = "percent";
+export const POINTS = "points";
 const DIGEST = "digest";
 const ofEdition = (text: string, from: number): boolean =>
   /(?<!\p{L})edition (?:no\. |number )?$/iu.test(text.slice(Math.max(0, from - 17), from));
@@ -405,6 +428,28 @@ function signsIn(text: string): (from: number, to: number) => Signs {
   };
 }
 
+// `y0t5qf` asks that an amount says whether it is rounded; in a sentence these words do.
+const HEDGED: readonly (readonly [Hedge, RegExp])[] = [
+  [
+    "near",
+    /(?<!\p{L})(?:about|around|roughly|approximately|approx\.?|close to|some|an? estimated|circa) (?:an? |the )?$|~ ?$/iu,
+  ],
+  ["over", /(?<!\p{L})not? (?:less|fewer) than (?:an? |the )?$/iu],
+  ["under", /(?<!\p{L})(?:nearly|almost|up to|as (?:much|many) as) (?:an? |the )?$/iu],
+  ["below", /(?<!\p{L})(?:under|(?:less|fewer|not? more) than|below|at most) (?:an? |the )?$/iu],
+  [
+    "over",
+    /(?<!\p{L})(?:more than|over|above|at least|upwards of|greater than|exceed(?:s|ed|ing)?|topp?(?:s|ed|ing)) (?:an? |the )?$/iu,
+  ],
+];
+function hedgeOf(text: string, from: number, to: number): Hedge | null {
+  const before = text.slice(Math.max(0, from - 24), from);
+  const after = text.slice(to, to + 14);
+  if (/^(?:\+| or more(?!\p{L}))/u.test(after)) return "over";
+  if (/^(?:-odd| or so(?!\p{L}))/u.test(after)) return "near";
+  return HEDGED.find(([, form]) => form.test(before))?.[0] ?? null;
+}
+
 type Written = {
   /** Which of the figures found it is. */
   place: number;
@@ -450,9 +495,15 @@ function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonl
         found.push({
           said: match[0],
           readings: readingsOf(
-            { value: String(wordsValue(words)), unit: unitOf(unitWord) ?? (ofEdition(text, from) ? EDITION : null) },
+            {
+              value: String(
+                wordsValue(words) * (/(?<!\p{L})half an? $/iu.test(text.slice(0, from).slice(-8)) ? 0.5 : 1),
+              ),
+              unit: unitOf(unitWord) ?? (ofEdition(text, from) ? EDITION : null),
+            },
             signsAt(from, to),
           ),
+          ...(all ? {} : { hedged: hedgeOf(text, from, to), place: null }),
         });
       continue;
     }
@@ -460,6 +511,8 @@ function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonl
     if (/[\p{L}\p{Nd}]-?$/u.test(before) && !/\p{Nd}-$/u.test(before)) continue;
     if (/\p{Lu}-\d{4}-$/u.test(text.slice(Math.max(0, from - 7), from))) continue;
     if (/^(?:st|nd|rd|th)(?!\p{L})/iu.test(text.slice(to, to + 3))) continue;
+    // `the 1990s` is ten years, and no amount.
+    if (/^(?:1[89]|2[01])\d0$/.test(digits as string) && /^s(?!\p{L})/u.test(text.slice(to, to + 2))) continue;
     // A letter that stands for a scale does so only of money: `5m` may be five metres.
     const scaled = scale ?? (short !== undefined && sign !== undefined ? short : "");
     const core = (digits as string).startsWith(".") ? `0${digits}` : (digits as string);
@@ -471,9 +524,17 @@ function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonl
     written.push({ place: found.length, from, to, core, scale: scaled, unit: read.unit, signs });
     // `points` alone may be a percentage's or a score's.
     const isPoints = read.unit === null && /^ points?(?!\p{L})/u.test(text.slice(to, to + 8));
+    const decimals = core.split(".")[1]?.length ?? 0;
+    const times = scaled === "" ? 1 : Number(read.value) / Number(core.replaceAll(",", ""));
     found.push({
       said,
       readings: [...readingsOf(read, signs), ...(isPoints ? readingsOf({ ...read, unit: POINTS }, signs) : [])],
+      ...(all
+        ? {}
+        : {
+            hedged: hedgeOf(text, from, to),
+            place: scaled !== "" || read.unit === PERCENT || read.unit === POINTS ? times * 10 ** -decimals : null,
+          }),
     });
   }
   // `$2 to 3 million` is two million to three, and either end may be read as the other's kind.
@@ -627,6 +688,8 @@ export type Held = {
   /** Values that stand alone as a whole text, as a calculation's result is printed: such a number carries no unit and
    *  may be a share, spoken of as a percentage. */
   readonly bare: ReadonlySet<string>;
+  /** What the capitals of the names in it come to, read once and only where that is asked. */
+  readonly initials: () => ReadonlySet<string>;
 };
 
 const nameForm = (text: string): string => forNames(plain(text)).toLowerCase();
@@ -638,6 +701,7 @@ export function heldIn(all: readonly string[]): Held {
   const days = new Set<string>();
   const figures = new Map<string, Set<string | null>>();
   const bare = new Set<string>();
+  let initials: ReadonlySet<string> | null = null;
   for (const text of all.map((one) => timeApart(plain(dashesApart(one))))) {
     const dates = [...datesIn(text)].sort((a, b) => a.from - b.from);
     for (const date of dates) for (const day of date.days) for (const said of spokenOf(day)) days.add(said);
@@ -657,6 +721,10 @@ export function heldIn(all: readonly string[]): Held {
     days,
     figures,
     bare,
+    initials: () => {
+      initials ??= initialsIn(texts);
+      return initials;
+    },
   };
 }
 
@@ -685,21 +753,128 @@ const figureHeld = ({ readings }: Figure, held: readonly Held[]): boolean =>
     }),
   );
 
-/** The first quotation, date, figure or name of a sentence that nothing it cites holds, or `null`. A name may also be
- *  among `names`. */
-export function notHeld(stated: Stated, held: readonly Held[], names: Phrases): string | null {
-  const quotation = stated.quotations.find((words) => !held.some(({ texts }) => texts.holds(words)));
-  if (quotation !== undefined) return quotation;
-  const date = stated.dates.find(
-    ({ days }) =>
-      !days.some((day) => held.some((one) => one.days.has(day) || (one.figures.has(day) && /^\d{4}$/.test(day)))),
-  );
-  if (date !== undefined) return date.said;
-  const figure = stated.figures.find((one) => !figureHeld(one, held));
-  if (figure !== undefined) return figure.said;
+/** What the last digit of an amount that isn't zero is worth, and five times that where it is a five. */
+function grainOf(amount: string): number {
+  const [whole = "", part = ""] = amount.replace("-", "").split(".");
+  const digits = `${whole}${part}`;
+  const zeros = digits.length - digits.replace(/0+$/, "").length;
+  return (digits.at(-1 - zeros) === "5" ? 5 : 1) * 10 ** (zeros - part.length);
+}
+/** From where to where an amount may lie that a figure tells in words such as `about` and `nearly`, or rounded to the
+ *  last place it prints; `null` where the figure is one amount and no other. It is used to compare sizes alone. */
+export function spanOf({ hedged = null, place = null }: Figure, { value: amount }: Reading): Span | null {
+  const size = Math.abs(Number(amount));
+  const grain = grainOf(amount);
+  if (hedged === "over") return [size, size + grain];
+  // `less than 1%` is how anyone says a small part, however small, but not of nothing.
+  if (hedged === "below" && size <= 1) return [Math.min(LEAST, size), size];
+  if (hedged === "under" || hedged === "below") return [size - Math.min(grain, 0.15 * size), size];
+  if (hedged === "near") return around(size, grain / 2);
+  return place === null ? null : around(size, place / 2);
+}
+export type Span = readonly [number, number];
+const LEAST = 1e-6;
+const around = (size: number, half: number): Span => {
+  const reach = Math.min(half, 0.1 * size);
+  return [size - reach, size + reach];
+};
+/** Whether an amount lies in a span, what a computer's own rounding does to either let pass. */
+export const lies = (size: number, [low, high]: Span): boolean =>
+  size >= low - 1e-9 * Math.abs(low) && size <= high + 1e-9 * Math.abs(high);
+
+/** Whether a unit in the evidence is no other than that of a figure. */
+export const fitsUnit = (stated: string | null, held: string | null): boolean => {
+  const shares = [PERCENT, POINTS];
+  if (held === EDITION || held === DIGEST || stated === EDITION || stated === DIGEST) return false;
+  if (stated === null || held === null) return !shares.includes((stated ?? held) as string);
+  return stated === held || (stated === POINTS && held === PERCENT);
+};
+/** Whether evidence holds an amount that a figure tells as no more than near it. */
+// canon:y0t5qf — Every amount states its precision: exact, rounded, approximate or a range
+export const roundsHeld = (figure: Figure, held: readonly Held[]): boolean =>
+  figure.readings.some((reading) => {
+    const span = spanOf(figure, reading);
+    if (span === null) return false;
+    const isBelow = reading.value.startsWith("-");
+    const fits = (amount: string, times: number): boolean =>
+      amount.startsWith("-") === isBelow && lies(Math.abs(Number(amount)) * times, span);
+    return held.some(
+      ({ figures, bare }) =>
+        [...figures].some(
+          ([amount, units]) => [...units].some((unit) => fitsUnit(reading.unit, unit)) && fits(amount, 1),
+        ) ||
+        (reading.unit === PERCENT && [...bare].some((amount) => fits(amount, 100))),
+    );
+  });
+
+/** Whether evidence holds a quotation, each part of it where the writer left words out or put some in brackets. */
+const quotationHeld = (words: string, held: readonly Held[]): boolean => {
+  const parts = words.split(/ ?(?:\.\.\.+|\[[^\]]*\][\p{L}\p{M}]*) ?/u).filter((part) => /[\p{L}\p{Nd}]/u.test(part));
+  return held.some(({ texts }) => texts.holds(words) || (parts.length > 0 && parts.every((part) => texts.holds(part))));
+};
+
+/** Another way evidence may write a name: in the plural or the singular; and one of capitals alone for the words they
+ *  stand for, or those words for it. An office, or a name of more words than one, may stand there in small letters. Any
+ *  other keeps its capitals: `the bank` is no Mr. Banks, and `the` isn't short for Tom Henry Evans. */
+function isWrittenSo(part: string, { texts, names, initials }: Held): boolean {
+  const other = /s$/i.test(part) ? part.slice(0, -1) : `${part}s`;
+  const one = part.toLowerCase().replace(/s$/, "");
+  if (!TWO_NAMES.has(one) && texts.holds(other)) return true;
+  if ((part.includes(" ") || OFFICES.has(one)) && names.holds(other.toLowerCase())) return true;
+  if (/^\p{Lu}{3,8}$/u.test(part)) return initials().has(part);
+  const short = initialsOf(part.split(" "));
+  return short.length >= 3 && !OPENERS.has(short.toLowerCase()) && !SHORT_WORDS.has(short) && texts.holds(short);
+}
+/** Names that with an `s` are another's: Adam Chen is no Adams. */
+const TWO_NAMES: ReadonlySet<string> = new Set(
+  `adam andrew bank brook daniel david edward field henry jacob matthew michael peter phillip richard robert
+  roger samuel simon stephen steven william wood`.split(/\s+/),
+);
+/** Common words that a paper written in capitals has, and that are short for no name. */
+const SHORT_WORDS: ReadonlySet<string> = new Set(
+  `WAS WERE HAS HAD HAVE ARE BEEN CAN MAY DID DOES WILL GOT GET SAW SEE SAID SAY PAY PAID ACT TAX FEE DUE NEW OLD DAY WAY
+  PER SET PUT RAN MET MADE TERM DATE`.split(/\s+/),
+);
+const initialsOf = (words: readonly string[]): string =>
+  words.flatMap((word) => (/^\p{Lu}/u.test(word) ? [word.slice(0, 1)] : [])).join("");
+/** What the capitals of each run of up to eight names in a row come to. */
+function initialsIn(texts: readonly string[]): ReadonlySet<string> {
+  const found = new Set<string>();
+  for (const text of texts)
+    for (const [run] of forNames(text).matchAll(RUN)) {
+      const all = initialsOf(run.split(" "));
+      for (let from = 0; from < all.length; from++)
+        for (let to = from + 3; to <= Math.min(all.length, from + 8); to++) found.add(all.slice(from, to));
+    }
+  return found;
+}
+
+/** One thing a text states that nothing it is held to holds. */
+export type Missing =
+  | { readonly is: "quotation"; readonly said: string }
+  | { readonly is: "date"; readonly said: string; readonly days: readonly string[] }
+  | { readonly is: "figure"; readonly said: string; readonly figure: Figure }
+  | { readonly is: "name"; readonly said: string; readonly ways: NameSaid["ways"] };
+
+/** Every quotation, date, figure and name of a text that nothing it cites holds, in that order. A name may also be among
+ *  `names`. */
+export function allNotHeld(stated: Stated, held: readonly Held[], names: Phrases): readonly Missing[] {
+  const isDay = (day: string): boolean =>
+    held.some((one) => one.days.has(day) || (one.figures.has(day) && /^\d{4}$/.test(day)));
   const known = (part: string): boolean => {
     const words = part.toLowerCase();
-    return names.holds(words) || held.some((one) => one.names.holds(words));
+    return names.holds(words) || held.some((one) => one.names.holds(words) || isWrittenSo(part, one));
   };
-  return stated.names.find(({ ways }) => !ways.some((parts) => parts.every(known)))?.said ?? null;
+  return [
+    ...stated.quotations
+      .filter((words) => !quotationHeld(words, held))
+      .map((said) => ({ is: "quotation", said }) as const),
+    ...stated.dates.filter(({ days }) => !days.some(isDay)).map((one) => ({ is: "date", ...one }) as const),
+    ...stated.figures
+      .filter((one) => !figureHeld(one, held) && !(one.hedged != null && roundsHeld(one, held)))
+      .map((figure) => ({ is: "figure", said: figure.said, figure }) as const),
+    ...stated.names
+      .filter(({ ways }) => !ways.some((parts) => parts.every(known)))
+      .map((one) => ({ is: "name", ...one }) as const),
+  ];
 }

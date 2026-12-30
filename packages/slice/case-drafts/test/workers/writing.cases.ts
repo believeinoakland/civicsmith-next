@@ -145,6 +145,7 @@ export const Cases = casesObject({
           key: null,
           name: "Ana Ruiz",
           basis: "act",
+          told: { is: "by_name" },
           beside: null,
           cites: [{ to: "material", document: "INFO-1", capture: null }],
         },
@@ -170,7 +171,16 @@ export const Cases = casesObject({
         sentences: [says("We left out one thing.", { cites: [{ to: "exclusion", key: String(agenda?.key) }] })],
         exclusions: [{ key: String(agenda?.key), what: "The agenda", why: "It was never posted." }],
       },
-      people: [{ key: String(person?.key), name: "Ana Ruiz", basis: "position", beside: null, cites: [] }],
+      people: [
+        {
+          key: String(person?.key),
+          name: "Ana Ruiz",
+          basis: "position",
+          told: { is: "by_name" },
+          beside: null,
+          cites: [],
+        },
+      ],
       disclosures: [{ says: "It is still not settled.", of: { contradiction: "CONTRA-1" } }],
     });
     const now = (await w.shown(draft)).parts;
@@ -190,7 +200,7 @@ export const Cases = casesObject({
     for (const words of [
       { findings: [{ role: "relied_on", key: gone }] },
       { disclosures: [{ says: "It is.", key: gone }] },
-      { people: [{ key: gone, name: "Ana Ruiz", basis: "act", beside: null, cites: [] }] },
+      { people: [{ key: gone, name: "Ana Ruiz", basis: "act", told: { is: "by_name" }, beside: null, cites: [] }] },
     ] as const)
       assert.equal(await w.refusedWrite(draft, words), "entry_unknown");
   },
@@ -203,7 +213,14 @@ export const Cases = casesObject({
     const long = [says("é".repeat(sentence))];
     assert.equal(await w.refusedWrite(draft, { account: long }), "accepted");
     const work = { team: "A team", title: "A case", address: "https://example.org" };
-    const person = { key: null, name: "Ana Ruiz", basis: "act", beside: null, cites: [] } as const;
+    const person = {
+      key: null,
+      name: "Ana Ruiz",
+      basis: "act",
+      told: { is: "by_name" },
+      beside: null,
+      cites: [],
+    } as const;
     const levels = Array.from({ length: cites + 1 }, (_, n) => ({ to: "look", look: `look-${n}` }) as const);
     for (const words of [
       { account: [says("é".repeat(sentence + 1))] },
@@ -246,11 +263,18 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const draft = await w.start();
     for (const name of ["Ana Ruiz (510) 555-0142", "Ana Ruiz, 1221 Oak Street"]) {
-      const people = [{ key: null, name, basis: "act", beside: null, cites: [] }] as const;
+      const people = [{ key: null, name, basis: "act", told: { is: "by_name" }, beside: null, cites: [] }] as const;
       assert.equal(await w.refusedWrite(draft, { people }), "text_malformed", name);
       const kept = C.textKept(w.caseDrafts, name, "name");
       assert.deepEqual(kept.ok ? kept : [kept.code, factsOf(kept)], ["text_malformed", { reason: "contact" }], name);
       assert.deepEqual(C.textKept(w.caseDrafts, ` ${name} `, "words"), { ok: true, value: name });
+      // Nor may a title told in the place of a name hold one, or that name.
+      for (const title of [name, "Director RUIZ, Ana", " "]) {
+        const by = [
+          { key: null, name: "Ana Ruiz", basis: "act", told: { is: "by_title", title }, beside: null, cites: [] },
+        ];
+        assert.equal(await w.refusedWrite(draft, { people: by as never }), "text_malformed", title);
+      }
       // Whom a case is addressed to may be a person too.
       const addressed = { to: name, for: "a public vote" };
       assert.equal(await w.refusedWrite(draft, { addressed }), "text_malformed", name);
@@ -275,7 +299,16 @@ export const Cases = casesObject({
           says("Somebody told us.", { cites: [onFinding(hidden)] }),
           says("They told us twice.", { cites: [onFinding(hidden)] }),
         ],
-        people: [{ key: null, name: "Ana Ruiz", basis: "act", beside: null, cites: [onFinding(hidden)] }],
+        people: [
+          {
+            key: null,
+            name: "Ana Ruiz",
+            basis: "act",
+            told: { is: "by_name" },
+            beside: null,
+            cites: [onFinding(hidden)],
+          },
+        ],
         disclosures: [{ says: "It is open.", of: calculation("CALC-SECRET") }],
       },
       "ann",
@@ -286,7 +319,7 @@ export const Cases = casesObject({
     for (const guess of [hidden, other, "INQ-2026-9999-no-such-question"]) {
       const cites = [kept, onFinding(guess)];
       const [ana] = parts.people.words ?? [];
-      const people = [{ key: ana?.key, name: "Ana Ruiz", basis: "act", beside: null, cites }];
+      const people = [{ key: ana?.key, name: "Ana Ruiz", basis: "act", told: { is: "by_name" }, beside: null, cites }];
       assert.equal(await w.refusedWrite(draft, { account: [says("So.", { cites })] }), "cite_unknown", guess);
       assert.equal(await w.refusedWrite(draft, { people }), "cite_unknown", guess);
     }
@@ -322,7 +355,16 @@ export const Cases = casesObject({
         ],
         account: [says("Somebody told us.", { cites: [onFinding(hidden), onFinding(open)] })],
         disclosures: [{ says: "It is open.", of: { calculation: "CALC-SECRET" } }],
-        people: [{ key: null, name: "Ana Ruiz", basis: "act", beside: null, cites: [onFinding(hidden)] }],
+        people: [
+          {
+            key: null,
+            name: "Ana Ruiz",
+            basis: "act",
+            told: { is: "by_name" },
+            beside: null,
+            cites: [onFinding(hidden)],
+          },
+        ],
       },
       "ann",
     );
@@ -413,7 +455,9 @@ export const Cases = casesObject({
     const [a, b] = [await w.question("Who tipped us?", MINE), await w.question("Who else knew?", MINE)];
     const draft = await w.start({}, "ann");
     const account = [says("The first.", { cites: [onFinding(a)] }), says("The second.", { cites: [onFinding(b)] })];
-    const people = [{ key: null, name: "Ana Ruiz", basis: "act", beside: null, cites: [onFinding(a)] }] as const;
+    const people = [
+      { key: null, name: "Ana Ruiz", basis: "act", told: { is: "by_name" }, beside: null, cites: [onFinding(a)] },
+    ] as const;
     await w.write(draft, { account, people }, "ann");
     const kept = (sentence: number) => [{ keep: { in: sentence, cite: 0 } }];
     await w.write(draft, {
@@ -438,7 +482,9 @@ export const Cases = casesObject({
     const seen = { account: [says("So.", { cites: [{ keep: { in: 1, cite: 0 } }] })] };
     assert.equal(await w.refusedWrite(draft, seen, "ann"), "keep_unknown");
     const person = String(parts.people.words?.[0]?.key);
-    await w.write(draft, { people: [{ key: person, name: "Ana Ruiz", basis: "tie", beside: null, cites: kept(0) }] });
+    await w.write(draft, {
+      people: [{ key: person, name: "Ana Ruiz", basis: "tie", told: { is: "by_name" }, beside: null, cites: kept(0) }],
+    });
     assert.deepEqual((await w.shown(draft, "ann")).parts.people.words?.[0]?.cites, [onFinding(a)]);
     // One not given back is dropped.
     await w.write(draft, { account: [says("The first.")] });
@@ -502,7 +548,14 @@ export const Cases = casesObject({
       await w.write(draft, { person_facts: [{ ...race, key: String(held?.key), why: "It is what the rule is of." }] });
       assert.equal((await w.shown(draft)).parts.person_facts.words?.[0]?.key, held?.key);
 
-      const jane = { key: null, name: "Jane Doe", basis: "act", beside: null, cites: [] } as const;
+      const jane = {
+        key: null,
+        name: "Jane Doe",
+        basis: "act",
+        told: { is: "by_name" },
+        beside: null,
+        cites: [],
+      } as const;
       const beside = "She asks to be named.";
       assert.deepEqual(await told({ people: [{ ...jane, beside }] }), { code: "not_an_owner", part: "people" });
       await w.write(draft, { people: [jane] }, "ann");
@@ -612,7 +665,14 @@ export const Cases = casesObject({
       const fine = says("It was leased.");
       const looks = Array.from({ length: most + 1 }, (_, n) => ({ to: "look", look: `look-${n}` }) as const);
       const thing = { key: null, what: "The minutes", why: "It was never posted." };
-      const person = { key: null, name: "Ana Ruiz", basis: "act", beside: null, cites: [] } as const;
+      const person = {
+        key: null,
+        name: "Ana Ruiz",
+        basis: "act",
+        told: { is: "by_name" },
+        beside: null,
+        cites: [],
+      } as const;
       const framedBy = { set: "BIAS-2026-aaaaaaaaaaaaaaaa", statement: "s0001" };
       for (const [words, told] of [
         [{ title: "x".repeat(line + 1) }, { code: "text_malformed", part: "title", size: line + 1, bound: line }],
