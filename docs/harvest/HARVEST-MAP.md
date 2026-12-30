@@ -2161,6 +2161,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1301** [The team itself makes the lasting Cloudflare key by which its AI keys are stored, when it first pastes one](rulings/1301.md). 30 December, Bob
 - **1302** [Five flaws of the AI tests are mended, although some answers then count as right that didn't](rulings/1302.md). 30 December, Bob
 - **1303** [No AI model is tried now](rulings/1303.md). 30 December, Bob
+- **1306** [No Port session starts until the protocol with the Assistant's AIs is settled](rulings/1306.md). 30 December, Bob
 
 ### Leaning, not yet firm
 
