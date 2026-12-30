@@ -9,11 +9,12 @@ All of it compiles with tests: ui/action, ui/matter, edge/words, and app/plane. 
 
 ## Part 5
 1. Merge origin/main in (1284 may be on it by then). Port B's claude/sm-b14-binds changes ui/matter's published-form.ts and rule.ts, and edge/words' screens.ts: this branch touches neither of the first two.
-2. A blind reader of the whole: nobody but the writers has read part 2's 915b9ccde, part 3's 36f14d27f (both read here in part: the letters' files, action-letters, stating and the diff of the second), f63b73c95 (letters) and 2bcc8cfcb (Matter).
+2. DONE (findings.md; its mends d96f1fae9 are read by nobody else). Was: a blind reader of the whole: nobody but the writers has read part 2's 915b9ccde, part 3's 36f14d27f (both read here in part: the letters' files, action-letters, stating and the diff of the second), f63b73c95 (letters) and 2bcc8cfcb (Matter).
 3. Draw: ui/action's screens (draw.ts in ui-action/ was written for the old contracts), and Matter with an escalation at `notification`, `legal_tools`, `political_accountability` and `response_evaluation`: new in src/acting.ts. ui-drawings.md then says where Matter differs.
 4. The checks once: ui/action, ui/matter, ui/projects, ui/home, ui/interface, edge/words, app/plane; then the pull request with body.md.
 
 ## Noted
 - n7jtqhner on `beforeStarting` of slice/action-dates (which statement can't go, and why) stands: small, but a contract's change, so left for whoever has that package. Start an action tells the ways on for all alike meanwhile.
 - No list tells which actions rest on an earlier determination of an escalation's line, so attaching offers all of the project.
-- Open on packages this branch now changes, and not looked into (below-2.txt has those beneath too): ui/matter n0b0rxd7m (s4een1), nrt61pq9r (hy2tqr), nmc8rysr5 (72p2gr); ui/projects ntky5p503, n43c6npn9; edge/words nebxk0z4n (flaw), nqepvvgwv. By item 440 they are settled, or shown to ask nothing, before the merge.
+- The notices on packages this branch changes are settled in findings.md: four more in ids.txt; ntky5p503 and n43c6npn9 wait for item 1229's unit (Port B), nebxk0z4n for unit 14b.
+- origin/main is 9 commits ahead: merge it before the first run. The reader ran no test; all seven packages typecheck.

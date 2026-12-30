@@ -1,4 +1,4 @@
-Four finished units in one, so that the packages they share are checked once: the black over an address in a PDF and a duty's hidden day (item 1224), a covered cell of a table (item 1226), photos that were public (item 1217), and facts about people in a case's own words (unit `material-trait`, to Bob's items 1180 and 1185). All stand on item 1204, which is on main.
+Five finished units in one, so that the packages they share are checked once: the black over an address in a PDF and a duty's hidden day (item 1224), a covered cell of a table (item 1226), photos that were public (item 1217), facts about people in a case's own words (unit `material-trait`, to Bob's items 1180 and 1185), and pull request 1284: a copy of any letter the team sent, and a duty's amounts under a leg (item 1246). The first four stand on item 1204, which is on main.
 
 ## Item 1224: a duty's hidden day, the black over words in a PDF, an old title
 
@@ -26,25 +26,30 @@ In a sheet, a table of separated values or a table of an office file, only the h
 2. A workbook's cell goes whole, as before, where it holds a number, a date, a formula or what one gave, a heading its table names its column by, or words the format writes by codes. Where more went that way than was to be covered, the copy says so: a new reason, "whole cells of a sheet, and results of its formulas, that could tell what is covered", on the case's page and on the screens.
 3. The copy is still proved by reading it back: each cut cell must say exactly what it said with marks in the gaps, and what was covered is looked for by itself in every other cell and hidden part. A copy in which another cell holds the same address is refused and says where.
 4. A house number and a street that stand in two cells are looked for as one address: a street called Main refuses no copy that says "Main contractor". `redactFile` takes this as a new option, `together`.
-5. **What a formula gave goes too, where it could tell of a covered cell.** Before, `=LEFT(A2,6)` kept a piece of the street and `=LEN(A2)` its length. A mark stands for the result and the formula stays, so a program works it out again. The rule lists what may stay: a result stays only where every sign of the formula is understood, each of its functions is on a list of those known to read nothing but what they are given, and nothing it names leads to a covered cell, directly or through names, ranges and other formulas.
-6. With them go a filter's values, the row heights and column widths that a program had fitted to such cells, a chart's figures and names, a map's places, the words of a drawing and the setting of a form's control that show such a cell, a scenario's value for it, and the items of a list made of such cells.
-7. Of an Excel workbook's parts only those of a known kind are carried once a cell is covered; any other stays behind, and so does a sheet that the workbook doesn't name.
-8. Covered copies of workbooks (XLSX, ODS) made before are made anew, and a prepared case that stated one lapses, as with PDFs.
+5. **What a formula gave, and what stands beside the cells, by two short lists.** Before, `=LEFT(A2,6)` kept a piece of the street and `=LEN(A2)` its length. Nothing is followed to find that out: what isn't on a list goes, so the rule can be checked by reading it once.
+   - A formula keeps its result only where it is made of numbers, texts, signs of reckoning and comparison, single cells, ranges with both ends written, and these functions: `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `COUNTA`, `COUNTBLANK`, `PRODUCT`, `MEDIAN`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `INT`, `TRUNC`, `ABS`, `SIGN`, `MOD`, `SQRT`, `POWER`, `IF`, `IFERROR`, `AND`, `OR`, `NOT`, `TRUE`, `FALSE`, `ISBLANK`, `ISERROR`, `ISNUMBER`, `ISTEXT`, `LEFT`, `RIGHT`, `MID`, `LEN`, `TRIM`, `UPPER`, `LOWER`, `PROPER`, `CONCATENATE`, `VALUE`, `DATE`, `YEAR`, `MONTH`, `DAY`; and where none of those cells is covered or lost its own result.
+   - Of every other formula a mark stands for the result, and the formula stays, so that a program works it out again when it opens the copy.
+   - A chart, and a shape that shows a cell, keep their figures and words only where all they are drawn from is such ranges with nothing covered and no lost result in them. Else a chart keeps its form and where it is drawn from, and loses its titles too.
+   - Of the parts beside the cells only those of a known kind stay, and only where the workbook leads to them.
+6. With these go a filter's values, and the row heights and column widths that a program had fitted to such cells.
+7. Covered copies of workbooks (XLSX, ODS) made before are made anew, and a prepared case that stated one lapses, as with PDFs.
 
-**Limit: which workbooks now give no copy once a cell in them is covered.** The member is told that the file can't be copied, and may give another, such as the sheet saved without that part.
-- An Excel workbook with a pivot table, whatever is covered (as before), an ActiveX control or a sheet of old macros (Excel 4).
-- An OpenDocument workbook whose pivot table is made of a covered cell, or of one that lost its result.
-- One with a linked ("camera") picture of such a cell; or in which such a cell is itself a picture placed in the cell, a picture fetched by a formula, a linked data type, or an error that Excel keeps details of.
+**Limit: which results are lost though they may tell nothing, once any cell of the workbook is covered.**
+- Every total and count over a range with a covered cell in it, and whatever is worked out from it.
+- Every formula with anything beside the list above, whatever it reads: a named cell or range, a look-up (`VLOOKUP`, `XLOOKUP`, `INDEX`, `MATCH`), a sum or count by a condition (`SUMIF`, `COUNTIFS`), `SUBTOTAL`, `TODAY`, `TEXT`, a table's column by its name (`Table1[Payee]`), a whole column or row (`B:B`), an array or a spilled range, another workbook, several sheets at once, a table of trial values, an add-in's function. *Tradeoff:* a workbook written with these shows marks in many places until a program works it out again; the copy says that results were left out.
+- A chart drawn from a named range, a whole column or figures of its own loses its figures and words.
+
+**Limit: what else goes from such a workbook.** What a form's controls were set to (in OpenDocument of those linked to a cell), scenarios, queries and connections, named sheet views, what the workbook kept of other workbooks' cells and of live data, properties linked to a cell, the fields of a linked data type, and pictures placed in cells, which then show as an error. A dynamic array becomes an array of the older kind.
+
+**Limit: which workbooks give no copy once a cell in them is covered.** The member is told that the file can't be copied, and may give another, such as the sheet saved without that part.
+- One with a pivot table, whatever is covered (in Excel as before; in OpenDocument new).
+- An Excel workbook with an ActiveX control, a sheet of old macros (Excel 4) or old dialogs, drawing by hand in ink, or any other unknown part that its sheets name.
+- One with a linked ("camera") picture of cells, unless they are a plain range with nothing covered.
+- An OpenDocument workbook with a scenario, or with an object in it that is neither a chart nor a formula.
 
 A workbook in which nothing is covered is copied as before.
 
-**Limit: which formulas lose their results though they may tell nothing.**
-- Every total, count and look-up over a range with a covered cell in it, and whatever is worked out from it.
-- Any that can't be followed for certain, whatever it reads: `INDIRECT`, `OFFSET`, `CELL`, `GETPIVOTDATA`, a table's column by its name (`Table1[Payee]`), another workbook, several sheets at once (`Jan:Mar!A2`), a spilled range (`A1#`), a table of trial values, a range whose end is worked out (`A1:INDEX(...)`), an add-in's function, and any function that isn't on the list, trigonometry among them.
-- In a workbook with macros all but the plainest (`SUM`, `COUNT`, `IF` and their like).
-- `SUMIF`, `AVERAGEIF` and `LOOKUP` are taken to read as far beside each cell they name as their longest range is long.
-
-**Limit: what is looked for, but not taken out by itself.** A formula's result that somebody pasted as a value, and the cells of another workbook that this one keeps, are searched for the covered words, whole and by four words together. A short piece of an address there stays, as in any other cell of plain words. A row that a filter hid stays hidden; what the filter asked for is gone.
+**Limit: what is looked for, but not taken out by itself.** A formula's result that somebody pasted as a value is searched for the covered words, whole and by four words together. A short piece of an address there stays, as in any other cell of plain words. A row that a filter hid stays hidden; what the filter asked for is gone.
 
 A cut cell is written as plain words in the cell's own look: a bold word within it is no longer bold.
 
@@ -100,6 +105,30 @@ The entry allows a person to be named beside such a fact only where "a document'
 #### Not met either: a flaw as old as the check, raised on `judgeCase` of `slice/case-checks`
 Somebody named in a member's signed account isn't held to a recorded basis (`277yj4`, `0pq0q9`), though the case prints the account.
 
+## Item 1246: a copy of any letter the team sent, and a duty's amounts under a leg (pull request 1284)
+
+**`slice/filings`: a copy of any letter the team sent is nobody else's words** (`n0k85543e`). A letter that another action recorded as sent without a text could be quoted as a source's, from a copy of it in a file with other bytes, or from a reply that has it beneath. Both are refused now. So is a copy of the paper by which another action sent a text, where that paper differs from the text, as one changed by hand does. Letters of an action that the call may not see are still as none (`ba1qzw`). The contract's rule says so, and is a little shorter (97,636 bytes).
+
+**`slice/filings`: an occurrence that lies outside its duty's limits is none** (`n7ytkpc6q`), by the amounts the call itself sees. Nothing is said to be withheld, which would hint at an amount kept from that reader.
+
+**`slice/question-reading`: a leg on a duty with limits counts by its amounts too** (`ny1hrh6fv`).
+- The amounts held of the event, and the limits, bound the leg on capture: by how each figure was read, and by its document's capture. Where it can't be told whether the event lies within, the letter can't be told.
+- Their documents are among those the leg was read through, so shared origins and a source withheld in public go by them.
+- An amount that a call may not see is told as `withheld` alone: neither that the occurrence moved nor that it is gone. That holds too for an amount by which it stood when the leg was written, and that was withdrawn since, and for every state of a limit's figure.
+- The package takes money's handle. The program and the worlds of nine test suites and tools give it, one line each.
+
+#### Decided here: harvest map §6 item 1246 (sessions, items 208 and 243; none of it Bob's words)
+
+- **Money's handle, not `standsOn` alone.** The notice said "by `standsOn`". That answers ids without telling which are the amounts, and never how a figure was read (C, or B once a second member attested it), so the letter would have been too strong.
+- **One bound, `trigger`,** for the day and the amount, so that the closed list `BoundKind` of `slice/basis`, and with it the checker's recompute, stays as it is.
+- **An amount in a limited document doesn't limit the leg.** `withheld` tells it, as with a document that a passage's connection came through.
+- **An amount read from a table has no document that the record tells.** The leg's letter then can't be told, since that document may have come by a weaker way than the figure was read, and two legs aren't said to be independent. Port B's `documentUnder` of `substrate/money` will tell the document; the leg takes it in once that is on `main` (`owed/b13-condition.md`).
+- **No day is compared for a copy of a letter sent without a text:** nobody can say since when its words are the team's. For a reply only a letter that isn't known to be later counts, since a later one may quote the reply.
+
+#### Notices met by the code already
+
+`n1pvmhtgb`, `nhfejerqh`, `nmp75wc8f`, `nnfy0c2rv`: entries rewritten to what pull request 1264 built. `nfgk4dtz8`: filings asks nothing of the registers. `ncv9240en`: nothing in `slice/question-reading` counts the uses of a policy. `n11ykewt3`: nobody must act on `FaceDisclosure`, since a text says `another_teams_case` as `another_team`, whose form is unchanged.
+
 ## Settled as they were joined
 
 - No rule of one unit went against another's. The table over the words of a case (`isMembersText`) needed no new row: photos add no words to the case's type, only `pixels: null`, and why somebody is named beside a fact and the facts themselves have theirs.
@@ -128,7 +157,7 @@ Somebody named in a member's signed account isn't held to a recorded basis (`277
 ## Readings
 
 - Item 1224: three blind readings, the last of its mends by the porting session.
-- Item 1226: four, the last of its mends by the porting session.
+- Item 1226: four, each of which found more ways out, so the rule for formulas and for what stands beside the cells was then made anew (5): no longer what must go is listed, but what may stay.
 - Item 1217: three, the last a short one.
 - `material-trait`: three, and the last one's mends by the porting session.
 - What was settled by hand in the join: read by another session than the one that settled it; no fault found.
@@ -137,12 +166,13 @@ Somebody named in a member's signed account isn't held to a recorded basis (`277
 
 - Item 1224: `njgrz556e`, `nam833n7m` (the width of the black), `n0x0z867a`.
 - Item 1226: `nam833n7m`, its other report (that a cell went whole). With both met, it closes.
+- Item 1246: `n0k85543e`, `n7ytkpc6q`, `ny1hrh6fv`, `n11ykewt3`, `n1pvmhtgb`, `nhfejerqh`, `nmp75wc8f`, `nnfy0c2rv`, `nfgk4dtz8`, `ncv9240en`.
 - Item 1217: the 21 on its entries, those on `wzpvt6` but for a public photo in HEIC, TIFF, AVIF or BMP, which still waits for another file.
 - `material-trait`: `nr9s9jwkg`, `nfvs6zsw7`, `nqek36sne`, `njed4bs98`, `npwxkjqzq`, `ncb3ntjbn`, `neya5d1wd`, `nhr7t5crd`. Open stay `njtb640mn`, `nsqz7c64f` and `nb8dm1wjw` (`23w6jr`), and `ny98cshqq`.
 
 ## Checks
 
-Passed on this branch, once each, with main taken in: `found/redaction`, `found/jurisdictions`, `slice/case-facts`, `slice/public-docket`, `slice/case-document`, `slice/case-judging`, `slice/publication`, `slice/renditions`, `slice/docket`, `slice/docket-signing`, `slice/case-evidence`, `slice/case-drafts`, `slice/review-copies`, `slice/case-check-forms`, `slice/case-checks`, `slice/case-preparation`, `slice/case-signing`, `slice/success-records`, `tool/case-checker`, `edge/words`, `ui/document`, `ui/published` and `ui/case`. `found/images` passed on its own branch and hasn't changed since. Everything else is left to `ci`.
+Passed on this branch, once each, with main taken in: `found/redaction`, `found/jurisdictions`, `slice/case-facts`, `slice/public-docket`, `slice/case-document`, `slice/case-judging`, `slice/publication`, `slice/renditions`, `slice/docket`, `slice/docket-signing`, `slice/case-evidence`, `slice/case-drafts`, `slice/review-copies`, `slice/case-check-forms`, `slice/case-checks`, `slice/case-preparation`, `slice/case-signing`, `slice/success-records`, `tool/case-checker`, `edge/words`, `ui/document`, `ui/published` and `ui/case`. `found/images` passed on its own branch and hasn't changed since. `found/redaction` passed once more after its rule was made anew. What item 1246 changes passed on its own branch, and merging it met no file that the others change. Everything else is left to `ci`.
 
 Four suites failed at first, each by a fault in its own test and none in the code: `slice/case-document`, `slice/docket`, `slice/case-checks` and `tool/case-checker`. The two lists by which `edge/words` knows every code had to learn what photos bring.
 

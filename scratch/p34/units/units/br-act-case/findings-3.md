@@ -9,3 +9,6 @@
 
 ## Cases
 found/rule-questions test/acts.test.ts (person); slice/determinations named.cases.ts (person, two larger events, near midnight); slice/success-records act-told.cases.ts and slice/case-checks chosen.cases.ts (the zone is given, kept and handed back).
+
+## Run
+`once`, each file one time, all passed the first time: found/rule-questions acts, slice/determinations named, slice/success-records act-told, slice/case-checks chosen (r3-*.log). The whole repository typechecks (before the merge of main, which changed only found/ai-gate). Key lists are right. Commit e8ae18dc36, then main merged (2646595075).

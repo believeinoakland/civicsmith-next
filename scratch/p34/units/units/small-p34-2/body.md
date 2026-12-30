@@ -36,9 +36,16 @@ Item 1250, a session's, under Bob's delegation.
 
 **4. Before an action is started (`n7jtqhner`; `xqks2a`).** `beforeStarting` of `slice/action-dates` says of each thing it would be refused for what it concerns and why, as the act itself does, and no longer a bare code: so which statement of Civicsmith's can't go on the action, and the reason. `ui/action` reads it ("Must act").
 
-Raised, not mended, all older than this: the gap of part 3 in `slice/determinations`, for comparisons, and in part in `slice/action-dates`, for what is proposed; and in `slice/action` a refusal that doesn't tell which portion of a rule a statement was of.
+**5. The same for comparisons and for what is proposed for an action (`n38vdrv8e`, `n816kt1ft`; `d5kpaf`).** Decisions of the session, in the form of part 3:
+- `expungeFromDeterminations` takes `comparisonsOfGone`, a project: all of its comparisons, open, set aside or drawn on, that name something since gone, as an act that only a document since expunged told of. A document that was expunged is still named there to whoever could see it, so a comparison that names only such a document is shown as before, and goes by its id.
+- `expungeFromAction` takes `proposalsOfGone`, an action: whatever was proposed for it and names something since gone, a letter taken back or a law taken off the action's list too.
+- Removing a letter's words takes with it what was proposed about that letter, open or set aside too, not only taken up. *Tradeoff:* a proposal whose own words were harmless goes with it, and nobody is told that it did.
+- What also names a thing hidden from the member stays, and they aren't told. Where nothing goes the act is refused (`nothing_there`), so whoever repeats one that was interrupted leaves this out.
+- No page offers either yet ("Must act": `ui/matter`, `ui/action`).
 
-Closes `ny9m7gf7q`, `nzmw3d09e`, `nj3n33ng8`, `np51jcfcc`, `neeqbgg9j`, `n7jtqhner`. What `ui/case` and `ui/matter` must still show is under "Must act" in `docs/engineering/slices/port/owed/set-aside.md`.
+**6. A refused statement tells its portion (`ntj47tvbf`; `xqks2a`).** Of two statements on one rule the refusal, and so the preview, says which portion each was of; of a whole rule nothing is added.
+
+Closes `ny9m7gf7q`, `nzmw3d09e`, `nj3n33ng8`, `np51jcfcc`, `neeqbgg9j`, `n7jtqhner`, `n38vdrv8e`, `n816kt1ft`, `ntj47tvbf`. What `ui/case`, `ui/matter` and `ui/action` must still show is under "Must act" in `docs/engineering/slices/port/owed/set-aside.md`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
