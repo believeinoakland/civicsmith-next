@@ -215,6 +215,8 @@ export type Since = {
   readonly entries: (things: ReadonlySet<string>, isBody?: (body: string) => boolean) => readonly Entry[];
   /** What it told of whatever is named by these words and a last one. */
   readonly within: (words: string) => readonly Entry[];
+  /** What it told of whatever acts on a portion of a norm, by `normKey` of the two. */
+  readonly ofPortions: (norm: string) => readonly Entry[];
   /** What it told of at a place. */
   readonly at: (position: number) => readonly Entry[];
   /** The places in the feed at which any of the things moved, each once; or, of those of whom a norm binds, at which
@@ -259,6 +261,11 @@ export function since(state: State, feed: Feed, mark: Mark | typeof EVER): Since
     any: kept !== null || tail.some(({ things }) => things.length > 0),
     entries,
     within: (words) => between(`${words} `, `${words} ~`, () => true),
+    ofPortions: (norm) => {
+      // `["<norm>","<path>"]`, and never that of the whole, `["<norm>",null]`: "#" comes next after the quotation mark.
+      const key = `${canonicalJson([norm]).slice(0, -1)},`;
+      return between(`${key}"`, `${key}#`, () => true);
+    },
     at: (position) => [
       ...state
         .rows(sql`SELECT thing, position, at FROM ${MOVED} WHERE feed = ${feed} AND position = ${position}`)

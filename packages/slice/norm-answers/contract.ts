@@ -136,11 +136,16 @@
 // while it is canceled or its new day not known; nor one by a copy without a capture letter, which is evidence of nothing.
 // While a paper was read anew and no longer gives its day, or a machine alone read it, none is known; nor while one with an open end, as "after 10 March", says that it wasn't on these days; and one less exact, within which a more exact one lies, adds nothing.
 // One that is of another event is split off (`splitEvent` of `substrate/time`). Each is a day of the zone of the list's
-// place. The norm is then read on both, and whether it binds on each day between on which that may turn too, as where the
-// office was part of a body, or outside it, for a while (`daysToAsk` of `substrate/norm-binding`); and is not known where
-// any two differ. What the norm said on the day of the act
-// as it is shown (`NormThen`) is read on the day the event gives (`dateGiven` of `substrate/time`), in the team's zone,
-// so too where that is less exact, and undetermined where any two differ or there is none.
+// place. How the norm stood, and each other law of its list, is then read on both and on each day between on which it may
+// turn, as where another rule applied in its place, or the office was part of a body, for a while (`inForceTurns` of
+// `substrate/norms`, `daysToAsk` of `substrate/norm-binding`); and is not known where any two differ. No such day, nor how
+// many there are, is kept or told. What the norm said on the day of the act as it is shown (`NormThen`) is read on the day
+// the event gives (`dateGiven` of `substrate/time`), in the team's zone, so too where that is less exact, and undetermined
+// where any two differ or there is none.
+//
+// Rule: what overrides the norm. An override displaces the norm for the office as far as the norm that overrides binds the
+// office then, by what counts here: not at all where the office is outside that one; and where whether it binds isn't
+// known, neither is it known whether the norm was overridden. `NormThen` gives the norm's own answer, whomever it is of.
 //
 // Rule: whether it binds, for the outcome. By `binds` of `substrate/norm-binding`: `binds` is a yes; a benchmark is a
 // no only by a record which shows that the norm doesn't reach the office, which is one of the office as outside it
@@ -902,8 +907,8 @@ export const normsHeld: (
 /** Takes the handle, an act and a norm, which documents may go where it is to be said, `null` for all that count, and the
  *  context of the call in which it is asked, `null` for none; and returns whether the norm was in force and bound the
  *  office on the act's days, by what counts in the project and may go, whatever list it has or lacks; `by`, the norm's own
- *  answers that this was told by, as they read with nothing else in the record, one for each day asked, none where no day
- *  of the act is known, and of one between the act's first and last, on which whether it binds is asked alone, no `inForce`, so that its ground can be put into words; `overriddenBy`, how each rule is cited that overrode it
+ *  answers that this was told by, as they read with nothing else in the record, one for each day asked and none where no day
+ *  of the act is known, so that its ground can be put into words: neither which days those are nor how many is kept or told; `overriddenBy`, how each rule is cited that overrode it
  *  then and that its list doesn't name, `null` where it has no list or that can't be told; and, whether they may go or not, the documents that
  *  count there by which that is told, those of the act's days among them (`rests`), and those of every line `part_of` of
  *  the office that count there, one that no longer held among them, by which its list is found or isn't (`partOf`); and
