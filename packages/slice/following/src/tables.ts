@@ -9,6 +9,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Parameters<typeof declareTable>[0]> = {},
+  since: readonly ((table: Creating) => readonly Statement[])[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -18,7 +19,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...since].map((statements, at) => ({ step: at + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
@@ -66,7 +67,8 @@ export const OPEN = table(
   { key: ["proposal"], exportClass: "never", bundleColumn: "project" },
 );
 /** A proposal taken up or set aside, whole, with who decided it, when, how it was taken up (`null` for set aside), the
- *  reason a member gave for setting it aside, and the follow it was taken up as. It keeps its number `n` from among the
+ *  reason a member gave for setting it aside, and the follow it was taken up as; and in `aside`, of one taken up after it
+ *  was set aside, who had done that, when and why, as JSON. It keeps its number `n` from among the
  *  open ones, so that a list read as far as it goes on. A hold is asked of `bundle`, that follow or else the
  *  project it was made for; and of the whole team where it was made for none. */
 export const DECIDED = table(
@@ -76,6 +78,7 @@ export const DECIDED = table(
     sql`CREATE INDEX ${t}_by_bundle ON ${t} (bundle)`,
   ],
   { key: ["proposal"], bundleColumn: "bundle" },
+  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN aside TEXT`]],
 );
 
 /** The acts that expunged words while a hold stood or couldn't be told, for the package that keeps the holds. A

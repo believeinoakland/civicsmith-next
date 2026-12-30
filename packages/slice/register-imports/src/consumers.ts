@@ -5,6 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import { clearPieces, isPieceOwed } from "./aside.ts";
+import { forgetRowWords, isRowOwed } from "./assisted.ts";
 import { verdictOn } from "./keeping.ts";
 import { forgetPlans, nextToForget } from "./plans.ts";
 import { advance, type Budget, budgetOf, owedLooks } from "./reading.ts";
@@ -92,14 +93,16 @@ const nextUpkeep = (state: State): Instant | null => {
   const [forget, end] = [nextToForget(state), nextToEnd(state)];
   return forget === null || (end !== null && end < forget) ? end : forget;
 };
+const isUpkeepOwed = (state: State): boolean => isPieceOwed(state) || isRowOwed(state);
 export const upkeepConsumer = (state: State): ConsumerSpec => ({
   name: "register-upkeep",
   phase: must(parsePhase(7), "the phase"),
-  wake: (now: Instant) => (isPieceOwed(state) ? now : nextUpkeep(state)),
-  due: () => (isPieceOwed(state) ? "every_firing" : nextUpkeep(state)),
+  wake: (now: Instant) => (isUpkeepOwed(state) ? now : nextUpkeep(state)),
+  due: () => (isUpkeepOwed(state) ? "every_firing" : nextUpkeep(state)),
   holdsItself: false,
   async run(ctx: CallContext) {
-    const done = (await clearPieces(state, 100)) + forgetPlans(state, ctx, 50) + endWatching(state, ctx);
+    const cleared = await clearPieces(state, 100);
+    const done = cleared + forgetPlans(state, ctx, 50) + endWatching(state, ctx) + forgetRowWords(state, ctx);
     return { endedRows: done > 0 };
   },
 });

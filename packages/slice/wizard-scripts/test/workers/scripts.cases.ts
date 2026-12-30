@@ -428,6 +428,14 @@ export const Cases = casesObject({
     assert.deepEqual(kept.began, { proposal, machine: true, uptake: "edited" });
     await w.done("cy", setAsideScriptProposal, { proposal: other, reason: null });
     assert.deepEqual(await open(null), []);
+    assert.equal(await w.refused("ann", setAsideScriptProposal, { proposal: other, reason: null }), "proposal_unknown");
+    const apart = async (who: string, about: readonly string[] | null = null) =>
+      (await w.done(who, openScriptProposals, { request: null, after: null, limit: 9, aside: true, about })).items.map(
+        (one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by],
+      );
+    assert.deepEqual([await apart("ann"), await apart("ann", [MINE])], [[[other, "cy", null, undefined]], []]);
+    await w.done("ann", acceptScriptProposal, { proposal: other, taken: { uptake: "as_proposed" } });
+    assert.deepEqual([await open(null), await apart("bo")], [[], [[other, "cy", null, "ann"]]]);
     for (const id of [proposal, other])
       assert.equal(
         await w.refused("cy", acceptScriptProposal, { proposal: id, taken: { uptake: "as_proposed" } }),
@@ -478,6 +486,10 @@ export const Cases = casesObject({
     await w.done("ann", expungeScriptWords, { item: { proposal: another }, ground });
     // canon:a19qth — Purge clears declared tables only, and names the store it clears
     await w.done("ann", setAsideScriptProposal, { proposal, reason: "Buried" });
+    const aside = { request: null, after: null, limit: 9, aside: true };
+    const why = async (who: string, about: readonly string[] | null) =>
+      (await w.done(who, openScriptProposals, { ...aside, about })).items.map((one) => one.aside?.reason);
+    assert.deepEqual([await why("ann", [MINE]), await why("bo", [MINE]), await why("bo", null)], [["Buried"], [], []]);
     await w.purge(MINE);
     assert.deepEqual(
       ["Hidden", "Concealed", "Buried", proposal].map((said) => w.keeps(WIZARD_SCRIPTS_PACKAGE, said)),

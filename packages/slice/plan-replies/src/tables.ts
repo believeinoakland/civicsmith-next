@@ -9,6 +9,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Parameters<typeof declareTable>[0]> = {},
+  since: readonly ((table: Creating) => readonly Statement[])[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -18,14 +19,15 @@ const table = (
       purge: "clear",
       exportClass: "never",
       bundleColumn: "plan",
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...since].map((statements, at) => ({ step: at + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
   );
 
-/** A proposal, in the order sent, what it names by ids alone, and what became of it (`HELD` of `state.ts`). A plan's
- *  project never changes. */
+/** A proposal, in the order sent, what it names by ids alone, and what became of it (`HELD` of `state.ts`): `decided_*`
+ *  say who decided last, and `aside_*`, of one adopted after it was set aside, who had set it aside. A plan's project
+ *  never changes. */
 export const PROPOSAL = table(
   "proposal",
   (t) => [
@@ -33,8 +35,10 @@ export const PROPOSAL = table(
     sql`CREATE INDEX ${t}_by_plan ON ${t} (plan, n)`,
   ],
   { key: ["proposal"] },
+  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN aside_by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN aside_at TEXT`]],
 );
-/** What a proposal states, whole, and why it was set aside. No row stands once an option was adopted from it. */
+/** What a proposal states, whole, and why it was set aside. Once an option was adopted from it, that reason alone
+ *  stands. */
 export const WORDS = table(
   "words",
   (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, plan TEXT NOT NULL, states TEXT, reason TEXT)`],

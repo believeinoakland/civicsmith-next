@@ -35,8 +35,8 @@ import type {
   Acceptance,
   DraftMark,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -1665,16 +1665,19 @@ export const askForPolicyReading: Op<
 > = askForPolicyReadingImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals neither taken up nor set aside, oldest first, each labeled with who proposed it and whether it is machine work;
- *  one for a project the call may not see is neither listed nor counted. */
+ *  of the proposals neither taken up nor set aside, or with `aside` of those set aside, oldest first, each labeled with
+ *  who proposed it and whether it is machine work; one for a project the call may not see is neither listed nor
+ *  counted. By `about`, those alone for projects named. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openStatementProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   Page<OpenProposal<StatementsProposed>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openStatementProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up or set aside, or it is for a project the caller may not see. */
+/** No proposal of that id is held, it is already taken up, or set aside where the act is to set it aside, or it is for a
+ *  project the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** A proposal's content as a member takes it up: as proposed, and of each statement which of those proposed it came
@@ -1689,13 +1692,13 @@ export type StatementsTaken = Omit<StatementsProposed, "statements"> & {
  *  both. */
 export type StatementsUnwritten = "statements_unwritten";
 
-/** Takes the acceptance of a proposal, its content with each statement kept given a subject and a justification, and why
+/** Takes the acceptance of a proposal, set aside or not, its content with each statement kept given a subject and a justification, and why
  *  the member takes it up, and creates a set at `draft` holding its title, statements, source and what it does not
  *  enforce, as `createBiasSet` does; the bars open no statement. The set's history keeps the proposal, its uptake and
  *  the reason (`SetEntry`). Where the
  *  proposal was machine work and is taken up edited, each text that came from it carries its mark (`MachineDraft`): a
  *  statement that says so (`StatementsTaken`), or that is word for word one proposed. In a member's own words, none
- *  does. It offers and adopts nothing. Rung: reasoned: the proposal is decided for good, and retiring the set does not
+ *  does. It offers and adopts nothing. Rung: reasoned: the proposal is taken up for good, and retiring the set does not
  *  open it again. */
 // canon:r3byxf — Reading an outside organization's policy produces a proposal only
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -1716,8 +1719,8 @@ export const acceptStatements: Op<
   "authored"
 > = acceptStatementsImpl;
 
-/** Takes a proposal and why the member sets it aside (or `null`), and sets it aside: it is no longer open and is never
- *  taken up, and it is kept, with who set it aside, when and why. It creates no set. Refused as `acceptStatements`
+/** Takes a proposal and why the member sets it aside (or `null`), and sets it aside: it is no longer open, and it is
+ *  kept apart, with who set it aside, when and why, until a member takes it up. It creates no set. Refused as `acceptStatements`
  *  refuses, by the same position and capability. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
