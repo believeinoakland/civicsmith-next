@@ -75,6 +75,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - AI programs outside Civicsmith are not its business (330).
 - All ways of connecting an AI, and the browser tool, are in the first build (313, 359). Publishing at a set time is after the beta (82).
 - Sign-ins are passed by reference, and only the keyholder runs providers' programs (361, 365, 370).
+- **A member's Claude subscription may be used with Civicsmith,** through Anthropic's own unmodified program, Claude Code, in which each person signs in and pays for themselves; no written answer is waited for (333, 334; `PROVIDERS.md`, "Anthropic"). Never say that Anthropic doesn't allow it. What its words bar is one other way alone: a Claude sign-in held by our keyholder.
 - Unattended work is refused only where a plan's terms unambiguously rule it out; none is refused now (376, 378).
 - A team alone decides which privacy checks it requires (357).
 - "By name" is the handle, never a legal name (DEC-102, 371).
