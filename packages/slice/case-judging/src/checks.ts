@@ -1305,15 +1305,20 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     ];
   },
 
-  person_fact_not_quoted: ({ doc, chain }) =>
+  person_fact_not_quoted: ({ doc, chain, lists }) =>
     doc.people
       .filter(({ beside }) => beside !== undefined)
       .filter(
         ({ cites }) =>
           !cites.some((cite) => {
             const leg = cite.to === "leg" ? chain.get(cite.finding)?.legs[cite.leg] : undefined;
+            // What a member wrote of what they saw is no document's words, and nobody else can read it there.
             const isQuoting =
-              leg !== undefined && "passages" in leg && leg.passages.some(({ quoted }) => !blank(quoted));
+              leg !== undefined &&
+              "passages" in leg &&
+              leg.passages.some(
+                ({ quoted, capture }) => !blank(quoted) && lists.materials.get(capture)?.is !== "observation",
+              );
             return isQuoting && leg.role === "supports";
           }),
       )

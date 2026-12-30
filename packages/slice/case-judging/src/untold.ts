@@ -1,7 +1,7 @@
 // The texts of a case that cite nothing, held to what shows them (`textsHeld` of `slice/case-document`). What nothing
 // shows is refused, but for what a program can't tell: an amount rounded, counted or worked out from others, an office
-// by its common or shorter name, a rule by its number, or what the case itself says it doesn't have. Of that the owner is
-// told, and judges it.
+// by its common or shorter name, a rule by its number, or what an exclusion names, which the case needn't have. Of that
+// the owner is told, and judges it.
 
 import { type CaseDocument, type HeldText, type TextHeld, textsHeld } from "@civicsmith/slice-case-document";
 import {
@@ -15,7 +15,6 @@ import {
   namesHeld,
   PERCENT,
   POINTS,
-  plain,
   type Reading,
   roundsHeld,
   type Span,
@@ -155,18 +154,11 @@ function cannotTell(missing: Missing, held: readonly Held[], { mayShow, mayName,
   }
 }
 
-const LACKED =
-  /(?<!\p{L})(?:left out|leave out|omit(?:s|ted)?|exclud(?:e|es|ed)|(?:do|does|did|has|have|had|could|was|were|is|are) not (?:yet )?(?:have|get|got|receive|received|include|included|reach|reached|obtain|obtained|see|seen|find|found|given|released|public)|never (?:got|had|came|received|reached|sent|given|released|saw|answered)|withh(?:o|e)lds?|refus(?:e|es|ed)|missing|unavailable|den(?:y|ied)|sealed|(?:waiting|still wait) for|asked us)(?!\p{L})/iu;
-/** Whether an exclusion says itself that the team doesn't have what it names, or keeps it out. */
-const isOfWhatIsLacked = (text: string): boolean => LACKED.test(plain(text).replace(/n't\b/gi, " not"));
-
 /** The texts that state what nothing shows; and what is told of the others, that no program can tell. */
 export type Unshown = {
   readonly refused: readonly HeldText[];
   readonly told: readonly { readonly is: HeldText; readonly says: string }[];
 };
-
-const isExclusion = (is: HeldText): boolean => typeof is === "object" && "exclusion" in is;
 
 /** Takes the texts of a case that cite nothing, and returns what of them nothing shows. */
 // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
@@ -180,7 +172,6 @@ export function unshownOf(all: readonly TextHeld[]): Unshown {
   const refused: HeldText[] = [];
   const told: { is: HeldText; says: string }[] = [];
   for (const { is, text, texts, names, mayShow, mayName, onlyTold } of all) {
-    if (isExclusion(is) && isOfWhatIsLacked(text)) continue;
     const held = [heldOf(texts)];
     const stated = statedIn(text);
     const missing = allNotHeld(stated, held, namesHeld(names));

@@ -766,7 +766,8 @@ export function spanOf({ hedged = null, place = null }: Figure, { value: amount 
   const size = Math.abs(Number(amount));
   const grain = grainOf(amount);
   if (hedged === "over") return [size, size + grain];
-  if (hedged === "under") return [size - Math.min(grain, 0.15 * size), size];
+  // `less than 1%` is how anyone says a small part, however small.
+  if (hedged === "under") return [size <= 1 ? 0 : size - Math.min(grain, 0.15 * size), size];
   if (hedged === "near") return around(size, grain / 2);
   return place === null ? null : around(size, place / 2);
 }
@@ -811,13 +812,16 @@ const quotationHeld = (words: string, held: readonly Held[]): boolean => {
 };
 
 /** Another way evidence may write a name: in the plural or the singular; and one of capitals alone for the words they
- *  stand for, or those words for it. */
-function isWrittenSo(part: string, { names, initials }: Held): boolean {
-  const words = part.toLowerCase();
-  if (names.holds(/s$/.test(words) ? words.slice(0, -1) : `${words}s`)) return true;
+ *  stand for, or those words for it. An office may stand there in small letters. Any other name keeps its capitals:
+ *  `the bank` is no Mr. Banks, and `the` isn't short for Tom Henry Evans. */
+function isWrittenSo(part: string, { texts, names, initials }: Held): boolean {
+  const other = /s$/i.test(part) ? part.slice(0, -1) : `${part}s`;
+  const last = (part.split(" ").at(-1) as string).toLowerCase();
+  if (texts.holds(other)) return true;
+  if (OFFICES.has(last.replace(/s$/, "")) && names.holds(other.toLowerCase())) return true;
   if (/^\p{Lu}{3,8}$/u.test(part)) return initials().has(part);
   const short = initialsOf(part.split(" "));
-  return short.length >= 3 && names.holds(short.toLowerCase());
+  return short.length >= 3 && !OPENERS.has(short.toLowerCase()) && texts.holds(short);
 }
 const initialsOf = (words: readonly string[]): string =>
   words.flatMap((word) => (/^\p{Lu}/u.test(word) ? [word.slice(0, 1)] : [])).join("");
