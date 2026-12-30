@@ -86,7 +86,12 @@ function coveredEvidence({ facts, undrawn }: C.CopyEvidence, { states }: Cover):
       ...facts,
       contradictions: contradictions?.map((one) => ({ ...one, publisherSays: orNull(one.publisherSays) })) ?? null,
       calculations: calculations?.map((one) => ({ ...one, disclosed: orNull(one.disclosed) })) ?? null,
-      people: people?.map((one) => (one.beside === undefined ? one : { ...one, beside: states(one.beside) })) ?? null,
+      people:
+        people?.map((one) => ({
+          ...one,
+          ...(one.title === undefined ? {} : { title: states(one.title) }),
+          ...(one.beside === undefined ? {} : { beside: states(one.beside) }),
+        })) ?? null,
       ...(personFacts == null
         ? {}
         : { personFacts: personFacts.map((one) => ({ ...one, fact: states(one.fact), why: states(one.why) })) }),
