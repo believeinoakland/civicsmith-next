@@ -91,23 +91,35 @@ const namedBy = ({ event, payment }: NonNullable<Occurrence["match"]>, matched: 
 const wordOf = ({ by, at, reason }: Pick<NonNullable<Occurrence["match"]>, "by" | "at" | "reason">): View =>
   together(recordedBy(by, at), called(": "), written(reason));
 
-/** What a member said to have met it, who said so, when and why; else what had been said and was taken back, by whom and
- *  why, and the calculation it was measured by. */
+/** What a member said to have met it, who said so, when and why, called what met it only where it did, since it may be
+ *  still to come; else what had been said and was taken back, by whom and why; and the calculation it was measured by. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
-export function metBy({ match, matchTakenBack: back, matched, met, evidence }: Time): ViewPart {
-  if (match !== null)
-    return facts([
-      ["screen.due-date.met-by", namedBy(match, matched)],
-      ["screen.due-date.met-says", wordOf(match)],
-    ]);
+export function metBy({ match, matchTakenBack: back, matched, met, evidence, state: is, reason }: Time): ViewPart {
   const counting = evidence.filter(({ current, when }) => current && when !== null);
   // Only one by which the duty's own rule is met says what met it; a figure that isn't judged by that is told as such.
-  const measured = met === null ? undefined : counting.find(({ meets }) => meets === true);
-  const unjudged = measured === undefined ? counting.filter(({ meets }) => meets === null) : [];
-  if (back === undefined && measured === undefined && unjudged.length === 0) return null;
+  // Beside a match it is what met it where the duty was met on its day.
+  const measured =
+    met === null
+      ? undefined
+      : counting.find(({ meets, when }) => meets === true && (match === null || when?.value === met.value));
+  // Where nothing met it by now, one that says that the rule is met tells of days that aren't over.
+  const isWaiting =
+    is === "pending" || is === "overdue" || reason === "match_unsure" || reason === "measure_not_judged";
+  const unjudged =
+    measured === undefined && (match === null || isWaiting)
+      ? counting.filter(({ meets }) => meets === null || (meets === true && isWaiting))
+      : [];
+  if (match === null && back === undefined && measured === undefined && unjudged.length === 0) return null;
+  const isByMatch = match !== null && (match.exception !== null || (met !== null && measured === undefined));
   return facts([
-    ...(back === undefined
+    ...(match === null
+      ? []
+      : ([
+          [isByMatch ? "screen.due-date.met-by" : "screen.due-date.matched-to", namedBy(match, matched)],
+          ["screen.due-date.met-says", wordOf(match)],
+        ] as const)),
+    ...(match !== null || back === undefined
       ? []
       : ([
           ["screen.due-date.met-taken-back", namedBy(back.match, matched)],
