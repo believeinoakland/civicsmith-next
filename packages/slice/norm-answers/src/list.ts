@@ -555,6 +555,21 @@ function takenInBy(state: State, norm: NormId) {
     .filter(({ kind, to }) => kind === incorporates && to.norm === norm)
     .map(({ from, cites }) => ({ by: from.norm, documents: documentsIn(cites) }));
 }
+/** Whether it is known here that no later version of a norm had begun by the day. It isn't of one that
+ *  counts here and whose start only a paper that doesn't count gives, unless it is known how that one stood then. */
+// canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
+function laterKnown(state: State, within: CallContext | null, rule: Rule, date: string): boolean {
+  const held = normHeld(state, rule.norm);
+  if (!held.ok) return false;
+  const { supersededBy } = held.value;
+  const others = new Set([...versionsHere(state, within, rule), ...(supersededBy === null ? [] : [supersededBy])]);
+  others.delete(rule.norm);
+  return [...others].every(
+    (by) =>
+      cameHere(state, within, rule, { by, ended: "no" }, held.value) !== "undetermined" ||
+      aloneOn(state, within, { project: rule.project, norm: by, portion: null }, date) !== null,
+  );
+}
 /** Whether what a law says of the norm by one of its sections, or an act that adopted it, is so on the day by what counts here
  *  too: that it was in force, that it had ended, or that nothing is a sign of an end. What the whole record leaves open is
  *  no firmer here. */
@@ -574,6 +589,7 @@ function saysHere(
   const own = () => aloneOn(state, within, its, date)?.answer;
   if (ended === "yes" || answer.answer === "not_in_force") return own() === "not_in_force";
   if (answer.answer === "in_force" && own() !== "in_force") return false;
+  if (!laterKnown(state, within, its, date)) return false;
   // By an event that no paper gives a day the owner knew of no end yet; by one whose day only a paper that doesn't count
   // here gives, that isn't known here.
   const turns = turnsOf(state, within, its, true).filter(({ isUndated }) => isUndated !== true);
@@ -581,19 +597,31 @@ function saysHere(
   return !hasSign && standingOver(state, within, its, date).length === 0;
 }
 /** Whether an adoption that counts here itself starts at an event, or was made by one, of which only what doesn't count here
- *  tells, or a reliance is by such a decision: it is left out, and still may bind. */
-function isUndated(state: State, counts: (documents: readonly string[]) => boolean, lead: BindingTurnsOn): boolean {
+ *  tells, or was made by an act that stood otherwise by what counts here (`doubted`), or a reliance is by such a decision:
+ *  it is left out, and still may bind. */
+function isUndated(
+  state: State,
+  counts: (documents: readonly string[]) => boolean,
+  lead: BindingTurnsOn,
+  doubted: readonly NormId[],
+): boolean {
   const undated = lead.events.filter((event) => !counts(eventDocuments(state, event)));
-  if (undated.length === 0) return false;
+  if (undated.length === 0 && !lead.laws.some((one) => doubted.includes(one))) return false;
   const adopted = adoptionsHeld(state, lead.norm);
   const adoptions = (adopted.ok ? adopted.value : [])
     .filter(({ adoption: { id } }) => lead.facts.some(({ fact }) => fact === id))
-    .map(({ adoption: { cites, act, from } }) => ({ cites, events: idsIn([act, from], "EVT") }));
+    .map(({ adoption: { cites, act, from } }) => ({
+      ...{ cites, isLeft: "norm" in act && doubted.includes(act.norm) },
+      events: idsIn([act, from], "EVT"),
+    }));
   // The decisions relied on are named beside the events of adoptions, and by which reliance isn't said.
   const isReliedOn = undated.some((event) => !adoptions.some(({ events }) => events.has(event)));
   return (
     (isReliedOn && lead.facts.some(({ is, document }) => is === "reliance" && counts([document]))) ||
-    adoptions.some(({ cites, events }) => counts(documentsIn(cites)) && undated.some((event) => events.has(event)))
+    adoptions.some(
+      ({ cites, isLeft, events }) =>
+        counts(documentsIn(cites)) && (isLeft || undated.some((event) => events.has(event))),
+    )
   );
 }
 /** What the norm's owner answers on a day of whether it binds the office, with nothing else in the record than what counts
@@ -602,7 +630,7 @@ function isUndated(state: State, counts: (documents: readonly string[]) => boole
  *  and the norms that lead to it, by their own and by what shows that they do; and so is one of the norms, that one among
  *  them, which stood otherwise on the day by what counts here (`aloneOn`), or whose section that says so did (`saysHere`).
  *  What is left out may only make it bind the less: so an act by which another edition was adopted later, which is but a
- *  sign that this adoption may have ended, is left out by its own documents alone. */
+ *  sign that this adoption may have ended, is left out by its own documents alone, and stays one by the letter that counts. */
 export function boundOn(
   state: State,
   within: CallContext | null,
@@ -646,7 +674,7 @@ export function boundOn(
   if (!read.ok || read.value.answer !== "benchmark") return read.ok ? read.value : null;
   // That nothing binds it is told only where nothing that was left out for its day may.
   const mayBind = read.value.restsOn.some((one) => !("outside" in one || "benchmark" in one || "kindDefault" in one));
-  const isOpen = (doubted.length > 0 && mayBind) || leads.value.some((lead) => isUndated(state, counts, lead));
+  const isOpen = (doubted.length > 0 && mayBind) || leads.value.some((lead) => isUndated(state, counts, lead, doubted));
   return isOpen ? null : read.value;
 }
 function bindsOn(...of: Parameters<typeof boundOn>): Told {
