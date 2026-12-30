@@ -1,7 +1,6 @@
 // Start an action: what starting it would come to, before anything is written: each thing it would be refused for, with the
 // ways on; what everything prepared from it would say of what it rests on; and what is open with the same office already.
 
-import { codeWord } from "@civicsmith/edge-words";
 import type { Disclosure } from "@civicsmith/slice-action-dates";
 import {
   called,
@@ -26,26 +25,28 @@ import { proposedSaid, wantedBy } from "./dating.ts";
 import { startSaid } from "./due.ts";
 import { documentNamed } from "./holding.ts";
 import { OPS } from "./ops.ts";
-import { asked, maybe, note, small, space, valueOf, whenDay, wordsOf } from "./parts.ts";
+import { lineShown, theirWork } from "./outgoing.ts";
+import { asked, maybe, note, small, space, valueOf, whenDay } from "./parts.ts";
 import { actionNamed, kindSaid } from "./shown.ts";
 import { type Judged, type Memory, projectOf, type Refused, type StartView, statementOf } from "./start-seen.ts";
 import { carriedKey, caseOfTeam, statedIn, statementSaid } from "./stating.ts";
 
-/** What stands on every text prepared from the action, as it would be started. */
+/** What stands on every text prepared from the action, as it would be started: of another team's work, whose it is and
+ *  what that team has at stake, before anything is started. Whose it is can't be read too where the team no longer accepts
+ *  the finding, though the case may still be held, so that nothing is said of which of the two it is. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 export const discloses = (one: Disclosure): View =>
-  one.discloses === "override"
-    ? together(
-        said("screen.action.discloses-override"),
-        space,
-        said(codeWord("action", one.ground.ground)),
-        called(": "),
-        wordsOf(one.reason),
-      )
-    : one.discloses === "checked_not_published"
-      ? together(said("screen.action.discloses-unpublished"), space, moment(one.checkedAt))
-      : one.discloses === "another_teams_case"
-        ? together(said("screen.action.discloses-another-case"), space, caseOfTeam(one))
-        : said("screen.action.discloses-another-team");
+  one.discloses === "checked_not_published"
+    ? together(said("screen.action.discloses-unpublished"), space, moment(one.checkedAt))
+    : one.discloses === "another_teams_case"
+      ? together(said("screen.action.discloses-another-case"), space, caseOfTeam(one))
+      : one.rests.work === null
+        ? said("screen.action.discloses-another-team-untold")
+        : together(
+            said("screen.action.discloses-another-team"),
+            space,
+            lineShown(theirWork({ ...one.rests.work, acceptedAt: one.rests.work.accepted.at })),
+          );
 
 /** A screen that keeps what stands in its fields as the typing pauses. */
 export type Texted = {

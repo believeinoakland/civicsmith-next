@@ -7,6 +7,8 @@
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
+import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
+import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 const INSIDE_SCREEN_WORDS = {
@@ -7801,6 +7803,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.project.watching-means": {
     en: "The documents that its objective rests on are looked at again from time to time, and the project is told when one has something new.",
   },
+  "screen.project.plan-checkpoint": { en: "Next checkpoint:" },
+  "screen.project.plan-chosen": { en: "Options chosen: {count}" },
+  "screen.project.plans-more": { en: "There are more. The list of plans has them all." },
+  "screen.project.to-plans": { en: "All its plans" },
   "screen.project.why-optional": { en: "Why (optional)" },
   "screen.project.why-remove": { en: "Why (optional). Everybody in the project can read it." },
   "screen.project.work": { en: "This project's work" },
@@ -11050,12 +11056,14 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.way-watch-says": {
     en: "Civicsmith looks at a page again on the days you choose, and tells you what changed.",
   },
+  "screen.home.walks": { en: "Or be taken through it step by step:" },
   "screen.home.welcome": { en: "Welcome, {member}" },
   "screen.home.welcome-account": { en: "Choose how you like Civicsmith to look and speak to you" },
   "screen.home.welcome-glossary": { en: "See what the words here mean" },
   "screen.home.welcome-says": {
     en: "This is where each visit begins: what waits for you, what your team is working on, and a way to start. You can't break anything by looking around.",
   },
+  "screen.home.welcome-wizard": { en: "Take the guided welcome" },
   "screen.home.you-decide": { en: "These are the places it can go. You decide which, and nothing is started for you." },
   "screen.more.purpose": { en: "The other places in Civicsmith." },
   "screen.more.says": { en: "The places that the tabs at the foot of a phone don't hold." },
@@ -15126,7 +15134,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "The record shows that this rule wasn't in force on the day of the act, so it can't be set beside it.",
   },
   "screen.matter.overridden-then": {
-    en: "The record shows that another rule took the place of this one on the day of the act, so it can't be set beside it.",
+    en: "The record shows that another rule took the place of this one on the day of the act. Where that rule applies to the office, this one can't be set beside the act.",
   },
   "screen.matter.not-then-needed": { en: "Leave out the rule that didn't apply on the day of the act." },
   "screen.matter.found-passages": { en: "Passages found for the rule's questions" },
@@ -15383,13 +15391,23 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.waits-no-more": { en: "No case can state this as things stand now." },
   "screen.matter.waits-unread": { en: "Whether it waits for a case can't be told:" },
 } as const satisfies Record<string, ScreenWord> & {
-  readonly [K in keyof typeof ACTION_SCREEN_WORDS | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
+  readonly [K in
+    | keyof typeof ACTION_SCREEN_WORDS
+    | keyof typeof PLAN_SCREEN_WORDS
+    | keyof typeof WIZARD_SCREEN_WORDS
+    | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
 };
 
-/** Every sentence of a screen. Its type names the three lists apart, since one type that spells out all the words is longer
+/** Every sentence of a screen. Its type names the lists apart, since one type that spells out all the words is longer
  *  than the compiler writes down. */
-export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS & typeof ACTION_SCREEN_WORDS & typeof OUTSIDE_SCREEN_WORDS = {
+export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
+  typeof ACTION_SCREEN_WORDS &
+  typeof PLAN_SCREEN_WORDS &
+  typeof WIZARD_SCREEN_WORDS &
+  typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
   ...ACTION_SCREEN_WORDS,
+  ...PLAN_SCREEN_WORDS,
+  ...WIZARD_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,
 };

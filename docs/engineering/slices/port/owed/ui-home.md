@@ -18,7 +18,6 @@
 - An unsent request, to drop with a reason or take up again: `slice/filings`, whose items tell of a text approved and not sent alone.
 - The acts of a plan, a phase and a checkpoint: `slice/plans` and `slice/plan-replies`, with `ui/matter`.
 - The home, what no read gives (looked for in every package's contract, 27 December 2026; none is added up here): how many questions are open (`slice/question-reading`), how many people are followed (`substrate/entities`), a reading's change in words and eight weeks of work in any area (each package its own), when a project last changed (`slice/projects`), and what members did since the reader last looked, beyond what the feed marks `new` (`ui/feed`).
-- The home, "Continue the guided welcome", "Start from…", and what each start of "What happened?" begins as a wizard: `ui/wizards`.
 - The home, the dashboards that an area's name would lead to, which stand for Action alone: each package of screens its own. "Plan a step" leads there to Find, since a step is planned on its question's page: `ui/wizards` begins one itself.
 - The home, an update that is ready: `dist/installer` raises none. How much of an account of the team's is used is shown against its limits alone; AI providers, which it leads to, has the rest.
 - "I know about this key": no op answers it.

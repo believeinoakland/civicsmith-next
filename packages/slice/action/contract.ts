@@ -214,8 +214,6 @@ export type {
   NothingChanged,
   NothingThere,
   OfficeLevel,
-  OverrideGround,
-  OverrideShown,
   OwnActionKind,
   PositionMalformed,
   PressTerms,
@@ -253,7 +251,6 @@ export {
   actionsHeld,
   actionsNaming,
   caseStating,
-  claimStands,
   correspondence,
   deedsOf,
   ENTRY_ID,
@@ -364,8 +361,8 @@ export const startActions: (
 export const actionRebuild: (actions: Actions) => OwnerRebuild = actionRebuildImpl;
 
 /** What an item about an action's basis says: that a determination it rests on reads undetermined, was superseded,
- *  no longer finds a breach the action claims, or that a statement the action carries reads another outcome now, or none. */
-export type BasisMovedCode = "basis_undetermined" | "basis_superseded" | "breach_not_found" | "statement_moved";
+ *  or that a statement the action carries reads another outcome now, or none. */
+export type BasisMovedCode = "basis_undetermined" | "basis_superseded" | "statement_moved";
 
 /** The kind of item action puts before members, for the composition root to bind to the catalog: a Status for an
  *  action under way whose basis moved, to whoever is told of it (`toldOfAction`), of those who may see what moved, and
@@ -539,19 +536,6 @@ export type BasisAsked = {
 /** Why something it is to rest on is refused; the detail names it. */
 export type BasisRefused = DeterminationUnknown | SuccessUnknown | QuestionUnknown | DocumentUnknown;
 
-/** Why an action claims a breach though no determination of one stands: a legal deadline that falls before one could be
- *  made, with its citation and day; or an act about to happen that can't be undone, with what and when. There is no
- *  third. Unchecked. */
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-// canon:6k13t3 — An override without one of the two grounds is refused, naming the two grounds
-export type OverrideGroundAsked =
-  | { readonly ground: "legal_deadline"; readonly cites: Wording; readonly day: string }
-  | { readonly ground: "irreversible_act"; readonly what: Wording; readonly when: Wording };
-
-/** That ground with the member's reason, unchecked. */
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-export type OverrideAsked = { readonly ground: OverrideGroundAsked; readonly reason: Reason };
-
 /** One of Civicsmith's statements that an action is to carry, unchecked: of which determination and which norm of it,
  *  `portion` being `null` for the whole. It has no place for an outcome, nor for words. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
@@ -581,16 +565,7 @@ export type StatementUnknown = "statement_unknown";
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export type StatementRefused = StatementUnknown | NoStatement;
 
-/** The action would claim a breach, and rests on no determination that stands and finds one, and no ground is given;
- *  facts name the two grounds (`ground`). What it only asks, seeks or enforces of the team's own request is never
- *  held back: the member unticks the claim, waits for the determination, or gives a ground. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-// canon:6k13t3 — An override without one of the two grounds is refused, naming the two grounds
-// canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
-export type BreachUngrounded = "breach_ungrounded";
-
-/** An action that claims a breach, or carries a statement that a norm was not followed, is addressed to an office. One to an
+/** An action that carries a statement that a norm was not followed is addressed to an office. One to an
  *  office stays with an office too where what a statement on it gave is withheld from the member, whatever that was, so
  *  that this never tells them that a norm was not followed: somebody who sees all of it names another addressee. */
 // canon:e75rf0 — An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it
@@ -605,8 +580,7 @@ export type SeeksAsked = { readonly progression: string; readonly of: string; re
 /** What an action states when it is started, unchecked: the project it is made in, or `null`; its kind; a name for it;
  *  what it asks, or `null`; its addressee; what it rests on; the statements of Civicsmith's that it carries, which one of
  *  any kind may, and which may be none or left out, since a letter says nothing else of whether a norm was followed;
- *  whether its text claims that a norm was broken, which one
- *  of any kind may, with the ground where no determination says so; whether whoever it is addressed to owes the team a
+ *  whether whoever it is addressed to owes the team a
  *  reply, or `null` where the member doesn't say; the action, and the reply, it follows, or `null`; and the step it is
  *  started for, or `null`. Its risk is undetermined and its laws are none until a member states them. */
 // canon:mydh7q — Action
@@ -622,8 +596,6 @@ export type ActionAsked = {
   readonly to: AddresseeAsked;
   readonly rests: readonly BasisAsked[];
   readonly states?: readonly StatesAsked[];
-  readonly claimsBreach: boolean;
-  readonly override: OverrideAsked | null;
   readonly replyOwed: boolean | null;
   readonly follows: { readonly action: string; readonly entry: string | null } | null;
   readonly forStep: string | null;
@@ -636,9 +608,7 @@ export type StatedRefused =
   | AddresseeRefused
   | BasisRefused
   | StatementRefused
-  | BreachUngrounded
   | BreachNeedsOffice
-  | DayMalformed
   | EntryUnknown
   | StepUnknown
   | StepNotStarted
@@ -733,7 +703,6 @@ export const changeAction: Op<
   | AddresseeFixed
   | BasisRefused
   | StatementRefused
-  | BreachUngrounded
   | BreachNeedsOffice
   | ProgressionUnknown
   | StageUnknown
@@ -744,8 +713,7 @@ export const changeAction: Op<
 
 /** One thing changed about an action that needs the member's reason. `tier`, the risk they judge it to carry.
  *  `laws`, the whole list of those that govern it, whichever were offered (`KindOffered`), one that names a key the
- *  list hasn't got refused as `action_moved`, since the list isn't as the member read it. `claims_breach`, whether its
- *  text says that a norm was broken, with a ground where no determination does. `confidential`, whether it is kept
+ *  list hasn't got refused as `action_moved`, since the list isn't as the member read it. `confidential`, whether it is kept
  *  inside the team: it is then in nothing published from then on, and what was published stays. `reply_owed`, whether
  *  whoever it is addressed to owes the team a reply: until a member says that they do, their silence is never recorded
  *  as a refusal to answer; and once said of an action whose last sending nobody answered, it awaits the reply. */
@@ -757,7 +725,6 @@ export const changeAction: Op<
 export type ReasonedChange =
   | { readonly set: "tier"; readonly tier: RiskTier }
   | { readonly set: "laws"; readonly laws: readonly (LawAsked | LawKept)[] }
-  | { readonly set: "claims_breach"; readonly claims: boolean; readonly ground: OverrideGroundAsked | null }
   | { readonly set: "confidential"; readonly confidential: boolean }
   | { readonly set: "reply_owed"; readonly owed: boolean };
 
@@ -774,16 +741,7 @@ export type LawCited = "law_cited";
 export const changeWithReason: Op<
   { readonly action: string; readonly seen: string; readonly change: ReasonedChange; readonly reason: Reason },
   { readonly action: ActionHeld },
-  | ActRefused
-  | ActionMoved
-  | NothingChanged
-  | LevelUnknown
-  | NormUnknown
-  | LawCited
-  | BreachUngrounded
-  | BreachNeedsOffice
-  | DayMalformed
-  | TooMany,
+  ActRefused | ActionMoved | NothingChanged | LevelUnknown | NormUnknown | LawCited | TooMany,
   "authored"
 > = changeWithReasonImpl;
 
@@ -1098,7 +1056,7 @@ export const endPromise: Op<
 export type DemandKindUnlisted = "demand_kind_unlisted";
 
 /** Empties, for good, every file of one package that carries words those acts wrote, as an approved text does that
- *  prints an override's reason or a stake: on the ground given, as the act of the member whose context it is given,
+ *  prints a stake: on the ground given, as the act of the member whose context it is given,
  *  each file's own litigation hold asked by that package. What is gone already it passes over. A refusal names what
  *  is held. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1197,7 +1155,6 @@ export const changeIn: (
   | AddresseeFixed
   | BasisRefused
   | StatementRefused
-  | BreachUngrounded
   | BreachNeedsOffice
   | ProgressionUnknown
   | StageUnknown

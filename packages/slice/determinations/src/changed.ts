@@ -11,6 +11,7 @@ import { eventMovesSeen } from "@civicsmith/substrate-time";
 import { heardOf, hearsLine as hearsLineOf, type Upward, upwardOf } from "./above.ts";
 import { bodiesOf, isAnySince, readSince, turnedSince, unsteadyBodies } from "./bodies.ts";
 import type { Eyes } from "./eyes.ts";
+import { reaching } from "./forces.ts";
 import type { NormChanges } from "./forms.ts";
 import { goneFacts, isNews } from "./gone.ts";
 import { type Ground, type Grounds, groundsOf, holdersOf, openTo } from "./grounds.ts";
@@ -44,6 +45,9 @@ type Sinces = Readonly<Record<(typeof FEEDS)[number], Since>>;
 const sincesOf = (state: State, mark: Mark | typeof EVER): Sinces =>
   Object.fromEntries(FEEDS.map((feed) => [feed, since(state, feed, mark)])) as Sinces;
 
+/** The norm and the portion that a thing of `norms` names by `normKey`, `null` for one that names no such. */
+const keyIn = (thing: string): readonly [string, string | null] | null =>
+  thing.startsWith("[") ? readAs<[string, string | null]>(thing) : null;
 /** What a ground of a norm is changed by. An adoption or an imposition that went with a document is `gone` until the feed
  *  tells of it. */
 type Turning = { readonly find: (feeds: Sinces) => readonly Change[]; readonly has: (change: Change) => boolean };
@@ -68,11 +72,21 @@ function turning(
     const [lead = "", body = ""] = thing.split(" ");
     return leads.has(lead) && isOurs(body);
   };
+  // A change of section 5 is one of 5(a) too: each portion is asked for with those that hold it or lie in it.
+  const portions = [...things].flatMap((thing) => {
+    const [norm, path] = keyIn(thing) ?? ["", null];
+    return path === null ? [] : [{ norm, reaches: reaching(state, norm, path) }];
+  });
+  const isReached = (thing: string): boolean => {
+    const [norm, path] = keyIn(thing) ?? ["", null];
+    return path !== null && portions.some((one) => one.norm === norm && one.reaches(path));
+  };
   const further = new Set([...leads].map(carried));
   const isFurther = (thing: string): boolean =>
     facts.has(thing) || (further.has(thing.slice(0, thing.lastIndexOf(" "))) && isAbove(lastOf(thing)));
   const has: Readonly<Record<ChangeFeed, (thing: string) => boolean>> = {
-    norms: (thing) => things.has(thing) || [...knowing].some((one) => thing.startsWith(`${known(one)} `)),
+    norms: (thing) =>
+      things.has(thing) || isReached(thing) || [...knowing].some((one) => thing.startsWith(`${known(one)} `)),
     incorporations: (thing) => leads.has(thing),
     bindings: (thing) => isLead(thing) || isFurther(thing),
     benchmarks: isLead,
@@ -91,7 +105,13 @@ function turning(
     has: ({ feed, thing }) => has[feed](thing),
     find: (feeds) => {
       const found: Readonly<Record<(typeof FEEDS)[number], readonly Entry[]>> = {
-        norms: [...feeds.norms.entries(things), ...[...knowing].flatMap((one) => feeds.norms.within(known(one)))],
+        norms: [
+          ...feeds.norms.entries(things),
+          ...[...new Set(portions.map(({ norm }) => norm))]
+            .flatMap((norm) => feeds.norms.ofPortions(norm))
+            .filter(({ thing }) => !things.has(thing) && isReached(thing)),
+          ...[...knowing].flatMap((one) => feeds.norms.within(known(one))),
+        ],
         incorporations: feeds.incorporations.entries(leads),
         // One that was gone by the look, and is told of after it, is no change since.
         bindings: [

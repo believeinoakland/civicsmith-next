@@ -179,9 +179,7 @@ export const Cases = casesObject({
     const marked = { words: "It can wait.", drafted: { draft: newDraftId(w.randomness), edited: true } };
     const reason = marked as never;
     const on = { action, seen };
-    const ground = { ground: "irreversible_act", what: words("The sale."), when: words("Friday.") } as const;
     const asked = [
-      w.refused("ann", createAction, states(office, { claimsBreach: true, override: { ground, reason } })),
       w.refused("ann", createAction, states(office, { to: { is: "undetermined", why: reason } })),
       w.refused("ann", changeWithReason, { ...on, change: { set: "confidential", confidential: true }, reason }),
       w.refused("ann", moveAction, { ...on, move: { to: "abandoned" }, reason }),

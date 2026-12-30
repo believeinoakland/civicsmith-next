@@ -551,7 +551,10 @@ export const KINDS: readonly Kind[] = [
         ),
       ),
     page: ofPlans,
-    told: ({ states }) => ({ words: written(states.summary) }),
+    told: ({ plan, states }) => ({
+      words: written(states.summary),
+      to: `/app/action-plan/${encodeURIComponent(plan)}`,
+    }),
   }),
   kind("watches", {
     heading: "screen.project-aside.watches",

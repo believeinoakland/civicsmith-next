@@ -816,13 +816,12 @@ export const reviseText: Op<
   ActRefused | TextUnknown | TextMoved | TextSent | TextPrepareRefused | TextStatedRefused,
   "authored"
 > = reviseTextImpl;
-/** What a text or a packet discloses of what it rests on: as its action does (`Disclosure` of `slice/action-dates`), but
- *  why a member claimed a breach, since no text says such a claim;
+/** What a text or a packet discloses of what it rests on: as its action does (`Disclosure` of `slice/action-dates`);
  *  and of another team's finding whose it is, by its case, edition and what shows it to be theirs, when this team
  *  accepted it, and that team's identity and stake as last read. `work` is as it was last read, `null` where nothing of
  *  it is held any more. It carries nothing that this team's members wrote. */
 export type FaceDisclosure =
-  | Exclude<Disclosure, { readonly discloses: "another_team" | "another_teams_case" | "override" }>
+  | Exclude<Disclosure, { readonly discloses: "another_team" | "another_teams_case" }>
   | {
       readonly discloses: "another_team";
       readonly finding: AsData<ImportedFindingRef>;

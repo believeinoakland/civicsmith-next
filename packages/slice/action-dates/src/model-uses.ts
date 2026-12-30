@@ -58,24 +58,6 @@ export const ACTION_ASKED = record("What the action would state.", {
         portion: or(said("The part of the norm, as the determination names it, or null for the whole.")),
       }),
     ),
-    claimsBreach: flag("Whether its text claims that a norm was broken."),
-    override: or(
-      record("The ground of a claim that no determination carries.", {
-        ground: one("The ground.", [
-          record("A legal deadline that falls first.", {
-            ground: word("A legal deadline.", ["legal_deadline"]),
-            cites: words("The law that sets it."),
-            day: said("The day, YYYY-MM-DD."),
-          }),
-          record("An act that can't be undone.", {
-            ground: word("An irreversible act.", ["irreversible_act"]),
-            what: words("What is about to happen."),
-            when: words("When."),
-          }),
-        ]),
-        reason: why,
-      }),
-    ),
     replyOwed: or(flag("Whether whoever it speaks to owes a reply, or null where nobody says.")),
     follows: or(
       record("The action it follows.", {

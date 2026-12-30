@@ -208,12 +208,10 @@ export const forWidth: (wide: View, phone: View) => View = forWidthImpl;
 
 /** An arrangement of the design: `acts`, buttons beside each other; `areas`, blocks side by side, each an `area`; `beside`,
  *  a wide part and a narrow one next to it, given as two `stack`s or a `stack` and a `panel`; `box`, a surface with room
- *  around what stands on it, for words, fields or marks one under another; `cards` and one `card`; `explain`, a few
- *  words on how to read what follows;
- *  `columns`, two side by side; `doors`, ways to start, each a `link` drawn as a door; `links`, the ways on from a screen,
- *  a line for each, its icon before its words; `note`, a quiet line; `onscreen`, what is about the page and isn't printed
- *  with it; `panel`, a sheet of its own for what somebody fills in
- *  beside something else; `outside`, addresses beyond the team's record, one under another, each a `stack` of its name,
+ *  around what stands on it, one thing under another; `cards` and one `card`; `explain`, a few words on how to read what
+ *  follows; `columns`, two side by side; `doors`, ways to start, each a `link` drawn as a door; `links`, the ways on from a
+ *  screen, a line for each, its icon first; `note`, a quiet line; `onscreen`, what is about the page and isn't printed;
+ *  `panel`, a sheet of its own for what somebody fills in beside something else; `outside`, addresses beyond the team's record, one under another, each a `stack` of its name,
  *  the address and what is known of it; `pagebar`, which page of a document is shown, in `strong` words, with the ways to
  *  the others and to its file; `parts`, the numbered parts of a long task; `passage`, words quoted from a document; `sheet`, a
  *  surface that rows alone lie on; `small`, a line of small print; `stack`, parts one under another; `tiles`; `top`, a link at the
@@ -266,9 +264,8 @@ export const checked: (good: boolean, ...given: readonly ViewPart[]) => View = c
 /** The one heading of a screen. Takes what the screen is for, and its name; or the particular thing it is about, with
  *  what its card says, and then the heading explains the thing first. Words people wrote (`written`) stand in it in their
  *  own face, and a name (`called`) in Civicsmith's. Where a wizard walks through the screen (`Guide`), its mark stands at
- *  the right of the heading by itself. `says` is the one line under it that every screen
- *  of the design begins with: what the reader finds here, or how the thing stands. `as` draws it large, as the title of
- *  something published. */
+ *  the right of the heading by itself. `says` is the one line under it: what the reader finds here, or how the thing
+ *  stands. `as` draws it large, as the title of something published. */
 // canon:7nyfjr — A heading that names a thing explains that thing first; one element carries one explanation
 export const heading: (
   purpose: Phrase,
@@ -299,15 +296,12 @@ export const teamHead: (
   says?: ViewPart,
 ) => View = teamHeadImpl;
 
-/** One step of something walked through, on a screen that is that step: where it stands, in small print; its title, which
- *  is the screen's heading; what it says; and the ways on. */
-export type StepWalked = {
-  readonly purpose: Phrase;
-  readonly where: ViewPart;
-  readonly title: Phrase;
-  readonly says: ViewPart;
-  readonly ways: ViewPart;
-};
+/** One step of something walked through: where it stands, in small print; what it says; the ways on; and its title, which
+ *  is the heading of a screen that is that step, or, in the dock beside the step's screen, the step's `words`. */
+export type StepWalked = { readonly where: ViewPart; readonly says: ViewPart; readonly ways: ViewPart } & (
+  | { readonly purpose: Phrase; readonly title: Phrase }
+  | { readonly words: View }
+);
 /** Draws it. */
 export const walked: (given: StepWalked) => View = walkedImpl;
 
@@ -338,8 +332,7 @@ export type RowParts = {
 export const row: (given: RowParts) => View = rowImpl;
 /** Lights a row up among its neighbors, as the one the member asked to be shown, and brings it into view as it is lit. At
  *  most one row of a screen is lit at a time. With `brings`, the keyboard's place goes to the row as well, for a press
- *  that leads there and isn't pressed again to put the light out: whoever goes by keyboard, or hears the page, goes on
- *  from the row and not from the button. */
+ *  that isn't pressed again to put the light out: whoever goes by keyboard, or hears the page, goes on from the row. */
 // canon:vcecev — Question
 // canon:n7xh77 — Every member screen, and the published case as page, print and file, meets WCAG 2.2 at level AA
 export const lit: (given: View, options?: { readonly brings?: "keyboard" }) => View = litImpl;
@@ -997,10 +990,10 @@ export type FieldKind =
  *  sentence or several; what it takes, and the most characters it may hold; whether what is typed is words people will
  *  read as the member's.
  *
- *  `starts` is what stands in it to begin with, there to be seen and changed; nothing to choose from is ever chosen
- *  beforehand. `held`, for any of several, is which of them the record holds as chosen already: they stand ticked to begin
- *  with, there to be changed. `draft` says whose words `starts` are, where they are the assistant's or a template's: the field is then
- *  marked as a draft and counts as empty until the member keeps the words or changes them.
+ *  `starts` is what stands in it to begin with, to be seen and changed; nothing to choose from is ever chosen beforehand.
+ *  `held`, for any of several, is which of them the record holds as chosen already: they stand ticked to begin with.
+ *  `draft` says whose words `starts` are, where they are the assistant's or a template's: the field is then marked as a
+ *  draft and counts as empty until the member keeps the words or changes them.
  *
  *  `atOnce` is for one of several whose choice takes effect as it is made and is no act, such as a filter kept in the
  *  screen's memory or what the member likes on this device: which is chosen now, and what a choice does. */
@@ -1008,9 +1001,9 @@ export type FieldKind =
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 // canon:g0dss1 — In descriptive own-words fields a labeled draft may be offered, and is the member's only when kept or edited
 //
-// `choices` is how several to choose from are drawn: each on a surface of its own (`cards`, where nothing is said), which
-// suits a choice that needs its consequence told; one under another with nothing around them (`plain`), where the words of
-// each say all; or in a list that opens (`menu`), for one of many. A `menu` shows no `means`.
+// `choices` is how several to choose from are drawn: each on a surface of its own (`cards`, where nothing is said), for a
+// choice that needs its consequence told; one under another (`plain`), where the words of each say all; or in a list that
+// opens (`menu`), for one of many. A `menu` shows no `means`.
 //
 // `suggests` is what a line may be filled with, each with its words, offered as the member types and bound to none of them,
 // such as the time zones.
@@ -1069,9 +1062,9 @@ export const handOver: (given: HandedOver) => View = handOverImpl;
  *  for one that is switched on and off, whether it is on now; `key`, what tells it from another with the same label in
  *  the same place; and what a press does, told what the member has given: never a reason, and no password but what is typed
  *  in the one field that `secret` names, for what is opened in the browser itself, such as a signing key by its
- *  passphrase. What was typed there is forgotten once the press is done, whatever came of it. Where a press takes time it
- *  returns a promise, and until it settles the button says that it is working and a second press does nothing.
- *  What came of it, good or bad, the screen says by its memory: a promise that is refused is a defect.
+ *  passphrase, and forgotten once the press is done. Where a press takes time it returns a promise, and until it settles
+ *  the button says that it is working and a second press does nothing. What came of it the screen says by its memory: a
+ *  promise that is refused is a defect.
  *
  *  What asks the program to change anything is an `act`, and never this. */
 export type PressOptions = {
@@ -1147,16 +1140,16 @@ export type SignsIn = "own_device" | "shared_device";
  *    table, or of a `row` with a key) are told apart by the row. Two that nothing tells apart throw as they are drawn,
  *    since what is typed for one would stand in the other.
  *  - `args`, its arguments from what the member has given, or what is missing.
- *  - `first`, what has to be done between the member's press and the sending, and takes time: their key signs, or a
- *    large file is sent in parts, by `send`. It takes the arguments and returns them as they are to be sent, or what is
- *    missing. The button says that it is working meanwhile. It is never run for a dry run, which is given `args` alone.
- *  - `every`, for several things picked, where the op takes one: its arguments for each of them, by its item, from those
- *    that `args` gave. One press and one reason serve them all. Each is sent by itself, in their order: one refused stops
- *    no other and is named with why, by `names`; where the program doesn't answer, the rest aren't sent, and how many
- *    were done is said. The button says beforehand that each is done by itself. Not with `first`, `bytes` or `next`, nor
- *    for an act a password confirms.
- *  - `once`, with `every` alone: what the same press also does, by `send`, after they were sent and where one of them at
- *    least was done. What `next` says of such a step holds for it.
+ *  - `first`, what takes time between the member's press and the sending: their key signs, or a large file is sent in
+ *    parts, by `send`. It takes the arguments and returns them as they are to be sent, or what is missing. The button
+ *    says that it is working meanwhile. It is never run for a dry run, which is given `args` alone.
+ *  - `every`, for several things picked, where the op takes one: its arguments for each, by its item, from those that
+ *    `args` gave. One press and one reason serve them all, and the button says that each is done by itself. Each is sent
+ *    in their order: one refused stops no other and is named with why, by `names`; where the program doesn't answer, the
+ *    rest aren't sent, and how many were done is said. Not with `first`, `bytes` or `next`, nor for an act a password
+ *    confirms.
+ *  - `once`, with `every` alone: what the same press also does, by `send`, once they were sent and at least one was done.
+ *    What `next` says of such a step holds for it.
  *  - `bytes`, a file sent with them, and where among them it goes.
  *  - `reason`: a reasoned act asks for one, unless the screen says that a field of its own holds it (`own`) or that the
  *    op takes none (`none`); any other act asks where the screen says that its op takes one (`asked`). A reason asked and
@@ -1164,28 +1157,27 @@ export type SignsIn = "own_device" | "shared_device";
  *  - `password`: the op takes the member's password among its arguments. Of an act whose op asks for it itself
  *    (`kernel/ops`' `asksPassword`) a screen says nothing: the shell asks for it, and sends it beside the arguments.
  *  - `forGood`, for an act that does something for good on this object as it now stands, or with what the member has
- *    given, though its op doesn't everywhere: the sentences that say what, or none where it does nothing so. Where there
- *    is one, the act weighs as one that can never be undone does: by its mark, its dialog, which gives the sentences, and
- *    on a phone. It is asked anew at each drawing and as the member gives something. Once answered the button is ready
- *    again, unless the op itself is done for good.
- *  - `warns`, for an act that can be done again until something else makes what stands then permanent, such as a
- *    publication: the sentences that say so. The act opens the full dialog, which gives them, and keeps its own weight, so
- *    it is done on a phone too.
+ *    given, though its op doesn't everywhere: the sentences that say what, or none. Where there is one, the act weighs as
+ *    one that can never be undone: by its mark, its dialog, which gives the sentences, and on a phone. It is asked anew at
+ *    each drawing and as the member gives something. Once answered the button is ready again, unless the op itself is
+ *    done for good.
+ *  - `warns`, for an act that can be done again until something else, such as a publication, makes what stands then
+ *    permanent: the sentences that say so. The full dialog gives them; the act keeps its own weight, on a phone too.
  *  - `phone`: `larger` for an act that signs, publishes or sends; one that can never be undone is held so by itself.
  *  - `label` and `icon`, where the act's own name does not fit here; `tone`, `primary` for the screen's one main act.
  *  - `names`, how to name an item in a refusal, for those the screen shows.
- *  - `next`, what the same press also does once it is answered, by `send`, before the screen goes on. The act stands
- *    whatever comes of it: where such a step is refused or not answered, nothing is said, so only what the member can
- *    see and do again elsewhere belongs here.
+ *  - `next`, what the same press also does once it is answered, by `send`, before the screen goes on. Where such a step is
+ *    refused or not answered, the act stands and nothing is said, so only what the member can see and do again elsewhere
+ *    belongs here.
  *  - `then`, what the screen does once it is answered. What the screen reads is read again in any case.
  *  - `refused`, what the screen does once the act itself was refused, told the refusal, which stands beside the button in
- *    any case: for a screen that asks for something only where the act refuses without it. It isn't told of what a step or
- *    a dry run refused, nor of an item of `every`.
+ *    any case: for a screen that asks for something only where the act refuses without it. It isn't told of what a step,
+ *    a dry run or an item of `every` was refused.
  *  - `signs`, for the act that begins a session: the shell starts again as whoever signed in, at the address `opens`
- *    gives, or where they were going, or their home. Its arguments say whose computer it is too (`signIn`'s `computer`),
- *    by which the program ends the session; where the member chose it, `signs` reads it from them as they were sent.
- *  - `ends`, for an act that ends this very session, such as signing out: once it is answered the shell goes on as from
- *    signing out in its own menu, in every tab of the browser. */
+ *    gives, or where they were going, or their home. Its arguments say whose computer it is too (`signIn`'s `computer`);
+ *    where the member chose it, `signs` reads it from them as they were sent.
+ *  - `ends`, for an act that ends this very session: once it is answered the shell goes on as from signing out in its own
+ *    menu, in every tab of the browser. */
 export type ActOptions<A, T extends JsonValue, _C extends string, N extends Nature> = {
   readonly on?: string;
   readonly key?: string;
@@ -1220,12 +1212,12 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
  *
  *  **Its four beats.** Pressing chooses it. An act a member can undo runs. A reasoned one opens a field for the reason,
  *  which nothing fills. One that ends something, is signed, can never be undone or has an effect outside the record opens
- *  a dialog that says what it does and what follows, whatever its rung; so does one a password confirms, one whose op
- *  asks for it by its arguments once the program has said that it does. Where the op has
- *  a dry run, what it would refuse is shown there before it is sent, and asked again as the member gives more; that it
- *  is still asked, or could not be, is said too. Then the button says that it is working, and a second press does
- *  nothing, also after the dialog is left, which stops nothing that was sent; and the receipt says what was done, by
- *  whom and when, or the refusal stands beside it. The receipt stays though the act can no longer be taken.
+ *  a dialog that says what it does and what follows, whatever its rung; so does one a password confirms, and one whose op
+ *  asks for it by its arguments, once the program has said so. Where the op has a dry run, what it would refuse is shown
+ *  there before it is sent, and asked again as the member gives more; that it is still asked, or could not be, is said
+ *  too. Then the button says that it is working, and a second press does nothing, also after the dialog is left, which
+ *  stops nothing that was sent; and the receipt says what was done, by whom and when, or the refusal stands beside it. The
+ *  receipt stays though the act can no longer be taken.
  *
  *  Of an act on a set, the button says how it applies, and every item refused is named with why. On a phone, an act that
  *  signs, publishes, sends or can never be undone says where to finish it. */
@@ -1400,13 +1392,13 @@ export type Liking = {
 export type DeviceKnown = { readonly own: boolean; readonly left: "signed_out" | "ended" | null };
 
 /** A screen as it is being drawn: its address; the member, `null` where nobody is signed in; what it asked, by name; and
- *  its memory, which lasts while the member is on it. What the member may do is read again after each act and from time to
- *  time, so `me` can change while they are on the screen. `remember` changes some of that memory and draws again. `offers`
- *  says whether the caller is offered an op, for words that turn on it. `go` opens an address; `print` prints. `liking`
- *  is what the member chose, and `choose` changes some of it, for the screen where they do: at once here, and for one who
- *  is signed in on every device they use, by `setOwnSettings`. A change the program refused lasts until the page is
- *  opened again, and one it hasn't answered is sent again then. `device` is for the screen where they sign in. `team` is what the team is called on a page outside the
- *  working frame: its name, or its short name where it has none; `null` while neither is known.
+ *  its memory, which lasts while the member is on it. `me` can change meanwhile, since what they may do is read again
+ *  after each act and from time to time. `remember` changes some of the memory and draws again. `offers` says whether the
+ *  caller is offered an op, for words that turn on it. `go` opens an address; `print` prints. `liking` is what the member
+ *  chose, and `choose` changes some of it: at once here, and, for one who is signed in, on every device they use, by
+ *  `setOwnSettings`. A change the program refused lasts until the page is opened again; one it hasn't answered is sent
+ *  again then. `device` is for the screen where they sign in. `team` is what the team is called outside the working
+ *  frame: its name, else its short name; `null` while neither is known.
  *
  *  A panel of the dock stands beside a screen: `beside` is that screen's id, and `address` what it is about. Of a screen
  *  itself, `beside` is `null`.
@@ -1441,13 +1433,13 @@ export type PathStep = { readonly words: View; readonly to: string };
 
 /** What a member's own device keeps for them on one screen's behalf: what is no part of the record, such as what they and
  *  the assistant said. It is kept by its member and that screen, so nobody else who signs in on the device is shown it,
- *  and stays once they sign out, in the browser's own store, which is as safe as the rest of the device is. Every tab of
- *  the browser shares it. `all` answers everything kept, `null` where it can't be read. `keep` puts under a key what
- *  `made` gives for what stands there, `null` where nothing does: both in one transaction, so that no other tab's write
- *  comes between, and nothing is written where `made` gives back what stood. It answers what stands there then, only
- *  once it truly does, and `null` where the device hasn't done it. `drop` takes something away, and answers whether the
- *  device has done it. `heard` calls back each time another tab has written or taken away something here, until what it
- *  returns is called; a tab that the browser put to sleep may miss one. How long anything is kept is the screen's to say. */
+ *  and stays once they sign out, in the browser's own store, shared by its tabs and as safe as the rest of the device.
+ *  `all` answers everything kept, `null` where it can't be read. `keep` puts under a key what `made` gives for what stands
+ *  there, `null` where nothing does, in one transaction, so that no other tab's write comes between; it writes nothing
+ *  where `made` gives back what stood. It answers what stands there then, once it truly does, and `null` where the device
+ *  hasn't done it. `drop` takes something away, and answers whether the device has done it. `heard` calls back each time
+ *  another tab has changed something here, until what it returns is called; a tab that the browser put to sleep may miss
+ *  one. How long anything is kept is the screen's to say. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 export type DeviceKept = {
   readonly all: () => Promise<readonly JsonValue[] | null>;
@@ -1456,9 +1448,9 @@ export type DeviceKept = {
   readonly heard: (does: () => void) => () => void;
 };
 
-/** What a screen is given to work with the browser beyond being drawn, for one that hears another window, or that
- *  watches something as it goes on: the browser's window; the member, `null` where nobody is signed in; what changes its
- *  memory and draws it again; what asks the program something, once; and the clock, in milliseconds.
+/** What a screen is given beyond being drawn, for one that hears another window or watches something as it goes on: the
+ *  browser's window; the member, `null` where nobody is signed in; what changes its memory and draws it again; what asks
+ *  the program something, once; and the clock, in milliseconds.
  *
  *  `tell` sends what a page says by itself and no member presses, such as that its member is there, and answers what came
  *  of it: only an op that could be a step of an act (`SendStep`), and any other throws. `isBefore` says whether it stands
@@ -1493,10 +1485,10 @@ export type ScreenDesk<M> = {
  *  - `opens`, the kinds of thing it opens, so that a name of one (`thing`) leads to it.
  *  - `takesBrought`, for the one screen that finishes what a member began with the program that keeps keys and sign-ins
  *    (`fleet/keyholder`). That program sends the browser to `/` with a query (its `Returned`, `KeyReturned` or
- *    `ProgramReturned`): the shell takes it out of the address and history at once, and opens this screen with that query,
- *    without its `?`, as the address's `secret`. Where nobody is signed in it waits in the page's memory alone, for whoever
- *    signs in next, and is gone once they leave. It is told by its names alone: anybody can write such an address, so the
- *    screen takes nothing in it for true. Any other query changes nothing.
+ *    `ProgramReturned`): the shell takes it out of the address and history at once, and opens this screen with it,
+ *    without its `?`, as the address's `secret`. With nobody signed in it waits in the page's memory, for whoever signs in
+ *    next, and is gone once they leave. Anybody can write such an address, so the screen takes nothing in it for true.
+ *    Any other query changes nothing.
  *  - `path`, the steps between the place and the screen.
  *  - `band`, what a working screen's band says; the team's own sentence where it is left out.
  *  - `foot`, what stands at the foot of a published page, beside the credit: who signed it, and by which key.
@@ -1543,10 +1535,9 @@ export const defineScreen: <R, M>(screen: Screen<R, M>) => AnyScreen = defineScr
 export const screenAddress: (at: readonly string[], about?: Partial<Address>) => string = screenAddressImpl;
 
 /** What the dock holds beside the work: the assistant's panel, or a wizard's guide. `asks` and `draw` are a screen's, and
- *  are told which screen it stands beside and what that is about. The frame gives it its name and what widens, moves and
- *  closes it; `docked` gives it the rest. `serves` asks whether it is there for the member, by `each` where one answer
- *  isn't enough; and it is there for nobody who isn't offered every op in `uses`. Where it isn't there, nothing on the
- *  page says that it could be. */
+ *  are told which screen it stands beside and what that is about. The frame names, widens, moves and closes it; `docked`
+ *  gives it the rest. `serves` asks whether it is there for the member, by `each` where one answer isn't enough; it is
+ *  there for nobody who isn't offered every op in `uses`, and then nothing on the page says that it could be. */
 // canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
 // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
 export type Panel = {
@@ -1563,15 +1554,21 @@ export const docked: (given: {
   readonly foot?: ViewPart;
 }) => View = dockedImpl;
 
-/** What a wizard's guide is told and may do: which screen is drawn, and each act pressed, never a value; it may open the
- *  dock, and ring the button of an act on the screen, once, or again when the member asks. */
+/** What a screen is about, without the secret its address may carry. */
+export type About = Pick<Address, "subject" | "within">;
+/** What a wizard's guide is told and may do. It is told which screen is drawn and what that is about, and each act
+ *  pressed on it or in its own panel, never a value. It may show the dock; open a screen by its id; and ring the button
+ *  of an act on the screen, once, or `again` when the member asks, which opens the folds it stands in and brings them to
+ *  it. `ring` answers whether the button is on the page now: where it isn't yet, it is rung once it is, while the member
+ *  stays there. */
 // canon:00kyqw — The wizard's guide rings the real control, and a labeled draft has a dashed edge
 // canon:skfwwy — A wizard never says or submits anything for a member; the member alone presses an act's button
 export type GuideDesk = {
-  readonly onScreen: (told: (screen: string) => void) => void;
+  readonly onScreen: (told: (screen: string, about: About) => void) => void;
   readonly onAct: (told: (op: string, answered: boolean) => void) => void;
   readonly show: (shown: boolean) => void;
-  readonly ring: (op: string | null, again?: boolean) => void;
+  readonly open: (screen: string, about?: Partial<About>) => void;
+  readonly ring: (op: string | null, again?: boolean) => boolean;
 };
 /** Which wizards walk through a screen, by its id: `through` returns the name of each, none where there is none, and
  *  `offer` is called when the member presses the mark beside the screen's heading, "Show me how". */
@@ -1588,9 +1585,9 @@ export type Guide = {
 
 /** What the frame says of the team: its name, `null` where it has none; the short name it is known by where an address is
  *  shown, `null` where that can't be told; and the address of its logo, `null` without one. The name stands in words
- *  beside a logo, never in its place. For a team with no name the short name stands in its place where people outside
- *  read, at the head of the public and setup pages, and in what the head of the page states to Civicsmith's browser tool
- *  (`TEAM_MARK` of `tool/browser-capture`); the working frame says there that the team has no name yet. */
+ *  beside a logo. For a team with no name the short name stands in its place at the head of the public and setup pages,
+ *  and in what the page states to Civicsmith's browser tool (`TEAM_MARK` of `tool/browser-capture`); the working frame
+ *  says that the team has no name yet. */
 // canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
 // canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown
 export type TeamShown = {
@@ -1604,12 +1601,12 @@ export type TeamShown = {
 // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
 export type OpenItems = { readonly count: number; readonly whole: boolean };
 
-/** What the interface is put together from: every screen; the assistant's panel, asked whether an account serves the
- *  member, and the wizard's guide, each `null` where there is none; and what the frame shows on every screen: the
- *  team; its zone, `null` where it has stated none; how many items are open for the member, or `null` where
- *  nothing counts them (where the count can't be had, it is said as one that lacks everything); whether this is a test Civicsmith, or `null` where nothing says; and a language's words, or
- *  `null` where no language but English is held. Where these are only the parts that somebody not signed in needs,
- *  `rest` brings in what comes next, these among them, and what it brings has a `rest` of its own until all are here. */
+/** What the interface is put together from: every screen; the assistant's panel and the wizard's guide, each `null` where
+ *  there is none; and what the frame shows on every screen: the team; its zone, `null` where it has stated none; how many
+ *  items are open for the member, or `null` where nothing counts them (a count that can't be had is said as one that
+ *  lacks everything); whether this is a test Civicsmith, or `null` where nothing says; and a language's words, or `null`
+ *  where only English is held. Where these are only the parts that somebody not signed in needs, `rest` brings in what
+ *  comes next, these among them, and what it brings has a `rest` of its own until all are here. */
 export type InterfaceParts = {
   readonly screens: readonly AnyScreen[];
   readonly assistant: Panel | null;
@@ -1627,29 +1624,28 @@ export type Browser = { readonly window: Window & typeof globalThis; readonly no
 /** The interface, running: it opens an address, and ends, taking down all it set. */
 export type Interface = { readonly go: (address: string) => void; readonly end: () => void };
 
-/** Takes the browser and the parts, and starts the interface in the page `pageHtml` wrote. Two screens with one id, two
- *  that one address could open with nothing to choose between them, two that lead one place or are one landmark, or two
- *  that open one kind of thing, are a defect, and throw. Of two an address could open, the one with more words of its
- *  own is meant: `question/new` before `question/:subject`.
+/** Takes the browser and the parts, and starts the interface in the page `pageHtml` wrote. Two screens with one id, one
+ *  place, one landmark or one kind they open, or that one address could open with nothing to choose between them, are a
+ *  defect, and throw. Of two an address could open, the one with more words of its own is meant: `question/new` before
+ *  `question/:subject`.
  *
  *  **What comes later.** Parts that have a `rest` serve somebody who isn't signed in, at the addresses of their screens;
  *  they may have no screen yet, and the page says that it is loading. The rest is brought in once somebody is signed in,
  *  all of it before anything of theirs is drawn, and, as far as it takes, once an address opens none of those screens. So
- *  are the words of `edge/words` that the page was not sent, once what is to be drawn asks for one: no word is ever shown
- *  as its key, or left out. What can't be had is said to be unread, and asked for again; and where that fails again though
- *  the program answers, the page is loaded anew, since a release that was replaced meanwhile no longer gives its files. A
- *  refusal whose words can't be had is said by its code until they can, with what was typed kept, and nothing is loaded
- *  anew for it.
+ *  are the words of `edge/words` that the page was not sent, once a drawing asks for one: no word is ever shown as its
+ *  key, or left out. What can't be had is said to be unread, and asked for again; where that fails again though the
+ *  program answers, the page is loaded anew, since a release replaced meanwhile no longer gives its files. A refusal whose
+ *  words can't be had is said by its code until they can, and nothing typed is lost.
  *
  *  **Who is signed in** is asked of the program and never of the member. With nobody signed in, an address of the
  *  working frame leads to the page at `/`, and back to itself once somebody is. While the program can't say, the page
- *  says so and asks again; it is never taken to say that nobody is.
+ *  says so and asks again.
  *
  *  **Away from the device.** On a member's own, after 30 minutes with nothing done the screen is taken away and the
- *  session ended; the password brings it back as it was, with what was typed and what was open; after 12 hours more it
- *  is gone. A page closed or loaded again meanwhile asks for the password alone, and opens at its address, without what
- *  was typed. On a shared one the session ends after 15 minutes. What any of the browser's tabs does counts for all of
- *  them. A session that could not be ended is said to stand, and is ended as soon as it can be.
+ *  session ended; the password brings it back as it was, with what was typed; after 12 hours more it is gone. A page
+ *  closed or loaded again meanwhile asks for the password alone, and opens at its address, without what was typed. On a
+ *  shared one the session ends after 15 minutes. What any of the browser's tabs does counts for all. A session that could
+ *  not be ended is said to stand, and is ended as soon as it can be.
  *
  *  **What is kept on the device,** and nothing of the record: the rail's and the dock's width and side, light or dark,
  *  the language, how soon explanations open, sounds, when something was last done, and, while a member's own device is
@@ -1660,8 +1656,8 @@ export type Interface = { readonly go: (address: string) => void; readonly end: 
 export const startInterface: (browser: Browser, parts: InterfaceParts) => Promise<Interface> = startInterfaceImpl;
 
 /** Takes the address of the interface's program, and returns the page it runs in, for whoever serves the interface's
- *  files at every address of the working, setup and public frames. It holds no script or style of its own, so that the
- *  page may be served forbidding both, and no policy: whoever serves it says what a browser holds it to. */
+ *  files at every address of the working, setup and public frames. It holds no script or style of its own, so that it may
+ *  be served forbidding both; whoever serves it says what a browser holds it to. */
 // canon:0c8e49 — Everything the interface needs ships inside the team's own installation: no outside fonts, analytics or trackers
 export const pageHtml: (script: string) => string = pageHtmlImpl;
 

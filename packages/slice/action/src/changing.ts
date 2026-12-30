@@ -22,7 +22,7 @@ import { type EntityUnknown, entityOf } from "@civicsmith/substrate-entities";
 import { type NormUnknown, normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { addresseeOf, copiedOf, copiesAddressee, partnersOf } from "./addressees.ts";
-import { claimRefused, dayOf, groundOf, isCarried, keptBasis, restsOf, statementKey, statesOf } from "./basis.ts";
+import { dayOf, keptBasis, officeNeeded, restsOf, statementKey, statesOf } from "./basis.ts";
 import { isLevel, JOINING_PARSE } from "./parsing.ts";
 import { writeLayout } from "./replies.ts";
 import { acting, type State, writes } from "./state.ts";
@@ -70,39 +70,19 @@ const beside = <T>(given: readonly T[], kept: readonly T[], keyOf: (one: T) => s
   return [...given, ...kept.filter((one) => !named.has(keyOf(one)))];
 };
 
-/** Whether a claim that stands may go on, by what the action rests on: where the member may not be told whether it is
- *  carried, their change of something else is not refused for it, since that would tell them. */
-const mayStand = (rests: readonly C.BasisShown[]): boolean =>
-  isCarried(rests) || rests.some(({ on, as }) => as === "rests_on" && "determination" in on && on.breach === null);
-/** Something the action rests on that the member may not see, as they are told of it. */
-const untold = ({ on, as }: C.BasisShown): C.BasisShown =>
-  "determination" in on ? { on: { ...on, breach: null, removed: [] }, as } : { on, as };
-/** Why an action that claims a breach may not stand so, as it would be with what is given in place of what stands, judged by
- *  what the member is told; nor be to anyone but an office, once it carries Civicsmith's statement of one. Where what a
- *  statement gave is withheld from the member an action to an office stays with one, whatever that gave, so that a refusal
- *  never tells them. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-function unclaimable(
-  at: Standing,
-  now: {
-    readonly rests?: readonly C.BasisShown[];
-    readonly to?: ActionSays["to"];
-    readonly claims?: boolean;
-    readonly states?: readonly C.StatementKept[];
-  },
-  ground = at.whole.override !== null,
-): Refusal<C.BreachUngrounded | C.BreachNeedsOffice> | null {
-  const { seen, whole } = at;
-  const isUntold = seen.states.some(({ gave }) => gave === null) || seen.states.length < at.states.length;
+/** Why an action may not be to anyone but an office, as it would be with what is given in place of what stands, once it
+ *  carries Civicsmith's statement of a breach. Where what a statement gave is withheld from the member an action to an
+ *  office stays with one, whatever that gave, so that a refusal never tells them. */
+function needsOffice(
+  { seen, whole, states }: Standing,
+  now: { readonly to?: ActionSays["to"]; readonly states?: readonly C.StatementKept[] },
+): Refusal<C.BreachNeedsOffice> | null {
+  const isUntold = seen.states.some(({ gave }) => gave === null) || seen.states.length < states.length;
   const isKept = whole.to.is === "office" && isUntold;
-  const rests = [...seen.rests, ...unseen(at, (held) => held.rests, basisKey).map(untold)];
-  const [first] = claimRefused({
-    claims: now.claims ?? whole.claimsBreach,
+  return officeNeeded({
     tells: isKept || (now.states ?? seen.states).some(({ gave }) => gave === "not_followed"),
-    carried: ground || (now.claims === undefined ? mayStand(now.rests ?? rests) : isCarried(rests)),
     toOffice: (now.to ?? whole.to).is === "office",
   });
-  return first === undefined ? null : ({ ok: false, ...first } as Refusal<typeof first.code>);
 }
 
 // ---- without a reason ----
@@ -115,7 +95,6 @@ type ChangeRefused =
   | C.AddresseeRefused
   | C.BasisRefused
   | C.StatementRefused
-  | C.BreachUngrounded
   | C.BreachNeedsOffice
   | ProgressionUnknown
   | StageUnknown
@@ -161,7 +140,7 @@ function statesChanged(
   ctx: CallContext,
   at: Standing,
   asked: readonly C.StatesAsked[],
-): Judged<DeterminationUnknown | C.StatementRefused | C.BreachUngrounded | C.BreachNeedsOffice | C.TooMany> {
+): Judged<DeterminationUnknown | C.StatementRefused | C.BreachNeedsOffice | C.TooMany> {
   const { seen, whole } = at;
   const isUntold = new Set(seen.states.flatMap((one) => (one.gave === null ? [statementKey(one)] : [])));
   const standing = new Map(at.states.map((one) => [statementKey(one), one]));
@@ -179,10 +158,7 @@ function statesChanged(
     at.states.filter((one) => !shown.has(statementKey(one))),
     statementKey,
   );
-  const refusedNow = unclaimable(at, { states: kept });
-  if (refusedNow !== null) return refusedNow;
-  // What carries a member's claim stays under it, though it was named by a statement alone that is taken off.
-  return accept(whole.claimsBreach ? { states, rests: whole.rests.map(keptBasis) } : { states });
+  return needsOffice(at, { states: kept }) ?? accept({ states });
 }
 function changed(state: State, ctx: CallContext, at: Standing, change: C.ActionChange): Judged<ChangeRefused> {
   const { whole } = at;
@@ -204,7 +180,7 @@ function changed(state: State, ctx: CallContext, at: Standing, change: C.ActionC
     case "to": {
       const to = addresseeOf(state, ctx, change.to);
       if (!to.ok) return to;
-      const refused = unclaimable(at, { to: to.value }) ?? copiesAddressee(state, to.value, at.seen.copied);
+      const refused = needsOffice(at, { to: to.value }) ?? copiesAddressee(state, to.value, at.seen.copied);
       if (refused !== null) return refused;
       // The terms are agreed with one press office, and stand on no action to anybody else.
       const isPressStill = to.value.is === "press" || whole.press === null;
@@ -263,19 +239,17 @@ function changed(state: State, ctx: CallContext, at: Standing, change: C.ActionC
           })
         : seeks;
     }
-    // canon:mpqwbt — An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history
     case "rests": {
       const { refused, shown } = restsOf(state, ctx, change.rests, MAX.rests);
       const [first] = refused;
       if (first !== undefined) return { ok: false, ...first };
       // One that it rests on by a statement alone stays by that.
       const carried = new Set<string>(at.states.map(({ determination }) => determination));
-      const hidden = unseen(at, (held) => held.rests, basisKey)
-        .filter(({ on }) => !("determination" in on && carried.has(on.determination)))
-        .map(untold);
+      const hidden = unseen(at, (held) => held.rests, basisKey).filter(
+        ({ on }) => !("determination" in on && carried.has(on.determination)),
+      );
       const rests = beside(shown, hidden, ({ on }) => basisKey({ on, as: "rests_on" }));
-      const stated = at.seen.rests.filter(({ on }) => "determination" in on && carried.has(on.determination));
-      return unclaimable(at, { rests: [...rests, ...stated] }) ?? accept({ rests: rests.map(keptBasis) });
+      return accept({ rests: rests.map(keptBasis) });
     }
     case "states":
       return statesChanged(state, ctx, at, change.states);
@@ -318,16 +292,7 @@ const answered = <K extends string>(
 
 // ---- with a reason ----
 
-type ReasonedRefused =
-  | C.TextMalformed
-  | C.LevelUnknown
-  | NormUnknown
-  | C.LawCited
-  | C.ActionMoved
-  | C.BreachUngrounded
-  | C.BreachNeedsOffice
-  | C.DayMalformed
-  | C.TooMany;
+type ReasonedRefused = C.TextMalformed | C.LevelUnknown | NormUnknown | C.LawCited | C.ActionMoved | C.TooMany;
 /** The whole list of laws, as it is to stand. A law of the same level and citation as one on the list is that law, under
  *  its key, by which dates cite it, and so is one named by its key; one left out goes, unless a date cites it or nobody
  *  can tell. */
@@ -379,33 +344,13 @@ function lawsOf(
   }
   return accept({ laws });
 }
-function changedFor(
-  state: State,
-  ctx: CallContext,
-  at: Standing,
-  change: C.ReasonedChange,
-  reason: C.Reason,
-): Judged<ReasonedRefused> {
+function changedFor(state: State, ctx: CallContext, at: Standing, change: C.ReasonedChange): Judged<ReasonedRefused> {
   switch (change.set) {
     // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
     case "tier":
       return accept({ tier: change.tier });
     case "laws":
       return lawsOf(state, ctx, at, change.laws);
-    // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-    case "claims_breach": {
-      const { claims } = change;
-      const ground = change.ground === null ? null : groundOf(state, change.ground);
-      if (ground !== null && !ground.ok) return ground;
-      const refused = unclaimable(at, { claims }, ground !== null || at.whole.override !== null);
-      if (refused !== null) return refused;
-      // With no ground given, one that stands stays, and is disclosed for as long as the claim is made.
-      return accept(
-        ground === null
-          ? { claimsBreach: claims }
-          : { claimsBreach: claims, override: { ground: ground.value, reason } },
-      );
-    }
     // canon:4fg23w — Three scopes of confidentiality, each set and removed by a member's act with a reason, never retroactive
     case "confidential":
       return accept({ confidential: change.confidential });
@@ -425,7 +370,7 @@ export function writeReasoned(
   if (!held.ok) return held;
   const why = wordingOf(reason, "reason", TEXT_MAX.long);
   if (!why.ok) return why;
-  const says = changedFor(state, ctx, standing(state, ctx, held.value), change, why.value);
+  const says = changedFor(state, ctx, standing(state, ctx, held.value), change);
   if (!says.ok) return says;
   const done = writes(state, tx, ctx, held.value.action, saying(change.set, says.value, seen, why.value), [
     "action_moved",
@@ -456,7 +401,6 @@ export function changeIn(
   switch (change.set) {
     case "tier":
     case "laws":
-    case "claims_breach":
     case "confidential":
     case "reply_owed":
       return reason === null

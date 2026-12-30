@@ -9,7 +9,7 @@ import {
   registerRowKind,
 } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
-import { claimCheck } from "./bundle.ts";
+import { officeCheck } from "./bundle.ts";
 import * as D from "./declare.ts";
 import { placeHeld } from "./held.ts";
 import { correspondenceRun, projectOf, responsesOfRun } from "./letters.ts";
@@ -34,7 +34,7 @@ export const startActionKeeping: typeof C.startActionKeeping = (start) => {
         const at = placeHeld(state, id);
         return at !== null && sightInto(state, ctx, at.project) !== null;
       }),
-    () => registerCheck(record, claimCheck(state)),
+    () => registerCheck(record, officeCheck(state)),
     // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
     () =>
       registerFocusReader(record, D.TYPE_NAME, (action) => {

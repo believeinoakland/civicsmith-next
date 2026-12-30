@@ -241,14 +241,10 @@ export const Cases = casesObject({
     const one = await oneOfEach(w);
     const { office, determination } = one;
     const first = await opened(w, office);
-    const asked = states(office, { claimsBreach: true });
+    const asked = states(office);
     const countedFrom = { starts: "received", at: day("2026-12-21") };
     const told = await w.done("ann", beforeStarting, { states: asked, countedFrom });
-    assert.deepEqual(
-      told.refusedFor.map(({ code }) => code),
-      ["breach_ungrounded"],
-    );
-    assert.deepEqual(told.openWithOffice, [first]);
+    assert.deepEqual([told.refusedFor, told.openWithOffice], [[], [first]]);
     const [date] = told.dates;
     assert.ok(date !== undefined && "due" in date.due);
     const unsaid = await w.done("ann", beforeStarting, { states: asked, countedFrom: null });

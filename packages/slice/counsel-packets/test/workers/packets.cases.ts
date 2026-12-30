@@ -138,7 +138,7 @@ const judgedAgain = (
 const carrying = ({ determination, office, norm }: OneOfEach, kind: string) => ({
   ...{ project: TIPS, kind, name: wrote("The lease"), asks: null, rests: [] },
   ...{ to: { is: "office" as const, office }, states: [{ determination, norm, portion: null }] },
-  ...{ claimsBreach: false, override: null, replyOwed: null, follows: null, forStep: null },
+  ...{ replyOwed: null, follows: null, forStep: null },
 });
 /** Why words are refused, and which, where they are; else that they were accepted. */
 const refusedFor = async (w: World, over: Partial<PacketAsked>) => {

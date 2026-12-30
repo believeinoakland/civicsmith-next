@@ -78,18 +78,9 @@ export function accusing(
   }
   return null;
 }
-/** What a packet prints of its action in a member's words: the stake it declares, and why it claimed a breach early. */
+/** What a packet prints of its action in a member's words: the stake it declares. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-export const saidByAction = (action: ActionHeld | null): readonly Said[] => {
-  const override = action?.override ?? null;
-  const ground =
-    override === null
-      ? []
-      : "cites" in override.ground
-        ? [override.ground.cites]
-        : [override.ground.what, override.ground.when];
-  return [action?.stake, override?.reason, ...ground].map((written) => ["action", written?.words]);
-};
+export const saidByAction = (action: ActionHeld | null): readonly Said[] => [["action", action?.stake?.words]];
 
 /** The blanks of a briefing that hold no words of a member: Civicsmith's own statement, a document's own passage, a
  *  norm's citation, a day, and what the profile or the team is called. */

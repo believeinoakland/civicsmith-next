@@ -304,7 +304,7 @@ export async function metLate(w: World, obligation: string, office: string): Pro
 const dayOf = (text: string) => ({ value: text, precision: "day", zone: "America/Halifax" }) as const;
 const SILENT = {
   ...{ asks: null, copied: [], partners: [], contact: null, press: null, confidential: false, stake: null },
-  ...{ laws: [], claimsBreach: false, override: null, tier: "undetermined", seeks: [], replyOwed: true },
+  ...{ laws: [], tier: "undetermined", seeks: [], replyOwed: true },
 } as const;
 
 type Answer = { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly code: string };

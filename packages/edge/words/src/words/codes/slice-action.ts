@@ -28,10 +28,7 @@ type Told =
   | "laws"
   | "citation"
   | "level"
-  | "cites"
   | "day"
-  | "what"
-  | "when"
   | "reason"
   | "outcome"
   | "follows"
@@ -68,7 +65,6 @@ type Told =
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
   | Action.ActionState
-  | At<Action.OverrideGround, "ground">
   | Action.SentStage
   | At<Action.ReceiptAsked, "how">
   | Action.Resolution
@@ -90,8 +86,6 @@ export const action = vocabulary<Met | Told>()({
   awaiting: "Waiting for a reply",
   resolved: "Resolved",
   abandoned: "Abandoned",
-  legal_deadline: "because the law sets a deadline",
-  irreversible_act: "because something that can't be undone is about to happen",
   request: "The request",
   fee_waiver_request: "A request to waive the fee",
   reconsideration: "A request to look at it again",
@@ -166,10 +160,7 @@ export const action = vocabulary<Met | Told>()({
   laws: "Laws it goes under",
   citation: "Citation of the law",
   level: "Level of the law",
-  cites: "The law that sets the deadline",
   day: "Day",
-  what: "What is about to happen",
-  when: "When it happens",
   reason: "Reason",
   outcome: "What came of it",
   follows: "What it follows",

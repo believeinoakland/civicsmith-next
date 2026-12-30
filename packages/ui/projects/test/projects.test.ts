@@ -42,6 +42,7 @@ import * as calendar from "@civicsmith/substrate-calendar";
 import * as entities from "@civicsmith/substrate-entities";
 import * as money from "@civicsmith/substrate-money";
 import * as norms from "@civicsmith/substrate-norm-binding";
+import * as rules from "@civicsmith/substrate-norms";
 import * as obligations from "@civicsmith/substrate-obligations";
 import * as officeActs from "@civicsmith/substrate-office-acts";
 import * as organisations from "@civicsmith/substrate-organisations";
@@ -58,10 +59,21 @@ import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 test("each op is asked for by its own name", () => {
   const ops = {
     ...{ ...review, ...authority, ...instance, ...aspirationsOf, ...bias, ...caseDrafts, ...docketSigning, ...find },
-    ...{ ...inquiry, ...journal, ...stancesOf, ...projectsOf, ...reading, ...stepsOf, ...entities, ...ties },
+    ...{
+      ...inquiry,
+      ...journal,
+      ...rules,
+      ...plansOf,
+      ...stancesOf,
+      ...projectsOf,
+      ...reading,
+      ...stepsOf,
+      ...entities,
+      ...ties,
+    },
     ...{ readProgression: calendar.readProgression, timeline: time.timeline, readFeed: feed.readFeed },
     actions: actionDates.actions,
-    ...{ openReadingProposals: interpretation.openReadingProposals, finds: assistant.finds, plans: plansOf.plans },
+    ...{ openReadingProposals: interpretation.openReadingProposals, finds: assistant.finds },
     ...{ openRecommendations: conflicts.openRecommendations, openTheories: packets.openTheories },
     ...{ openSuggestedResponses: inbox.openSuggestedResponses, openFollowProposals: following.openFollowProposals },
     ...{ openGuideProposals: guides.openGuideProposals, proposedWatches: operations.proposedWatches },

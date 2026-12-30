@@ -178,11 +178,14 @@ export const teamHead = (
   );
 };
 
-export const walked = ({ purpose, where, title, says, ways }: StepWalked): View =>
+export const walked = ({ where, says, ways, ...step }: StepWalked): View =>
   made(
     element("div", { class: "cs-wizard" }, [
       element("span", { class: "step" }, [icon("wizard"), element("span", {}, parts(where))]),
-      element("h1", { class: "what" }, [sayIt(title)], { key: "heading", tip: guidance(sayIt(purpose)) }),
+      "words" in step
+        ? // Said as it changes, since the member's own press keeps the focus where it was.
+          element("h2", { class: "what", "aria-live": "polite" }, parts(step.words))
+        : element("h1", { class: "what" }, [sayIt(step.title)], { key: "heading", tip: guidance(sayIt(step.purpose)) }),
       ...parts(says),
       element("div", { class: "nav" }, parts(ways)),
     ]),
