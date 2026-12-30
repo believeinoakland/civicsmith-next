@@ -328,6 +328,7 @@ const BEGIN: BiasMemory = {
   policyMissing: null,
   policyTurned: [],
   proposalsTurned: [],
+  asideTurned: [],
   askedWork: NOTHING_ASKED,
   debtsTurned: [],
   settledTurned: [],
@@ -404,6 +405,11 @@ export const bias: Screen<BiasReads, BiasMemory> = {
           memory.askedWork,
         ),
         proposals: look(OPS.openStatementProposals, { request: null, ...page(pageAt(memory.proposalsTurned)) }),
+        proposalsAside: look(OPS.openStatementProposals, {
+          request: null,
+          aside: true,
+          ...page(pageAt(memory.asideTurned)),
+        }),
         ...(memory.policy !== null && {
           sentences: look(OPS.readPolicy, { text: memory.policy.text, ...page(pageAt(memory.policyTurned), MOST) }),
         }),

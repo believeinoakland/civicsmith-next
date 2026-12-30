@@ -23,6 +23,7 @@ import {
   row,
   said,
   section,
+  setAside,
   state,
   subsection,
   table,
@@ -31,11 +32,14 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import {
+  asideRest,
   changedAs,
   courtOver,
   isWorked,
+  keptAside,
   mayDo,
   naming,
+  nextOf,
   ownWordsField,
   suggestionsUntold,
   told,
@@ -490,12 +494,10 @@ function weighing(view: QuestionView, held: readonly Hunch[]): View | null {
 
 // ---- those suggested ----
 
-/** One that was suggested, and is nobody's until a member takes it up: how it was worked out, and from what. */
-// canon:nzhmby — Machine work is labeled as the machine's until a member takes it up
+/** The form by which a hunch that was suggested is taken up, and, where it is open, set aside. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-function offeredRow(view: QuestionView, question: Question, known: Known, one: Offered): View {
-  const { id, proposal, machine, by, at, falseAlarms, keptTo } = one;
-  const { statement, kind, joins, about, how, from } = proposal;
+function takingUp(view: QuestionView, { id, proposal, keptTo, aside }: Offered): View {
+  const { statement, kind, joins, about } = proposal;
   const { memory, remember, address } = view;
   const of = (part: string): string => `offered-${part}-${id}-${memory.done}`;
   const persons = naming(view, of("words"));
@@ -513,6 +515,70 @@ function offeredRow(view: QuestionView, question: Question, known: Known, one: O
           acknowledged: persons.meant(given),
         };
   };
+  return fold(
+    `offered-${id}`,
+    "screen.question.hunch-take-up",
+    form(
+      field({
+        name: of("words"),
+        label: "screen.notes.hunch-words",
+        help: "screen.question.hunch-take-up-help",
+        takes: "lines",
+        ownWords: true,
+        starts: statement,
+        paused: persons.paused,
+      }),
+      persons.box,
+      ownWordsField(of("own")),
+      aside === undefined ? whyField(of("aside")) : null,
+      layout(
+        "acts",
+        act(OPS.takeUpHypothesis, {
+          key: id,
+          args: (given) => {
+            const what = taken(given);
+            return "missing" in what ? what : { ...what, project: keptTo ?? address.within };
+          },
+          ...told(view, OPS.takeUpHypothesis),
+          refused: persons.refused,
+          then,
+        }),
+        keptTo === null
+          ? null
+          : act(OPS.takeUpHypothesisForTeam, {
+              key: id,
+              args: (given) => {
+                const what = taken(given);
+                const { reason } = given;
+                return "missing" in what ? what : { ...what, reason: { words: reason, drafted: null } };
+              },
+              refused: persons.refused,
+              then,
+            }),
+        aside === undefined
+          ? act(OPS.setHypothesisAside, {
+              key: id,
+              args: (given) => ({ proposal: id, reason: typedIn(given, of("aside")) }),
+              then,
+            })
+          : null,
+      ),
+    ),
+  );
+}
+/** What one that was suggested joins, how it was worked out, and from what. */
+const fromWhat = ({ proposal }: Offered, known: Known, question: string): readonly View[] => [
+  layout("small", said("screen.question.hunch-how"), space, written(proposal.how)),
+  ...proposal.from.map(({ matter, contributes }) =>
+    layout("small", called("· "), matterNamed(matter, known, question), called(": "), written(contributes)),
+  ),
+];
+/** One that was suggested, and is nobody's until a member takes it up: how it was worked out, and from what. */
+// canon:nzhmby — Machine work is labeled as the machine's until a member takes it up
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function offeredRow(view: QuestionView, question: Question, known: Known, one: Offered): View {
+  const { id, proposal, machine, by, at, falseAlarms, keptTo } = one;
+  const { statement, kind, joins } = proposal;
   return row({
     key: `offered-${id}`,
     mark: machine ? origin({ by: "machine", facts: said("screen.question.hunch-by-machine") }) : null,
@@ -528,69 +594,40 @@ function offeredRow(view: QuestionView, question: Question, known: Known, one: O
     ),
     says: layout(
       "stack",
-      layout("small", said("screen.question.hunch-how"), space, written(how)),
-      ...from.map(({ matter, contributes }) =>
-        layout(
-          "small",
-          called("· "),
-          matterNamed(matter, known, question.question),
-          called(": "),
-          written(contributes),
-        ),
-      ),
-      !isWorked(question) || !mayDo(view, OPS.takeUpHypothesis)
-        ? null
-        : fold(
-            `offered-${id}`,
-            "screen.question.hunch-take-up",
-            form(
-              field({
-                name: of("words"),
-                label: "screen.notes.hunch-words",
-                help: "screen.question.hunch-take-up-help",
-                takes: "lines",
-                ownWords: true,
-                starts: statement,
-                paused: persons.paused,
-              }),
-              persons.box,
-              ownWordsField(of("own")),
-              whyField(of("aside")),
-              layout(
-                "acts",
-                act(OPS.takeUpHypothesis, {
-                  key: id,
-                  args: (given) => {
-                    const what = taken(given);
-                    return "missing" in what ? what : { ...what, project: keptTo ?? address.within };
-                  },
-                  ...told(view, OPS.takeUpHypothesis),
-                  refused: persons.refused,
-                  then,
-                }),
-                keptTo === null
-                  ? null
-                  : act(OPS.takeUpHypothesisForTeam, {
-                      key: id,
-                      args: (given) => {
-                        const what = taken(given);
-                        const { reason } = given;
-                        return "missing" in what ? what : { ...what, reason: { words: reason, drafted: null } };
-                      },
-                      refused: persons.refused,
-                      then,
-                    }),
-                act(OPS.setHypothesisAside, {
-                  key: id,
-                  args: (given) => ({ proposal: id, reason: typedIn(given, of("aside")) }),
-                  then,
-                }),
-              ),
-            ),
-          ),
+      ...fromWhat(one, known, question.question),
+      !isWorked(question) || !mayDo(view, OPS.takeUpHypothesis) ? null : takingUp(view, one),
     ),
   });
 }
+/** Those that were suggested and set aside, apart, each to be taken up as an open one is. */
+function asideHunches(view: QuestionView, question: Question): View | null {
+  const read = view.readings.proposedAside;
+  const all = valueIn(read);
+  const known = all === null ? null : knownIn("proposedAside", all);
+  return setAside(
+    "hunches",
+    (all?.given ?? []).map((one) => {
+      const { suggestedBy, ...kept } = keptAside(one, "screen.question.hunch-by-machine");
+      const { statement, kind, joins } = one.proposal;
+      return {
+        ...kept,
+        words: written(statement),
+        says: [
+          ...(suggestedBy === null ? [] : [suggestedBy]),
+          ...(known === null
+            ? []
+            : [
+                layout("small", line(joinsShown(kind, joins, known, question.question))),
+                ...fromWhat(one, known, question.question),
+              ]),
+        ],
+        ...(isWorked(question) && mayDo(view, OPS.takeUpHypothesis) && { act: takingUp(view, one) }),
+      };
+    }),
+    { rest: asideRest(view, read, "proposedAside", nextOf(all?.given ?? [])) },
+  );
+}
+
 /** A share given as a decimal, in hundredths. */
 const percent = (share: string): string => String(Math.round(Number(share) * 1000) / 10);
 
@@ -600,6 +637,7 @@ export function hunches(view: QuestionView, question: Naming<Question>): View {
   const { memory, readings, remember } = view;
   const { given } = question;
   const offered = valueIn(readings.proposed);
+  const isAside = (valueIn(readings.proposedAside)?.given ?? []).some(({ taken }) => taken === undefined);
   return section(
     "screen.question.hunches",
     together(
@@ -633,15 +671,18 @@ export function hunches(view: QuestionView, question: Naming<Question>): View {
           : null,
       ),
       askedHere(view, ["hypotheses"]),
+      isWorked(given) && (isAside || (offered !== null && offered.given.length > 0))
+        ? courtOver(view, OPS.takeUpHypothesis)
+        : null,
       offered === null || offered.given.length === 0
         ? null
         : subsection(
             "screen.question.hunches-offered",
             layout("small", said("screen.question.hunches-offered-says")),
-            isWorked(given) ? courtOver(view, OPS.takeUpHypothesis) : null,
             layout("sheet", ...offered.given.map((one) => offeredRow(view, given, knownIn("proposed", offered), one))),
           ),
       suggestionsUntold(readings.proposed, offered?.given, { view, list: "proposed", key: "proposed-pages" }),
+      asideHunches(view, given),
     ),
     { means: "screen.question.hunches-means" },
   );
