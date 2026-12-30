@@ -98,7 +98,7 @@ export const Cases = casesObject({
       // What Bo takes up is what he was told, so the words that he wasn't don't become his, and the act doesn't say so.
       const { act } = await w.done("bo", acceptStanding, { proposal: watch, taken: AS_PROPOSED });
       const its = { act: act ?? assert.fail("the act is not seen"), after: null, limit: 5 };
-      const [made] = (await w.done("kit", actHistory, its)).items;
+      const made = (await w.done("kit", actHistory, its)).items.find(({ did }) => did === "made");
       assert.ok(made?.did === "made" && made.from?.uptake === "as_proposed");
       assert.deepEqual(await told(w, "ann", true), kept("Zanzibar asked for it.", "Zanzibar did not.", "bo"));
       assert.deepEqual(await told(w, "bo", true), kept("", null, "bo"));
