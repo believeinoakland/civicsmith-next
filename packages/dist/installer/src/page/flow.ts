@@ -84,7 +84,8 @@ export class Flow {
   #shows: (state: State) => void = () => {};
   /** Whether this tab works now. */
   #isAtWork = false;
-  /** Whether "Install now" was pressed here and nothing has been made since, as far as the installer told. */
+  /** Whether "Install now" was pressed here for work that wasn't begun before, and nothing has been made since, as far as
+   *  the installer told. */
   #isFresh = false;
   /** Whether the page was opened by Cloudflare's way back, with a permission. */
   #isBack = false;
@@ -127,7 +128,13 @@ export class Flow {
     if (this.#state.offered === null) return;
     const { at } = this.#state.kept;
     if (at === "work") return this.work();
-    if ((at === "allow" && this.#isBack) || at === "accounts" || at === "held" || at === "check") await this.look();
+    if (at === "allow" && this.#isBack) return this.look();
+    await this.#goesOnFrom();
+  }
+  /** Reads what the page the founder is at needs of the account. */
+  async #goesOnFrom(): Promise<void> {
+    const { at } = this.#state.kept;
+    if (at === "accounts" || at === "held" || at === "check") await this.look();
   }
   async #readOffers(): Promise<void> {
     this.#set({ fault: null });
@@ -197,7 +204,8 @@ export class Flow {
     return looked?.accounts.find(({ account }) => account.id === kept.account?.id)?.copies ?? [];
   }
   uses(account: Account): void {
-    this.#keep({ account }, { checked: null, fault: null });
+    // Whatever was begun, nothing is by this choice: "Install now" is pressed for each account and each name.
+    this.#keep({ account, isBegun: false }, { checked: null, fault: null });
     this.#keep({ at: this.copies.length > 0 ? "held" : "check" });
   }
   alongside(): void {
@@ -218,7 +226,7 @@ export class Flow {
   }
   /** Takes another short name, and checks again. */
   renames(name: string): Promise<void> {
-    this.#keep({ name });
+    this.#keep({ name, isBegun: false });
     return this.check();
   }
   async namesAddress(name: string): Promise<void> {
@@ -232,7 +240,7 @@ export class Flow {
   // ---- the work ----
 
   install(): Promise<void> {
-    this.#isFresh = true;
+    this.#isFresh = !this.#state.kept.isBegun;
     this.#keep({ at: "work", isBegun: true, address: null }, { steps: [], next: "check", finished: null });
     return this.work();
   }
@@ -246,19 +254,25 @@ export class Flow {
     const { locks } = this.#reach;
     if (locks === null) return this.#set({ barred: "old_browser" });
     this.#isAtWork = true;
+    let isElsewhere = false;
     try {
       await locks.request(ONE_TAB, { ifAvailable: true }, async (lock) => {
         if (lock === null) return this.#set({ barred: "elsewhere" });
         // Another tab may have ended the work, or begun other work, since this page read what is kept.
         const kept = readKept(this.#reach.store);
         if (kept !== NOTHING_KEPT) this.#set({ kept });
-        if (this.#state.kept.at !== "work") return;
+        if (this.#state.kept.at !== "work") {
+          isElsewhere = true;
+          return;
+        }
         this.#keep({ isBegun: true });
         await this.#carriesOn();
       });
     } finally {
       this.#isAtWork = false;
     }
+    // The page the other tab was at may need what the account holds, which this one hasn't read.
+    if (isElsewhere) await this.#goesOnFrom();
   }
   async #carriesOn(): Promise<void> {
     for (let missed = 0; ; ) {

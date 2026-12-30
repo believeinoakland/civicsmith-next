@@ -95,7 +95,7 @@ export const INSTALL_SCREEN_WORDS = {
     en: "Cloudflare asks you, on its own page, whether this installer may set up your team's Civicsmith in your account.",
   },
   "screen.install.guide.4.do": {
-    en: "This step comes after your choices. The installer sends you to Cloudflare; you sign in there, and press Allow. The installer never sees your password and never asks for a token.",
+    en: "This step comes after your choices. The installer sends you to Cloudflare; you sign in there, and press Allow. The installer never sees your password and never asks for a key to your account.",
   },
   "screen.install.guide.4.cost": { en: "Nothing." },
 
@@ -163,7 +163,7 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.choices.kept": { en: "Where your team's record is kept" },
   "screen.install.choices.near": { en: "Near you: {region}" },
   "screen.install.choices.near-says": {
-    en: "Cloudflare creates your record close to where you are now, so that it answers quickly. This is for speed, and no promise about where data is kept. It can't be changed later.",
+    en: "Cloudflare creates your record close to where you are now, so that it answers quickly. This is for speed, and no promise about where your team's work is kept. It can't be changed later.",
   },
   "screen.install.choices.near-unread": {
     en: "The installer couldn't tell where you are, so Cloudflare chooses the place. It can't be changed later.",
@@ -231,7 +231,7 @@ export const INSTALL_SCREEN_WORDS = {
     en: "You may decline this one. The installer then says that it couldn't tell.",
   },
   "screen.install.allow.never": {
-    en: "It never asks for billing, a password, a token or an account number. The permission lasts a short time, and the installer gives it back when it is done.",
+    en: "It never asks for billing, a password, a key to your account or an account number. The permission lasts a short time, and the installer gives it back when it is done.",
   },
   "screen.install.allow.controls": { en: "Whoever can sign in to this account controls your team's Civicsmith" },
   "screen.install.allow.controls-says": {
@@ -251,7 +251,7 @@ export const INSTALL_SCREEN_WORDS = {
     en: "The permission didn't arrive. That happens when it takes over 15 minutes, or when Cloudflare's page was opened in another browser. What was already made stays in your account. Try again.",
   },
   "screen.install.allow.over": {
-    en: "The installer has no permission now: each lasts only a short time. Cloudflare needs you to approve again. Nothing was created.",
+    en: "The installer has no permission now: each lasts only a short time. Cloudflare needs you to approve again.",
   },
   "screen.install.allow.ended": {
     en: "The permission has ended, as it does after a short time. Cloudflare needs you to approve again. Then the work goes on from where it was: nothing already done is done again.",
@@ -263,7 +263,7 @@ export const INSTALL_SCREEN_WORDS = {
   // D: which account.
   "screen.install.accounts.heading": { en: "Choose your team's Cloudflare account" },
   "screen.install.accounts.says": {
-    en: "Your sign-in reaches more than one account. Choose the one that belongs to your team. Nothing has been created.",
+    en: "Your sign-in reaches more than one account. Choose the one that belongs to your team. Choosing creates nothing.",
   },
   "screen.install.accounts.use": { en: "Use “{name}”" },
   "screen.install.accounts.use-means": { en: "Looks at this account. Nothing is created." },
@@ -281,7 +281,7 @@ export const INSTALL_SCREEN_WORDS = {
 
   // E: the account holds a Civicsmith already.
   "screen.install.held.heading": { en: "This account already holds a Civicsmith" },
-  "screen.install.held.says": { en: "Nothing was created or changed. Here is what is there." },
+  "screen.install.held.says": { en: "Here is what is there. Looking at it changed nothing." },
   "screen.install.held.ask-first": {
     en: "If it is your team's, ask its administrators before you choose. They may be using it today.",
   },
@@ -440,7 +440,7 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.why.image": { en: "It couldn't be built in your account, or didn't start." },
   "screen.install.why.refused": { en: "Cloudflare refused it." },
   "screen.install.unbound.network": {
-    en: "A security scanner on your organization's own private network can't be connected yet.",
+    en: "A security scanner that only your organization's own computers can reach can't be connected yet.",
   },
   "screen.install.unbound.key_store": {
     en: "Your team can't store an AI key in its Civicsmith yet.",

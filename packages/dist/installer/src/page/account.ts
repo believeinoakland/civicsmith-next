@@ -36,7 +36,7 @@ const leaves = (flow: Flow): View => button("leave", "leave-means", () => flow.l
 // ---- which account ----
 
 export function accounts(flow: Flow, { looked, fault }: State): ViewPart {
-  const again = button("accounts.again", "accounts.again-means", () => flow.look(), { tone: "primary" });
+  const again = button("accounts.again", "accounts.again-means", () => flow.looksAnew(), { tone: "primary" });
   const isOneOfSeveral = looked !== null && looked.accounts.length > 1;
   const saysOf = looked === null ? says("accounts.looking") : isOneOfSeveral ? says("accounts.says") : null;
   const head = heading(own("purpose"), own("accounts.heading"), saysOf);

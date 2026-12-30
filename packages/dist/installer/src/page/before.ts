@@ -276,6 +276,6 @@ export const allow = (flow: Flow, { askedFor, kept }: State): ViewPart => [
   layout(
     "acts",
     button("allow.go", "allow.go-means", () => flow.asksPermission(), { tone: "primary" }),
-    kept.isBegun ? (kept.address === null ? null : back(flow, "done")) : back(flow, "choices"),
+    back(flow, kept.isBegun && kept.address !== null ? "done" : "choices"),
   ),
 ];
