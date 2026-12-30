@@ -15,6 +15,7 @@ import type * as C from "../contract.ts";
 import { accusesOf } from "./accusing.ts";
 import type { ArgsOf } from "./declare.ts";
 import { composed } from "./forms.ts";
+import { saidOn } from "./said.ts";
 import { orderAfter, positionAt, State, seenIn } from "./state.ts";
 import { accountOf, authorOf, type Suggested, suggestedBy, suggestedFor } from "./suggested.ts";
 import { accept, refuse } from "./values.ts";
@@ -61,6 +62,8 @@ function toldOf(
   /** The run, where the call may learn of the project that was over. */
   const runOf = ({ run, over }: Pick<Suggested, "run" | "over">) =>
     over !== null && state.given.fence(ctx, over) === "fenced" ? null : run;
+  const saidOf = (proposal: string): readonly C.WhetherAgainst[] =>
+    saidOn(state, ctx, question.id).flatMap(({ proposal: of, ...said }) => (of === proposal ? [said] : []));
   if ("held" in found) {
     const { name, description, claim, derivedFrom, by, at, regrouped, digest, hidden, drafted, legLeftBehind } =
       found.held;
@@ -70,7 +73,14 @@ function toldOf(
       // Whoever grouped a member's version is a member, whom `slice/basis` holds by the name alone.
       regrouped: regrouped as C.VersionListed["regrouped"],
       suggested:
-        suggested === null ? null : { proposal: suggested.proposal, run: runOf(suggested), uptake: suggested.uptake },
+        suggested === null
+          ? null
+          : {
+              proposal: suggested.proposal,
+              run: runOf(suggested),
+              uptake: suggested.uptake,
+              said: saidOf(suggested.proposal),
+            },
       legLeftBehind,
       digest,
     };
@@ -83,7 +93,7 @@ function toldOf(
     moved: one.aside,
     hidden: false,
     drafted: one.drafted,
-    suggested: { proposal: one.proposal, run: runOf(one), uptake: null },
+    suggested: { proposal: one.proposal, run: runOf(one), uptake: null, said: saidOf(one.proposal) },
     legLeftBehind: isShortOf(question, one.derivedFrom),
     digest: compositionDigest(composed(told, { legs: one.legs, grounds: [] })),
   };
