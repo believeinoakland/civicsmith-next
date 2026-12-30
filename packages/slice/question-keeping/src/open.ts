@@ -8,8 +8,9 @@ import type * as C from "../contract.ts";
 import { INQUIRY, SUBJECTS_MAX, textJudged } from "./declare.ts";
 import { doneBy, filesOf, land, line, tell, tooLong } from "./effects.ts";
 import { basisSound, limitedBeneath, never, same, unacknowledged } from "./judge.ts";
+import { RAISED_TITLE, raisedOf, tellingTo } from "./raised.ts";
 import { planned, type Standing } from "./rows.ts";
-import { askerOf, joined, limitedTo, runIn, State, shaped, viewOf, Writing } from "./state.ts";
+import { anyViewOf, askerOf, joined, limitedTo, runIn, State, shaped, viewOf, Writing } from "./state.ts";
 import { BIRTHS, STATES, toldBy } from "./states.ts";
 import { ASKED_IN, INSTANCE, QUESTION, SURFACED } from "./tables.ts";
 import { seenByAll } from "./targets.ts";
@@ -59,6 +60,10 @@ function alreadyMade(
   for (const { question } of rows) {
     const view = viewOf(state, ctx, question);
     if (view === null) continue;
+    // Of one that a member has worded otherwise since, nobody is told in what words it was raised who may not see all that
+    // these rest on.
+    const raised = opened === null ? raisedOf(state, view.id) : null;
+    if (raised !== null && !raised.isTheirs && !tellingTo(state, ctx)(raised.made)) continue;
     if (opened !== null || same(limitedTo(state, view.id as C.QuestionId), limited)) return shaped(state, ctx, view);
   }
   return null;
@@ -182,7 +187,8 @@ export const openHeld: typeof C.openHeld = (writing, open, ctx, opening) => {
   };
   // The document names no id of its own but the one the record gives it, and the rows of a leg take the same numbers
   // under either id, so the two are planned alike.
-  const files = filesOf(state, null, question, planned(state, question, null, false), { did: "asked", ctx, now });
+  const titled = surfaced === null ? question : { ...question, words: RAISED_TITLE };
+  const files = filesOf(state, null, titled, planned(state, question, null, false), { did: "asked", ctx, now });
   never(tooLong(files), "a question opens with more than a document holds");
   const id = land(
     state,
@@ -206,13 +212,13 @@ export const openHeld: typeof C.openHeld = (writing, open, ctx, opening) => {
     const member = question.ownMatter && project !== null ? (state.given.owners(project)?.owners[0] ?? null) : null;
     runIn(
       tx,
-      sql`INSERT INTO ${SURFACED} (question, run, over_project, why, same_as, matter_of) VALUES (${id}, ${ctx.run?.id ?? null}, ${project === null ? 0 : 1}, ${surfaced.why}, ${surfacedAs(words)}, ${member})`,
+      sql`INSERT INTO ${SURFACED} (question, run, over_project, why, same_as, matter_of, words) VALUES (${id}, ${ctx.run?.id ?? null}, ${project === null ? 0 : 1}, ${surfaced.why}, ${surfacedAs(words)}, ${member}, ${words})`,
     );
     addInstances(tx, id, surfaced.instances);
   }
   for (const what of toldBy(born, {})) tell(tx, id, what, null, now);
   line(state, tx, id, did, {}, { by: doneBy(ctx), at: now });
-  const view = viewOf(state, ctx, id);
+  const view = anyViewOf(state, ctx, id);
   if (view === null) throw new Error("question-keeping: a question is made that its maker can't see");
   return accept({ question: shaped(state, ctx, view), already: false });
 };

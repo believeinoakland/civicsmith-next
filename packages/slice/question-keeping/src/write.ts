@@ -20,6 +20,7 @@ import {
   unacknowledged,
   versionSound,
 } from "./judge.ts";
+import { RAISED_TITLE, type Raised, raisedOf } from "./raised.ts";
 import { planned, type Standing } from "./rows.ts";
 import { mayOpen } from "./start.ts";
 import {
@@ -161,6 +162,21 @@ function divisionSound(state: State, was: C.HeldQuestion, into: C.HeldQuestion["
     !same([...placed].sort(), was.live.legs.map(({ leg }) => leg).sort()),
     "a division places every leg, and no other",
   );
+}
+
+/** The run whose words an act's line holds beside the member's own: those that the member worded otherwise; and what a
+ *  reason may quote for which they set aside a question that nobody has taken up. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function besideIn(
+  raised: Raised | null,
+  did: C.HeldAct["did"],
+  reworded: boolean,
+  by: Actor | null,
+): C.RunWords | null {
+  if (raised === null || raised.takenAt !== null) return null;
+  if (reworded) return raised.isStanding ? raised.made : null;
+  const isLeft = raised.isStanding || (raised.why !== null && !raised.isTheirs);
+  return did === "set_aside" && by !== null && isLeft ? raised.made : null;
 }
 
 /** Names the parent on each part of a division, once the division has flagged what rests on the parent: a part made
@@ -326,6 +342,9 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
 
   // ---- written ----
   const document = heldOf(state, ctx, view);
+  const raised = raisedOf(state, id);
+  // Until a member takes them up or words the question otherwise, the words are the AI's, and stand in no document.
+  const isRaised = raised?.isStanding === true && !asks && !reworded;
   const moved = to !== was.state;
   const standing: Standing = {
     ...was,
@@ -348,7 +367,8 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
     reopened: did === "reopened" ? editionsHaving(state, id) : document.reopened,
   };
   const plan = planned(state, standing, document);
-  const files = filesOf(state, view, standing, plan, { did, ctx, now });
+  const titled = isRaised ? { ...standing, words: RAISED_TITLE } : standing;
+  const files = filesOf(state, view, titled, plan, { did, ctx, now });
   if (tooLong(files)) return refuse("question_over");
   tellOwed(state, tx, id);
   // The record's own cascade of a retirement comes with the document.
@@ -357,8 +377,10 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
   if (asks)
     runIn(
       tx,
-      sql`UPDATE ${SURFACED} SET taken_by = ${by}, taken_at = ${now}, reworded = ${reworded ? 1 : 0} WHERE question = ${id}`,
+      sql`UPDATE ${SURFACED} SET taken_by = ${by}, taken_at = ${now}, reworded = ${reworded ? 1 : 0}, theirs = ${(raised?.isStanding || raised?.isTheirs) && !reworded ? 1 : 0} WHERE question = ${id}`,
     );
+  if (raised !== null)
+    runIn(tx, sql`UPDATE ${SURFACED} SET words = ${isRaised ? was.words : null} WHERE question = ${id}`);
   // The rows say who asked it, by which the record lets them open it; and its document may then let a project's
   // statements go. The record keeps the reason for good, so it is given the act alone.
   if (opens) must(releaseRestriction(state.given.record, tx, ctx, { bundle: id, reason: did }), "an opening");
@@ -401,6 +423,7 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
         by: doneBy(ctx),
         at: now,
         v: said.version == null ? null : versionNumber(state, id, said.version),
+        made: said.suggestion?.made ?? besideIn(raised, did, reworded, doneBy(ctx)),
       },
     );
     // What flags or changes beside the legs and the subjects is the question's own, whatever else the act wrote.

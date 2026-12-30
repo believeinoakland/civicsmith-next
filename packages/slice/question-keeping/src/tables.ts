@@ -13,6 +13,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Parameters<typeof declareTable>[0]> = {},
+  since: ((table: Creating) => readonly Statement[]) | null = null,
 ): TableDeclaration =>
   must(
     declareTable({
@@ -22,7 +23,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: "question",
-      migrations: [{ step: 1, statements: create }],
+      migrations: [{ step: 1, statements: create }, ...(since === null ? [] : [{ step: 2, statements: since }])],
       ...more,
     }),
     `the table ${name}`,
@@ -54,7 +55,9 @@ export const ASKED_IN = table(
 /** How the machine raised a question. `same_as` is the digest of its words as they were surfaced, by which the same one
  *  is found again; it goes with the words. `over_project` says that the run was over a project, so that in a copy put
  *  back, which no longer knows which, `run` and `why` are told to nobody. `matter_of` is the member in whose own private
- *  matter it was surfaced, who becomes its asker whoever asks it. */
+ *  matter it was surfaced, who becomes its asker whoever asks it. `words` holds the question itself while it stands in the
+ *  AI's words, which its document then doesn't (`raised.ts`); `theirs` is 1 where the member who took it up left them as
+ *  they were. A question from before these were kept has neither, and its document has its words. */
 export const SURFACED = table(
   "surfaced",
   (t) => [
@@ -62,6 +65,7 @@ export const SURFACED = table(
     sql`CREATE INDEX ${t}_same ON ${t} (same_as)`,
   ],
   { key: ["question"] },
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN words TEXT`, sql`ALTER TABLE ${t} ADD COLUMN theirs INTEGER`],
 );
 export const INSTANCE = table(
   "instance",
@@ -123,7 +127,9 @@ export const WAIT = table(
 );
 /** The history: who did what, and when. The words an act left, which can be expunged, are `act_words`'; `worded` says
  *  that there were some, so that a line without them reads as one they were removed from. `stood` calls the version that
- *  a cited question stood on by its number (`packed` of `state.ts`), since a name can be expunged. */
+ *  a cited question stood on by its number (`packed` of `state.ts`), since a name can be expunged. `made_by` and `made_at`
+ *  name the run, and when, whose words the line holds beside its own or tells of, by which it is judged who is told them
+ *  (`actsTold`): `made_by` is empty and `made_at` null for none, and both are null in a line from before that was kept. */
 export const ACT = table(
   "act",
   (t) => [
@@ -132,6 +138,7 @@ export const ACT = table(
     sql`CREATE INDEX ${t}_stood ON ${t} (place) WHERE stood IS NOT NULL`,
   ],
   { key: ["place"] },
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN made_by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN made_at TEXT`],
 );
 /** What an act was on, where it was on some of what a question rests on or is about, and not on the question itself: each
  *  leg it wrote otherwise, or document it tied or untied, as `target`, with how a leg's thing stood; and `set_off`, the

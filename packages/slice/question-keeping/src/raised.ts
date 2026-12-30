@@ -1,0 +1,208 @@
+// The words an AI raised a question in: where they stand, who is told them, whose they are once a member took the question
+// up, and what goes of them once something that its run had read is expunged.
+//
+// Until a member takes the question up or words it otherwise, the words are the AI's and are the question itself. They
+// stand in the table `surfaced` and in no document, since the record keeps every state of a document, and only a member's
+// own act takes one out of it.
+import type { Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { despiteHoldWithWords, type ForgettingRows, forgetsWords } from "@civicsmith/kernel-passages";
+import { deleteBundle } from "@civicsmith/kernel-record";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { freeWordsOf, proposalsTold, type WordsForgetter } from "@civicsmith/kernel-work";
+import type * as C from "../contract.ts";
+import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { tell } from "./effects.ts";
+import { anyViewOf, editionsHaving, runIn, State } from "./state.ts";
+import {
+  ACT,
+  ACT_ON,
+  ACT_WORDS,
+  ASKED_IN,
+  INSTANCE,
+  LEG,
+  LEG_NAMES,
+  QUESTION,
+  SUBJECT,
+  SURFACED,
+  VERSION,
+  WAIT,
+} from "./tables.ts";
+import { must, orNull } from "./values.ts";
+
+/** The question is what is proposed, and why it was raised stands beside it. What it is about and what it rose from are
+ *  each looked up as they are sent. */
+// canon:3c03sk — Proposal
+export const QUESTION_FREE_WORDS: typeof C.QUESTION_FREE_WORDS = freeWordsOf<{
+  readonly question: string;
+  readonly about: readonly C.SubjectAsked[];
+  readonly from: C.SurfacedFrom;
+}>({
+  question: "whole",
+  "from.why": "beside",
+  "about.*.entity": null,
+  "about.*.document": null,
+  "from.instances.*": null,
+});
+
+/** What the title of a question's document says while the words are the AI's. No reader is given it. */
+export const RAISED_TITLE = "question_raised";
+
+/** How the machine raised a question, as far as its own words go. */
+export type Raised = {
+  readonly made: C.RunWords;
+  /** Its words, where they are kept apart from the document; `null` too of a question from before they were. */
+  readonly words: string | null;
+  /** Whether the words that the question stands in are the AI's: nobody took it up or worded it otherwise, nor has a
+   *  published case it as a finding, by which its owners said it in those words. */
+  readonly isStanding: boolean;
+  /** Why it was raised, in the AI's own words, `null` where none stands; and where a package opened it for the machine,
+   *  the code that it gave, which is no word of an AI's. */
+  readonly why: string | null;
+  readonly code: string | null;
+  /** Whether a member took it up as they were told it, or its owners published it so: all it says is theirs. */
+  readonly isTheirs: boolean;
+  readonly takenAt: string | null;
+};
+export function raisedOf(state: State, question: string): Raised | null {
+  const [row] = state.rows(
+    sql`SELECT s.*, q.opened_by, (SELECT a.at FROM ${ACT} AS a WHERE a.question = s.question AND a.did = 'surfaced' ORDER BY a.place LIMIT 1) AS made_at, EXISTS (SELECT 1 FROM ${ACT} AS a WHERE a.question = s.question AND a.did = 'reworded') AS worded_since FROM ${SURFACED} AS s LEFT JOIN ${QUESTION} AS q ON q.question = s.question WHERE s.question = ${question}`,
+  );
+  if (row === undefined) return null;
+  const isTaken = row.taken_by !== null;
+  const isAsRaised = !isTaken && (row.words !== null || row.worded_since === 0);
+  const isPublished = isAsRaised && editionsHaving(state, question as C.QuestionId).length > 0;
+  const isOfPackage = row.opened_by !== null;
+  const why = orNull(row.why);
+  return {
+    made: { by: orNull(row.run) ?? "", at: (orNull(row.made_at) ?? "") as Instant },
+    words: orNull(row.words),
+    isStanding: isAsRaised && !isPublished,
+    why: isOfPackage || why === null || why.trim() === "" ? null : why,
+    code: isOfPackage ? why : null,
+    isTheirs: isPublished || (isTaken && (row.theirs === null ? row.reworded === 0 : row.theirs === 1)),
+    takenAt: orNull(row.taken_at),
+  };
+}
+
+const ANY = { proposal: { words: "any" } } as const;
+const WORDS = freeWordsOf<{ readonly words: string }>({ words: "whole" });
+/** What tells, for one answer, whether a call may be told what a run said: whether it may see all that the run had read by
+ *  then. The scheduler's own context may, since it answers nobody. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function tellingTo(state: State, ctx: CallContext): (made: C.RunWords) => boolean {
+  if (ctx.class === "scheduler") return () => true;
+  const told = proposalsTold(state.given.work, ctx, WORDS);
+  return ({ by, at }) => told({ by, at, machine: true }, ANY) !== null;
+}
+/** Whether a question that the record lets a call see is there for it: one that stands in an AI's words is told to whoever
+ *  may see all that these rest on, and to anybody else there is none. */
+export function isTold(state: State, ctx: CallContext, question: string): boolean {
+  const raised = raisedOf(state, question);
+  return raised === null || !raised.isStanding || tellingTo(state, ctx)(raised.made);
+}
+/** Why a question was raised, as a call is told it: `null` alike where it may not be, and where none was given. */
+export function whyTold(state: State, ctx: CallContext, raised: Raised): string | null {
+  return raised.why === null || raised.isTheirs || tellingTo(state, ctx)(raised.made) ? raised.why : null;
+}
+
+// ---- the lines of the history ----
+
+/** Whose words a line of the history holds or tells of, where they are a run's. One from before that was kept is taken for
+ *  the AI's where it may be: too much is then hidden, and never too little. */
+export function madeIn(row: Row, raised: Raised | null): C.RunWords | null {
+  if (row.made_by !== null)
+    return row.made_at === null ? null : { by: String(row.made_by), at: String(row.made_at) as Instant };
+  if (raised === null || row.proposal !== null || row.by_actor === null) return null;
+  const isBefore = raised.takenAt === null || Date.parse(String(row.at)) < Date.parse(raised.takenAt);
+  const may = row.did === "taken_up" || ((row.did === "reworded" || row.did === "set_aside") && isBefore);
+  return may ? raised.made : null;
+}
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:m3nb22 — A count is a disclosure
+export const actsTold: typeof C.actsTold = (held, ctx, acts) => {
+  const tells = tellingTo(State.of(held), ctx);
+  return acts.flatMap((act): readonly C.HeldActDone[] => {
+    const { did, made, suggestion } = act;
+    // Whoever keeps a suggestion that stands says who sees it.
+    if (made === null || suggestion?.stands || tells(made)) return [act];
+    const isOwn = act.by === ctx.caller;
+    if (suggestion !== null || did === "expunged") return isOwn ? [act] : [];
+    if (did === "set_aside") return [isOwn ? act : { ...act, reason: null, removed: false }];
+    return [{ ...act, words: null, removed: did === "reworded" && act.removed }];
+  });
+};
+
+// ---- once something that a run had read is expunged ----
+
+const REASON = "raised_words_expunged";
+/** The question goes whole, with what was done on it: it was never more than the AI's. What rests on it is flagged. */
+// canon:tnxf4b — The removal of cited material is never silent
+function goesWhole(state: State, tx: Transaction, question: C.QuestionId, rows: ForgettingRows): void {
+  const whole = state.given.whole();
+  const view = anyViewOf(state, whole, question);
+  if (view !== null)
+    must(
+      deleteBundle(state.given.record, tx, whole, { bundle: question, base: view.version, reason: REASON }),
+      "a question's removal",
+    );
+  for (const table of [SURFACED, ACT_WORDS, WAIT, VERSION, LEG, LEG_NAMES]) rows.take(table, { question });
+  for (const table of [QUESTION, ASKED_IN, INSTANCE, SUBJECT, ACT, ACT_ON])
+    runIn(tx, sql`DELETE FROM ${table} WHERE question = ${question}`);
+  tell(tx, question, "state", null, state.instant());
+}
+/** Of a question that a member took up or worded, what is still the AI's goes: why it was raised, the words that a member
+ *  changed, and why it was set aside before. The question and all that was done on it stay. */
+function losesWords(state: State, tx: Transaction, question: C.QuestionId, raised: Raised, rows: ForgettingRows): void {
+  let went = false;
+  for (const row of runIn(
+    tx,
+    sql`SELECT a.*, w.reason, w.words FROM ${ACT} AS a JOIN ${ACT_WORDS} AS w ON w.place = a.place WHERE a.question = ${question}`,
+  )) {
+    const { place = null, did } = row;
+    if (did === "expunged" || row.proposal !== null || madeIn(row, raised) === null) continue;
+    const [reason, words] = [orNull(row.reason), orNull(row.words)];
+    if (did !== "set_aside" && words === null) continue;
+    went = true;
+    if (did !== "set_aside" && reason !== null)
+      rows.put(ACT_WORDS, { place }, { place, question, reason, words }, { words: null });
+    else {
+      rows.take(ACT_WORDS, { place });
+      // Nobody is told that there were words which nobody may be told.
+      if (did !== "set_aside") runIn(tx, sql`UPDATE ${ACT} SET worded = 0 WHERE place = ${place}`);
+    }
+  }
+  const [row] = runIn(tx, sql`SELECT * FROM ${SURFACED} WHERE question = ${question}`);
+  if (row === undefined) return;
+  const isLeft = raised.isTheirs || (raised.why === null && row.same_as === null);
+  if (went || !isLeft)
+    rows.put(SURFACED, { question }, row, {
+      ...(!raised.isTheirs && { same_as: null }),
+      ...(!raised.isTheirs && raised.why !== null && { why: null }),
+    });
+}
+/** Removes an AI's own words of every question that one run raised from an instant on, by the hold's answer for the whole
+ *  team, since what they rest on is another thing than the question. */
+// canon:2fvj3r — Expunging
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const forgetRaisedWords = (state: State): WordsForgetter =>
+  forgetsWords({
+    store: state.given.store,
+    producedBy: PRODUCED_BY,
+    forget: (tx, { by, from }, rows) => {
+      for (const { question } of runIn(tx, sql`SELECT question FROM ${SURFACED} WHERE run = ${by}`)) {
+        const id = String(question) as C.QuestionId;
+        const raised = raisedOf(state, id);
+        if (raised === null || raised.made.at < from) continue;
+        if (raised.isStanding) goesWhole(state, tx, id, rows);
+        else losesWords(state, tx, id, raised, rows);
+      }
+    },
+  });
+
+// The row of `surfaced` goes, or is written anew, whenever any words of its question go, so its tombstone alone tells of
+// it.
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const raisedWordsExpungedUnderHold: typeof C.raisedWordsExpungedUnderHold = (held, after, limit) =>
+  despiteHoldWithWords(State.of(held).given.store, PACKAGE_NAME, [], [SURFACED], after, limit);
