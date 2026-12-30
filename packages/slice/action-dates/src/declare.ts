@@ -215,7 +215,7 @@ export const PARSE = {
   },
   setActionProposalAside: parseSettingAside,
   expungeFromAction: parser<ArgsOf<typeof C.expungeFromAction>>({
-    what: listOf(either(holding({ act: text }), holding({ proposal: text }), holding({ entry: text }))),
+    what: listOf(either(...["act", "proposal", "entry", "proposalsOfGone"].map((one) => holding({ [one]: text })))),
     ground: either(
       holding({ ground: oneOf("unlawful_to_hold", "confidential") }),
       holding({ ground: oneOf("court_order"), order: text }),

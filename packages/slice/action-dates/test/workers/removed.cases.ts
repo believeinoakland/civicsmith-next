@@ -4,7 +4,9 @@ import { ACTION_PACKAGE, actionsExpungedUnderHold, correspondence } from "@civic
 import { ACTION_KEEPING_PACKAGE } from "@civicsmith/slice-action-keeping";
 import { holdCheck, placeHold } from "@civicsmith/slice-litigation-holds";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { id } from "@civicsmith/world";
+import { DUES, id, type Who } from "@civicsmith/world";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import {
   ACTION_DATES_PACKAGE,
@@ -31,6 +33,7 @@ import {
   sent,
   shown,
   stated,
+  takenBack,
   words,
   world,
 } from "./world.ts";
@@ -135,6 +138,51 @@ export const Cases = casesObject({
     await w.done("ann", expungeFromAction, { what: wrong, ground: UNLAWFUL, reason: REASON });
     assert.deepEqual(w.keeps(ACTION_DATES_PACKAGE, secret.words), []);
     assert.equal(await refused({ what: [{ act: why.act }] }), "nothing_there");
+  },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "what was proposed about a letter goes with it, and all that names something since gone goes at once": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const office = await entity(w, "office", "Harbour Master", "ann");
+    const action = await opened(w, office);
+    const [first, second] = [await sent(w, action, "2026-12-21"), await sent(w, action, "2026-12-22")];
+    const window = { basis: "window", date: day("2027-01-20") };
+    const propose = async (says: string, entry: string | null, basis: object = window) => {
+      const proposal = { action, propose: "clock", entry, says, basis, owedBy: "them", law: null } as never;
+      return (await w.done("ann", proposeForAction, { request: null, proposal })).proposal as never;
+    };
+    const aside = async (says: string, entry: string) =>
+      w.done("ann", setActionProposalAside, { proposal: await propose(says, entry), reason: `Not ${says}` });
+    const kept = (...says: readonly string[]) => says.map((one) => w.keeps(ACTION_DATES_PACKAGE, one).length > 0);
+    const removes = (what: object, who: Who = "ann") =>
+      w.refused(who, expungeFromAction, { what: [what], ground: UNLAWFUL, reason: REASON } as never);
+
+    await propose("Child one", first.entry);
+    await aside("Child two", first.entry);
+    await propose("Child three", second.entry);
+    await aside("Child four", second.entry);
+    assert.equal(await removes({ entry: first.entry }), "accepted");
+    assert.deepEqual(kept("Child one", "Child two", "Child three", "Child four"), [false, false, true, true]);
+
+    const { document } = await bring(w, "The board will answer on 20 January 2027.");
+    const cites = { document, extent: paragraph(0) };
+    await limit(w, document, [DUES]);
+    await propose("Child five", second.entry, { basis: "commitment", date: day("2027-01-20"), cites });
+    await propose("Child six", null, { basis: "commitment", date: day("2027-01-20"), cites });
+    await propose("Child seven", null);
+    const all = { proposalsOfGone: action };
+    // What is hidden from a member alone is not gone.
+    assert.equal(await removes(all, "bo"), "nothing_there");
+    await takenBack(w, second.entry);
+    assert.deepEqual([await removes(all, "bo"), await removes(all, "bo")], ["accepted", "nothing_there"]);
+    assert.deepEqual(kept("Child three", "Child four", "Child five"), [false, false, true]);
+    // The one that names a hidden thing too is there for whoever may see that.
+    assert.deepEqual([await removes(all), await removes(all)], ["accepted", "nothing_there"]);
+    assert.deepEqual(kept("Child five", "Child six", "Child seven"), [false, true, true]);
   },
 
   // canon:1j8n2m — A records request and its reply are one round trip
