@@ -22,6 +22,7 @@ import {
   type CallContext,
   call,
   createOps,
+  type ForeignCode,
   type Op,
   type PackageOps,
   type ResolvedCaller,
@@ -76,7 +77,7 @@ import {
   registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
 import { CALENDAR_PACKAGE, registerLiveDeadlines, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import {
@@ -275,6 +276,8 @@ export type Fakes = {
   texts: (words: string) => boolean | null | Promise<boolean | null>;
   /** The documents whose text is kept inside the team. */
   readonly kept: Set<string>;
+  /** The documents whose files wait to be released for use. */
+  readonly waiting: Set<string>;
 };
 
 /** Everything a case starts from. */
@@ -290,6 +293,8 @@ export type World = {
   };
   readonly ctx: Contexts;
   readonly fakes: Fakes;
+  /** The requests that the member's route took, the latest last. */
+  readonly requests: readonly WorkRequest[];
 };
 
 /** Binds every package as the composition root would and starts patterns. */
@@ -303,7 +308,12 @@ export async function world(state: DurableObjectState): Promise<World> {
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   value(registerPassageReader(kernel, () => ({ ok: true, within: "inside" })));
-  value(registerUseReader(kernel, () => ({ use: "released" })));
+  const fakes: Fakes = { texts: () => true, kept: new Set(), waiting: new Set() };
+  value(
+    registerUseReader(kernel, (bundle) =>
+      fakes.waiting.has(bundle) ? { use: "held", code: "waiting" as ForeignCode } : { use: "released" },
+    ),
+  );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -360,6 +370,12 @@ export async function world(state: DurableObjectState): Promise<World> {
     ),
   );
   const work = createWork(randomness);
+  const requests: WorkRequest[] = [];
+  const take = async (_ctx: unknown, request: WorkRequest) => {
+    requests.push(request);
+    return { ok: true, value: true } as const;
+  };
+  value(registerRoute(work, { route: "member", registered: () => undefined, take }));
   const time = value(
     startTime({
       store: value(bindPackage(store, TIME_PACKAGE)),
@@ -448,7 +464,6 @@ export async function world(state: DurableObjectState): Promise<World> {
   });
   value(registerLayer(norms, LAW));
   value(openNorms(norms));
-  const fakes: Fakes = { texts: () => true, kept: new Set() };
   const position = () => "joined" as const;
   const obligations = value(
     startObligations({
@@ -515,7 +530,7 @@ export async function world(state: DurableObjectState): Promise<World> {
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
   const intake = { store: intakeStore, hold: intakeHold, replaces };
-  return { clock, acts, caller, scheduler, intake, ctx, fakes };
+  return { clock, acts, caller, scheduler, intake, ctx, fakes, requests };
 }
 
 /** Calls an op as the caller package, as the context given (Ann's by default), with arguments from outside. */
