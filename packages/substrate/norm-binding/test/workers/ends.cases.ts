@@ -411,7 +411,7 @@ export const Cases = casesObject({
         ],
       );
 
-      // An older one adopted again is a sign too, and one that a body above adopted is none.
+      // One that a body above adopted is none.
       await byVote(first, THEN, pier);
       await byVote(second, { date: "2024-06-01" });
       assert.equal(told(w, first, pier, "2024-07-01"), BINDS);
