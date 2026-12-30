@@ -11,14 +11,13 @@
 
 - The pages: `ui/case` and `ui/published` draw only the rules and `others` of it.
 
-- `slice/case-checks`, the notice `evidence_left_out`: it is of evidence against a claim alone. What was connected in support of one and is left out belongs to the case too (`2jr8tk`), and its owners aren't shown it.
 - `slice/case-checks`, a suggestion whose words a case gives and that can't be found any more: whether it was removed or was connected or taken up since isn't told by `suggestionsAgainst` of `slice/citing`. So a prepared case says then that something was removed for good, and a review copy is taken back.
 - `slice/case-checks`, a review copy that gives a suggestion's words: it isn't taken back where only a standard declared since makes the document they may quote one whose text is sold.
 
 ## Must act
 
 - `slice/case-check-forms` `CaseFault` -> `ui/case`: `about` names the act, the norm and the portion themselves: go by it in the stead of the places.
-- `slice/case-check-forms` `CaseNotice` -> `ui/case`: draw `evidence_left_out`.
+- `slice/case-check-forms` `CaseNotice` -> `ui/case`: draw `evidence_left_out`, and `support_left_out`, of what was connected in support of a claim.
 - `slice/case-check-forms` * -> none: `left_out_changed`, `left_out_misstated` and `conclusion_contradicted` are used by this change alone, with their words.
 - `slice/case-check-forms` `CHECKED` -> none: `left_out_misstated` is told by more feeds.
 - `slice/case-checks` `CaseChecksStart` -> none: whoever starts it gives it `citing`, which this change does everywhere.

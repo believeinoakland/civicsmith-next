@@ -902,6 +902,16 @@ export type CaseNotice =
       readonly from: "basis" | "version" | "withdrawn" | "held_without";
       readonly named: boolean;
     }
+  /** The same of something that was connected in support of the claim. The case says nothing of it, so that whether the
+   *  statement of what was left out names it is its author's to judge; `thing` is `null` where a case may not name it. */
+  // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+  | {
+      readonly notice: "support_left_out";
+      readonly finding: QuestionId;
+      readonly of: Id<string>;
+      readonly thing: AsData<LeftOutThing> | null;
+      readonly from: "basis" | "version" | "withdrawn" | "held_without";
+    }
   /** A rule that the owners left out though it points the other way: named in the case (`named`), or behind the sentence
    *  that something was left out; with the part of it that the outcome speaks of, `null` for all of it. The second is told
    *  only to who may see all that its outcome was worked out from. */

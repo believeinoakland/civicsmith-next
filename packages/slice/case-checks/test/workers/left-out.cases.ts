@@ -191,7 +191,7 @@ export const Cases = casesObject({
       const conclusion = { conclusion: { question: beneath, project: TIPS } };
       const candidate = await conflict(w, conclusion, { claim: { question: other, version: "first" } });
       await w.pass(SECOND);
-      const drafts = [];
+      const drafts: string[] = [];
       for (const one of [beneath, above, top]) drafts.push(await drafted(w, [one], [document]));
       const refused = async () => {
         await w.pass(SECOND);

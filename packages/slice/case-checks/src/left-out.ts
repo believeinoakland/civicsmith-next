@@ -1,7 +1,8 @@
 // What the record holds against the claims of a case and the case leaves out: evidence that somebody connected as cutting
 // against one of them, and each suggestion against one that was set aside. All of it is worked out in the sight of the
 // project itself (`ownSight`), so that it comes out alike whoever asks, and of what isn't open to all the project not even
-// a word is said. What may not be named stands behind one sentence for evidence and one for suggestions.
+// a word is said. What may not be named stands behind one sentence for evidence and one for suggestions. What somebody
+// connected in support of a claim and the case leaves out is shown to the owners, and the case says nothing of it.
 
 import { type Extent, extentRelation } from "@civicsmith/found-passages";
 import { heldDocument } from "@civicsmith/intake-review";
@@ -51,6 +52,8 @@ type Against = {
   /** Each leg against the claim, wherever it stands, and what supported another answer said to speak against it. */
   readonly legs: readonly EvidenceHeld[];
   readonly taken: readonly Pick<WholeSuggestion["legs"][number], "opens" | "place">[];
+  /** Each leg in support of the claim, likewise. */
+  readonly support: readonly EvidenceHeld[];
   /** What the version of the case rests on itself. */
   readonly rests: readonly EvidenceHeld[];
   readonly suggested: SuggestionsAgainst;
@@ -71,14 +74,14 @@ function againstEach(
     if (!held.ok || suggested === undefined) return [];
     const rests = held.value.filter(({ version }) => version === claim.version);
     const says = rests[0]?.claim ?? null;
-    const legs = held.value.filter(
-      (one) =>
-        one.seen && one.role === "cuts_against" && (one.version === null || one.claim === null || one.claim === says),
-    );
+    const on = (side: LegRole): readonly EvidenceHeld[] =>
+      held.value.filter(
+        (one) => one.seen && one.role === side && (one.version === null || one.claim === null || one.claim === says),
+      );
     const taken = suggested.takenUp.flatMap((one) =>
       one.legs.filter(({ role, connected }) => role === "supports" && !connected),
     );
-    return [{ claim, says, legs, taken, rests, suggested }];
+    return [{ claim, says, legs: on("cuts_against"), taken, support: on("supports"), rests, suggested }];
   });
 }
 /** How what stands against each claim stood: the mark of what is suggested, and one over the evidence, by what it names,
@@ -138,11 +141,11 @@ const placeOf = (making: Making, own: CallContext, document: string, address: un
   return (piece?.place as Extent | undefined) ?? null;
 };
 /** Whether a leg at a place of a document has in the case what stands at another: it holds all of that; or it holds a
- *  part of it, and cuts against too, since a part cited as support leaves unsaid what the rest says against the claim. */
+ *  part of it on the same `side`, since a part cited as support leaves unsaid what the rest says against the claim. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
-function hasAt(role: LegRole, held: Extent, out: Extent): boolean {
+function hasAt(side: LegRole, role: LegRole, held: Extent, out: Extent): boolean {
   const stands = extentRelation(held, out);
-  return stands === "same" || stands === "narrower" || (stands === "wider" && role === "cuts_against");
+  return stands === "same" || stands === "narrower" || (stands === "wider" && role === side);
 }
 /** Whether two places touch, or nothing tells that they don't. */
 const touches = (one: Extent | null, other: Extent | null): boolean =>
@@ -177,8 +180,8 @@ function opensBy(thing: Thing): Id<string> {
       return thing.from;
   }
 }
-/** Whether what the case rests on for a claim is this very thing, or has it. */
-function isRested(making: Making, own: CallContext, thing: Thing, { rests }: Against): boolean {
+/** Whether what the case rests on for a claim is this very thing, which speaks on this `side` of it, or has it. */
+function isRested(making: Making, own: CallContext, thing: Thing, side: LegRole, { rests }: Against): boolean {
   const passage = documentIn(thing);
   return rests.some(({ target, role }) => {
     if (passage !== null) {
@@ -186,28 +189,28 @@ function isRested(making: Making, own: CallContext, thing: Thing, { rests }: Aga
       if (target.address === passage.address) return true;
       const held = placeOf(making, own, target.document, target.address);
       const out = placeOf(making, own, passage.document, passage.address);
-      return held !== null && out !== null && hasAt(role, held, out);
+      return held !== null && out !== null && hasAt(side, role, held, out);
     }
     // Which portion of a rule a suggestion names isn't told, so one portion cited as support doesn't stand for the rule.
     if ("opens" in thing)
       return (
         Object.values(target).includes(thing.opens) &&
-        (target.kind !== "standard" || target.portion === null || role === "cuts_against")
+        (target.kind !== "standard" || target.portion === null || role === side)
       );
     if (thing.kind === "standard" && target.kind === "standard" && target.norm === thing.norm)
-      return [null, thing.portion].includes(target.portion) || (thing.portion === null && role === "cuts_against");
+      return [null, thing.portion].includes(target.portion) || (thing.portion === null && role === side);
     return canonicalJson(asJson(target)) === canonicalJson(asJson(thing));
   });
 }
 /** The same by what the case states, since two documents may be one file. */
-const isStatedBy = (thing: LeftOutThing, legs: readonly CaseLeg[]): boolean =>
+const isStatedBy = (thing: LeftOutThing, side: LegRole, legs: readonly CaseLeg[]): boolean =>
   thing.is === "document" &&
   legs.some((leg) => {
     if (!("passages" in leg)) return false;
     const { passages, version, role } = leg;
     if (passages.length === 0) return version !== "undetermined" && version.capture === thing.sha256;
     const place = thing.place ?? WHOLE;
-    return passages.some(({ capture, extent }) => capture === thing.sha256 && hasAt(role, extent, place));
+    return passages.some(({ capture, extent }) => capture === thing.sha256 && hasAt(side, role, extent, place));
   });
 const WHOLE: Extent = { kind: "document", ref: "document" };
 
@@ -337,13 +340,16 @@ class Naming {
 // ---- the whole ----
 
 /** What an owner is told of one thing that the case leaves out. */
-type Told = Omit<Extract<CaseNotice, { readonly notice: "evidence_left_out" }>, "notice">;
+type ToldOf<N> = Omit<Extract<CaseNotice, { readonly notice: N }>, "notice">;
+type Told = ToldOf<"evidence_left_out">;
 /** What a case leaves out: what it says of it, `null` for nothing; the finding, by its key, of each conclusion that stands
- *  in a conflict not resolved with something left out; what the owners are told; and how it all stood. */
+ *  in a conflict not resolved with something left out; what the owners are told, of what was against a claim and of what
+ *  was for one; and how it all stood. */
 export type LeftOutMade = {
   readonly stated: LeftOutOfCase | null;
   readonly contradicted: readonly string[];
   readonly told: readonly Told[];
+  readonly support: readonly ToldOf<"support_left_out">[];
   /** The documents and rules that what it says names, or may quote; and the suggestions whose words it gives. */
   readonly out: readonly Id<string>[];
   readonly said: readonly SaidMark[];
@@ -443,6 +449,7 @@ export async function leftOutStated(
   const suggestions: LeftOutOfCase["suggestions"][number][] = [];
   const contradicted = new Set<string>();
   const told: Told[] = [];
+  const supported: ToldOf<"support_left_out">[] = [];
   const names = new Set<Id<string>>();
   const said: SaidMark[] = [];
   const findings = chain.pins.flatMap(({ question, role, key }) =>
@@ -459,10 +466,10 @@ export async function leftOutStated(
     const out = [
       ...legs.map(({ target, from }) => ({ thing: target as Thing, from })),
       ...taken.map(({ opens, place }) => ({ thing: { opens, place }, from: "version" as const })),
-    ].filter(({ thing }) => !isRested(making, own, thing, against));
+    ].filter(({ thing }) => !isRested(making, own, thing, "cuts_against", against));
     for (const { thing, from } of out) {
       const named = await naming.thing(thing);
-      if (named !== null && isStatedBy(named, stated)) continue;
+      if (named !== null && isStatedBy(named, "cuts_against", stated)) continue;
       const isNamed = named !== null && naming.mayStand(named.is === "document" ? [named.title] : []);
       if (isNamed && !naming.isOwn(opensBy(thing))) names.add(opensBy(thing));
       if (isNamed) evidence.push({ finding, thing: named });
@@ -476,6 +483,16 @@ export async function leftOutStated(
       });
       standing ??= [...making.standing, ...(await standingBeneath(making, chain))];
       for (const key of contradictedBy(making, own, findings, standing, pin.question, thing)) contradicted.add(key);
+    }
+    // Its author names this, if anybody does, in the statement of what was left out: nothing is refused for it.
+    // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+    for (const { target, from } of against.support) {
+      if (isRested(making, own, target, "supports", against)) continue;
+      const named = await naming.thing(target).catch(() => null);
+      if (named !== null && isStatedBy(named, "supports", stated)) continue;
+      const isNamed = named !== null && naming.mayStand(named.is === "document" ? [named.title] : []);
+      const thing = (isNamed ? named : null) as Told["thing"];
+      supported.push({ finding: pin.question as Told["finding"], of: opensBy(target), thing, from });
     }
     for (const one of suggested.suggestions) {
       // Of one that something is missing of, whether all it rests on is open to the project can't be told: only owners are.
@@ -508,6 +525,7 @@ export async function leftOutStated(
     stated: isAny ? { rules, evidence: byKey(evidence), suggestions, others, othersAside } : null,
     contradicted: [...contradicted],
     told: byKey(told),
+    support: byKey(supported),
     out: [...names],
     said: [...new Map(said.map((one) => [one.id, one])).values()],
     marks: marksOf(state, project, all),
