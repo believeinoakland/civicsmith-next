@@ -10173,10 +10173,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.mode-needed": { en: "Say how it was adopted." },
   "screen.standard.more-passages": { en: "Further passages of its text: {count}" },
   "screen.standard.moved-by": {
-    en: "because by then it was, or may have been, renumbered or moved to another place in the code. Cite it in its new place. Where it went:",
+    en: "because by then it was, or may have been, renumbered or moved to another place in the code. If it is also listed as repealed then, that is part of the move. Cite it in its new place. Where it went:",
   },
   "screen.standard.moved-elsewhere": {
-    en: "because by then it was, or may have been, renumbered or moved to another place in the code. Its own page lists where it went, with what changed it: cite it there.",
+    en: "because by then it was, or may have been, renumbered or moved to another place in the code. If it is also listed as repealed then, that is part of the move. Its own page lists where it went, with what changed it: cite it there.",
   },
   "screen.standard.moved-provision": {
     en: "A provision can be cited there only if that rule's page lists it: no page can add one yet.",
