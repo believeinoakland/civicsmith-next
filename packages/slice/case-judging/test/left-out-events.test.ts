@@ -102,6 +102,9 @@ test("that a duty's law ended is shown by the case, or by what it names as left 
   assert.deepEqual(faultsOf(holding({ ...ended, shownIn: [elsewhere] }, {}), "material_unlisted"), [
     { ...lacking, material: elsewhere },
   ]);
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  const materials = [document(MINUTES, MINUTES_ID), document(LEASE, LEASE_ID, { travels: { as: "private_list" } })];
+  assert.deepEqual(faultsOf(holding(shown, {}, { materials }), "private_list_told"), [{ ...lacking, material: LEASE }]);
   const published = {
     is: "published_finding",
     case: "CASE-2026-0009-other" as Id<"CASE">,

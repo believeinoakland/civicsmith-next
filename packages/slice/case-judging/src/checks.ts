@@ -1021,6 +1021,12 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
               .filter(isKept)
               .map(({ sha256: material }) => at(one, material)),
       ),
+      // What shows that a duty's law ended is told of its words, though the leg doesn't rest on it.
+      ...legs.flatMap((one) =>
+        "occurrence" in one.leg
+          ? (one.leg.occurrence.ended?.shownIn ?? []).filter((shown) => kept.has(shown)).map((shown) => at(one, shown))
+          : [],
+      ),
       ...doc.chain.filter(isAlone).map(({ key }) => ({ finding: key })),
       ...doc.calculations.flatMap((one) =>
         named(one).map(({ material }) => ({ material, calculation: one.calculation }) as Place),

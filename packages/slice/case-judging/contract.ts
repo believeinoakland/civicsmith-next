@@ -240,7 +240,8 @@ export type DocumentCheck =
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   | "cover_unexplained"
   /** More is told of a list of private persons that wasn't public (`private_list` of `Travels`) than that it supports a
-   *  finding: a leg quotes a passage of it or gives the address of a place in it, or rests on it through a standard, an occurrence or a connection; a
+   *  finding: a leg quotes a passage of it or gives the address of a place in it, or rests on it through a standard, an occurrence or a connection, or gives
+   *  it as showing that a duty's law ended; a
    *  calculation, an event of what was done, one left out of the timeline too, a rule or the words of a side of a contradiction name it; or what travels
    *  so is an observation. Or no leg that supports a finding rests on anything but such documents and
    *  standards. */
