@@ -565,7 +565,7 @@ export type StatementUnknown = "statement_unknown";
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export type StatementRefused = StatementUnknown | NoStatement;
 
-/** An action that carries a statement that a norm was not followed, is addressed to an office. One to an
+/** An action that carries a statement that a norm was not followed is addressed to an office. One to an
  *  office stays with an office too where what a statement on it gave is withheld from the member, whatever that was, so
  *  that this never tells them that a norm was not followed: somebody who sees all of it names another addressee. */
 // canon:e75rf0 — An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it

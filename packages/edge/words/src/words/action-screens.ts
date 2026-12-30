@@ -88,6 +88,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.decided": { en: "What kind of reply it is, and what it decided" },
   "screen.action.decided-says": { en: "Leave out what the reply doesn't say." },
   "screen.action.discloses-another-team": { en: "That a finding it rests on is another team's:" },
+  "screen.action.discloses-another-team-untold": {
+    en: "That a finding it rests on is another team's. Which team's can't be told here now: your team may no longer accept the finding, or no longer hold their case.",
+  },
   "screen.action.discloses-unpublished": {
     en: "That a finding it rests on was checked, and is not published yet:",
   },

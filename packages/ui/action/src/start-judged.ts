@@ -32,7 +32,8 @@ import { type Judged, type Memory, projectOf, type Refused, type StartView, stat
 import { carriedKey, caseOfTeam, statedIn, statementSaid } from "./stating.ts";
 
 /** What stands on every text prepared from the action, as it would be started: of another team's work, whose it is and
- *  what that team has at stake, before anything is started. */
+ *  what that team has at stake, before anything is started. Whose it is can't be read too where the team no longer accepts
+ *  the finding, though the case may still be held, so that nothing is said of which of the two it is. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 export const discloses = (one: Disclosure): View =>
   one.discloses === "checked_not_published"
@@ -40,7 +41,7 @@ export const discloses = (one: Disclosure): View =>
     : one.discloses === "another_teams_case"
       ? together(said("screen.action.discloses-another-case"), space, caseOfTeam(one))
       : one.rests.work === null
-        ? said("screen.letter.another-team-gone")
+        ? said("screen.action.discloses-another-team-untold")
         : together(
             said("screen.action.discloses-another-team"),
             space,

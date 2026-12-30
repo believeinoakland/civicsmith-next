@@ -22,5 +22,5 @@ test("before an action is started its page says whose finding it rests on, which
   const named = told(work);
   assert.ok(named.says("screen.action.discloses-another-team"));
   for (const key of ["edition", "accepted", "their-stake"]) assert.ok(named.says(`screen.letter.${key}`), key);
-  assert.ok(told(null).says("screen.letter.another-team-gone"));
+  assert.ok(told(null).says("screen.action.discloses-another-team-untold"));
 });
