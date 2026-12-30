@@ -26,6 +26,7 @@ export const Cases = casesObject({
       const [adopted, imposed, atMeeting, hidden] = [await code(1), await code(2), await code(3), await code(4)];
       const adopting = (of: string, act: string, from: object, cites = page(doc, 0)) =>
         wrote(w, recordAdoption, {
+          takes: { whole: true },
           norm: of,
           body: null,
           act: { norm: act },
@@ -36,7 +37,12 @@ export const Cases = casesObject({
         });
       const adoption = await adopting(adopted.id, law.id, { date: "2025-01-01" });
       const imposing = { by: { norm: law.id, path: null }, cites: page(doc, 1), reason: "It says so." };
-      const imposition = await wrote(w, recordImposition, { ...imposing, norm: imposed.id, body: board });
+      const imposition = await wrote(w, recordImposition, {
+        takes: { whole: true },
+        ...imposing,
+        norm: imposed.id,
+        body: board,
+      });
       const meeting = await attestedEvent(w, doc, "2025-02-01", "vote");
       const elsewhere = await norm(w, { issuer: { entity: board }, citation: "Harbour notice 2" });
       const minutes = elsewhere.held.state === "text" ? elsewhere.held.text[0] : undefined;
@@ -58,6 +64,7 @@ export const Cases = casesObject({
     const code = await norm(w, { kind: "standard", citation: "MHS 1", detail: {} });
     const begins = await hiddenEvent(w);
     await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: code.id,
       body: null,
       act: { norm: law.id },

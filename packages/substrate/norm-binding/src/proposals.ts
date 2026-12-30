@@ -440,6 +440,7 @@ export async function acceptNormsProposalRun(
         act: p.act,
         cites: p.cites,
         from: d.from,
+        takes: d.takes,
         detail: d.detail ?? null,
         reason,
       },
@@ -451,7 +452,7 @@ export async function acceptNormsProposalRun(
   const recorded = await recordImpositionRun(
     state,
     ctx,
-    { norm: p.norm, body: p.body, by: p.by, cites: p.cites, reason },
+    { norm: p.norm, body: p.body, by: p.by, takes: d.takes, cites: p.cites, reason },
     taking,
   );
   return recorded.ok ? accept({ made: recorded.value.id }) : recorded;

@@ -22,7 +22,7 @@ import {
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
-import { dateShown, gapless, wordFor } from "./parts.ts";
+import { dateShown, gapless, inLine, wordFor } from "./parts.ts";
 
 export type DueTold = AsJson<DueDate>;
 type Settled = Extract<DueTold, { readonly due: unknown }>;
@@ -325,15 +325,24 @@ export const dueInLine = (told: DueTold): View =>
         ? undetermined(becauseOf(told.why))
         : undetermined(said("screen.due-date.not-read"));
 
-/** Whether what a duty or a power rests on was in force on the day it was asked of. */
-export const forceSaid = (read: InForceRead): View =>
-  "answer" in read ? answerSaid(read.answer) : said(codeWord("obligations", read.heldAs));
+/** The rule that displaced another, or may have, as an answer names it. */
+export const displacedBy = (read: InForceRead): readonly string[] =>
+  "answer" in read && "overriddenBy" in read.answer.reason ? [read.answer.reason.overriddenBy.norm] : [];
+/** That rule by name, where it was read. */
+type OtherRule = (norm: string) => ViewPart;
+
+/** Whether what a duty or a power rests on was in force on the day it was asked of; and the rule that took its place, or
+ *  may have. */
+export const forceSaid = (read: InForceRead, named: OtherRule): View =>
+  "answer" in read
+    ? inLine(answerSaid(read.answer), ...displacedBy(read).map(named))
+    : said(codeWord("obligations", read.heldAs));
 export const answerSaid = ({ answer, reason }: Pick<InForceAnswer, "answer" | "reason">): View =>
   answer === "undetermined"
     ? undetermined(said(whyUntold(reason)))
     : said(codeWord("norms.in-force-answer.answer", answer));
 /** Why it can't be told whether it was in force: that it began or ended is stated nowhere, that it was moved to another
- *  place in the code, or something else. */
+ *  place in the code or changed in part, that another rule may have taken its place, or something else. */
 export const whyUntold = (reason: InForceAnswer["reason"]): Phrase =>
   "boundNotStated" in reason
     ? reason.boundNotStated === "start"
@@ -341,4 +350,8 @@ export const whyUntold = (reason: InForceAnswer["reason"]): Phrase =>
       : "screen.standard.end-untold"
     : "movedBy" in reason
       ? "screen.due-date.source-moved"
-      : "screen.due-date.force-untold";
+      : "partChanged" in reason
+        ? "screen.due-date.source-changed-in-part"
+        : "overriddenBy" in reason
+          ? "screen.due-date.source-displaced"
+          : "screen.due-date.force-untold";

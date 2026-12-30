@@ -7,7 +7,7 @@ import type { CaseNotice, OnlyAReader, RuleOf } from "@civicsmith/slice-case-che
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { openDraftings } from "@civicsmith/slice-case-drafts";
 import { type CaseDay, dayOf, type Travels } from "@civicsmith/slice-case-facts";
-import { recordsNamed, wordsToCheck } from "@civicsmith/slice-case-judging";
+import { recordsNamed, seemsMismarked, wordsToCheck } from "@civicsmith/slice-case-judging";
 import { MARKED_MAX, tensionsOn } from "@civicsmith/slice-contradiction";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { weeksToOpen } from "@civicsmith/slice-network";
@@ -15,6 +15,7 @@ import { type LookAgain, stanceOf } from "@civicsmith/slice-project-stances";
 import { editionAsSigned, removedFrom, whereStands } from "@civicsmith/slice-publication";
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import type { Composition } from "./compose.ts";
+import { asideTold } from "./left-out.ts";
 import type { Stated } from "./making.ts";
 import { accountsOf, observedOf } from "./observed.ts";
 import { smallNames } from "./persons.ts";
@@ -108,6 +109,7 @@ function onlyAReader(noticing: Noticing): readonly OnlyAReader[] {
   return [
     ...of,
     ...document.timeline.theyDid.map((_, item) => ({ in: "timeline", item }) as const),
+    ...(document.leftOut?.events ?? []).map((_, item) => ({ in: "event_left_out", item }) as const),
     ...document.determinations.map((_, item) => ({ in: "determination", item }) as const),
     ...seenOf(noticing).map(({ question }) => ({ in: "claim", finding: asQuestion(question) }) as const),
     { in: "case_title" },
@@ -323,9 +325,9 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
       const one = act === null ? null : acknowledgedAct(making.state, making.project, act);
       if (one === null) return [];
       const acknowledged = { by: one.by, at: one.at };
-      return [
-        { finding: asQuestion(finding), conflict: candidate as never, stated: says, unseen, readInPart, acknowledged },
-      ];
+      const apart = making.endsApart.find(({ key, question }) => key === candidate && question === finding);
+      const its = { conflict: candidate as never, ...(apart === undefined ? {} : { end: apart.end }) };
+      return [{ finding: asQuestion(finding), ...its, stated: says, unseen, readInPart, acknowledged }];
     }),
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   conflicts_not_looked_for: (noticing) => {
@@ -392,11 +394,26 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   evidence_left_out: ({ now: { left } }) => left?.told ?? [],
   // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
   support_left_out: ({ now: { left } }) => left?.support ?? [],
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  suggestion_aside: ({ now: { making, pins, left } }) => (left === null ? [] : asideTold(making, pins.findings, left)),
+  // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  marking_seems: ({ document }) => {
+    const seems = seemsMismarked(document);
+    return seems.length === 0 ? [] : [{ seems }];
+  },
   left_out_others: ({ now: { ofRules, left } }) =>
     (left?.stated?.others ?? ofRules?.leftOut?.others) === true ? [{}] : [],
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-  left_out_against: ({ now: { ofRules } }) =>
-    (ofRules?.against ?? []).map(({ named, part, ...rule }) => ({ ...ruleOf(rule), named, part })),
+  left_out_against: ({ now: { ofRules, left } }) => {
+    // One whose name has a word of a name kept inside is told by no name (`left-out.ts`).
+    const isNamed = ({ norm, portion }: RuleOf): boolean =>
+      left === null || left.stated?.rules.some((one) => one.norm === norm && one.portion === portion) === true;
+    return (ofRules?.against ?? []).map(({ named, part, ...rule }) => ({
+      ...ruleOf(rule),
+      ...{ named: named && isNamed(rule), part },
+    }));
+  },
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   rule_reads_otherwise: ({ now: { ofRules } }) =>
     (ofRules?.otherwise ?? []).map(({ last, part, read, reads, ...rule }) => ({
@@ -443,6 +460,10 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
       : (["capture", "connection"] as const).flatMap((axis) => (bar?.[axis] == null ? [{ axis }] : [])),
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   timeline_left_out: ({ now: { pins } }) => (pins.leftOut.events === 0 ? [] : [{ events: pins.leftOut.events }]),
+  // canon:1xppq4 — Case
+  timeline_events: ({ now: { events } }) => (events.length === 0 ? [] : [{ events }]),
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  duty_ended: ({ now: { left } }) => left?.ended ?? [],
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   machine_drafted: ({ document: { machineDrafts: parts } }) => (parts.length === 0 ? [] : [{ parts }]),
   // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
@@ -489,6 +510,8 @@ const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> =
   person_facts: "people",
   bar_not_set: "bar",
   timeline_left_out: "timeline",
+  timeline_events: "timeline",
+  duty_ended: "chain",
   machine_drafted: "chain",
   opens_weeks: "team",
   credited_to_the_team: "people",

@@ -22,7 +22,8 @@ import {
   textReadable,
   withdrawalOf,
 } from "./norms.ts";
-import { json, text, textOrNull } from "./shapes.ts";
+import { type Asked, reaching } from "./portions.ts";
+import { json, text } from "./shapes.ts";
 import { madeAt, type NormsState } from "./state.ts";
 import { DETAIL_NAMES, FORCE, KNOWN, OVERRIDE, PORTION, RELATION } from "./tables.ts";
 
@@ -247,21 +248,22 @@ export function relationsRemoved(
 
 // ---- what bears on whether a norm is in force ----
 
-/** A norm that an in-force answer was read from, each seen by the call: for a portion of it or, by `null`, the whole;
- *  `own`, for what bounds it without what overrides it; or for its `dates` alone, by which it starts later than another. */
-export type Bearing = { readonly norm: Row; readonly path: string | null; readonly only?: "own" | "dates" };
+/** A norm that an in-force answer was read from, each seen by the call, with what was asked of it; `own`, for what bounds
+ *  it without what overrides it; or for its `dates` alone, by which it starts later than another. */
+export type Bearing = { readonly norm: Row; readonly asked: Asked; readonly only?: "own" | "dates" };
 
 const boundsRead = (norm: Row): readonly Rest[] => {
   const { start, end } = json<PeriodHeld>(norm.period);
   return [...[start, end].flatMap((bound) => boundRead(norm, bound)), ...basisRead(norm)];
 };
 
-/** What says when a version is in force, or a portion of it: its bounds, its basis, the date its copy is current through,
- *  the standing records of a day it was known in force, the standing temporal relations on it, and the portion with the
- *  standing overrides of it. */
-function bearing(state: NormsState, ctx: CallContext, { norm, path, only }: Bearing): readonly Rest[] {
+/** What says when a version is in force, or what is asked of it: its bounds, its basis, the date its copy is current through,
+ *  the standing records of a day it was known in force, the standing temporal relations and overrides that reach what is
+ *  asked, or may, and the portion. */
+function bearing(state: NormsState, ctx: CallContext, { norm, asked, only }: Bearing): readonly Rest[] {
   if (only === "dates") return boundsRead(norm);
   const id = text(norm.id);
+  const { path } = asked;
   const isTold = textKnown(state, ctx, norm);
   const standing = (rows: readonly Row[]) => rows.filter((row) => withdrawalOf(state, text(row.id)) === null);
   return [
@@ -270,17 +272,23 @@ function bearing(state: NormsState, ctx: CallContext, { norm, path, only }: Bear
     ...standing(state.rows(sql`SELECT * FROM ${KNOWN} WHERE norm = ${id}`))
       .filter((row) => isTold || !inText(state, norm, row))
       .map((row) => restOf(row, [json(row.source)])),
-    ...standing(state.rows(sql`SELECT * FROM ${RELATION} WHERE to_norm = ${id} AND set_name = 'temporal'`))
-      .filter((row) => textOrNull(row.to_path) === null || row.to_path === path)
-      .map(relationRead),
+    ...reaching(
+      norm,
+      standing(state.rows(sql`SELECT * FROM ${RELATION} WHERE to_norm = ${id} AND set_name = 'temporal'`)),
+      "to_path",
+      asked,
+    ).map(({ row }) => relationRead(row)),
     ...(path === null || only === "own" || !isTold
       ? []
       : state.rows(sql`SELECT * FROM ${PORTION} WHERE norm = ${id} AND path = ${path}`).map(portionRead)),
-    ...(path === null || only === "own"
+    ...(only === "own"
       ? []
-      : standing(state.rows(sql`SELECT * FROM ${OVERRIDE} WHERE target_norm = ${id} AND target_path = ${path}`)).map(
-          overrideRead,
-        )),
+      : reaching(
+          norm,
+          standing(state.rows(sql`SELECT * FROM ${OVERRIDE} WHERE target_norm = ${id}`)),
+          "target_path",
+          asked,
+        ).map(({ row }) => overrideRead(row))),
   ];
 }
 

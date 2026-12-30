@@ -127,7 +127,7 @@ export const peopleOf = (facts: Some & Cited): ViewPart =>
               sentences(
                 said("screen.published.person-fact"),
                 strong(written(fact)),
-                written(why),
+                named("screen.published.reason", written(why)),
                 together(
                   called("("),
                   joined(
@@ -150,7 +150,7 @@ export const leftOutOf = (facts: Facts): View => {
   return section(
     "screen.published.left-out",
     together(
-      paragraph(account(facts, facts.statements.left_out)),
+      account(facts, facts.statements.left_out),
       exclusionsOf(facts.exclusions),
       layout(
         "small",
@@ -318,7 +318,7 @@ export const lensOf = (facts: Some & Cited, printing: boolean): ViewPart =>
     section(
       "screen.published.lens",
       together(
-        part(facts, "statements", ({ acknowledgment }) => paragraph(account(facts, acknowledgment))),
+        part(facts, "statements", ({ acknowledgment }) => account(facts, acknowledgment)),
         sets.length === 0 ? layout("note", said("screen.published.lens-no-set")) : null,
         sets.length > 0 && statements.length === 0 ? layout("note", said("screen.published.lens-none")) : null,
         ...statements.map((one) =>
@@ -437,7 +437,7 @@ const barOf = (bar: Facts["bar"]): View =>
           sentences(said("screen.front.since"), when(bar.declaredAt)),
         ),
         called(" · "),
-        written(bar.reason),
+        named("screen.published.reason", written(bar.reason)),
       );
 
 const paragraphLine = (...all: readonly ViewPart[]): View => paragraph(line(...all));
@@ -445,16 +445,31 @@ const riskOf = (tier: RiskTier): View =>
   tier === "undetermined" ? undetermined(said("screen.published.risk-untold")) : said(codeWord("case-facts", tier));
 
 const STATEMENTS = ["says", "why_this_subject", "scope", "what_changed"] as const;
+/** That a case holds two kinds of content, how they are told apart, and, once it is published, whose the opinions are:
+ *  nobody confirmed yet how a draft is marked. */
+// canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+const twoKinds = ({ publisher }: Some): View =>
+  layout(
+    "note",
+    sentences(
+      said("screen.published.kinds-two"),
+      publisher == null
+        ? null
+        : together(said("screen.published.kinds-whose"), called(" "), credited(publisher), called(".")),
+      publisher == null ? null : said("screen.published.kinds-confirmed"),
+    ),
+  );
 /** What the case says of itself, and the account it gives. */
 export const accountOf = (facts: Some & Cited): View =>
   together(
+    twoKinds(facts),
     ...STATEMENTS.map((kind) =>
       part(facts, "statements", ({ [kind]: stated }) =>
-        stated.length === 0 ? null : section(codeWord("case-document", kind), paragraph(account(facts, stated))),
+        stated.length === 0 ? null : section(codeWord("case-document", kind), account(facts, stated)),
       ),
     ),
     part(facts, "account", (stated) =>
-      stated.length === 0 ? null : section(codeWord("case-document", "account"), paragraph(account(facts, stated))),
+      stated.length === 0 ? null : section(codeWord("case-document", "account"), account(facts, stated)),
     ),
   );
 
@@ -504,7 +519,11 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
     draw: (all: Facts[K]) => View,
   ): readonly [name: string, title: Phrase, body: ViewPart] => [
     name,
-    name === "machineDrafts" ? "screen.published.machine-drafts" : codeWord("case-document", name),
+    name === "machineDrafts"
+      ? "screen.published.machine-drafts"
+      : name === "comments"
+        ? "screen.published.comments"
+        : codeWord("case-document", name),
     part(facts, name, (all) => (all.length === 0 ? null : draw(all as Facts[K]))),
   ];
   const all: Kept = [
@@ -585,7 +604,7 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
             one.when === null ? said("screen.published.no-date") : worldTime(one.when),
             said(codeWord("case-facts", one.is)),
             written(one.what),
-            "reason" in one && one.reason !== null ? written(one.reason) : null,
+            "reason" in one && one.reason !== null ? named("screen.published.reason", written(one.reason)) : null,
           ),
         ),
       ),

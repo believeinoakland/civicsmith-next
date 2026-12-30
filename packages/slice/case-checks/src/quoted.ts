@@ -109,7 +109,8 @@ export function asCovered(making: Making, one: Stated, passage: CitedPassage): C
   const covered = unit === undefined ? null : { ...passage, quoted: unit.text };
   return covered !== null && stands(covered) ? covered : null;
 }
-/** Whether the words at a place of a document stand in what travels of it: whatever stands under what its copy covers, or
+/** Whether the words at a place of a document stand in what travels of it, or the case itself says of the document that it
+ *  isn't included, or by its passages alone, so that a reader knows to look elsewhere: whatever stands under what its copy covers, or
  *  leaves out, is told by nothing else of the case either. While that copy isn't made, and of a photo with an area covered,
  *  it can't be told where they stand. */
 export function standsCarried(making: Making, one: Stated, extent: CitedPassage["extent"]): boolean {

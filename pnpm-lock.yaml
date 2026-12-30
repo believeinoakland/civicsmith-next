@@ -705,19 +705,25 @@ importers:
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../../slice/public-read
-      '@civicsmith/ui-shell':
-        specifier: workspace:*
-        version: link:../../ui/shell
-    devDependencies:
       '@civicsmith/ui-assets':
         specifier: workspace:*
         version: link:../../ui/assets
-      '@types/node':
-        specifier: ^22
-        version: 22.20.8
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../../ui/shell
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+    devDependencies:
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      miniflare:
+        specifier: 5.20261216.0
+        version: 5.20261216.0(@types/node@22.20.8)
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -976,6 +982,9 @@ importers:
       '@civicsmith/slice-case-signing':
         specifier: workspace:*
         version: link:../../slice/case-signing
+      '@civicsmith/slice-case-words':
+        specifier: workspace:*
+        version: link:../../slice/case-words
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing
@@ -6015,6 +6024,9 @@ importers:
       '@civicsmith/slice-case-facts':
         specifier: workspace:*
         version: link:../case-facts
+      '@civicsmith/slice-case-words':
+        specifier: workspace:*
+        version: link:../case-words
     devDependencies:
       '@types/node':
         specifier: ^22
@@ -7045,6 +7057,34 @@ importers:
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/case-words:
+    dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
+      '@civicsmith/found-rule-questions':
+        specifier: workspace:*
+        version: link:../../found/rule-questions
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../basis
+      '@civicsmith/slice-case-facts':
+        specifier: workspace:*
+        version: link:../case-facts
+    devDependencies:
       '@types/node':
         specifier: ^22
         version: 22.20.8
@@ -16790,6 +16830,9 @@ importers:
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
@@ -16830,9 +16873,6 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
-      '@civicsmith/kernel-dimension':
-        specifier: workspace:*
-        version: link:../../kernel/dimension
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -17759,6 +17799,9 @@ importers:
       '@civicsmith/slice-case-judging':
         specifier: workspace:*
         version: link:../../slice/case-judging
+      '@civicsmith/slice-case-words':
+        specifier: workspace:*
+        version: link:../../slice/case-words
       '@civicsmith/slice-seal-format':
         specifier: workspace:*
         version: link:../../slice/seal-format

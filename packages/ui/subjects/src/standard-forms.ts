@@ -2,8 +2,8 @@
 // one, that it is a benchmark for one, and how it stands to a law; and entering a rule, or taking up a proposed one.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
-import type { NormsProposal } from "@civicsmith/substrate-norm-binding";
-import type { CopyKind, Norm } from "@civicsmith/substrate-norms";
+import type { NormsProposal, PartTaken } from "@civicsmith/substrate-norm-binding";
+import type { CopyKind, HeldPortion, Norm } from "@civicsmith/substrate-norms";
 import type { AdoptionMode } from "@civicsmith/substrate-standards";
 import {
   act,
@@ -103,6 +103,34 @@ export function stillInForce(view: StandardView, norm: string): View {
   );
 }
 
+/** The provisions of a rule that are held, one of which may be all that was taken in. */
+type Held = readonly Pick<HeldPortion, "path">[];
+const [WHOLE, UNTOLD, PART] = ["whole", "untold", "part "] as const;
+/** How much of the rule was taken in: all of it, one provision held, or what can't be named here. Nothing is taken for the
+ *  whole but what a member says is. */
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+const takesIn = (name: string, label: Phrase, held: Held): View =>
+  menu(
+    name,
+    label,
+    [
+      { value: WHOLE, words: said("screen.standard.takes-whole") },
+      ...held.map(({ path }) => ({
+        value: `${PART}${path}`,
+        words: said({ key: "screen.standard.takes-provision", values: { path } }),
+      })),
+      { value: UNTOLD, words: said("screen.standard.takes-untold") },
+    ],
+    "screen.standard.takes-help",
+  );
+/** What was chosen, as its act takes it, or `null` where nothing was. */
+const takesGiven = (chosen: string | null | undefined): PartTaken | null => {
+  if (!chosen) return null;
+  if (chosen === WHOLE) return { whole: true };
+  return { whole: false, path: (chosen === UNTOLD ? null : chosen.slice(PART.length)) as HeldPortion["path"] | null };
+};
+
 const MODES = ["by_reference", "voluntary", "by_accreditation"] as const satisfies readonly AdoptionMode[];
 /** A standard's edition, as its detail holds it. */
 const editionOf = ({ kind, detail }: Norm): string | null =>
@@ -126,7 +154,7 @@ const adoptionDetail = (edition: string | null, mode: string | null) =>
   edition === null ? null : { edition, localAmendments: [], mode };
 
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
-export function adopted(view: StandardView, norm: Norm): View {
+export function adopted(view: StandardView, norm: Norm, held: Held): View {
   const { memory, remember, readings } = view;
   const { adoptedBy: by, made } = memory;
   const at = (name: string): string => `adopt-${name}-${made.adopt}`;
@@ -163,6 +191,7 @@ export function adopted(view: StandardView, norm: Norm): View {
               ),
         ),
     dayField(at("from"), "screen.standard.adopted-from"),
+    takesIn(at("takes"), "screen.standard.takes-adopted", held),
     modeIn(at("mode"), edition),
     sourceIn(view, "adopt", "screen.subject.source"),
     layout(
@@ -172,11 +201,13 @@ export function adopted(view: StandardView, norm: Norm): View {
         tone: "primary",
         args: ({ typed, chosen, reason }) => {
           const [event, mode, from] = [chosen(eventOf), chosen(at("mode")), typed(at("from"))];
+          const takes = takesGiven(chosen(at("takes")));
           const { chosen: law } = memory.law.adopt;
           const { chosen: source } = memory.source.adopt;
           if (by === "" || (by === "rule" ? law === null : !event)) return { missing: "screen.standard.act-needed" };
           // One that happened gives its own day; a rule's start is stated.
           if (by === "rule" && from === "") return { missing: "screen.standard.day-needed" };
+          if (takes === null) return { missing: "screen.standard.takes-needed" };
           if (edition !== null && !mode) return { missing: "screen.standard.mode-needed" };
           if (source === null) return { missing: "screen.subject.source-needed" };
           return {
@@ -185,6 +216,7 @@ export function adopted(view: StandardView, norm: Norm): View {
             act: by === "rule" ? { norm: law?.id ?? "" } : { event: event ?? "" },
             cites: source.passage,
             from: from === "" ? { event: event ?? "" } : { date: from },
+            takes,
             detail: adoptionDetail(edition, mode),
             reason,
           };
@@ -195,18 +227,21 @@ export function adopted(view: StandardView, norm: Norm): View {
   );
 }
 
-export function imposed(view: StandardView, norm: string): View {
+export function imposed(view: StandardView, norm: string, held: Held): View {
   const { memory, remember } = view;
+  const name = `impose-takes-${memory.made.impose}`;
   return form(
     whomIn(view, "impose", "screen.standard.body", "screen.standard.body-help"),
     lawIn(view, "impose", "screen.standard.imposing-law", "screen.standard.imposing-law-help", LAWS, norm),
+    takesIn(name, "screen.standard.takes-law", held),
     sourceIn(view, "impose", "screen.standard.imposing-source"),
     layout(
       "acts",
       act(OPS.recordImposition, {
         label: "screen.standard.record-imposition",
         tone: "primary",
-        args: ({ reason }) => {
+        args: ({ chosen, reason }) => {
+          const takes = takesGiven(chosen(name));
           const [body, law, source] = [
             memory.whom.impose.chosen,
             memory.law.impose.chosen,
@@ -214,8 +249,9 @@ export function imposed(view: StandardView, norm: string): View {
           ];
           if (body === null) return { missing: "screen.standard.body-needed" };
           if (law === null) return { missing: "screen.standard.law-needed" };
+          if (takes === null) return { missing: "screen.standard.takes-needed" };
           if (source === null) return { missing: "screen.subject.source-needed" };
-          return { norm, body: body.id, by: { norm: law.id, path: null }, cites: source.passage, reason };
+          return { norm, body: body.id, by: { norm: law.id, path: null }, takes, cites: source.passage, reason };
         },
         then: () => remember(sent(memory, "impose")),
       }),
@@ -247,7 +283,7 @@ const ROLES = ["amends", "repeals", "renumbers", "recodifies", "refers_to", "def
 const TEMPORAL: readonly string[] = ["amends", "repeals", "renumbers", "recodifies"];
 /** How it stands to a law, by the act its kind has for it: a law relates to a rule; a policy carries one out; and a law
  *  takes a standard in. */
-export function related(view: StandardView, norm: Norm): ViewPart {
+export function related(view: StandardView, norm: Norm, held: Held): ViewPart {
   const { memory, remember } = view;
   const { kind } = norm;
   const at = (name: string): string => `relate-${name}-${memory.made.relate}`;
@@ -290,6 +326,7 @@ export function related(view: StandardView, norm: Norm): ViewPart {
       isPolicy || isLaw ? null : LAWS,
       norm.id,
     ),
+    isLaw || isPolicy ? null : takesIn(at("takes"), "screen.standard.takes-law", held),
     isLaw ? dayField(at("effective"), "screen.standard.effective", "screen.standard.effective-help") : null,
     sourceIn(view, "relate", isLaw || isPolicy ? "screen.standard.relate-own" : "screen.standard.imposing-source"),
     layout(
@@ -325,11 +362,12 @@ export function related(view: StandardView, norm: Norm): ViewPart {
             })
           : act(OPS.incorporate, {
               ...options,
-              args: ({ reason }) => {
+              args: ({ chosen, reason }) => {
                 const rest = given();
-                return "missing" in rest
-                  ? { missing: rest.missing as WordKey }
-                  : { law: rest.law, standard: norm.id, edition: edition ?? "", cites: rest.cites, reason };
+                if ("missing" in rest) return { missing: rest.missing as WordKey };
+                const takes = takesGiven(chosen(at("takes")));
+                if (takes === null) return { missing: "screen.standard.takes-needed" };
+                return { law: rest.law, standard: norm.id, edition: edition ?? "", takes, cites: rest.cites, reason };
               },
             }),
     ),
@@ -597,18 +635,23 @@ export function takingUp(view: StandardView, proposal: string, proposed: Propose
 }
 
 /** Whether a proposal leaves something open, which its op takes as the declaration: of a rule, much; of an adoption, its
- *  start, the body where something that happened adopted it, and how a standard was adopted; of a discretion, who holds
- *  it and whether the provision says by what they decide. The rest leave nothing open. */
+ *  start, how much of the rule, the body where something that happened adopted it, and how a standard was adopted; of an
+ *  imposition, how much of the rule; of a discretion, who holds
+ *  it and whether the provision says by what they decide. The rest leave nothing open: a relation says itself how much of a standard a law takes in. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 export const leavesOpen = (proposal: NormsProposal): boolean =>
-  "norm" in proposal || "adoption" in proposal || ("force" in proposal && proposal.force.force === "discretionary");
+  "norm" in proposal ||
+  "adoption" in proposal ||
+  "imposition" in proposal ||
+  ("force" in proposal && proposal.force.force === "discretionary");
 
-/** Taking up a proposed adoption or discretion: what the proposal says stands, and the member gives the rest. */
+/** Taking up a proposed adoption, imposition or discretion: what the proposal says stands, and the member gives the rest. The
+ *  provisions held aren't read here, so one alone is recorded on the page of the rule. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 export function takingUpOpen(
   view: StandardView,
   id: string,
-  proposal: Extract<NormsProposal, { readonly adoption: unknown } | { readonly force: unknown }>,
+  proposal: Exclude<NormsProposal, { readonly norm: unknown } | { readonly relation: unknown }>,
   rule: Reading<Norm> | undefined,
 ): View {
   const { memory, remember } = view;
@@ -649,6 +692,15 @@ export function takingUpOpen(
         };
       }),
     );
+  if ("imposition" in proposal)
+    return form(
+      note("screen.standard.adopting-says"),
+      takesIn(at("takes"), "screen.standard.takes-law", []),
+      take(({ chosen }) => {
+        const takes = takesGiven(chosen(at("takes")));
+        return takes === null ? { missing: "screen.standard.takes-needed" } : { takes };
+      }),
+    );
   const { act: by } = proposal.adoption;
   const event = "event" in by ? by.event : null;
   return state(atTimes(rule) ?? { is: "waiting" }, (norm) => {
@@ -657,16 +709,20 @@ export function takingUpOpen(
       note("screen.standard.adopting-says"),
       event === null ? null : whomIn(view, "adopt", "screen.standard.body", "screen.standard.body-help"),
       dayField(at("from"), "screen.standard.adopted-from"),
+      takesIn(at("takes"), "screen.standard.takes-adopted", []),
       modeIn(at("mode"), edition),
       take(({ typed, chosen }) => {
         const [from, mode] = [typed(at("from")), chosen(at("mode"))];
         if (event !== null && body === null) return { missing: "screen.standard.body-needed" };
         // One that happened gives its own day; a rule's start is stated.
         if (event === null && from === "") return { missing: "screen.standard.day-needed" };
+        const takes = takesGiven(chosen(at("takes")));
+        if (takes === null) return { missing: "screen.standard.takes-needed" };
         if (edition !== null && !mode) return { missing: "screen.standard.mode-needed" };
         return {
           body: event === null ? null : (body?.id ?? null),
           from: from === "" ? { event } : { date: from },
+          takes,
           detail: adoptionDetail(edition, mode),
         };
       }),

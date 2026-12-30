@@ -395,9 +395,10 @@ function restsSeen(
   if (isAllSeen) return { ...then.said, ...beside };
   const saysEnded = force?.ended === true || then?.said.sourceEnded !== undefined;
   const day = dayOf(state, text(row.as_of));
-  const { source } = (versions.findLast((one) => one.at <= at) ?? (versions[0] as (typeof versions)[number])).fields;
+  const stood = versions.findLast((one) => one.at <= at) ?? (versions[0] as (typeof versions)[number]);
+  const { source, obligor } = stood.fields;
   const { sourceInForce: mine, sourceEnded: ended } = own(
-    force ?? { source, days: { earliest: day, latest: day } },
+    { ...(force ?? { source, days: { earliest: day, latest: day } }), obligor },
     row,
   );
   return {
@@ -514,15 +515,15 @@ export const recordedOf = (state: ObligationsState, obligation: string, occurren
 
 /** What a call reads itself of the source of a recorded change, for the days given. */
 type OwnReading = (
-  of: Pick<ObligationFields, "source"> & Pick<ForceRests, "days">,
+  of: Pick<ObligationFields, "source" | "obligor"> & Pick<ForceRests, "days">,
   row: Record<string, unknown>,
 ) => OnSource;
-/** Answers that, memoised for one read by the source. */
+/** Answers that, memoised for one read by the source and who owes. */
 function ownReading(state: ObligationsState, ctx: CallContext): OwnReading {
   const forces = new Map<string, ForceReader>();
-  return ({ source, days }, row) => {
-    const key = canonical(source);
-    const force = forces.get(key) ?? forceReader(state, ctx, { source });
+  return ({ source, obligor, days }, row) => {
+    const key = canonical([source, obligor]);
+    const force = forces.get(key) ?? forceReader(state, ctx, { source, obligor });
     forces.set(key, force);
     const { dueDate } = json<Derivation>(row.derivation);
     const dueFrom = dueDate === null ? null : dayBand(dueDate).earliest;

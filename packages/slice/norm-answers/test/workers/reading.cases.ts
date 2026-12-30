@@ -584,6 +584,7 @@ export const Cases = casesObject({
         const { document } = await bring(w, `The city adopts the bylaw, as ${only} has it.`, { limitedTo: [only] });
         const act = { event: await eventOn(w, document, "2019-06-01") };
         await w.done("ann", recordAdoption, {
+          takes: { whole: true },
           ...{ norm: of.norm, body: of.office, cites: { document, extent: paragraph(0) } },
           ...{ act, from: act, detail: null, reason: "It says so." },
         } as never);

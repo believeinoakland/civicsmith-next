@@ -1265,7 +1265,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     names: ["Moments"],
     shape: ["LeftOutOfCase", "LeftOutThing"],
-    quote: ["FixedLabel", "FixedWordKey"],
+  },
+  "slice/case-words": {
+    names: ["WordsFormat"],
+    quote: ["FixedLabel", "FixedWordKey", "SectionKey"],
   },
   "slice/case-drafts": {
     starting: ["CopyKeeperRegistered", "DraftHoldsRegistered", "RegistrationRefused"],
@@ -1724,6 +1727,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "OverrideHeld",
       "RegistrationMalformed",
       "TextIn",
+      "VersionInForce",
     ],
   },
   "substrate/like-cases": {

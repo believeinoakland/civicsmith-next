@@ -975,6 +975,13 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "It isn't stated what would overturn this finding. It was published without that by",
   },
   "screen.published.fell-due": { en: "Due" },
+  "screen.published.due-ended": {
+    en: "The law or the order behind it ended on {day}, before this fell due, so it was no longer owed.",
+  },
+  "screen.published.due-ended-latest": {
+    en: "The law or the order behind it ended on {day} at the latest, before this fell due, so it was no longer owed.",
+  },
+  "screen.published.ended-shown": { en: "That it ended is shown by:" },
   "screen.published.file-archive": { en: "Part {n} of its case file" },
   "screen.published.file-check": { en: "Check a file you hold" },
   "screen.published.file-check-means": {
@@ -1089,6 +1096,12 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.left_out-says": { en: "The suggestion says of it:" },
   "screen.published.left_out-reason": { en: "The reason given for setting it aside:" },
   "screen.published.left_out-no_reason": { en: "No reason was given for setting it aside." },
+  "screen.published.left_out-event": {
+    en: "Left out of the timeline by its owners, though it bears on a claim of this case:",
+  },
+  "screen.published.left_out-end": {
+    en: "Leg {leg} of finding {finding} rests on a duty whose law or order ended. What shows that isn't in this case:",
+  },
   "screen.published.left_out-others_aside": {
     en: "Something suggested against a claim of this case was set aside.",
   },
@@ -1168,7 +1181,20 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.readers-untold": { en: "because this edition can't say whether anybody else read the statement" },
   "screen.published.receipts": { en: "The receipts it came in with, each by its fingerprint and day:" },
-  "screen.published.recommendation": { en: "What the team recommends" },
+  "screen.published.recommendation": { en: "What the team recommends, which is an opinion" },
+  "screen.published.mark-opinion": { en: "Opinion of the author" },
+  "screen.published.mark-question": { en: "A question, which states nothing" },
+  "screen.published.mark-own_reason": { en: "The team's own reason" },
+  "screen.published.speaks-of": { en: "Speaks of" },
+  "screen.published.reason": { en: "The reason given" },
+  "screen.published.comments": { en: "Reviewers' comments: their own views, and not what this case shows" },
+  "screen.published.kinds-two": {
+    en: "A case says two kinds of things. An opinion, a question, a comment or a reason is marked as one: it is its author's own, and the evidence isn't said to show it. Nor is it said to show a bias that the team declares, what is opened of the project's own thinking, or a suggestion that was set aside, each of which is told as what it is. All else is stated as fact, on what the case gives for it.",
+  },
+  "screen.published.kinds-whose": { en: "The opinions and the questions are those of the publisher:" },
+  "screen.published.kinds-confirmed": {
+    en: "Before signing, the publisher confirmed how each part is marked.",
+  },
   "screen.published.related": { en: "Related work" },
   "screen.published.related-none": { en: "None is stated." },
   "screen.published.released": { en: "Its file was held back by a scan, and then released" },
@@ -1315,7 +1341,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Left out of this case by its owners, though it points the other way: what Civicsmith states of this act by {cited_as}.",
   },
   "screen.published.rule-left_out_others": {
-    en: "Something that points the other way was left out of this case.",
+    en: "Something that bears on a claim of this case was left out of it, and may point the other way.",
   },
   "screen.published.rule-requires": { en: "The rule says: {requires}" },
   "screen.published.rule-question": { en: "Asked: {asks}" },

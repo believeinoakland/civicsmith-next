@@ -72,11 +72,11 @@ async function owesTeam(work: Work, address: string, claimed: Known<boolean>): P
 
 /** Hands the copy over: takes the work's own credential from it, draws for a new copy that nobody has claimed what its
  *  founder is shown once, and marks it finished where nothing failed, all in one change; then takes the plan away and
- *  gives the lock up. Where the answer is lost, the same plan draws both anew. */
+ *  gives the lock up. Where the answer is lost, the same plan draws both anew. `left` is as `Finished` has it. */
 // canon:r39y0h — The final panel shows the address, the one-time password and the probe credential, once, and no credential appears anywhere else
 // canon:r5n5sz — A member whose upload fails is left unbound, never bound to nothing, and no success is reported over it
 // canon:t3j48v — An update goes through the same steps as an install, and changes neither the team's credentials nor its record
-export async function handOver(work: Work): Promise<{ readonly finished: Finished } | Ended> {
+export async function handOver(work: Work, left: Finished["left"]): Promise<{ readonly finished: Finished } | Ended> {
   const { permission, reach, plan, release, state } = work;
   const names = handedBy(release);
   if (names === null) return stop("release_refused");
@@ -137,7 +137,7 @@ export async function handOver(work: Work): Promise<{ readonly finished: Finishe
       aiProgramsWithout: failed.aiPrograms,
       unbound: unbound.value,
       logging: state.logging ?? "undetermined",
-      ...{ owesTeam: owes, once },
+      ...{ owesTeam: owes, left, once },
     },
   };
 }

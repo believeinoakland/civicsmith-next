@@ -43,7 +43,7 @@ test("a new copy says of each part what it serves, and is handed over with what 
       { program: "file-scanner", bindings: ["SECURITY_VPC"], why: "network" },
       { program: "keyholder", bindings: ["KEY_STORE", "KEY_STORE_TOKEN"], why: "key_store" },
     ],
-    ...{ logging: "none", owesTeam: { known: true, value: false } },
+    ...{ logging: "none", owesTeam: { known: true, value: false }, left: [] },
   });
   assert.equal(parts.length, INSTALLED.length);
   assert.deepEqual(partsOf(there(finished), "1.3.0"), INSTALLED);

@@ -59,8 +59,10 @@ export type Grounds = {
 export type Pins = {
   /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do; 4 since
    *  `heldBack`, `judgedAlone`, `givenAlone`, `rules`, `named`, `rowed` and `namedTexts` do; 5 since `actsBy` does, and
-   *  `measured` has what leads up from the body; 6 since `against`, `out` and `said` do. */
-  readonly form: 6;
+   *  `measured` has what leads up from the body; 6 since `against`, `out` and `said` do; 7 since `eventsOut` does, and each
+   *  of `derived` says whether its duty had ended, by a mark that only the project's secret makes; 8 since the `norms` of
+   *  `measured` name the acts of adoption too, and what displaces the section of one or of a law. */
+  readonly form: 8;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
   readonly checks: string;
@@ -74,6 +76,9 @@ export type Pins = {
   /** The rules that its owners had put into the draft as it was prepared, by which it is judged whatever the draft says since. */
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   readonly rules: readonly RuleOf[];
+  /** The same of the events that they had left out of the timeline, by their ids alone. */
+  // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+  readonly eventsOut: readonly string[];
   /** `null` where each finding has a mark of its own. */
   readonly grounds: Grounds | null;
   readonly materials: readonly MaterialPin[];
@@ -94,12 +99,13 @@ export type Pins = {
   /** How what the project holds against each of its claims stood, `null` where that couldn't be told (`left-out.ts`). */
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   readonly against: readonly AgainstMark[] | null;
-  /** The documents and rules that it names, or whose words it may give, only as left out or set aside: none was limited by
-   *  a member; and each suggestion set aside whose words it gives, with a mark of them. */
+  /** The documents and rules that it names, or whose words it may give, only as left out or set aside, and the papers by
+   *  which it says that a law ended and that it doesn't carry: none was limited by a member; and each suggestion set aside whose words it gives, with a mark of them. */
   readonly out: readonly string[];
   readonly said: readonly SaidMark[];
   readonly sides: readonly SideHeld[];
-  /** The conflicts that bear on the case, each with its finding, by which acknowledgment the case states it, what it
+  /** The conflicts that bear on the case, a duty of whose law's end something not open to all the project tells otherwise
+   *  among them (`endKey`), each with its finding, by which acknowledgment the case states it, what it
    *  says of it, whether the other side is out of the owner's sight, and whether more may stand in a side than was read. */
   readonly conflicts: readonly {
     readonly candidate: string;
@@ -116,12 +122,13 @@ export type Pins = {
     readonly mark: string | null;
     readonly stale: boolean;
   }[];
-  /** Each connection and each occurrence that a leg names, with the mark by which it stood (`derivedMark`), `null` where
-   *  that couldn't be told. */
+  /** Each connection and each occurrence that a leg names, whether the law or order of that had ended first, and the mark
+   *  by which it stood (`derivedMark`), `null` where that couldn't be told. */
   readonly derived: readonly {
     readonly question: string;
     readonly leg: number;
     readonly target: Extract<LegTarget, { readonly kind: "derived_connection" | "occurrence" }>;
+    readonly ended: boolean;
     readonly mark: Sha256Hex | null;
   }[];
   /** Each body or office it names from the record, with the one read in its place (`readAs` of `making.ts`): itself, but
@@ -133,7 +140,8 @@ export type Pins = {
     readonly norm: string;
     /** Those on whose account the standard may bind any (`bodiesBound`). */
     readonly by: readonly string[];
-    /** The standard, each that leads to it for this body, and each law that imposes one of them on it. */
+    /** The standard, each that leads to it for this body, each law that imposes one of them on it, each act by which one was
+     *  adopted for it, and each norm that displaces the section by which one of these says so. */
     readonly norms: readonly string[];
     /** What it is part of, on whatever day, and the bodies all of whose rules it or one of these is outside of, as each is
      *  read. */
@@ -219,5 +227,5 @@ export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
 /** What a case keeps, read back; `null` for a form this program doesn't write. */
 export function pinsOf(kept: C.CasePins): Pins | null {
   const value: unknown = kept;
-  return isObject(value) && value.form === 6 ? (value as unknown as Pins) : null;
+  return isObject(value) && value.form === 8 ? (value as unknown as Pins) : null;
 }

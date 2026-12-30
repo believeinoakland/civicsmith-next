@@ -19,7 +19,7 @@ import { determinationSeen, eyesOn, type Showing, wholeEyes } from "./eyes.ts";
 import { fallsShown } from "./falls.ts";
 import { calculationGone, calculationRead, calculationUnread } from "./figures.ts";
 import { findingNow } from "./findings.ts";
-import { changesSince } from "./forces.ts";
+import { changesSince, ownKey } from "./forces.ts";
 import type { HeldShown, WholeShown } from "./forms.ts";
 import { isNews } from "./gone.ts";
 import { holdersOf } from "./grounds.ts";
@@ -33,7 +33,7 @@ import {
   stoodOf,
   supersededBy,
 } from "./kept.ts";
-import { carried, lastOf, OUTSIDE_ALL, since, undone, workThing } from "./moves.ts";
+import { carried, editionOf, lastOf, OUTSIDE_ALL, since, undone, workThing } from "./moves.ts";
 import { actDay, boundBy } from "./norms.ts";
 import { causesRead } from "./questions.ts";
 import { answerTo, eventGone, unnoted } from "./removed.ts";
@@ -324,7 +324,7 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
       .flatMap(({ owns }) => owns)
       .flatMap((its) =>
         changed(
-          stood.bound.owns.find(({ norm }) => norm === its.norm),
+          stood.bound.owns.find((one) => ownKey(one) === ownKey(its)),
           its,
         ),
       ),
@@ -337,6 +337,7 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
     // What was recorded of a body above bears here too, and so may whatever one of them, or the office, is outside of.
     const further = [
       ...told.entries(new Set([...bound].map(carried)), isAbove),
+      ...told.entries(new Set([...bound].map(editionOf)), (body) => isOurs(body) || isAbove(body)),
       ...told.within(OUTSIDE_ALL).filter(({ thing }) => isOurs(lastOf(thing)) || isAbove(lastOf(thing))),
     ].map(({ position }) => position);
     return [...new Set([...told.of(bound, isOurs), ...further])]

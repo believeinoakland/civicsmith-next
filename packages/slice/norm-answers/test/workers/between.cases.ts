@@ -162,6 +162,7 @@ export const Cases = casesObject({
       assert.deepEqual(stood(w, of).inForce, { reads: "yes" });
       const event = await eventOn(w, document, "2019-05-01");
       await w.done("ann", recordAdoption, {
+        takes: { whole: true },
         ...{ norm, body: of.office, act: { event }, from: { date: "2026-05-01" }, detail: null, cites, reason },
       });
       assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "act_undated" });
@@ -192,7 +193,7 @@ export const Cases = casesObject({
     const [next, part] = [await reads("22"), await portionOf(w, norm, "22(a)", text)];
     assert.deepEqual(next(), { reads: "yes" }, "the section beside it stands");
     await repeals(w, part, "Section 22(a) is repealed from 1 February 2026.", { date: "2026-02-01" });
-    assert.deepEqual(next(), { reads: "not_known", why: "boundNotStated" }, "a part of it is gone");
+    assert.deepEqual(next(), { reads: "not_known", why: "partChanged" }, "a part of it is gone");
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

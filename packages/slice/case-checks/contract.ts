@@ -52,7 +52,8 @@
 // settled, something moved, and all begins anew, at most as often as for a source that moved. Then the part
 // `determinations` is unread, and the case waits.
 //
-// Whether a standard that a leg names binds the body is told by the same: read by what counts in the project, and told
+// Whether a standard that a leg names, or the portion of it that the leg is on, binds the body is told by the same: read by
+// what counts in the project, and told
 // only where what may go leads to the same. Its papers are judged in the rounds. Where the finding's determinations are of
 // that office alone, and what may go gives the day of each act (`acted` of `DeterminationsForCases`), it is read on every
 // day on which it may turn for one of these acts, and told as of them alone: where it isn't the same on each, or can't be
@@ -369,7 +370,8 @@ export type NotAskedAgain = "not_asked_again";
 /** Takes one thing the case may carry only where an owner says that they know of it, as `checkCase` of
  *  `slice/case-preparation` showed it, and records that this owner acknowledged it, and when:
  *  - a conflict in the record that bears on a finding, which the case then states with who acknowledged it. The
- *    publisher's words on it, if any, are the draft's;
+ *    publisher's words on it, if any, are the draft's. So too, by its `EndUnshown` and without any such words, that
+ *    something not open to all the project tells otherwise whether, or when, the law behind a cited duty had ended;
  *  - a document a relied-on finding rests on of whose capture the case can't show all that would confirm it (`Lacking`
  *    of `slice/case-evidence`), with why the case relies on it all the same, which it states for good, so a reason that
  *    begins with a web address is `text_malformed`. The case marks it "self-attested only". A capture a named member
@@ -379,6 +381,10 @@ export type NotAskedAgain = "not_asked_again";
  *
  *  Or takes `personFacts`: that what was found (`PersonFactFound` of `slice/case-check-forms`) and the case's own words
  *  give nobody's race, ethnicity, sex, age or the like but as the case calls it material and says why.
+ *  Or takes `marking`: that this owner read how each part of the case is marked, as fact or as an opinion, a question, a
+ *  reason or a comment, and that it is right. It is the word of whoever prepares the case: another owner's neither serves
+ *  nor takes its place, and it says nothing of a case already prepared, whose text is fixed.
+ *
  *  It holds for this draft while the thing stands as it was shown, and ends when that moves. What came since by asking
  *  again ends no acknowledgment of a case already prepared, which states what it could show then. Acknowledged again,
  *  the later stands. It is no confirmation of anything, and nothing is acknowledged by default or all at once. Admitted
@@ -391,6 +397,7 @@ export type NotAskedAgain = "not_asked_again";
 // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
 // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
 // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
 export const acknowledgeForCase: Op<
   DraftNamed & {
     readonly shown: string;
@@ -398,7 +405,8 @@ export const acknowledgeForCase: Op<
       | { readonly conflict: string; readonly finding: string }
       | { readonly selfAttested: string; readonly reason: string }
       | { readonly ownMatter: true }
-      | { readonly personFacts: true };
+      | { readonly personFacts: true }
+      | { readonly marking: true };
   },
   Acknowledged,
   OwnerRefused | DraftPublished | DraftAside | ShownMoved | NotAskedAgain | TextMalformed,
@@ -570,7 +578,9 @@ export type CaseMoved = {
  *  - *A conflict changed:* a cause where the case states it, or where it is a duty not resolved or one held irreconcilable
  *    and a finding of the case holds one of its sides; `untold` where a side stands in a document that a leg cites, at
  *    another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over a hidden
- *    project has judged is in no feed, and signing refuses no case for it.
+ *    project has judged is in no feed, and signing refuses no case for it. That something not open to all the project
+ *    tells the end of a cited duty's law otherwise (`EndUnshown`) is in no feed either: `conflict_moved` once it does no
+ *    more, and nothing where it only tells another day;
  *  - *Something of a document held back from a rule* (any feed, by its id, or by that of what it came in): `untold`,
  *    since the case might state more now.
  *    It is never a cause, nor `expunged`: the case says nothing of that document.
@@ -933,7 +943,8 @@ export type RulesHad = {
  *    state as having followed the rule;
  *    `unshown`, the outcomes left out since the case carries nothing that shows them, though the record holds what does;
  *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
- *    whoever has a document's words left out of a copy; the zone in which its days are told, that of its outcome, `null`
+ *    whoever has a document's words left out of a copy; the event that its act is, by which one left out of the timeline
+ *    is known to bear on a claim, `null` where it is none that counts in the project; the zone in which its days are told, that of its outcome, `null`
  *    for none; and what of it would fit another act too (`ActFits`), `null` where
  *    nothing does: whichever other act it is, that one fits is told alike to every call;
  *    `causeless`, the determinations of which a cause is stated that the case can't show, though the record holds what
@@ -1034,6 +1045,7 @@ export type DeterminationsForCases = {
     readonly unshown: readonly string[];
     readonly acts: readonly {
       readonly determination: Id<string>;
+      readonly event: Id<string> | null;
       readonly from: readonly Id<string>[];
       readonly zone: string | null;
       readonly fits: ActFits | null;

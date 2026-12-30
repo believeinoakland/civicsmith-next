@@ -82,7 +82,7 @@ export const MORE: Partial<Record<ProgramName, Stated>> = {
   },
 };
 
-/** The maker of images as unit 8 will give it: here every image is there at once. */
+/** A maker of images by which every image is there at once. */
 export const makes: ImageMaker = async ({ plan, image: { name }, release }) => ({
   ...{ is: "done", address: `registry.cloudflare.com/${plan.account}/${name}:${release.version}` },
 });

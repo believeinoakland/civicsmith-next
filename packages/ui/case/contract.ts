@@ -46,7 +46,11 @@ export const reviewCopy: AnyScreen = defineScreen(reviewCopyImpl);
  *  covered in it, what is disclosed, each document with what confirms it, what is told of a source, the declared bias,
  *  and the page as a stranger will read it. They say that they have no undeclared tie, by which the case is prepared and
  *  held for as long as the project likes; and sign it with a key of their own, every text shown whole before anything is
- *  asked of them. That publishes it for good. Then it tells where the signing stands: under way, with going on and until
+ *  asked of them. That publishes it for good. Where the project has other owners, it is signed only once each agrees: an
+ *  owner reads here the case that another prepared, as that text states it, with all that whoever signs it is shown, and
+ *  then agrees, or says what they object to, and takes either back until it is public; or prepares the case themself in its
+ *  place. One who may not see all that it rests on is told that alone, and can object. Every owner sees where each stands and,
+ *  if they may see all of the case, what each objects to; any other member sees where each stands. Then it tells where the signing stands: under way, with going on and until
  *  when; stopped, with why as far as the reader is told; or public. A member who is no owner asks one to sign. It opens
  *  the kind `prepared_case`, by its id alone among the member's own projects. */
 // canon:cg6zej — Publication ceremony

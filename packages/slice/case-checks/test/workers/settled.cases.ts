@@ -270,7 +270,7 @@ export const Cases = casesObject({
       );
       const made = await composed(w, draft, { as }, "ann", chosen);
       assert.deepEqual(given, [{ words: "Every lease is put to a vote.", heldIn: [] }, null, null]);
-      assert.deepEqual([reached(made), made.wants.length], [[lease], 0]);
+      assert.deepEqual([reached(made), wants(made)], [[lease], []]);
       const paper = norms[0]?.document ?? "";
       assert.deepEqual(pinned(made).givenAlone, [paper]);
       await w.pass(SECOND);
@@ -353,6 +353,7 @@ export const Cases = casesObject({
         1,
       );
       await w.done("ann", recordAdoption, {
+        takes: { whole: true },
         ...{
           norm,
           body: null,

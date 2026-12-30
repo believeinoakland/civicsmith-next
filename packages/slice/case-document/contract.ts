@@ -1,83 +1,38 @@
 // The contract of `slice/case-document`: the one typed document of a published case, the text an owner signs. It is
 // written from facts and read back; the text each finding is signed over; what a grade is worked out from, and what each
-// cite holds; the complete edition, one page anyone opens with nothing installed; and the format's own fixed words. A
-// case's words are values it holds, as a quote is, and not the interface's words for a code: they are inside the bytes
-// that are signed, so they are versioned with the format, and never change with the interface's. Pure: no storage, no
-// clock, no network.
+// cite holds; and the complete edition, one page anyone opens with nothing installed. A case's words are values it holds,
+// as a quote is, and not the interface's words for a code; the format's own fixed words are `slice/case-words`'. Pure: no
+// storage, no clock, no network.
 //
 // What a finding rests on is stated in the types of `slice/case-facts`. The checks named here are
 // `slice/case-judging`'s, with `checkSentences`.
 
-import type {
-  Combining,
-  FigureStanding,
-  LeftOutCode,
-  PeriodOver,
-  Recipe,
-  TableField,
-  UndeterminedCode,
-} from "@civicsmith/found-calc";
-import type { DateTime, Weekday } from "@civicsmith/found-civil-time";
-import type { EnvelopeItem, Extent } from "@civicsmith/found-passages";
-import type { ActNamed, ListPart, OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
+import type { Recipe, TableField } from "@civicsmith/found-calc";
+import type { DateTime } from "@civicsmith/found-civil-time";
+import type { Extent } from "@civicsmith/found-passages";
+import type { ActNamed, ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
-import type {
-  AppliedStatement,
-  Axis,
-  Bar,
-  BoundKind,
-  ChainFacts,
-  CreditLevel,
-  FrozenStrength,
-  GradingVersion,
-  Independence,
-  InertWhy,
-  LegRole,
-  LegTarget,
-  OriginKind,
-  UndeterminedWhy,
-} from "@civicsmith/slice-basis";
+import type { Bar, ChainFacts, FrozenStrength, GradingVersion, LegRole, LegTarget } from "@civicsmith/slice-basis";
 import type {
   AcceptedWork,
-  AgainstOffice,
-  CalculationKind,
-  CalculationOutput,
   CaseCalculation,
   CaseDay,
   CaseLeg,
   CaseMoment,
   ChainFinding,
   CitedEdition,
-  ConcludedUnder,
   Credit,
-  FigureLeftOutWhy,
-  HomeDetail,
-  LeftOutOfCopy,
-  LeftOutTold,
   Material,
-  NamedSource,
   OutwardAct,
-  RecipeCalculation,
   Recipient,
-  RegisterExtract,
-  RegisterFile,
-  ReleasedFromHold,
   RiskTier,
   RuleNamed,
   RuleStated,
   Searched,
   SearchLevel,
-  SearchOutcome,
-  ShownGenuine,
-  StandardAccess,
   StandardBinding,
   TimelineItem,
-  Travels,
-  WhyNoneStated,
-  WorkbookCalculation,
-  WorkbookCheck,
-  WorkbookRecompute,
 } from "@civicsmith/slice-case-facts";
 import { readBefore as readBeforeImpl } from "./src/before.ts";
 import { EDITION_SECTIONS as EDITION_SECTIONSImpl } from "./src/content.ts";
@@ -100,9 +55,7 @@ import {
   pastCaseLimits as pastCaseLimitsImpl,
 } from "./src/format.ts";
 import { lensFingerprint as lensFingerprintImpl } from "./src/lens.ts";
-import { gradingMethodText as gradingMethodTextImpl } from "./src/method-text.ts";
 import { readCaseDocument as readCaseDocumentImpl, writeCaseDocument as writeCaseDocumentImpl } from "./src/page.ts";
-import { fixedWords as fixedWordsImpl } from "./src/words.ts";
 
 // ---- the format ----
 
@@ -173,9 +126,10 @@ export type Cite =
 
 /** One sentence of a case: its words, what it cites, and how its author states it: as fact, as opinion, as a
  *  question, or as the team's own reason, such as why it chose the subject. A reason is the team's to give and has
- *  no evidence but its word; it stands only among the case's statements about itself. All but a fact are shown to
- *  the reader as what they are. */
+ *  no evidence but its word; it stands only among the case's statements about itself. All but a fact stand behind
+ *  what they are, which the text says before their words, and only speak of what they cite. */
 // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+// canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
 export type Sentence = {
   readonly text: string;
   readonly cites: readonly Cite[];
@@ -188,7 +142,8 @@ export type Sentence = {
  *  compliant, noncompliant or unclear, and nothing by one that reads otherwise or of which no outcome is stated. A text
  *  that is one number and nothing else is read as a value whose unit is not stated, so an edition's number is given as
  *  `edition 2`. `membersWords`, where there are any, are what a member wrote there: they show only a sentence that says
- *  what the team says, sought or left out, and never one about what happened. */
+ *  what the team says, sought or left out, and never one about what happened. What a finding against an office recommends
+ *  is an opinion, and isn't among them. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type Evidence = {
   readonly texts: readonly string[];
@@ -296,15 +251,22 @@ export type LeftOutThing =
       readonly finding: Id<"INQ">;
       readonly address: string;
     };
-/** What points the other way than a case and isn't in it, stated by Civicsmith as long as it stays out. `rules`: as
+/** What points the other way than a case, or bears on a claim of it, and isn't in it, stated by Civicsmith as long as it
+ *  stays out. `rules`: as
  *  `RulesLeftOut` has them. `evidence`: each thing that a member once connected as cutting against a finding, by its key,
  *  and that no leg of the finding rests on; a document as a whole though one cites a place in it as support.
  *  `suggestions`: each made against a finding that the team set aside, never told as evidence, nor who set it aside:
  *  whether an AI or a member made it, its claim, `null` where it makes no other than the finding's, the things it names,
- *  each with what it says of that or `null`, and the reason given or `null`. `others`: that something more, of the first
- *  two, was left out that can't be told of, and which of them isn't said; `othersAside`: that a suggestion more was set
- *  aside. A document or a suggestion whose title or words have a word of the name of somebody told of by
- *  title alone can't be told of. */
+ *  each with what it says of that or `null`, and the reason given or `null`. `events`: each event that its owners left out
+ *  of the timeline though it bears on a claim, whichever way, as the timeline would tell it, or by its kind alone where that
+ *  has a word of such a name as below, its source always a document or observation of the case; none that another event of
+ *  the timeline is told in the very same words as. `ends`: what shows that the law or order behind a duty ended (`CitedOccurrence.ended`), where
+ *  that isn't in the case, by the finding and the place of the leg on that duty. `others`: that something more, a rule,
+ *  evidence or such an end, was left out that can't be told of, and which of them isn't said; `othersAside`: that a
+ *  suggestion more was set aside. A document, a rule or a suggestion whose title or words have a word of the name of somebody told
+ *  of by title alone can't be told of. */
+// canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
 export type LeftOutOfCase = {
@@ -317,6 +279,10 @@ export type LeftOutOfCase = {
     readonly things: readonly { readonly thing: LeftOutThing; readonly says: string | null }[];
     readonly reason: string | null;
   }[];
+  readonly events: readonly (Pick<TimelineItem, "when" | "what"> & {
+    readonly source: Exclude<TimelineItem["source"], "team_record">;
+  })[];
+  readonly ends: readonly { readonly finding: string; readonly leg: number; readonly thing: LeftOutThing }[];
   readonly others: boolean;
   readonly othersAside: boolean;
 };
@@ -621,7 +587,8 @@ export const lensFingerprint: (
 /** How a contradiction that a case discloses stands. `in_tension`: it is not resolved.
  *  `explained`: a member said how both sides can be so, and nothing shows it yet. `held_irreconcilable`: the team holds
  *  that both sides are well supported, and chose neither. `not_shown`: the finding rests on a side in conflict with a
- *  record that is not shown, because the publisher, or some member of the team, may not see it; that is all that is
+ *  record that is not shown, because the publisher, or some member of the team, may not see it, one that tells
+ *  otherwise whether or when the law behind a duty that a leg cites had ended among them; that is all that is
  *  said of how it stands, since more would tell of that record. */
 // canon:kz6rn4 — The disclosure is stated and attributed
 // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
@@ -656,7 +623,8 @@ export type DisclosedContradiction = {
 /** One side of a contradiction that the case carries: where it is, for a claim the finding, or the leg, whose claim it
  *  is, and for anything else the leg that names it or the document it is in; and what it says: `says` is the side's
  *  words exactly as the record gives them (`SideShown.words` of `slice/contradiction`), neither cut nor worded anew,
- *  since by both it is known afterwards which conflict the case disclosed. What the publisher says of it stands in
+ *  since by both it is known afterwards which conflict the case disclosed. Where the leg cites a duty, the side is that
+ *  duty as its leg states it: what is said is of whether its law had ended, and of no conflict of `slice/contradiction`. What the publisher says of it stands in
  *  `publisherSays`. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type CarriedSide = { readonly at: Cite; readonly says: string };
@@ -1129,605 +1097,3 @@ export type EditionSection =
 /** The sections in the order the complete edition holds them, which is the order `EditionSection` lists them in. */
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export const EDITION_SECTIONS: readonly EditionSection[] = EDITION_SECTIONSImpl;
-
-/** The words that lead in a fact the case states or say it in a phrase, beside those named for what they serve in
- *  `FixedWordKey`: each is the format's own voice, so it is one of the format's fixed words like any other. */
-// canon:4qwpn4 — Case document
-export type FixedLabel =
-  | `meaning_${Axis}`
-  | `bound_${BoundKind}`
-  | `is_${Material["is"]}`
-  | `state_${BiasManifest["pinsNotAdopted"][number]["state"]}`
-  | `scope_${BiasManifest["sets"][number]["scope"]}`
-  | `place_${EnvelopeItem}`
-  | `thinking_${Exclude<OpenedThinking["is"], "withheld">}`
-  | "thinking_why"
-  | "thinking_why_left_out"
-  | `thinking_withheld_${Extract<OpenedThinking, { readonly is: "withheld" }>["for"]}`
-  | "accepted_by"
-  | "acknowledged"
-  | "addressed_for"
-  | "addressed_to"
-  | "applied_to_claim"
-  | "archived_copy"
-  | "area"
-  | "asserted"
-  | "attested_archive"
-  | "attested_member"
-  | "attested_member_day"
-  | "attested_project"
-  | "attested_signed"
-  | "attested_team"
-  | "attested_timestamp"
-  | "attested_timestamp_day"
-  | "author"
-  | "bar"
-  | "bar_reason"
-  | "bound"
-  | "bounds"
-  | "calculation"
-  | "calculation_counts"
-  | "calculation_definition"
-  | "calculation_measures_on"
-  | "calculation_period"
-  | "calculation_population"
-  | "calculation_question"
-  | "calendar"
-  | "calendar_weekend"
-  | "calendar_year"
-  | "check_calculations"
-  | "check_fingerprints"
-  | "check_grades"
-  | "check_passages"
-  | "check_program"
-  | "check_signatures"
-  | "citation"
-  | "cite_action"
-  | "cite_contradiction"
-  | "cite_determination"
-  | "cite_exclusion"
-  | "cite_lens"
-  | "cite_level"
-  | "cite_look"
-  | "cite_outcome"
-  | "cite_previous_edition"
-  | "cite_timeline"
-  | "claim"
-  | "comment"
-  | "connection_ids"
-  | "container"
-  | "contradiction"
-  | "copy_digest"
-  | "counted"
-  | "covered"
-  | "custody"
-  | "disclosed"
-  | "document"
-  | "document_digest"
-  | "document_ref"
-  | "document_titled"
-  | "document_unlisted"
-  | "due"
-  // canon:xpbt1b — What would fall due after its source ended is no longer owed
-  | "due_none"
-  | "edition_before"
-  | "every_body"
-  | "excluded"
-  | "exclusions"
-  | "facts"
-  | "falsifier"
-  | "figure_all"
-  | "figure_approximate"
-  | "figure_days"
-  | "figure_fact"
-  | "figure_left_out"
-  | "figure_range"
-  | "figure_rounded"
-  | "figure_row"
-  | "figure_told"
-  | "figures_accepted"
-  | "figures_asked"
-  | "figures_counted"
-  | "figures_first"
-  | "figures_input_left_out"
-  | "figures_latest"
-  | "figures_left_out"
-  | "figures_named"
-  | "figures_natural"
-  | "figures_none_counted"
-  | "figures_not_listed"
-  | "figures_of"
-  | "figures_own_choice"
-  | "figures_span"
-  | "figures_standing"
-  | "figures_unchosen"
-  | "figures_unplaced"
-  | "finding"
-  | "finding_text"
-  | "fingerprint"
-  | "fingerprint_sealed"
-  | "fingerprint_sealed_alone"
-  | "fiscal_year"
-  | "fiscal_year_untold"
-  | "further_findings"
-  | "grade"
-  | "grade_against_bar"
-  | "ground_statement"
-  | "held_in"
-  | "hop"
-  | "hop_day"
-  | "hunch"
-  | "identifiers"
-  | "identifiers_not_included"
-  | "identity"
-  | "in_ground"
-  | "independent_of"
-  | "input"
-  | "input_as_read"
-  | "input_figure"
-  | "input_not_included"
-  | "input_people"
-  | "input_read_from"
-  | "item_source"
-  | "its_strength"
-  | "justification"
-  | "key"
-  | "leg"
-  | "leg_number"
-  | "leg_of"
-  | "lens_fingerprint"
-  | "level"
-  | "look"
-  | "looks"
-  | "lowered_as_account"
-  | "lowered_by_statement"
-  | "method_note"
-  | "method_note_limitations"
-  | "method_note_none"
-  | "method_note_purpose"
-  | "method_note_sources"
-  | "method_note_steps"
-  | "money_transfers"
-  | "money_withdrawn"
-  | "named_source"
-  | "no_legs"
-  | "none"
-  | "not_combined"
-  | "not_counted"
-  | "not_covered"
-  | "not_stated"
-  | "on_calculation"
-  | "on_connection"
-  | "on_imported"
-  | "on_occurrence"
-  | "on_published"
-  | "on_question"
-  | "on_question_unlisted"
-  | "on_standard"
-  | "origin"
-  | "other_side"
-  | "owed"
-  | "passage"
-  | "passage_no_chain"
-  | "person"
-  | "person_beside"
-  | "matters_to"
-  | "person_fact"
-  | "person_facts"
-  | "place_area"
-  | "place_cell"
-  | "place_document"
-  | "place_element"
-  | "place_image"
-  | "place_image_text"
-  | "place_named"
-  | "place_ordinal"
-  | "place_page"
-  | "place_painted"
-  | "place_paragraph"
-  | "place_range"
-  | "place_run"
-  | "place_shape"
-  | "place_slide"
-  | "place_table"
-  | "place_table_cell"
-  | "portion"
-  | "prepared"
-  | "published_by"
-  | "publisher_says"
-  | "question"
-  | "read_at"
-  | "read_by"
-  | "readers"
-  | "receipt"
-  | "recipe"
-  | "recipient"
-  | "record_id"
-  | "related"
-  | "rests_on"
-  | "result_key"
-  | "result_ratio"
-  | "result_table"
-  | "results"
-  | "searched_at"
-  | "set"
-  | "sets"
-  | "sets_beneath"
-  | "shared_origin"
-  | "side"
-  | "signature"
-  | "some_time_on"
-  | "day"
-  | "source"
-  | "standard_text"
-  | "statement"
-  | "statement_subject"
-  | "statement_text"
-  | "step"
-  | "step_apart"
-  | "step_apart_side"
-  | "step_left_out"
-  | "step_over"
-  | "step_rows"
-  | "table_row"
-  | "team_record"
-  | "text_fingerprint"
-  | "title"
-  | "undetermined"
-  | "unrecorded"
-  | "version_name"
-  | "versions"
-  | "week_begins"
-  | "week_untold"
-  | "when"
-  | "when_in_zone"
-  | "undetermined_rows"
-  | "workbook"
-  | "workbook_original"
-  | "workbook_result"
-  | "writer";
-
-/** The keys of the format's fixed words, a closed list: what a published case says in the format's voice and not in its
- *  publisher's. */
-export type FixedWordKey =
-  | `section.${EditionSection}`
-  | `statement.${StatementKind}`
-  | `role.${FindingRole}`
-  | `leg.${LegRole}`
-  | `axis.${Axis}`
-  | `travels.${Travels["as"]}`
-  | `lens.${LensStatement["kind"]}`
-  | `credit.${CreditLevel}`
-  | `recomputed.${RecipeCalculation["recomputed"]}`
-  // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
-  | `workbook.${WorkbookCalculation["recomputed"]}`
-  | "binding.figure"
-  | "binding.table"
-  | "binding.agreed"
-  | "binding.differed"
-  // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
-  // canon:daq5hh — Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
-  | `recompute.${WorkbookRecompute["outcome"]}`
-  | `recompute.${Extract<WorkbookRecompute, { why: string }>["why"]}`
-  | "recompute.agreement"
-  | "recompute.not_measured"
-  | "recompute.open_anywhere"
-  // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
-  | `kind.${CalculationKind}`
-  | "kind.none"
-  // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
-  | `second_check.${WorkbookCheck["outcome"]}`
-  | "second_check.none"
-  | `comparison.${Extract<CalculationOutput, { is: "comparison" }>["stands"]}`
-  | `uncounted.${UndeterminedCode}`
-  | `left_out_of_period.${LeftOutCode}`
-  // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
-  | `over.${PeriodOver["unit"]}`
-  | `combined.${Combining}`
-  | `figure_standing.${FigureStanding}`
-  | `figure_left_out.${Exclude<FigureLeftOutWhy, LeftOutCode>}`
-  | `weekday.${Weekday}`
-  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-  | "register.row"
-  | "register.cell"
-  | "register.cell_emptied"
-  | "register.left_out"
-  | `register.came.${RegisterFile["origin"]["came"]}`
-  | "register.address_removed"
-  | "register.inside"
-  | `register.digest.${RegisterFile["of"]}`
-  | "register.digest.not_stated"
-  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
-  | "register.digest.removed"
-  | `register.standing.${RegisterExtract["standing"]["standing"]}`
-  | "register.later_version"
-  // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
-  | "register.use_limit"
-  // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
-  | `access.${StandardAccess}`
-  // canon:1ghqrf — Benchmark
-  | `binding.${StandardBinding["answer"]}`
-  // canon:nh6ewp — The published form of an obligation-against-act finding
-  | `office.${keyof AgainstOffice}`
-  | "office.cause_not_established"
-  // canon:pnhs15 — Evidence packages are classified in three risk tiers, undetermined where no member stated one
-  | `risk.${RiskTier}`
-  // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
-  | `stake.${keyof Stakes}`
-  | `stake.${keyof Stakes}_none`
-  // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
-  | `action.${OutwardAct["is"]}`
-  | "action.reason"
-  // canon:16nmcn — Determination
-  | "determination.no_strength"
-  | "determination.act"
-  | "determination.act_more"
-  | "determination.acted_by"
-  | `determination.on.${DeterminedOn["from"]}`
-  | "determination.its_claim"
-  | "determination.their_stake"
-  | "determination.their_stake_none_declared"
-  | "determination.their_stake_not_read"
-  | "determination.norm"
-  | "determination.norm_portion"
-  | `determination.${NormJudged["outcome"]}`
-  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-  | `force.${RuleNamed["inForce"]["answer"]}`
-  | "determination.asked"
-  | "determination.done"
-  | "determination.done_not_shown"
-  | "determination.question"
-  // canon:nh6ewp — The published form of an obligation-against-act finding
-  | "determination.cause"
-  | "determination.cause_not_established"
-  | "determination.made_by"
-  // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-  | "determination.of_rules"
-  | "determination.set_by"
-  | "determination.effect"
-  | "determination.effect_not_stated"
-  | "rule.named"
-  | "rule.named_portion"
-  | "rule.words"
-  | "rule.words_not_given"
-  | "rule.states"
-  | "rule.requires"
-  | "rule.question"
-  | "rule.quote"
-  | "rule.open_way"
-  | "rule.nothing_laid"
-  | "rule.laid"
-  | "rule.source_unnamed"
-  | "rule.had_from_body"
-  | "rule.read_at"
-  | "rule.read_by_machine"
-  | "rule.laid_day"
-  | "rule.laid_votes"
-  | "rule.laid_marks"
-  | "rule.laid_elsewhere"
-  | "rule.laid_sums"
-  | "rule.sum_said"
-  | "rule.dated"
-  | "rule.copy_taken"
-  | "rule.undated"
-  | "rule.gave_nothing"
-  | "rule.outranked"
-  | "rule.looked"
-  | "rule.looked_for"
-  | "rule.looked_listed"
-  | "rule.looked_year"
-  | "rule.looked_day"
-  | "rule.looked_not_held"
-  | "rule.looked_named"
-  | "rule.keeper"
-  | "rule.act_day"
-  | "rule.act_days"
-  | "rule.act_undated"
-  | "rule.corrected_days"
-  | "rule.by_list"
-  | "rule.teams_word"
-  | "against.condition"
-  // canon:kjhgd2 — Every edition after the first states what changed in it, and why
-  | `rule.before.${OutcomeKind}`
-  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
-  | "rule.part"
-  | "rule.whole"
-  | `rule.none.${WhyNoneStated}`
-  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-  | "rule.left_out_against"
-  | "rule.left_out_others"
-  | "left_out.evidence"
-  | `left_out.by_${LeftOutOfCase["suggestions"][number]["by"]}`
-  | "left_out.claims"
-  | "left_out.says"
-  | "left_out.reason"
-  | "left_out.no_reason"
-  | "left_out.published"
-  | "left_out.others_aside"
-  | `rule.reads.${QuestionRead["reads"]}`
-  | `rule.through.${Exclude<ReadThrough, "whole">}`
-  | `rule.left_out.${LeftOutTold["why"]}`
-  | `against.${AgainstOfficeStated["criteria"]["as"]}`
-  // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-  | `outcome.${CaseOutcome["is"]}`
-  | "outcome.carried_by"
-  | "outcome.breach"
-  | "outcome.cured_by"
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  | "outcome.order_not_shown"
-  | "outcome.judged"
-  | "outcome.judged_portion"
-  // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
-  | `outcome.how.${Exclude<Extract<CaseOutcome, { is: "harm_addressed" }>["how"], null>}`
-  | "shown.by"
-  | "shown.not_carried"
-  // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
-  | "team.named"
-  | "team.name_not_signed"
-  // canon:bxd3z6 — Every ungraded leg is named
-  // An axis may be unrated only of a finding with a leg for it that counts on another (`finding_unsupported`).
-  // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
-  | `inert.${InertWhy}`
-  | `undetermined.${UndeterminedWhy}`
-  // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
-  | `grounds.${Independence["state"]}`
-  | `origin.${OriginKind | "not_stated"}`
-  | "grounds.asserted_enough"
-  | "leg.needed"
-  // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
-  | `sentence.${Exclude<Sentence["as"], "fact">}`
-  // canon:6y14ap — It publishes never looked, undetermined and no subjects as first-class answers
-  | `level.${SearchLevel}`
-  | `searched.${SearchOutcome}`
-  | "searched.counts"
-  // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
-  | `accepted.${AcceptedWork["recreated"]}`
-  | "accepted.missing"
-  | "accepted.open_issues"
-  // canon:bdshj6 — A package from another team proves integrity, not authorship
-  | "accepted.shown_theirs"
-  | "accepted.not_shown_theirs"
-  | "accepted.unconfirmed"
-  // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
-  | `person.${NamedPerson["basis"]}`
-  | `source.${NamedSource["basis"]}`
-  // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
-  | "ties.none_undeclared"
-  | "ties.disclosed"
-  | "ties.none_listed"
-  // canon:58m2k2 — Every page of the complete edition carries the notice that identifies it
-  | "page.notice"
-  | "section.empty"
-  | "point_of_contact"
-  | `effect.${AppliedStatement["effect"]["did"]}`
-  | "timeline.they_did"
-  | "timeline.we_did"
-  // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
-  | "strength.two_never_one"
-  | "strength.unrated"
-  | "strength.undetermined"
-  // canon:a9zqec — The case document states an unset axis in words, never as a default and never by omitting it
-  | "bar.none_on_axis"
-  | "bar.none"
-  // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
-  | "source.withheld"
-  // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-  | "source.unnamed"
-  | "source.relayed"
-  | "source.address_untold"
-  // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-  | "source.marked"
-  | "source.lowered"
-  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
-  | "source.knows"
-  | "source.knows_not_safe_to_say"
-  | "source.vouched"
-  | "source.vouched_by_nobody"
-  | "source.supported"
-  | "source.supported_by_nothing"
-  | "source.supported_by_genuine"
-  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
-  | `source.genuine_${ShownGenuine["by"]}`
-  | "source.genuine_not_shown"
-  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
-  // canon:jnt858 — A co-attested Grade B is sufficient to publish
-  | "capture.grade"
-  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
-  | "capture.cut_from_served"
-  | "capture.co_attested_timestamp"
-  | "capture.co_attested_archive"
-  | "capture.self_attested_no_timestamp"
-  | "capture.self_attested_no_archive"
-  | "capture.self_attested_neither"
-  | "capture.self_attested_relied_on"
-  // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
-  | `release.${ReleasedFromHold["how"]}`
-  | `release.${ReleasedFromHold["found"][number]["is"]}`
-  // canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing
-  | `concluded.${Exclude<ConcludedUnder, "in_force">}`
-  // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
-  | "timestamp.left_out"
-  | "timestamp.none_shown"
-  // canon:bas156 — Published case
-  | "day.by_utc"
-  // canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
-  | "falsifier.none_stated"
-  // canon:jwzyms — The document states the acknowledgments of the statement, or that only its author acknowledged it
-  | "acknowledgments.only_the_writer"
-  // canon:ypdwnb — The writer's and the publisher's own readings are left out of the list, counted, and the reason stated
-  | `acknowledgments.left_out_${keyof Acknowledgments["leftOut"]}`
-  // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
-  | "acknowledgments.draft_tied"
-  // canon:8rjp59 — Where no draft holds the published sentence, the publisher is named as its writer
-  | "writer.from_draft"
-  | "writer.from_publishing"
-  | "writer.undetermined"
-  // canon:gmvnb7 — Each citation states the document version it was made against, or "undetermined"
-  | "version.undetermined"
-  // canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads
-  | "author.undetermined"
-  // canon:5mnk11 — The two sentences on why teams declare bias, verbatim
-  | "lens.why_teams_declare"
-  // canon:5mnk11 — The two sentences on why teams declare bias, verbatim
-  | "lens.this_team_declares"
-  // canon:wha162 — A case published with nothing adopted says "no manifest was in force"
-  | "lens.none_in_force"
-  | "lens.no_statement"
-  // canon:3fwfd1 — A case published while an adoption pins a proposed revision says so
-  | "lens.pins_not_adopted"
-  | "lens.citations_withheld"
-  // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
-  | "machine_drafts"
-  | "part.title"
-  | "part.addressed"
-  | "part.area"
-  | "part.exclusions"
-  | "part.finding"
-  // canon:7xjzw9 — A published child names its parent and its siblings
-  | "divided.from"
-  | "divided.not_published"
-  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-  | "input.not_carried"
-  | "copy.nothing_to_clean"
-  | "copy.own_text"
-  | "copy.no_text"
-  | "copy.left_out"
-  | `copy.left_out.${LeftOutOfCopy}`
-  | `copy.covered.${HomeDetail}`
-  | "workbook.nothing_to_clean"
-  // canon:fdjans — A published rendering that is an image is verified by its pixels
-  | "photo.file_bytes_only"
-  | "photo.by_its_file"
-  // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
-  | "thinking.never_relied_on"
-  // canon:kz6rn4 — The disclosure is stated and attributed
-  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-  | `contradiction.${ContradictionStanding}`
-  | "contradiction.not_carried"
-  // canon:g2hjvc — The disclosure reaches one level, and says so
-  | "contradiction.one_level"
-  /** Said beside it wherever a finding stands beneath the case's own, in the chain or named by a leg: which those are,
-   *  and that they were looked through only where one of the case's own rests on the same thing directly. */
-  // canon:g2hjvc — The disclosure reaches one level, and says so
-  | "contradiction.beneath"
-  // canon:renb8p — Recreating is not endorsing
-  | "check.what_it_shows"
-  // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
-  | "made_with"
-  | `label.${FixedLabel}`;
-
-/** Takes a format and returns its fixed words, English, each a sentence or a phrase; `{name}` in one is filled from the
- *  document. They are read here by whoever shows a published case beside its own words, a translation of one included,
- *  and are never taken from the interface's word list: a changed word is a new format, and an earlier format's words
- *  stay as they were signed. */
-// canon:g368nz — Signed and published records stay in the language they were signed in
-// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-// canon:5mnk11 — The two sentences on why teams declare bias, verbatim
-export const fixedWords: (format: CaseFormat) => Readonly<Record<FixedWordKey, string>> = fixedWordsImpl;
-
-/** Takes a version of the grading method and returns the method in plain words, complete enough that a grade can be
- *  recomputed by hand from the facts a case states. It says what `slice/basis` does under that version, and stands with
- *  it: neither changes without a new version. */
-// canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
-// canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
-export const gradingMethodText: (version: GradingVersion) => string = gradingMethodTextImpl;

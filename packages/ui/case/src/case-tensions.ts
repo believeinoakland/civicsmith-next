@@ -3,10 +3,13 @@
 // recomputed the same way.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { EndToldOtherwise } from "@civicsmith/slice-case-check-forms";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import {
   act,
   called,
+  day,
   field,
   form,
   gap,
@@ -17,6 +20,7 @@ import {
   section,
   strong,
   tension,
+  thing,
   together,
   type View,
   withIcon,
@@ -30,6 +34,7 @@ import {
   candidatesRead,
   conflictsIn,
   type Draft,
+  documentsHeld,
   draftOf,
   evidenceOf,
   findingHere,
@@ -47,6 +52,7 @@ import {
   caseWhen,
   courtOver,
   credited,
+  documentAmong,
   formOf,
   joined,
   line,
@@ -158,7 +164,8 @@ function elsewhere(view: CaseView, draft: Draft, listed: readonly string[] | nul
 /** Both sides of a contradiction, each in the record's own words; of one whose other side the owner may not see, only
  *  that there is one. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
-function sides(view: CaseView, { conflict, unseen }: Conflict): View {
+function sides(view: CaseView, { conflict, unseen, end }: Conflict): View {
+  if (end !== undefined) return dutySide(view, end, unseen);
   if (unseen) return layout("note", said("screen.case.side-unseen"));
   const all = candidatesRead(view);
   const read = all.find((one) => one.is === "read" && one.value.candidate === conflict);
@@ -177,7 +184,36 @@ function sides(view: CaseView, { conflict, unseen }: Conflict): View {
   );
 }
 
-function conflictRow(view: CaseView, draft: Draft, one: Conflict, isFirst: boolean): View {
+/** Of a duty whose law's end something not open to all the project tells otherwise: the leg that cites it, and, to an owner
+ *  who may see that alone, what it says and what shows it. */
+// canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+function dutySide(view: CaseView, { leg, last }: EndToldOtherwise, unseen: boolean): View {
+  const shownBy = last?.of ?? null;
+  const rule = said("screen.question.a-rule");
+  return layout(
+    "stack",
+    small(said({ key: "screen.published.leg-of", values: { n: leg + 1 } })),
+    layout("note", said(unseen ? "screen.case.side-unseen" : "screen.case.duty-otherwise")),
+    last === null
+      ? null
+      : small(
+          line(
+            sentences(said(last.exact ? "screen.publish.ended-last" : "screen.publish.ended-latest"), day(last.day)),
+            shownBy === null
+              ? null
+              : sentences(
+                  said("screen.publish.ended-shown"),
+                  shownBy.startsWith("STD-")
+                    ? thing({ kind: "norm", id: shownBy, name: rule, card: [rule] })
+                    : documentAmong(documentsHeld(view), shownBy),
+                ),
+          ),
+        ),
+  );
+}
+
+function conflictRow(view: CaseView, draft: Draft, one: Conflict, words: View | null): View {
   const { acknowledged, shown } = one;
   return row({
     key: `${one.finding}-${one.conflict}`,
@@ -186,8 +222,10 @@ function conflictRow(view: CaseView, draft: Draft, one: Conflict, isFirst: boole
     beneath: said(codeWord("case-checks", one.stated)),
     says: layout(
       "stack",
+      // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+      one.stated === "record_not_shown" ? layout("note", said("screen.case.points-to-source")) : null,
       sides(view, one),
-      explaining(view, draft, { contradiction: one.conflict }, isFirst),
+      words,
       acknowledged !== null
         ? small(said("screen.published.acknowledged-by"), space, whoAndWhen(acknowledged.by, acknowledged.at))
         : shown === null || !isOpenTo(view, draft)
@@ -330,7 +368,14 @@ export function tensions(view: CaseView, draft: Draft): View {
                       view,
                       draft,
                       one,
-                      conflicts.findIndex(({ conflict }) => conflict === one.conflict) === at,
+                      one.end !== undefined
+                        ? null
+                        : explaining(
+                            view,
+                            draft,
+                            { contradiction: one.conflict },
+                            conflicts.findIndex(({ conflict }) => conflict === one.conflict) === at,
+                          ),
                     ),
                   ),
                 ))),
@@ -382,6 +427,72 @@ export function tensions(view: CaseView, draft: Draft): View {
             ),
           ),
       writtenBy(part),
+    ),
+    { means: "screen.case.tensions-means" },
+  );
+}
+
+const publisherSaid = (all: readonly string[]): View =>
+  all.length === 0
+    ? small(said("screen.case.explain-none"))
+    : layout(
+        "stack",
+        ...all.map((one) => paragraph(strong(said("screen.published.publisher-says")), called(": "), written(one))),
+      );
+/** The words of the prepared text on one contradiction, which that text knows by the finding it bears on and by the words
+ *  of its sides; `null` where the sides can't be read, which is said in their place. A side of which something is covered,
+ *  or that has no words, stands in the text otherwise than in the record: then the words on whatever the text has on that
+ *  finding, and that is known for no other contradiction, are given, so that none is said to be unexplained that isn't. */
+function wordsStated(view: CaseView, { chain, contradictions }: CaseDocument, one: Conflict): View | null {
+  const isHidden = one.stated === "record_not_shown";
+  const read = candidatesRead(view).flatMap((each) => (each.is === "read" ? [each.value] : []));
+  const its = read.find(({ candidate }) => candidate === one.conflict) ?? null;
+  if (its === null && !isHidden) return null;
+  const key = chain.find(({ inquiry }) => String(inquiry) === String(one.finding))?.key;
+  const all = contradictions.filter(
+    ({ findings, standing }) => key !== undefined && findings.includes(key) && (standing === "not_shown") === isHidden,
+  );
+  const isOf = ({ sides: both }: CaseDocument["contradictions"][number], { a, b }: Answer<"readCandidate">): boolean =>
+    both.every((side) => !("says" in side) || side.says === a.words || side.says === b.words);
+  const alike = its === null ? all : all.filter((each) => isOf(each, its));
+  const stated = alike.length > 0 ? alike : all.filter((each) => !read.some((other) => isOf(each, other)));
+  return publisherSaid([...new Set(stated.flatMap(({ publisherSays }) => publisherSays ?? []))]);
+}
+/** The same of a case that another owner prepared, for one who is asked to agree to it: what its check tells, with the
+ *  team's words as that very text has them, and nothing to write. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+// canon:kz6rn4 — The disclosure is stated and attributed
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+export function tensionsStated(view: CaseView, draft: Draft, facts: CaseDocument): View {
+  const read = asked(view.readings.check);
+  const conflicts = read.is === "read" ? conflictsIn(read.value.given) : [];
+  return section(
+    "screen.case.tensions",
+    layout(
+      "stack",
+      layout("note", said("screen.case.tensions-say")),
+      unreadSaid(read) ??
+        (conflicts.length === 0
+          ? layout("note", said("screen.case.tensions-none"))
+          : layout(
+              "sheet",
+              ...conflicts.map((one) =>
+                conflictRow(view, draft, one, one.end === undefined ? wordsStated(view, facts, one) : null),
+              ),
+            )),
+      ...(facts.calculations ?? []).flatMap(({ calculation, workbook, disclosed }) => {
+        const isUndone = workbook?.recompute.outcome === "not_recomputed_here";
+        return !isUndone && disclosed === null
+          ? []
+          : [
+              layout(
+                "box",
+                isUndone ? paragraph(said("screen.case.not-recomputed")) : null,
+                small(calculationNamed(String(calculation))),
+                publisherSaid(disclosed === null ? [] : [disclosed]),
+              ),
+            ];
+      }),
     ),
     { means: "screen.case.tensions-means" },
   );

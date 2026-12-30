@@ -27,6 +27,7 @@ import {
   calculationForCase,
   createCalculation,
   gradeFactsOf,
+  markedStale,
   occurrenceEvidence,
   type StalePosition,
   staleSince,
@@ -216,6 +217,9 @@ const since = (w: World, id: string, after: StalePosition | null = null) =>
         .map(({ at }) => [who, at.slice(5, 10)]),
     ),
   );
+/** The days on which it was marked stale by what each sees. */
+const marked = (w: World, id: CalculationId, ...who: readonly Who[]) =>
+  who.map((one) => [...new Set(markedStale(w.analysis, w.ctx[one], id).map((at) => at.slice(5, 10)))]);
 /** To whom it reads as stale, of those who see it. */
 const staleTo = (w: World, id: string) =>
   readers.filter((who) => {
@@ -299,6 +303,7 @@ export const Cases = casesObject({
     await says(w, "2026-04-25", fact, "final");
     await pass(w);
     assert.deepEqual([since(w, id), staleTo(w, id)], [{}, []]);
+    assert.deepEqual(marked(w, id, "ann", "bo"), [["04-05", "04-20"], ["04-20"]], "by what each sees, though lifted");
     const [anns, bos] = [stalings(w, of, w.ctx.ann), stalings(w, of, w.ctx.bo)];
     assert.deepEqual([anns.map((one) => one.stands), bos.map((one) => one.stands)], [[false], [false]]);
     assert.notEqual(anns[0]?.by, bos[0]?.by, "each keeps what they were told by");
@@ -387,6 +392,7 @@ export const Cases = casesObject({
       const theirs = () =>
         assert.deepEqual([since(w, id), stalings(w, of, w.ctx.bo)], [{ ann: "04-05", carl: "04-05" }, []]);
       theirs();
+      assert.deepEqual(marked(w, id, "ann", "bo"), [["04-05"], []]);
       await pass(w);
       theirs();
     },
@@ -488,6 +494,7 @@ export const Cases = casesObject({
     await wrote(w, sayWhetherSame, { facts: [fact, row.fact], same: true, reason: "One invoice." }, w.ctx.ada);
     await pass(w);
     assert.deepEqual([since(w, id), staleTo(w, id)], [{ ann: "04-05", carl: "04-05" }, ["ann", "carl"]]);
+    assert.deepEqual(marked(w, id, "ann", "bo"), [["04-05"], []], "no paper is hidden here, but the project is");
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

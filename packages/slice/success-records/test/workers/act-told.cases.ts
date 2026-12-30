@@ -70,7 +70,7 @@ export const Cases = casesObject({
       const given = caseOf(w, its.found);
       given.chosen.rules = rulesOf(w, determination);
       assert.deepEqual((await given.read())?.acts, [
-        { determination, from: [document], zone: "America/Halifax", fits: null },
+        { determination, event: award, from: [document], zone: "America/Halifax", fits: null },
       ]);
       await given.moved();
       await event(w, day("2024-07-01"), [pier]);
@@ -135,6 +135,7 @@ export const Cases = casesObject({
       ...{ within: null, date: { passage: cites, kind: "meeting", value: day("2021-01-04"), method: "read" } },
     } as never);
     await w.done("ann", recordAdoption, {
+      takes: { whole: true },
       ...{ norm: its.norm, body: its.office, act: { event: adopted }, from: { event: adopted }, cites },
       ...{ detail: null, reason: "It says so." },
     } as never);

@@ -112,3 +112,12 @@ export function registerCommitmentsReader(
   state.commitments = reader;
   return accept(true);
 }
+
+/** Registers what tells the editions of one norm, while none is and no call has been served. */
+// canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
+export function registerEditionsReader(bindings: C.NormBindings, reader: C.EditionsReader): Outcome<true, SlotClosed> {
+  const state = BindingState.of(bindings);
+  if (state.editions !== null || state.served) return refuse("slot_closed");
+  state.editions = reader;
+  return accept(true);
+}

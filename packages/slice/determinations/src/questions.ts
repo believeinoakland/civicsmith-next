@@ -36,12 +36,14 @@ export async function causesRead(state: State, ctx: CallContext, questions: Iter
   const each = await causesOnEach(state.given.reevaluating, ctx, asked.map(idOf));
   return new Map(asked.map((question, n) => [question, each[n]?.causes ?? []]));
 }
-/** Those of the causes a call reads that it is told of: whatever nobody settled for it. A flag on another team's edition
- *  is in no reading of the whole record's, so one that stood as the question was pinned is told by its own date. */
+/** The causes that no reading of the whole record's has, or has from another day: a flag on another team's edition, and
+ *  that a calculation went stale to whoever asks. One that stood as the question was pinned is told by its own date. */
+const BY_THEIR_DATE: ReadonlySet<Cause["why"]> = new Set(["flagged", "calculation_stale"]);
+/** Those of the causes a call reads that it is told of: whatever nobody settled for it. */
 const toldOf = (own: readonly Cause[], { from, settled }: QuestionPin): readonly Cause[] =>
   own.filter(
     ({ cause, why, since }) =>
-      !settled.includes(cause) && !(why === "flagged" && since !== null && Date.parse(since) < Date.parse(from)),
+      !settled.includes(cause) && !(BY_THEIR_DATE.has(why) && since !== null && Date.parse(since) < Date.parse(from)),
   );
 
 /** Of each question by its id, the names of the causes that a call is told of; none of one it may not see. */

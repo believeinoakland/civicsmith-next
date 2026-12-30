@@ -12,7 +12,8 @@ import { type State, toldOf } from "./state.ts";
 export type MadeImage = Extract<ReleasedImage, { readonly from: "made_in_account" }>;
 
 /** Has an image stand in the account's own registry, and answers where: made by this work, or found to be there. An
- *  image takes several requests, and is asked for again until it is there or can't be made. */
+ *  image takes several requests, and is asked for again until it is there or can't be made. `waited` is for how many
+ *  seconds this work has asked for it, 0 the first time, and `credential` is the work's own. */
 // canon:ef9gr8 — Each member reaches a team as one bundled, hashed, signed artifact, and the installer never skips its verification
 export type ImageMaker = (asked: {
   readonly permission: Permission;
@@ -21,6 +22,8 @@ export type ImageMaker = (asked: {
   readonly plan: Plan;
   readonly program: ProgramName;
   readonly image: MadeImage;
+  readonly waited: number;
+  readonly credential: string;
 }) => Promise<
   | { readonly is: "done" | "already"; readonly address: string }
   | { readonly is: "working"; readonly most: number }

@@ -63,7 +63,6 @@ import type { OneOfEach } from "@civicsmith/world-actions/cases";
 import {
   ACTION_DATES_ITEMS,
   ACTION_DATES_PACKAGE,
-  ACTION_WORK,
   type ClockAsked,
   type ReceivedWithNext,
   recordSent,
@@ -71,6 +70,7 @@ import {
   startActionDates,
   stateClock,
 } from "../../contract.ts";
+import { workOf } from "./runs.ts";
 
 const kept = starter("slice-action-keeping", (w) => {
   const own = w.holds(ACTION_KEEPING_PACKAGE);
@@ -197,7 +197,7 @@ export const datesOf = starter("slice-action-dates", (w) => {
   return value(
     startActionDates({
       ...{ store: own.store, ops: own.ops, record: own.record([]), scheduler: own.scheduler },
-      ...{ work: own.work([ACTION_WORK]), items: own.items(ACTION_DATES_ITEMS) },
+      ...{ work: workOf(w), items: own.items(ACTION_DATES_ITEMS) },
       ...{ actions: actionsOf(w), holds: holdsOf(w) },
       ...{
         determinations: determinationsOf(w),

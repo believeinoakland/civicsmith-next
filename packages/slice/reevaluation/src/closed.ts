@@ -11,6 +11,7 @@ import { type CandidateAct, type CandidateId, candidateHistory } from "@civicsmi
 import { readFiling } from "@civicsmith/slice-docket";
 import { restingOn } from "@civicsmith/slice-question-reading";
 import type { Written } from "@civicsmith/slice-understanding";
+import { markedStale } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
 import { type Between, candidateIn, seesBoth } from "./conflicts.ts";
 import type { Closings, EventKey } from "./events.ts";
@@ -189,6 +190,7 @@ async function toldNow(
   question: string,
   one: HeldCause,
   now: ReadonlyMap<string, boolean>,
+  by: unknown,
 ): Promise<C.Cause | null> {
   const legs: LegHeld[] = [];
   for (const leg of one.legs) {
@@ -221,6 +223,14 @@ async function toldNow(
       return isOwnSession(ctx) && takesPart(state, ctx, String(says.project)) ? shown(again) : null;
     case "conflict_found":
       return (await seesBoth(state, ctx, String(says.candidate))) ? shown(again) : null;
+    // That it was so, and from that day, may be by papers of others: it is told to whoever closed it, and to whoever sees
+    // now what it was marked by on that day, though the mark was lifted since.
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    case "calculation_stale":
+      return by === ctx.caller ||
+        markedStale(state.given.analysis, ctx, one.thing as Id<"CALC">).some((at) => at === one.since)
+        ? shown(again)
+        : null;
     case "contested": {
       const filing = await call(state.given.ops, ctx, readFiling, { filing: String(says.filing) });
       return filing.ok ? shown(again) : null;
@@ -273,7 +283,7 @@ export async function actRead(
   if (row === undefined) return null;
   const causes: C.Cause[] = [];
   for (const { held } of state.rows(sql`SELECT held FROM ${CLOSED} WHERE act = ${act} ORDER BY cause`)) {
-    const told = await toldNow(state, ctx, String(row.question), readBack<HeldCause>(held), now);
+    const told = await toldNow(state, ctx, String(row.question), readBack<HeldCause>(held), now, row.by_actor);
     if (told === null) return null;
     causes.push(told);
   }

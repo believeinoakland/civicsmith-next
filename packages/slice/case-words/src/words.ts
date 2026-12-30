@@ -2,7 +2,7 @@
 // once a case is published in a format no word of that format changes: another wording is another format, with a table
 // of its own beside this one.
 
-import type { CaseFormat, FixedWordKey } from "../contract.ts";
+import type { FixedWordKey, Say, WordsFormat } from "../contract.ts";
 
 const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "section.what_changed": "What changed in this edition, and why",
@@ -27,7 +27,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "section.ties": "The ties of those who signed or worked on this case",
   "section.strength": "Strength",
   "section.thinking": "The project's own thinking",
-  "section.comments": "Reviewers' comments",
+  // canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+  "section.comments": "Reviewers' comments: their own views, and not what this case shows",
   "section.related_work": "Related work",
   "section.method": "How grades are worked out",
   "section.how_to_check": "How to check this case yourself",
@@ -131,7 +132,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:nh6ewp — The published form of an obligation-against-act finding
   "office.cause_not_established": "Cause: cause not established.",
   "office.effect": "Effect: {says}",
-  "office.recommendation": "Recommendation: {says}",
+  "office.recommendation": "Recommendation, which is an opinion: {says}",
 
   "lens.scrutiny": "A source this team checks more closely before relying on it",
   "lens.inference": "An inference this team allows or refuses to draw",
@@ -254,9 +255,15 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "origin.obligation": "an obligation",
   "origin.not_stated": "something this case may not state",
 
-  "sentence.opinion": "stated as opinion",
-  "sentence.question": "asked as a question",
-  "sentence.own_reason": "the team's own reason",
+  // canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+  "sentence.opinion": "Opinion of the author: {text}",
+  "sentence.question": "A question, which states nothing: {text}",
+  "sentence.own_reason": "The team's own reason: {text}",
+  "kinds.two":
+    "This case holds two kinds of content. An opinion, a question, a comment or a reason is marked as one: it is its author's own, and the evidence isn't said to show it. Nor is it said to show a bias that the team declares, what is opened of the project's own thinking, or a suggestion that was set aside, each of which is told as what it is. All else is stated as fact, on what the case gives for it.",
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  "kinds.whose":
+    "The opinions and the questions are those of the publisher: {publisher}. Before signing, the publisher confirmed how each part is marked.",
 
   "level.meaning": "Meaning",
   "level.content": "Content",
@@ -381,7 +388,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.none.held_back": "Civicsmith states no outcome here: the team holds something it can't publish.",
   "rule.left_out_against":
     "Left out of this case by its owners, though it points the other way: what Civicsmith states of this act by {cited_as}.",
-  "rule.left_out_others": "Something that points the other way was left out of this case.",
+  "rule.left_out_others":
+    "Something that bears on a claim of this case was left out of it, and may point the other way.",
   "left_out.evidence":
     "Against finding {finding}: {thing}. Somebody on the team once connected it to this question as evidence against the finding. This case doesn't set it against the finding.",
   "left_out.by_ai": "An AI suggested this against finding {finding}, and the team set it aside:",
@@ -391,6 +399,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "left_out.reason": "The reason given for setting it aside: {reason}",
   "left_out.no_reason": "No reason was given for setting it aside.",
   "left_out.published": "A finding of the published case {case}, edition {edition}: {address}",
+  "left_out.event": "Left out of the timeline by its owners, though it bears on a claim of this case: {when}: {what}",
+  "left_out.end":
+    "Leg {leg} of finding {finding} rests on a duty whose law or order ended. What shows that isn't in this case: {thing}.",
   "left_out.others_aside": "Something suggested against a claim of this case was set aside.",
   "rule.requires": "The rule says: {requires}",
   "rule.question": "Asked: {asks}",
@@ -676,6 +687,10 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.asserted": "Asserted by {by}: {says}",
   "label.owed": "Owed by {by} to {to}",
   "label.due": "Due: {due}",
+  "label.due_ended": "The law or the order behind it ended on {day}, before this fell due, so it was no longer owed.",
+  "label.due_ended_latest":
+    "The law or the order behind it ended on {day} at the latest, before this fell due, so it was no longer owed.",
+  "label.ended_shown": "That it ended is shown by: {documents}",
   "label.due_none": "No day is given on which it was due: none could be determined, or it never fell due.",
   "label.held_in": "Held in: {documents}",
   "label.portion": "The portion relied on: {portion}",
@@ -912,8 +927,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.person": "{name}: {basis}",
   "label.person_beside": "Why the case's owners name them beside their race, ethnicity, sex, age or the like: {why}",
   "label.person_facts": "Facts about people that this case gives, since its owners say they are material to it:",
-  "label.person_fact": "{fact}: {why}",
+  "label.person_fact": "{fact}. The reason that its owners give: {why}",
   "label.rests_on": "rests on {cites}",
+  "label.speaks_of": "speaks of {cites}",
   "label.matters_to": "matters to {cites}",
   "label.thinking_question": "A question the project drew on: {text}",
   "label.thinking_ruled_out": "Ruled out by {credit} at {at}: {text}",
@@ -954,19 +970,14 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
 };
 
 // canon:pmnrez — An older case document is read in the form it was signed in
-const FORMATS: Readonly<Record<CaseFormat, Readonly<Record<FixedWordKey, string>>>> = {
+const FORMATS: Readonly<Record<WordsFormat, Readonly<Record<FixedWordKey, string>>>> = {
   "civicsmith-case/1": Object.freeze(WORDS_1),
 };
 
-export const fixedWords = (format: CaseFormat): Readonly<Record<FixedWordKey, string>> => FORMATS[format];
-
-export type Fills = Readonly<Record<string, string | number>>;
-
-/** Says a fixed word, its places filled. What fills a place is never itself read for places. */
-export type Say = (key: FixedWordKey, fills?: Fills) => string;
+export const fixedWords = (format: WordsFormat): Readonly<Record<FixedWordKey, string>> => FORMATS[format];
 
 /** `spend` is told the length of everything said, for a reader who may say no more than so much. */
-export const sayIn = (format: CaseFormat, spend: (length: number) => void = () => undefined): Say => {
+export const sayIn = (format: WordsFormat, spend: (length: number) => void = () => undefined): Say => {
   const words = FORMATS[format];
   return (key, fills = {}) => {
     const said = words[key].replace(/\{([a-z_0-9]+)\}/g, (_, name: string) => {

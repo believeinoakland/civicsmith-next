@@ -21,6 +21,7 @@ const LIBRARIES = [
   "slice/case-document",
   "slice/case-facts",
   "slice/case-judging",
+  "slice/case-words",
   "slice/run-kinds",
   "slice/seal-format",
   "slice/use-counts",

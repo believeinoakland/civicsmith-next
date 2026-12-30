@@ -6,6 +6,7 @@ import { questionOf } from "@civicsmith/slice-inquiry";
 import type {
   DraftCite,
   DraftDisclosure,
+  DraftEvent,
   DraftFact,
   DraftParts,
   DraftPerson,
@@ -71,13 +72,15 @@ const OWN: readonly DraftCite["to"][] = ["finding", "level", "exclusion", "previ
 
 /** The determination of a rule beside an act, as the cite that names it. */
 export const determinedBy = ({ determination }: RuleChosen): DraftCite => ({ to: "determination", determination });
+/** An event of the timeline, as the cite that names it. */
+export const occurring = (occurrence: Id<string>): DraftCite => ({ to: "timeline", occurrence });
 /** What a disclosure is of, as the cite that names it. */
 export const disclosed = (of: Exclude<DraftDisclosure["of"], Unseen>): DraftCite =>
   "contradiction" in of
     ? { to: "contradiction", contradiction: of.contradiction }
     : { to: "calculation", calculation: of.calculation };
 
-/** The parts as a call may see them, each finding, rule, cite and disclosure it may not said to be unseen in its place. */
+/** The parts as a call may see them, each finding, rule, event, cite and disclosure it may not said to be unseen in its place. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function shownTo(eyes: Eyes, parts: DraftParts): DraftParts {
   const all: DraftCite[] = [];
@@ -100,6 +103,9 @@ export function shownTo(eyes: Eyes, parts: DraftParts): DraftParts {
     of: isUnseen(one.of) ? -1 : later(disclosed(one.of)),
   }));
   const rules = (parts.rules.words ?? []).map((one) => (isUnseen(one.rule) ? -1 : later(determinedBy(one.rule))));
+  const events = (parts.timeline_out.words ?? []).map((one) =>
+    isUnseen(one.event) ? -1 : later(occurring(one.event)),
+  );
   const seen = eyes.sees(all);
   const shown = (at: number): DraftCite | Unseen => (seen[at] === true ? (all[at] as DraftCite) : UNSEEN);
   const sentences = (given: ReturnType<typeof inSentences>): readonly DraftSentence[] =>
@@ -131,6 +137,13 @@ export function shownTo(eyes: Eyes, parts: DraftParts): DraftParts {
       ...parts.rules,
       words: parts.rules.words.map(
         (one, at): DraftRule => (seen[rules[at] ?? -1] === true ? one : { ...one, rule: UNSEEN }),
+      ),
+    };
+  if (parts.timeline_out.words !== null)
+    out.timeline_out = {
+      ...parts.timeline_out,
+      words: parts.timeline_out.words.map(
+        (one, at): DraftEvent => (seen[events[at] ?? -1] === true ? one : { ...one, event: UNSEEN }),
       ),
     };
   if (parts.findings.words !== null)

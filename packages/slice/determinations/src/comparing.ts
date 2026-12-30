@@ -23,6 +23,7 @@ import { asideAfter, asideSeen, comparisonRead, holdApart, openAfter, openSeen, 
 import { type ArgsOf, act, DETERMINATIONS_MAX, look, propose, type RunOf } from "./declare.ts";
 import { allOf, Pieces } from "./evidence.ts";
 import { actingIn, actorRefused, Eyes, mayAct } from "./eyes.ts";
+import { tellingTo, withoutSilent } from "./free-words.ts";
 import {
   type ActJudged,
   judgeAct,
@@ -222,7 +223,9 @@ async function foundBarred(state: State, ctx: CallContext, { project, event, off
 }
 // canon:bjt473 — A comparison prepared before a determination carries rows and never an outcome
 // canon:dwfzth — An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
-export const runPropose: RunOf<typeof C.proposeComparison> = async (state, ctx, { request, proposal }) => {
+export const runPropose: RunOf<typeof C.proposeComparison> = async (state, ctx, { request, proposal: sent }) => {
+  // A machine may say nothing where a note or a question would stand, which is as if it had sent none.
+  const proposal = ctx.class === "assistant" ? withoutSilent(sent) : sent;
   const { norms, unanswered } = proposal;
   const begun = proposingIn(state, ctx, proposal.project);
   if (!begun.ok) return begun;
@@ -270,8 +273,9 @@ export const runOpen: RunOf<typeof C.openComparisons> = async (
   { after, limit, request, aside = false, about = null },
 ) => {
   const found: OpenProposal<C.ComparisonShown>[] = [];
+  const tells = tellingTo(state, ctx);
   for (const proposal of (aside ? asideAfter : openAfter)(state, after, request)) {
-    const seen = (aside ? asideSeen : openSeen)(state, ctx, proposal);
+    const seen = (aside ? asideSeen : openSeen)(state, ctx, proposal, tells);
     if (seen === null || !isMadeAbout(state.given.work, ctx, seen.kept, about)) continue;
     const { by, at, machine, request: of, aside: set, taken } = seen.kept;
     found.push({

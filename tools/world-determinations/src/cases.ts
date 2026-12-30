@@ -81,6 +81,7 @@ type RuleGiven = { readonly datedIn?: string | null; readonly only?: typeof DUES
 export async function adopts(w: World, { norm }: Pick<Rule, "norm">, office: string) {
   const by = await declared(w, ["Resolution 7", "Resolution 7: the city adopts the bylaw."], { entity: office });
   const { id: fact } = await w.done("ann", recordAdoption, {
+    takes: { whole: true },
     ...{ norm, body: null, act: { norm: by.norm }, cites: { document: by.document, extent: paragraph(0) } },
     ...{ from: { date: "2020-01-01" }, detail: null, reason: "The board adopted it." },
   });

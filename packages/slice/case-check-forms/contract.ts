@@ -15,7 +15,7 @@ import type { ActDetail, ListPart, OutcomeKind } from "@civicsmith/found-rule-qu
 import type { ReceivedLetter } from "@civicsmith/intake-capture";
 import type { AsData, HoldRelease } from "@civicsmith/intake-file-safety";
 import type { Shown } from "@civicsmith/intake-sources";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, Instant } from "@civicsmith/kernel-grammar";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { Axis, FrozenStrength } from "@civicsmith/slice-basis";
@@ -30,12 +30,21 @@ import type {
   LeavesOut,
   WhereToGet,
 } from "@civicsmith/slice-case-evidence";
-import type { CaseDay, HomeDetail, ShownGenuine, StandardAccess, WhyNoneStated } from "@civicsmith/slice-case-facts";
+import type {
+  CaseDay,
+  HomeDetail,
+  ShownGenuine,
+  StandardAccess,
+  TimelineItem,
+  WhyNoneStated,
+} from "@civicsmith/slice-case-facts";
 import type {
   CheckFault,
   DocumentCheck,
   HourToldBy,
+  MarkedText,
   RecordCheck,
+  SeemsMismarked,
   StatedCheck,
   StatedFault,
 } from "@civicsmith/slice-case-judging";
@@ -172,10 +181,26 @@ export type ActAndRule = {
 
 /** What a case says of a conflict in the record: in tension and not yet resolved; explained, and not yet shown; held
  *  irreconcilable by the team; or that the finding rests on a side in conflict with a record not shown, which is
- *  highlighted, and is said where the owner, or not every member, may see the other side. */
+ *  highlighted, and is said where the owner, or not every member, may see the other side. That last sentence could point
+ *  to a source: whoever shows an owner that the case would say it, or says it, tells them so, and that they may leave the
+ *  finding out instead. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:cg6zej — Publication ceremony
 export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record_not_shown";
+
+/** What stands for a contradiction where a finding of the case cites a duty and something that not all the project may see
+ *  says otherwise than the project's own papers of whether, or on which day, the duty's law or order had ended before it
+ *  fell due. The case states that as `record_not_shown` too, and none of the publisher's words stand beside it. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+export type EndUnshown = Branded<string, "EndUnshown">;
+/** Of such a one: the leg that cites the duty; and `last`, for an owner who may see what says otherwise alone, the last day
+ *  in force by that, `exact` or the latest it may be, and what shows it, by the id of what its page opens by, `null` where
+ *  that isn't found; `null` where it gives none, or the owner may not see it (`unseen`). */
+export type EndToldOtherwise = {
+  readonly leg: number;
+  readonly last: { readonly day: string; readonly exact: boolean; readonly of: Id<string> | null } | null;
+};
 
 /** What may give a person's race, ethnicity, sex, age or the like in a case, as the program found it by itself: a
  *  calculation that goes by columns whose headings read as such a fact, which is a guess from a few words, where nothing
@@ -241,7 +266,7 @@ export type Wanted =
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   | { readonly want: "other_material"; readonly document: Id<string>; readonly why: CopyUnmade }
   /** A conflict in the record bears on a finding and no owner has acknowledged it; and what the case would say of it. Of
-   *  one whose other side the owner may not see (`unseen`), that and no more is said. */
+   *  one whose other side the owner may not see (`unseen`), that and no more is said. `end` is there for an `EndUnshown`. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   // canon:kz6rn4 — The disclosure is stated and attributed
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
@@ -249,7 +274,8 @@ export type Wanted =
   | {
       readonly want: "conflict_acknowledged";
       readonly finding: QuestionId;
-      readonly conflict: CandidateId;
+      readonly conflict: CandidateId | EndUnshown;
+      readonly end?: EndToldOtherwise;
       readonly stated: ConflictStated;
       readonly unseen: boolean;
       readonly shown: AsShown;
@@ -291,6 +317,20 @@ export type Wanted =
   // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
   // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
   | { readonly want: "person_facts_said"; readonly found: readonly PersonFactFound[]; readonly shown: AsShown }
+  /** The owner who prepares the case hasn't confirmed, of its words as they stand, how each part is marked: as fact, or as
+   *  an opinion, a question, a reason or a comment. It is asked of every case, once its text is whole, with each text
+   *  marked as something else than fact (`own`), all others being stated as fact, and with what seems to be marked wrongly,
+   *  as fact too (`seemsMismarked` of `slice/case-judging`), which finds not every claim put as an opinion: whoever shows
+   *  it says so. Any later edit, of how a sentence is stated too, asks again, and another owner's word doesn't
+   *  serve. */
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  // canon:cg6zej — Publication ceremony
+  | {
+      readonly want: "marking_confirmed";
+      readonly own: readonly MarkedText[];
+      readonly seems: readonly SeemsMismarked[];
+      readonly shown: AsShown;
+    }
   /** The case states an outcome of an act, and what it may say of that act would fit another too. It is met by a document in
    *  the case that gives a detail by which they differ, by merging two events that are one, or by taking the act out. */
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
@@ -434,6 +474,7 @@ export type MovedCause =
  *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
  *    change: a stake, the counsel mark, a withdrawal that waits, what the published record would refuse
  *    (`foreseeEdition` of `slice/publication`), what the project itself sees held or suggested against the case's claims,
+ *    whether something that not all the project may see still tells the end of a duty's law otherwise (`EndUnshown`),
  *    whether the lists and calendars it names are still shipped (`ruleFiles`
  *    there), whether a document that only shows how a rule stood was limited to projects, whether a comment's words or a reader's name were expunged
  *    (`saidExpunged` of `slice/review-copies`), whether whoever prepared the case is an owner still and may see what it
@@ -497,7 +538,7 @@ export const CHECKED: EachOnce<{
   readonly contradiction_undisclosed: CheckedLine<
     ["conflict_acknowledged"],
     ["conflict_moved"],
-    ["conflicts", "acknowledged"]
+    ["conflicts", "acknowledged", "now"]
   >;
   readonly material_not_in_use: CheckedLine<
     [],
@@ -518,7 +559,7 @@ export const CHECKED: EachOnce<{
     ["evidence", "acknowledged", "now"]
   >;
   readonly acceptance_lapsed: CheckedLine<[], ["acceptance_lapsed"], ["imports"]>;
-  readonly statement_repeated: CheckedLine<[], ["edition_overtaken"], ["published"]>;
+  readonly statement_unconfirmed: CheckedLine<[], ["edition_overtaken"], ["published"]>;
   readonly copy_outdated: CheckedLine<[], ["copy_lapsed"], ["pinned"]>;
   readonly home_details_unchecked: CheckedLine<["home_details_check", "cover"], ["copy_lapsed"], ["evidence"]>;
   readonly private_list_told: CheckedLine<[], ["check_fails"], ["pinned"]>;
@@ -551,6 +592,7 @@ export const CHECKED: EachOnce<{
   readonly list_not_ours: CheckedLine<[], ["determination_changed"], ["determinations", "now"]>;
   readonly words_accuse: CheckedLine<[], ["check_fails"], ["now"]>;
   readonly lens_misstated: CheckedLine<[], ["lens_changed"], ["lens"]>;
+  readonly marking_unconfirmed: CheckedLine<["marking_confirmed"], [], [], "prepared", false>;
   readonly searched_misstated: CheckedLine<[], [], [], "prepared", false>;
   readonly machine_drafts_misstated: CheckedLine<[], [], [], "prepared", false>;
   readonly framing_carried: CheckedLine<["factual_only"], [], [], "prepared", false>;
@@ -635,7 +677,7 @@ export type OnlyAReader =
         | "shown_genuine";
       readonly document: Id<string>;
     }
-  | { readonly in: "timeline" | "determination"; readonly item: number }
+  | { readonly in: "timeline" | "event_left_out" | "determination"; readonly item: number }
   | { readonly in: "claim"; readonly finding: QuestionId }
   | { readonly in: "case_title" | "searches" };
 
@@ -817,14 +859,17 @@ export type CaseNotice =
   /** A conflict in the record that an owner acknowledged and the case states: what it says of it, `record_not_shown`
    *  being highlighted there; whether the other side is one the owner may not see; whether more stands, or may, in a side they
    *  may see than was read; and who acknowledged it. Beside a
-   *  record not shown, only the owner can judge that the publisher's words name neither it nor who holds it. */
+   *  record not shown, only the owner can judge that the publisher's words name neither it nor who holds it; and they are
+   *  told that this sentence could point to a source, and that they may leave the finding out instead. `end` is there for
+   *  an `EndUnshown`. */
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   // canon:kz6rn4 — The disclosure is stated and attributed
   // canon:cg6zej — Publication ceremony
   | {
       readonly notice: "conflict_stated";
       readonly finding: QuestionId;
-      readonly conflict: CandidateId;
+      readonly conflict: CandidateId | EndUnshown;
+      readonly end?: EndToldOtherwise;
       readonly stated: ConflictStated;
       readonly unseen: boolean;
       readonly readInPart: boolean;
@@ -893,8 +938,8 @@ export type CaseNotice =
    *  and no outcome carried names it, or the determination sets the act beside no such rule (`not_of_case`). */
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   | ({ readonly notice: "rule_not_given"; readonly why: "replaced" | "not_of_case" } & RuleOf)
-  /** The case says that something which points the other way was left out, and not what: that can't be published, and the
-   *  sentence could point to a source. It is told alike to each owner, and names no rule. */
+  /** The case says that something was left out that bears on a claim and may point the other way, and not what: that can't
+   *  be published, and the sentence could point to a source. It is told alike to each owner, and names no rule. */
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   | { readonly notice: "left_out_others" }
   /** Something that was once connected to the question of this finding, or of one beneath it, as cutting against the claim,
@@ -921,6 +966,29 @@ export type CaseNotice =
       readonly thing: AsData<LeftOutThing> | null;
       readonly from: "basis" | "version" | "withdrawn" | "held_without";
     }
+  /** A suggestion against the claim of this finding, or of one beneath it, that stands set aside, as far as this call may
+   *  see it: from which kind, its id and whether an AI made it; the claim it makes where that is another than the
+   *  finding's, else `null`; the ids of what the pages of the things it rests on open by; and what the case says of it: it
+   *  names it (`named`), or says only that one was set aside (`unnamed`); or nothing, since it rests on something not open
+   *  to the whole project (`limited`), or since something it rested on is missing now (`cut`). Of one out of this call's
+   *  sight nothing is told, not even that. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  // canon:cg6zej — Publication ceremony
+  | {
+      readonly notice: "suggestion_aside";
+      readonly finding: QuestionId;
+      readonly from: "suggested_version" | "exploring";
+      readonly suggestion: string;
+      readonly machine: boolean;
+      readonly claim: string | null;
+      readonly rests: readonly Id<string>[];
+      readonly told: "named" | "unnamed" | "limited" | "cut";
+    }
+  /** The texts of the case that seem to be marked wrongly, as the owner who prepares it is shown them before they confirm
+   *  the marking (`marking_confirmed`), so that every owner who agrees to it is shown them too. */
+  // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  | { readonly notice: "marking_seems"; readonly seems: readonly SeemsMismarked[] }
   /** A rule that the owners left out though it points the other way: named in the case (`named`), or behind the sentence
    *  that something was left out; with the part of it that the outcome speaks of, `null` for all of it. The second is told
    *  only to who may see all that its outcome was worked out from. */
@@ -996,6 +1064,46 @@ export type CaseNotice =
   /** Events of the timeline were left out, since no finding rests on what states them; how many. */
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   | { readonly notice: "timeline_left_out"; readonly events: number }
+  /** Each event that the case tells of what they did, or would tell had its owners not left it out, in the order of its
+   *  days, so that they choose which stay (`timeline_out` of `slice/case-drafts`) knowing what follows: by its id, one left
+   *  out by that under which the draft holds it, though it was merged into another since; as the timeline tells it;
+   *  whether it bears on a claim, whichever way: a leg cites a place that touches one by which it is held, or the whole
+   *  of that document; it set a cited duty running, was said to meet it or is an end of a cited
+   *  connection; it is the act of a determination of the case; or that can't be told. And where it stands: in the timeline
+   *  (`in`); left out, and `named` so in the case since it bears on a claim, by its kind alone where its words have a word
+   *  of a name kept inside; left out though it bears on one, and the case says no more, since another event that it tells
+   *  in the very same words stays in (`alike`); or left out and bearing on none, of which the case says nothing (`out`).
+   *  Those that no document of the case dates are `timeline_left_out`. */
+  // canon:1xppq4 — Case
+  // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+  | {
+      readonly notice: "timeline_events";
+      readonly events: readonly {
+        readonly event: Id<string>;
+        readonly item: AsData<TimelineItem>;
+        readonly bears: boolean;
+        readonly stands: "in" | "named" | "alike" | "out";
+      }[];
+    }
+  /** The law or the order behind a duty that this leg cites ended before the duty fell due, so that it was no longer owed:
+   *  the last day in force, `exact` or the latest it may be; what shows it, by the id of what its page opens by, `null`
+   *  where nothing found does; `thing`, what the case calls it, `null` where it doesn't; and what the case says: that it
+   *  ended and by which of its documents (`shown`); that it ended and what shows it, `named` as left out; or only that
+   *  something was left out (`others`), since what shows it can't be named, or nothing does. An owner brings it in by
+   *  connecting it to the question. It is of what is open to the whole project alone, and told alike to each owner: an
+   *  end that only something limited shows is told as a conflict with a record not shown (`EndUnshown`). */
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | {
+      readonly notice: "duty_ended";
+      readonly finding: QuestionId;
+      readonly leg: number;
+      readonly lastDay: string;
+      readonly exact: boolean;
+      readonly of: Id<string> | null;
+      readonly thing: AsData<LeftOutThing> | null;
+      readonly stated: "shown" | "named" | "others";
+    }
   /** These parts began as the assistant's draft, which the case says. */
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   | { readonly notice: "machine_drafted"; readonly parts: readonly MachineDraft[] }

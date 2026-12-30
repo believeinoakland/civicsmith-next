@@ -30,7 +30,7 @@ import { determinationCut, outcomeCut } from "./cut-rules.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
 import { outReached, saidHeld } from "./left-out.ts";
 import { namedOnly } from "./legs.ts";
-import type { Making, QuotedAs } from "./making.ts";
+import type { EventHere, Making, QuotedAs } from "./making.ts";
 import { goneSince } from "./moved.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
 import { pinsOf } from "./pins.ts";
@@ -162,8 +162,10 @@ export function cutByForm({ given }: State): Cut {
 const NOTHING_GIVEN = "[not shown: this document may list private persons, and isn't known to have been public]";
 /** The evidence of a copy, with nothing given from a list of private persons that wasn't public, nor from a document that
  *  wasn't public and that no member looked through yet, since it may be one: a leg names it whole, what was read there
- *  for a rule is left out, and no calculation or timeline is given where one names it. Of the words of a member that may
- *  repeat it, every telephone number and street address is left out, and every bare number that may be a telephone's.
+ *  for a rule is left out, and no calculation is given where one names it, nor a timeline where one gives the day of an
+ *  event, its kind, how it stands or whom it concerns, of one left out of it too, nor then any such event. Of a duty that
+ *  rests on one, or whose end one shows, it isn't said that its law ended, but only that something was left out. Of the
+ *  words of a member that may repeat it, every telephone number and street address is left out, and every bare number that may be a telephone's.
  *  They are cut too where that can't be told: while
  *  the part of the copy that shows them is unread, and where what shows them is something that the case doesn't carry,
  *  since nobody is ever asked to look through that. A case waits for that look, and a copy may be read before it. */
@@ -193,6 +195,10 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
     from.set(key, new Set(at));
   }
   const isOfUnlooked = (key: string): boolean => (from.get(key)?.size ?? 0) > 0;
+  /** Whether such a document gives the day of an event, its kind, how it stands or whom it concerns; and the events that
+   *  the timeline tells, in its order. */
+  const isEventOf = (one: EventHere | undefined): boolean => one?.saidBy.some((said) => isUnlooked(said)) !== false;
+  const staying = making.events.filter(({ isOut }) => !isOut);
   const shows = (by: Cite | { readonly notCarried: true }): boolean => {
     if ("notCarried" in by) return true;
     if (unlooked.size === 0) return false;
@@ -200,8 +206,7 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
     if (by.to === "leg") return facts.chain === null || from.get(by.finding)?.has(by.leg) === true;
     if (by.to === "finding") return facts.chain === null || isOfUnlooked(by.finding);
     if (by.to === "calculation") return isCalculated(by.calculation);
-    if (by.to === "timeline")
-      return by.lane === "they_did" && (facts.timeline === null || names(facts.timeline.theyDid[by.item]?.source));
+    if (by.to === "timeline") return by.lane === "they_did" && (facts.timeline === null || isEventOf(staying[by.item]));
     return by.to === "material" && isUnlooked(by.material);
   };
   /** Whether a side that `shows` says is of such a document gives what stands there, or what was worked out from it, and
@@ -244,15 +249,49 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
     }) ?? null;
   const outcomes = facts.outcomes?.map((one) => outcomeCut(cutting, one as unknown as CaseOutcome)) ?? null;
   const calculations = calculated.size > 0 ? null : facts.calculations;
-  const timeline = names(facts.timeline) ? null : facts.timeline;
+  // Nor where one gives only something else of an event than its day, or an event that was left out: the timeline names
+  // none of these, and the copy says that it isn't there.
+  const timeline = making.events.some(isEventOf) ? null : facts.timeline;
   const undrawn = [
     ...(calculated.size > 0 ? (["calculations"] as const) : []),
     ...(timeline === null && facts.timeline !== null ? (["timeline"] as const) : []),
   ];
-  const all = { ...facts, chain, contradictions, determinations, outcomes, calculations, timeline };
+  const { leftOut: was, ...rest } = facts;
+  const leftOut = leftOutCut(was ?? null, { was: facts.chain, is: chain, isTimed: timeline !== null });
+  const all = {
+    ...{ ...rest, chain, contradictions, determinations, outcomes, calculations, timeline },
+    ...(leftOut === null ? {} : { leftOut }),
+  };
   return { ...evidence, undrawn: [...evidence.undrawn, ...undrawn], facts: all as unknown as CopyEvidence["facts"] };
 }
-type Leg = NonNullable<CopyEvidence["facts"]["chain"]>[number]["legs"][number];
+type Chain = CopyEvidence["facts"]["chain"];
+type LeftOut = NonNullable<CopyEvidence["facts"]["leftOut"]>;
+/** What a copy says was left out: of a duty of which it says no more that its law ended, only that something was; and the
+ *  events left out of the timeline only beside that. `null` for nothing. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+function leftOutCut(
+  leftOut: LeftOut | null,
+  { was, is, isTimed }: { readonly was: Chain; readonly is: Chain; readonly isTimed: boolean },
+): LeftOut | null {
+  const endedIn = (chain: Chain): ReadonlySet<string> =>
+    new Set(
+      chain?.flatMap(({ key, legs }) =>
+        legs.flatMap((leg, at) =>
+          "occurrence" in leg && leg.occurrence.ended !== undefined ? [JSON.stringify([key, at])] : [],
+        ),
+      ),
+    );
+  const [before, after] = [endedIn(was), endedIn(is)];
+  const isCut = before.size > after.size;
+  if (leftOut === null && !isCut) return null;
+  const { others, othersAside, ...named } = leftOut ?? { ...NOTHING_NAMED, others: false, othersAside: false };
+  const ends = named.ends.filter(({ finding, leg }) => after.has(JSON.stringify([finding, leg])));
+  const all = { ...named, ends, events: isTimed ? named.events : [], others: others || isCut, othersAside };
+  const isNothing = [all.rules, all.evidence, all.suggestions, all.events, all.ends].every((one) => one.length === 0);
+  return isNothing && !all.others && !othersAside ? null : all;
+}
+const NOTHING_NAMED = { rules: [], evidence: [], suggestions: [], events: [], ends: [] } as const;
+type Leg = NonNullable<Chain>[number]["legs"][number];
 function legCut(leg: Leg, unlooked: ReadonlySet<string>): Leg {
   if ("standard" in leg) {
     const { text, heldIn } = leg.standard;
@@ -261,8 +300,10 @@ function legCut(leg: Leg, unlooked: ReadonlySet<string>): Leg {
   }
   // Whom and what these name was read there.
   if ("occurrence" in leg) {
-    const { owedTo, heldIn } = leg.occurrence;
-    if (!heldIn.some((document) => unlooked.has(String(document)))) return leg;
+    const { ended, ...occurrence } = leg.occurrence;
+    const { owedTo, heldIn } = occurrence;
+    if (!heldIn.some((document) => unlooked.has(String(document))))
+      return ended?.shownIn.some((document) => unlooked.has(String(document))) ? { ...leg, occurrence } : leg;
     const none = { duty: NOTHING_GIVEN, owedBy: NOTHING_GIVEN, owedTo: owedTo === null ? null : NOTHING_GIVEN };
     return { ...leg, occurrence: { ...none, due: null, heldIn } };
   }

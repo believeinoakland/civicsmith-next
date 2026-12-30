@@ -1,5 +1,6 @@
 // What Case reads and remembers, whose draft it shows, and what the draft's findings and documents are called.
 
+import type { EndToldOtherwise } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { DraftPart } from "@civicsmith/slice-case-drafts";
 import type { ToCover } from "@civicsmith/slice-renditions";
@@ -67,6 +68,8 @@ export type Reads = {
   readonly draft?: Draft;
   readonly copy?: Answer<"readReviewCopy">;
   readonly check?: Beside<Answer<"checkCase">, Answer<"readCandidate"> | Held>;
+  /** For a next edition, the project's drafts, and among them the one that the last edition was published from. */
+  readonly last?: Beside<Draft, Beside<Answer<"drafts">, Draft>>;
   readonly questions?: Beside<Draft, Beside<Question, Held>>;
   readonly stances?: Answer<"stances">;
   /** The acts that are set beside rules: those chosen for the case, and what else its owners may choose. */
@@ -202,11 +205,13 @@ type Conflict = {
   readonly conflict: string;
   readonly stated: "in_tension" | "explained" | "held_irreconcilable" | "record_not_shown";
   readonly unseen: boolean;
+  /** Of one that is a duty of whose law's end something not open to all the project tells otherwise. */
+  readonly end?: EndToldOtherwise;
 };
 /** Each contradiction in the record that the case has to tell of: one that no owner has acknowledged, with the stamp of
  *  what is acknowledged; or one that somebody did, with who and when. */
 // canon:kz6rn4 — The disclosure is stated and attributed
-export const conflictsIn = ({ wants, notices }: Answer<"checkCase">) => [
+export const conflictsIn = ({ wants, notices }: Pick<Answer<"checkCase">, "wants" | "notices">) => [
   ...wants.flatMap((one) =>
     one.want === "conflict_acknowledged"
       ? [{ ...(one as Conflict), shown: String(one.shown), acknowledged: null, readInPart: false }]
@@ -219,8 +224,12 @@ export const conflictsIn = ({ wants, notices }: Answer<"checkCase">) => [
   ),
 ];
 
+/** Those of them that stand in the record, by their ids, which words may be written on and a sentence may cite. */
+export const contradictionsIn = (checked: Parameters<typeof conflictsIn>[0]): readonly string[] =>
+  conflictsIn(checked).flatMap(({ conflict, end }) => (end === undefined ? [conflict] : []));
+
 /** The documents something is wanted of, each once. */
-export const wantedOf = ({ wants }: Answer<"checkCase">): readonly string[] =>
+export const wantedOf = ({ wants }: Pick<Answer<"checkCase">, "wants">): readonly string[] =>
   wants.flatMap((one) =>
     "document" in one
       ? [one.document as string]
@@ -230,9 +239,9 @@ export const wantedOf = ({ wants }: Answer<"checkCase">): readonly string[] =>
           ? [one.for.attested as string]
           : [],
   );
-export const candidatesOf = (checked: Answer<"checkCase">): readonly string[] =>
+export const candidatesOf = (checked: Pick<Answer<"checkCase">, "wants" | "notices">): readonly string[] =>
   conflictsIn(checked)
-    .filter(({ unseen }) => !unseen)
+    .filter(({ unseen, end }) => !unseen && end === undefined)
     .map(({ conflict }) => conflict);
 /** The contradictions the case has to tell of, as they are read; and the documents something is wanted of. */
 export const candidatesRead = ({ readings: { check } }: CaseView): readonly Reading<Answer<"readCandidate">>[] => {
@@ -281,6 +290,22 @@ export function asks(address: Address, memory: Memory): Asks {
             ...candidatesOf(checked).map((candidate) => look(OPS.readCandidate, { candidate })),
             ...heldEach([...wantedOf(checked), ...documentsNoticed(checked.notices)]),
           ],
+        ),
+        last: each(whole, ({ stands }) =>
+          stands.as !== "next_edition"
+            ? []
+            : [
+                each(look(OPS.drafts, { project, after: null, limit: MOST }), ({ items }) =>
+                  items
+                    .filter(
+                      (one) =>
+                        one.stands.as === "published" &&
+                        one.stands.case === stands.case &&
+                        one.stands.edition === stands.edition - 1,
+                    )
+                    .map((one) => look(OPS.readDraft, { project, draft: one.draft })),
+                ),
+              ],
         ),
         questions: each(whole, (given) =>
           chosenOf(given)

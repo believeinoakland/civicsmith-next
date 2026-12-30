@@ -27,7 +27,8 @@ import { must } from "./values.ts";
  *    relation, and, of one withdrawn, by `undone` of the norm.
  *  - `bindings`: a fact by which a norm binds a body, by its id, by the norm it is of with that body (`bindingThing`), and,
  *    of an imposition, by the law it is by (`imposing`). An adoption, and that an office is outside a norm, bear on what is
- *    part of that body too, and are told by `carried` of the same; that one is outside all of a body names no norm, and is
+ *    part of that body too, and are told by `carried` of the same; an adoption bears on each other edition that the body
+ *    adopted too, and is told by `editionOf` of that one with the body; that one is outside all of a body names no norm, and is
  *    told by `OUTSIDE_ALL` with the office.
  *  - `dates`: that an event was placed at another date, by the event.
  *  - `questions`: that something under a finding moved, by the question.
@@ -50,6 +51,9 @@ export const workThing = (edition: string, finding: string): string => `${editio
 const bindingThing = (norm: string, body: string): string => `${norm} ${body}`;
 /** A norm of which a fact bears on the parts of the body it is of, as `bindings` and `unbound` name it before the body. */
 export const carried = (norm: string): string => `carried ${norm}`;
+/** A norm of which an adoption of another edition by the body bears, since it may have ended by that one, as they name it
+ *  before the body. */
+export const editionOf = (norm: string): string => `edition ${norm}`;
 /** That an office is outside all of a body, as they name it before the office. */
 export const OUTSIDE_ALL = "outside all";
 /** What one entry of a feed is about, at its position, and when it was; nothing for one that doesn't bear on a
@@ -68,6 +72,8 @@ export const declared = (norm: string): string => `declared ${norm}`;
 export const known = (norm: string): string => `known ${norm}`;
 /** A version of an instrument, by its key, as `norms` names it before the version's id. */
 export const versionOf = (key: string): string => `version ${key}`;
+/** Any portion of a norm, as a determination names it where what is done to one bears on the whole. No feed tells of it. */
+export const partsOf = (norm: string): string => `parts ${norm}`;
 /** A document that a change went with, as `norms` names it before the document's id. */
 export const REMOVED = "removed";
 /** An imposition, as `bindings` names it before the id of the law it is by. */
@@ -107,6 +113,15 @@ const normsMoved =
     const { changes, next } = normsChangedAfter(state.given.norms, after as never, limit);
     return { told: changes.map((one) => ({ position: one.position, at: one.at, things: about(state, one) })), next };
   };
+/** Of the norms that an adoption's entry names, those that may be other editions of the one adopted: of its kind, as the act
+ *  by which it was adopted seldom is. */
+function editionsIn({ given: { norms, whole } }: State, [norm, ...others]: readonly NormId[]): readonly NormId[] {
+  const kindOf = (one: NormId) => {
+    const read = normOf(norms, whole(), one);
+    return read.ok ? read.value.kind : null;
+  };
+  return norm === undefined ? [] : others.filter((one) => kindOf(one) === kindOf(norm));
+}
 const bindingsMoved =
   (isTold: (change: BindingChanged) => boolean): Reader =>
   (state, after, limit) => {
@@ -117,7 +132,12 @@ const bindingsMoved =
       const law = change.is === "imposition" && by !== undefined ? [`${imposing(change.fact)} ${by}`] : [];
       const isCarried = change.is === "adoption" || change.is === "outside";
       if (norm === undefined) return [change.fact, `${OUTSIDE_ALL} ${change.body}`];
-      const further = isCarried ? [bindingThing(carried(norm), change.body)] : [];
+      const further = [
+        ...(isCarried ? [bindingThing(carried(norm), change.body)] : []),
+        ...(change.is === "adoption" ? editionsIn(state, change.norms) : []).map((one) =>
+          bindingThing(editionOf(one), change.body),
+        ),
+      ];
       return [change.fact, bindingThing(norm, change.body), ...further, ...law];
     };
     return { told: changes.map((one) => ({ position: one.position, at: one.at, things: about(one) })), next };
