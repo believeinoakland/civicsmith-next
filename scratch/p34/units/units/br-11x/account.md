@@ -16,3 +16,4 @@ None is stopped for good. All words are English, as the check was.
 - A claim with a leg on another edition isn't judged at all.
 - A calculation's terms, a method note, a timeline item's and an outward act's words are members' words too, and still count as evidence (the notices don't name them).
 - A figure in any quote or date of the leg's paper bears out the claim, though of something else.
+11. A person named as a private party with nothing cited: cite what shows their act, tie or interest, or leave them out.
