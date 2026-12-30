@@ -654,14 +654,14 @@ function removable(view: QuestionView, { given: question, each }: Naming<Questio
       place: { at: "wait" as const, wait: String(wait) },
       words: what("screen.question.remove-wait", written(`“${waited}”`)),
     })),
-    ...(raised === null || raised.why === null
+    ...(raised === null || raised.why === null || raised.why === ""
       ? []
       : [{ place: { at: "surfaced_why" as const }, words: said("screen.question.remove-raised-why") }]),
     ...(question.state !== "divided"
       ? []
       : [
           ...basis.legs.flatMap(({ leg, note: noted }) =>
-            noted === null
+            noted === null || noted === ""
               ? []
               : [
                   {

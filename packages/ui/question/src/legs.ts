@@ -189,7 +189,8 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
     says: layout(
       "stack",
       ...notes.map((note) => layout("small", note)),
-      leg.note === null
+      // A note may be left out: an empty one of a reading taken up reads as none.
+      leg.note === null || leg.note === ""
         ? null
         : layout(
             "small",
