@@ -1,0 +1,13 @@
+# Port B #18, begun 30 December 2026, 15:13 UTC (main b01b11a74)
+- Arch #34 and Port #38 told 15:2x. New items go from 1304 (Arch); handover begins at 42%, closed by 50%. No code onto main before joint 39.
+- 15:15 four DRAWERS of 1261 papers going (brief b18-1261/brief.md): acts, plans, packets, registers -> b18-<x>/paper.md. Each then gets a blind reader, then the same worker builds.
+- NEXT: after joint 39 nagh8xrps+nb0k0387x, n9405thrp; after joint 40 n3d4cwks4
+- COUNT avoidable runs: 0
+- 15:15 Port #38: all of section A is free, office-acts too; it tells when joints 39, 40 are merged; aeae1684e0 touches slice/plans
+- 15:19 acts PAPER ready; BLIND READER going -> b18-acts/paper-read.md (brief b18-1261/blind.md); its drawer a14f0d577fc4c26d6 builds after
+- 15:20 registers PAPER ready, (a) five things in wizard-scripts (b) bundle column mended here; BLIND READER going -> b18-registers/paper-read.md; its drawer ab659c2beeb56ddfa builds after
+- 15:20 the drawers stand at 320-389K: a NEW worker builds from each paper + paper-read, not its drawer
+- 15:21 packets PAPER ready; BLIND READER going -> b18-packets/paper-read.md; the mark for a moved law (nzwg3fyp6) waits for joint 39 (endOn of substrate/norms)
+- 15:22 plans PAPER ready; BLIND READER going -> b18-plans/paper-read.md. FOUR readers at once now: no builder before one returns
+- 15:22 acts paper READ (paper-read.md governs); BUILDER going (brief b18-1261/build.md)
+- 15:24 registers paper READ; BUILDER going. Settled: by-name removal of a machine's words asks the whole store's holds (5qbxm3); told Port of slice/action-dates + slice/guides
