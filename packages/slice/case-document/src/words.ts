@@ -78,6 +78,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "copy.left_out.notes": "notes beside what is covered",
   "copy.left_out.links": "links beside what is covered",
   "copy.left_out.tracked_changes": "the log of changes",
+  "copy.left_out.whole_cells": "whole cells of a sheet, and results of its formulas, that could tell what is covered",
   "copy.left_out.chart_values": "values a chart kept",
   "copy.left_out.fonts": "letters of its fonts",
   "copy.left_out.hidden_words": "hidden words that may repeat what is covered",

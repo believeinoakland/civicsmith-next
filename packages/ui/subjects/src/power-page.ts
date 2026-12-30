@@ -32,14 +32,12 @@ import {
   after,
   atTimes,
   documentSaid,
-  entitiesOf,
   menu,
   menuAtOnce,
   type Named,
   named,
   namedWith,
   note,
-  pager,
   type Turned,
   timelineOf,
   utcDay,
@@ -47,11 +45,8 @@ import {
 } from "./parts.ts";
 import { documentsIn, partsOf } from "./power-said.ts";
 import { askNorm } from "./standard-page.ts";
-import { eventSaid, restsOnDocuments } from "./timeline-page.ts";
+import { askHappened, chooseHappened, HAPPENED, restsOnDocuments } from "./timeline-page.ts";
 
-/** The most acts on a page: as many events as are told apart at once by what they concerned (`named` of `parts.ts`). */
-// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
-export const ACTS = 20;
 /** The kinds of event that can use a power. */
 const USES = ["discretion", "waiver", "assessment"] as const;
 
@@ -114,7 +109,7 @@ export const askPower = (obligation: string, now: () => number): Ask<PowerRead> 
 export const linkedIn = ({ items }: Page<PowerUse>): readonly PowerUse[] => items.filter(({ linked }) => linked);
 export const askUses = (obligation: string, turned: Turned): Ask<UsesRead> =>
   namedWith(
-    look(OPS.usesOfPower, { obligation, from: null, to: null, after: after(turned), limit: ACTS }),
+    look(OPS.usesOfPower, { obligation, from: null, to: null, after: after(turned), limit: HAPPENED }),
     ({ items }) => ({ events: items.map(({ event }) => event) }),
     (page) =>
       linkedIn(page).length === 0
@@ -127,18 +122,7 @@ export const askUses = (obligation: string, turned: Turned): Ask<UsesRead> =>
           ],
   );
 export const askDone = (office: string, turned: Turned): Ask<Named<Page<Event>>> =>
-  named(
-    look(OPS.eventsFor, { entity: office, kinds: USES, from: null, to: null, after: after(turned), limit: ACTS }),
-    ({ items }) => ({
-      entities: items.flatMap(entitiesOf),
-      numbered: items.flatMap(({ concerns }) => numberedIn(concerns)),
-    }),
-  );
-const numberedIn = (concerns: Event["concerns"]): readonly string[] =>
-  concerns
-    .map(String)
-    .filter((id) => id.startsWith("ENT-"))
-    .slice(0, 1);
+  askHappened(office, { kinds: USES, from: null, to: null }, turned);
 export const askBehind = (event: string): Ask<Named<Event>> =>
   named(look(OPS.readEvent, { event }), (is) => ({ documents: restsOnDocuments(is) }));
 
@@ -317,17 +301,15 @@ export function linking(view: PowerView, obligation: string, office: string): Vi
   const name = `used-${turned.length}-${made}`;
   const timeline = layout("links", link(timelineOf([office]), withIcon("timeline", said("screen.power.record-one"))));
   return together(
-    state(atTimes(readings.events) ?? { is: "waiting" }, ({ given: { items, next }, names }) =>
-      items.length === 0 && turned.length === 0
+    state(atTimes(readings.events) ?? { is: "waiting" }, (events) =>
+      events.given.items.length === 0 && turned.length === 0
         ? note("screen.power.nothing-done")
         : form(
-            menu(
-              name,
-              "screen.power.which-act",
-              items.map((event) => ({ value: event.id, words: eventSaid({ event, names }) })),
-              "screen.power.which-act-help",
-            ),
-            pager("done", turned, next, (turnedEvents) => remember({ turnedEvents })),
+            chooseHappened({
+              ...{ name, events, turned },
+              ...{ label: "screen.power.which-act", help: "screen.power.which-act-help" },
+              turn: (turnedEvents) => remember({ turnedEvents }),
+            }),
             layout(
               "acts",
               act(OPS.linkUse, {

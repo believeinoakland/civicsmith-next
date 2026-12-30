@@ -510,6 +510,7 @@ const LEFT_OUT: Readonly<Record<LeftOutOfCopy, true>> = {
   notes: true,
   links: true,
   tracked_changes: true,
+  whole_cells: true,
   chart_values: true,
   fonts: true,
   hidden_words: true,
