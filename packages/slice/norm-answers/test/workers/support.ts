@@ -62,6 +62,7 @@ export async function declared(
     readonly supersedes?: string;
     readonly kind?: string;
     readonly text?: object;
+    readonly issuer?: object;
   } = {},
 ) {
   const cites = { document, extent: paragraph(0) };
@@ -73,7 +74,7 @@ export async function declared(
   const { id: norm } = await w.done("ann", declareNorm, {
     citation,
     kind: other.kind ?? "policy",
-    issuer: { name: "The Selectboard" },
+    issuer: other.issuer ?? { name: "The Selectboard" },
     held: { state: "text", text: [other.text ?? cites] },
     copy: {
       ...{ declared: through === undefined ? "official" : "codifier", saysOfItself: [] },

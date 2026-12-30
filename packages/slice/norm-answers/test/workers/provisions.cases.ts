@@ -1,7 +1,7 @@
 // What was done to a part of a rule that an act is judged by whole, to a section that a part had left, and to the section
 // by which a law imposes a rule: none of it is said firmly where the papers that count in the project leave it open.
 import assert from "node:assert/strict";
-import { recordImposition, recordOutside } from "@civicsmith/substrate-norm-binding";
+import { recordAdoption, recordImposition, recordOutside } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, roleKinds, type TemporalRole, writeRelation } from "@civicsmith/substrate-norms";
 import { recordOverride } from "@civicsmith/substrate-policies";
 import type { EventId } from "@civicsmith/substrate-time";
@@ -120,5 +120,64 @@ export const Cases = casesObject({
       assert.deepEqual(binds(), open("not_recorded"));
       await does(w, "repeals", law, "4", { date: "2026-02-01" });
       assert.deepEqual(binds(), { reads: "no" });
+    },
+
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  // canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
+  "that the act by which an office adopted a rule was repealed, or a later version of a law had begun, isn't settled by a paper that doesn't count here":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of: act } = await begun(w);
+      const { document: theirs } = await bring(w, "The new hall opened on 1 January 2026.", { limitedTo: [DUES] });
+      const opened = (await eventOn(w, theirs, "2026-01-01")) as EventId;
+      const rule = async (citation: string) => {
+        const { document } = await bring(w, `${citation}: a port posts its tolls at the gate.`);
+        return declared(w, document, "2019-05-01", undefined, citation);
+      };
+      const binds = (norm: string) => stood(w, act, { norm, portion: null }).binds;
+
+      const adopted = await rule("Harbour rules 5");
+      const { document: text } = await bring(w, "The city keeps harbour rules 5.");
+      const by = await declared(w, text, "2019-05-01", undefined, "City order 5", undefined, {
+        ...{ kind: "ordinance", issuer: { entity: act.office } },
+      });
+      await w.done("ann", recordAdoption, {
+        takes: { whole: true },
+        ...{ norm: adopted, body: null, act: { norm: by }, from: { date: "2019-05-01" }, detail: null, reason },
+        cites: first(text),
+      });
+      const { document: paper } = await bring(w, "Harbour rules 5 are not for the city.");
+      const outside = { body: act.office, of: { norm: adopted }, cites: first(paper), from: null, to: null, reason };
+      await w.done("ann", recordOutside, outside);
+      assert.deepEqual(binds(adopted), { reads: "yes" });
+      const { document: repeal } = await bring(w, "City order 5 is repealed once the new hall opens.");
+      const from = await declared(w, repeal, "2019-05-01", undefined, "City order 6", undefined, { kind: "ordinance" });
+      const relation = {
+        ...{ kind: roleKinds(normsOf(w)).repeals, from: { norm: from, path: null }, to: { norm: by, path: null } },
+        ...{ effective: { event: opened }, cites: first(repeal), detail: null, reason, proposal: null },
+      };
+      value(await writeRelation(lawsOf(w), await w.as("ann"), relation as Relation));
+      assert.deepEqual(binds(adopted), open("not_recorded"));
+
+      const imposed = await rule("Harbour rules 6");
+      const { document } = await bring(w, "Harbour Act: every port keeps harbour rules 6.");
+      const law = await declared(w, document, "2010-01-01", undefined, "Test Stat. § 8", undefined, {
+        kind: "statute",
+      });
+      const imposing = {
+        takes: { whole: true },
+        norm: imposed,
+        body: act.office,
+        by: { norm: law, path: null },
+        cites: first(document),
+        reason,
+      };
+      await w.done("ann", recordImposition, imposing);
+      assert.deepEqual(binds(imposed), { reads: "yes" });
+      const { document: revised } = await bring(w, "Harbour Act, revised: every port keeps its own rules.");
+      const { document: told } = await bring(w, "The revised act holds from 1 January 2027.", { limitedTo: [DUES] });
+      const start = { stated: true, event: await eventOn(w, told, "2027-01-01") };
+      await declared(w, revised, "2027-01-01", undefined, "Test Stat. § 8", undefined, { kind: "statute", start });
+      assert.deepEqual(binds(imposed), open("not_recorded"));
     },
 });
