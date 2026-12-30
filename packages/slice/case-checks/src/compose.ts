@@ -50,7 +50,12 @@ type Facts = C.CaseComposed["evidence"]["facts"];
 /** How often a case is composed again because a source's consent, or a document, moved while it was being composed. */
 const ATTEMPTS = 3;
 /** The wants that leave the text whole: the case could be stated, but not published. */
-const STATED_STILL: ReadonlySet<Wanted["want"]> = new Set(["credit_asked", "own_matter_stated", "person_facts_said"]);
+const STATED_STILL: ReadonlySet<Wanted["want"]> = new Set([
+  "credit_asked",
+  "own_matter_stated",
+  "person_facts_said",
+  "act_told_apart",
+]);
 
 /** What a case composed was made of, which judging it goes by: all that was read and gathered; the findings with their
  *  strength; the document with an empty part for each that could not be stated (`undrawn`), of which nothing is judged;
@@ -367,6 +372,7 @@ async function composedOn(
     named: slots.named,
     rowed: slots.rowed,
     causes: slots.causes,
+    actsBy: slots.actsBy,
     carried: slots.carried,
     leftOut: { ...making.rests.leftOut, ...slots.leftOut },
   };

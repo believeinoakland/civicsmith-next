@@ -19,7 +19,7 @@ import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { findingAt } from "@civicsmith/slice-publication";
 import { calculationForCase } from "@civicsmith/substrate-analysis";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { actShownBy, actTold } from "./act-told.ts";
+import { type ActApart, actShownBy, actTold } from "./act-told.ts";
 import { thingOf } from "./eyes.ts";
 import { isHeld, isKeptFrom, stillHeld } from "./held.ts";
 import { heldWhole, onFindingsHeld, pieceHeld } from "./once.ts";
@@ -125,7 +125,12 @@ const once = <T>(all: readonly T[]): readonly T[] => [
 
 /** A determination as this case can state it, by the whole record's read, before it is asked whether the call may be
  *  given it: the act as it is told, and each rule of it that the case has, with `held` cut to these. */
-export type Determined = { readonly held: DeterminationHeld; readonly act: Act; readonly rules: readonly Ruled[] };
+export type Determined = {
+  readonly held: DeterminationHeld;
+  readonly act: Act;
+  readonly apart: ActApart;
+  readonly rules: readonly Ruled[];
+};
 /** A rule of a determination, by which two are known to be the same. */
 export const ruleKey = ({ determination, norm, portion }: RuleOf): string =>
   JSON.stringify([determination, norm, portion]);
@@ -170,9 +175,13 @@ export class Determining {
     if (!office.ok) return "unread";
     const each = held.norms.map((norm) => asking(state, held, norm, can));
     const goes = (document: Id<string>) => each.map(({ of }) => can.mayGo(document, of)).includes(true);
-    const act: Act = { ...actTold(state, held, can, goes, each), office: office.value.label };
+    const { told, apart } = actTold(state, held, can, goes, each);
+    const { label } = office.value;
+    // The office judged is told always, in the data by the same name as in words.
+    const named = { ...told.named, office: { ...told.named.office, name: label } };
+    const act: Act = { ...told, named, office: label };
     const rules = each.flatMap((one) => ruled(state, held, one, can, act) ?? []);
-    return rules.length === 0 ? "without_rule" : { held, act, rules };
+    return rules.length === 0 ? "without_rule" : { held, act, apart, rules };
   }
 }
 /** How a rule of it reads in this case, `null` where none is stated. */

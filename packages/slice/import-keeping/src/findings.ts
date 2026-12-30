@@ -1,6 +1,5 @@
 // The findings of an edition as they are held beside its signed text, which stays in the file store: what a leg names,
 // what the edition published of each, and what came of recreating it.
-import type { ActNamed } from "@civicsmith/found-rule-questions";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { FrozenStrength } from "@civicsmith/slice-basis";
 import type { CaseDocument, FindingRole } from "@civicsmith/slice-case-document";
@@ -125,12 +124,6 @@ export function keepFacts(
   keepPieces(tx, edition, "lens", written(document.lens));
   keepPieces(tx, edition, "outcomes", written(outcomesIn(document)));
 }
-/** An act as a case that carries no numbers of it tells it: nothing settles that another is the same. */
-// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
-const actUnsettled = (office: string): ActNamed => ({
-  ...{ kind: null, days: null, office: { name: office, numbers: [] }, concerned: [], parties: [] },
-  ...{ within: null, rows: [], settles: false },
-});
 /** Each outcome that the text states of an act by a rule. */
 function outcomesIn({ determinations, chain }: CaseDocument): readonly OutcomeInHand[] {
   const ids = new Map(chain.map(({ key, inquiry }) => [key, inquiry as unknown as ImportedFindingId]));
@@ -141,7 +134,7 @@ function outcomesIn({ determinations, chain }: CaseDocument): readonly OutcomeIn
         ? []
         : [
             {
-              ...{ at: { determination, norm }, act: actUnsettled(act.office) },
+              ...{ at: { determination, norm }, act: act.named },
               ...{ list: rule.list, part: rule.part, reads: rule.worked.states.is, findings },
               restsElsewhere: findings.length < rests.length,
             },

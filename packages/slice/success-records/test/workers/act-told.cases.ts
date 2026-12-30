@@ -52,6 +52,36 @@ async function added(w: World, act: string, attestation: Parameters<typeof gover
 const actsOf = (given: Given) => given?.determinations.map(({ act }) => act);
 
 export const Cases = casesObject({
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  // canon:cg6zej — Publication ceremony
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "an act is told apart from what else its project sees, and another that comes to fit what is said voids what was prepared":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const [quay, pier] = [await entity(w, "contract", "The quay"), await entity(w, "contract", "The pier")];
+      const { document } = await bring(w, "The quay was awarded on July 1, 2024.");
+      const read = { document, extent: paragraph(0) };
+      const { id: award } = await w.done("ann", holdEventFound, {
+        ...{ kind: "award", status: "scheduled", passage: read, directness: "direct", where: null, concerns: [quay] },
+        ...{ within: null, date: { passage: read, kind: "meeting", value: day("2024-07-01"), method: "read" } },
+      } as never);
+      const determination = await its.determined("noncompliant", award);
+      const given = caseOf(w, its.found);
+      given.chosen.rules = rulesOf(w, determination);
+      assert.deepEqual((await given.read())?.acts, [
+        { determination, from: [document], zone: "America/Halifax", fits: null },
+      ]);
+      await given.moved();
+      await event(w, day("2024-07-01"), [pier]);
+      assert.equal(await given.moved(), false, "what the case says it concerned tells another of its day apart");
+      const other = await event(w, day("2024-07-01"), [quay]);
+      assert.equal(await given.moved(), true);
+      const [act] = (await given.read())?.acts ?? [];
+      const lacks = ["number", "party", "within"];
+      assert.deepEqual(act?.fits, { determination, lacks, alike: [other], mayBeMore: false });
+      assert.equal(await given.moved(), false, "what fitted already when it was prepared is no change");
+    },
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   "a hidden project's paper moves nothing in the case of another, whether its owner may see that project or not":

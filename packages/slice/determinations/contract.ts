@@ -536,9 +536,10 @@ export type ActTold = {
 /** Takes the handle; a project, an event it sees, `null` for one that may not be told of, and the office judged; the days
  *  that the outcome goes by with their zone (`NormRead.dated`), `null` where a norm has no list and the team no zone; the
  *  kind and the when that may be told, where the caller judged them, else `null`; and which passages may go where it is
- *  told, asked together of all that one statement rests on; and returns the act as it is told. Its day is written as the
- *  event gives it where the outcome goes by the same, a time by its day in that zone, and none for an event put off to a
- *  day not known, or canceled. A letter and a case call an act by this alone. Internal: it applies the project's sight,
+ *  told, asked together of all that one statement rests on; and returns the act as it is told, its words made of its data
+ *  (`actCalled` of `slice/case-facts`). Its days are the event's own where the outcome goes by the same, a time's its day
+ *  in that zone; none, in words and data, for a doubtful day, or an event put off to a day not known, or canceled. A
+ *  letter and a case call an act by this alone. Internal: it applies the project's sight,
  *  and no call's. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
@@ -550,6 +551,20 @@ export const actNamed: (
   goes: (passages: readonly PassageOfAct[]) => boolean,
   within?: CallContext,
 ) => ActTold = acting.actNamed;
+/** Takes the handle, an act as `actNamed` takes it, and the zone of its days, and returns `named`, all that the record
+ *  gives of it in its project, whatever of that may be told and whichever other acts there are; and `fitsAnother`, whether
+ *  what was told of it fits another act there, or not all could be looked through, by the days of the zone in which it was
+ *  told (`null` for none), which is that of its outcome and may be another. By these a prepared case is void where
+ *  what it says of an act has changed. Internal, as `actNamed` is. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const actHeld: (
+  determinations: Determinations,
+  act: Parameters<typeof actNamed>[1],
+  zone: string | null,
+  within?: CallContext,
+) => { readonly named: ActNamed; readonly fitsAnother: (told: ActNamed, zone: string | null) => boolean } =
+  acting.actHeld;
 
 /** What a determination is called for one norm. Of `asked_nothing`, `no_measure` and a norm of which none is stated, none
  *  of the three is true. */

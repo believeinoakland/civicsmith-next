@@ -108,6 +108,7 @@ export const caseCheckerDifference = vocabulary<Codes<At<CaseChecker.Difference,
   picture_differs: "A picture is not as the case says.",
   timestamp_differs: "A timestamp does not hold.",
   calculation_differs: "A calculation does not come out as the case says.",
+  act_words_differ: "What the case calls an act isn't what the details it gives of it make.",
   complete_edition_differs: "The complete edition in the file is not the one the signed case gives.",
 });
 

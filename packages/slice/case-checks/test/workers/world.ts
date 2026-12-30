@@ -204,6 +204,8 @@ export type Slots = {
   gone: boolean;
   /** The words of the second slot that a case was last asked about by. */
   words: readonly object[];
+  /** What a case told of its acts when it was last asked whether it moved. */
+  acts: readonly { readonly determination: string; readonly fitted: boolean }[];
   /** What each determination and outcome rests on. */
   restsOn: ReturnType<C.DeterminationsForCases["restsOn"]>[number];
   /** What is told went of each determination and outcome. */
@@ -230,6 +232,7 @@ export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
   against: [],
   unmentioned: [],
   unbroken: [],
+  acts: [],
   causeless: [],
   shownNoMore: [],
 };
@@ -248,6 +251,7 @@ export const slotsOf = starter(
     moved: { outward: 0, determined: 0 },
     gone: false,
     words: [],
+    acts: [],
     restsOn: [],
     removed: [],
     hides: false,
@@ -367,7 +371,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
         slots.published.push([project, carried, as]);
       },
       movedAfter: (project, of, after) => {
-        slots.words = of.words;
+        [slots.words, slots.acts] = [of.words, of.acts];
         slots.asked.movedAfter = of.rules;
         return movedAfter("determined")(project, of, after);
       },

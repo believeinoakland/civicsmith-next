@@ -146,12 +146,16 @@ export const ruled = (position: string, rules = RULES) => {
   const acts = [{ determination: "DETR-1", act: yes({ given, each: [] }) }];
   return yes({ given: { position }, each: [beside(draft({ rules }), [{ acts, stated: [], isPart: false }])] });
 };
+const NAMED = {
+  ...{ kind: "meeting", days: null, office: { name: "City Clerk", numbers: [] }, concerned: [], parties: [] },
+  ...{ within: null, rows: [], settles: false },
+};
 const stated = { heldIn: [], rows: [], words: "w", title: "Posting", citedAs: "Gov. Code § 54954.2", portion: null };
 /** The same act as a case states it, by what each of its rules comes to. */
 export const determined = (...rules: readonly object[]) => [
   {
     ...{ determination: "DETR-1", rests: [], norms: [], cause: "not_established", effect: null },
-    act: { what: "The Council met", office: "City Clerk", when: null, actedBy: [] },
+    act: { what: "The Council met", named: NAMED, office: "City Clerk", when: null, actedBy: [] },
     rules: rules.map((one) => ({ ...stated, norm: "NORM-1", ...one })),
   },
 ];

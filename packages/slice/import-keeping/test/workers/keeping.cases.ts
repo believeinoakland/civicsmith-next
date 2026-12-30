@@ -119,7 +119,7 @@ export const Cases = casesObject({
   },
 
   // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
-  "what an edition states of each act and rule is held with what it rests on, and settles no act yet": async (
+  "what an edition states of each act and rule is held with the act's details and what it rests on": async (
     state,
     env: CasesEnv,
   ) => {
@@ -128,7 +128,8 @@ export const Cases = casesObject({
     const list = { list: "port-ellery-contracts-over-50000", version: 1, sha256: LEASE };
     const part = { key: "approval", speaksOf: "the vote", notLookedAt: ["the clerk's copy"] };
     const stated = { portion: null, list, part, worked: { states: { is: "not_followed" } } };
-    const act = { what: "An award", office: "City Council", when: null, actedBy: [] };
+    const named = { kind: "award", office: { name: "City Council", numbers: [] }, settles: true };
+    const act = { what: "An award", named, office: "City Council", when: null, actedBy: [] };
     const [mine] = caseOf().chain;
     assert.ok(mine !== undefined);
     const here = { from: "this_case", finding: mine.key };
@@ -150,11 +151,8 @@ export const Cases = casesObject({
       ],
     );
     assert.deepEqual(
-      told.map(({ act: { office, settles } }) => [office.name, settles]),
-      [
-        ["City Council", false],
-        ["City Council", false],
-      ],
+      told.map((one) => one.act),
+      [named, named],
     );
   },
 

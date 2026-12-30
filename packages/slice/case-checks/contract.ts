@@ -81,7 +81,7 @@
 // why a timestamp may not be shown, or that a member has left.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { ListPart, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
+import type { ActNamed, ListPart, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
 import type { Gathering } from "@civicsmith/intake-gathering";
 import type { Sources } from "@civicsmith/intake-sources";
@@ -133,6 +133,7 @@ import type { Bar, LegTarget } from "@civicsmith/slice-basis";
 import type { Bias } from "@civicsmith/slice-bias";
 import type {
   Acknowledged,
+  ActFits,
   CaseFault,
   CaseNotice,
   CaseWant,
@@ -896,6 +897,10 @@ export type RulesHad = {
  *    `unmentioned`, what was left out of a question and is not mentioned in the case;
  *    `unbroken`, the outcomes carried whose breach the case doesn't state as one, and the cures whose later act it doesn't
  *    state as having followed the rule;
+ *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
+ *    whoever has a document's words left out of a copy; the zone in which its days are told, that of its outcome, `null`
+ *    for none; and what of it would fit another act too (`ActFits`), `null` where
+ *    nothing does: whichever other act it is, that one fits is told alike to every call;
  *    `causeless`, the determinations of which a cause is stated that the case can't show, though the record holds what
  *    does; and
  *    `shownNoMore`, what no held document shows any more: a determination left out for its act, or stated without its
@@ -930,8 +935,11 @@ export type RulesHad = {
  *    held. One that waits (`waiting`) isn't told, nor an outcome that does, since a case that states nothing of it is
  *    not changed by it; it is told once it waits no more. Nor is a determination of another act than those of the chosen
  *    rules, since merely made it changes nothing; one of the same act is, as it may have to be named (`RulesLeftOut`).
- *    `words` names each determination the case states with its cause, and each outcome it states, none while it is being composed: `expunged` is of those words. What an outcome was
- *    worked out from is in the mark of its determination, so a thing laid or left out is told though the outcome is the
+ *    `words` names each determination the case states with its cause, and each outcome it states, none while it is being composed: `expunged` is of those words. `acts` is what the case
+ *    tells of the act of each, none while it is being composed, in which zone, and whether that fitted another act
+ *    then: that it now does, or no more does, is told, and so is a change of what the record gives of the act of a chosen rule; but not
+ *    another act of its kind and day that what is told doesn't fit. What an outcome was
+ *    worked out from is in the mark of its determination; so a thing laid or left out is told though the outcome is the
  *    same; that a member asked a question for what is missing is not told. It never asks how
  *    a prepared case stands: two held cases would else ask each other without end. `within` is as `settles` takes it. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
@@ -985,6 +993,12 @@ export type DeterminationsForCases = {
     readonly against: readonly (RuleOf & { readonly named: boolean; readonly part: ListPart | null })[];
     readonly unmentioned: readonly (RuleOf & { readonly question: string; readonly document: Id<string> })[];
     readonly unbroken: readonly string[];
+    readonly acts: readonly {
+      readonly determination: Id<string>;
+      readonly from: readonly Id<string>[];
+      readonly zone: string | null;
+      readonly fits: ActFits | null;
+    }[];
     readonly causeless: readonly Id<string>[];
     readonly shownNoMore: readonly Extract<CaseNotice, { readonly notice: "shown_no_more" }>["of"][];
   } | null>;
@@ -1028,7 +1042,15 @@ export type DeterminationsForCases = {
   readonly published: (project: Id<string>, carried: readonly string[], as: EditionRef) => void;
   readonly movedAfter: (
     project: Id<string>,
-    of: RulesAsked & { readonly words: readonly Waiting[] },
+    of: RulesAsked & {
+      readonly words: readonly Waiting[];
+      readonly acts: readonly {
+        readonly determination: Id<string>;
+        readonly told: ActNamed;
+        readonly zone: string | null;
+        readonly fitted: boolean;
+      }[];
+    },
     after: string | null,
     within?: CallContext,
   ) => SlotMoved;

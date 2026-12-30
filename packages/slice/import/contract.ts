@@ -83,6 +83,7 @@ import type {
   MarkCounts,
   MaterialTaken,
   NotYetChecked,
+  OutcomeInHand,
   PositionMalformed,
   PublisherMove,
   PublisherSays,
@@ -128,6 +129,7 @@ import {
   registerPublisherWordsCopied as registerPublisherWordsCopiedImpl,
   registerWrittenOn as registerWrittenOnImpl,
 } from "./src/handle.ts";
+import { outcomesAccepted as outcomesAcceptedImpl } from "./src/outcomes.ts";
 import { IMPORT_READINGS as IMPORT_READINGSImpl } from "./src/readings.ts";
 import { importedDocument as importedDocumentImpl } from "./src/reads.ts";
 import { startImport as startImportImpl } from "./src/start.ts";
@@ -1001,6 +1003,26 @@ export const importsExpungedUnderHold: (
 // canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
 export const acceptedFindings: (importing: Importing) => AcceptedFindingReader = acceptedFindingsImpl;
+/** An outcome that an accepted case of another team's states: the act as it tells it; the published list by which it was
+ *  worked out, by its digest; the part of the rule; the outcome; and `in`, whose case it is, which edition, the findings
+ *  that the outcome rests on, as a leg names them, and the stake that its team declares in the matter, as last read. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+export type OutcomeOfAccepted = Pick<OutcomeInHand, "act" | "list" | "part" | "reads"> & {
+  readonly in: {
+    readonly team: string;
+    readonly case: Id<"CASE">;
+    readonly edition: number;
+    readonly findings: readonly (ImportedFindingRef & { readonly kind: "imported_finding" })[];
+    readonly stake: { readonly says: string } | "none_declared" | "not_read";
+  };
+};
+/** Takes the handle, and returns at once every outcome that counts for this team now: of the newest edition that it knows
+ *  of a case, not withdrawn, each whose every finding is accepted, the acceptance in force, and that rests on no other
+ *  edition's, which no acceptance of this one covers. Internal: it applies no sight, for every member sees an accepted
+ *  case. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+// canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
+export const outcomesAccepted: (importing: Importing) => readonly OutcomeOfAccepted[] = outcomesAcceptedImpl;
 /** What a case of this team's states of another team's finding it rests on, but for two things its preparer adds: how
  *  the member who accepted appears, by the level they chose, and what is missing in the case's own words. `missing` is
  *  what the finding lacks, and `caveats` what the check does not show of it, that it is that team's at all among them;

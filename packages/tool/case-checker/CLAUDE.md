@@ -40,7 +40,7 @@ What each publication check says and how a grade is worked out are `slice/case-j
 | `check.ts`, `progress.ts`                                                      | the steps of a check, and where a paused one stands      |
 | `pictures.ts`, `timestamps.ts`, `signatures.ts`, `calculations.ts`, `cells.ts` | how each kind of file is judged                          |
 | `answer.ts`, `whose.ts`, `strengths.ts`                                        | the answer: what each thing found is of, and each result |
-| `rules.ts`                                                                     | each rule worked out again, and how its list stands      |
+| `rules.ts`, `acts.ts`                                                          | each rule worked out again, and how its list stands; what each act is called, and which acts of two cases are one |
 | `reweigh.ts`, `reader-lens.ts`, `seals.ts`, `keys.ts`                          | the lens, the opened seals, the published keys           |
 | `specification.ts`, `program.ts`                                               | the published words of the format; the program           |
 

@@ -116,6 +116,17 @@ test("an edition a determination rests on is told by its place and its manifest,
   assert.match(text, new RegExp(`\\[rests_on\\.determined .* on=2 .* determination=1 manifest=${manifest}`));
 });
 
+// canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+test("another case's document given beside is compared by its acts, and one that isn't one ends 2", async () => {
+  const beside = { "other.md": writeCaseDocument(doc) };
+  const { status, text } = await run(["case.zip", "--other", "other.md"], beside);
+  assert.equal(status, 0);
+  assert.ok(text.includes("[acts.none_same "));
+  const not = await run(["case.zip", "--other", "x.md"], { ...beside, "x.md": "not a case" });
+  assert.equal(not.status, 2);
+  assert.ok(not.text.includes("[program.case_not_read file=x.md"));
+});
+
 test("a case with no finding never ends 0", async () => {
   const empty = await pack({ ...caseOf(), chain: [], findings: [] });
   assert.equal((await run(["e.zip"], { "e.zip": empty.parts[0] as Uint8Array })).status, 1);
@@ -322,7 +333,7 @@ test("as JSON it prints the answers whole on one line, a refusal among them", as
   assert.equal(status, 0);
   assert.equal(lines.length, 2);
   const answer = JSON.parse(text) as Record<string, { findings: readonly { result: string }[] }>;
-  assert.deepEqual(Object.keys(answer).sort(), ["check", "parts", "reweighing", "seals", "unused"]);
+  assert.deepEqual(Object.keys(answer).sort(), ["check", "others", "parts", "reweighing", "seals", "unused"]);
   assert.deepEqual(
     answer["check"]?.findings.map(({ result }) => result),
     ["recreated", "recreated"],
