@@ -769,7 +769,7 @@ export const bindsAt: Op<
  *  nor counted (the head's rule). `adoptionsRemoved`, `impositionsRemoved`, `reliancesRemoved`, `outsideRemoved` and,
  *  where they are read, `commitmentsRemoved` tell whoever may see a letter, or could see a document since gone, that
  *  something read in it went from that list, and the day (`removedNotes` of `kernel/passages`), whatever is read again
- *  since, and nothing of whom it was about. */
+ *  since, and nothing of whom it was about. Whether one holds on a day, an adoption that ended among them, is `binds`' to tell. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
