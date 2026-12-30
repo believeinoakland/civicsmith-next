@@ -711,6 +711,10 @@ export const ACTS = {
     "Set aside",
     "It is kept apart and counts for nothing. It can still be taken up later.",
   ],
+  say_whether_against: [
+    "Say whether it speaks against the claim",
+    "It is kept with your name, for the project's members. You can say the opposite later.",
+  ],
   set_find_aside: [
     "Set this find aside",
     "It is kept apart, and offered to nobody again. What was found stays as it is, and you can still cite it.",
