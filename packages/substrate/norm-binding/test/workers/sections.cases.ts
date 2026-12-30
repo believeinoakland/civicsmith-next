@@ -11,7 +11,7 @@ import {
   writeRelation,
 } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { binds, readNorm, recordAdoption } from "../../contract.ts";
+import { binds, readNorm, recordAdoption, withdrawBinding } from "../../contract.ts";
 import {
   act,
   captured,
@@ -44,8 +44,9 @@ export const Cases = casesObject({
       const period = { start: on("2010-01-01", page(doc, 0)), end: on("2030-12-31", page(doc, 0)) };
       return { doc, norm: await norm(w, { kind, period, ...over }, doc) };
     };
-    const [code, bylaw, repealing] = [
+    const [code, other, bylaw, repealing] = [
       await made("standard"),
+      await made("standard", { citation: "Harbor code 2" }),
       await made("ordinance", { citation: "By-law 4", issuer: { entity: board } }),
       await made("ordinance", { citation: "By-law 9" }),
     ];
@@ -55,9 +56,9 @@ export const Cases = casesObject({
       ["6", 5],
     ] as const)
       await wrote(w, holdPortion, { norm: bylaw.norm.id, path: its, passage: page(bylaw.doc, at), requires: [] });
-    const adoption = (section: string | null | undefined, at = 4) => ({
-      ...{ norm: code.norm.id, body: null, cites: page(bylaw.doc, at), from: { date: "2020-01-01" } },
-      ...{ act: { norm: bylaw.norm.id, ...(section !== undefined && { path: section }) } },
+    const adoption = (section: string | null, its = code) => ({
+      ...{ norm: its.norm.id, body: null, cites: page(bylaw.doc, 4), from: { date: "2020-01-01" } },
+      act: { norm: bylaw.norm.id, path: section },
       ...{ takes: { whole: true }, detail: null, reason },
     });
     refusedWith(await act(w, recordAdoption, adoption("7")), "portion_unknown");
@@ -65,8 +66,10 @@ export const Cases = casesObject({
     refusedWith(await act(w, recordAdoption, adoption("")), "arguments_malformed");
     const unnamed = await wrote(w, recordAdoption, adoption(null));
     assert.deepEqual(unnamed.act, { norm: bylaw.norm.id });
+    await wrote(w, withdrawBinding, { fact: unnamed.id, reason: "It names no section." });
     const named = await wrote(w, recordAdoption, adoption("5"));
     assert.deepEqual(named.act, { norm: bylaw.norm.id, path: "5" });
+    await wrote(w, recordAdoption, adoption("5(a)", other));
 
     const repealed = async (its: string, date: string) =>
       value(
@@ -77,13 +80,15 @@ export const Cases = casesObject({
           ...{ cites: whole(repealing.doc), effective: { date }, detail: null, reason, proposal: null },
         }),
       );
-    const answerOn = (date: string) => {
-      const read = value(binds(w.bindings, w.ctx.ann, { norm: code.norm.id, path: null, body: board, date }));
+    const answerOn = (date: string, its = code) => {
+      const read = value(binds(w.bindings, w.ctx.ann, { norm: its.norm.id, path: null, body: board, date }));
       return read.answer === "undetermined" ? read.why : read.answer;
     };
-    // The item that shares the page was repealed: whether the section named adopts still can't be told.
+    // The item that shares the page was repealed: what that item adopted is over, and of the section around it that can't
+    // be told.
     await repealed("5(a)", "2024-03-01");
     assert.deepEqual([answerOn("2024-02-29"), answerOn("2024-03-01")], ["binds", "adoption_undetermined"]);
+    assert.deepEqual([answerOn("2024-02-29", other), answerOn("2024-03-01", other)], ["binds", "not_recorded"]);
     await repealed("5", "2025-03-01");
     assert.equal(answerOn("2025-03-01"), "not_recorded");
   },

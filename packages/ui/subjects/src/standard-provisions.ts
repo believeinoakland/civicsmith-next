@@ -158,6 +158,7 @@ function overriding(view: StandardView, norm: Norm, portions: NormRead["portions
   const provisionOf = provisionNamed(view, "override", {
     label: "screen.standard.override-part",
     passage: "screen.standard.part-passage",
+    first: "screen.standard.override-enter-first",
   });
   const until = (
     chosen: string | null | undefined,

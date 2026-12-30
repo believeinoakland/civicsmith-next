@@ -10459,6 +10459,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.override-by-help": {
     en: "Look for it by how it is cited. Only another policy or public commitment can be recorded here.",
   },
+  "screen.standard.override-enter-first": {
+    en: "This can't be recorded until that provision is entered: an override names a provision of each policy. Open that policy's page, enter the provision under “What each provision requires”, then begin this again. Your team has to hold that policy's text.",
+  },
   "screen.standard.override-no-part": {
     en: "To record a policy that overrides a provision of this one, enter that provision first, under “What each provision requires”.",
   },
@@ -10475,10 +10478,13 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.standard.part-changed-on": { en: "What changed:" },
   "screen.standard.part-enter-first": {
-    en: "This can't be recorded until that provision is entered: without it, the record would say that it is done to the whole rule. Open that rule's page, enter the provision under “What each provision requires”, then come back. Your team has to hold that rule's text.",
+    en: "This can't be recorded until that provision is entered: without it, the record would say that it is done to the whole rule. Open that rule's page, enter the provision under “What each provision requires”, then begin this again. Your team has to hold that rule's text.",
   },
   "screen.standard.part-first": { en: "Enter that provision on its rule's page first." },
   "screen.standard.part-imposing": { en: "Which provision of that law says so?" },
+  "screen.standard.part-its-passage": {
+    en: "That provision was entered with this passage. Check that it is the one meant:",
+  },
   "screen.standard.part-needed": { en: "Say which provision says so, or that it can't be told." },
   "screen.standard.part-needed-to": { en: "Say how much of the other rule it is done to." },
   "screen.standard.part-new-place": {
@@ -10517,7 +10523,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.standard.portion-path-needed": { en: "Write the provision's number." },
   "screen.standard.portion-requires": { en: "Does that passage say what somebody has to do, or must not do?" },
-  "screen.standard.portion-requires-help": { en: "If it does, its words are shown as what the provision requires." },
+  "screen.standard.portion-requires-help": {
+    en: "If it does, the whole passage is shown as what this provision requires.",
+  },
   "screen.standard.portion-requires-needed": { en: "Say whether the passage says what somebody has to do." },
   "screen.standard.portion-requires-no": { en: "No, or it can't be told" },
   "screen.standard.portion-requires-yes": { en: "Yes" },

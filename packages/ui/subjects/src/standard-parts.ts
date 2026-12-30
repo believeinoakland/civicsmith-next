@@ -211,8 +211,9 @@ export function doneBy(
   };
 }
 
-/** What of another rule something is done to: the whole of it, or a provision that its page lists. One that isn't listed, or
- *  can't be told, can't be recorded: a link that names none means the whole. So the page says where to enter it first. */
+/** What of another rule something is done to: the whole of it, or a provision that its page lists, shown with its passage,
+ *  so that whoever takes the wrong one can see it. One that isn't listed, or can't be told, can't be recorded: a link that
+ *  names none means the whole. So the page says where to enter it first. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:13aqb8 — A relation cites a passage of the "from" norm the viewer may read, and a relation from a portion to itself is refused
 export function doneTo(
@@ -221,32 +222,33 @@ export function doneTo(
   label: Phrase,
 ): { readonly fields: ViewPart; readonly given: () => { readonly path: HeldPortion["path"] | null } | Missing } {
   const stands = view.memory.part[key];
+  const one = chosenOf(view, key);
   return {
     fields: isUnchosen(view, key)
       ? null
-      : state(readOf(view, key), ({ given: { portions } }) =>
+      : state(readOf(view, key), ({ given: { portions }, names }) =>
           together(
             partIn(view, key, label, portions, [
               { value: WHOLE, words: "screen.standard.part-all" },
               { value: UNTOLD, words: "screen.standard.part-unknown" },
             ]),
+            one !== null ? citedBy("screen.standard.part-its-passage", one, names) : null,
             stands === UNTOLD ? together(note("screen.standard.part-enter-first"), ruleOf(view, key)) : null,
           ),
         ),
     given: () => {
       if (stands === WHOLE) return { path: null };
-      const one = chosenOf(view, key);
       if (one !== null) return { path: one.path };
       return { missing: stands === UNTOLD ? "screen.standard.part-first" : "screen.standard.part-needed-to" };
     },
   };
 }
 
-/** A provision that has to be named, with the passage it was entered with. */
+/** A provision that has to be named, with the passage it was entered with; `first` says why, where it isn't listed. */
 export function provisionNamed(
   view: StandardView,
   key: PartKey,
-  words: { readonly label: Phrase; readonly passage: Phrase },
+  words: { readonly label: Phrase; readonly passage: Phrase; readonly first: Phrase },
 ): {
   readonly fields: ViewPart;
   readonly given: () => { readonly path: HeldPortion["path"]; readonly cites: HeldPortion["passage"] } | Missing;
@@ -260,7 +262,7 @@ export function provisionNamed(
           together(
             partIn(view, key, words.label, portions, [{ value: UNTOLD, words: "screen.standard.part-unlisted" }]),
             one !== null ? citedBy(words.passage, one, names) : null,
-            stands === UNTOLD ? together(note("screen.standard.part-enter-first"), ruleOf(view, key)) : null,
+            stands === UNTOLD ? together(note(words.first), ruleOf(view, key)) : null,
           ),
         ),
     given: () =>

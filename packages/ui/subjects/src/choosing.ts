@@ -157,14 +157,15 @@ export type Source = {
   readonly excerpt: PassageHit["excerpt"] | null;
 };
 
-/** Looks for a passage: in the whole record, or in the documents named alone. */
+/** Looks for a passage: in the whole record; or in the documents named alone, and then for places in them, since whoever
+ *  names a part of a document is never offered all of it for that part. */
 export const lookForSource = (words: string, documents: readonly string[] | null = null): Ask<SearchAnswer> =>
   look(OPS.search, {
     ask: {
       query: words,
       within: documents === null ? { in: "whole", from: null } : { in: "documents", documents },
       only: null,
-      lanes: ["passages", "documents"],
+      lanes: documents === null ? ["passages", "documents"] : ["passages"],
       on: null,
       join: null,
     },

@@ -124,7 +124,10 @@ test("a provision is entered by its number and its passage, looked for in the ru
     null as never,
     (() => 0) as never,
   );
-  assert.ok(JSON.stringify(asked["source-portion"]).includes('"within":{"in":"documents","documents":["INFO-1"]}'));
+  const looked = JSON.stringify(asked["source-portion"]);
+  // Places in its text alone: the whole document is never offered for a part of it.
+  for (const part of ['"within":{"in":"documents","documents":["INFO-1"]}', '"lanes":["passages"]'])
+    assert.ok(looked.includes(part), part);
 });
 
 // canon:61zmpc — Amendment, repeal, renumbering and recodification are relations from captured enactments, adopted by a member where they change an answer
@@ -150,7 +153,10 @@ test("a law says which provision of it does something, and to what of the other:
   for (const role of ["renumbers", "recodifies"])
     assert.deepEqual(relates({ own: "untold", relate: "part 5(a)" }, role), missing("part-new-place"));
   const told = pageOf("ordinance", filled({ relate: "untold" }));
-  assert.deepEqual(says(told, "part-enter-first"), ["part-enter-first"]);
+  assert.deepEqual(says(told, "part-enter-first", "part-its-passage"), ["part-enter-first"]);
+  // The one chosen is shown with its passage, by which a member sees whether it is the one meant.
+  const named = pageOf("ordinance", filled({ relate: "part 5(a)" }));
+  assert.deepEqual(says(named, "part-enter-first", "part-its-passage"), ["part-its-passage"]);
 
   const carried = argsOf(pageOf("policy", filled({ own: "part 9", relate: "part 5(a)" })), OPS.recordImplements, {});
   assert.deepEqual(carried, {
@@ -232,6 +238,8 @@ test("an override names both provisions and what ends it, and stands on the page
   assert.deepEqual(records("part 5(a)", "event"), missing("until-event-needed"));
   assert.deepEqual(records("part 5(a)", ""), missing("until-needed"));
   assert.deepEqual(records("untold", "version"), missing("part-first"));
+  const unlisted = pageOf("policy", filled({ override: "untold" }));
+  assert.deepEqual(says(unlisted, "override-enter-first", "part-enter-first"), ["override-enter-first"]);
   assert.deepEqual(records("part 5(a)", "version", {}), missing("override-target-needed"));
 
   const held = {

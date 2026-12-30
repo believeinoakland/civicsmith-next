@@ -7,6 +7,7 @@ Item 1287; the flaw notice `n2455b02g`.
 - `ui/subjects`: whoever takes up a proposed adoption or imposition still can't name a provision there (`br-chapter.md`): it is recorded on the rule's own page.
 - `substrate/norms`: a provision that was entered with a wrong passage can neither be withdrawn nor entered anew at its number. The form says so before it is sent.
 - `substrate/norms`: a link that names no portion means the whole, so what was done to a part that nobody can name can't be recorded at all, and a day after it isn't undetermined by it.
+- `substrate/norms`: no act takes back a provision that was entered wrongly, and its number can't be entered again (`nxy87nzpv`). The form says so first.
 
 ## For the canon
 
