@@ -130,6 +130,15 @@ export async function begun(
     repeal: by as string | null,
   };
 }
+/** Has an office adopt a norm, by minutes of its own, on 1 May 2019. */
+export async function adopts(w: World, norm: string, office: string): Promise<void> {
+  const { document } = await bring(w, `Minutes of 1 May 2019: the city adopts ${norm}.`);
+  const event = await eventOn(w, document, "2019-05-01");
+  await w.done("ann", recordAdoption, {
+    ...{ norm, body: office, act: { event }, from: { event }, detail: null, reason: "The minutes say so." },
+    cites: { document, extent: paragraph(0) },
+  });
+}
 /** The things of a project as they are held in another. */
 export const inProject = <O extends { readonly project: string }>(of: O, project: string): O => ({ ...of, project });
 export type Of = Awaited<ReturnType<typeof begun>>["of"];

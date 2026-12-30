@@ -15,6 +15,7 @@ import { aboveOf } from "@civicsmith/world-stances";
 import { lay, leaveOut, normStatement, normsHeld } from "../../contract.ts";
 import { anew, checked, onPage, onScan, reader, scan } from "./scans.ts";
 import {
+  adopts,
   BYLAW,
   begun,
   COMPLAINTS,
@@ -262,6 +263,8 @@ export const Cases = casesObject({
       const held = at === undefined ? {} : { text: at };
       const law = await declared(w, document, "2010-01-01", undefined, citation, undefined, held);
       const by = await portion(law, "1", document, at);
+      // It displaces the section for the city, which it binds.
+      await adopts(w, law, whole.office);
       const cites = at ?? { document, extent: paragraph(0) };
       return w.done("ann", recordOverride, { by, target, until, cites, reason: "It says so." } as never);
     };

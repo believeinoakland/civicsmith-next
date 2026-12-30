@@ -152,11 +152,7 @@ function versionRests(
  *  one that was over on each day, or itself out of force, leaves the answer as it would be without it; and with every
  *  other version of it that the answer names. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
-function forceRests(
-  state: State,
-  { norm, portion, inForce }: NormShown,
-  span: Span,
-): readonly RestedOn[] | null {
+function forceRests(state: State, { norm, portion, inForce }: NormShown, span: Span): readonly RestedOn[] | null {
   if (inForce === null) return null;
   const { norms, whole } = state.given;
   const over =
@@ -201,12 +197,7 @@ const factsNamed = (restsOn: readonly BindingBasis[]): readonly string[] =>
  *  An answer that names something found for no body of that id
  *  was made of an office that was corrected since, and what shows it can't be told here. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-function bindingRests(
-  state: State,
-  office: string,
-  norm: NormShown,
-  span: Span,
-): readonly RestedOn[] | null {
+function bindingRests(state: State, office: string, norm: NormShown, span: Span): readonly RestedOn[] | null {
   const { given } = state;
   const { bindings, norms } = given;
   const above = bodiesAbove(bindings, given.whole(), { body: office as EntityId, date: null });

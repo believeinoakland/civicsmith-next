@@ -179,7 +179,9 @@ export function normThen(
   };
   // Both may turn between the first day and the last too: what the call may not see gives no day.
   const isOneDay = day.first === day.last;
-  const turns = isOneDay ? null : must(inForceTurns(norms, ctx, { norm: norm as NormId, path: portion }), "when a held norm turns");
+  const turns = isOneDay
+    ? null
+    : must(inForceTurns(norms, ctx, { norm: norm as NormId, path: portion }), "when a held norm turns");
   const later = turns === null ? [] : daysToAsk(day, [turns]).slice(1);
   const between = isOneDay ? [] : daysBinding(state, ctx, norm as NormId, body, day).slice(1);
   return accept({

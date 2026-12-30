@@ -1,0 +1,158 @@
+// How a rule stood for an act that is known only to a year, where it was displaced, or another law of its list was, for
+// some months between the first day and the last; for whom an override displaces a rule; and what a repeal of the portion
+// alone comes to beside one that doesn't count in the project.
+import assert from "node:assert/strict";
+import { recordOutside } from "@civicsmith/substrate-norm-binding";
+import { holdPortion, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
+import { recordOverride } from "@civicsmith/substrate-policies";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { DUES, value } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
+import { lawsOf, normsOf } from "@civicsmith/world/substrate-policies";
+import { normNamed, normStatement, readNormAnswers, stoodFor } from "../../contract.ts";
+import { adopts, BYLAW, begun, contract, declared, eventOn } from "./support.ts";
+import { answersOf, world } from "./world.ts";
+
+type W = Parameters<typeof answersOf>[0];
+const LAW = "A contract between a town and another public body needs no approval by the town's board.";
+
+/** The first portion that a norm holds: the paragraph of a document. */
+async function portionOf(w: W, norm: string, path: string, document: string) {
+  await w.done("ann", holdPortion, { norm, path, passage: { document, extent: paragraph(0) }, requires: [] });
+  return { norm, path };
+}
+/** The section on contracts, asked of by its portion, and a contract that its paper dates. */
+async function section(w: W, date: string) {
+  const paper = contract("£72,000").replace("on 3 March 2026", date.length === 4 ? `in ${date}` : "on 3 March 2026");
+  const { of: whole, text } = await begun(w, paper, date, null, { text: BYLAW, citation: "P.E.B.L. §" });
+  const target = await portionOf(w, whole.norm, "21", text);
+  const of = { ...whole, portion: "21" };
+  return { of, target };
+}
+type Asked = Awaited<ReturnType<typeof section>>["of"];
+/** An order in force over the days given, by which a portion is overridden while it is. */
+async function order(w: W, citation: string, [from, to]: readonly [string, string], target: Target) {
+  const { document } = await bring(w, `${citation}: it goes before the bylaw on contracts.`);
+  const norm = await declared(w, document, from, { on: to, by: document }, citation);
+  const by = await portionOf(w, norm, "1", document);
+  const cites = { document, extent: paragraph(0) };
+  await w.done("ann", recordOverride, { by, target, until: { revision: true }, cites, reason: "It says so." });
+  return norm;
+}
+type Target = Awaited<ReturnType<typeof portionOf>>;
+const stood = (w: W, of: Asked) => stoodFor(answersOf(w), named(of), null, null) ?? assert.fail("it is held");
+const named = (of: Asked) => of as Parameters<typeof stoodFor>[1];
+const kinds = (of: ReturnType<typeof stood>) => [...new Set(of.by.map(({ inForce }) => inForce?.answer))].sort();
+const shown = async (w: W, of: Asked) => (await w.done("ann", readNormAnswers, of)).norm.inForce;
+const isNamed = async (w: W, of: Asked) => {
+  const answer = normNamed(answersOf(w), await w.as("ann"), named(of));
+  return answer.ok ? "taken" : answer.code;
+};
+
+export const Cases = casesObject({
+  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+  // canon:84kats — An imprecise date is held as a band, graded, and never guessed
+  "of an act known to a year, a rule displaced from April to June isn't known to have stood, nor one that stood then alone":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, target } = await section(w, "2026");
+      assert.deepEqual([stood(w, of).inForce, stood(w, of).overriddenBy], [{ reads: "yes" }, []]);
+      await adopts(w, await order(w, "Order 4", ["2026-04-01", "2026-06-30"], target), of.office);
+      const now = stood(w, of);
+      assert.deepEqual([now.inForce, now.overriddenBy], [{ reads: "not_known", why: "act_undated" }, null]);
+      assert.deepEqual(kinds(now), ["in_force", "overridden"]);
+      const undated = { answer: "undetermined", reason: { eventUndated: of.event }, version: null };
+      assert.deepEqual(await shown(w, of), undated, "and so it is shown");
+      // Displaced before and after too, it is as little known, and is taken all the same.
+      await adopts(w, await order(w, "Order 3", ["2020-01-01", "2026-03-31"], target), of.office);
+      assert.equal(await isNamed(w, of), "taken");
+      const last = await order(w, "Order 5", ["2026-07-15", "2027-12-31"], target);
+      await adopts(w, last, of.office);
+      const between = stood(w, of);
+      assert.deepEqual([between.inForce, between.overriddenBy], [{ reads: "not_known", why: "act_undated" }, null]);
+      assert.equal(await isNamed(w, of), "taken", "it stood for two weeks in July");
+      // What displaced it on every day is told, and it isn't taken then.
+      await adopts(w, await order(w, "Order 6", ["2020-01-01", "2027-12-31"], target), of.office);
+      assert.equal(stood(w, of).inForce.reads, "yes");
+      assert.equal(await isNamed(w, of), "norm_not_in_force");
+    },
+
+  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+  "a law of the list that was displaced for some months of the act's year isn't known to have stood": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { of } = await section(w, "2026");
+    const { document } = await bring(w, LAW);
+    const act = await declared(w, document, "2010-01-01", undefined, "Test Stat. § 4.9", undefined, {
+      kind: "statute",
+    });
+    const target = await portionOf(w, act, "1", document);
+    const laws = async () => {
+      const out = normStatement(answersOf(w), await w.as("ann"), named(of), null);
+      return out.ok ? out.value.states.from.stands.laws.town_contracts_act : assert.fail(out.code);
+    };
+    assert.deepEqual(await laws(), { reads: "yes" });
+    await adopts(w, await order(w, "Order 4", ["2026-04-01", "2026-06-30"], target), of.office);
+    assert.deepEqual(await laws(), { reads: "not_known", why: "act_undated" });
+  },
+
+  // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+  // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+  "an override displaces a rule for an office that the overriding norm binds, and for no other": async (state, env) => {
+    const w = world(state, env);
+    const { of, target } = await section(w, "2026-03-03");
+    const by = await order(w, "Order 4", ["2020-01-01", "2027-12-31"], target);
+    assert.deepEqual([stood(w, of).inForce.reads, stood(w, of).overriddenBy], ["not_known", null], "it isn't recorded");
+    const { document } = await bring(w, "Order 4 is for the harbor board, and not for the city.");
+    const cites = { document, extent: paragraph(0) };
+    const outside = { body: of.office, of: { norm: by }, cites, from: null, to: null, reason: "It says so." };
+    await w.done("ann", recordOutside, outside);
+    assert.deepEqual([stood(w, of).inForce, stood(w, of).overriddenBy], [{ reads: "yes" }, []]);
+    assert.deepEqual(kinds(stood(w, of)), ["in_force"]);
+    assert.ok(stood(w, of).rests.map(String).includes(document), "what tells whom the order binds is told of");
+    const other = await order(w, "Order 5", ["2020-01-01", "2027-12-31"], target);
+    await adopts(w, other, of.office);
+    assert.deepEqual(kinds(stood(w, of)), ["overridden"]);
+    assert.equal(await isNamed(w, of), "norm_not_in_force");
+  },
+
+  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  "a portion's own repeal is told beside an earlier one of which the day stands in a paper of another project": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const kind = { kind: "ordinance" };
+    const { of: act } = await section(w, "2026-03-03");
+    const { document: text } = await bring(w, BYLAW);
+    const norm = await declared(w, text, "2019-05-01", undefined, "Harbour rules", undefined, kind);
+    const target = await portionOf(w, norm, "21", text);
+    const of = { ...act, norm };
+    type Written = Parameters<typeof writeRelation>[2];
+    const repeals = async (words: string, effective: object) => {
+      const { document } = await bring(w, words);
+      const from = await declared(w, document, "2019-05-01", undefined, "Harbour repeals", undefined, kind);
+      const relation = {
+        ...{ kind: roleKinds(normsOf(w)).repeals, from: { norm: from, path: null }, to: target },
+        ...{
+          cites: { document, extent: paragraph(0) },
+          effective,
+          detail: null,
+          reason: "It says so.",
+          proposal: null,
+        },
+      };
+      value(await writeRelation(lawsOf(w), await w.as("ann"), relation as Written));
+    };
+    assert.deepEqual(stood(w, of).inForce, { reads: "yes" });
+    const { document: hidden } = await bring(w, "The new hall opened on 1 January 2026.", { limitedTo: [DUES] });
+    const opening = await eventOn(w, hidden, "2026-01-01");
+    await repeals("Section 21 is repealed once the new hall opens.", { event: opening });
+    assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "boundNotStated" }, "nothing here gives its day");
+    await repeals("Section 21 is repealed from 1 February 2026.", { date: "2026-02-01" });
+    assert.deepEqual(stood(w, of).inForce, { reads: "no" });
+  },
+});
