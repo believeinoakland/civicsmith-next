@@ -57,6 +57,8 @@ export async function declared(
   through?: { readonly on: string; readonly by: string },
   other: {
     readonly start?: object;
+    readonly end?: object;
+    readonly restrictedTo?: readonly string[];
     readonly supersedes?: string;
     readonly kind?: string;
     readonly text?: object;
@@ -78,12 +80,12 @@ export async function declared(
       currentThrough:
         through === undefined ? null : { date: through.on, cites: { document: through.by, extent: paragraph(0) } },
     },
-    period: { start: other.start ?? bound(from), end: ended },
+    period: { start: other.start ?? bound(from), end: other.end ?? ended },
     basis: null,
     supersedes: other.supersedes ?? null,
     reason: "The city measures itself by it.",
     inquiry: null,
-    restrictedTo: null,
+    restrictedTo: other.restrictedTo ?? null,
     detail: null,
   } as never);
   return String(norm);

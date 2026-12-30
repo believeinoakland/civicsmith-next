@@ -15,6 +15,7 @@ import {
   boundOn,
   daysBinding,
   daysInForce,
+  eventDocuments,
   forceOn,
   forceTold,
   listOf,
@@ -92,11 +93,13 @@ function normCounts(state: State, { project, norm, portion }: Pair): boolean {
   return allCount(state, null, project, documentsIn(words));
 }
 /** The day on which a norm is judged as it is named: the act's as the outcome has it, or, where no document that counts
- *  gives one, as the event does. */
+ *  gives one, as the event does; of one that a paper which doesn't count dates, no day is known, for a refusal would tell of
+ *  it. */
 function dayNamed(state: State, pair: Pair): ActDay {
   const zone = zoneOf(state);
   const days = zone === null ? null : actHeld(state, null, pair, zone).days;
-  return days ?? actDay(state, pair.event);
+  if (days !== null) return days;
+  return allCount(state, null, pair.project, eventDocuments(state, pair.event)) ? actDay(state, pair.event) : "undated";
 }
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 export const normNamed: typeof C.normNamed = (handle, ctx, of) => {

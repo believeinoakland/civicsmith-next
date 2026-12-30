@@ -272,7 +272,7 @@ export const Cases = casesObject({
       const { reads, shows } = await read(w, of);
       return [reads, "none" in shows ? shows.none : null];
     };
-    // One that was over by then overrides nothing, where a paper that counts here says so.
+    // One that was over by then overrides nothing, where a paper that counts here says so; else it isn't known.
     const until = async (words: string, limits: object) =>
       eventOn(w, (await bring(w, words, limits)).document, "2026-02-01");
     const over = await until("The quay is open from 1 February 2026.", {});
@@ -282,7 +282,7 @@ export const Cases = casesObject({
     const { id: fact } = await overrides("Test Stat. § 6.2", "Until the bridge is open a town may sign any contract.", {
       event: hidden,
     });
-    assert.deepEqual(await told(), [null, "overridden"]);
+    assert.deepEqual(await told(), ["undetermined", null]);
     await w.done("ann", withdrawFact, { fact, reason: "It was read wrong." });
     assert.deepEqual(await told(), ["not_followed", null]);
     const named = "A contract between a town and another public body needs no approval by the town's board.";
