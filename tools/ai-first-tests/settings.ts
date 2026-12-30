@@ -19,7 +19,8 @@ export type Model = {
  *  - OpenAI's as https://developers.openai.com/api/docs/pricing had them on 28 December 2026 (standard; "30m write" and
  *    "12h write"; long above 272,000 tokens).
  *  - Anthropic's as https://platform.claude.com/docs/en/about-claude/pricing had them the same day (writes for 5 minutes
- *    and for 1 hour; long above 100,000 tokens).
+ *    and for 1 hour; long above 100,000 tokens). `claude-sonnet-5-6` as the same page had it on 30 December 2026: a long
+ *    call costs no more.
  *  - Google's as https://aistudio.google.com/docs/pricing had them the same day (paid, standard; what the AI thinks is
  *    charged as output; no price for a long call). It names no price for writing to the cache, but says that from
  *    12 January 2027 that costs 1.25 times the input on every Gemini 4 model. Whether `gemini-helium` is one isn't said,
@@ -56,6 +57,11 @@ export const MODELS: { readonly [id: string]: Model } = {
       above: 100_000,
       prices: { input: "0.50", cache_read: "0.05", cache_write: "0.625", cache_write_long: "1.00", output: "2.50" },
     },
+  },
+  "claude-sonnet-5-6": {
+    provider: "anthropic",
+    prices: { input: "2.00", cache_read: "0.10", cache_write: "2.50", cache_write_long: "4.00", output: "10.00" },
+    long: null,
   },
   "gemini-3.5-flash-lite": {
     provider: "google-ai-studio",
