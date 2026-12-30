@@ -27,7 +27,7 @@ import {
   readAction,
 } from "@civicsmith/slice-action-dates";
 import { openStatementProposals, proposeStatements, readLens } from "@civicsmith/slice-bias";
-import { openDraftings, proposeDrafting, readDraft } from "@civicsmith/slice-case-drafts";
+import { DRAFTING_FREE_WORDS, openDraftings, proposeDrafting, readDraft } from "@civicsmith/slice-case-drafts";
 import { openSuggestedVersions, readVersion, suggestVersion, versionsOf } from "@civicsmith/slice-citing";
 import { contentOfDocument, proposeCitable, readContent, readObservation } from "@civicsmith/slice-content";
 import { readCandidate } from "@civicsmith/slice-contradiction";
@@ -729,7 +729,7 @@ const PROPOSALS: readonly Proposal[] = [
     proposeDrafting,
     "propose_account",
     listed(openDraftings, (drafting) => ({ project: at(drafting, "project") })),
-    { ofProject: forProject },
+    { ofProject: forProject, free: DRAFTING_FREE_WORDS },
   ],
   [proposeForAction, "propose_for_action", listed(openActionProposals), { free: ACTION_FREE_WORDS }],
   [

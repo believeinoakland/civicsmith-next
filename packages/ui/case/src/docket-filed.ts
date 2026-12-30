@@ -7,6 +7,7 @@ import {
   act,
   called,
   day,
+  explained,
   expunged,
   field,
   form,
@@ -467,18 +468,22 @@ function removingInbox(view: DocketView, place: Taken<"expungeFromDocketInbox">[
   });
 }
 
+/** The summary drafted with one, `null` where none was: a text of nothing is told as none, whatever the cause. */
+const summaryOf = (one: Suggested): string | null => suggestionOf(one).summary || null;
+
 /** Taking up a suggestion, which files it as the member's own statement. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-// canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
+// canon:5sn82d — The assistant never writes a member's reason, and tells why it thought there was one only to a member who may see what that rests on
 function takingUp(view: DocketView, one: Suggested): View {
   const its = suggestionOf(one);
+  const summary = summaryOf(one);
   const from = its.from as unknown as { readonly name: string; readonly who: string; readonly grant?: unknown };
   const at = `take-${one.id}`;
   const preset: Preset = {
     chosen: { who: from.who, ...(from.grant !== undefined && { grant: String(from.grant) }) },
     ...{ at, case: its.case, kind: its.kind, edition: its.edition, picks: false, rests: true },
     machine: one.machine,
-    starts: { name: from.name, ...(its.summary !== null && { summary: its.summary }) },
+    starts: { name: from.name, ...(summary !== null && { summary }) },
   };
   return form(
     statingForm(view, preset),
@@ -496,9 +501,9 @@ function takingUp(view: DocketView, one: Suggested): View {
           const now = {
             ...its,
             from: fromIn(states as FilingStated),
-            summary: states.kind === "reaction" ? (states.summary?.words ?? null) : its.summary,
+            summary: states.kind === "reaction" ? (states.summary?.words ?? null) : summary,
           };
-          const isSame = JSON.stringify(now.from) === JSON.stringify(its.from) && now.summary === its.summary;
+          const isSame = JSON.stringify(now.from) === JSON.stringify(its.from) && now.summary === summary;
           return {
             ...{ proposal: one.id, states, came },
             taken: isSame ? { uptake: "as_proposed" } : { uptake: "edited", content: now },
@@ -524,10 +529,11 @@ const suggestionNamed = (one: Suggested): View => {
 /** Its document, why it may be one, and the summary that was drafted. */
 function suggestionSaid(read: SuggestedRead, one: Suggested): View {
   const its = suggestionOf(one);
+  const summary = summaryOf(one);
   return together(
     small(documentAmong(documentsBeside(read), its.document)),
-    layout("small", said("screen.docket.suggested-why"), called(" "), written(its.why)),
-    its.summary === null ? null : written(its.summary),
+    layout("small", said("screen.docket.suggested-why"), called(" "), explained(its.why)),
+    summary === null ? null : written(summary),
   );
 }
 const suggestedBy = (one: Suggested): View =>

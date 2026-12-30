@@ -12401,6 +12401,17 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.findings-say": {
     en: "A case is made of findings. You say of each whether the case rests on it or only shows it beside the rest.",
   },
+  "screen.case.against": { en: "What the record holds against each claim" },
+  "screen.case.against-means": {
+    en: "What is connected to each finding as cutting against its answer. Contradictions in the record stand further down, with what the case has to disclose.",
+  },
+  "screen.case.against-nothing": { en: "Nothing that you can see here is connected against it." },
+  "screen.case.against-unread": {
+    en: "What the case leaves out against its claims couldn't be read just now.",
+  },
+  "screen.case.against-suggested": {
+    en: "What an AI suggests against a claim is decided on by an owner, on the page where the case is published.",
+  },
   "screen.case.fixed": {
     en: "A case was published from this draft, so its words are fixed. What you would add goes into the next edition, in a draft of its own.",
   },
@@ -12650,7 +12661,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.timeline-none": { en: "The timeline of this case has no event." },
   "screen.case.timeline-owners": {
-    en: "You and the other owners choose which events stay. One that bears on a finding is still named, as left out.",
+    en: "You and the other owners choose which events stay. One that bears on a finding is still named, as left out. What the team itself published can't be left out.",
   },
   "screen.case.timeline-cited": {
     en: "A sentence that cites an event no longer rests on it once you leave it out. Unless something else shows what the sentence says, the case can't be signed with it.",

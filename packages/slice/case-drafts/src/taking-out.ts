@@ -6,7 +6,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { expunge, type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { readDraft, touch } from "./drafts.ts";
-import { citesIn, decidedProposal, heldProposal } from "./held-proposals.ts";
+import { tellingTo } from "./free-words.ts";
+import { citesIn, decidedProposal, type Held, heldProposal } from "./held-proposals.ts";
 import { dropKept, keptOfPart, keptVersion } from "./keeping.ts";
 import { accept, refuse } from "./outcome.ts";
 import { newStamp, partsOf, putPart, wordsKeyed } from "./parts.ts";
@@ -71,8 +72,8 @@ const proposalsOf = (shelf: Shelf, draft: C.CaseDraftId, is: C.Drafting["is"] | 
     )
     .map(({ proposal }) => String(proposal));
 
-/** A proposal, open or decided, which goes whole: one of which the call sees all that it cites, unless `goes` says by
- *  that which do. */
+/** A proposal, open or decided, which goes whole: one that the call is told of and sees all that it cites, unless `goes`
+ *  says by that which do. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function proposalAt(
   ctx: CallContext,
@@ -83,17 +84,18 @@ function proposalAt(
 ): readonly Going[] {
   const { project } = shelf;
   const key = { project, owner: id };
-  const isToGo = (proposal: C.Drafting) => goes(citesIn(proposal));
+  // One that the call isn't told of, by what its AI's words rest on, is not there for it.
+  const isToGo = (one: Held) => goes(citesIn(one.proposal)) && tellingTo(shelf, ctx)(one) !== null;
   const held = heldProposal(shelf, id);
   if (held !== null) {
-    if (held.draft !== draft || !isToGo(held.proposal)) return [];
+    if (held.draft !== draft || !isToGo(held)) return [];
     const mark = (tx: Transaction) => {
       runIn(tx, sql`DELETE FROM ${PROPOSAL} WHERE project = ${project} AND proposal = ${id}`);
     };
     return [{ table: PROPOSAL_WORDS, key, mark }];
   }
-  const decided = decidedProposal(shelf, draft, id);
-  if (decided === null || !isToGo(decided)) return [];
+  const decided = decidedProposal(shelf, id);
+  if (decided === null || decided.draft !== draft || !isToGo(decided)) return [];
   // Why it was set aside may quote it, and goes with it.
   const mark = (tx: Transaction) => {
     runIn(tx, sql`UPDATE ${DECIDED} SET reason = NULL, aside = NULL WHERE project = ${project} AND proposal = ${id}`);
