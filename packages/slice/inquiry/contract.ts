@@ -120,6 +120,7 @@ import { INQUIRY_ITEMS as INQUIRY_ITEMSImpl } from "./src/items.ts";
 import { INQUIRY_READINGS as INQUIRY_READINGSImpl } from "./src/readings.ts";
 import {
   questionOf as questionOfImpl,
+  questionSeen as questionSeenImpl,
   questionsChangedAfter as questionsChangedAfterImpl,
   registerWorkOrder as registerWorkOrderImpl,
   servesNow as servesNowImpl,
@@ -168,7 +169,13 @@ export type {
   VersionState,
   WaitId,
 } from "@civicsmith/slice-question-keeping";
-export { INQUIRY_ID, INQUIRY_TYPES, SUBJECTS_MAX, TEXT_MAX } from "@civicsmith/slice-question-keeping";
+export {
+  INQUIRY_ID,
+  INQUIRY_TYPES,
+  QUESTION_FREE_WORDS,
+  SUBJECTS_MAX,
+  TEXT_MAX,
+} from "@civicsmith/slice-question-keeping";
 
 // ---- binding ----
 
@@ -378,15 +385,22 @@ export const openQuestion: Op<
 
 /** Takes a question in the assistant's words, what it is about and what it rose from, and surfaces it in the run,
  *  marked as the machine's: one question for everything one check found alike. It cites nothing, groups nothing and
- *  concludes nothing, and until a member takes it up it says that nobody has judged it worth asking.
+ *  concludes nothing, and until a member takes it up it says that nobody has judged it worth asking. It may give no
+ *  reason, a text of nothing.
+ *
+ *  Its words are the AI's own until a member takes it up or words it otherwise (`QUESTION_FREE_WORDS`): whoever may not
+ *  see all that the run had read by then is told of no such question, by this package or any other of the family; and
+ *  once something of that is expunged, the question goes for good. Of one that a member worded otherwise they aren't
+ *  told why it was raised, nor in what words (rule "a question in an AI's words" of `slice/question-keeping`).
  *
  *  One surfaced in a run over a hidden project is seen only in that project until a member's act opens it.
  *
  *  The same words raised again join the question already surfaced with them, where the call may see that one and it is
- *  held as this one would be: to the same project, or to none. Any other is not told of, and this one is surfaced
- *  beside it. The instances are added, however many there are, and move nothing: a question taken up, deferred,
- *  dismissed or concluded stays as a member left it, and one that was divided is answered and is given none. Admitted
- *  to the assistant alone, in a run. */
+ *  held as this one would be: to the same project, or to none; and one that a member has worded otherwise since, only
+ *  where it may be told the words it was raised in. Any other is not told of, and this one is surfaced beside it. The
+ *  instances are added, however many there are, and move nothing: a question taken up, deferred, dismissed or concluded
+ *  stays as a member left it, and one that was divided is answered and is given none. Admitted to the assistant alone,
+ *  in a run. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:m3nb22 — A count is a disclosure
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
@@ -809,6 +823,12 @@ export type Question = {
 /** Takes the handle, the call's context and an id from outside, and returns the question, or refuses. */
 export const questionOf: (inquiries: Inquiries, ctx: CallContext, id: unknown) => Outcome<Question, QuestionUnknown> =
   questionOfImpl;
+/** Takes the handle, the call's context and an id from outside, and returns whether it is a question that the call may
+ *  see, as `questionOf` judges it, and reads nothing more of it. A package that names a question to a caller by its id
+ *  asks this and not the record, which knows nothing of an AI's words (rule: a question in an AI's words). */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const questionSeen: (inquiries: Inquiries, ctx: CallContext, id: unknown) => boolean = questionSeenImpl;
 
 /** Takes the handle and a question, and returns when it was first written in this team's record, or `null` for one
  *  not held: what `slice/publication` asks (`QuestionBegun`). Internal: it applies no sight. */

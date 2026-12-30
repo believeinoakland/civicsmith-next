@@ -1,5 +1,5 @@
 // What the packages above read of a question, and the order of the work over it.
-import { heldChangesAfter, heldQuestion } from "@civicsmith/slice-question-keeping";
+import { heldChangesAfter, heldQuestion, questionSeen as seen } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -20,6 +20,9 @@ export const questionOf: typeof C.questionOf = (inquiries, ctx, asked) => {
     limitedTo: limitedTo?.filter((project) => fence(ctx, project) === "open") ?? null,
   });
 };
+
+export const questionSeen: typeof C.questionSeen = (inquiries, ctx, id) =>
+  seen(State.of(inquiries).given.held, ctx, id);
 
 export const questionsChangedAfter: typeof C.questionsChangedAfter = (inquiries, after, limit) =>
   heldChangesAfter(State.of(inquiries).given.held, after, limit);

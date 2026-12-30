@@ -104,7 +104,8 @@ export async function surfaceRun(state: State, ctx: CallContext, args: ArgsOf<ty
   const made = state.transact(ctx, (tx) => {
     const project = projectOfRun(state, ctx);
     if (project === undefined) return refuse("arguments_malformed");
-    const why = textJudged(args.from.why, "reason");
+    // The assistant may give no reason, though it is asked for one.
+    const why = args.from.why === "" ? accept("") : textJudged(args.from.why, "reason");
     if (!why.ok) return why;
     const surfaced = openHeld(state.given.writing, tx, ctx, {
       words: args.question,
