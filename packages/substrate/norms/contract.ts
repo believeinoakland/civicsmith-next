@@ -1314,7 +1314,7 @@ export const versionInForce: (
  *  judges it: `not_in_force`; `undetermined` where it may have, or its end was taken back; `null` for nothing. `uncounted`
  *  names, beside what `isTakenBack` says, each relation that is as not recorded, each event that gives no day, so that what
  *  goes by it may have come on any, and the document of a stated end that is as none. `eventUndated`: nothing dates it. */
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 export const endOn: (
   norms: Norms,
   ctx: CallContext,

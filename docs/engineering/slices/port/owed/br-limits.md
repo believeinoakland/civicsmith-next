@@ -20,3 +20,4 @@ A target was told as met or not met by a norm of which another rule displaced a 
 - `substrate/analysis` `TargetReading` -> none: its `why` has two codes more, `displacement_undetermined` and `not_throughout` (`LimitUndetermined`), which `edge/words` words and `ui/subjects` shows in this change.
 - `substrate/obligations` `ruleStands` -> none: new, asked by `substrate/analysis` alone.
 - `substrate/obligation-forms` `MeasuredEvidence` -> none: a staling may have `meets`, given by `substrate/analysis` and read by `substrate/obligations`, both in this change.
+- `substrate/analysis` * -> none: the other items' comments say when a target is judged and what marks a calculation stale, and promise what they did.

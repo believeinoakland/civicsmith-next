@@ -37,7 +37,7 @@ const stood = (w: Parameters<typeof answersOf>[0], act: Awaited<ReturnType<typeo
 const open = (why: string) => ({ reads: "not_known", why });
 
 export const Cases = casesObject({
-  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a rule judged whole isn't known to have stood once a part of it was repealed or displaced; nor is a section of which a part was displaced":

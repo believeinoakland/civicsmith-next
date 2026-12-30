@@ -64,7 +64,7 @@ export const Cases = casesObject({
       assert.deepEqual(over(w, byEvent, "2026-02-01"), ["undetermined", { eventUndated: last.id }]);
     },
 
-  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
   "what moved a norm ends nothing, nor does an end that may have come with it, but where the move counts for nothing":
     async (s) => {
       const w = await world(s);

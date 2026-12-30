@@ -107,7 +107,7 @@ const dayBefore = (day: string | null): string | null => (day === null ? null : 
  *  from its event's band of days, or the event with no date it rests on. Those of `ends` act on all that is asked; those of
  *  `doubts` on a part of it, or on something that it may be part of, or amend a portion that holds it, by which it isn't
  *  known whether it reads as it did. */
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 // canon:8ghvb1 — Undetermined is a first-class answer
 function relationEnds(
   state: NormsState,
@@ -167,7 +167,7 @@ type Ending = {
 
 /** What ends the version, or what is asked of it, as a day has it (`null` for none, by which no end is taken back): the one
  *  place it is worked out, for a call or with no sight, which reads nothing of what took an end back. */
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 // canon:8ghvb1 — Undetermined is a first-class answer
 function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked, date: string | null): Ending {
   const seen = boundSeen(state, ctx, json<PeriodHeld>(row.period).end, madeAt(row));
@@ -488,7 +488,7 @@ function startOfActing(state: NormsState, ctx: CallContext, { by }: RelationEnd)
  *  and may say the same still. Whatever else may have ended or changed it leaves that open. `among` are the versions
  *  that are no later ones: its corrections, each asked by itself, and what it superseded. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 function endedAt(
   state: NormsState,
   ctx: CallContext,
@@ -709,7 +709,7 @@ function overridesSeen(
 
 /** The same, each with what the overriding portion's own bounds answer on the date, at most that it isn't known where the
  *  override may not reach all that is asked; and with what ends it. */
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 function* overridesOn(
   state: NormsState,
   ctx: CallContext,

@@ -170,7 +170,7 @@ export const Cases = casesObject({
     assert.deepEqual([await listed(ann), await listed(bo)], [[], [policy.id]]);
   },
 
-  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
   // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
   "what ended a norm no longer ends it for certain once a later vote reversed the one at which it ended, or that enacted the law which repealed it":
     async (s) => {

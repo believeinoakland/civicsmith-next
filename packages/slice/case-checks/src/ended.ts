@@ -41,7 +41,7 @@ const lastOf = (when: DateTime): string | null =>
 /** What shows the end of the law or the order of a duty to a sight, by the norm's own answer on the day after its last;
  *  `null` where that isn't told by one thing alone: another version, or a rule that took its place, may have gone on longer. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 function endFound(
   making: Making,
   source: ObligationFields["source"],
