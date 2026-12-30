@@ -72,7 +72,9 @@ export function fitsToo(told: ActNamed, held: ActNamed): boolean {
   if (!meet(told.days, held.days) || !told.rows.every((one) => isIn(held.rows, one))) return false;
   const [its, other] = [told.within, held.within];
   if (its !== null) {
-    if (other === null || its.kind !== other.kind || !meet(its.days, other.days)) return false;
+    if (other === null || !meet(its.days, other.days)) return false;
+    // One whose kind isn't told may be of any.
+    if (its.kind !== null && its.kind !== other.kind) return false;
     if (!its.rows.every((one) => isIn(other.rows, one))) return false;
   }
   return (["concerned", "parties"] as const).every((part) =>

@@ -27,6 +27,11 @@ test("an act is called by all that is told of it, and what is missing of the thr
   // One that is only a part of a number in the name is another number, and is told.
   const other: ActNamed = { ...bare, days: on, concerned: [{ name: "Contract 2041-17", numbers: no("41-17") }] };
   assert.equal(actCalled(other), "An award of 2041-05-03, concerning Contract 2041-17 (number 41-17)");
+  const within = (name: string, value: string) =>
+    actCalled({ ...bare, days: on, concerned: [{ name, numbers: no(value) }] });
+  assert.match(within("Ordinance 13.04", "13"), /Ordinance 13\.04 \(number 13\)$/u);
+  assert.match(within("Contract 1:41-203", "41-203"), /Contract 1:41-203 \(number 41-203\)$/u);
+  assert.match(within("Contract 2041-17, 2nd phase", "2041-17"), /2nd phase$/u);
   assert.equal(
     actCalled({ ...all, within: { kind: "meeting", days: day("2041-05-02"), rows: [] } }),
     `${known} 2041-05-02`,

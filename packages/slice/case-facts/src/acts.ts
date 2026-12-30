@@ -58,7 +58,8 @@ const listed = (all: readonly string[]): string => {
 /** Whether a name has a number in it as it stands, and not as a part of another. */
 const holds = (name: string, value: string): boolean => {
   const its = value.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&");
-  return value !== "" && new RegExp(`(?<![\\p{L}\\p{N}/-])${its}(?![\\p{L}\\p{N}/-])`, "u").test(name);
+  const [before, after] = ["(?<![\\p{L}\\p{N}/-]|\\p{N}[.,:_])", "(?![\\p{L}\\p{N}/-]|[.,:_]\\p{N})"];
+  return value !== "" && new RegExp(`${before}${its}${after}`, "u").test(name);
 };
 /** A thing by its name, with each number that the name doesn't hold; a person by neither (`ActNamed`). */
 const thing = ({ name, numbers }: ThingNamed): string => {
