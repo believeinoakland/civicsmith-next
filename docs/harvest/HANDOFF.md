@@ -6,13 +6,13 @@
 >
 > **Gather first, then run once.** Every last reading and every mend, beneath a package too, is gathered before its one run. A new test is read line by line against the code first, every made-up value against its type **and against what the package refuses**; the older cases, in the package and in those above it, are searched for the behavior that the unit changes. New cases go into a small test file of their own, which runs first by `once`, after its type check and directly before its own package's check (`tools/build-cache/README.md`). No made-up value in a test is cast past its type. Before a joined branch runs, `git log --no-merges <joint>..origin/<branch>` is empty for every branch it is made of. `runs/worker.md` says it all at its head.
 >
-> **On Port #38's own account:** [FILL: runs]. What was learned:
+> **On Port #38's own account:** the truthful answer was not yet no. Joint 39 (1330): 31 suites, none twice; **two test files ran a second time, both avoidable:** each new case gave its test world what the package beneath refuses or never does (a policy declared as a correction where `substrate/norms` takes none; a rule whose text no member had attested). No run found a fault of the program. What was learned:
 > 1. **All readings come before the one run.** Reading takes most of the time; a joint waits for its last reader, and its list runs once.
 > 2. **A changed `pnpm-lock.yaml` on `main` makes the gate count unchanged suites as changed:** it lands before a list begins, or in the joint.
 > 3. **Low packages land together:** a change of `substrate/norms` runs nearly every suite above it.
 > 4. **Read a new case against its test world too:** its roles, readers and refusals. **And search the older made-up answers** in the packages above, screens too, for each field that a changed function now reads.
 
-As of 30 December 2026, 15:20 UTC, by Port #38 (`session_012hdw2SAo9v3jTJQdTHoPjC`, depth 32), for **Port #39, depth 33**, which Port #38 starts itself (item [1137](rulings/1137.md)). **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
+As of 30 December 2026, 15:20 UTC, by Port #38 (`session_012hdw2SAo9v3jTJQdTHoPjC`, depth 32), for **Port #39, depth 33**, which **Bob starts on another Claude account** (typed to Port #38, 30 December, about 16:00 UTC: "Finish up your work. Development is about to move to another account. Prepare an initial prompt for the Port session under this other account."). **From there no session of the old account can be seen or reached:** the ids on this page are of the old one, unless `list_sessions` shows them. Is the new account ready: [`setup/README.md`](setup/README.md). **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
 
 **Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "Under the guidelines provided in your last prompt, continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." What it covers: item [1160](rulings/1160.md). Questions go into the viewer, and the work that doesn't hang on one goes on (item [1138](rulings/1138.md)).
 
@@ -41,8 +41,8 @@ It is joint 39 (as of `3d759f6d8e`) with 1295. **To do:** join the two below, ta
 | Item | Branch and head | State |
 |---|---|---|
 | **1295:** a due date by a doubtful line between offices | `claude/br-due-lines`, `0d8e08b72b`; in it | Read to the end |
-| **1298:** an AI's own words in a question, an account, a step | `claude/br-words-8`, [FILL: head; `2d1fd10026` at 15:06 UTC] | [FILL: read to the end or not] |
-| **1299:** the same in a hypothesis, follow, sweep, guide | `claude/br-words-9`, `9d23abd85a` | Read to the end |
+| **1298:** an AI's own words in a question, an account, a step | `claude/br-words-8`, `9f5e2e5f1a`; in it | Read to the end |
+| **1299:** the same in a hypothesis, follow, sweep, guide | `claude/br-words-9`, `9d23abd85a`; in it | Read to the end |
 
 - **It closes** `nsb2171rz` whole, and what `ids-final.txt` of `br-words-8` (6) and `br-words-9` (8) names. **`br-due-lines/ids-final.txt` also holds three commit hashes: hand `merge26.sh` only `nsb2171rz` of it.**
 - **The list of runs:** `left.md` of `br-one-judge`, `br-due-lines`, `br-words-8` and `br-words-9` together, each package once.
@@ -128,7 +128,7 @@ None of it Bob's words. Each stands in its unit's `body.md`, with the entries to
 2. **With joint 40:**
    - Where it isn't known whether an office was still part of a body, and the closed days without that body aren't known, its duty is never called overdue and no list of what is overdue shows it (1295, reading 1).
    - Work that members do on an AI's question keeps the question, but its words stay the AI's until somebody takes them up, so a member can lose sight of their work (1298, readings 1a and 2).
-   - Such a question can be concluded, and even published, while its words are missing (1298, reading 2c). [FILL: still so after its third reader?]
+   - Such a question can be concluded, and even published, while its words are missing (1298, reading 2c). A case is refused while its question reads "These words were removed for good."
 3. **With 6c:** its readings 1, 2 and 4 (`design.md` §7): that a document is the office's own is the team's word; a covered word in the passage that shows the undoing is left in sight, and a covered day keeps it out; a document dated by a month or a year alone stays out of the case.
 4. **With 13 C:** the team, and not Civicsmith, says that nothing settles a law's open words; and a motive in a member's own words is shown to the publisher before signing, and not refused.
 
@@ -178,6 +178,6 @@ Earlier ones, in the same section: 1318 and joint 38, `git show 28fae298c9:docs/
 | `runs/after.sh <pr waited for> <pr> [<ids>]` | Waits until the first is merged, then runs `merge26.sh` for the second |
 | `runs/cifail.sh <pr>`; `runs/tree.sh <branch without claude/>` | What failed in `ci`; makes a worktree at `/home/user/<name>`, with its packages |
 | The limit on whole checks | `runs/pnpm-limit-p24.sh`: copy it to `/root/.local/bin/pnpm`, executable, with the real pnpm in its line `R=` |
-| Bob's two private pages | Port state, slug `69a1e05e-cf29-4a3a-99bf-0dfa51148fac`; the AI model map, slug `f4c0fa5b-7363-4d4e-a7f7-437e2b126d91`. How each is updated: `units/pages/left.md`, and [`port-state-notes.md`](port-state-notes.md) |
-| Arch, the discussion session | Arch #34 (`session_012hdw2Sf52Lvkce4sF4GqML`), or whoever follows it: `list_sessions` shows it, and [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) says who hands over to whom. It numbers decisions, folds, and orders the merges: ask it for a number for each merge with code, and send one line at each merge with the entries to fold and the count of avoidable test runs |
-| The second session | Port B #18, `session_012hdw2TKGfrfo71shr4rqwv`, at work since 15:14 UTC. Short messages about which files are whose, and what has landed, go straight to it; all else through Arch |
+| Bob's two private pages (of the old account: another can't open or update them unless he shares them; ask him before making new ones) | Port state, slug `69a1e05e-cf29-4a3a-99bf-0dfa51148fac`; the AI model map, slug `f4c0fa5b-7363-4d4e-a7f7-437e2b126d91`. How each is updated: `units/pages/left.md`, and [`port-state-notes.md`](port-state-notes.md) |
+| Arch, the discussion session | Arch #34 (`session_012hdw2Sf52Lvkce4sF4GqML`, on the old account), or whoever follows it: `list_sessions` shows it, and [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) says who hands over to whom. It numbers decisions, folds, and orders the merges: ask it for a number for each merge with code, and send one line at each merge with the entries to fold and the count of avoidable test runs |
+| The second session | Port B #18, `session_012hdw2TKGfrfo71shr4rqwv`, at work on the old account since 15:14 UTC; its branches are `claude/sm-b18-*`, its notes `claude/port-b18-scratch`. Short messages about which files are whose, and what has landed, go straight to it; all else through Arch |
