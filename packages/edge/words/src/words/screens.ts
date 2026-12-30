@@ -242,7 +242,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.set-by-you-team": {
     en: "You are an administrator, so you can change this for your team's accounts:",
   },
-  "screen.assistant.signal-untold": { en: "How it was worked out can't be shown." },
   "screen.assistant.so-far": { en: "Searches and reads: {looks}. Pages read: {pages}. Proposals: {proposals}." },
   "screen.assistant.states": { en: "What Civicsmith states" },
   "screen.assistant.states-fell": { en: "because something that this rests on no longer stands." },
@@ -3777,7 +3776,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.reworded": { en: "in other words" },
   "screen.question.rule-card": { en: "A law, a policy, a standard or a decision. It opens on a page of its own." },
   "screen.question.rule-words-not-held": { en: "because your team doesn't hold the words of that part" },
-  "screen.question.run": { en: "run" },
   "screen.question.said-before": { en: "It said:" },
   "screen.question.said-beside": { en: "To be said beside it:" },
   "screen.question.said-not-against": { en: "Doesn't speak against the claim of “{version}”" },
@@ -4568,7 +4566,6 @@ const INSIDE_SCREEN_WORDS = {
     en: "There is no AI account that can pay for this. Whoever looks after your team's AI can connect one.",
   },
   "screen.document.no-arrivals": { en: "Nothing is recorded of how it came in." },
-  "screen.document.no-explanation": { en: "No explanation is shown." },
   "screen.document.no-fingerprint": { en: "No file is held" },
   "screen.document.no-key-here": {
     en: "This browser keeps no key for you. Choose your key's file, or make a key first.",
@@ -6890,7 +6887,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.themes.taken-out-means": {
     en: "What a member took out of this theme, latest first, with who did it, when and why. Documents you can't see are left out.",
   },
-  "screen.themes.taken-out-no-reason": { en: "No reason was given." },
   "screen.themes.test-help": {
     en: "What a document or a passage must meet to be placed in it, in one sentence that a member who didn't write it could apply.",
   },
@@ -11081,7 +11077,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.shell.aside-by": { en: "Set aside by" },
   "screen.shell.aside-count": { en: "Set aside: {count}" },
   "screen.shell.aside-more": { en: "There may be more than these." },
-  "screen.shell.aside-no-reason": { en: "No reason is given here." },
   "screen.shell.aside-says": { en: "These count for nothing here." },
   "screen.shell.aside-taken": { en: "Taken up since by" },
   "screen.shell.asked-anothers": { en: "Another member has it." },
@@ -11104,6 +11099,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.shell.asked-until": { en: "{member} has it until somebody takes it on." },
   "screen.shell.asked-works": { en: "The assistant is working on it." },
   "screen.shell.asked-yours": { en: "It is in your queue." },
+  "screen.shell.no-explanation": { en: "No explanation is shown." },
   "screen.shell.open-assistant": { en: "Open the assistant" },
   "screen.shell.open-assistant-means": { en: "It opens beside the page, and shows its work there." },
   "screen.queue.a-calculation": { en: "a calculation" },

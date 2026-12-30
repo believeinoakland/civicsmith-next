@@ -93,7 +93,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork, registerRunReads, type WorkRequestId } from "@civicsmith/kernel-work";
 import { CALENDAR_PACKAGE, registerLiveDeadlines, startCalendar } from "@civicsmith/substrate-calendar";
 import {
   type ClauseRef,
@@ -510,6 +510,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   const work = createWork(randomness);
+  // Any call may see all that a run had read, or it would be told no word of a machine's.
+  value(registerRunReads(work, { seen: () => () => true }));
   const time = value(
     startTime({
       store: value(bindPackage(store, TIME_PACKAGE)),

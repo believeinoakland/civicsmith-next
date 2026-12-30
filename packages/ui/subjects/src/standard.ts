@@ -11,6 +11,7 @@ import {
   act,
   called,
   day,
+  explained,
   field,
   fold,
   gap,
@@ -880,7 +881,7 @@ function relationsOn(view: StandardView, { given: { norm } }: Told): View {
                       passageNamed(names, placed(one.cites, one.placeUndetermined)),
                       gradeOf(one.grade),
                       recordedBy(one.by, one.at),
-                      written(one.reason),
+                      explained(one.reason),
                     ],
                   }),
                 ),
@@ -1040,7 +1041,7 @@ function proposedOn(view: StandardView): ViewPart {
               const why = Object.values(proposal)[0]?.why ?? "";
               const what = together(
                 paragraph(together(said("screen.standard.proposal"), gapless, proposalSaid(held, more))),
-                written(why),
+                explained(why),
                 gapless,
                 said("screen.standard.not-yet"),
               );

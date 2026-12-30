@@ -18,6 +18,7 @@ import {
 import {
   type Acceptance,
   declareWorkKind,
+  freeWordsOf,
   type Proposed,
   parseProposed,
   parseSettingAside,
@@ -282,10 +283,45 @@ export const NORMS_WORK_KIND: WorkKind<JsonValue, C.NormsProposal> = must(
 );
 
 /** Where a machine's own words stand in what it proposes. A citation and an issuer's name are held to no document here,
- *  and a norm may be proposed with none; what a relation's detail says is its layer's to know. */
-export const NORMS_FREE_WORDS: typeof C.NORMS_FREE_WORDS = Object.freeze({
-  whole: ["norm.citation", "norm.issuer.name", "relation.write.detail"],
-  beside: ["*.why", "relation.write.reason"],
+ *  and a norm may be proposed with none; what a relation's detail says is its layer's to know. A kind and a force are of
+ *  their lists, and a norm, an event, a body, a portion and a day are asked for (`judged`, `areNamesOfThings`); the project
+ *  is the run's (`heldFor`), and no relation is sent with the proposal that it takes up. */
+export const NORMS_FREE_WORDS: typeof C.NORMS_FREE_WORDS = freeWordsOf<C.NormsProposal>({
+  "norm.citation": "whole",
+  "norm.kind": null,
+  "norm.issuer.entity": null,
+  "norm.issuer.name": "whole",
+  "norm.text.*": null,
+  "norm.why": "beside",
+  "norm.project": null,
+  "force.norm": null,
+  "force.path": null,
+  "force.force": null,
+  "force.cites": null,
+  "force.why": "beside",
+  "relation.write.kind": null,
+  "relation.write.from.norm": null,
+  "relation.write.from.path": null,
+  "relation.write.to.norm": null,
+  "relation.write.to.path": null,
+  "relation.write.cites": null,
+  "relation.write.effective.date": null,
+  "relation.write.effective.event": null,
+  "relation.write.detail": "whole",
+  "relation.write.reason": "beside",
+  "relation.write.proposal": null,
+  "relation.why": "beside",
+  "adoption.norm": null,
+  "adoption.act.norm": null,
+  "adoption.act.event": null,
+  "adoption.cites": null,
+  "adoption.why": "beside",
+  "imposition.norm": null,
+  "imposition.body": null,
+  "imposition.by.norm": null,
+  "imposition.by.path": null,
+  "imposition.cites": null,
+  "imposition.why": "beside",
 });
 
 // ---- reads ----

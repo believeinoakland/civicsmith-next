@@ -16,7 +16,7 @@ import type { DateTime, Lead, OwnDays, StatedBy } from "@civicsmith/found-civil-
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Grade, SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import type { ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import type { ForeignCode, OffendingItems, Sight } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { DueAsk, DueDate, OwnDaysAsk } from "@civicsmith/substrate-calendar";
 import type { ClauseRef, Period as ContractPeriod } from "@civicsmith/substrate-contracts";
@@ -45,6 +45,12 @@ import {
   occurrenceKeyOf as occurrenceKeyOfImpl,
 } from "./src/occurrences.ts";
 import { TEXT_MAX as TEXT_MAXImpl } from "./src/shapes.ts";
+import {
+  APART_MAX as APART_MAXImpl,
+  projectsIn as projectsInImpl,
+  readingAmong as readingAmongImpl,
+  setsOf as setsOfImpl,
+} from "./src/told-apart.ts";
 
 // ---- ids ----
 
@@ -746,3 +752,32 @@ export const isOccurrenceKey: (value: unknown) => value is OccurrenceKey = isOcc
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
 export const dueAsked: (fields: ObligationFields, trigger: OccurrenceTrigger) => DueAsk | OwnDaysAsk | null =
   dueAskedImpl;
+
+/** The projects by which readers are told apart, where what is told turns on documents that some may not see: the first
+ *  ones first, and each limit of a document to several of them (`joint`). A **reading** is what whoever is in some of
+ *  them reads, named by those. */
+export type ProjectsApart = {
+  readonly projects: readonly string[];
+  readonly joint?: readonly (readonly string[])[];
+};
+
+/** How many projects are told apart one by one: each more doubles the readings. Whoever is in more of them, and not in
+ *  all, goes by what the first of them show, and so may be told late, or not at all, and never by a document that they
+ *  can't see. */
+export const APART_MAX: number = APART_MAXImpl;
+
+/** Takes projects and a sight, and answers those of them that whoever has it is in. One that is kept from them
+ *  (`Sight.keptAway`) counts as none of theirs, nor does another that a document is limited to beside that one, since they
+ *  don't see it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const projectsIn: (of: ProjectsApart, sight: Pick<Sight, "projects" | "keptAway">) => readonly string[] =
+  projectsInImpl;
+
+/** Takes the projects by which readers are told apart and those of them that one is in, in the same order, and answers
+ *  which reading that one has: these, or, where they are past `APART_MAX` and not all, the first of them. */
+export const readingAmong: (projects: readonly string[], mine: readonly string[]) => readonly string[] =
+  readingAmongImpl;
+
+/** Takes projects, and answers every reading that they make, the smallest first: by every choice of the first
+ *  `APART_MAX` of them, and by all. */
+export const setsOf: (projects: readonly string[]) => readonly (readonly string[])[] = setsOfImpl;

@@ -104,11 +104,15 @@ test("what was set aside stands in its own place with the act of its kind, and o
     ["dismissed", (over: object) => naming([{ ...held, dismissed: ASIDE, ...over }], [WAITING]), "answer_suggestion"],
     ["findsAside", () => naming({ items: [find], next: null }, [WAITING]), null],
   ] as const;
-  const again = naming({ ...SUGGESTED, state: "rejected", basis: { legs: [leg("1")], grounds: [], withheld: false } });
+  const again = naming({
+    ...SUGGESTED,
+    state: "rejected",
+    basis: { legs: [leg("1", { note: "n" })], grounds: [], withheld: false },
+  });
   for (const [name, of, op] of kinds) {
     const open = drawn({ readings: { ...read(), again, [name]: of({}) }, memory: { again: "P-1" } });
     assert.ok(open.says("screen.shell.aside-count") && open.says("screen.shell.aside-by"), name);
-    assert.equal(open.says("screen.shell.aside-no-reason"), name === "dismissed", name);
+    assert.equal(open.says("screen.shell.no-explanation"), name === "dismissed", name);
     assert.ok(op === null ? open.says("screen.question.aside-cite") : open.acts.includes(op), name);
     // canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
     if (op === null) assert.ok(open.says("screen.question.hunch-how") && open.says("screen.assistant.held-later"));
@@ -190,7 +194,10 @@ test("a suggested reading is accepted beside what it cites alone, and what could
 // canon:vcecev — Question
 test("where more is open or listed than one asking answers, there is a way to the rest and back", () => {
   const given = { ...read(), ...versions(SUGGESTED) };
-  const other = (at: number) => ({ id: `Q-${at}`, proposal: { question: "INQ-2", propose: "refer", step: "STEP-1" } });
+  const other = (at: number) => ({
+    id: `Q-${at}`,
+    proposal: { question: "INQ-2", propose: "refer", step: "STEP-1", why: "w" },
+  });
   const full = Array.from({ length: 200 }, (_, at) => other(at));
   for (const [name, as] of [
     ["offered", yes],

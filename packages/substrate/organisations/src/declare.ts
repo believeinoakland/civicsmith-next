@@ -24,6 +24,7 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   declareWorkKind,
+  freeWordsOf,
   type Proposed,
   parseAcceptance,
   parseProposalsAsked,
@@ -554,10 +555,23 @@ export const ORGANISATIONS_WORK_KINDS: typeof C.ORGANISATIONS_WORK_KINDS = Objec
 ]) as unknown as typeof C.ORGANISATIONS_WORK_KINDS;
 
 /** Where a machine's own words stand in what it proposes: a person's name, which is held to no passage here. A line's kind,
- *  role and capacity are of closed lists, and a match names records and fields. */
-export const ORGANISATIONS_FREE_WORDS: typeof C.ORGANISATIONS_FREE_WORDS = Object.freeze({
-  whole: ["person.label"],
-  beside: [],
+ *  role and capacity are of closed lists, a match names records and fields, and one that earns a testimony, whose author
+ *  is any text, is taken from no machine. */
+export const ORGANISATIONS_FREE_WORDS: typeof C.ORGANISATIONS_FREE_WORDS = freeWordsOf<C.OrganisationsProposal>({
+  "person.label": "whole",
+  "person.passage": null,
+  "line.kind": null,
+  "line.from": null,
+  "line.to": null,
+  "line.role": null,
+  "line.capacity": null,
+  "line.passage": null,
+  "match.a": null,
+  "match.candidate.person": null,
+  "match.candidate.fields.*": null,
+  "match.candidate.earns.scale": null,
+  "match.candidate.earns.letter": null,
+  "match.candidate.earns.author": null,
 });
 
 /** The work kind a proposal is of. */

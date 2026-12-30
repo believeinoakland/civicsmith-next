@@ -20,6 +20,7 @@ import {
   act,
   type Choice,
   called,
+  explained,
   facts,
   field,
   form,
@@ -363,7 +364,7 @@ function restsOnWhat(view: DueView, { given: duty, names }: Named<Obligation>): 
         ...source.cites.map((passage) => passageNamed(names, passage)),
       );
     case "dependency":
-      return inLine(said(codeWord("obligations", source.kind)), written(source.why));
+      return inLine(said(codeWord("obligations", source.kind)), explained(source.why));
     case "clause":
       return inLine(
         said(codeWord("obligations", source.kind)),

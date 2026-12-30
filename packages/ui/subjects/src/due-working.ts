@@ -8,6 +8,7 @@ import type { InForceAnswer } from "@civicsmith/substrate-norms";
 import type { InForceRead, Occurrence } from "@civicsmith/substrate-obligations";
 import {
   called,
+  explained,
   figure,
   fold,
   layout,
@@ -20,7 +21,6 @@ import {
   undetermined,
   type View,
   type ViewPart,
-  written,
 } from "@civicsmith/ui-shell";
 import { dateShown, gapless, inLine, wordFor } from "./parts.ts";
 
@@ -262,7 +262,7 @@ export function workedOut(told: DueTold, cited: ViewPart = null): View {
       [
         basis,
         together(said("screen.due-date.comes-before"), gapless, dayTold(told.trace.precedes)),
-        textOf(told.trace.why) === null ? null : written(textOf(told.trace.why) ?? ""),
+        textOf(told.trace.why) === null ? null : explained(textOf(told.trace.why)),
         ...ruleSteps(told.trace).slice(2),
         due,
       ].filter((one) => one !== null),

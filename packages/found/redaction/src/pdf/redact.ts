@@ -25,6 +25,7 @@ import {
   Walk,
   walkContent,
 } from "./content.ts";
+import { Fields, fitFields, fontsNamed } from "./fields.ts";
 import { cutFonts } from "./font-cut.ts";
 import {
   compressed,
@@ -326,6 +327,7 @@ export async function redactPdf(
   const gone = new Set<number>();
   // The fields above the annotations that go.
   const parted = new Set<number>();
+  const named = new Set<number>();
   passages.within(new Room(SOUGHT_MOST));
   const worded = new Set<number>();
   let unknown: number | null = null;
@@ -336,8 +338,8 @@ export async function redactPdf(
       await walkPage(walk, g, page, []);
       continue;
     }
-    if (cut.whole !== null) await cutWhole(walk, g, page, cut.whole, passages, { gone, parted }, leftOut);
-    else followed.push(...(await cutAreas(walk, g, page, cut, fitted, passages, { gone, parted }, leftOut)));
+    if (cut.whole !== null) await cutWhole(walk, g, page, cut.whole, passages, { gone, parted, named }, leftOut);
+    else followed.push(...(await cutAreas(walk, g, page, cut, fitted, passages, { gone, parted, named }, leftOut)));
     // A page's own words are let go once it is known what to look for of them.
     for (const [at, shown] of walk.words) {
       if (UNKNOWN_WORD.test(shown.text)) unknown ??= at;
@@ -359,7 +361,9 @@ export async function redactPdf(
   if (walk.cutDescriptions) leftOut.add("text_descriptions");
   removeFields(g, fields, passages);
   const recoded = new Map<number, NonNullable<ReturnType<Recoded["get"]>>>();
-  for (const n of await cutFonts(g, walk.fonts, leftOut, recoded)) gone.add(n);
+  const fonts = await cutFonts(g, walk.fonts, leftOut, recoded, named);
+  for (const n of fonts.spent) walk.spent.add(n);
+  for (const n of fonts.painted) walk.painted.add(n);
   await recodeContents(g, walk, recoded, annotationsDrawn(g), rest, {
     contentOf: (page) => contentOf(g, page),
     setContent: async (page, plain) => {
@@ -369,8 +373,16 @@ export async function redactPdf(
       });
     },
   });
-  for (const n of gone) g.objects.delete(n);
   const names = new Names(passages);
+  await fitFields(g, new Fields(g, walk, fonts, names, leftOut), rest, {
+    annotationsOf: (page) => annotationsOf(g, page),
+    setAnnotations: (page, own) =>
+      setPage(g, page, (d) => {
+        d.Annots = own;
+      }),
+    placeOn: (i) => cuts.get(i)?.areas[0]?.place ?? null,
+  });
+  for (const n of [...gone, ...fonts.gone, ...fonts.spent]) g.objects.delete(n);
   await rest();
   const changed = new Set([...cuts.keys()].map((i) => g.pages[i]!));
   const annotations = (page: number): readonly PdfValue[] => annotationsOf(g, page);
@@ -432,10 +444,12 @@ function setPage(g: Graph, page: number, change: (d: Dict) => void): void {
   g.objects.set(page, dict(d));
 }
 
-/** The numbers of what goes: the annotations taken out, and the fields above them. */
+/** The numbers of what goes: the annotations taken out, and the fields above them; and of what those named. */
 interface Out {
   readonly gone: Set<number>;
   readonly parted: Set<number>;
+  /** The fonts of those that nothing in the file draws. */
+  readonly named: Set<number>;
 }
 
 async function cutAreas(
@@ -482,13 +496,7 @@ async function cutWhole(
   // A page whose letters cannot be read goes whole all the same; only what it said cannot then be looked for.
   const seen = new Walk(g, null);
   const { text: words, again } = await walkPage(seen, g, page, []);
-  for (const [key, use] of seen.fonts) {
-    const held = walk.fonts.get(key);
-    const into = held ?? { ...use, before: new Map<number, number>(), after: new Set<number>() };
-    if (!held) walk.fonts.set(key, into);
-    into.isCut = true;
-    for (const [code, bytes] of use.before) walk.note(into, code, bytes);
-  }
+  walk.takeOut(seen);
   const annotations = annotationsOf(g, page).length > 0;
   if (!again || again.isDrawn || annotations) walk.found.add(at);
   if (!again) throw unproven("page_unread", at);
@@ -595,6 +603,7 @@ async function dropAnnotations(
     if (n !== null) out.gone.add(n);
     // One about the words that stay is lost, and may be said elsewhere.
     if (isBeside) continue;
+    if (g.get(g.dict(d.AP)?.N) === null) for (const one of fontsNamed(g, d)) out.named.add(one);
     // A field shown in several places keeps its value apart from them.
     for (let up = refOf(d.Parent), i = 0; up !== null && i < 64; i++) {
       const field = copyOf(g.dict(ref(up)) ?? {});
@@ -620,6 +629,7 @@ async function dropAnnotations(
       shown.stop();
       await walkContent(drawn, plain, s.dict.Resources, SAME, [], shown);
     }
+    walk.takeOut(drawn);
     for (const { place: at } of hit) {
       walk.found.add(at);
       for (const words of [...said, ...shown.text.split("\n")]) if (words.trim()) passages.add(at, words);

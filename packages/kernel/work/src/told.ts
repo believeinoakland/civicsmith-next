@@ -1,10 +1,16 @@
-// Telling a machine's proposal: its free words, and why a member set it aside, only to a call that may see all that the
-// run which proposed it had read by then.
+// Telling a machine's proposal: its free words, and why another member set it aside, only to a call that may see all that
+// the run which proposed it had read by then.
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { FreeWords, MadeBy, RunReads, SetAside, Uptake, WorkHold } from "../contract.ts";
 import { Hold } from "./kernel.ts";
+
+export function freeWordsOf(texts: Readonly<Record<string, keyof FreeWords | null>>): FreeWords {
+  const places = (are: keyof FreeWords) =>
+    Object.freeze(Object.entries(texts).flatMap(([place, is]) => (is === are ? [place] : [])));
+  return Object.freeze({ whole: places("whole"), beside: places("beside") });
+}
 
 type Whole = { readonly proposal: JsonValue; readonly aside?: SetAside | null };
 
@@ -85,6 +91,8 @@ export function proposalsTold(
     const proposal = withoutFreeWords(free, held.proposal, taken);
     if (proposal === null) return null;
     const told = { ...held, proposal };
-    return held.aside == null ? told : { ...told, aside: { ...held.aside, reason: null } };
+    // Whoever set it aside knows what they wrote: their own reason, gone, would tell them that something is hidden.
+    if (held.aside == null || held.aside.by === ctx.caller) return told;
+    return { ...told, aside: { ...held.aside, reason: null } };
   };
 }

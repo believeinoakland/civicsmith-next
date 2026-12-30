@@ -171,6 +171,7 @@ import { bindingResolver as bindingResolverImpl, tableSources as tableSourcesImp
 import {
   countedOf as countedOfImpl,
   drawWhole as drawWholeImpl,
+  papersOfTable as papersOfTableImpl,
   setWhole as setWholeImpl,
   supersessionSeen as supersessionSeenImpl,
   supersessionsOf as supersessionsOfImpl,
@@ -1273,6 +1274,19 @@ export const supersessionsOf: (datasets: Datasets, ctx: CallContext, table: Tabl
 // canon:m3nb22 — A count is a disclosure
 export const supersessionSeen: (datasets: Datasets, ctx: CallContext, supersession: SupersessionId) => boolean =
   supersessionSeenImpl;
+
+/** By what readers may be told apart of a table: the documents that every declaration of it, and of each other table of a
+ *  vintage it was declared with, was read from, with those that say how settled the data of any of these is; and the
+ *  projects these were declared in, a hidden one of which alone sees its own. */
+export type TablePapers = { readonly documents: readonly DocumentId[]; readonly projects: readonly Id<string>[] };
+
+/** Takes the handle and a table's key, and answers its `TablePapers`, whoever may see them: wider than what one reading
+ *  of the table turned on, since a paper that decides nothing beside another may decide for whoever doesn't see that
+ *  one. Internal: it applies no sight, and is told to nobody. For the package that computes, which works out whom a
+ *  change of a table concerns. */
+// canon:m3nb22 — A count is a disclosure
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const papersOfTable: (datasets: Datasets, table: TableKey) => TablePapers = papersOfTableImpl;
 
 /** A proposal of a table being taken up. What it makes: a table from `declareTable`'s arguments; or, with other
  *  columns, the held table the call sees, from its capture and extent, with its header, its vintage and the project it
