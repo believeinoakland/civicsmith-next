@@ -54,9 +54,9 @@ import type {
 import type {
   DraftMark,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -227,13 +227,13 @@ export type RegistrationRefused = "registration_refused";
  *  **Consumer.** `contradiction-pairs` keeps what pairs are formed from in step with what is held, in bounded batches,
  *  by the feeds of the packages the sides are of: questions and what projects make of them, whom a document concerns,
  *  money facts (`factsChangedAfter` of `substrate/money`), and documents and observations expunged (`documentsGone` of
- *  `intake/withholding`, `observationsChangedAfter` of `slice/content`), of which it drops every row. `contradiction-pairs-expunged` makes anew each row made
- *  from a letter whose file gave way, so that none keeps what was read in the old one. It keeps its own
- *  position in each, does its work before it marks it done, and wants no wake with nothing to do. It looks at nothing
- *  once a day: a pair is judged as its sides stand when it is asked for, so what no feed tells can make it miss a pair
- *  for a while, and never show a wrong one. It hands back each question that `questionsToHandBack` of
- *  `slice/contradiction` lists, and drops what was explored for it, noting it in the same transaction; one that
- *  `handBack` doesn't know, since it was purged, is noted all the same. */
+ *  `intake/withholding`, `observationsChangedAfter` of `slice/content`), of which it drops every row.
+ *  `contradiction-pairs-expunged` makes anew each row made from a letter whose file gave way, so that none keeps what
+ *  was read in the old one. It keeps its own position in each, does its work before it marks it done, and wants no wake
+ *  with nothing to do. It looks at nothing once a day: a pair is judged as its sides stand when it is asked for, so
+ *  what no feed tells can make it miss a pair for a while, and never show a wrong one. It hands back each question that
+ *  `questionsToHandBack` of `slice/contradiction` lists, and drops what was explored for it, noting it in the same
+ *  transaction; one that `handBack` doesn't know, since it was purged, is noted all the same. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
@@ -291,9 +291,9 @@ export type Pair = JoinedBy & {
  *  never that it agrees, or, to a caller that is no member, nothing but what `pairsToCompare` keeps from it;
  *  `told_apart`: only pairs it set aside so; `not_formed`: only pairs that want a date or a kind; `awaiting_test`:
  *  pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`: pairs, of which some have been judged by nobody, or only on
- *  text read in part, or are `membersOnly`; `none_in_conflict`: pairs, each judged on all that stands at its two places,
- *  and none said to conflict; `not_run`. `removed` is as `Pair` has it, of the pairs formed, shown or not. A call with no
- *  recognized viewer is refused before it is answered. */
+ *  text read in part, or are `membersOnly`; `none_in_conflict`: pairs, each judged on all that stands at its two
+ *  places, and none said to conflict; `not_run`. `removed` is as `Pair` has it, of the pairs formed, shown or not. A
+ *  call with no recognized viewer is refused before it is answered. */
 // canon:6yqdpr — "No candidates" is never printed bare
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
@@ -342,8 +342,9 @@ export const pairsToCompare: Op<
 
 /** A pair as whoever judges it is shown it, and nothing more: the key, both sides' words, the date and the kind of each
  *  one's document, how settled its source says it is, and the role of each where the key is `opposite_roles`; and what
- *  the key joined them through, in words: the question asked, the entity's name or the passage both rest on, `null` where
- *  its words can't be given; and `throughInPart` says that more stands at that passage's place than was read, or may. */
+ *  the key joined them through, in words: the question asked, the entity's name or the passage both rest on, `null`
+ *  where its words can't be given; and `throughInPart` says that more stands at that passage's place than was read, or
+ *  may. */
 // canon:qtt0qv — The judgment sees only the two sides and their immediate context
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type PairToJudge = {
@@ -437,8 +438,8 @@ export const JUDGMENT_WORK: WorkKind<{ readonly pairs: readonly PairAsked[] }, J
  *  for is so since, the assistant is answered as of a pair that was never formed: `pairsToJudge` gives `null`, and its
  *  judgment is refused as `pair_unformed`. The request itself, which names the pair and its key, is as it was made:
  *  whoever hands it on asks `mayHandOver` at that moment, and hands none on that it says no of. It concerns the first
- *  project that the member has joined in which alone all the pairs can be seen whole, and none where they can be in none, or where
- *  no one project is enough: no run then sees them all, and the member does it. Rung: reversible. */
+ *  project that the member has joined in which alone all the pairs can be seen whole, and none where they can be in
+ *  none, or where no one project is enough: no run then sees them all, and the member does it. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const askForJudgments: Op<
@@ -448,14 +449,14 @@ export const askForJudgments: Op<
   "authored"
 > = askForJudgmentsImpl;
 
-/** Takes a judgment of one pair, and holds it as a candidate, marked as the machine's or as the member's who judged
- *  it. The candidate is what is held of the proposal, and the acts on a candidate decide it: no other act accepts
- *  one or sets it aside. Over two sides that a candidate already joins, by whichever key, nothing is written and
- *  that one is answered, with two exceptions, a member's alone: their judgment stands over one that shows nobody a
- *  conflict, and makes another beside it; and their `record` over a lead between two things the team holds makes that
- *  lead a duty, as `flagCandidate` does. When a side changes, what was judged of the two as they were stays, and the
- *  pair they make now is judged afresh. The assistant's is held only where its AI has passed the test. Of a pair that is
- *  for members alone it is answered `membersOnly` and nothing else, whether one was there already or not.
+/** Takes a judgment of one pair, and holds it as a candidate, marked as the machine's or as the member's who judged it.
+ *  The candidate is what is held of the proposal, and the acts on a candidate decide it: no other act accepts one or
+ *  sets it aside. Over two sides that a candidate already joins, by whichever key, nothing is written and that one is
+ *  answered, with two exceptions, a member's alone: their judgment stands over one that shows nobody a conflict, and
+ *  makes another beside it; and their `record` over a lead between two things the team holds makes that lead a duty, as
+ *  `flagCandidate` does. When a side changes, what was judged of the two as they were stays, and the pair they make now
+ *  is judged afresh. The assistant's is held only where its AI has passed the test. Of a pair that is for members alone
+ *  it is answered `membersOnly` and nothing else, whether one was there already or not.
  *
  *  What a run over a hidden project judged, a judgment of no conflict among it, is seen only by those who see that
  *  project as well as both sides, and marks, counts, is told of and is disclosed to nobody else, until a member does
@@ -608,13 +609,13 @@ export const askForRespects: Op<
   | ForeignCode,
   "authored"
 > = askForRespectsImpl;
-/** Takes the handle, the context of the member's call that hands a request on, whose sight says which projects keep their
- *  material from whoever works on it (`keptAway` of `Sight` of `kernel/ops`), the project that these will
- *  see alone, or `null` for none, and what the request of `askForJudgments` or of `askForRespects` asks
- *  (`WorkRequest.ask` of `kernel/work`), and returns whether, in that project's sight or in none's, every pair in it is
- *  one that `pairsToCompare` gives a caller that is no member, or its candidate is there for one. It tells nothing of a candidate
- *  that may stand over a pair already. Whoever hands a request to the assistant asks this as it does, and never goes by
- *  an answer given before. */
+/** Takes the handle, the context of the member's call that hands a request on, whose sight says which projects keep
+ *  their material from whoever works on it (`keptAway` of `Sight` of `kernel/ops`), the project that these will see
+ *  alone, or `null` for none, and what the request of `askForJudgments` or of `askForRespects` asks (`WorkRequest.ask`
+ *  of `kernel/work`), and returns whether, in that project's sight or in none's, every pair in it is one that
+ *  `pairsToCompare` gives a caller that is no member, or its candidate is there for one. It tells nothing of a
+ *  candidate that may stand over a pair already. Whoever hands a request to the assistant asks this as it does, and
+ *  never goes by an answer given before. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const mayHandOver: (
@@ -643,19 +644,25 @@ export const recommendRespects: Op<
   | JudgeUntested,
   "propose"
 > = recommendRespectsImpl;
-/** Answers the recommendations no member has decided on, on candidates the call may see. One leaves when a member
- *  takes a respect from it, sets it aside, or closes or takes up its candidate, by an act the call may see. */
+/** Answers the recommendations no member has decided on, on candidates the call may see. One leaves when a member takes
+ *  a respect from it, sets it aside, or closes or takes up its candidate, by an act the call may see. With `aside` it
+ *  answers those that a member set aside instead, however their candidates stand, each with who took a respect from it
+ *  since; that one of a run over a hidden project was set aside is told in that project alone. By `about`, those alone
+ *  that a run over a project named came to, or of a side that is of a question or project named. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const openRecommendations: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   readonly OpenProposal<RecommendationProposal>[],
   ArgumentsMalformed,
   "look"
 > = openRecommendationsImpl;
-/** No open recommendation has that id, or not on this candidate, or the call may not see the candidate. */
+/** No recommendation of that id is on this candidate that no member took a respect from, or it is set aside where the
+ *  act would set it aside, or the call may not see it or the candidate. */
 export type RecommendationUnknown = "recommendation_unknown";
-/** Takes a recommendation and the member's reason, or `null`, and sets it aside. The candidate stays as it was.
- *  Rung: terminal; it can never be undone. */
+/** Takes a recommendation and the member's reason, or `null`, and sets it aside: it is open no longer, and is kept
+ *  apart with who did so, when and why. The candidate stays as it was. Rung: reversible; a member may still take a
+ *  respect from it, by `sayHowTheyDiffer` or as its question is concluded. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setAsideRecommendation: Op<
   SettingAside,
@@ -729,9 +736,9 @@ export type EvidenceAsked =
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export type ShowsNothing = "shows_nothing";
 
-/** Takes a duty or a plurality; the respects in which the two differ, each with the recommendation it is taken from, or
- *  `null`, and what shows it, or nothing; the member's own words, or `null`; and what is to be said beside each side,
- *  or `null`. It records that the two differ so.
+/** Takes a duty or a plurality; the respects in which the two differ, each with the recommendation it is taken from,
+ *  one set aside too, or `null`, and what shows it, or nothing; the member's own words, or `null`; and what is to be
+ *  said beside each side, or `null`. It records that the two differ so.
  *
  *  Where something shows every respect named, that resolves the candidate in this one act. Where something does not, it
  *  is explained and not yet shown: the mark is softer, and a duty stays. Two projects' conclusions are the exception: a
@@ -948,8 +955,9 @@ export type TurnedOut =
       readonly reason: string;
       readonly error: "misquoted" | "misread" | null;
     };
-/** A leg named to show a difference is not in the version, names a passage that is held no more, or is one of the two sides, or rests on the same as one,
- *  where the respect is neither `standing` nor `time_or_occasion`. A fact names each `leg`. */
+/** A leg named to show a difference is not in the version, names a passage that is held no more, or is one of the two
+ *  sides, or rests on the same as one, where the respect is neither `standing` nor `time_or_occasion`. A fact names
+ *  each `leg`. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export type LegShowsNothing = "leg_shows_nothing";
 /** The kind cannot be what these two sides are. `obligation_against_act`: the side named as the obligation is an
@@ -963,21 +971,21 @@ export type LegShowsNothing = "leg_shows_nothing";
 export type KindUnfit = "kind_unfit";
 
 /** Takes a question opened of a candidate, how the member saw it, the version concluded on, what would overturn it or
- *  that nothing is stated, the mark of a machine's draft of that, the persons in no public role the member means
- *  to name and whether something limited to a project is cited knowingly, neither said where it is left out, and what
- *  the conflict turned out to be; and concludes the question by its own conclusion, the resolution landing with it or not
+ *  that nothing is stated, the mark of a machine's draft of that, the persons in no public role the member means to
+ *  name and whether something limited to a project is cited knowingly, neither said where it is left out, and what the
+ *  conflict turned out to be; and concludes the question by its own conclusion, the resolution landing with it or not
  *  at all. Every obligation of a conclusion holds. No project's stance resolves a conflict, and no conclusion here does
  *  without its kind.
  *
  *  A difference that no leg shows leaves the question concluded and the candidate explained, not resolved. A question
  *  reopened makes its candidate taken up again, and what followed from the resolution goes. An obligation against an
  *  act says which side says what had to be done and which what was done, and nothing of whether it was: the evidence
- *  decides that in a determination. Words that say that somebody broke a rule or followed it are refused (`words_accuse`), in what
- *  `turnedOut` says of the two sides too. `againstOffice` is read by nobody and kept nowhere: it may be left out, and
- *  goes once nothing sends it. A wrong subject is reported on that document's resolutions just after, as the
- *  member's, with the claim concluded as the reason, or, where that begins with a web address, which nothing could cut
- *  from a reason later, with words that name the question instead. A side that came to be held no longer meanwhile stops
- *  nothing: the conclusion says what became of the conflict. Rung: reasoned. */
+ *  decides that in a determination. Words that say that somebody broke a rule or followed it are refused
+ *  (`words_accuse`), in what `turnedOut` says of the two sides too. `againstOffice` is read by nobody and kept nowhere:
+ *  it may be left out, and goes once nothing sends it. A wrong subject is reported on that document's resolutions just
+ *  after, as the member's, with the claim concluded as the reason, or, where that begins with a web address, which
+ *  nothing could cut from a reason later, with words that name the question instead. A side that came to be held no
+ *  longer meanwhile stops nothing: the conclusion says what became of the conflict. Rung: reasoned. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion

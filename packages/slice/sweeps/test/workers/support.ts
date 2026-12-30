@@ -993,6 +993,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       const answer = await serve(ops, { op, args, credential: who, dryRun: undefined, target: undefined });
       return answer.ok ? "accepted" : answer.code;
     },
+    /** The tables in which a word stands anywhere. */
+    holding: (word: string): readonly string[] =>
+      state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'")
+        .toArray()
+        .map(({ name }) => String(name))
+        .filter((name) => JSON.stringify(state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(word)),
     sha256: (text: string) => String(sha256(bytesOf(text))),
     /** The next firing is due when; or nothing is. */
     alarm: () => (alarm === null ? null : at(alarm)),

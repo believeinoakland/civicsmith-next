@@ -34,7 +34,7 @@ What a watch and a named request fetch. That such an act stands, whose it is, wh
 
 **A look** (`Look`, `looksFor`, `checkNow`) is settled in two steps. Equal bytes settle at once. New bytes read `waiting` until file safety releases them and they are read, and only then is a change judged, by `compareCaptures`. A look is judged against the version a member accepted, which no look moves: only `takeVersion`, or `watchDocument` when it sets a stopped watch going, does. What is flagged: a change judged `changed` or `undetermined`, and a removal confirmed by a second look a day later.
 
-**Unwatched sources**: `proposedWatches`, `declineWatch`.
+**Unwatched sources**: `proposedWatches`, `declineWatch`. One declined stands apart (`aside`), and any member there may still ask for the watch, by which it is taken up. Who declined it and when is never removed; why stands in a table of its own (`DECLINED_WHY`), which an expunging of the document empties.
 
 Slots, filled by the composition root: `registerRestingSources`, `registerAlsoWatched`, `registerMeetingClock`, whose clock says by `meetingsChanged` that it answers otherwise for a document; `registerWatchReliers`, which `slice/watches` fills, so that a watch says whether other work that the call may see relies on it (`Watch.reliedOn`). For the packages above and below: `newsAfter` and the `standing` of `watchReader` (internal, no sight), `actsResting` (what holds back limiting a document), `OPERATIONS_READINGS` and `operationsRebuild` (the export, and a copy put back), `watchInvestigation` (in the member's own act), and `watchedReader`, which reads the team's own watches alone and which the root joins with that of `slice/follow-readings`. Items: `OPERATIONS_ITEMS`.
 

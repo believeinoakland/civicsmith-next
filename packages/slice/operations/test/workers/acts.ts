@@ -52,3 +52,11 @@ export const wanted = (given: {
 }) => ({ which: "all" as const, project: null, address: null, document: null, after: null, limit: 50, ...given });
 export const list = async (w: World, who: CallerName, given: Partial<Parameters<typeof wanted>[0]> = {}) =>
   await w.done(who, watches, wanted(given));
+
+/** The tables, of any package, that hold a word anywhere in a row. */
+export const holding = (w: World, word: string): readonly string[] =>
+  w.state.storage.sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'")
+    .toArray()
+    .map(({ name }) => String(name))
+    .filter((name) => JSON.stringify(w.state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(word));

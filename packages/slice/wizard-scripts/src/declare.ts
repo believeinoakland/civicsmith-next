@@ -19,7 +19,7 @@ import {
   type Proposed,
   parseAcceptance,
   parseDraftMark,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -154,7 +154,7 @@ export const PARSE = {
     from: orNull(fields({ script: text, version: number })),
   }),
   proposeScript: proposed,
-  openScriptProposals: parseOpenProposalsAsked,
+  openScriptProposals: parseProposalsAsked,
   acceptScriptProposal: acceptance,
   setAsideScriptProposal: parseSettingAside,
   expungeScriptWords: parser<ArgsOf<typeof C.expungeScriptWords>>({
