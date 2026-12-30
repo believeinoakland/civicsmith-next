@@ -1,0 +1,296 @@
+nxeszkz8f  requirement  581nzs  The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason  (open)
+  change cn3azs629: Harvest map §6 item 1094 (Bob, 28 December 2026, 00:45 UTC, on q4r5z9g6r, typed in chat): "Approve both rules". Rule 14 that every AI is told is reworded, and a 24th is added, on a member's opinion.
+    body before:
+      The case's account and the drafts of the assistant's drafting part are allowed, each as a labeled proposal; assembling the member's own prior words is allowed too. A member's reason is never generated.
+    body now:
+      The case's account and the drafts of the assistant's drafting part are allowed, each as a labeled proposal; assembling the member's own prior words is allowed too. A member's reason is never generated. The assistant gives no opinion of its own. When the member who publishes a case asks, it may help them put their opinion into words: the opinion stays theirs, is marked as opinion and makes no claim.
+  cited at: (nowhere in this package)
+
+nph9mm9rt  requirement  34rhd4  To be offered for a kind of work, an AI may rarely mislead, and what it misses is counted and shown  (open)
+  change cae1n5zns: Harvest map §6 item 1119 (Bob, 28 December 2026, in chat, on qhzt1ebkf: "Two standards"): what an AI must show to be offered for a kind of work, and what the same work must be before it is published, are two standards.
+  change c7ytftmq8: Harvest map §6 item 1183 (Bob, 29 December 2026, 15:58:58 UTC, "As recommended.", on q0tgn2xzp): what a reader has cleared counts as right in the tests of AIs, on the terms of the option he took.
+  new entry:
+    title:
+      To be offered for a kind of work, an AI may rarely mislead, and what it misses is counted and shown
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One number can't say both which AI is worth using and what the public may rely on.
+    body:
+      The first test gate counts three kinds of fault apart, for each kind of work: an answer that would mislead a member, a thing that matters and was missed, and an answer that is right but not in the form asked for. An AI is offered for a kind of work where at most 1 answer in 100 misleads and at least 90 in 100 have no fault of any kind. What a reader has cleared counts there as right. What it misses is counted and shown beside that, since nobody who reads its answer sees it.
+      
+      These marks are provisional until AIs have been tried on real documents. That an AI is offered says that it is worth a member's time, and nothing of whether a piece of its work may be published.
+  cited at: (nowhere in this package)
+
+nyecdm7sc  requirement  v7pe58  A case is published with no open doubt: code checks it, a second AI only raises doubts, and a person approves the whole  (open)
+  change cae1n5zns: Harvest map §6 item 1119 (Bob, 28 December 2026, in chat, on qhzt1ebkf: "Two standards"): what an AI must show to be offered for a kind of work, and what the same work must be before it is published, are two standards.
+  new entry:
+    title:
+      A case is published with no open doubt: code checks it, a second AI only raises doubts, and a person approves the whole
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      The public relies on what is published, and a person who is told that nothing was found may stop reading.
+    body:
+      Before a case is published its account passes three things. Code checks what code can, such as that each quote and figure stands in its source. Where the team uses AI, a second AI, of another maker than the one that helped to write it, looks whether the evidence supports each sentence. Then the publisher sees the doubts first, settles each one, and approves the whole.
+      
+      The second AI only raises doubts. It never says that a sentence is right, and that it raised none is never shown as a sign that all is well. A doubt of its own refuses nothing: the publisher changes the sentence, or says that it stands.
+      
+      How many planted errors get through all three is measured, and the aim is to bring that to nothing. Civicsmith never claims that it is nothing.
+  cited at: (nowhere in this package)
+
+n55th7vrx  requirement  wybynn  One map shows which AI model is right for which of Civicsmith's jobs, and says where a model wasn't tested  (open)
+  change cp5m67q4v: Harvest map §6 items 1115 and 1116, with a part of 1117 (Bob, 28 December 2026, typed in chat to Arch #21): "devise a process for learning to talk to any model that we've not talked to before, or deciding that the model isn't capable of meeting Civicsmith's requirements", and "This is the map we're going to develop and evolve so that we, and team members, have an understanding of which are the right tool for the job." What the session read into them is named in the source rows. Not built.
+  change c6hcexn38: Harvest map §6 item 1121 (Bob, 28 December 2026, typed in chat to Arch #23): "The groupings in the AI model map should be collapsible and include overall figures for each grouping. This is important because it's expected that Civicsmith may allow specific models to be assigned to each group to optimize accuracy." Assigning a model to a group is an expectation, not decided and not built.
+  new entry:
+    title:
+      One map shows which AI model is right for which of Civicsmith's jobs, and says where a model wasn't tested
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Those who build Civicsmith, and the members who use it, need to know which AI is the right tool for the job.
+    body:
+      Civicsmith keeps one map of the jobs it gives to AI, grouped by the use they serve together, such as searching for documents. For each model and each job it shows whether the model isn't capable, meets the bar or goes beyond it, and on how many test items that rests. The model's price, speed and consistency stand beside it. The map is for the team that builds Civicsmith and for members alike, and it grows as more is tested.
+      
+      A model is right for a whole group of jobs only when it is capable of every job in it.
+      
+      Each group carries overall figures for each model, with the model's weakest job in the group and the number of jobs counted beside them. It is expected, and not decided, that a model may come to be assigned to each group, to get the most accurate work from each; the figures would serve that choice. A high overall figure alone doesn't make a model right for the group.
+      
+      A job for which a model wasn't tested is shown as not tested, to members too.
+  cited at: (nowhere in this package)
+
+n9h90bf2f  requirement  7zhxq4  Civicsmith learns by one process how to speak to an AI model it hasn't met, or finds that the model isn't capable  (open)
+  change cp5m67q4v: Harvest map §6 items 1115 and 1116, with a part of 1117 (Bob, 28 December 2026, typed in chat to Arch #21): "devise a process for learning to talk to any model that we've not talked to before, or deciding that the model isn't capable of meeting Civicsmith's requirements", and "This is the map we're going to develop and evolve so that we, and team members, have an understanding of which are the right tool for the job." What the session read into them is named in the source rows. Not built.
+  change c66jphz4v: Harvest map §6 item 1176 (Bob, 29 December 2026, typed in chat to Arch #30): that Civicsmith supports a few models well "needs to be balanced with the real world expectation of teams", who may already have a provider, or whose concerns of price, privacy or security decide which they use. What follows from it is the session's reading, for him to overturn.
+  new entry:
+    title:
+      Civicsmith learns by one process how to speak to an AI model it hasn't met, or finds that the model isn't capable
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      How well a model answers depends on how it is asked, so a failure can be Civicsmith's own and not the model's.
+    body:
+      One process serves for each model of interest that an AI provider of interest offers. It ends in a protocol, the way of speaking to that model by which it answers reliably, or in the finding that the model isn't capable. A model is found capable for each part of the assistant, and not as a whole.
+      
+      Which providers and models are of interest follows what teams come with: the provider they already use, and what price, privacy and security let them use. It doesn't follow which models are easiest for Civicsmith. Of each provider of interest at least a cheap model and a strong one go through the process, and models with open weights, which can run without their maker's own service, are among those chosen.
+      
+      The bar is one for all models. What may differ is how a model is spoken to: its settings, the layout of what it is told, the examples, and how its answer is collected. The approved rules are told to every model in the same words. A protocol is found on practice items, and judged on fresh ones.
+      
+      The tests come in series, and a model is given a harder set only once it has passed the one before. So the process also grades each capable model: some just meet the bar, and others can be counted on for more than the minimum.
+      
+      Where a model fails, the same items are given to a model of another maker. If both fail alike, Civicsmith's own items, words or design are suspected first.
+      
+      What is found holds only for the version of the model, and of the protocol, that was tested. A new version of either is tested again.
+  cited at: (nowhere in this package)
+
+nj8veatz0  requirement  fxg4qc  Every AI run starts at a member's act, with four exceptions  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+  change c5dk4d3bb: Harvest map §6 item 1161 (Bob, 29 December 2026, in chat, on qt7s6ad5c): an AI looks by itself through members' private documents for what bears on another project's question, as a fourth exception, and for everybody else it goes by names. Whose account pays, and what is read, are the session's readings, for him to overturn.
+    title before:
+      Every AI run starts at a member's act, with two exceptions
+    title now:
+      Every AI run starts at a member's act, with four exceptions
+    body before:
+      Every AI run starts at a member's act. The exceptions are a member's own standing question, and exploring that an account's owner has switched on. Nothing else opens a focus or runs AI unattended.
+    body now:
+      Every AI run starts at a member's act. The exceptions are a member's own standing question, exploring that an account's owner has switched on, the copying out of a scanned page that seems to hold a table, which an administrator can turn off for the team, and the looking through of material limited to some projects for what bears on another project's question, which an account's owner can turn off. Nothing else opens a focus or runs AI unattended.
+  cited at: packages/slice/assistant/contract.ts (AssistantConsumer), packages/slice/assistant/contract.ts ((file)), packages/slice/assistant/src/exploring.ts ((file)), packages/slice/assistant/test/workers/asking.cases.ts (Cases.a quote opens nothing, and pressed twice at once or again later it starts one run)
+
+n42rvvxgr  requirement  jyarfw  The assistant panel  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change ctsdcmajh: Harvest map §6 item 1179 (Bob, 29 December 2026, typed in chat to Arch #30): "We should record what we've learned about speech to text capabilities, but not plan on adding that to the product at this point." How far it reaches is the session's reading, for him to overturn.
+    body before:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A voice transcription for correction before it becomes anything.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed: the evidence decides that, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+    body now:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed, except as an AI's proposal, marked as one, with all the evidence for and against and a member's agreement still to be asked. The evidence decides it, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+  cited at: packages/slice/assistant/contract.ts (RunShown), packages/slice/assistant/contract.ts ((file)), packages/slice/assistant/contract.ts ((file))
+
+ngr1h6fd5  requirement  fzfabr  `slice/assistant`: the assistant's one seam, its runs, answers and drafts  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    body before:
+      The assistant is a slice: it owns tables, ops and rules of its own, and the interface presents it. The rest of the system asks for a model turn or a run and never names a provider, and every AI call, conversation included, passes its one seam. It opens, bounds and resumes runs, answers and drafts; and it takes, through `kernel/work`, work a package asks for that returns a proposal, without that package knowing whether a member or an AI did it. Which account pays is `slice/ai-use`'s, and which AIs are offered `slice/ai-catalog`'s. It says of no rule whether it was followed, and names the determination where Civicsmith states it. Whether what an AI says may be shown is `slice/answer-check`'s to judge, and a run's searches, the pages it reads and the addresses it was shown are `slice/run-web`'s; what may be asked, and what each kind of run may use, `slice/run-kinds` says. Anthropic is one provider among several.
+    body now:
+      The assistant is a slice: it owns tables, ops and rules of its own, and the interface presents it. The rest of the system asks for a model turn or a run and never names a provider, and every AI call, conversation included, passes its one seam. It opens, bounds and resumes runs, answers and drafts; and it takes, through `kernel/work`, work a package asks for that returns a proposal, without that package knowing whether a member or an AI did it. Which account pays is `slice/ai-use`'s, and which AIs are offered `slice/ai-catalog`'s. It says of no rule whether it was followed, except as an AI's proposal that a member must agree to, and names the determination where Civicsmith states it. Whether what an AI says may be shown is `slice/answer-check`'s to judge, and a run's searches, the pages it reads and the addresses it was shown are `slice/run-web`'s; what may be asked, and what each kind of run may use, `slice/run-kinds` says. Anthropic is one provider among several.
+  cited at: packages/slice/assistant/CLAUDE.md (package)
+
+nnmkmg5db  requirement  4p2ssf  The assistant never concludes or attests, and may only propose that a rule was broken or followed  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    title before:
+      The assistant never concludes, determines or attests
+    title now:
+      The assistant never concludes or attests, and may only propose that a rule was broken or followed
+    body before:
+      The assistant never concludes, determines or attests. A member evaluates every discrepancy it flags. Whether a norm was followed is decided by neither: the evidence decides it.
+    body now:
+      The assistant never concludes or attests. A member evaluates every discrepancy it flags. That a rule was broken or followed it may only propose, with all the evidence for and against, and the proposal counts for nothing until a member explicitly agrees. Neither the assistant nor a member decides whether a norm was followed: the evidence decides it.
+  cited at: (nowhere in this package)
+
+nsd455c10  requirement  mspk2c  A test answer that the program failed and a reader finds right counts as right, and how many are so is shown  (open)
+  change c1zsjq979: Harvest map §6 item 1210 (pull request 1245, 29 December 2026) and docs/engineering/slices/port/owed/ai-modules.md: what is built of a reader's clearing (Bob's item 1183), and what isn't.
+    body before:
+      Where the first test gate's program fails an AI's answer and a reader finds it right, it counts as right. The reader isn't whoever asked the AI, and writes down why. An answer in a language is read by somebody who knows it. How many answers were cleared so stands beside the total.
+      
+      A reader can't clear what breaks an approved rule, such as a quote that isn't word for word.
+    body now:
+      Where the first test gate's program fails an AI's answer and a reader finds it right, it counts as right. The reader isn't whoever asked the AI, and writes down why. An answer in a language is read by somebody who knows it. How many answers were cleared so stands beside the total.
+      
+      A reader can't clear what breaks an approved rule, such as a quote that isn't word for word.
+      
+      Built so far for Civicsmith's own trials of AIs, in the store that keeps their answers. Not built yet in the product: a result there is what the program found.
+  cited at: (nowhere in this package)
+
+nd07pesn9  requirement  c3k9hv  The ratio of what the machine proposed to what members cited is published, per run and per project  (open)
+  change c4prs44h1: Harvest map §6 items 1232 to 1237 (Bob, 29 December 2026, 21:36 to 21:44 UTC, in the canon viewer, on q0adhka2h, q86nftam3, qp7hd160h, qmq8p7kxw, qmgjrxhp0 and qsby3ezjv): what his ruling on suggestions set aside (item 1228) covers, what the owners are told, that a published case names those against its claims, that both acts are kept, and when a placement in a theme is proposed again. The readings with them are Arch #32's, marked so in the items.
+    body before:
+      The ratio of what the machine proposed to what members cited is published, per run and per project.
+    body now:
+      The ratio of what the machine proposed to what members cited is published, per run and per project. A proposal that a member set aside still counts as proposed.
+  cited at: packages/slice/assistant/CLAUDE.md (package), packages/slice/assistant/contract.ts (ProposalsCitedReader), packages/slice/assistant/contract.ts ((file)), packages/slice/assistant/contract.ts ((file)), packages/slice/assistant/src/cited.ts ((file)), packages/slice/assistant/test/workers/telling.cases.ts (Cases.a verdict on an answer is kept once its words are gone and counts by month, and what was cited is asked of its holder)
+
+nj5h55d7w  requirement  72p2gr  Work a package asks for goes to a member first; the assistant takes it only in a run a member started  (open)
+  change c05k27r28: Harvest map §6 items 1231 and 1238 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1271: how often reasons are repeated is told outside the team, a reading of Bob's items 1109 and 1214 for him to overturn; the measures are built; and of what is asked of the public registers only a search in the member's own words is the asker's alone.
+    body before:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+      
+      The members who have joined the project that a request concerns see it, those alone who may see all that it names, and the first who takes it has it. Where it concerns no project, it is in the asker's queue alone, and stands on the page of what it is about. A search of the public registers, help with a calculation that rests on the member's own setting for suggestions, and options for a plan that began as a reply was recorded are the asker's alone.
+    body now:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+      
+      The members who have joined the project that a request concerns see it, those alone who may see all that it names, and the first who takes it has it. Where it concerns no project, it is in the asker's queue alone, and stands on the page of what it is about. A search of the public registers in the member's own words, help with a calculation that rests on the member's own setting for suggestions, and options for a plan that began as a reply was recorded are the asker's alone. Anything else asked of the registers, such as which of their rows may be about the team's people or what a project might watch, goes as any other request does.
+  cited at: packages/slice/assistant/CLAUDE.md (package), packages/slice/assistant/contract.ts ((file)), packages/slice/assistant/contract.ts ((file)), packages/slice/assistant/src/handed.ts ((file)), packages/slice/assistant/src/tools.ts (toolsOf), packages/slice/assistant/test/workers/asking.cases.ts (Cases.a request handed over waits until its member saw what it would take, and is one run however often it is given), packages/slice/assistant/test/workers/asking.cases.ts (Cases.a request given again has another run once the one it had has ended, and only then, and all go as one is removed)
+
+nkcsde8mj  requirement  q0306b  Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it  (open)
+  change c3vcdsj9q: Harvest map §6 item 1244 (Bob, 29 December 2026, 23:40:15 UTC, in the canon viewer, on qrpw1x5ws): "As recommended." Before signing, the owners decide on each other answer that an AI suggested to the same question too, and say whether it speaks against the claim. If it does: connected, or set aside and named in the case. If not, they say so with one click, and the case doesn't name it. It goes beyond item 1239, which it leaves as it is. The readings in the item are not his words, and are his to overturn.
+  change cchxwqe86: Harvest map §6 item 1244 (Bob, 29 December 2026, "As recommended."), as built in slice/citing with pull request 1285: how another answer is told from the claim, and what an owner's word on it does. These are readings and decisions of sessions, confirmed by Arch #32; none is Bob's words, and all are his to overturn. With them, from item 1229 and pull request 1278, that a member who sets aside something against a claim is told that the reason may be published. No page and no signing uses any of it yet.
+    body before:
+      The owners may leave out evidence that points against a claim of the case. What points against none needs no mention. Before signing, Civicsmith shows them what the record open to the project holds against each claim, evidence once brought to a question and withdrawn included, as far as it has been connected to the question or Civicsmith has noticed it. What they then leave out, the case names as left out. Where naming it would expose a source or what can't be published, the case says only that something was left out. While the evidence stays out, that can't be taken out.
+      
+      What only an AI has suggested points against a claim, and no member has taken up or set aside, the owners are shown before signing too, as far as each may see it, marked as the AI's suggestion and apart from the evidence. The edition isn't signed until each has been decided on: an owner connects it to the question, or sets it aside, with a reason if they wish. One that is connected is in the case or named as left out, as any other evidence is; one that is set aside is named as set aside. So nothing is hidden by doing nothing.
+      
+      - One owner's decision is enough for each. An owner decides only on those that they may see.
+      - One that comes after an edition was prepared is decided on too before that edition is signed.
+      - One that rests on something limited is decided on by an owner who may see it. Until then that owner can't agree to the edition, and the others see only that this agreement is still awaited, and nothing of the reason. Where no owner may see it, it holds nothing up, and the signing says nothing of it.
+      
+      Beside these the owners are told how many suggestions against the case's claims were set aside, an AI's or a member's, and where to find them, so that nobody signs unaware of them. Each owner is told only of those that they may see.
+      
+      The case names each suggestion against its claims that was set aside, where all that it rests on is open to the whole project, with the reason where one was given. It states it as an AI's or a member's suggestion that was set aside, never as evidence against the claim, and doesn't say who set it aside. Of one that rests on something limited the case says nothing, not even that there was one; the owners who may see it are told of it before they sign. Where all that it rests on is open to the project, but naming it would expose a source or what can't be published, or its words say that somebody broke or followed a rule, the case says only that something was set aside. What is covered in the rest of a case, such as a home address, is covered here too. A member who writes a reason is told that it may be published.
+      
+      Not built yet, but for a determination left out: nobody is shown the other evidence against a claim or the AI's suggestions, nor told of those set aside, no signature waits for a decision on one, no case names such evidence or such suggestions, and no member is told that a reason may be published.
+      
+      No conclusion conflicts with what is left out: one that the evidence left out contradicts isn't published, whether the evidence is named or not. The owners reword the conclusion, bring the evidence in, or drop the conclusion.
+    body now:
+      The owners may leave out evidence that points against a claim of the case. What points against none needs no mention. Before signing, Civicsmith shows them what the record open to the project holds against each claim, evidence once brought to a question and withdrawn included, as far as it has been connected to the question or Civicsmith has noticed it. What they then leave out, the case names as left out. Where naming it would expose a source or what can't be published, the case says only that something was left out. While the evidence stays out, that can't be taken out.
+      
+      What only an AI has suggested points against a claim, and no member has taken up or set aside, the owners are shown before signing too, as far as each may see it, marked as the AI's suggestion and apart from the evidence. The edition isn't signed until each has been decided on: an owner connects it to the question, or sets it aside, with a reason if they wish. One that is connected is in the case or named as left out, as any other evidence is; one that is set aside is named as set aside. So nothing is hidden by doing nothing.
+      
+      So it is too with each other answer that an AI suggested to the same question and that no member has taken up. Civicsmith can tell that it is another answer, but not whether it contradicts the claim, so an owner says first whether it speaks against the claim. If it does, the owner connects what it rests on to the question, or sets it aside, and the case names it as set aside. If it doesn't, the owner says so with one click, and the case doesn't name it. Who said so, and when, is kept for the project's members who may see what it rests on, and the case doesn't tell of it.
+      
+      An answer that makes the case's claim word for word is no other answer; one that makes no claim is. What the AI marked as cutting against another answer says nothing of the case's claim. Once a member has taken up one that an owner said speaks against the claim, nobody is asked about it any more, but what supports it is evidence against the claim: in the case, or named as left out. Of another answer that a member suggested nobody is asked, and the case doesn't name it. One that a member suggested without a claim counts by what it marks as cutting against.
+      
+      For both kinds:
+      
+      - Each is decided on for each claim that the case makes. That something was connected as cutting against another claim of the same question decides nothing on this one.
+      - One owner's decision is enough for each. An owner decides only on those that they may see.
+      - One that comes after an edition was prepared is decided on too before that edition is signed.
+      - One that rests on something limited is decided on by an owner who may see it. Until then that owner can't agree to the edition, and the others see only that this agreement is still awaited, and nothing of the reason. Where no owner may see it, it holds nothing up, and the signing says nothing of it.
+      
+      Beside these the owners are told how many suggestions against the case's claims were set aside, an AI's or a member's, and where to find them, so that nobody signs unaware of them. Each owner is told only of those that they may see.
+      
+      The case names each suggestion against its claims that was set aside, where all that it rests on is open to the whole project, with the reason where one was given. It states it as an AI's or a member's suggestion that was set aside, never as evidence against the claim, and doesn't say who set it aside. Of one that rests on something limited the case says nothing, not even that there was one; the owners who may see it are told of it before they sign. Where all that it rests on is open to the project, but naming it would expose a source or what can't be published, or its words say that somebody broke or followed a rule, the case says only that something was set aside. What is covered in the rest of a case, such as a home address, is covered here too. A member who writes a reason is told that it may be published.
+      
+      Not built yet, but for a determination left out: nobody is shown the other evidence against a claim or the AI's suggestions, nor asked whether an AI's other answer speaks against a claim, nor told of those set aside, no signature waits for a decision on one, and no case names such evidence or such suggestions. Members are told that a reason may be published where what they set aside is marked as cutting against the question, and not yet where they set aside another answer in which nothing is.
+      
+      No conclusion conflicts with what is left out: one that the evidence left out contradicts isn't published, whether the evidence is named or not. The owners reword the conclusion, bring the evidence in, or drop the conclusion.
+  cited at: packages/slice/assistant/src/finds.ts ((file))
+      Newly cited by merge 738121a67922 at packages/slice/assistant/src/finds.ts ((file)); the entry changed after the branch left main (2026-12-29T23:39:31.000Z).
+
+nerwpjc07  requirement  b386fv  One accepting act covers every kind of proposal, and the record keeps how it was taken up  (open)
+  change cqtys15jt: Harvest map §6 items 1229 and 1243 (sessions, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull requests 1278 and 1282: a suggestion that was set aside can be taken up later in the packages of the questions and the cases too, and who sets aside one that speaks against a claim is told that a published case may name it. It carries out Bob's items 1228, 1232, 1235 and 1236.
+    body before:
+      One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which.
+      
+      A member may instead set a proposal aside, with a reason if they wish, whether an AI or a member made it. A pattern that Civicsmith noticed, a step of a plan and a question keep rules of their own. What was set aside is no longer open, and it isn't deleted:
+      
+      - Every member who may see what it rests on still sees it in the project, marked as set aside, with who did it, when, and the reason if one was given.
+      - It stands in a place of its own, apart from what was accepted. One list, opened from the project's page, holds all that was set aside there, for members to refer back to and reconsider.
+      - Nothing in the project rests on it, counts it or takes its wording. Two things still tell of it: the published ratio of what the machine proposed to what members cited counts it as proposed, and a published case names what was set aside of the suggestions against its claims, but for those that rest on something limited, of which it says nothing.
+      - A member may still take it up later, like any other. The record then keeps both acts: who set it aside, when, and the reason if one was given; and who took it up, and when. Every member who may see what it rests on sees both.
+      
+      The list also holds a held document that was suggested for a question and turned down, which only those who may see the document see there, and the proposal to watch a source that an owner declined. A sentence pointed out in a filing is no such proposal: it is resolved.
+      
+      Not built yet: the project has no such list, and no page offers to take up later what was set aside. Taking one up later, with both acts kept, holds so far only for a reading of a document, a calculation, a figure, a date, a duty, a line between organizations, whom a rule binds, what an office said of an act, a placement in a theme and a held document suggested for a question. A suggested answer that was set aside is shown on its question's page together with the rejected and hidden ones, once a member asks for them. What was set aside of most other kinds is shown on no page.
+    body now:
+      One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which.
+      
+      A member may instead set a proposal aside, with a reason if they wish, whether an AI or a member made it. A pattern that Civicsmith noticed, a step of a plan and a question keep rules of their own. What was set aside is no longer open, and it isn't deleted:
+      
+      - Every member who may see what it rests on still sees it in the project, marked as set aside, with who did it, when, and the reason if one was given.
+      - It stands in a place of its own, apart from what was accepted. One list, opened from the project's page, holds all that was set aside there, for members to refer back to and reconsider.
+      - Nothing in the project rests on it, counts it or takes its wording. Two things still tell of it: the published ratio of what the machine proposed to what members cited counts it as proposed, and a published case names what was set aside of the suggestions against its claims, but for those that rest on something limited, of which it says nothing.
+      - A member may still take it up later, like any other. The record then keeps both acts: who set it aside, when, and the reason if one was given; and who took it up, and when. Every member who may see what it rests on sees both.
+      
+      The list also holds a held document that was suggested for a question and turned down, which only those who may see the document see there, and the proposal to watch a source that an owner declined. A sentence pointed out in a filing is no such proposal: it is resolved.
+      
+      Not built yet: the project has no such list, and no page shows what was set aside with the act that takes it up later. Taking one up later, with both acts kept, holds beneath the pages for every kind but three, which still refuse it once it was set aside: what was suggested for an action, a draft of a case's account, and a comparison of an act with a rule. A suggested answer that was set aside is shown on its question's page together with the rejected and hidden ones, once a member asks for them. What exploring found for a question and was set aside is listed apart, below the rest, in the assistant's panel there. What was set aside of most other kinds is shown on no page.
+  cited at: packages/slice/assistant/contract.ts ((file)), packages/slice/assistant/src/finds.ts ((file)), packages/slice/assistant/test/workers/alone.cases.ts (Cases.a question that something new bears on is explored once a day where switched on, and what is found is offered and set aside)

@@ -1,0 +1,711 @@
+===== app/plane
+-- src/asked.ts:182
+const analysisRow = (kind: { readonly name: string }, is: Row<AnalysisWork>): readonly [string, Row<JsonValue>] => [
+  kind.name,
+  is as unknown as Row<JsonValue>,
+];
+const [RECIPE_WORK, TABLE_WORK, LINT_WORK] = ANALYSIS_WORK_KINDS;
+
+/** The kinds that members ask for. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
+  row(STEP_WORK, {
+    says: "next_step",
+    names: ({ over, id }) => [{ is: over === "project" ? "project" : "record", id }],
+    over: (reads, ctx, { over, id }) => (over === "project" ? null : questionOver(reads, ctx, id)),
+  }),
+  row(HYPOTHESIS_WORK, {
+-- src/asked.ts:416
+  const named = rowOf(kind).names(ask);
+  if (subject === null || named.some(({ id }) => id === subject)) return named;
+  return [...named, as(SEES.record(reads, ctx, String(subject)) ? "record" : "project")(String(subject))];
+}
+
+/** The projects a request concerns: those it names; else the one whose work it is about; else those that draw on a question
+ *  it names, and those that a question or a document it names is limited to. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function projectsOf(
+  reads: Reads,
+  ctx: CallContext,
+  things: readonly Thing[],
+  within: string | null,
+): readonly Id<string>[] {
+  const { actions, filings, determinations, inquiries, record } = reads;
+-- src/asked.ts:448
+    return [...drawing.map(({ project }) => project), ...(wholeRestriction(record, id) ?? [])];
+  });
+  return [...new Set(beside)];
+}
+
+/** Whether a member may see all that a request names, judged by their own sight as it stands (`awayCredentials` of
+ *  `kernel/credentials`). What it names is found by the call that asks, which sees it all. One who has left sees nothing. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+export const mayBeAskedReader = (
+  reads: Reads,
+  ops: Parameters<typeof admitCaller>[0],
+  away: AwayCredentials,
+): MayBeAskedReader => {
+  // A call's own sight is made once, as it begins; so is another's within it, for one list asks of the same few members
+-- src/asked.ts:479
+    for (const { is, id } of things) if (!(await SEES[is](reads, theirs, id))) return false;
+    return row.seen?.(reads, theirs, request.ask) ?? true;
+  };
+};
+
+/** The projects a request concerns, or `null` where it stays with whoever asked. It looks up no title and judges nothing
+ *  else, since the feed asks it of every open request of the team, and of most of them asks no more. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const sharedWithReader =
+  (reads: Reads): SharedWithReader =>
+  async (ctx, request) => {
+    const { kind, ask, subject } = request;
+    const row = rowOf(kind);
+    if (typeof row.alone === "function" ? row.alone(ask) : row.alone === true) return null;
+    const besides = row.behind === undefined ? [] : await row.behind(reads, ctx, ask, subject);
+-- src/compose.ts:3205
+          waited = setTimeout(resolve, milliseconds);
+        });
+        return { over, stop: () => clearTimeout(waited) };
+      },
+      zone: () => profiles.zone() ?? "UTC",
+    }),
+  );
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  assertAsked(bound.asked());
+  kept(registerRoute(bound.work, memberRoute(feed)));
+  kept(registerRemovedUnderHold(litigation, "ui/feed", source(askedExpungedUnderHold, feed)));
+
+  works = () => !restorationUnderway(restoring) && common.custody().administrators.length > 0;
+  return {
+    ops,
+-- src/asked-runs.ts:35
+  form_refused: "run_broke_off",
+  no_sign_of_life: "run_broke_off",
+  credential_ended: "run_broke_off",
+};
+
+/** How the run of a request stands, read of the run itself. One whose time was over has broken off, whether or not it had
+ *  begun. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const askedRunReader =
+  (ops: PackageOps): AskedRunReader =>
+  async (ctx, request) => {
+    const has = await told(ops, ctx, runOfRequest, { request });
+    const run = has.ok ? has.value.run : null;
+    if (run === null) return null;
+    const read = await told(ops, ctx, runProgress, { run });
+-- src/assisting.ts:152
+  ...{ kind: kind as WorkTaken["kind"], part, told: null, only: ops as unknown as WorkTaken["only"] },
+});
+const [RECIPE_WORK, TABLE_WORK, LINT_WORK] = ANALYSIS_WORK_KINDS;
+/** The kinds of work it takes. Each is the part that is asked for the like of it: what is read out of a document is
+ *  extracting; what looks for more is investigating; what a member asks for in their own words, as a follow or a guide
+ *  for reading, is asked; the rest is checking and planning, a guide for a procedure among it, whose routes rest on
+ *  law. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const WORK_TAKEN: readonly WorkTaken[] = [
+  ...work("extract", READING_WORK, POLICY_STATEMENTS_WORK, ...MONEY_WORK_KINDS, NORMS_WORK_KIND, TIME_WORK_KIND),
+  ...work("extract", ...OBLIGATIONS_WORK_KINDS, ...ORGANISATIONS_WORK_KINDS, THEME_PLACEMENT_WORK, RESPONSE_WORK),
+  ...work("investigate", VERSION_WORK, HYPOTHESIS_WORK),
+  ...work("ask", FOLLOW_WORK, STANDING_WORK, ...ofRegisters(REGISTER_WORK), GUIDE_WORK_KINDS[0]),
+  ...work("check", GUIDE_WORK_KINDS[1], STEP_WORK, COMPARISON_WORK, ACTION_WORK, FILINGS_WORK, THEORIES_WORK),
+  ...work("case_account", DRAFTING_WORK),
+===== intake/interpretation
+-- contract.ts:945
+
+/** Takes what is sought of a document, and asks for that work, answering the request's id, by which what it brings is
+ *  found (`openReadingProposals`). It concerns the project `for` names; else one of the caller's to which its question
+ *  and the document are both limited; else its question, unless the document is limited; else the document. It goes to
+ *  the members' route (`kernel/work`): it stands with whoever asked until another takes it, who does it or hands it to
+ *  the assistant by a run; nothing here starts one. If the program ends first, that route may hold it yet, and its
+ *  answer is told as one (`ReadingProposed`). Admitted to a session of a member who holds contribute. Rung: reversible. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:0z3x76 — What the assistant may propose in extraction
+export const askForReading: Op<
+  ReadingWork,
+  { readonly request: WorkRequestId },
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+-- src/proposals.ts:63
+  const [ofRead, ofQuestion] = [wholeRestriction(record, read), wholeRestriction(record, question)];
+  if (ofRead === null) return question;
+  const { projects } = ctx.sight;
+  const both = ofQuestion?.filter((one) => ofRead.includes(one) && projects !== "all" && projects.includes(one)) ?? [];
+  return both[0] ?? read;
+}
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork) {
+  if (ctx.session === null) return refuse("not_a_session");
+  if (!state.given.contribute(ctx)) return refuse("capability_missing");
+  const { document, part } = work;
+  const text = textStands(state, ctx, document);
+  if (!text.ok) return text;
+  let asked: string | null = null;
+===== kernel/work
+-- contract.ts:261
+ *  isn't known. The row stays too where the program stops before `askForWork` answers, or after it refused and before
+ *  the row is taken back. So a row may stand whose request nobody has, and which no proposal ever answers. */
+export const newRequestId: (hold: WorkHold) => WorkRequestId = newRequestIdImpl;
+
+// ---- routes ----
+
+/** The route by which a member does the work, through the interface. Always present, and every request goes to it. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export type MemberRoute = "member";
+/** The route by which the assistant does the work, in a run a member's own act started: it takes a request only in that
+ *  member's call, in which they hand it over or record a reply to an action, and only while the team has the assistant
+ *  enabled, which it reads from the team's durable setting at each request. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export type AssistantRoute = "assistant";
+
+-- contract.ts:294
+
+/** How a member hands a request the member's route keeps to the assistant: takes the context of the member's call that
+ *  starts the run and the request, and gives the request, with that context, to the assistant's route; or refuses with
+ *  work's code or the assistant's route's own. The member's route is given it once, when it is registered, so a
+ *  request kept durably is handed over after a restart as before it; it is the only way a request reaches the
+ *  assistant's route. A request not in the form `askForWork` makes, of a bound kind and for its receiving op, is a
+ *  defect. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export type HandOver = (
+  ctx: CallContext,
+  request: WorkRequest,
+) => Promise<Outcome<true, RunNotMembers | AssistantAbsent | ForeignCode>>;
+
+/** A route as its package offers it: which route it is, and how it takes a request. `take` is given the context of the
+ *  call that hands it the request, valid for that call only, from which the route records whom it works for; it keeps
+-- contract.ts:341
+/** Takes a package's hold, the call's context, one of its kinds, what is asked, the bundle it concerns (or `null`)
+ *  and, where the package drew it first, the request's id (`newRequestId`; left out, work draws one), and hands the
+ *  request, with the call's context, to the member's route, whether or not the assistant's is registered, returning the
+ *  request's id; or refuses with work's code or the route's own. The asking package is not told who will do the work,
+ *  and receives the result only through its receiving op. A context made for a member who is away only reads, and a
+ *  request is kept: asking under one is a defect of the asking package, and throws, reaching no route; so is asking
+ *  with an id not in the form `newRequestId` makes. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+export const askForWork: <Q extends JsonValue, P extends JsonValue>(
+  hold: WorkHold,
+  ctx: CallContext,
+  kind: WorkKind<Q, P>,
+  ask: Q,
+  subject: Id<string> | null,
+-- src/kernel.ts:109
+  }
+
+  /** Closes the kernel: called as it is first used, before anything about the use is checked. */
+  close(): void {
+    this.#closed = true;
+  }
+
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  async ask(
+    ctx: CallContext,
+    request: Omit<WorkRequest, "id">,
+    drawn: WorkRequestId | undefined,
+  ): Promise<Outcome<WorkRequestId, RouteAbsent | ForeignCode>> {
+    const member = this.#member;
+    if (member === null) return refuse("route_absent");
+-- src/kernel.ts:138
+    this.close();
+    return drawRequestId(this.#randomness);
+  }
+
+  // The hand-over is not tied to one request: the member's route keeps a request durably and hands it over in a later
+  // call, after a restart too. So it checks that the request is in the form work makes, of a bound kind and for that
+  // kind's receiving op; any other is a defect of the member's route.
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+  async #handOverTo(
+    ctx: CallContext,
+    request: WorkRequest,
+  ): Promise<Outcome<true, RunNotMembers | AssistantAbsent | ForeignCode>> {
+    this.close();
+    const handed = this.#made(request);
+-- src/kernel.ts:217
+  }
+
+  requestId(): WorkRequestId {
+    return this.#kernel.requestId();
+  }
+
+  // The kernel closes at the first request, even one refused: startup ends when asking begins.
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  async ask(
+    ctx: CallContext,
+    kind: DeclaredKind,
+    ask: JsonValue,
+    subject: Id<string> | null,
+    drawn: WorkRequestId | undefined,
+  ): Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>> {
+-- src/kernel.ts:264
+  return Hold.of(hold).requestId();
+}
+
+export function registerRoute(work: WorkKernel, route: Route): Outcome<true, RouteRegistered> {
+  return Kernel.of(work).register(route);
+}
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export async function askForWork<Q extends JsonValue, P extends JsonValue>(
+  hold: WorkHold,
+  ctx: CallContext,
+  kind: WorkKind<Q, P>,
+  ask: Q,
+  subject: Id<string> | null,
+  request?: WorkRequestId,
+===== slice/assistant
+-- CLAUDE.md:20
+// canon:cvwmgj — Signals and the system's hunches
+// canon:5rg9ka — The intake interview, answers and drafts
+// canon:c3k9hv — The ratio of what the machine proposed to what members cited is published, per run and per project
+// canon:yn8pms — What the assistant is, and its fences
+// canon:d6nrjb — What the assistant may do
+// canon:z0zmbm — What the assistant may never do
+// canon:kzdh9z — Without AI, and before AI reaches members
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+```
+<!-- /canon:keys -->
+
+## The contract
+
+**Asking:** `quoteRun`, then `startRun`. **While it runs:** `runProgress`, `attendRun`, `answerRunWait`, `directRunLogin` and `openRunLogin`, `answerTaken`, `stopRun`. **Reading runs:** `readRun`, `runs`, `runLog`, `runOfRequest`. **What came of it:** `draftMa
+
+-- contract.ts:1431
+/** Takes the handle, and returns the assistant's route. In the member's own call it opens for the request, which is held
+ *  here with the run, a run that waits until they have seen what it would take and accept (`RunWait`'s `estimate`); or
+ *  refuses, by a code of `StartCode`. The run is over the question or project that the request concerns, one the member
+ *  has joined where there are several, else over the team's record. Where it could not read what the request concerns it
+ *  is `request_absent`, before anything is paid for. Given again, a request keeps its run while that goes on; once it has
+ *  ended, however it did, another opens, and what the first proposed stands. Beside this, only a member's recording a
+ *  reply starts a run for work a package asks for (`replyRuns`). */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const assistantRoute: (assistant: Assistant) => Extract<Route, { readonly route: "assistant" }> =
+  assistantRouteImpl;
+
+/** A request to judge: whole, or by what is known of it. */
+export type RequestToJudge = WorkRequest | Pick<WorkRequest, "kind" | "subject">;
+/** What `assistantRoute` would do with a request: the part and the project of its run, each `null` for none, and the code
+ *  it would refuse it by, `null` where it would take it. A project that the caller can't see is none. */
+-- contract.ts:1461
+ *  `AssistantStart.replies`; with none there it starts none, and refuses by `request_absent`. `on` is what the
+ *  account's owner has set, as the estimate of such a run's steps says (`reply` of `UseAsked`), and at each step the
+ *  run is asked for as that use. Each is asked in that member's own call, and refused in any other. The run is that
+ *  member's as any other is: it moves to no other owner's account without their agreement (`RunWait`'s `payer`), and
+ *  what it proposes changes nothing of the plan. */
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+// canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const replyRuns: (assistant: Assistant) => ReplyRuns = replyRunsImpl;
+
+/** Takes a request's id, and answers the latest run the caller had for it, ended or not, or `null`: for their own list of
+ *  work. One whose start was cut short did nothing, and is none. */
+export const runOfRequest: Op<
+  { readonly request: string },
+  { readonly run: RunId | null; readonly request: WorkRequestId },
+-- src/handed.ts:1
+// Runs for work that a package asks for: one a member hands over, which waits until they saw what it would take; and
+// those that begin as a member records a reply, for options on each plan it reaches. Beside these no act starts one.
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
+import type { CallContext, ForeignCode, RunId } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
+import { parseWorkRequestId, type WorkRequest, type WorkRequestId } from "@civicsmith/kernel-work";
+import type { UseAsked } from "@civicsmith/slice-ai-use";
+import { questionOf } from "@civicsmith/slice-inquiry";
+import type { ReplyRuns } from "@civicsmith/slice-plan-replies";
+-- src/tools.ts:31
+/** Whether a tool is offered to a part that has its use. */
+export const isOffered =
+  (part: Run["part"]) =>
+  ({ parts }: ToolGiven): boolean =>
+    parts === null || parts.includes(part);
+/** The tools a run has: those of its uses that are offered to its part, or those alone that the package asking for its
+ *  work allows; and in any case the op that receives that work. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export function toolsOf(
+  state: State,
+  run: Pick<Run, "openedBy" | "part" | "member" | "workKind">,
+): readonly ToolGiven[] {
+  const uses = usesOf(state, run);
+  const only = workOf(state, run)?.only?.map(nameOfOp) ?? null;
+  return state.given.tools.filter((tool) => {
+===== slice/citing
+-- contract.ts:806
+  ArgumentsMalformed | QuestionUnknown | AccountRefused,
+  "propose"
+> = suggestVersionImpl;
+
+/** The kind of work by which a member has alternative accounts of a question looked for: what is asked is the question.
+ *  Taking one up vouches for nothing: a member vouches when they conclude. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const VERSION_WORK: WorkKind<{ readonly question: string }, VersionProposal> = VERSION_WORKImpl;
+
+/** Takes a question, and asks for accounts of its support: the request goes to the member, who may do it or hand it to
+ *  the assistant by starting a run. Rung: reversible. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const askForVersions: Op<
+  { readonly question: string },
+===== slice/run-kinds
+-- CLAUDE.md:17
+// canon:bg71yn — Four roles name what the machine does when it looks: find, pursue, extract, check
+// canon:px4gjz — In a planning run the assistant drafts no letter
+// canon:trqgam — Partial results survive, and a resumed run continues from its own log
+// canon:ahewj0 — The assistant never chooses the question
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+// canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+// canon:7z23py — Transcripts are internal notes, never in the record
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+```
+<!-- /canon:keys -->
+
+## The contract
+
+What a member may ask for: `AskedFor`, with the part each is, `ASKED_PARTS`. What a run may do: `PART_USES`, by its part, and `runKind`, by what opened it, which also says what it may be over and whether teammates are shown it. The form in which the compositio
+
+-- contract.ts:182
+  } | null;
+};
+
+/** A kind of work another package asks for that a run may do, and the part it is. `told` is what that package has an AI
+ *  told of it, sent word for word in place of the assistant's own instruction, with its digest, or `null`. `only` are
+ *  the ops the run may use, where the asking package allows no others, or `null` for those of the part. Whatever they
+ *  are, the kind's receiving op is among them. A kind not given is done by members alone. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:qtt0qv — The judgment sees only the two sides and their immediate context
+export type WorkTaken = {
+  readonly kind: WorkKind<JsonValue, JsonValue>;
+  readonly part: AiPart;
+  readonly told: { readonly text: string; readonly digest: Sha256Hex } | null;
+  readonly only: readonly ToolGiven["op"][] | null;
+};
+===== substrate/analysis-proposals
+-- contract.ts:294
+ *  over that project, or over the team's record alone, could not. What is limited to a project whose material is kept
+ *  from AI is refused only as it is handed over, since a member may do the work themselves. A document, a money fact or
+ *  a calculation that isn't there is `input_unknown`, named in the items. Of a finding of lint only its workbook and
+ *  sheet are looked up: whether it is reported is judged as a note is taken up. Admitted to a member's own session.
+ *  Rung: reversible. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+// canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+export const askForAnalysis: Op<
+  { readonly project: Id<string> | null; readonly ask: AnalysisAsked },
+  { readonly request: WorkRequestId },
+  | ArgumentsMalformed
+  | NotAMember
+  | SuggestionsOff
+-- src/asking.ts:107
+    { name: "size", value: chosen },
+    { name: "bound", value: CHOSEN_MAX },
+  ];
+  return refuse<"too_many", OffendingItems>("too_many", { facts: facts_ });
+}
+
+// canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export async function askForAnalysisRun(state: ProposalsState, ctx: CallContext, given: unknown) {
+  const args = parseAskForAnalysis(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  if (!suggestionsOn(state, ctx.caller)) return refuse("suggestions_off");
+  const { project, ask } = args.value;
+  if (project !== null && !seesProject(ctx, project)) return refuse("project_unknown");
+-- src/declare.ts:227
+    (input.project === null || (typeof input.project === "string" && input.project !== "")) &&
+    isObject(input.ask) &&
+    isAsked(input.ask);
+  return isOne
+    ? { ok: true, value: input as Args<typeof C.askForAnalysis> }
+    : { ok: false, code: "arguments_malformed" };
+}
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const askForAnalysis: typeof C.askForAnalysis = authoredOp("ask_for_analysis", parseAskForAnalysis, REVERSIBLE);
+
+// ---- the columns proposed ----
+
+/** Whether a value from outside is a column with every part of its type. Whether it fits its table is for the act that
+ *  declares the table to judge. */
+export const isColumn = (one: unknown): one is Column =>
+===== ui/document
+-- src/document.ts:285
+    "screen.document.purpose",
+    name === "" ? "screen.intake.no-name" : { thing: written(name), card: [said("screen.intake.document-card")] },
+    says,
+  );
+}
+
+/** What was asked for about it, which nothing on this page asks for. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function askedAbout(view: DocumentView): View | null {
+  const asked = askedHere(view, { but: [] });
+  return asked === null ? null : section("screen.shell.asked-besides", asked);
+}
+
+/** The ways to looking through it, for whatever the member came from, and to the public registers, for the project they
+ *  came from. */
+-- src/contradiction.ts:574
+    standing(view, candidate),
+    acts(view, candidate),
+    askedBesides(view, candidate),
+    history(view),
+  );
+/** What was asked for about the two that no part of this page asks for as they stand: once they are decided, how they may
+ *  differ is asked nowhere, and what was asked before stands here. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function askedBesides(view: TensionView, candidate: Candidate): View | null {
+  const besides = askedHere(view, { but: asksToDiffer(candidate) ? ["respects"] : [] });
+  return besides === null ? null : section("screen.shell.asked-besides", besides);
+}
+
+/** Whether the member was answered as one who may not see both sides. What stands behind that isn't told apart. */
+const notShown = ({ readings: { candidate } }: TensionView): boolean =>
+===== ui/feed
+-- contract.ts:192
+  readonly keys: PendingKeysReader;
+};
+
+/** Of a request for work, what the composition root tells, which alone knows what each kind of work names: which sentence
+ *  says it (`says`); what it is about, whose page it leads to, and the question or project it bears on; the member's own
+ *  words in it, `null` where it holds none; every thing it names, and each document behind one, by its id; and why it
+ *  can't be done any more, `null` where it can. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export type AskedOf = {
+  readonly says: AskedSays;
+  readonly subject: ItemSubject;
+  readonly case: ItemCase;
+  readonly words: string | null;
+  readonly names: readonly string[];
+  readonly over: AskedOver | null;
+-- contract.ts:214
+  request: Pick<WorkRequest, "kind" | "ask" | "subject">,
+) => Promise<AskedOf | null>;
+
+/** Answers with whom a request is shared: `null` for one that stays with whoever asked, else each project it concerns,
+ *  hidden ones included, none where it concerns none. Of a request on a question those are the projects that draw on it,
+ *  or that it is limited to. It is asked of every open request at each look, so it looks up no more than that, and judges
+ *  nothing: of one that the call may not see (`AskedReader`) the answer means nothing. It is shown to nobody. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export type SharedWithReader = (
+  ctx: Parameters<ContributeReader>[0],
+  request: Pick<WorkRequest, "kind" | "ask" | "subject">,
+) => Promise<readonly Id<string>[] | null>;
+
+/** Answers whether a member, who need not be calling, may see every thing that a request names which the call sees: asked
+ *  of whoever has it, and of whoever is to have it, each time, and kept nowhere. */
+-- contract.ts:929
+ *  or that they may not see. */
+export type AskedUnknown = "asked_unknown";
+
+/** Takes the handle, and returns the member's route, for the composition root to register (`registerRoute` of
+ *  `kernel/work`). It takes a request made in a member's own session, and refuses any other with `not_a_session`, one
+ *  asked already with `asked_already`, and one of something gone meanwhile with `asked_unknown`. It starts nothing: it
+ *  keeps the hand-over that it is given as it is registered, for `startAssistantOn` (rule: a request for work). */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+export const memberRoute: (feed: Feed) => Route = memberRouteImpl;
+
+/** What a request asks for, by the sentence that says it. */
+export type AskedSays =
+  | "next_step"
+  | "hypotheses"
+-- contract.ts:997
+/** Whom it is to go to is not active, has joined no project it concerns that the caller is in too, or may not see all it
+ *  names; which it is isn't told. */
+export type AskedRecipientUnfit = "asked_recipient_unfit";
+
+/** `take_asked`. Takes a request that nobody has taken, by either of its items, and gives it to the caller, who has joined a
+ *  project it concerns, or asked it and so keeps it from being taken. The first has it. Taken by the caller already, it
+ *  changes nothing. Rung: reversible, by `letGoAsked` (rule: a request for work). */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const takeAsked: Op<
+  { readonly item: string },
+  { readonly item: string },
+  ArgumentsMalformed | NotASession | AskedUnknown | ItemDone | AskedTaken | AskedNotShared,
+  "authored"
+> = takeAskedImpl;
+/** `let_go_asked`. Takes a request that the caller took or was passed, and gives it back: it is with whoever asked, and
+-- contract.ts:1056
+  readonly mayPassOn: boolean;
+  readonly mayLetGo: boolean;
+  readonly run: AskedRun | null;
+  readonly handed: boolean;
+};
+/** `asked_of_thing`. Takes a thing by its kind and id, and answers the requests that name it, or something read from it:
+ *  those that are to do and that the caller is told of, the newest first (rule: a request for work). One that names nothing is found as its item's subject has it: by the name of its kind. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+export const askedOfThing: Op<
+  { readonly of: { readonly kind: string; readonly id: string } },
+  { readonly asked: readonly AskedShown[] },
+  ArgumentsMalformed | NotASession,
+  "look"
+> = askedOfThingImpl;
+-- contract.ts:1072
+/** What the assistant's route refuses a request with that it won't take: a run on it could not read all that it is of, or
+ *  that must not be given to one (`assistantRoute` of `slice/assistant`). */
+export type RequestAbsent = "request_absent";
+/** `start_assistant_on`. Takes a request that the caller has and is to do, by its item, and gives it to the assistant in
+ *  this same call, taking it for the caller with that where they hadn't, (`HandOver` of `kernel/work`), which opens a run that spends nothing until they accept what it would
+ *  take. It passes on what the assistant refuses with, and the request is then as it was. Pressed again, it has the run it
+ *  has, and once that has ended, however it did, another. Rung: reversible, since the run can be stopped (rule: a request for work). */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
+export const startAssistantOn: Op<
+  { readonly item: string },
+  { readonly item: string },
+  ArgumentsMalformed | NotASession | AskedUnknown | AskedIsOver | NotForAssistant | RequestAbsent | ForeignCode,
+  "authored"
+> = startAssistantOnImpl;
+-- src/tables.ts:157
+  { key: ["task", "member"], bundleColumn: "subject" },
+);
+
+// ---- work asked for ----
+
+/** Each request for work, by who made it: its kind, the op that receives what comes of it, and how many things it names.
+ *  How it ended is in `done`, as of any to-do that names no act of its own. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const ASKED = table(
+  "asked",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, request TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, receiver TEXT NOT NULL, asker TEXT NOT NULL, at TEXT NOT NULL, names INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_asker ON ${t} (asker, n)`,
+  ],
+  { key: ["request"] },
+-- src/asked-whose.ts:152
+
+/** What the call is told of a request, or `null` for nothing. The call has to see all it names. Then it is told to whoever
+ *  asked and to whoever has it; and, until it is done, to the joined members of a project it is shared with; and one that
+ *  is shared with none, on the page of what it is about, to everybody. One that is its asker's alone is told to no other,
+ *  nor is one that a member of a hidden project has whom the caller may not know of: that somebody has it would tell of
+ *  that project. A list (`listed`) has no place for what the caller can't take and doesn't have, so of that no more is
+ *  asked than it takes to know so: a list looks at every open request of the team. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+export async function toldOf(state: State, ctx: CallContext, one: Held | null, listed = false): Promise<Told | null> {
+  if (one === null) return null;
+  const { asker, last, done } = one;
+  const { caller } = ctx;
+  const given = last?.to ?? null;
+  const isParty = caller === asker || caller === given;
+-- src/asked-whose.ts:313
+      ? refuse("asked_taken", naming(state, ctx, told.value, has))
+      : refuse("asked_untaken");
+  // What its run brings is told to its own member alone, so the two aren't parted while it goes on.
+  const run = await runOf(state, ctx, of, asked.says);
+  return run === null || run.stands === "ended" ? told : refuse("asked_with_assistant");
+}
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export async function takeAskedRun(state: State, ctx: CallContext, { item }: { readonly item: string }) {
+  const told = await openTo(state, ctx, item);
+  if (!told.ok) return told;
+  const { has, isTaken } = told.value;
+  if (isTaken && has !== null)
+    return has === ctx.caller ? accept(itemOf(told.value)) : refuse("asked_taken", naming(state, ctx, told.value, has));
+  if (!mayTake(ctx, told.value)) return refuse("asked_not_shared");
+-- src/asked.ts:76
+] as const satisfies readonly C.AskedRunSays[];
+
+/** The most requests one run of the consumer removes. */
+const BATCH = 200;
+
+// ---- taking one ----
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const memberRoute: typeof C.memberRoute = (feed) => {
+  const state = State.of(feed);
+  return {
+    route: "member",
+    registered: (handOver) => {
+      state.handOver = handOver;
+    },
+-- src/asked.ts:132
+  return items.filter((one) => !isOfRun(one) || !runs.has(one.subject.id));
+}
+
+/** Gives a request to the assistant in the call of the member who has it, who takes it with that, so that no other does
+ *  while it is at work. Both are noted first, so that a run begun just as the program stopped is found by the next look;
+ *  where the assistant refuses, the notes go, and the request is as it was. Pressed again it has the run it has, until that
+ *  has ended; then another begins. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
+export async function startAssistantRun(state: State, ctx: CallContext, { item }: { readonly item: string }) {
+  if (!isSession(ctx)) return refuse("not_a_session");
+  const told = await toldOf(state, ctx, heldOf(state, item));
+  if (told === null || told.held.done || told.has !== ctx.caller) return refuse("asked_unknown");
+  const { held, asked, isTaken } = told;
+  const last = await runOf(state, ctx, held, asked.says);
+===== ui/question
+-- src/question.ts:98
+    decidedBefore(view, naming),
+    more(view, naming),
+    doing(view, question),
+    askedBesides(view),
+  );
+}
+/** What was asked about it that no part of this page asks for. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function askedBesides(view: QuestionView): View | null {
+  const besides = askedHere(view, { but: ["next_step", "hypotheses", "versions"] });
+  return besides === null ? null : section("screen.shell.asked-besides", besides);
+}
+
+/** What stands in place of the evidence while nothing is cited: that a source comes first, and the ways to one. */
+function bringingIn(view: QuestionView, question: Question, shown: Shown): View {
+===== ui/shell
+-- contract.ts:1289
+  readonly readings: { readonly askedWork?: Reading<AskedRead | undefined> | undefined };
+  readonly memory: { readonly askedWork: AskedMemory };
+  readonly remember: (some: { readonly askedWork: AskedMemory }) => void;
+};
+/** Draws those that a button beside it asks for or, where no button stands, all `but` those shown elsewhere on the screen;
+ *  `null` where there is none: what is open, who has it as far as the member may know, how the assistant's work on it
+ *  stands, and each act that is theirs. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const askedHere: (
+  view: AskedView,
+  shows: readonly AskedSays[] | { readonly but: readonly AskedSays[] },
+) => View | null = askedHereImpl;
+/** A button that opens the assistant's panel beside the screen it stands on, or beside the page of a question or project
+ *  whose work the panel is to show. Nothing is drawn where the assistant isn't there for the member. */
+// canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+-- src/asked-work.ts:278
+    ],
+  });
+}
+/** The question or project it is under, by whose page the assistant's panel shows the work it has. */
+const caseOf = ({ case: under }: AskedShown): { readonly kind: string; readonly id: string } | null =>
+  under === null || under === "installation" ? null : { kind: under.kind, id: String(under.id) };
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:8q441g — Work a member asks for stands in the queue of whoever has it until they mark it done
+export const askedHere: typeof C.askedHere = (view, shows) => {
+  const { me } = view;
+  const { gone: went } = view.memory.askedWork;
+  if (me === null) return null;
+  const isShown = (says: string): boolean =>
+    "but" in shows ? !shows.but.some((one) => one === says) : shows.some((one) => one === says);
+===== ui/subjects
+-- src/calculation-asking.ts:50
+export const whereItWaits = ({ address }: CalculationView): ViewPart =>
+  address.subject === null
+    ? null
+    : layout("note", said("screen.calculation.ask-waits"), gapless, link(ALL, said("screen.calculation.title")));
+const ALL = screenAddress(AT.calculation, { subject: null });
+
+/** Asking for one of them, for the project chosen beside it. What else stands typed on the page stays. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
+const asking = (
+  view: CalculationView,
+  label: Phrase,
+  asked: (given: Given) => AnalysisAsked | { readonly missing: Phrase },
+  then?: () => void,
+): View =>

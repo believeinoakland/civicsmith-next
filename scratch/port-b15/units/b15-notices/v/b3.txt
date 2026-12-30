@@ -1,0 +1,1142 @@
+===== intake/interpretation
+-- contract.ts:1102
+> = openReadingProposalsImpl;
+
+/** How a member took a proposal up. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type ReadingUptake = Uptake<ReadingProposal>["uptake"];
+
+/** A stated reading's id, opaque. */
+-- contract.ts:1122
+ *  it is withdrawn (`documentsNaming`). A document read again changes nothing in it and
+ *  moves no place: `still` then says which words are no longer there. */
+// canon:62xrte — A reading a caller carries in is the caller's assertion, with the caller's standing
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+-- contract.ts:1176
+ *  stands as it did. A document read again since keeps the proposal only where its words stand where they stood; while
+ *  its text cannot be judged it is refused with why (`NoText` of `intake/text`). Admitted to a session of a member who
+ *  holds contribute, at the reversible rung. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
+// canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+export const acceptReading: Op<
+-- contract.ts:1200
+ *  the caller may not see. A reason that begins with a web address is refused, since no cut of an address reaches it.
+ *  Admitted to a session of a member who holds contribute, at the reasoned rung. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const declineReading: Op<
+  SettingAside,
+  ProposalSetAside,
+-- src/proposals.ts:200
+}
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. Nothing of any other. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function asideOf(row: Row): Pick<C.ReadingProposed, "aside" | "taken"> {
+  const decided = { by: String(row.decided_by) as Actor, at: String(row.decided_at) as Instant };
+  if (row.stands === "set_aside") return { aside: { ...decided, reason: orNull(row.reason) } };
+-- src/proposals.ts:347
+  return digestAt(state, ctx, sent.document, now) !== orNull(row.words);
+}
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function acceptRun(state: State, ctx: CallContext, asked: Acceptance<C.ReadingProposal>) {
+  if (ctx.session === null) return refuse("not_a_session");
+  if (!state.given.contribute(ctx)) return refuse("capability_missing");
+===== intake/review
+-- contract.ts:1036
+ *  `heldSuggestions` does those that stand: the same members are told, of documents still held, and the same is left
+ *  out. A question that the call may not see finds nothing, and isn't told. */
+// canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const dismissedSuggestions: Op<
+  { readonly questions: readonly string[] },
+  readonly DismissedSuggestion[],
+-- src/suggesting.ts:106
+
+/** What members dismissed for some questions, one taken up since too, told as those standing are. */
+// canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function dismissedRun(state: State, ctx: CallContext, args: { readonly questions: readonly string[] }) {
+  if (!isSession(ctx)) return refuse("not_a_session");
+  const [unwanted] = state.rows(sql`SELECT member FROM ${UNWANTED} WHERE member = ${ctx.caller}`);
+===== slice/assistant
+-- contract.ts:1175
+/** Takes a find and why, or `null`, and sets it aside: it is kept apart, and offered to nobody again. A member may
+ *  still use one, by citing what was found, holding a hypothesis or planning a step. Admitted to a session of a member
+ *  who sees the question. Rung: reversible. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const setFindAside: Op<
+  { readonly find: string; readonly why: string | null },
+  Find,
+-- src/finds.ts:206
+  });
+}
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const setFindAside: typeof C.setFindAside = act("set_find_aside", parseSetAside, {
+  rung: "reversible",
+  neverUndone: false,
+===== slice/bias
+-- contract.ts:315
+ *  text is emptied or a newer draft takes its place; a statement dropped and brought back under its id has the one it
+ *  had when it was last held. */
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type MachineDraft = DraftMark | { readonly proposal: WorkProposalId; readonly edited: boolean };
+
+/** A statement as held in a revision of its set.
+-- contract.ts:680
+ *  taken up, which made the set, with how it was and why, or `null` where none was asked then; an adoption, or the withdrawal of one, with the level it was made at,
+ *  the revision pinned and the reason. */
+// canon:xsger2 — Bias set
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type SetEntry =
+  | { readonly entry: "revised"; readonly revision: Revision; readonly reason: string | null }
+  | {
+-- contract.ts:1668
+ *  of the proposals neither taken up nor set aside, or with `aside` of those set aside, oldest first, each labeled with
+ *  who proposed it and whether it is machine work; one for a project the call may not see is neither listed nor
+ *  counted. By `about`, those alone for projects named. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const openStatementProposals: Op<
+  ProposalsAsked,
+  Page<OpenProposal<StatementsProposed>>,
+-- contract.ts:1701
+ *  does. It offers and adopts nothing. Rung: reasoned: the proposal is taken up for good, and retiring the set does not
+ *  open it again. */
+// canon:r3byxf — Reading an outside organization's policy produces a proposal only
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+export const acceptStatements: Op<
+  Acceptance<StatementsTaken> & { readonly reason: string },
+-- src/policy.ts:293
+});
+
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function openProposalsRun(
+  state: BiasState,
+  ctx: CallContext,
+-- src/policy.ts:365
+
+type Decided = ArgumentsMalformed | NotAMember | ProposalUnknown | PositionRefused | "capability_missing";
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function acceptRun(
+  state: BiasState,
+  ctx: CallContext,
+===== slice/citing
+-- contract.ts:588
+ *  it comes from, because its author might not see it, said to everybody alike, since it may read stronger for it;
+ *  the digest by which a project pins it; and the words of its claim and its sets of reasons for which nobody can
+ *  conclude on it, as far as the call is shown them (rule: words that accuse). */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+// canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
+// canon:p99pbn — Basis version
+-- contract.ts:712
+export type VersionUnmoved = "version_unmoved";
+/** The version is a suggestion no member has decided on, and nothing is made of it until one has:
+ *  `acceptSuggestedVersion` or `setAsideSuggestedVersion` decides. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type VersionUndecided = "version_undecided";
+/** The version is a suggestion a member set aside, which `acceptSuggestedVersion` alone takes up. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+-- contract.ts:826
+/** Takes a question, or `null` for any, and what is asked of proposals, and answers those of its suggested versions that
+ *  no member has decided on, or with `aside` those set aside, which name nothing the call may not see. One set aside is
+ *  left out once a document it names is expunged. `about` names projects that a run was over, and questions. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const openSuggestedVersions: Op<
+  ProposalsAsked & { readonly question: string | null },
+-- contract.ts:851
+ *  that it said cuts against, and that the question doesn't hold so on its claim, the suggestion also stands as it
+ *  stood, open or set aside, until that is decided on. Rung: reversible. */
+// canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
+// canon:w82k0g — A machine-proposed row is part of a finding only when a member cites it
+export const acceptSuggestedVersion: Op<
+-- contract.ts:866
+ *  in the question's history. Rung: reasoned; it can never be undone. */
+// canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const acceptSuggestedForTeam: Op<
+  Acceptance<VersionProposal> & { readonly reason: string },
+  QuestionWritten & { readonly version: VersionListed },
+-- contract.ts:876
+
+/** Takes a suggested version and why, or `null`, and sets it aside: it is listed at `rejected`, still its proposer's,
+ *  until it is taken up. Rung: reversible. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const setAsideSuggestedVersion: Op<
+  SettingAside,
+  ProposalSetAside,
+-- src/suggested.ts:261
+}
+/** Lets an account go, once the question holds it; of one that had been set aside both acts stay, and one of which an
+ *  owner said whether it speaks against a claim stays as it was suggested. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function takeSuggested(tx: Transaction, proposal: WorkProposalId, by: Actor, at: Instant): void {
+  runIn(
+    tx,
+-- src/versions.ts:24
+export type Found = { readonly held: HeldVersion } | { readonly suggested: Suggested };
+
+/** The account a call names: a version by its name, one suggested by its proposal's id, or `null`. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function versionNamed(state: State, ctx: CallContext, question: HeldQuestion, name: string): Found | null {
+  const held = question.versions.find((one) => one.name === name);
+  if (held !== undefined) return { held };
+-- src/states.ts:92
+ *  `SUGGESTED`; `taken_up` is a version of the question, and the row stays beside it where it had been set aside, to tell both
+ *  acts alone, or where an owner had said whether it speaks against a claim; `gone` is nowhere. One taken up without something that it said cuts against moves nowhere: a version is
+ *  made, and the row stands as it stood. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const SUGGESTION = Object.freeze({
+  suggested: { taken: "taken_up", set_aside: "set_aside", expunged: "gone" },
+  set_aside: { taken: "taken_up", expunged: "gone" },
+===== slice/contradiction
+-- contract.ts:677
+
+/** One that a member set aside: by whom, when and why, `null` too once that was expunged; and `taken`, by whom and when
+ *  a respect was first taken from it, as one still may be. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type RecommendationAside = RecommendationShown & {
+  readonly aside: SetAside;
+  readonly taken?: Omit<SetAside, "reason">;
+-- src/recommendations.ts:52
+
+/** What members did with a recommendation, by the acts the call may see: who set it aside, when and why; and who first
+ *  took a respect from it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:m3nb22 — A count is a disclosure
+type Became = { readonly aside: SetAside | null; readonly taken: Omit<SetAside, "reason"> | null };
+function becameOf(state: ContradictionState, acts: readonly Act[], proposal: string): Became {
+===== slice/contradiction-acts
+-- contract.ts:649
+ *  answers those that a member set aside instead, however their candidates stand, each with who took a respect from it
+ *  since; that one of a run over a hidden project was set aside is told in that project alone. By `about`, those alone
+ *  that a run over a project named came to, or of a side that is of a question or project named. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const openRecommendations: Op<
+  ProposalsAsked,
+-- contract.ts:663
+/** Takes a recommendation and the member's reason, or `null`, and sets it aside: it is open no longer, and is kept
+ *  apart with who did so, when and why. The candidate stays as it was. Rung: reversible; a member may still take a
+ *  respect from it, by `sayHowTheyDiffer` or as its question is concluded. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const setAsideRecommendation: Op<
+  SettingAside,
+  AsData<ProposalSetAside>,
+-- src/recommendations.ts:155
+): Answer<readonly OpenProposal<C.RecommendationProposal>[], never> =>
+  accept(recommendationsOpen(state.given.acting, ctx, asked));
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function asideRun(
+  state: ActsState,
+  ctx: CallContext,
+===== slice/counsel-packets
+-- contract.ts:637
+ *  By `about`, it answers those alone for a project, or about a question, that is named. One set aside that a packet
+ *  took since is told of to whoever may know of the packet, and to nobody else, since `taken` would tell of it. */
+// canon:3c03sk — Proposal
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const openTheories: Op<ProposalsAsked, readonly OpenProposal<TheoryProposal>[], ArgumentsMalformed, "look"> =
+  openTheoriesImpl;
+/** Takes a proposed theory and why, or `null`, and sets it aside: it is no longer open, and a packet may still
+-- contract.ts:642
+  openTheoriesImpl;
+/** Takes a proposed theory and why, or `null`, and sets it aside: it is no longer open, and a packet may still
+ *  take it. Rung: reversible. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const setTheoryAside: Op<
+  SettingAside,
+  ProposalSetAside,
+-- src/theories.ts:88
+/** Whose a theory of a packet is: the proposal's that it names, open, set aside or taken by this packet already; else
+ *  that of the same words in an earlier version, so that a later one neither takes it from who wrote it nor drops the
+ *  machine's label; else the caller's own. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export function proposalFor(
+  eyes: Eyes,
+-- src/theories.ts:251
+  };
+};
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function openRun(state: State, ctx: CallContext, asked: ProposalsAsked) {
+  const eyes = new Eyes(state, ctx);
+  const from = asked.after === null ? null : proposalSeen(eyes, asked.after);
+-- src/state.ts:43
+
+/** How a proposed theory stands, and what moves it on. Taken, it may be named again by the packet that took it, and
+ *  by no other; set aside, a packet may still take it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const THEORY_MOVES = {
+  open: { take: "taken", set_aside: "aside" },
+  taken: {},
+===== slice/docket-inbox
+-- contract.ts:620
+ *  so is one whose words were expunged, and one made of a letter's file that gave way since (rule: what an AI suggested
+ *  of a letter's old file). That one made in a run over a hidden project was set aside is told in that project alone,
+ *  once it is taken up too. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+-- contract.ts:643
+ *  commit in which the suggestion is taken up. It is judged by `foreseeFiling` of `slice/docket` before, and made by
+ *  its `fileFor`. A member who takes up a response for somebody is told what its sender should have been told, by
+ *  `subjectsOf`. A summary the machine drafted keeps its mark. Rung: reasoned. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:3r4djs — How responses are found and placed after publication
+// canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
+export const takeUpResponse: Op<
+-- contract.ts:655
+
+/** Takes a suggestion and why, or `null`, and sets it aside: it is no longer open, and it is kept apart with who set it
+ *  aside, when and why, until a member takes it up. Rung: reversible, by `takeUpResponse`. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const setResponseAside: Op<
+  SettingAside,
+  ProposalSetAside,
+-- src/suggestions.ts:77
+  },
+});
+/** One that a member set aside, from the tables of those decided. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+const readAside = (row: Row): Held => {
+  const [who, name] = [String(row.from_who), String(row.from_name)];
+  const from = who === "holder" ? { who, grant: Number(row.from_grant), name } : { who, name };
+-- src/suggestions.ts:292
+
+/** How it was taken up, as the record keeps it: what is filed as another kind, from another or with another summary than
+ *  was proposed was not taken up as proposed, whatever the call says. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+const uptakeOf = (
+  { proposal }: Held,
+  states: FilingStated,
+-- src/tables.ts:67
+  { key: ["suggestion"], bundleColumn: "document" },
+);
+/** That one set aside was taken up later, how, as which filing, by whom and when; its row of `DECIDED` stays. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const TAKEN = table(
+  "suggestion_taken",
+  (t) => [
+===== slice/following
+-- contract.ts:155
+ *  every reason and proposal, and what a follow said before. What is followed now stays, as its address does. */
+// canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const FOLLOWING_PACKAGE: PackageDeclaration<CorpusScope> = FOLLOWING_PACKAGEImpl;
+
+/** A follow's id kind: prefix `FOLLOW`, opaque, so that no gap tells of a follow the reader may not see. */
+-- contract.ts:387
+ *  project other than its own, that the call may see relies on it, which is said and never whose. */
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+// canon:7mrdfh — A follow may carry an end date, after which it ends by itself
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:m3nb22 — A count is a disclosure
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+export type Follow = {
+-- contract.ts:556
+ *  stood, was expunged (`expungeFollowWords`), and on what ground: an earlier `stopped` then reads as though no reason
+ *  was given. */
+// canon:7mrdfh — A follow may carry an end date, after which it ends by itself
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export type FollowEntry = { readonly at: Instant; readonly by: Actor | null } & (
+  | {
+-- contract.ts:754
+
+/** A follow as proposed: all that `followSubject` takes, and why. It is open until a member takes it up or sets it
+ *  aside, and one set aside may be taken up later; neither puts it back among the open, and expunged in any of the three it is gone for good. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
+export type FollowProposal = {
+  readonly subject: FollowSubject;
+-- contract.ts:807
+ *  `aside` those set aside, newest first, to a call that sees the project and the standard each names; by `about`, those
+ *  alone for projects named. Admitted to a member's session and to the assistant. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const openFollowProposals: Op<
+  ProposalsAsked,
+  FollowingPage<OpenProposal<FollowProposal>>,
+-- contract.ts:830
+ *  What is taken up, edited or in the member's own words too, is for the same project as proposed, or for none as it
+ *  was: any other project, held or not, is refused `other_project`. Else a proposal that everybody sees could leave
+ *  their list for a follow they may not see. For another project the member follows it by an act of their own. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
+export const acceptFollow: Op<
+  Acceptance<FollowProposal>,
+-- contract.ts:850
+/** Takes a proposal and a reason, or `null`, and sets the proposal aside: it is no longer open, and it is
+ *  kept apart with who set it aside, when and why, until a member takes it up. Admitted to a session
+ *  of a member who holds contribute and, where it is for a project, has joined it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:9vkpjy — Every act on a project checks the actor's own position
+export const declineFollow: Op<
+  SettingAside,
+-- src/reads.ts:28
+}
+
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function tell(state: State, ctx: CallContext, kept: Kept | null, told: ReadingsTold): C.Follow | null {
+  if (kept?.kind !== "follow") return null;
+  const record = recordOf(state, ctx, kept.id);
+-- src/proposals.ts:55
+  readonly over: Id<string> | null;
+};
+/** What became of a proposal decided: set aside, taken up, or both. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function becameOf(row: Row): Pick<HeldProposal, "aside" | "taken"> {
+  const decided = { by: String(row.decided_by) as Actor, at: String(row.decided_at) as Instant };
+  if (row.uptake === null)
+-- src/proposals.ts:218
+  return at;
+}
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function acceptRun(state: State, ctx: CallContext, asked: Acceptance<C.FollowProposal>) {
+  const first = toTake(state, ctx, asked.proposal);
+  if (!first.ok) return first;
+-- src/proposals.ts:240
+  });
+}
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function declineRun(state: State, ctx: CallContext, { proposal, reason }: SettingAside) {
+  return state.transact(ctx, (tx) => {
+    const held = toTake(state, ctx, proposal);
+===== slice/guides
+-- contract.ts:232
+
+/** How a guide's text began, where a machine wrote it first: a held proposal, and how the member took it up; or a draft
+ *  placed in the field, and whether it was edited. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:nzhmby — Machine work is labeled as the machine's until a member takes it up
+export type MachineBeginning =
+  { readonly proposal: WorkProposalId; readonly uptake: Uptake<JsonValue>["uptake"] } | { readonly draft: DraftMark };
+-- contract.ts:643
+ *  unless that project is in the call's sight; the assistant is answered only those sent in its own run. Admitted to a
+ *  member's session and to the assistant's class. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:vkf4bz — A project scope, one per project, holds the project's own thinking
+export const openGuideProposals: Op<
+  ProposalsAsked,
+-- contract.ts:664
+ *  the member's own words. A profile's guide the proposal was written from, and still names, is kept though the profile
+ *  has changed since. Every member of the team may read the guide from then on, whatever project the run was over.
+ *  Admitted to a member's session. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
+// canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
+export const acceptGuideProposal: Op<
+-- contract.ts:677
+/** Takes a proposal and a reason, or `null` for none, and sets the proposal aside: it is kept, is open no more, and
+ *  stands apart with who set it aside, when and why, until a member takes it up. The reason is what `kernel/work`'s `parseSettingAside` takes, not held to `GUIDE_LIMITS.reason`.
+ *  What is proposed again is a new proposal. Admitted to a member's session. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const setAsideGuideProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+-- src/proposals.ts:89
+
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+const asideOf = (row: Row): Pick<OpenProposal<GuideProposal>, "aside" | "taken"> => ({
+  aside: {
+    by: String(row.aside_by) as SetAside["by"],
+-- src/proposals.ts:185
+}
+
+/** Writes the guide as the member's own and marks the proposal taken up, in one commit. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const acceptGuideProposalRun = (
+  state: GuidesState,
+  ctx: CallContext,
+-- src/proposals.ts:215
+
+type SetAsideCode = CodeOf<ReturnType<typeof setAsideRefusals>>;
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const setAsideGuideProposalRun = (
+  state: GuidesState,
+  ctx: CallContext,
+===== slice/inquiry
+-- contract.ts:413
+ *  stands, and in other words only once it is reopened. Rung: reversible. */
+// canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
+// canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:ws55pr — The question, its legs and its versions are team-wide; a project's stance names the project as its focus
+export const takeUpQuestion: Op<
+  { readonly question: string; readonly words: string | null; readonly acknowledged: readonly string[] },
+===== slice/operations
+-- contract.ts:616
+// canon:068rfb — A watched address may be given an end date, after which it is never due
+// canon:j323sj — Frequency is scheduled per address, once in each project that watches it and once for the team, never per captured version
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+// canon:m3nb22 — A count is a disclosure
+export type Watch = {
+-- contract.ts:815
+ *  gave the document where one did, `null` for none yet. */
+// canon:62cc7g — A named request names exactly one target document, with its source constraint, criticality and cadence
+// canon:65jd3f — Capturing several documents takes one request for each
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type NamedRequest = {
+  readonly request: NamedRequestId;
+  readonly version: VersionKey;
+-- contract.ts:958
+// canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
+// canon:prrfbf — Watch the sources a finding rests on
+// canon:m3nb22 — A count is a disclosure
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const proposedWatches: Op<
+  {
+    readonly project: string | null;
+-- contract.ts:1090
+ *  calling package to keep and never to tell them: `watchDocument` answers `WatchUnseen` there. The caller calls
+ *  `intake/fetch`'s `keepBrowser` before it opens the transaction, and `slice/standing-acts`' `armActs` once it has
+ *  committed. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
+export const standAsked: (
+  operating: Operating,
+-- src/for-sweeps.ts:45
+  return joined === "project_unknown" ? refuse(joined) : accept(true);
+}
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
+export function standAsked(
+  operating: Operating,
+-- src/resting.ts:156
+
+/** What an owner declined to have watched, to a call that sees the project and the document, in the order of the open
+ *  ones. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function declinedTo(state: OperationsState, ctx: CallContext, project: string | null): Watches {
+  const { found, unread } = restingFor(state, ctx, project);
+  const rows = state.rows(
+===== slice/plan-replies
+-- contract.ts:313
+ *  could not be read; whether it is the machine's; what became of it, `null` while nobody has decided; and of one set
+ *  aside, adopted since or not, `aside`, by whom, when and why, and once it was adopted `taken`, by whom and when. The
+ *  reason is `null` too once the words were expunged, here or with the option. The assistant is told neither. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:ar4tyb — The machine's disclosure stays on a suggestion and the option adopted from it, never on the actions or filings that follow
+export type OptionProposed = {
+-- contract.ts:355
+ *  own words. What is given in its place names the same plan, or the arguments are malformed. A reason that is left out
+ *  is `reason_missing`, and one that nothing asks for `arguments_malformed`. Rung: reversible. */
+// canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:6yerxn — A member takes every act that commits the team
+export const adoptOption: Op<
+  Acceptance<OptionProposal> & { readonly reasons: ReasonsLeft },
+-- contract.ts:365
+> = adoptOptionImpl;
+/** Takes a proposal and why, or `null`, and sets it aside: it is no option, and stays apart with who set it
+ *  aside, when and why, until a member adopts it. Rung: reversible, by `adoptOption`. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const setOptionProposalAside: Op<
+  SettingAside,
+  ProposalSetAside,
+-- src/state.ts:94
+// ---- a proposal ----
+
+/** How a proposal stands, what moves it, and what it comes to. What isn't here can't happen. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const HELD = {
+  held: { adopted: "adopted", set_aside: "set_aside" },
+  adopted: {},
+===== slice/plans
+-- contract.ts:758
+  readonly reminder: string | null;
+};
+/** How a member took a proposal up: as it was proposed, edited, or in their own words in its place. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type OptionUptake = "as_proposed" | "edited" | "own_words";
+/** Where an option came from: a member, with the proposal of a member's that they took up and how, or `null`; or a
+ *  proposal of the assistant's, with its run, the versions of the instructions that run was told, `null` where they
+-- contract.ts:1547
+/** Takes the handle, the call's context and an option, and returns what was proposed as it was, `gone` once it is
+ *  expunged or while the call may not see all it names, or `null` for one adopted from no proposal, or that the call
+ *  may not see. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const adoptedProposal: (
+  plans: Plans,
+  ctx: CallContext,
+-- src/proposals.ts:52
+  if (parseId(CONSEQUENCE_ID, id).ok) return consequenceOf(state.given.effects, ctx, id).ok;
+  return eyes.seesHeld(id);
+}
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const adoptedProposal: typeof C.adoptedProposal = (plans, ctx, id) => {
+  const state = State.of(plans);
+  const [row] = state.rows(sql`SELECT plan FROM ${OPTION} WHERE option = ${id}`);
+===== slice/question-keeping
+-- contract.ts:432
+ *  it up, when, and whether they reworded it, or `null` while nobody has. `run` and `why` are `null` where the
+ *  caller may not learn of the project the run was over, and `why` once it was expunged, which the history says. */
+// canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export type MachineRaised = {
+  readonly run: RunId | null;
+-- contract.ts:616
+ *  its proposal, its run, the project that run was over, or `null`, and how a member took it up. A suggestion nobody
+ *  has taken up is no version yet, and is `slice/citing`'s. */
+// canon:p99pbn — Basis version
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type HeldVersion = HeldBasis &
+  Omit<BasisVersion, keyof HeldBasis> & {
+    readonly digest: Sha256Hex;
+===== slice/register-imports
+-- contract.ts:1259
+ *  screen says so before it is asked: the member's words go to whoever does the work, and the search proposed is kept
+ *  with how it was taken up. Both are seen by the member who asked and nobody else, are in no export, and are told in
+ *  no count or item. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+// canon:6w0wxd — Public registers
+export type RegisterWork =
+-- contract.ts:1343
+ *  asked for it, or in whose session it was proposed; by `about`, those alone for projects named. A match whose row was
+ *  removed is in neither, and what was said of it goes. Admitted to a member's session and to the assistant. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const openRegisterProposals: Op<
+  ProposalsAsked,
+  RegistersPage<OpenProposal<RegisterProposal>>,
+-- contract.ts:1361
+ *  made by `slice/following`'s `followSubject`, for the project. That act's own refusal is passed on, and the proposal
+ *  then stands as it stood. Admitted to a session of a member who holds contribute and, for a watch, has joined the
+ *  project. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
+export const acceptForRegisters: Op<
+  Acceptance<RegisterProposal>,
+-- src/assisted.ts:349
+
+/** Does what a proposal says as the member's own act, which is judged and refused as that act is; only then is the
+ *  proposal decided, so that one whose act was refused, or never came to be, stays as it stood. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function acceptRun(
+  state: State,
+  ctx: CallContext,
+===== slice/standing-acts
+-- contract.ts:514
+export type ActState = "standing" | "stopped" | "unratified" | "in_force" | "out_of_force";
+
+/** How an act was taken up from a proposal: which, and as proposed, edited or in the member's own words. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type TakenUp = {
+  readonly proposal: WorkProposalId;
+  readonly uptake: Uptake<JsonValue>["uptake"];
+-- contract.ts:530
+ *  since it was set going, `null` for none; and `standing`, which of its standings this is: how often it was set
+ *  going, its making among them where it stood from then. */
+// canon:wsngq2 — A ratified sweep keeps running after its ratifier stops being an owner, until it is changed or taken out of force
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type StandingAct = {
+  readonly act: ActId;
+  readonly kind: ActKind;
+-- contract.ts:652
+
+/** How an act is taken up from a proposal: what is told of it, and which of its texts, by their names in
+ *  `ActKindSpec.words`, stand as a machine wrote them. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type ActUptake = { readonly from: TakenUp; readonly machine: readonly ("title" | "description")[] };
+
+-- contract.ts:971
+ *  own words for a frequency are empty. */
+// canon:fbs21p — An address's own frequency is set only by an owner of a project holding a monitored document there, with a reason
+// canon:068rfb — A watched address may be given an end date, after which it is never due
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:sygewt — Every look is recorded, including one that found nothing
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export type ActEntry = { readonly at: Instant; readonly by: Actor | null } & (
+===== slice/steps
+-- contract.ts:427
+ *  set aside, `null` for one planned or under way, one started again among them. */
+// canon:ytmrem — Step
+// canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:tqbqjb — Everything a step finds is already in the record as data, and a step keeps no purpose of its own
+export type StepListed = {
+  readonly step: StepId;
+-- contract.ts:1127
+ *  project was set aside is told in that project alone, once it is taken up too. Of a question, it answers the steps to
+ *  be taken on it, on others too it may be, and that it refer to a step there is. */
+// canon:3c03sk — Proposal
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const openStepProposals: Op<
+  ProposalsAsked & { readonly question: string | null },
+-- contract.ts:1143
+ *  the question refer as `referStep` does, where the project is passed over. The project is the accepting member's to
+ *  say, never the run's. The member planned the step, and its record keeps whether the machine proposed it and how it
+ *  was taken up. It is started, or handed to a run, by another act. Rung: reversible. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:s51edd — Members pose questions, take steps, hold hunches, follow leads, decide what becomes evidence, conclude, publish, determine and act
+export const acceptStep: Op<
+  Acceptance<StepProposal> & { readonly apart: readonly string[]; readonly project: string | null },
+-- contract.ts:1160
+> = acceptStepImpl;
+/** Takes a proposal and why, or `null`, and sets it aside: it is no longer open, and it is kept apart with who set it
+ *  aside, when and why, until a member takes it up. Rung: reversible, by `acceptStep`. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const declineStep: Op<
+  SettingAside,
+  ProposalSetAside,
+-- src/proposals.ts:199
+    ? { propose: "refer", step: String(row.step), question: String(row.question), why: String(row.why) }
+    : { propose: "step", work: String(row.work), place: json(row.place), why: String(row.why) };
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export async function openRun(
+  state: StepsState,
+-- src/proposals.ts:234
+
+type AcceptRefused = ActRefused | C.ProposalUnknown | QuestionRefused | C.TextMalformed | C.AlikeUnweighed;
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:s51edd — Members pose questions, take steps, hold hunches, follow leads, decide what becomes evidence, conclude, publish, determine and act
+export async function acceptRun(
+  state: StepsState,
+===== slice/sweeps
+-- contract.ts:338
+ *  a member, `null` where that cannot be read; what may need a look; and its last run, `null` for none yet. */
+// canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
+// canon:c68ta4 — A sweep is a team-scoped record that names a project as its focus
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type Sweep = {
+  readonly sweep: SweepId;
+  readonly version: VersionKey;
+-- contract.ts:660
+ *  `aside` those set aside, newest first, to a call that sees the project and the document each names; by `about`, those
+ *  alone for projects named. Admitted to a member's session and to the assistant. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const openStandingProposals: Op<
+  ProposalsAsked,
+  OperationsPage<OpenProposal<StandingProposal>>,
+-- contract.ts:686
+ *  for none as it was: any other project, held or not, is refused `other_project`, and another kind
+ *  `arguments_malformed`. Else a proposal that everybody sees could leave their list for an act they may not see. For
+ *  another project the member asks by an act of their own. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export const acceptStanding: Op<
+-- contract.ts:710
+/** Takes a proposal and a reason, or `null`, and sets the proposal aside: it is no longer open, and it is
+ *  kept apart with who set it aside, when and why, until a member takes it up. Admitted to a session
+ *  of a member who holds contribute and, where it is for a project, has joined it, as taking it up asks. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:9vkpjy — Every act on a project checks the actor's own position
+// canon:3c03sk — Proposal
+export const declineStanding: Op<
+-- src/proposing.ts:143
+});
+
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function openStandingProposals(
+  state: SweepsState,
+  ctx: CallContext,
+-- src/proposing.ts:202
+  return findings.length > 0 ? fieldsRefused(findings) : draft(state, tx, ctx, taken, uptake);
+}
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export async function acceptStanding(
+-- src/proposing.ts:247
+  return accept({ act: actSeen(state.given.acts, ctx, act.value) === null ? null : act.value });
+}
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:9vkpjy — Every act on a project checks the actor's own position
+export async function declineStanding(
+  state: SweepsState,
+===== slice/understanding
+-- contract.ts:734
+ *  for projects named. One that names anything the call may not see is left out. That one the team sees was decided on
+ *  for a hidden project is not said, since it would tell of the project: one set aside before everybody and taken up
+ *  for that project is without `taken` for whoever may not learn of it, who may take it up too. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:m3nb22 — A count is a disclosure
+// canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
+export const openHypothesisProposals: Op<
+-- contract.ts:748
+export type ProposalUnknown = "proposal_unknown";
+/** What became of a proposal: taken up, how, as which hypothesis, `null` for one the call may not see, by whom and
+ *  when; or set aside. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type ProposalDecided =
+  | {
+      readonly did: "taken_up";
+-- contract.ts:763
+ *  were expunged; and what was decided of it, of what the call may see, the oldest first: none while it is open, and
+ *  more than one only where it was taken up for a hidden project too, or after it was set aside. */
+// canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const readHypothesisProposal: Op<
+  { readonly proposal: string },
+-- contract.ts:789
+ *  public role they mean to name; and holds it as the member's own, as `holdHypothesis` does, noted as having come
+ *  from the system where it did. Rung: reversible. */
+// canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const takeUpHypothesis: Op<
+  Acceptance<HypothesisTaken> & { readonly project: string | null; readonly acknowledged: readonly string[] },
+  { readonly hypothesis: Hypothesis },
+-- contract.ts:829
+> = takeUpHypothesisForTeamImpl;
+/** Takes a proposal and why, or `null`, and sets it aside: it is no longer open, and it is kept apart with
+ *  who set it aside, when and why, until a member takes it up. Rung: reversible, by `takeUpHypothesis`. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const setHypothesisAside: Op<SettingAside, ProposalSetAside, ActRefused | ProposalUnknown, "authored"> =
+  setHypothesisAsideImpl;
+
+-- src/proposals.ts:126
+    stands: isTold ? standsBy(decided) : "closed",
+  };
+}
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function standsBy(decided: readonly Decided[]): ProposalSeen["stands"] {
+  if (decided.length === 0) return "open";
+  return decided.some(({ did }) => did === "taken_up") ? "closed" : "aside";
+-- src/proposals.ts:368
+/** What becomes of a proposal that is open to the call, or set aside and taken up by it, by whether it is kept to a
+ *  hidden project now: the table in `contract.ts`. One that is neither, for whichever reason, is unknown to every act.
+ *  */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:wtjztg — The evidence stays shared, with named exceptions
+const BECOMES: Readonly<Record<"the team's" | "kept", Readonly<Record<Deciding, Becomes>>>> = {
+  "the team's": {
+===== slice/wizard-scripts
+-- contract.ts:224
+ *  a machine proposed it and how it was taken up; or as a machine's draft placed in a field, with whether it was edited.
+ *  A revision or a copy of a version whose words began so says the same of its own, as edited (`edited`) once its text
+ *  is another; where a revision began as a draft itself, it says that draft. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:nzhmby — Machine work is labeled as the machine's until a member takes it up
+export type WordsBeginning =
+  | { readonly proposal: WorkProposalId; readonly machine: boolean; readonly uptake: Uptake<JsonValue>["uptake"] }
+-- contract.ts:680
+ *  `about`, those alone that came from runs over projects named. Admitted to a member's session and to the assistant's
+ *  class. */
+// canon:3c03sk — Proposal
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const openScriptProposals: Op<
+  ProposalsAsked,
+  Page<OpenProposal<ScriptProposal>, WorkProposalId>,
+-- contract.ts:696
+ *  place keeps to the proposal's own screens and acts, as a revision does to its version's. Admitted to a member's
+ *  session. */
+// canon:ktrr5h — The assistant proposes; a member confirms, and no machine approves a wizard script
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:3f44sq — A script is refused if it names a screen or act that does not exist, lacks a step's why, or tells a member what to conclude
+export const acceptScriptProposal: Op<
+  Acceptance<ScriptProposal>,
+-- src/tables.ts:116
+  { key: ["proposal"], bundleColumn: "project" },
+);
+/** One row a proposal taken up after it was set aside: the script it became, by whom and when. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const TAKEN = table(
+  "taken_after",
+  (t) => [
+-- src/proposals.ts:110
+}
+type Untaken = Kept & { readonly proposal: C.ScriptProposal; readonly isAside: boolean };
+/** A proposal that the call may see and take up, set aside or not. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function untakenOne(state: State, ctx: CallContext, id: string): Untaken | null {
+  const one = proposalSeen(state, ctx, id);
+  if (one === null || one.proposal === null) return null;
+-- src/proposals.ts:211
+  return at;
+};
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const acceptAct: Act<
+  ArgsOf<typeof C.acceptScriptProposal>,
+  { readonly script: C.ScriptId; readonly version: number },
+===== substrate/analysis-proposals
+-- contract.ts:147
+ *  that rests on what went; who decided it, how, when and why stay. What is made of the copy stands. Returns the handle,
+ *  or refuses. Called once, at startup, after `startAnalysis`. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const startAnalysisProposals: (
+-- contract.ts:373
+ *  is told to), oldest first, each labeled with who proposed it and whether it is machine work; by `about`, those alone
+ *  of runs over projects named. To a member whose own suggestions are off it answers none, and to a call of the
+ *  assistant's only those that it sent itself. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+-- src/uptake.ts:22
+
+/** Marks the proposal taken up as what the act made, by the caller, now, in the act's own transaction; or refuses one
+ *  already taken up, and the refusal, returned from the transaction, undoes the act with it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function takeUp(
+  state: ProposalsState,
+  tx: Transaction,
+-- src/expunged.ts:89
+/** Takes the proposals: one not decided goes whole, and of one decided what was proposed and what a member took up in
+ *  its place, each only where it rests on what went. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function takeWords(state: ProposalsState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
+  for (const { row, uptake } of partsOn(state, ctx, gone)) {
+    const id = text(row.id);
+===== substrate/money
+-- contract.ts:1710
+ *  `about`, those alone of runs over projects named. An inclusion that a member has since decided by an act of their
+ *  own in the trail is not among the undecided. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const openMoneyProposals: Op<
+  ProposalsAsked,
+-- src/uptake.ts:18
+
+/** Marks the proposal taken up as what the act made, by the caller, in the act's own transaction; or refuses one
+ *  already taken up, and the refusal, returned from the transaction, undoes the act with it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function takeUp(
+  tx: Transaction,
+  ctx: CallContext,
+-- src/expunged.ts:94
+ *  go where that cites what went, or a fact read from it: one not decided goes whole, and one decided keeps who decided
+ *  it, when, and as what. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
+function takeWords(state: MoneyState, tx: Transaction, went: Went): void {
+  const { document } = went;
+===== substrate/norm-binding
+-- src/uptake.ts:22
+export const decidedBy = (row: Row): ProposalDecided | null =>
+  adopted(row) ?? (row.aside_by !== null ? "proposal_set_aside" : null);
+/** Why a proposal's row can't be taken up, or `null` where it can, set aside or not. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const adopted = (row: Row): C.ProposalAdopted | null => (row.adopted_as === null ? null : "proposal_adopted");
+
+/** A proposal being taken up: its id, and the uptake kept with it. */
+-- src/expunged.ts:117
+/** Of a proposal, takes what was proposed and what a member took up in its place, each where it was read from what
+ *  went: one not decided goes whole, and one decided keeps who decided it, when, and as what. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function takeProposals(tx: Transaction, went: Went): void {
+  const citing = (rows: readonly Row[]) =>
+    canonicalJson(rows.filter(({ at }) => goesWith(went, at)).map((row) => text(row.id)));
+===== substrate/obligations
+-- contract.ts:1516
+ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
+ *  it and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
+ *  `about`, those alone of runs over projects named. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+-- src/uptake.ts:14
+
+/** Marks the proposal taken up as what the act made, by the caller, now, in the act's own transaction; or refuses one
+ *  already taken up, and the refusal, returned from the transaction, undoes the act with it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function takeUp(
+  state: ObligationsState,
+  tx: Transaction,
+-- src/expunged.ts:299
+ *  cites it: one not decided goes whole, and one decided keeps who decided it, when, and as what, and whether the member
+ *  kept why it was proposed, by which it is told to all or to one project (`whyHeldFor`). */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function takeWords(state: ObligationsState, tx: Transaction, ctx: CallContext, went: Went): void {
+  const { document } = went;
+  const rows = inOpen(tx);
+===== substrate/office-acts
+-- contract.ts:605
+ *  it and whether it is machine work; one whose act or document the call may not see, or whose words are kept from it,
+ *  is neither listed nor counted. By `about`, those alone of runs over projects named. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const openOfficeActsProposals: Op<
+  ProposalsAsked,
+-- contract.ts:622
+ *  the statement as the member's own, judged and refused as `stateOfAct` does, at most once, the proposal and how it
+ *  was taken up kept beside it. An edit that names another act or another part is `arguments_malformed`: that is
+ *  another statement. Never routed to the machine. Rung: reversible, by `withdrawStatement`. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+export const acceptOfficeActsProposal: Op<
+  Acceptance<StatementProposal>,
+-- src/uptake.ts:12
+export type Taking = { readonly id: WorkProposalId; readonly document: string; readonly uptake: JsonValue };
+
+/** Whether a proposal's row may be taken up: it wasn't yet, set aside or not. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const isUntaken = (row: Row | undefined): row is Row => row !== undefined && row.taken_as === null;
+
+/** Whether a proposal's row waits for a member still: neither taken up nor set aside. */
+-- src/proposals.ts:113
+});
+
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function openRun(
+  state: ActsState,
+  ctx: CallContext,
+-- src/proposals.ts:153
+  return accept({ items, next: null });
+}
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function acceptRun(
+  state: ActsState,
+  ctx: CallContext,
+===== substrate/organisations
+-- contract.ts:1241
+ *  page of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who
+ *  proposed it and whether it is machine work; one that names anything the call may not see is neither listed nor
+ *  counted. By `about`, those alone of runs over projects named. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+-- src/uptake.ts:15
+
+/** Marks the proposal taken up as what the act made, by the caller, in the act's own transaction; or refuses one
+ *  already taken up, and the refusal, returned from the transaction, undoes the act with it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function takeUp(
+  tx: Transaction,
+  ctx: CallContext,
+-- src/expunged.ts:106
+ *  proposed and what a member took up in its place each go where that cites it: one not decided goes whole, and one
+ *  decided keeps who decided it, when, and as what. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function takeWords(tx: Transaction, went: Went): void {
+  const { document } = went;
+  const until = untilOf(went);
+-- src/proposals.ts:339
+ *  one cannot join. So the proposal is marked taken up first: a second acceptance is refused before it could register
+ *  the person again, and the uptake is never lost. Where the person is then not registered, the mark is taken back and
+ *  the proposal stands as it did, open or set aside. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+async function registerPerson(
+  state: OrgState,
+  ctx: CallContext,
+===== substrate/ties
+-- contract.ts:843
+ *  member took up and placed elsewhere was not taken out, and is none. One rejected or set aside may be taken up later,
+ *  by the proposal it names: it is then still told as it was, with `taken`, by whom and when, and counts as taken out
+ *  no more. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export type TakenOut = {
+-- contract.ts:926
+ *  act, the uptake kept: the hunch becomes the membership or, where the member's content names another target, ends,
+ *  taken up. A membership standing at that target already is answered as it is. Rung: reversible, by
+ *  `withdrawFromTheme`. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export const acceptThemeProposal: Op<
+  Acceptance<ThemeProposal>,
+-- src/themes.ts:130
+
+/** A hunch that a member rejected or set aside and one took up since, as it stood, with both acts; `null` for any
+ *  other. Where its content was placed elsewhere the hunch ended with that act, and else became the membership. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function asideOf(row: Row): TakenOut | null {
+  if (row.aside === null) return null;
+  const { by, at, reason } = JSON.parse(text(row.aside)) as Aside;
+-- src/themes.ts:355
+ *  target stands there now, with no membership and no earlier hunch before it. With `untaken` also one that a member
+ *  set aside or rejected, where nothing stands at its target now: it gives way to one that does, taken up in its stead.
+ *  */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function hunchOf(state: TiesState, ctx: CallContext, proposal: string, which: "open" | "untaken"): Row | null {
+  const rows: Reads = (statement) => state.rows(statement);
+  const [hunch] = rows(sql`SELECT * FROM ${PLACEMENT} WHERE proposal = ${proposal} AND standing = 'hunch'`);
+-- src/themes.ts:375
+ *  content's target becomes the membership; one the member placed elsewhere ends as taken up, and no longer stands as a
+ *  hunch. One set aside or rejected before is taken up alike, and that it was stays kept beside. */
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:3c03sk — Proposal
+export async function acceptRun(
+  state: TiesState,
+-- src/expunged.ts:96
+ *  the judgment; and what a member placed in the stead of a proposal, where that cites it. And where a file went, it
+ *  lets go of what that alone had it wait for. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function takeWords(state: TiesState, tx: Transaction, ctx: CallContext, went: Went): void {
+  const { document } = went;
+  const rests = restingNow(state);
+===== substrate/time
+-- contract.ts:1674
+ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
+ *  it, whether it is machine work and the bound its passage was `unchecked` at when it was made; one that names
+ *  anything the call may not see is neither listed nor counted. By `about`, those alone of runs over projects named. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+-- src/uptake.ts:13
+
+/** Marks the proposal taken up as what the act made, by the caller, now, in the act's own transaction; or refuses one
+ *  already taken up, and the refusal, returned from the transaction, undoes the act with it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function takeUp(
+  state: TimeState,
+  tx: Transaction,
+-- src/expunged.ts:64
+ *  who decided it, when, and as what. What a member took up in place of a proposal was read as they did so. Of a file, the
+ *  dated facts leave the mark by which it is told that they went. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function takeWords(state: TimeState, tx: Transaction, went: Went): void {
+  const { document } = went;
+  const dated = readsOf(

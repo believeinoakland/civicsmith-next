@@ -44,3 +44,5 @@
 - 5c BUILDER (without its gate) going on claude/sm-b15-comparison (from joint-low)
 - 3a+3b SOUND 31ef0dae1; its PR opens AFTER 1287 is in (joined with 3c if that's ready). Tell Arch its number: folds q0306b (drop 'and not yet where they set aside another answer...')
 - Arch #33 on 1191: read new tests before first run; gather mends (reader's too) before a package runs; report any needless run to Arch in one line. In worker.md
+- 1287 HELD (lander stopped) at Port's ask until 1284 AND br-joint-34 are on main (Port writes one line): then take main in, push, bg.sh 1287 with ids in p19/b15-joint-low; that line is also the word for 8b's case-checks
+- NOTICES SORTED (p19/b15-notices sorted.md closable.txt work.md): 124 closable, being verified by another worker before closing. Work: npp6kxhdv + drawing of nsqbx2hye going on claude/sm-b15-repairs; ntky5p503 n43c6npn9 with 3c; nm7053877 5c; nd557aecj nscbtw8kt 9b; nn913fa1k 5e. nam833n7m's second half (found/redaction): agree with Port. 9b's paper lacks g8fs3a's new sentence. 8b: hold eight notices against the branch (being done)

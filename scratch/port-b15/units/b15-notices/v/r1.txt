@@ -1,0 +1,879 @@
+######## g8fs3a
+===== slice/citing
+===== slice/inquiry
+===== slice/question-keeping
+===== slice/question-reading
+######## 4v8k5m
+===== slice/bias
+-- contract.ts:1396
+ *  a declared bias in force, oldest first, one undone since included, with the position to read after. It is for a
+ *  package that holds something judged under a declared bias, such as a case checked and held, which is void though the
+ *  bias comes back. From a position no longer known, as after a purge, it answers from the start again, so its reader
+ *  goes by when each was. A set purged whole takes its acts with it. Internal: it applies no sight, and tells of a
+ *  hidden project's adoptions. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const lensMovedAfter: (
+  bias: Bias,
+  after: LensFeedPosition | null,
+  limit: number,
+) => { readonly moved: readonly LensMoved[]; readonly next: LensFeedPosition | null } = lensMovedAfterImpl;
+-- src/lens-feed.ts:13
+  adoption_withdrawn: "withdrawn",
+  revised: "revised",
+  moved: "moved",
+} as const;
+
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function lensMovedAfter(
+  bias: Bias,
+  after: LensFeedPosition | null,
+  limit: number,
+): { readonly moved: readonly LensMoved[]; readonly next: LensFeedPosition | null } {
+===== slice/import
+-- contract.ts:1068
+ *  in force again; a flag raised or cleared; what the publisher says of itself or of its stake (`workNamed`) held in
+ *  other words than before, by a page read since the first or by an expunging, or such a page listing otherwise what it
+ *  took from the edition; or the edition expunged. `edition` is the id a leg names, and `findings` are those it
+ *  concerns, `null` for all. */
+// canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
+// canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
+export type ImportChange = {
+  readonly position: ImportFeedPosition;
+  readonly at: ImportedRef;
+-- contract.ts:1112
+// canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
+// canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
+// canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
+// canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
+// canon:aef3q8 — What sets off a cascade
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+export const importChangesAfter: (
+  importing: Importing,
+  after: ImportFeedPosition | null,
+  limit: number,
+===== slice/import-keeping
+-- src/saying.ts:66
+  const wordsOf = ({ identity, matterStake }: Stated) =>
+    written([identity, matterStake].map((said) => (isUnsaid(said) ? null : said)));
+  return wordsOf(before) !== wordsOf(now);
+}
+/** What its publisher took from each edition held, as what rests on it says it (`MaterialTaken`). */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+const takenBy = (state: HeldState, imported: ImportId): ReadonlyMap<ImportedEditionId, string> =>
+  new Map(
+    editionsOf(state, imported).map((edition) => [
+      edition.id,
+      written([...deletedFrom(state, edition, publisherStanding(state, edition).taken)].sort()),
+===== slice/question-reading
+-- contract.ts:1281
+ *  `slice/inquiry` tell: undone, it gives the first mark again. In a team's copy put back it may be another where a
+ *  person gave a document, since who did is told there only once a member opens their part, or where the copy left out
+ *  what is kept of the lines expunged. Internal: it applies no sight, and is told to nobody; whoever holds one with the
+ *  ids it is of could find by trial what it says, so a package that keeps one lets it leave in no export but the team's
+ *  own copy. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
+// canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
+export const originsMark: (
+  reading: QuestionReading,
+  asked: Pick<ChainAsked, "question" | "stands"> & { readonly version: string },
+-- src/origins.ts:301
+
+/** What of these legs' origins could change and be changed back, as it went: by each document they are taken from, every
+ *  issuer it was said to have, one after the other, `null` for none that could be told; by each calculation, the mark
+ *  of how it stands; and by each body that issued a law or stands above one that did, the mark of the lines that put it
+ *  under another. The rest is only ever added to, or its owner's feed tells of it. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function movesOf(state: State, legs: readonly LegTraced[]): readonly unknown[] {
+  const { given, whole } = state;
+  const taken = legs.map((leg) => takenFrom(state, leg));
+  const documents = [...new Set(taken.flatMap((one) => one.documents))].sort();
+  const issued: unknown[] = [];
+===== slice/registers
+-- contract.ts:1055
+ *  held, oldest first, one put back since included, with the position to read the next after. It is written in the
+ *  commit that made the change, but for what the profiles changed and an address cut back, of which nobody tells this
+ *  package: `register-rows` finds those in the firing that follows. A reading that finds a row as it was tells nothing, nor does a file that is not the
+ *  last to speak of it (`RowStanding`). It is for a package that holds something resting on a row, such as a case
+ *  checked and held. Internal: it applies no sight, and gives no cell. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const rowsMovedAfter: (
+  registers: Registers,
+  after: RowMovePosition | null,
+-- src/held.ts:51
+      return { document: String(document), isCut, isNews: isCut !== (textOrNull(told) !== null) };
+    })
+    .filter(({ isNews }) => isNews);
+/** Tells of each register that a file of it, by which something goes, says otherwise from where it came. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function noteRecut(state: State): void {
+  const news = recut(state);
+  if (news.length === 0) return;
+  state.transact(null, (tx) => {
+    const registers = new Set<string>();
+-- src/feeds.ts:7
+import { MOVED, UNDER_HOLD } from "./tables.ts";
+
+const PAGE_MAX = 1000;
+const limitedTo = (limit: number): number => Math.max(1, Math.min(Math.trunc(limit) || 1, PAGE_MAX));
+
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const rowsMovedAfter: typeof C.rowsMovedAfter = (registers, after, limit) => {
+  const rows = State.of(registers)
+    .rows(sql`SELECT * FROM ${MOVED} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${limitedTo(limit)}`)
+    .map(
+      (row) =>
+===== slice/renditions
+-- contract.ts:790
+ *  having been made or withdrawn though the copy is again the one stated; whose archive is stated and may not travel
+ *  now; that are out of use or are held no more; or of which it cannot be told, as that of an archive nobody was told
+ *  may travel (`carry`). Whether what a case covers was decided anew since is for whoever keeps those decisions. It is
+ *  asked as a case is signed and again as it is published. Internal: it applies no sight. */
+// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const carriageLapsed: (
+  renditions: Renditions,
+  stated: readonly CarriageStated[],
+  since: Instant,
+) => readonly Id<string>[] = carriageLapsedImpl;
+-- src/carrying.ts:388
+}
+
+// ---- what a prepared case states ----
+
+/** Whether what a prepared case states of one document holds no more. Whatever cannot be told is taken for that. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+function isLapsed(state: RenditionsState, { document, copy, container }: CarriageStated, since: number): boolean {
+  if (isObservationId(document))
+    return copy !== null || container !== null || materialHeld(state.given.contents, document) === null;
+  if (!isUsed(state, document)) return true;
+  if (isRegisterFile(state, document)) return copy !== null || container !== null;
+-- src/marks.ts:74
+
+export const marksStanding = (state: RenditionsState, document: string): readonly Marked[] =>
+  marksOn(state, document).filter(({ withdrawn }) => withdrawn === null);
+
+/** Whether a mark on a photo was made or withdrawn at an instant or since. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const isMarkedSince = (state: RenditionsState, document: string, since: number): boolean =>
+  state.row(
+    sql`SELECT mark FROM ${MARK} WHERE document = ${document} AND ms >= ${since} UNION SELECT mark FROM ${MARK_WITHDRAWN} WHERE document = ${document} AND ms >= ${since} LIMIT 1`,
+  ) !== null;
+
+===== substrate/analysis
+-- contract.ts:1169
+ *  them. An input is found to read otherwise by the hourly pass that `staleSince` tells of, whoever may see the cause,
+ *  and again where that lifts its mark; until the pass `calculationForCase` alone says so. What was done and undone
+ *  since, a binding withdrawn or a mark lifted, leaves it another than it was at first. Internal: it applies no sight,
+ *  and is told to nobody; whoever holds one with the calculation's id could find by trial how much was done to it, so a
+ *  package that keeps one lets it leave in no export but the team's own copy. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const standingMark: (analysis: Analysis, calculation: CalculationId) => string | null = handle.standingMark;
+
+// ---- workbooks ----
+
+/** A tie from a rectangle of a workbook's input cells to a source: a range of a declared table, or a cited figure; with
+-- src/mark.ts:6
+import { CALCULATION, RECOMPUTE, STALED, WORKBOOK_BINDING, WORKBOOK_NOTE } from "./tables.ts";
+
+/** A digest of which notes, checks, recomputes, bindings and stalings are held of the calculation, and which of the last
+ *  two no longer stand. Nothing of these is ever taken out or changed otherwise, so no change is undone in it. A note
+ *  against lint is none of them, and an acceptance moves it only by the recompute kept with it. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function standingMarkOf(state: AnalysisState, calculation: CalculationId): string | null {
+  if (state.rows(sql`SELECT 1 AS held FROM ${CALCULATION} WHERE id = ${calculation}`).length === 0) return null;
+  const listed = (rows: readonly Row[]) => rows.map((row) => Object.values(row));
+  const held = [
+    sql`SELECT seq FROM ${WORKBOOK_NOTE} WHERE calculation = ${calculation} AND what <> ${"lint"} ORDER BY seq`,
+===== substrate/organisations
+-- contract.ts:883
+ *  it. For an id that no line names it is a mark like any other. In a team's copy put back it is the same, but where the
+ *  copy left out what is kept of the lines expunged. By it a package above that rests on what a body is part of or acts
+ *  for knows that this may have changed. Internal: it applies no sight, and is told to nobody, so that no caller learns
+ *  by it of a line they may not see, nor that there is one: whoever holds a mark with the body's id could find by trial
+ *  whether it has any. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const linesAboveMark: (organisations: Organisations, body: Id<string>) => string = linesAboveMarkImpl;
+
+/** Takes the handle and a line's id, and answers what the line is seen by, a withdrawn one too, and one since
+ *  expunged by what was kept of it; `null` for no line, for a member's declared tie, and for a line that went with a file
+-- contract.ts:1048
+/** Takes the handle and a project, and answers at once a mark of the ties disclosed to it, opaque: another once one was
+ *  disclosed, or a disclosed tie was corrected, withdrawn or expunged, and the same while none was. It is never again
+ *  one it was before, not even where a tie disclosed since was expunged. Ties leave with no copy, so in a team's copy
+ *  put back it is another where any had been disclosed, and else the same. By it a package above that rests on what
+ *  `disclosedTies` told knows that it may tell otherwise. Internal: it applies no sight, and is told to nobody. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const tiesMark: (organisations: Organisations, project: Id<string>) => string = tiesMarkImpl;
+
+/** Takes a member (or `null` for the caller), a position and a limit (at most 500), and answers a page of what the
+ *  machine noticed matching their standing declared ties: seen by that member and by administrators, never by a caller
+-- src/tables.ts:98
+  ),
+);
+
+/** How many lines that led from an entity went with a file that gave way, the document staying: all that is kept of them,
+ *  so that no mark of the lines above a body comes again (`linesAboveMark`). It is told to nobody. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const LINES_WENT = table(
+  "lines_went",
+  "administrators_only",
+  "mutable",
+-- src/tables.ts:244
+
+/** For each project a tie was ever disclosed to, the mark of the ties disclosed to it: an id drawn at random at each
+ *  disclosure, and at each withdrawal or expunging of a tie disclosed, so that it is never one it was before. It can't
+ *  be worked out from the rest, since of a disclosure expunged nothing held says to which project it was. It tells of no
+ *  tie and no member, and never leaves, as the disclosures don't. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const TIES_MARK = table(
+  "ties_mark",
+  "never",
+  "mutable",
+-- src/above.ts:94
+/** A digest of every line of those kinds that led from the body, each with whether it was withdrawn, of every line from it
+ *  since expunged, of which no kind is kept, and of how many went with a file. No mark comes again: an expunging takes a
+ *  line and its withdrawal away but adds to what is kept of those expunged, which only grows, and between two of them the
+ *  lines and the withdrawals only grow. A line whose document is expunged, or whose file gave way, counts as it will once
+ *  its row is gone from that moment, so that no mark moves as a hold lets go of it. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function linesAboveMark(organisations: Organisations, body: Id<string>): string {
+  const state = OrgState.of(organisations).serve();
+  const stands = state.standing();
+  const held = state.rows(
+    sql`SELECT id, kind, document, made_at, id IN (SELECT line FROM ${LINE_WITHDRAWAL}) AS withdrawn FROM ${LINE} WHERE from_entity = ${body} ORDER BY id`,
+######## rjqgja
+===== slice/content
+-- contract.ts:986
+
+/** Takes the handle, the call's context and an observation, and returns the text of the file its account is kept in, as
+ *  it is held: the observation's id, the date it states and its words. Its digest is `capture` of `ObservationShown`. Or
+ *  it refuses as `readObservation` does. It is for the package that carries an observation out in a case, so that a
+ *  stranger can hold the file to its fingerprint. */
+// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+export const observationFile: (
+  contents: Contents,
+  ctx: CallContext,
+  observation: Id<string>,
+) => Outcome<string, ObservationUnknown> = observationFileImpl;
+-- src/observing.ts:274
+): Outcome<ObservationShown, ObservationUnknown> {
+  const seen = new Viewer(state, ctx).observation(observation);
+  return seen === null ? refuse("observation_unknown") : accept(shownObservation(state, ctx, seen.document));
+}
+
+// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+export function observationFile(
+  contents: Contents,
+  ctx: CallContext,
+  observation: Id<string>,
+): Outcome<string, ObservationUnknown> {
+===== slice/public-docket
+-- contract.ts:428
+) => Outcome<NumbersStand, SignerNotOwner | NumbersUnsure> = settleNumbersImpl;
+
+// ---- ready to commit ----
+
+/** The published store does not hold a file the act carries; the detail names its digest. */
+// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+export type FileNotCarried = "file_not_carried";
+
+/** A cleared entry of which the same holds. Made only by `readyEntry`, and good only in the run that made it. */
+export type ReadyEntry = Branded<object, "ReadyEntry">;
+
+===== substrate/norms
+-- src/kept.ts:181
+    ...source,
+    tie: source.document === one ? ("document" as const) : tieOf(marks, source.marks),
+  }));
+/** What somebody declared to be free is that and not another's: of these numbers of runs, those that lie in what the free
+ *  norms name in these documents. */
+// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+const freeRuns = (
+  state: NormsState,
+  key: Key,
+  sources: readonly Pick<Source, "document" | "held">[],
+  among: ReadonlySet<number>,
+######## s4een1
+===== slice/import-keeping
+-- src/findings.ts:124
+  }
+  keepPieces(tx, edition, "lens", written(document.lens));
+  keepPieces(tx, edition, "outcomes", written(outcomesIn(document)));
+}
+/** An act as a case that carries no numbers of it tells it: nothing settles that another is the same. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+const actUnsettled = (office: string): ActNamed => ({
+  ...{ kind: null, days: null, office: { name: office, numbers: [] }, concerned: [], parties: [] },
+  ...{ within: null, rows: [], settles: false },
+});
+/** Each outcome that the text states of an act by a rule. */
+===== substrate/time
+-- contract.ts:1419
+export type EventDetails = {
+  readonly concerns: readonly { readonly what: Id<string>; readonly by: readonly AttestationId[] }[];
+  readonly within: readonly { readonly what: EventId; readonly by: readonly AttestationId[] }[];
+};
+/** An event's details by the attestations the call may see; `null` where `eventListed` answers `null`. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const eventDetails: (time: Time, ctx: CallContext, id: Id<string>) => EventDetails | null = eventDetailsImpl;
+/** As `eventsConcerning`, of every event of the kinds, whatever it is linked to. */
+export const eventsOfDays: (
+  time: Time,
+  ctx: CallContext,
+-- src/event-reads.ts:280
+  });
+}
+
+/** The standing events of the kinds asked whose when may lie in the days, whatever they are linked to, as
+ *  `eventsConcerningRun` answers those of an entity. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+export function eventsOfDaysRun(
+  state: TimeState,
+  ctx: CallContext,
+  kinds: readonly EventKind[],
+-- src/events.ts:733
+  return [...new Set(targets)];
+}
+
+/** What an event concerns and the larger events it is said to be within, each with the attestations that state it, as the
+ *  call may see them; the larger events in the order in which they are read, the first being the one `withinSeen` gives. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function detailsSeen(state: TimeState, ctx: CallContext, id: EventId): EventDetails {
+  const concerns = state
+    .rows(
+      sql`SELECT c.target AS what, a.id AS attestation, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.
+===== ui/subjects
+-- src/timeline-page.ts:144
+    ({ items }) => ({ entities: items.flatMap(entitiesOf), numbered: parting(items) }),
+  );
+
+/** The most events there are to choose from at once: as many as are told apart by what they concerned (`named` of
+ *  `parts.ts`). */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const HAPPENED = 20;
+/** What somebody took part in, or that concerned them, the earliest first: a page to choose one from. An event with no day
+ *  is among them only where no day bounds the list. */
+export const askHappened = (
+  entity: string,
+-- src/timeline-page.ts:248
+    ? said("screen.timeline.undated")
+    : dateShown(when.precision === "edtf" ? when.value : when.value.slice(0, 10));
+/** An event in plain words: what it was, when, what it concerned, each with its numbers, the other parties, or else who
+ *  first took part, and the larger event. That it concerned nothing known is said; a name still being read is passed over,
+ *  and one that can't be read is said to be so. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export function eventSaid({ event, names }: Known): View {
+  const { told } = event;
+  const labels = told?.labels;
+  const entity = (id: string): ReturnType<Names["entity"]> => {
+    if (labels === undefined) return names?.entity(id) ?? null;
+-- src/parts.ts:203
+  ]),
+];
+const numbersIn = ({ identifiers }: Entity): readonly string[] => identifiers.map(({ value }) => value);
+type OfEvent = { readonly labels: readonly Label[] } | { readonly larger: Event } | { readonly entity: Entity };
+/** An event with what tells it from another; `nth` is its place among those asked for at once. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const askEvent = (id: string, nth: number): Ask<EventHeld> =>
+  nth >= EVENTS_TOLD
+    ? taken(look(OPS.readEvent, { event: id }), (event) => ({ ...event, told: null }))
+    : taken(
+        each(look(OPS.readEvent, { event: id }), (event): readonly Ask<OfEvent>[] => {
+######## hy2tqr
+===== slice/import
+-- contract.ts:1012
+ *  stands raised on the acceptance, and `taken` what its publisher took from the edition of what the finding rests on,
+ *  kept since or not, each with whether a verified entry shows that or only the publisher's page lists it. What the
+ *  member said they checked is not here: it stays inside the team. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+// canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+// canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
+// canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
+// canon:ba6par — The partner team
+export type AcceptedWorkFacts = Omit<
+  AcceptedWork,
+-- contract.ts:1037
+  readonly says: PublisherSays | null;
+};
+/** Takes the handle, the call's context and what a leg names, and returns what a case or an action resting on it says
+ *  of it; or refuses where no acceptance of it is in force. It waits, since who sees a flag turns on what the call may
+ *  see of the team's questions. For the packages that prepare cases, determine and act. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+// canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
+// canon:zx7qjw — A determination rests on published, held or accepted findings
+export const acceptedWork: (
+  importing: Importing,
+  ctx: CallContext,
+-- contract.ts:1051
+ *  edition; what shows it to be theirs; what that team says of itself, as last read; what it took from the edition of
+ *  what the finding rests on (`taken` of `AcceptedWorkFacts`); and when the finding was last accepted, whether that acceptance is in force, suspended or withdrawn since. It answers `null` where nothing of it
+ *  is held, its edition expunged among that, or where it was never accepted. It waits for nothing, and may be asked
+ *  within an open transaction of the meaning scope, which it sees as written so far. Internal: it applies no sight, and
+ *  tells nothing of a flag. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+export const workNamed: (
+  importing: Importing,
+  of: ImportedFindingRef,
+) =>
+  | (Pick<AcceptedWorkFacts, "team" | "case" | "edition" | "shown" | "says" | "taken"> & {
+-- src/acceptances.ts:229
+    };
+  };
+};
+
+/** What everything resting on a finding names of it, its last acceptance in force or not. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+function namesOf(state: ImportState, { edition, finding, row }: Named): NonNullable<ReturnType<typeof C.workNamed>> {
+  return {
+    team: edition.team,
+    case: edition.case,
+    edition: edition.edition,
+-- src/acceptances.ts:247
+  const state = ImportState.of(importing);
+  const found = named(state, of);
+  return found === null ? null : namesOf(state, found);
+};
+
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+// canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
+export const acceptedWork: typeof C.acceptedWork = async (importing, ctx: CallContext, of) => {
+  const state = ImportState.of(importing);
+  // Asked first, so that what follows is read as it stands at one moment.
+  const isCiting = await new Eyes(state, ctx).citing(of.imported);
+===== slice/import-keeping
+-- contract.ts:888
+export const keyStands: (held: ImportsHeld, imported: ImportId, key: SshPublicKey) => EntryKey = keyStandsImpl;
+
+/** What the publisher says of itself and of its stake in the case's matter, as its public page gave it, and when it was
+ *  read. It is that team's word, signed by nothing, and is current only as of then. Either stands as expunged while the
+ *  page still gives any words of it that were expunged here. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+// canon:pqs6pj — Any team may use Civicsmith, and a team with a stake in a matter discloses it
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+export type PublisherSays = {
+  readonly identity: TeamIdentity | WordsExpunged;
+  readonly matterStake: MatterStake | WordsExpunged;
+===== slice/public-read
+-- contract.ts:1347
+ *  page gives, and reads that text by `readCaseDocument`; and shows no name, domain or stake as more than that team's
+ *  word. A docket that cannot be read,
+ *  or is not the one asked for, is refused, never answered as an empty one. Pure, and never throws. */
+// canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
+// canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+export const readPulledPage: <Asked extends PulledTarget>(
+  asked: Asked,
+  text: string,
+) => Outcome<
+  Extract<PulledPage, { readonly at: Asked["at"] }>,
+######## y3drm9
+===== app/plane
+-- src/text-mark.ts:7
+/** About how much of a text goes into one step of its digest, so that a long one is never held whole. */
+const STEP = 1 << 18;
+
+/** Of the text as it is read now, whoever may read which of it; none while it is first read, or where none of it was.
+ *  */
+// canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
+export const textMarkReader =
+  (text: TextKeeping): TextMarkReader =>
+  async (ctx, document) => {
+    const [held] = textsHeld(text, ctx, [document]);
+    if (typeof held !== "object" || held?.stands !== "read") return null;
+===== kernel/work
+-- CLAUDE.md:6
+
+Generated by `canon package-keys packages/kernel/work`; never written by hand.
+
+<!-- canon:keys -->
+```
+// canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:k45v2e — How the assistant's work reaches the record
+```
+<!-- /canon:keys -->
+
+===== substrate/ties
+-- contract.ts:371
+export type TextMarkReader = (ctx: CallContext, document: DocumentId) => Promise<string | null>;
+
+/** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root from
+ *  the text that `intake/text` keeps, which ties does not import. By it a placement that a member set aside is proposed
+ *  again only where the document has changed (`proposeForTheme`); until it is filled, none is in its document. */
+// canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
+export const registerTextMarkReader: (ties: Ties, reader: TextMarkReader) => Outcome<true, SlotClosed> =
+  registerTextMarkReaderImpl;
+
+// ---- what ties answers to a search ----
+
+-- contract.ts:901
+ *  it is refused, or each run would bring it back: it is proposed again only once the text differs, or in this document
+ *  never where nothing tells. For one in a document out of the call's sight nothing is refused, which would tell of it.
+ *  A theme's test is never changed, so another test is another theme. A member may still place it, or take up the one
+ *  set aside. The assistant's is of the project its run is over, or of none, and one of a project, set aside, bars that
+ *  project's runs alone. */
+// canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export const proposeForTheme: Op<
+  Proposed<ThemeProposal>,
+  Placement,
+-- src/themes.ts:284
+ *  and never demoted; a hunch standing there is answered as it is, under the proposal that made it, so one target never
+ *  shows two placements; one a member set aside there is not held again while the text is the same, nor in another
+ *  document of that text. The assistant's is of the project its run is over, since its note may tell of that project,
+ *  and what the call may not be told of there, standing or set aside, is as if it were not; and one set aside in a
+ *  project bars that project's runs alone. */
+// canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+// canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
+export async function proposeRun(
+######## q0306b
+===== slice/assistant
+-- src/finds.ts:257
+  ...documents,
+  ...things,
+  ...work.map(({ what }) => what as Id<string>),
+];
+
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const findsAgainst: typeof C.findsAgainst = (assistant) => {
+  const state = State.of(assistant);
+  return (ctx, questions) => {
+    const rows = state.rows(
+===== slice/citing
+-- contract.ts:953
+export type SaidOtherwise = "said_otherwise";
+/** Takes a project, a version whose claim its case makes, another answer to that question, whether it speaks against the
+ *  claim, and whether this replaces the opposite, not said where it is left out; keeps it as this owner's word, and
+ *  answers the one that holds. The same said again writes nothing. One out of the caller's sight is
+ *  `suggestion_unknown`, and so is one taken up of which nothing was said here. Rung: reversible. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export const sayWhetherAgainst: Op<
+  {
+    readonly project: string;
+    readonly version: string;
+    readonly proposal: string;
+-- contract.ts:1012
+    readonly more: boolean;
+  };
+};
+/** Takes a project and 1 to 20 findings of its case, and answers of each, in the order given, what is suggested against
+ *  it, for an owner to decide on before the case is signed, by the two rules above. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:m3nb22 — A count is a disclosure
+export const suggestedAgainst: Op<
+  { readonly project: string; readonly findings: readonly FindingAsked[] },
+  readonly SuggestedAgainst[],
+  ArgumentsMalformed,
+-- contract.ts:1066
+/** Takes the handle, a context, the case's project and its findings, and returns this of each the context sees: for
+ *  `slice/case-checks`, which gives a context of the project's own sight, so that what a case names is the same
+ *  whoever signs, and one known to rest on anything not open to the whole project is never among them; of one that
+ *  is `cut` that can't be known. It doesn't say who set one aside. What of it may be published is for its caller to
+ *  judge. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+export const suggestionsAgainst: (
+  citing: Citing,
+  ctx: CallContext,
+  project: Id<string>,
+-- src/tables.ts:43
+);
+/** What owners said of another answer than their case's: the proposal, the project, the version whose claim it was said
+ *  of, whether the answer speaks against that, who said it and when. Only added to, and the last word holds. No claim is
+ *  in it, and a version's name may be given again once it is expunged, so the rows go with the version and with the
+ *  proposal. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export const SAID_AGAINST = table(
+  "said_against",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, question TEXT NOT NULL, proposal TEXT NOT NULL, project TEXT NOT NULL, version TEXT NOT NULL, against INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_question ON ${t} (question, n)`,
+-- src/suggested.ts:127
+/** Whether a member has connected that very thing on that side. */
+export const isConnected = (held: readonly HeldLeg[], role: LegRole, target: LegTarget): boolean =>
+  held.some((leg) => leg.role === role && sameThing(leg, target));
+/** Whether an account taken up with these legs leaves out something that it said cuts against, and that the question
+ *  doesn't hold so on the claim it was said of: then nobody has decided on that yet. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export const leavesAgainst = (
+  before: HeldQuestion,
+  taken: readonly HeldLeg[],
+  { claim, legs }: Pick<Account, "claim" | "legs">,
+): boolean => {
+-- src/against.ts:105
+ *  and whether it `counts`, against the claim or as one of which nobody has said.
+ *
+ *  What cuts against another answer says nothing of the finding's claim, so by its legs alone a version is judged only
+ *  where it claims the same, or is a member's that claims nothing, since of that one nobody is asked; and to connect
+ *  another answer is to hold what supports it as cutting against. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+function judged({ question, claim, said, held }: Judging, one: Suggested) {
+  const isElse = one.claim === null ? one.machine : one.claim !== claim;
+  const word = said.findLast(({ proposal }) => proposal === one.proposal) ?? null;
+  const connected = one.legs.map(({ role, target }) => isConnected(held, isElse ? "cuts_against" : role, target));
+  const matter = connected.filter((_, at) => one.legs[at]?.role === (isElse ? "supports" : "cuts_against"));
+######## vcecev
+===== slice/question-reading
+-- contract.ts:998
+ *  that `questionHistory` answers this call, `null` where that is none; its own conclusion; why it was set aside,
+ *  `null` once expunged, by whom and when, `by` being `null` where the system deferred it, whose reason is the code
+ *  `NobodyActed` of `slice/inquiry`; the questions it was divided into; its waits; the documents captured for it that
+ *  somebody set aside, whose asker may restore them; the editions it is published in; the hunches it holds; and those
+ *  that were cleared, newest first. A hunch on what the caller may not see is in neither list. */
+// canon:vcecev — Question
+// canon:b2jv60 — Inquiry
+// canon:46dfe4 — A capture for one member's question set aside by another is never silent
+// canon:hn6nna — A machine-surfaced question nobody acts on is deferred with its reason, and never vanishes
+// canon:45sfcp — A hunch is visible as a hunch on every surface from the moment it is made
+export type QuestionShown = QuestionListed & {
+-- contract.ts:1021
+  readonly hunches: readonly LegKey[];
+  readonly hunchesCleared: readonly HunchClearedShown[];
+};
+
+/** Takes a question, and answers it. */
+// canon:vcecev — Question
+export const readQuestion: Op<
+  { readonly question: string },
+  QuestionShown,
+  ArgumentsMalformed | QuestionUnknown,
+  "look"
+-- src/listed.ts:78
+    if (page.next === null) return all;
+    after = page.next;
+  }
+}
+
+// canon:vcecev — Question
+export async function questionRun(
+  state: State,
+  ctx: CallContext,
+  asked: { readonly question: string },
+): Promise<Outcome<C.QuestionShown, QuestionUnknown>> {
+######## 6mfsp9
+===== slice/renditions
+-- contract.ts:763
+ *  more. An address that holds a key or a signature, or by which somebody shares a file of theirs, doesn't count: it lets in
+ *  whoever was given it, and whether anybody else knows it can't be told. Nothing else counts: not a member's own browser, an address that somebody states, nor the copy that an archive made beside a
+ *  capture, whose bytes nobody compared. A register's kept file was public where it was kept as the register was read
+ *  from its publisher, or whoever gave it says at which address it was published. It is asked in the sight of the whole record, so a caller asks it only of a
+ *  document it may see. What a member says besides is kept by the package that asked them. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+export const wasPublic: (renditions: Renditions, document: Id<string>) => boolean = wasPublicImpl;
+
+/** Takes a web address, and returns the site it stands on where it is a private link: one that holds a key or a
+ *  signature, or by which somebody shares a file of theirs (`wasPublic`); `null` for any other. Whoever is given such a
+-- contract.ts:770
+export const wasPublic: (renditions: Renditions, document: Id<string>) => boolean = wasPublicImpl;
+
+/** Takes a web address, and returns the site it stands on where it is a private link: one that holds a key or a
+ *  signature, or by which somebody shares a file of theirs (`wasPublic`); `null` for any other. Whoever is given such a
+ *  link opens the file, so a publication that leaves something of a document out gives the site alone. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+export const privateSite: (address: string) => string | null = privateSiteImpl;
+
+/** One document as a prepared case states that it travels: the copy, `null` for one carried whole; and the archive that
+ *  travels with it, `null` for none. */
+-- src/carrying.ts:290
+  const { document, capture, heldFrom } = seen;
+  if (capture === null) return null;
+  if (heldFrom !== null) return { as: "held", heldFrom, passes: isUseAwaited(asked, document) };
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  const material = materialHeld(state.given.contents, document);
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  if (material?.is === "register_file")
+    return covers === null || isRegisterPublic(state, document)
+      ? { as: "register_extract", useLimit: material.useLimit }
+      : { as: "private_list" };
+  const is = kindIn(asked, document) ?? null;
+-- src/kinds.ts:125
+const isOpenAddress = ({ address, addressCut, signedIn }: Arrived): boolean =>
+  address !== null && !addressCut && signedIn === false && !isPrivateLink(address);
+/** Whether anybody could get a document: this team's copy itself fetched it, or an archive file that it was cut from,
+ *  without signing in, of its publisher or of a web archive, from such an address; or it came so as a part of a page that
+ *  anybody could get. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export function isPublic(state: RenditionsState, document: Id<string>, seen: readonly string[] = []): boolean {
+  if (seen.includes(document)) return false;
+  return (
+    arrivalsOf(state.given.capturing, document).some(
+      (one) =>
+######## vdyj3p
+===== slice/renditions
+-- contract.ts:658
+ *  of a kind that is never opened, that was refused whole, or that waits for a worker this copy has not or for sound
+ *  bytes; a file held no more, whose bytes the storage has lost, or that the call may not see; and what the call isn't
+ *  told of. Of several causes one that stays is told before one that passes, so `passes` says that nothing known keeps
+ *  the archive for good; that nobody looked through a file, which a member can end, is told once nothing else keeps it.
+ *  Of several archives that stay, one that passes is told. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+export type ContainerCarried =
+  | { readonly travels: true; readonly capture: Sha256Hex }
+  | {
+-- contract.ts:764
+ *  whoever was given it, and whether anybody else knows it can't be told. Nothing else counts: not a member's own browser, an address that somebody states, nor the copy that an archive made beside a
+ *  capture, whose bytes nobody compared. A register's kept file was public where it was kept as the register was read
+ *  from its publisher, or whoever gave it says at which address it was published. It is asked in the sight of the whole record, so a caller asks it only of a
+ *  document it may see. What a member says besides is kept by the package that asked them. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+export const wasPublic: (renditions: Renditions, document: Id<string>) => boolean = wasPublicImpl;
+
+/** Takes a web address, and returns the site it stands on where it is a private link: one that holds a key or a
+ *  signature, or by which somebody shares a file of theirs (`wasPublic`); `null` for any other. Whoever is given such a
+ *  link opens the file, so a publication that leaves something of a document out gives the site alone. */
+-- contract.ts:840
+ *  "Home phone" and then "5550142" in a web page or a word-processing document with no table, of which nothing is told
+ *  either. So some are missed, and stay readable until a member who looks covers
+ *  them. Nor is a
+ *  number that such a word tells found where it stands again without one: a copy that covers the first is then refused,
+ *  and says where the other stands (`CoverUnmade`). */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export type PrintedDetail = {
+  readonly key: string;
+  readonly what: HomeDetail;
+  readonly words: string;
+-- contract.ts:887
+export type NotLookedThrough = "not_looked_through";
+
+/** Takes the handle, the call's context and a document, and looks through its file for what reads as a person's home
+ *  address or telephone number, wherever a reader is shown it, answering all of it, or refuses. Nothing is kept. Of a
+ *  photo it finds nothing and answers it unread: what is covered there is its marks'. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+export const printedDetails: (
+  renditions: Renditions,
+  ctx: CallContext,
+  document: Id<string>,
+) => Promise<
+-- contract.ts:908
+/** The copy of a document in which something is covered: the digest and size of its file; its format; what is covered,
+ *  each kind once; what it leaves out besides, that nobody marked; the places covered of which some words were not
+ *  looked for in the rest of it; and where it may show words that could not be read, so that a member must look. It is
+ *  a file of its own, never a capture, never graded or cited, and of a document a member supplied it is cleaned too.
+ *  The document itself stays as it is. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+export type CoveredCopy = {
+  readonly digest: Sha256Hex;
+  readonly bytes: number;
+  readonly format: RedactableFormat;
+-- contract.ts:944
+ *  made before the document came to count as a member's, or as fetched, stands no more, and is made anew, cleaned or
+ *  not as the document now asks. What is covered is gone from the copy, not laid over: it is made by `found/redaction`
+ *  and read back before it is kept, and kept as **After waiting** at the head has it; one ever stands of the same
+ *  places, and where another call made it meanwhile that one is answered. The document is not changed. No place, a
+ *  photo, or a register's kept file is a defect and throws. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+export const coverDocument: (
+  renditions: Renditions,
+  ctx: CallContext,
+-- contract.ts:979
+ *  One thing no program reads in the file: a page that is a picture, whose words a machine read, or one with letters whose
+ *  font doesn't say which they are. Where nothing is covered on such a page the copy shows it as the document does, and
+ *  its words are told as the document's current reading has them, unless something that is covered elsewhere stands in
+ *  them; else a page that a machine read is in `leftOut`. A machine's words of a picture beside a document's text are in
+ *  neither, nor is what nobody read. A copy that was made before texts were kept so has none, and reads `copy_unknown`. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+export const coveredText: (
+  renditions: Renditions,
+  ctx: CallContext,
+  document: Id<string>,
+-- src/tables.ts:89
+/** Each copy of a document in which something is covered: the places it was made of, and the reading they were places
+ *  in, by their digest (`of`, by which it is found again); its file; whether it was made for a member's document
+ *  (`cleaned`), and it stands only while the document is one still, the other of the same places being kept beside it,
+ *  since a case may state it; what is covered and what it leaves out besides; and, for whoever asks whether another text
+ *  tells the same, the letters and digits of what is covered (`letters`). */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+export const COVERED = table(
+  "covered",
+  {
+    key: ["document", "of", "cleaned"],
+    ...working,
+-- src/tables.ts:106
+  ],
+);
+/** The text of each covered copy, as it was read from the copy's file when that was made (`CopyText`), by the file's
+ *  digest: one file has one text for good, whatever it was made by, and whatever reads files later. Kept in parts, since
+ *  a row holds no more than 2 MB. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+export const COVERED_TEXT = table("covered_text", { key: ["document", "digest", "part"], ...working }, (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, digest TEXT NOT NULL, part INTEGER NOT NULL, says TEXT NOT NULL, PRIMARY KEY (document, digest, part))`,
+]);
+/** The secret that seals the fingerprint of each original a copy was ever stated of. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+-- src/carrying.ts:204
+  const known = heldInside(state, archive);
+  const { files, unknown } =
+    known === null ? (insides.get(archive) ?? { files: [], unknown: false }) : { files: known, unknown: null };
+  const kept = [...keptBy(state, archive, files, (one) => isUseAwaited(asked, one))];
+  if (unknown !== null) kept.push({ why: "contents_unknown", passes: unknown });
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+  const covered = covers === null ? [] : files.filter((file) => fileIs(state, file) !== "archive").map(covers);
+  const isCovered = covered.some((cover) => cover !== null && cover.length > 0);
+  if (isCovered) kept.push({ why: "holds_covered", passes: false });
+  const told = kept.find(({ passes }) => !passes) ?? kept[0];
+  if (told !== undefined) return told;
+-- src/carrying.ts:297
+    return covers === null || isRegisterPublic(state, document)
+      ? { as: "register_extract", useLimit: material.useLimit }
+      : { as: "private_list" };
+  const is = kindIn(asked, document) ?? null;
+  if (is === "photo") return carriedPhoto(asked, seen);
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+  if (is !== null && covers !== null) {
+    const cover = covers(document);
+    if (cover === null) return { as: "unchecked", is: "document" };
+    if (cover === "private_list") return { as: "private_list" };
+    if (cover.length > 0) {
+-- src/covering.ts:249
+    return { at, machineRead: isAll };
+  });
+  return { details, unread: pictures };
+}
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+export const printedDetails: typeof C.printedDetails = async (renditions, ctx, document) => {
+  const state = RenditionsState.of(renditions);
+  const usable = inUse(state, ctx, document);
+  if (!usable.ok) return usable;
+  if (isRegisterFile(state, document)) return refuse("not_looked_through", {});
+-- src/copy-text.ts:175
+
+/** Reads the text of a copy from its file, `null` where it or the original can't be read. `cut` are the pages of a PDF on
+ *  which something is covered, and `unread` those that show what no program read. `untold` are pages on which a member
+ *  marked an area by hand and that show a picture as well: words may lie unseen beside the picture's, so whether the area
+ *  took those meant can't be told, and nothing of such a page is given. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+// canon:8ghvb1 — Undetermined is a first-class answer
+export async function textOfCopy(
+  file: Uint8Array,
+  copy: Uint8Array,
+  format: RedactableFormat,

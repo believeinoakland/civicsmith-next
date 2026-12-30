@@ -1,0 +1,17 @@
+n355kksr9  requirement  43wr4h  How this date was worked out  (open)
+  change cr2sexvpf: Harvest map §6 item 1241 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words): the screens of like cases as Port B #14 drew them (docs/engineering/slices/port/owed/like-cases-screens.md): a page for one power, and lines on Person, Calculation and How this date was worked out. Checked against the entries on discretion, powers and reasons. None is built yet.
+  change c8vkdp15s: Harvest map §6 item 1241 (a session, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1275: the page Power, the powers on an office's page, and that nothing falls due under a power. Comparing the acts and the duties aren't built.
+  change cesmvyhwp: Harvest map §6 item 1242 (a session, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull request 1278: a duty's page says which event met it, and a duty is withdrawn there.
+    body before:
+      A due date's basis and counting; confirm it; download it.
+      
+      **Acts:** Work out the due date; Confirm the due date; Remind me; Take back a quotation of what an office reported.
+    body now:
+      A due date's basis and counting; confirm it; download it.
+      
+      **Acts:** Work out the due date; Confirm the due date; Remind me; Take back a quotation of what an office reported; Say what met this duty; Withdraw this duty, with a reason.
+      
+      Of what met a duty it shows the event, who said so, when and why. A member says only which event it was; whether that was in time is worked out from its day. It never says that a rule was followed or broken.
+      
+      Of a power it says that nothing falls due under it, and shows only the way to the power's own page.
+  cited at: packages/kernel/instance/test/workers/instance.cases.ts (Cases.the deadline rules of the chosen places are listed for a member with what each rests on and what a profile leaves out, and a team with no place is told apart)

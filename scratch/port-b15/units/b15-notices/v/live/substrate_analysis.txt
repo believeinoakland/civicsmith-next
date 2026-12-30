@@ -1,0 +1,215 @@
+njqbhzm8w  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/substrate/analysis/src/stated.ts (bindingRests)
+
+n3q4z3bj0  requirement  7xt021  People of whom no group is stated are counted, as "not stated"  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change csafdxazd: Harvest map §6 item 1211 (29 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): how numbers of people by race or the like are told outside the team, as slice/use-counts was built (pull request 1253). Readings of his item 1109 ("option 2") and of item 973, for him to overturn.
+  new entry:
+    title:
+      People of whom no group is stated are counted, as "not stated"
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      In a comparison by race, ethnicity, sex, age or the like, those of whom no held document states it are counted and shown as "not stated".
+      
+      Outside the team they are no cover for a group: where all who came out in one way are of one stated group or "not stated", the numbers by that column aren't given. An act of which the record doesn't tell who the person is stands in no group there, whatever a document says of the group. How many such acts there are, and what came of them, is told apart.
+  cited at: (nowhere in this package)
+
+n45a1t77w  requirement  1q03pn  People may be compared by race, ethnicity, sex, age or the like, inside the team  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      People may be compared by race, ethnicity, sex, age or the like, inside the team
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      The class by which a member compares the people that acts were done to may be their race, ethnicity, sex, age or the like. The record holds these facts of a person for that.
+  cited at: (nowhere in this package)
+
+naqg4kn79  requirement  7cyfr6  The group a person belongs to is taken from a cited document, never guessed  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      The group a person belongs to is taken from a cited document, never guessed
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A person's race, ethnicity, sex, age or the like is taken only from what a cited document states of that person. It is never inferred from a name, a face or a neighborhood, by a member's table or by a machine.
+  cited at: (nowhere in this package)
+
+n2d3z7jkp  requirement  9pqt3j  What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+    body before:
+      What is measured over them: the share of each outcome by decider, subject, the subject's class, period, stated reason, or relationship; consistency among like cases; outcomes before and after a norm changed; reasons missing; reasons repeated word for word; waivers as a share of all acts.
+    body now:
+      What is measured over them: the share of each outcome by decider, subject, the subject's class, period, stated reason, or relationship; consistency among like cases; outcomes before and after a norm changed; reasons missing; reasons repeated word for word; waivers as a share of all acts. That a norm changed on the day by which acts are divided is said only by the norm's own days.
+  cited at: packages/substrate/analysis/contract.ts (CalculationKind), packages/substrate/analysis/src/declare.ts ((file))
+
+n82xza9xd  requirement  ksxyjt  A member draws the reading of a pattern of application, and may publish it with its denominators  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+    body before:
+      A member draws the reading and may publish it with its denominators. A signal attaches to the pattern, never to a person.
+    body now:
+      A member draws the reading and may publish it with its denominators, but not one over how a duty's occurrences stand, which stays inside the team. A signal attaches to the pattern, never to a person.
+  cited at: (nowhere in this package)
+
+n97e0pxcs  requirement  xw0xb7  Groups in a measure of what offices did stand in no order of merit  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+  new entry:
+    title:
+      Groups in a measure of what offices did stand in no order of merit
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A list of officials by how often they deny is a ranking of people.
+    body:
+      Deciders, classes and other values are told in the order of their text, each with how many acts out of how many, and never ordered by a share. A member may still make a ranking of things other than people, by a stated formula.
+  cited at: (nowhere in this package)
+
+nd2fd7a7a  requirement  5bxtm2  How often like cases ended alike is counted among the acts that have a like  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+  new entry:
+    title:
+      How often like cases ended alike is counted among the acts that have a like
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A case with no like would count as consistent with itself, and two like cases that ended in two ways give one half.
+    body:
+      A member says what makes two cases alike. Of each group of two or more, the acts that ended in its commonest way are counted, out of all acts in such groups. An act with no like, and one of which something asked can't be told, are counted apart and shown before the result, and so is how many groups have no commonest way. The share is never told as how evenly or how fairly an office acts. That a way is the commonest doesn't make it the right one.
+  cited at: (nowhere in this package)
+
+nnbgwg4fx  requirement  75fk2q  A figure over how a duty's occurrences stand stays inside the team  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+  new entry:
+    title:
+      A figure over how a duty's occurrences stand stays inside the team
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Two counts of the same acts, by two rules, would let one case say two things, and two cases contradict each other.
+    body:
+      For how many acts a matching act is held rests on what members matched. It shows the team where to look, and no case, letter, filing or review copy gives it. How often a rule was followed is told outside only by what the evidence shows of each act.
+  cited at: (nowhere in this package)
+
+np6r3439c  requirement  af60xm  A table of a duty's occurrences gives their states, and never says whether the duty was followed  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+  new entry:
+    title:
+      A table of a duty's occurrences gives their states, and never says whether the duty was followed
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Else a member's word would pass for what the evidence shows.
+    body:
+      It says for how many acts a matching act is held, in time or late, and for how many none. A match is a member's act, and an overdue occurrence raises a question. How many acts followed a rule is counted only from acts of which Civicsmith has stated whether they did. An act on whose day the duty's source wasn't in force, or that lies outside its limits, is counted apart.
+  cited at: (nowhere in this package)
+
+nz3ez7gcq  requirement  4xbafs  Patterns of application  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+    body before:
+      What a member may measure over the held uses of powers (acts of discretion, waivers, assessments) frozen into a table: shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+    body now:
+      What a member may measure over what offices did, frozen into a table: the held uses of powers (acts of discretion, waivers, assessments), or the acts that a duty covers. Shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+  cited at: packages/substrate/analysis/CLAUDE.md (package)
+
+ns4atxrpp  requirement  kss8r6  A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here.
+    body now:
+      A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here, with the sources its numbers rest on.
+  cited at: packages/substrate/analysis/contract.ts (WorkbookForCase), packages/substrate/analysis/contract.ts (Recompute), packages/substrate/analysis/src/workbooks.ts (workbookForCase), packages/substrate/analysis/test/workers/for-case.cases.ts (Cases.a workbook is carried with what its cells are tied to, how many agree, and what its latest recompute found)
+
+nk11dd1v5  flaw  CalculationKind  (open)
+  from: report by vm:12116 2026-12-29T20:49:28.692Z
+      What is missing: the tables of what offices did are whole since item 1221 (`freezeUses`, `freezeOccurrences`, `frozenStands` and `actsOfTable` of `substrate/datasets`), but nobody can measure like cases by them yet.
+      
+      - No recipe: `consistency`, `outcome_share`, `before_after`, `reasons_missing`, `reasons_repeated` and `waiver_share` of `substrate/analysis` are names of calculations without a recipe of their own.
+      - No screen: none freezes the uses of a power or a duty's acts, says what makes two cases alike, or shows those that ended otherwise; and `edge/words` has no words for the tables' columns and the codes in their cells (`covered`, `reason_said`, `decision_said`, `decision`, `state`).
+      
+      What it breaks: `9pqt3j`. A member can't learn from the record whether like cases were treated alike, nor what those treated otherwise have in common.
+      
+      What to do: units 4 (`substrate/like-cases`, its contract is on paper) and 5 (the screens, `ui/subjects`, with the words) of docs/engineering/slices/port/owed/like-cases.md. Before unit 4 is built, its contract is brought in line with the tables, as docs/engineering/slices/contracts/like-cases-units-3-4.md says.
+      
+      It takes the place of notice n33c4cax9, whose columns are filled.
+
+n6x1n81cn  requirement  4v8k5m  A held check is void as soon as anything it covered changes  (open)
+  change c50rj74wj: Harvest map §6 item 1239 (Bob, 29 December 2026, 21:57:57 UTC, in the canon viewer, on qxp0c7258): "As recommended." Before a case is signed, an owner decides on each AI suggestion against a claim that nobody has taken up: connects it to the question, or sets it aside, with a reason if they wish; the case then names every one. It changes his answer of item 1227: the later governs. The readings in the item are not his words, and are his to overturn.
+  change c3vcdsj9q: Harvest map §6 item 1244 (Bob, 29 December 2026, 23:40:15 UTC, in the canon viewer, on qrpw1x5ws): "As recommended." Before signing, the owners decide on each other answer that an AI suggested to the same question too, and say whether it speaks against the claim. If it does: connected, or set aside and named in the case. If not, they say so with one click, and the case doesn't name it. It goes beyond item 1239, which it leaves as it is. The readings in the item are not his words, and are his to overturn.
+  change cchxwqe86: Harvest map §6 item 1244 (Bob, 29 December 2026, "As recommended."), as built in slice/citing with pull request 1285: how another answer is told from the claim, and what an owner's word on it does. These are readings and decisions of sessions, confirmed by Arch #32; none is Bob's words, and all are his to overturn. With them, from item 1229 and pull request 1278, that a member who sets aside something against a claim is told that the reason may be published. No page and no signing uses any of it yet.
+    body before:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+    body now:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an AI's new suggestion against a claim, that rests only on what is open to the whole project, and that an owner has to decide on first (not built yet); an owner's word that another answer of an AI's to the same question, resting on no more than that, speaks against the claim (not built yet); an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. Nor does another answer of which no owner has said anything yet, or one said not to speak against the claim; but the case isn't signed until an owner has said it (not built yet). A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+  cited at: packages/substrate/analysis/contract.ts ((file)), packages/substrate/analysis/src/mark.ts (standingMarkOf), packages/substrate/analysis/test/workers/workbooks.cases.ts (Cases.the mark of a calculation moves with a method note, a check, a binding and an input that reads otherwise, and with nothing else)
+
+nm61khkxk  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it  (open)
+  change cdkaqbdxk: Harvest map §6 item 1204 (decided by the porting session that built it, under Bob's delegation, 29 December 2026; pull request 1266), on Bob's items 1207, 1216 and 1218: a published case and a review copy treat a document by whether it was public. What is built is no longer called unbuilt, and how the program tells what was public is said.
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are published in one place only: in the copy of a document that was public and itself prints them. The case's own words never give one. Printed in a document that wasn't public and that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. Not built yet: the program covers them in every copy. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are published in one place only: in the copy of a document that was public and itself prints them. The case's own words never give one. Not built yet: no check finds one there that only a document that was public prints. Printed in a document that wasn't public and that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+  cited at: packages/substrate/analysis/contract.ts (FigureSaid), packages/substrate/analysis/contract.ts ((file)), packages/substrate/analysis/src/cell-contacts.ts (cellCutter), packages/substrate/analysis/src/contacts.ts (contactRefused), packages/substrate/analysis/src/results.ts (resultsOf), packages/substrate/analysis/src/sheet-names.ts (namesHeld), packages/substrate/analysis/src/sheet-names.ts (renamingOf), packages/substrate/analysis/src/sheet-names.ts ((file)), packages/substrate/analysis/src/workbooks.ts (withoutContacts), packages/substrate/analysis/src/workbooks.ts (compared), packages/substrate/analysis/test/shapes.test.ts (a formula is held without a telephone number in whatever it names, and a number in it stays), packages/substrate/analysis/test/workers/calculations.cases.ts (Cases.tables and cited figures that are states of the same wait to be chosen among, one is left out whole, and two chosen are set side by side), packages/substrate/analysis/test/workers/for-case.cases.ts (Cases.a workbook's results are the cells no formula takes further, a checked total among them, and once cells are bound those that rest on them), packages/substrate/analysis/test/workers/workbooks.cases.ts (Cases.a telephone number in a workbook's text is held nowhere and bound to nothing, and is compared as the file has it), packages/substrate/analysis/test/workers/workbooks.cases.ts (Cases.a telephone number that only its column's heading or its row's words name is held nowhere, and a row's sum stays), packages/substrate/analysis/test/workers/workbooks.cases.ts (Cases.sheets named by a telephone number are held under what is left of their names, each its own, and work as before)

@@ -1,0 +1,203 @@
+n9f3syks1  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/ui/subjects/src/standard-forms.ts (adopted), packages/ui/subjects/src/standard.ts (whomItBinds), packages/ui/subjects/test/subjects.test.ts (nothing is said to bind nobody that a body made, that a law takes in, or whose links could not be read)
+
+ng68fxx42  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it  (open)
+  change ctrmgyjc0: Harvest map §6 item 1218 (Bob, 29 December 2026, about 19:29 UTC, his own words in chat): "a home address that a public document itself prints may be left in sight in the case's copy of the document." It governs as the later over item 756 for the copy of a document that was public, and replaces reading 1 of item 1216 and reading 2 of item 1207. That telephone numbers go the same way is the session's reading, for him to overturn.
+  change cdkaqbdxk: Harvest map §6 item 1204 (decided by the porting session that built it, under Bob's delegation, 29 December 2026; pull request 1266), on Bob's items 1207, 1216 and 1218: a published case and a review copy treat a document by whether it was public. What is built is no longer called unbuilt, and how the program tells what was public is said.
+    title before:
+      No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+    title now:
+      No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are never published. Printed in a document that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are published in one place only: in the copy of a document that was public and itself prints them. The case's own words never give one. Not built yet: no check finds one there that only a document that was public prints. Printed in a document that wasn't public and that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+  cited at: packages/ui/subjects/src/calculation-forms.ts ((file)), packages/ui/subjects/src/calculation-forms.ts (aTable), packages/ui/subjects/src/calculation-proposed.ts (changingTypes), packages/ui/subjects/src/calculation-tables.ts ((file)), packages/ui/subjects/test/subjects.test.ts (a table is read in with what its source says of its data, nothing chosen beforehand, and its page tells it with whose word it is)
+
+n07cg2425  requirement  3va9ag  An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it  (open)
+  change cmbabbvx9: Harvest map §6 item 1058, as brought up to date on 29 December 2026 (sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): where slice/policy-use reads an act's outcome, and what a record that an office is outside covers, by Port B's contracts on paper for units 8 and 9b and by item 1212 as built. Readings of his item 957, for him to overturn.
+    body before:
+      Where an office is outside a policy, a law or an adopted standard of the body it is part of, or outside all of them, such as an elected auditor or a port with a board of its own, a member records that once, citing the passage that shows it. Until then it holds for the office like any other part of the body. A law of that body that the office is so recorded as outside doesn't bind it either, and reads "not binding on" it.
+    body now:
+      Where an office is outside a policy, a law or an adopted standard of the body it is part of, or outside all of them, such as an elected auditor or a port with a board of its own, a member records that once, citing the passage that shows it. Until then it holds for the office like any other part of the body. A law of that body that the office is so recorded as outside doesn't bind it either, and reads "not binding on" it. A record of all of them says which of these kinds its passage covers, or that it covers every kind.
+      
+      What is part of an office that is outside is outside with it. Where it is part of the body in another way too, the policy, law or standard still holds for it by that way.
+      
+      Not built yet: the record can be made, but whether something binds an office doesn't go by it.
+  cited at: packages/ui/subjects/src/person-outside.ts (outsideOn), packages/ui/subjects/src/standard-outside.ts ((file)), packages/ui/subjects/test/subjects.test.ts (an office's page lists what it is outside of, and a record of all of a body says which kinds of rule its passage names)
+
+n9405thrp  requirement  b386fv  One accepting act covers every kind of proposal, and the record keeps how it was taken up  (open)
+  change cdzb4n32s: Harvest map §6 item 1228 (Bob, 29 December 2026, about 21:20 and 21:22 UTC, typed in chat to Arch #32: "Set aside suggestions should still be visible in the project, though not factored into the project, and visually indicated to have been set aside"; and, of how that was read, "Yes, that's what I meant, including the signing part").
+  change c4prs44h1: Harvest map §6 items 1232 to 1237 (Bob, 29 December 2026, 21:36 to 21:44 UTC, in the canon viewer, on q0adhka2h, q86nftam3, qp7hd160h, qmq8p7kxw, qmgjrxhp0 and qsby3ezjv): what his ruling on suggestions set aside (item 1228) covers, what the owners are told, that a published case names those against its claims, that both acts are kept, and when a placement in a theme is proposed again. The readings with them are Arch #32's, marked so in the items.
+  change c3yz25g2r: Harvest map §6 items 1235 and 1237 (Bob, 29 December 2026): two readings by Arch #32, not Bob's words and marked so in the items, for him to overturn. A published case names a set-aside suggestion only where all that it rests on is open to the whole project, and says nothing of one that rests on something limited; and what it is for a theme's test or a document to have changed.
+  change cxs67jz0e: Harvest map §6 item 1232 (Bob, 29 December 2026, on q0adhka2h): what was set aside stays visible as "a list of project notes that can be referred back to and reconsidered at a later point in the investigation." The list gets its screen entry, from Port B #14's design of item 1229, checked against items 1228 and 1232 to 1237. That it is a screen of its own, and holds nothing suggested for the whole team, are Arch #32's readings, for Bob to overturn.
+  change cnak6qeey: Harvest map §6 item 1229 (a session, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1275: a suggestion that was set aside can be taken up later in the packages beneath the questions and the cases, and a placement in a theme is proposed again once the document's text differs. It carries out Bob's items 1228, 1232, 1236 and 1237.
+  change cqtys15jt: Harvest map §6 items 1229 and 1243 (sessions, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull requests 1278 and 1282: a suggestion that was set aside can be taken up later in the packages of the questions and the cases too, and who sets aside one that speaks against a claim is told that a published case may name it. It carries out Bob's items 1228, 1232, 1235 and 1236.
+    body before:
+      One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which. A member may instead set a proposal aside, with a reason if they wish. That is final: the proposal is kept, is no longer open, and is not taken up later.
+    body now:
+      One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which.
+      
+      A member may instead set a proposal aside, with a reason if they wish, whether an AI or a member made it. A pattern that Civicsmith noticed, a step of a plan and a question keep rules of their own. What was set aside is no longer open, and it isn't deleted:
+      
+      - Every member who may see what it rests on still sees it in the project, marked as set aside, with who did it, when, and the reason if one was given.
+      - It stands in a place of its own, apart from what was accepted. One list, opened from the project's page, holds all that was set aside there, for members to refer back to and reconsider.
+      - Nothing in the project rests on it, counts it or takes its wording. Two things still tell of it: the published ratio of what the machine proposed to what members cited counts it as proposed, and a published case names what was set aside of the suggestions against its claims, but for those that rest on something limited, of which it says nothing.
+      - A member may still take it up later, like any other. The record then keeps both acts: who set it aside, when, and the reason if one was given; and who took it up, and when. Every member who may see what it rests on sees both.
+      
+      The list also holds a held document that was suggested for a question and turned down, which only those who may see the document see there, and the proposal to watch a source that an owner declined. A sentence pointed out in a filing is no such proposal: it is resolved.
+      
+      Not built yet: the project has no such list, and no page shows what was set aside with the act that takes it up later. Taking one up later, with both acts kept, holds beneath the pages for every kind but three, which still refuse it once it was set aside: what was suggested for an action, a draft of a case's account, and a comparison of an act with a rule. A suggested answer that was set aside is shown on its question's page together with the rejected and hidden ones, once a member asks for them. What exploring found for a question and was set aside is listed apart, below the rest, in the assistant's panel there. What was set aside of most other kinds is shown on no page.
+  cited at: packages/ui/subjects/src/calculation-proposed.ts (takingUp), packages/ui/subjects/src/calculation-proposed.ts (settingAside), packages/ui/subjects/test/subjects.test.ts (what is proposed in analysis is told whole and taken up as it is, changed or in the member's own words, or set aside)
+
+nay69dags  requirement  s4een1  Wherever Civicsmith names a government act, it says exactly which one it is  (open)
+  change c3xr1tdrv: Harvest map §6 item 1157, its half beneath the case as built in pull request 1264 (29 December 2026): when two acts are known to be the same, which edition of another team's case serves a letter, how people are told outside the team, and whom such a letter names. Decisions of the session that built it, none of them Bob's words, for him to overturn.
+  change c0w3hy98k: Harvest map §6 item 1157, a wording left unclear by c3xr1tdrv: "them" stood after the words on people, and means the details of the act.
+    body before:
+      Wherever Civicsmith names a government act, in a case, a letter or a filing, or on a team's page, it says exactly which act it is. Beside its kind, its day and the office, it gives as far as the team's record holds them:
+      
+      - what the act concerned, such as the contract, with its published number;
+      - the other party;
+      - the larger event it was within, such as the meeting;
+      - the number that a public register gives it.
+      
+      Outside the team each is given only where what shows it may go there. A case carries them as data as well as in words.
+      
+      Where what a case may say of an act would fit another act that its project can see in the team's record, whoever prepares the case is told so, with the kind of detail that is missing. A case that states an outcome of such an act isn't ready until it says which act it is. What they are told reads the same whether the record lacks the detail or holds it and can't publish it.
+    body now:
+      Wherever Civicsmith names a government act, in a case, a letter or a filing, or on a team's page, it says exactly which act it is. Beside its kind, its day and the office, it gives as far as the team's record holds them:
+      
+      - what the act concerned, such as the contract, with its published number;
+      - the other party;
+      - the larger event it was within, such as the meeting;
+      - the number that a public register gives it.
+      
+      Outside the team each is given only where what shows it may go there. A person who is the other party, or whom the act concerned, is told there as "a person", with no name and no number. A thing or a party whose name has in it the name of a person whom the team's registry knows, or says that somebody broke a rule, is told there by its published number, or, without one, as missing. A case carries these details as data as well as in words.
+      
+      Where what a case may say of an act would fit another act that its project can see in the team's record, whoever prepares the case is told so, with the kind of detail that is missing. A case that states an outcome of such an act isn't ready until it says which act it is. What they are told reads the same whether the record lacks the detail or holds it and can't publish it.
+  cited at: packages/ui/subjects/src/parts.ts ((file)), packages/ui/subjects/src/timeline-page.ts ((file)), packages/ui/subjects/src/timeline-page.ts (eventSaid), packages/ui/subjects/test/subjects.test.ts (an event is told by what it concerned, with its number, the other party and the larger event, wherever it was read)
+
+nwtzfnste  requirement  72p2gr  Work a package asks for goes to a member first; the assistant takes it only in a run a member started  (open)
+  change c05k27r28: Harvest map §6 items 1231 and 1238 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1271: how often reasons are repeated is told outside the team, a reading of Bob's items 1109 and 1214 for him to overturn; the measures are built; and of what is asked of the public registers only a search in the member's own words is the asker's alone.
+    body before:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+      
+      The members who have joined the project that a request concerns see it, those alone who may see all that it names, and the first who takes it has it. Where it concerns no project, it is in the asker's queue alone, and stands on the page of what it is about. A search of the public registers, help with a calculation that rests on the member's own setting for suggestions, and options for a plan that began as a reply was recorded are the asker's alone.
+    body now:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+      
+      The members who have joined the project that a request concerns see it, those alone who may see all that it names, and the first who takes it has it. Where it concerns no project, it is in the asker's queue alone, and stands on the page of what it is about. A search of the public registers in the member's own words, help with a calculation that rests on the member's own setting for suggestions, and options for a plan that began as a reply was recorded are the asker's alone. Anything else asked of the registers, such as which of their rows may be about the team's people or what a project might watch, goes as any other request does.
+  cited at: packages/ui/subjects/src/calculation-asking.ts ((file)), packages/ui/subjects/test/subjects.test.ts (work in analysis is asked for from what the member chose, and for the project they name)
+
+nbn2x3cbf  requirement  43wr4h  How this date was worked out  (open)
+  change cr2sexvpf: Harvest map §6 item 1241 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words): the screens of like cases as Port B #14 drew them (docs/engineering/slices/port/owed/like-cases-screens.md): a page for one power, and lines on Person, Calculation and How this date was worked out. Checked against the entries on discretion, powers and reasons. None is built yet.
+  change c8vkdp15s: Harvest map §6 item 1241 (a session, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1275: the page Power, the powers on an office's page, and that nothing falls due under a power. Comparing the acts and the duties aren't built.
+  change cesmvyhwp: Harvest map §6 item 1242 (a session, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull request 1278: a duty's page says which event met it, and a duty is withdrawn there.
+    body before:
+      A due date's basis and counting; confirm it; download it.
+      
+      **Acts:** Work out the due date; Confirm the due date; Remind me; Take back a quotation of what an office reported.
+    body now:
+      A due date's basis and counting; confirm it; download it.
+      
+      **Acts:** Work out the due date; Confirm the due date; Remind me; Take back a quotation of what an office reported; Say what met this duty; Withdraw this duty, with a reason.
+      
+      Of what met a duty it shows the event, who said so, when and why. A member says only which event it was; whether that was in time is worked out from its day. It never says that a rule was followed or broken.
+      
+      Of a power it says that nothing falls due under it, and shows only the way to the power's own page.
+  cited at: packages/ui/subjects/CLAUDE.md (package), packages/ui/subjects/contract.ts ((file)), packages/ui/subjects/src/due-date.ts ((file)), packages/ui/subjects/src/due-met.ts ((file)), packages/ui/subjects/test/subjects.test.ts (a duty is withdrawn with a reason, and then says who did and why, and asks nothing more)
+
+nm7053877  requirement  x6e7zq  Calculation  (open)
+  change cr2sexvpf: Harvest map §6 item 1241 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words): the screens of like cases as Port B #14 drew them (docs/engineering/slices/port/owed/like-cases-screens.md): a page for one power, and lines on Person, Calculation and How this date was worked out. Checked against the entries on discretion, powers and reasons. None is built yet.
+    body before:
+      A computed fact with its method, or a member's spreadsheet bound to the record.
+      
+      **Acts:** Work it out; Declare the table; Draw a random sample; Bind your spreadsheet; Tie an input to the record; Record a second member's check; Accept the result; Record what you saw at a report; Count it for the drawn report; Take up what is proposed, as it is or with your changes; Set a proposal aside.
+    body now:
+      A computed fact with its method, or a member's spreadsheet bound to the record.
+      
+      **Acts:** Work it out; Declare the table; Draw a random sample; Bind your spreadsheet; Tie an input to the record; Record a second member's check; Accept the result; Record what you saw at a report; Count it for the drawn report; Take up what is proposed, as it is or with your changes; Set a proposal aside; Compare these acts, on a table of what an office did (not built yet).
+      
+      **It must show,** of a measure of what an office did (not built yet):
+      - Which acts count and which don't, and why, before the result.
+      
+      **It must never show or do:**
+      - Such a measure's groups in the order of their shares.
+      - That such a figure may leave the team.
+  cited at: packages/ui/subjects/CLAUDE.md (package), packages/ui/subjects/contract.ts ((file)), packages/ui/subjects/src/calculation.ts ((file))
+
+nf9p9qqy6  requirement  71c24g  Power  (open)
+  change c8vkdp15s: Harvest map §6 item 1241 (a session, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1275: the page Power, the powers on an office's page, and that nothing falls due under a power. Comparing the acts and the duties aren't built.
+    body before:
+      What an office did under one power: each act, what documents say the office decided and why, and what nobody has looked for. Not built yet.
+      
+      **Acts:** State what a document says; Say that a document states none; Withdraw a statement, with a reason; Say that an act used the power, or didn't; Withdraw the power.
+      
+      **It must show:**
+      - "Nobody looked" apart from "none stated".
+      - Whose document says it: the office's own, or another's.
+      
+      **It must never show or do:**
+      - That an act was within a power, or that a rule was followed.
+      - That something is hidden from the member.
+    body now:
+      What an office did under one power: each act, what documents say the office decided and why, and what nobody has looked for.
+      
+      **Acts:** State what a document says; Say that a document states none; Withdraw a statement, with a reason; Say that an act used the power, or didn't; Withdraw the power.
+      
+      **It must show:**
+      - Whose power it is, which rule gives it and in which words, and whether that is in force today.
+      - "Nobody looked" apart from "none stated".
+      - Whose document says it: the office's own, or another's.
+      - An act that isn't there and one that this member may not see, in the same words.
+      
+      **It must never show or do:**
+      - That an act was within a power, or that a rule was followed.
+      - That something is hidden from the member.
+  cited at: packages/ui/subjects/CLAUDE.md (package)
+
+nxqgah406  requirement  27322k  Person  (open)
+  change c8vkdp15s: Harvest map §6 item 1241 (a session, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1275: the page Power, the powers on an office's page, and that nothing falls due under a power. Comparing the acts and the duties aren't built.
+    body before:
+      A person or an organization the record follows: positions, career, credentials, memberships, interests, statements; same person?; what the team says about them (other names, declared ties, the documents that may name them).
+      
+      **Acts:** Explore connections; Add a fact from a document; Record that an office keeps records; Withdraw this statement, with a reason; Say another record is this person; Withdraw a same-person claim; Follow a register; Remove a fact where the law requires; Add another name; Withdraw a name; Declare a tie; Match a document to them; Say from what you know that a document names them; Connect the documents that name them; Help me write this; Enter a power, of an office or a body (not built yet); Enter an obligation (not built yet).
+    body now:
+      A person or an organization the record follows: positions, career, credentials, memberships, interests, statements; same person?; the powers of an office or a body; what the team says about them (other names, declared ties, the documents that may name them).
+      
+      **Acts:** Explore connections; Add a fact from a document; Record that an office keeps records; Withdraw this statement, with a reason; Say another record is this person; Withdraw a same-person claim; Follow a register; Remove a fact where the law requires; Add another name; Withdraw a name; Declare a tie; Match a document to them; Say from what you know that a document names them; Connect the documents that name them; Help me write this; Enter a power, of an office or a body; Enter an obligation (not built yet).
+  cited at: packages/ui/subjects/CLAUDE.md (package), packages/ui/subjects/contract.ts ((file)), packages/ui/subjects/src/person-follow.ts ((file)), packages/ui/subjects/src/person-graph.ts (connectionsOn), packages/ui/subjects/src/person-lines.ts (linesOn), packages/ui/subjects/src/person-offices.ts (officesOn), packages/ui/subjects/src/person-says.ts (mayName), packages/ui/subjects/src/person-says.ts (matchedElsewhere), packages/ui/subjects/src/person-stating.ts ((file)), packages/ui/subjects/src/person.ts ((file)), packages/ui/subjects/test/subjects.test.ts (what was withdrawn stays readable, with who withdrew it and why, and can't be withdrawn again), packages/ui/subjects/test/subjects.test.ts (an office that answers for its own organization is told of in both places), packages/ui/subjects/test/subjects.test.ts (two people of one name in one place are two to match, and a match to somebody else is told as that)

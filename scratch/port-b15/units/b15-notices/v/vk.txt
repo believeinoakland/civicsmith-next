@@ -1,0 +1,956 @@
+===== app/plane
+-- src/tools.ts:400
+
+/** What of something proposed in analysis tells that it is the same: of a table's place in a file its headings go by how
+ *  many they are, and the sheet, as that of a finding of lint, is left out, since each is held without a telephone number
+ *  or a street address, and a finding's sheet by the name its workbook holds it under. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+const inAnalysis = (proposal: Json): Json => {
+  const [structure, lint] = [at(proposal, "structure"), at(proposal, "lint")];
+  if (structure !== null)
+    return {
+===== edge/words
+-- src/words/codes/slice-docket.ts:146
+});
+
+/** What a document that the team itself adds to a docket prints. A file cut from a redacted archive, in which nothing is
+ *  left to cover, is one with none, and not one with parts covered. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const docketHomeDetailsPrinted = vocabulary<Codes<At<Docket.HomeDetailsPrinted, "is">>>()({
+  none: "Nobody's home address or personal phone number stands in it (an office's is fine), and it is no list of private persons by race, sex, age or the like. Choose this too for a file taken from a redacted archive, if none is left in it.",
+  covered:
+    "It is itself a redacted copy, or a photo with areas marked, and every person's home address and phone number in it is covered.",
+-- src/words/codes/slice-register-list.ts:81
+  other: "Another register",
+});
+
+/** What a column holds, or why it is left out; and of a number, which kind it is. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const registerListColumn = vocabulary<
+  Codes<
+    | RegisterList.ColumnLeftOut
+    | RegisterList.DayOrder
+===== found/readers-civic
+-- contract.ts:235
+export const readBodyName: (name: unknown, jurisdiction: Jurisdiction) => BodyName = legistar.readBodyName;
+
+/** Whether a field's name is a contact field (an e-mail, phone, fax, street or web address of a person or body),
+ *  which no fact of a reading ever is. Of a person's address, `LegistarRow.localities` says what is kept. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const isLegistarContactField: (name: string) => boolean = legistar.isContactField;
+
+/** Why a seat's `endPlanned` cannot be said. */
+export type EndPlannedUnknownCode =
+-- contract.ts:253
+ *  gives a person where it is, never its street, whether it is their home or an office, which the source does not say;
+ *  it is absent where nothing of one can be told, and `compareLegistar` reports no change in it, since what a profile
+ *  holds can change it too. */
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export interface LegistarRow {
+  readonly kind: LegistarRowKind;
+  readonly key: string;
+  readonly label: string | null;
+-- contract.ts:296
+ *  endpoint's fields come from a closed list, and any fact named as a contact field is dropped besides. Of a person's
+ *  address only the town, the postal code, the neighborhood and the council district are answered (`localities`). */
+// canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
+// canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const readLegistar: (
+  capture: LegistarCapture,
+  jurisdiction: Jurisdiction,
+) => LegistarReading | LegistarCaptureRefusal = legistar.read;
+-- contract.ts:458
+ *  Which of these it is, is not known. The line is `null`, its place alone being told, where it may be an address that no
+ *  street's word shows, "1234 Broadway"; a shorter number opening such a line, a row's as soon as a house's, is left out
+ *  of it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export interface UnreadLine {
+  readonly line: string | null;
+  readonly source: Position | null;
+}
+-- contract.ts:498
+/** Takes a roster's text and the jurisdiction, and returns its rows as its lines state them, or the refusal for size
+ *  or for want of the language's words. */
+// canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
+// canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const readStaffRoster: (
+  document: CivicText,
+  jurisdiction: Jurisdiction,
+) => StaffRosterReading | OverLimit | WordsLacking = roster.readStaffRoster;
+-- contract.ts:609
+/** Takes a captured table's header cells and the jurisdiction, and returns each column's role. It reads the header
+ *  only, never a row; a contact column is named `contact` so that a reader leaves it unread. */
+// canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
+// canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const rosterColumns: (header: unknown, jurisdiction: Jurisdiction) => RosterColumns = roster.rosterColumns;
+
+/** A held roster table: its header cells, its rows (each a list of cells in the header's order, or an object keyed by
+ *  header text), and its own stated date. */
+-- contract.ts:654
+ *  and a column with no role are never read, a row with no value in a roster column (`name` or `employee_id`) gives
+ *  nothing, and the table's date is its own (`null` where it states none). An object row is read by each header as
+ *  written. A jurisdiction without the language's words reads none (`no_language`). */
+// canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const readRosterTable: (
+  table: RosterTable,
+  jurisdiction: Jurisdiction,
+) =>
+-- src/legistar.ts:44
+
+// The contact fields the API carries, named so a test can hold each one; any other field naming an e-mail, phone,
+// fax, street or web address is refused by its name. Neither decides what is read (each endpoint's closed list does):
+// they are the second guard, so a field added to a list by mistake is still dropped.
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const CONTACT_FIELDS: readonly string[] = Object.freeze([
+  "PersonEmail",
+  "PersonEmail2",
+  "PersonPhone",
+-- src/legistar.ts:72
+
+/** Reads where each address of a person stands, by the jurisdiction. The source gives a person two addresses and does
+ *  not say whether either is their home, so each is taken for one: nothing of the street leaves here. */
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function localitiesBy(jurisdiction: Jurisdiction): (person: Obj) => readonly Locality[] {
+  let where: ((address: AddressGiven) => Locality) | null = null;
+  const said = (v: unknown): string | null =>
+    typeof v === "string" || typeof v === "number" ? String(v).trim() || null : null;
+-- src/legistar.ts:406
+};
+
+// The second guard: a fact, or a part of one, named as a contact field never leaves. Copied with a stack of its own,
+// not by recursion, so a value nested as deep as JSON.parse accepts is copied, never a stack overflow.
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function scrub(v: JsonValue): JsonValue {
+  const copy = (x: JsonValue): JsonValue => (x === null || typeof x !== "object" ? x : Array.isArray(x) ? [] : {});
+  const root = copy(v);
+  const work: [JsonValue, JsonValue][] = [[v, root]];
+-- src/roster/tables.ts:91
+  ["employee_id", "employeeId"],
+];
+
+// canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function readRosterTable(
+  table: RosterTable,
+  j: Jurisdiction,
+):
+-- src/roster/lines.ts:360
+
+/** A line with every contact point removed: its words closed up, the runs between removed points (a boundary no name
+ *  runs across), and how many were removed. Of a line whose words are kept, not only counted, every telephone number
+ *  and street address the view's finder knows is removed too. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function withoutContacts(rw: RosterWords, line: string, isKept = false): Bare {
+  const raw = String(line);
+  if (!CONTACT_POSSIBLE.test(raw)) {
+    const text = tidy(raw);
+-- src/roster/lines.ts:413
+const LONG_NUMBER = /(?<![\p{L}\d.,$/])\+?\(?\d(?:[\s()–-]{0,2}\d){6,}(?!\d|[.,]\d|\p{L})/gu;
+const YEARS = /^(?=.*\b(?:19|20)\d\d\b)(?:\d{1,2}|(?:19|20)\d\d)(?:[\s–-]+(?:\d{1,2}|(?:19|20)\d\d))*$|\s\d\d[–-]\d\d$/;
+
+/** A line whose words are kept, without any number long enough to be a telephone's in any plan. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const withoutLongNumbers = (line: string): string =>
+  /\d{2}/.test(line) ? line.replace(LONG_NUMBER, (n) => (YEARS.test(n) ? n : MARK)) : line;
+
+/** A line kept as it is printed, without what may be a house number and street that no word of a street shows, "Birch,
+-- src/roster/lines.ts:419
+  /\d{2}/.test(line) ? line.replace(LONG_NUMBER, (n) => (YEARS.test(n) ? n : MARK)) : line;
+
+/** A line kept as it is printed, without what may be a house number and street that no word of a street shows, "Birch,
+ *  Bo, 1234 Broadway, Apt 5". A number that opens the line may be a row's, and one before a staff title a post's. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function withoutLooseStreets(rw: RosterWords, titles: readonly RegExp[], line: string): string {
+  if (!/\d/.test(line)) return line;
+  const out = line.replace(rw.looseStreet, (m, ...rest) =>
+    rest.includes(0) || titleSpans(titles, m).length ? m : " ",
+===== found/recognisers
+-- contract.ts:664
+   *  part also with each heading over a cell put before it (`tableDown` of `found/redaction`). Any other number of seven
+   *  digits or more in a cell or a line is left out too, run together or in groups that signs or blanks part, whatever cell a comma parts from it, and isn't
+   *  named here, since nothing says that it is a telephone's; but none in an e-mail address or a link, nor a date, years,
+   *  hours, an amount with its sign, commas or cents, a postal code, a piece of a word, or short numbers in a list. */
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  readonly leftOut?: readonly ContactPlace["is"][];
+  readonly [fact: string]: unknown;
+}
+
+-- src/content/types/staff-directory.ts:195
+
+/** A stretch of the text as an entry carries it, its spaces made one: with no telephone number and no street address,
+ *  and which of them it held. A cell of `cells` is searched after each heading over it too. A number long enough to be a
+ *  telephone's goes even where nothing says what it is, and isn't told as one. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function lineOf(raw: string, from: number, to: number, finder: ContactFinder, cells: readonly Cell[]) {
+  const start = Math.max(0, from - LINE_BESIDE);
+  const end = to + LINE_BESIDE;
+  const seen = raw.slice(start, end);
+===== found/redaction
+===== found/register-files
+-- CLAUDE.md:9
+<!-- canon:keys -->
+```
+// canon:epffy2 — `found/register-files`: a public register's file, read
+// canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+```
+<!-- /canon:keys -->
+
+## The contract
+-- contract.ts:223
+/** In which order a source writes a day in figures, with or without marks between them, such as `MMDDYYYY`. */
+export type DayOrder = "year_month_day" | "month_day_year" | "day_month_year";
+
+/** Why a column is never kept: it holds a telephone number, whoever's it is; or nobody has said what it holds. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type ColumnLeftOut = "phone" | "not_said";
+
+/** What a cell reads as, by its column's role: an amount as decimal text with its currency, a day, or what was kept of
+ *  an address, in whatever column one stood, and `since`, when a later reading told it so (`Cell` of
+-- contract.ts:266
+/** Takes the view of the active profiles and a heading, and answers whether it names a column of street addresses or of
+ *  telephone numbers, or `null` for neither, and so for a heading that counts or measures them, as "Number of addresses"
+ *  does. It goes by the words of the view's language and by the headings of an address in its `roster_headers`; by these
+ *  alone where the view has no words of a language. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const headingReads: (view: View, heading: string) => "address" | "phone" | null = headingReadsImpl;
+
+/** What becomes of a column's cells as they arrive: `left_out` whole; `address`, of which only `AddressKept` stays;
+ *  `town`, `region` or `postal_code`, cleaned as any words are, a postal code besides being kept only as far as
+-- contract.ts:273
+/** What becomes of a column's cells as they arrive: `left_out` whole; `address`, of which only `AddressKept` stays;
+ *  `town`, `region` or `postal_code`, cleaned as any words are, a postal code besides being kept only as far as
+ *  `localityReader` keeps one, and used to place the row's addresses; `words`, cleaned; or `exact`, a number, an amount
+ *  or a day, kept as written and searched for no contact. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type ColumnCut = "left_out" | "address" | "town" | "region" | "postal_code" | "words" | "exact";
+
+/** What stands in a kept file in place of each telephone number, wherever in a cell it stood. It is judged of each cell
+ *  as it arrives, before anything is stored, in every column but those of numbers, amounts and days, by
+-- contract.ts:283
+ *  "612 345 678" is found under "Home"; and so is "5550142" after a cell that names its kind, "Home phone" under "Kind"
+ *  and the number under "Value" (`inRows` of its `telephoneHeadings`, which says where such a cell speaks), but by no
+ *  other cell of its row; whoever reads the file counts the cells by column. Whose a number is, the source seldom says, so an office's is left out as a
+ *  person's is. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL;
+
+/** What stands in a kept file in place of each street address, found and counted as a telephone number is, and of every
+ *  cell of a column that holds an `address`. In place of a cell that was an address and nothing else there follows,
+-- contract.ts:295
+ *  over the active profiles, with the town, the state and the postal code of the row's own columns where the cell gives
+ *  none; the address is sent nowhere and stored nowhere (`AddressSaid` reads the words back). An address that only a
+ *  person would know for one, such as "100 Broadway" in a column of other words, is not found, which the screen
+ *  says. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+export const ADDRESS_LEFT_OUT: "[street address left out]" = ADDRESS_LEFT_OUT_IMPL;
+
+-- contract.ts:328
+ *  names no language; and `cut`, which takes a row's cells and answers those of the columns kept, in their order. No
+ *  street or telephone number that is looked for and found stands in an answer of it. None is looked for in an `exact`
+ *  column, nor a street where `readsStreets` is `false`, and a street that only a person would know for one is not
+ *  found (`ADDRESS_LEFT_OUT`). */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type RowCutter = {
+  readonly readsStreets: boolean;
+  readonly cut: (cells: readonly (string | null)[]) => readonly CellCut[];
+};
+-- contract.ts:339
+ *  returns the cutter. It is made once and asked of many rows. It works from these alone, so the same cells under the
+ *  same view and headings are always cut alike; whoever compares two readings of a row holds the headings to be the same.
+ *  A heading only adds numbers to what is found without it, and so does a cell that names a number's kind, which speaks
+ *  for it from a `left_out` column too. As many headings as columns, or it is a defect and throws. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+export const rowCutter: (view: View, columns: readonly ColumnCut[], headings: readonly string[]) => RowCutter =
+  rowCutterImpl;
+
+-- src/headings.ts:90
+
+export const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function headingReads(view: View, heading: string): "address" | "phone" | null {
+  const given = heading.normalize("NFC").trim();
+  if (given === "") return null;
+  const byRoster = () => (rosterReads(view, given) ? "address" : null);
+===== intake/capture
+===== intake/gathering
+===== intake/interpretation
+-- contract.ts:412
+ *  No word left out is kept here, not to find the thing by either. A name is found by the words left of it, and a thing
+ *  in its document by its `places`, which its reader gave over the whole text before anything was left out: whatever
+ *  here looks for it there goes by them and never by its label. The document's text keeps the words, where a search
+ *  finds them. A street is told only by the words of the active profiles' language. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:mjz0md — An entity in a reading carries a key stable across fetches, a kind, a label and named facts
+// canon:jcjkvd — References in a reading are carried as they appear, not resolved to entities here
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type Named = {
+-- contract.ts:1003
+   *  thing of the kind `person`, and anywhere in what is said of a document in whose kind `Named` keeps no street.
+   *  Neither is taken into the record; the document keeps it, and the rest is taken where those words are left out, of
+   *  a cell or a cleaned text too. The quote is the document's and is not judged; no other package is given it as a
+   *  name is resolved, which goes by the key, the label and the place. */
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  | "phone_in_text"
+  | "street_address_in_text";
+
+/** Why what is said of a document's data is refused, but for what its words are refused for as a name's are
+-- src/meaning.ts:119
+  staff_directory: "directory_unread",
+};
+
+/** What says something of a change without the words that are left out of all that is named. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export class Telling {
+  readonly #contacts: Contacts;
+  readonly #type: string | null;
+  /** `both` are the two compared, `null` where nothing was read of them. */
+-- src/contacts.ts:24
+const LEFT_OUT: readonly LeftOut[] = ["phone", "street_address"];
+
+/** The kinds of document whose lists keep the streets that the document prints, since it often doesn't say whether one
+ *  is a matter's place or somebody's home. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+const KEEPS_STREETS: ReadonlySet<string> = new Set(["meeting_agenda", "meeting_minutes", "staff_report"]);
+
+/** The kinds whose readers leave both out themselves, of each entry the line it was read from, and tell of no entry that
+ *  they did. */
+===== intake/withholding
+===== slice/answer-check
+-- contract.ts:274
+  against: Pick<CheckedAgainst, "read" | "asked" | "accuses">,
+) => SentenceWithheld | null = checkJoiningWordsImpl;
+/** The words hold what reads as a telephone number or a street address. An office's reads alike, and counts too; the
+ *  passage that states it can still be cited. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type ContactGiven = "contact_given";
+/** One text of what is proposed: the AI's own; or as what its field says it is given (`checkProposed`). */
+export type ProposedText =
+  | string
+-- contract.ts:321
+ *  sentence: it is judged as any sentence is. A name of several words that was read as a part of another's alone is
+ *  withheld wherever it stands. Whose name it is where it is put, a member sees by the document. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:86ma6q — A run checks its own work before proposing, with the system's own checks
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const checkProposed: (
+  words: readonly ProposedText[],
+  against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
+) => readonly (SentenceWithheld | ContactGiven)[] = checkProposedImpl;
+===== slice/export
+-- contract.ts:1464
+ *  for the same reason, a source's words on how settled a fact's figure is, where they hold a digit: the standing itself
+ *  and the passage the words stand in are rendered. Such words are withheld with their passage too where they lie in a
+ *  text kept inside the team and no member's own session asks for the part. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type RenderingWithheld = "party_in_words" | "place_in_words" | "parcel" | "title_in_words" | "standing_in_words";
+
+/** One part of a rendering: its number, from 0; how many items it holds; what it withheld, by the record and what of
+ *  it, never the value; its body, a whole JSON document in the standard, with the SHA-256 of its text; and the position
+-- contract.ts:1504
+ *  lists its id, and says that what was bought is never given in the document's own words. The extension field, in
+ *  every part's body, also holds the export's id, the part's number and whether another follows. A rendering taken
+ *  before a row was removed is told by `exportProgress`. */
+// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:6cneqw — A party the source does not state reads "not stated in this source"
+// canon:cvdzrd — A full export of the working record needs the root of trust
+export const takeRendering: Op<
+  { readonly export: string; readonly format: string; readonly after: string | null },
+-- src/render-money.ts:14
+
+/** One side of a fact, by the entities it names. One held only in a document's words, or by an identifier alone, is
+ *  withheld; one the source does not state is none. */
+// canon:6cneqw — A party the source does not state reads "not stated in this source"
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function sideOf(source: Source, record: string, party: Party): Side | null {
+  if (!party.stated) return null;
+  if (party.entity === null && party.fund === null && party.account === null) {
+    source.withhold(record, "party_in_words");
+-- src/render-money.ts:42
+ *  passage they stand in, which is left out where they stand in the fact's own row. Words holding a digit are withheld,
+ *  since they may be a street address or a phone number, and nobody judged those of a whole table's standing; and those
+ *  of a text kept inside the team come without their passage where the copy isn't made in a member's own session. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function standingOf(source: Source, { id, standing: told }: MoneyFact) {
+  if (told.standing === "undetermined")
+    return { standing: told.standing, why: told.why, words: null, passage: null } as const;
+-- src/render-source.ts:76
+    }
+  }
+
+  /** Every person fact but where the person is found: the listing holds no contact, and a locality is passed over here. */
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  *personFacts(): Generator<PersonFact> {
+    for (let after: string | null = null; ; ) {
+      const page: Page<PersonFact> = must(
+        personFactsListed(this.#start.people, this.#ctx, after, LISTED_AT_ONCE),
+-- src/render-source.ts:105
+  }
+
+  /** The entity a record names, to be rendered beside it; `null` for a parcel, which is withheld, and for an id that is
+   *  no entity's. */
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  refer(record: string, id: string | null): string | null {
+    const entity = id === null ? null : this.entity(id);
+    if (entity === null) return null;
+    if (entity.kind === "parcel") {
+-- src/render.ts:53
+};
+
+/** What no rendering holds of any record, whether or not the record holds it: where people live and how they are reached, and
+ *  what was bought in the document's own words. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+const NEVER_RENDERED = ["person_contact", "person_locality", "purchase_in_words"];
+
+/** Where a part begins: its number, which of its format's lists it reads first, and the record it reads after. */
+type Place = { readonly part: number; readonly list: number; readonly after: string | null };
+-- src/render-people.ts:55
+];
+
+/** A line's title, in its document's words; one holding a digit is withheld, since it may be a street address or a phone
+ *  number. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function titleOf(source: Source, line: Line): string | null {
+  if (line.title === null || !/\p{Nd}/u.test(line.title)) return line.title;
+  source.withhold(line.id, "title_in_words");
+  return null;
+-- src/render-ftm.ts:112
+  readonly concerns: readonly string[];
+};
+
+/** An event as an item states it beside its standard's fields. A place held only in a document's words is withheld. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function eventTold(source: Source, event: Event, participants: readonly Json[]): EventTold {
+  if (event.where !== null && "stated" in event.where) source.withhold(event.id, "place_in_words");
+  const where = event.where !== null && "entity" in event.where ? source.refer(event.id, event.where.entity) : null;
+  return {
+===== slice/find
+===== slice/register-list
+-- contract.ts:448
+/** What was found in a register's file: how it is written, as far as could be told, and the file within an archive that
+ *  was looked at, `null` for none; its size; each column's heading, and whether that or its first rows read as a street
+ *  address or a telephone number, `null` for neither; and the limit the profiles give such a file, `null` for none. No
+ *  cell is answered or kept. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type RegisterFound = {
+  readonly inside: string | null;
+  readonly form: RegisterForm;
+  readonly bytes: Figure;
+-- contract.ts:530
+/** A column said to be kept reads, by its heading, as a telephone number, or as a street address while it is said to
+ *  hold something else; told as the facts `column`, its heading, and `reads`, the code `address` or `phone`. The first
+ *  is left out of every import, and the second is kept only as a column that holds an `address`. Cells are judged one
+ *  by one as they arrive, whatever their column. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type ColumnIsContact = "column_is_contact";
+
+/** A register is listed already at that address; told as the facts `register`, its id, and `name`. Addresses are
+ *  compared in their one form, in either scheme (`normalizeAddress` of `found/html-capture`). */
+-- src/described.ts:53
+  };
+}
+/** A column a member said to keep. Its heading is judged again at each use, since the profiles may have learned since
+ *  that it names a contact. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function columnOf(now: Now, { heading, role }: { readonly heading: string; readonly role: C.ColumnRole }) {
+  const reads = headingReads(now.view, heading);
+  if (reads === "phone") return { heading, keeps: false, why: "phone" } as const;
+  return { heading, keeps: true, role: reads === "address" ? ({ holds: "address" } as const) : role } as const;
+-- src/judge.ts:137
+}
+function rolesRefused(now: Now, columns: Columns): StatedRefused | null {
+  const spaces = now.view.spaces;
+  for (const { heading, role } of columns) {
+    // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+    const reads = headingReads(now.view, heading);
+    if (reads === "phone" || (reads === "address" && role.holds !== "address"))
+      return refuse("column_is_contact", { facts: [said("column", heading), coded("reads", reads)] });
+    if (role.holds !== "identifier" || role.space === null) continue;
+-- src/asked.ts:511
+  };
+}
+/** What a column's first cells read as: a contact, where most of those that hold anything hold one of that kind, by
+ *  themselves or with the column's heading before them. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function cellsRead(
+  finder: ReturnType<typeof contactFinder>,
+  heading: string,
+  cells: readonly string[],
+===== slice/registers
+-- contract.ts:1165
+ *  the one after it is, as "Home phone" does of a number (`rowCutter` of `found/register-files`). The columns not kept
+ *  and the contacts found are left out before anything else (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`), so what it answers may be stored. The filter reads
+ *  cells here as in a search. A row that isn't wanted is answered too, since it may be one held that now reads
+ *  otherwise (`rowsMeeting`). */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const arrivingRow: (
+  registers: Registers,
+  read: RegisterRead,
+  filter: RowFilter,
+-- src/comparing.ts:91
+  >;
+
+// ---- a row as it arrives ----
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const arrivingRow: typeof C.arrivingRow = (registers, read, filter, told, row: RowStated) => {
+  if ("unread" in row) return refuse(row.unread);
+  const state = State.of(registers);
+  const memo = state.memo.get(told) as Taking | undefined;
+-- src/cells.ts:25
+export const leftOut = (read: Pick<RegisterRead, "columns">): readonly string[] =>
+  read.columns.filter(({ keeps }) => !keeps).map(({ heading }) => heading);
+
+/** What becomes of a column's cells by what it holds. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function cutOf(role: ColumnRole): ColumnCut {
+  switch (role.holds) {
+    case "address":
+      return "address";
+===== slice/renditions
+-- contract.ts:842
+ *  them. Nor is a
+ *  number that such a word tells found where it stands again without one: a copy that covers the first is then refused,
+ *  and says where the other stands (`CoverUnmade`). */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export type PrintedDetail = {
+  readonly key: string;
+  readonly what: HomeDetail;
+  readonly words: string;
+-- contract.ts:997
+ *  returns of each text whether it holds an address or a number that one of the copies covers, however it is spaced or
+ *  marked, by its words as they were found when the copy was made, or without the country's code that stood parted from
+ *  it there. What a member covered by hand as an area has no words here, so of that it tells nothing. Internal: it
+ *  applies no sight. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const tellsCovered: (
+  renditions: Renditions,
+  stated: readonly { readonly document: Id<string>; readonly copy: Sha256Hex }[],
+  texts: readonly string[],
+-- src/covered-text.ts:71
+ *  machine read from the picture they are, and those of letters whose font doesn't say which they are, which another
+ *  reader may tell. They are the original's, in the document's current reading, and are given of a page on which nothing
+ *  is covered, since the copy shows that one as the original does, and where they tell nothing covered elsewhere. Of a page
+ *  that a machine read and on which something is covered nobody can say which of its words are gone: none is given. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+function withOtherReadings(
+  state: RenditionsState,
+  ctx: CallContext,
+  document: Id<string>,
+-- src/covered-text.ts:113
+  state
+    .rows(sql`SELECT letters FROM ${COVERED} WHERE document = ${document} AND digest = ${digest}`)
+    .flatMap((row) => json<readonly { readonly letters: string }[]>(row.letters).map((one) => one.letters));
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const tellsCovered: typeof C.tellsCovered = (renditions, stated, texts) => {
+  const state = RenditionsState.of(renditions);
+  const letters = stated.flatMap(({ document, copy }) => lettersCovered(state, document, copy));
+  return texts.map((text) => placesOf(text, letters).length > 0);
+-- src/covering.ts:133
+
+/** What looks for both in a text: whatever the finder finds, which alone says what a telephone number is, and in a
+ *  table's cell besides that whatever it finds there by what stands beside the cell. Of a table's row itself only an
+ *  address is told, as its house number and its street stand in two cells. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+const lookingBy =
+  (finder: ContactFinder, unheaded: Gathering | null = null) =>
+  (text: string, of: LookedAt = "passage", beside: CellBeside | null = null, at: Extent = WHOLE): readonly Found[] => {
+    if (unheaded !== null && of === "passage") gather(unheaded, text, beside, at);
+===== substrate/analysis
+-- contract.ts:410
+ *  A telephone number or a street address in the source's words is not taken into the record: they are quoted without
+ *  that part, and the source keeps it. */
+// canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type FigureSaid = {
+  readonly measures: string | null;
+  readonly period: AsJson<DateTime> | null;
+  readonly standing:
+-- contract.ts:1361
+ *  name of a sheet is held and answered everywhere under what is left of it, its place after that in
+ *  parentheses where two would be alike. Lint and a recompute go by the file's own cells. It carries no rung, on the ground of an observation. */
+// canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
+// canon:88xr2y — A live cloud spreadsheet is never an engine
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const addWorkbook: Op<
+  { readonly capture: string; readonly question: string; readonly period: unknown; readonly focus: string | null },
+  { readonly calculation: CalculationId },
+  | ArgumentsMalformed
+-- src/workbooks.ts:469
+ *  or cached, a number kept as text among them, and of each text written in its formula, by what stands beside the cell
+ *  too; of each in what a name refers to; and of the
+ *  names of its sheets and those it defines, each held alike wherever it stands. A number, a day, a yes-or-no and an
+ *  error stay as they are, and so do the cells a formula reads. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function withoutContacts(
+  state: AnalysisState,
+  file: WorkbookRead,
+  envelope: Envelope,
+-- src/workbooks.ts:940
+      if (differing.length < DIFFERING_LISTED)
+        differing.push({
+          sheet,
+          cell,
+          // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+          cached: formula.kind === "text" ? cutIn(formula, cached) : cached,
+          computed: one.kind === "text" ? cutIn(formula, one.value) : one.value,
+        });
+    }
+-- src/results.ts:217
+/** The cells in which a workbook's results stand, as `WorkbookForCase` says which these are, given the rectangles its
+ *  standing bindings tie. */
+// canon:fp4kz9 — What the case file holds
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function resultsOf(envelope: Envelope, bound: readonly On[]): WorkbookForCase["results"] {
+  const { formulas } = envelope;
+  const reads = readsOf(envelope);
+  const isHidden = timesCovered(formulas, envelope.hidden.map(hiddenPart)).map((times) => times > 0);
+-- src/cell-contacts.ts:96
+  }
+  return beside;
+}
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function cellCutter(view: View, file: WorkbookRead): CellCutter {
+  const finder = contactFinder(view);
+  const beside = besideIn(file, telephoneHeadings(view));
+  return ({ sheet, cell }, text) => {
+-- src/sheet-names.ts:6
+type Cut = (text: string) => string;
+
+/** The names of a workbook's sheets, or a table's headings, as they are held, in their order: each cut; and where that
+ *  leaves two of them alike, with its place after it, so that each stays one's own. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function namesHeld(names: readonly string[], cut: Cut): readonly string[] {
+  const cuts = names.map(cut);
+  return names.map((name, i) => {
+    const left = cuts[i] as string;
+-- src/sheet-names.ts:30
+};
+
+/** How the sheets and the other names of a file are held in what names them. One of the others that something is left out
+ *  of is held as a name that a formula can still call, the same wherever it stands, and none that the file defines. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function renamingOf(file: WorkbookRead, held: readonly string[], cut: Cut): Renaming {
+  const sheets = new Map(file.sheets.map(({ name }, i) => [name.toUpperCase(), held[i] ?? name]));
+  const taken = new Set(file.names.map(({ name }) => name.toUpperCase()));
+  const drawn = new Map<string, string>();
+-- src/sheet-names.ts:66
+const inBrackets = (held: string): string => held.replace(/(?<!')\[([^[\]']*)\]/g, "'[$1']");
+
+/** A formula with each text it quotes cut, by `cutText` where that is another way than its names are cut, each name in it
+ *  as it is held, and all else as written. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const formulaHeld = (formula: string, cut: Cut, { sheet, defined }: Renaming, cutText: Cut = cut): string =>
+  formula.replace(PARTS, (whole, quoted?: string, words?: string, column?: string, word?: string, mark?: string) => {
+    if (words !== undefined) return `"${cutText(words)}"`;
+    if (column !== undefined) return `[${inBrackets(cut(column))}]`;
+-- src/contacts.ts:17
+};
+
+/** Refuses the first of the quoted words that holds a telephone number or a street address, naming which they are and
+ *  the input; `null` where none does. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function contactRefused(
+  state: AnalysisState,
+  quoted: readonly Quoted[],
+): Refused<ContactInText, OffendingItems> | null {
+===== substrate/analysis-proposals
+-- contract.ts:351
+ *  name edited as the file has it. The sheet of a finding of lint is given by the name its workbook holds it under, or by
+ *  the file's own, and is held under the first. */
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const proposeToAnalysis: Op<
+  Proposed<AnalysisProposal>,
+  { readonly proposal: WorkProposalId },
+  | ArgumentsMalformed
+-- src/refusals.ts:26
+}
+
+/** Refuses words, a source's own or those a recipe is asked for in, that hold a telephone number or a street address;
+ *  `null` where they hold none. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function contactRefused(
+  state: ProposalsState,
+  words: string,
+  part: ProposalPart = "words",
+-- src/shapes.ts:39
+  typeof value === "string" && /^[0-9a-f]{64}$/.test(value) ? value : null;
+
+/** A table's headings as they are held, in their order: each cut, as `substrate/datasets` cuts them; and where that
+ *  leaves two of them alike, with its place after it, so that each stays one's own. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function headingsHeld(names: readonly string[], cut: (text: string) => string): readonly string[] {
+  const cuts = names.map(cut);
+  return names.map((name, i) => {
+    const left = cuts[i] as string;
+-- src/proposals.ts:147
+}
+
+/** What is proposed as it is held: something may be left out of the name of a table's sheet, and of its headings, which
+ *  are left as `substrate/datasets` leaves them. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function asHeld(state: ProposalsState, proposal: AnalysisProposal): AnalysisProposal {
+  if (!("structure" in proposal)) return proposal;
+  const { cut } = contactCutter(state.jurisdiction().view);
+  const { extent, header } = proposal.structure;
+===== substrate/dataset-forms
+-- contract.ts:135
+ *  differently is undetermined). `contacts` is there only where a member says that the telephone numbers and addresses
+ *  in the column and its heading are those of offices, organizations or places, and none a person's: they are then kept
+ *  (rule: what is left out of a table's cells). `ofPeople` is there only in a frozen table of acts: on `subject_class`,
+ *  where that says of people their race, ethnicity, sex, age or the like, and on `reason`, whose words may. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type Column = {
+  readonly name: string;
+  readonly type: FieldType;
+  readonly role: ColumnRole | null;
+-- contract.ts:174
+
+/** What was left out of a table's cells (rule: what is left out of a table's cells): for each column that lost something,
+ *  in the columns' order, its name and how many of its cells hold a mark; and whether street addresses were looked for in
+ *  the words of its cells, which they can't be where no active profile gives the words of a language. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type TableLeftOut = {
+  readonly cells: readonly { readonly column: string; readonly count: number }[];
+  readonly streetsSought: boolean;
+};
+-- contract.ts:247
+ *  settled the source calls it, in the source's words, with the passage; of which period the rows are, or the whole table,
+ *  by its first and last day; and the date of the source, with the member's reason. `undetermined` says that none can be
+ *  told, and takes back what was said. A telephone number or a street address in the source's words is not taken into
+ *  the record: they are quoted without that part, and the source keeps it. (Rule: what is said of a table's data.) */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type TableSaid = {
+  readonly standing:
+    | {
+        readonly standing: Exclude<FigureStanding, "undetermined">;
+===== substrate/datasets
+-- contract.ts:61
+// and answered with the mark, its place in the header after that in parentheses where two would be alike; it is given as
+// the file has it or as it is held, and the file's own heading row is known by either. The name of the sheet a table is
+// read from is searched so too, and the sheet is still found in the captured file, by its place there; the
+// workbook is then read whole for it, and is held to the bounds of one. The captured file is never changed.
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+//
+// Rule: what is kept inside the team. A table's cells and headings are its file's words. Where any place it was declared
+// from lies in a text kept inside the team, or touches one, no word of it goes to a caller but a member, signed in or
+// away, and the scheduler's own call: `keptFrom` of `intake/text`, which this package is given at its start, says which.
+-- contract.ts:575
+/** Takes a value from outside, and answers whether every part of it is of the form `TableSaid` states, no text of it one
+ *  that the act would refuse (`TextMalformed`), for whoever keeps one to be said later. Whether the passage can be
+ *  cited, and whether the source's words hold a telephone number or a street address, is for the act that says it to
+ *  judge. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const isTableSaid: (value: unknown) => value is TableSaid = isTableSaidImpl;
+
+/** What `declareTable` takes as `unknown`. As `MoneyRolesGiven` and `ObservedGiven`, it only names what is taken: the
+ *  act still judges what it is given. */
+-- contract.ts:593
+// canon:sma7zs — A table is declared by a member from a captured source, never by a machine
+// canon:skqqds — The raw file of a table is never changed
+// canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
+// canon:xt1he5 — A percentage is never an amount, and a currency mark in a cell wins over its column's
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const declareTable: Op<
+  {
+    readonly capture: string;
+    readonly extent: unknown;
+-- src/datasets.ts:134
+
+/** Reads the cells of an extent through `found/formats`, a delimited file or a portal's export whole or a sheet's range by
+ *  the name the file gives the sheet, and says how the extent is held. The workbook is read for the names of its sheets
+ *  only where the one given isn't held as it is; one that is no sheet's is left for the reader to refuse. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+async function cellsAt(
+  file: Uint8Array,
+  extent: HeldExtent,
+  jurisdiction: Jurisdiction,
+-- src/datasets.ts:393
+      if (cell !== null && isFigures(column.type))
+        cell = isStoredNumber ? storedNumber(cell) : canonicalCell(column.type, column.locale, cell);
+      if (cell !== null && kind === "boolean") cell = cell.toLowerCase();
+      const why: CellWhy | null = unreadable.has(place) ? "unreadable" : cellWhy(column.type, cell, column.locale);
+      // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+      const cut =
+        written === null
+          ? null
+          : // A number is looked at in plain digits, however a workbook's file writes it.
+-- src/said.ts:87
+  return document === null || !read.ok ? null : ({ document, extent: read.extent } as unknown as CitedPassage);
+}
+
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function standingGiven(value: unknown, jurisdiction: Jurisdiction | null): Judged<StandingHeld | null> {
+  if (!isObject(value)) return refuse("arguments_malformed");
+  if (value.standing === "undetermined")
+    return keysAre(value, ["standing"]) ? accept(null) : refuse("arguments_malformed");
+-- src/leaving.ts:33
+  readonly columns: readonly ((cell: string, read: CellRead) => string | null)[];
+};
+
+/** What the name of a sheet is held and shown as: the name, searched as a cell of text is. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const sheetCut = ({ view }: Jurisdiction, sheet: string): string => contactCutter(view).cut(sheet);
+
+/** The place, from 0, of the sheet that a name is of: the one that has it in the file; else the only one held under it,
+ *  something being left out of its own; `-1` where there is none, or more than one. */
+-- src/leaving.ts:49
+
+/** What the headings of a table are held as: each searched as a cell of text is, but one of a column whose contacts a
+ *  member says are nobody's; and where that leaves two alike, with the heading's place after it. The file's own first row
+ *  is known by the same. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function headingsHeld(
+  { view }: Jurisdiction,
+  names: readonly string[],
+  columns: readonly Pick<Column, "contacts">[],
+-- src/leaving.ts:74
+ *  one of these. Any other cell is searched, by itself and, but for one of numbers or days under a heading that names a
+ *  telephone number, with its heading before it and then with what a cell of its row that names its kind says of it, "Home
+ *  phone" under "Kind" beside "5550142" under "Value". An empty cell stays empty. One that something was left out of
+ *  before it came here, as in a file made from a table held, is as one that something is left out of now. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function leavingOf({ view }: Jurisdiction, columns: readonly Column[]): Leaving {
+  const cutter = contactCutter(view);
+  const searched = (cell: string, ...labels: readonly string[]) => {
+    const cut = labels.reduce((own, label) => {
+===== substrate/entities
+-- contract.ts:408
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export type TextMalformed = "text_malformed";
+/** A person's label or alias holds what `found/jurisdictions`' `contactFinder` reads as a telephone number or a street
+ *  address, which is not taken into the record. A street is told only by the words of the active profiles' language. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type ContactInText = "phone_in_text" | "street_address_in_text";
+/** No entity has that id. */
+export type EntityUnknown = "entity_unknown";
+/** The entity already holds that alias. */
+-- src/registry.ts:161
+  );
+}
+
+/** Why a person's name is refused for a telephone number or a street address in it, or `null` where it holds neither. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function contactIn(state: EntitiesState, kind: string, names: readonly string[]): ContactInText | null {
+  if (kind !== "person") return null;
+  const finder = contactFinder(state.jurisdiction().view);
+  const [found] = names.flatMap((name) => finder.in(name));
+===== substrate/money
+-- contract.ts:799
+ *  standing's words are judged alike, and are quoted without that part. Words that name an organization by its
+ *  address are taken, as are those of a party whose entity, fund or account is held and is neither a person nor a
+ *  source. A street is told only by the words of the active profiles' language: where they name none, no street is
+ *  looked for. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type ContactInText = "phone_in_text" | "street_address_in_text";
+
+/** The figure is not one `found/calc` reads, or carries no currency; the detail carries its fault. */
+export type FigureMalformed = "figure_malformed";
+-- src/judge.ts:210
+    identifier = { space, value: held };
+  }
+  // A party written as its identifier alone is that number, however like a telephone number it reads; and an
+  // organization's number and address are nobody's own.
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  if (asWritten !== null && asWritten !== identifier?.value && !isOrganization) {
+    const [contact] = contactFinder(state.jurisdiction().view).in(asWritten);
+    if (contact !== undefined) return refuse(`${contact.is}_in_text` as const, tells(fieldTold(`${side}_written`)));
+  }
+-- src/standing.ts:43
+/** A standing from outside, judged: one of the four with the source's words and the passage they stand in, judged as a
+ *  fact's source is; or `undetermined` alone, which says that the source was looked at and says nothing. Words that
+ *  stand in the fact's own row of a table (`inRow`) need no passage. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export async function readStanding(
+  state: MoneyState,
+  ctx: CallContext,
+  value: unknown,
+===== substrate/organisation-forms
+-- contract.ts:246
+
+/** What is said of a person, or a line's title, holds what `found/jurisdictions`' `contactFinder` reads as a telephone
+ *  number or a street address. Neither is taken into the record, whoever's it is; the document cited keeps it. A street
+ *  is told only by the words of the active profiles' language. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type ContactInText = "phone_in_text" | "street_address_in_text";
+
+/** A kind, capacity, role, sector, attribution, claim kind, fact kind or selector is not one of its list; the detail
+ *  names which. */
+===== substrate/organisations
+-- src/contacts.ts:3
+import type { ContactInText } from "../contract.ts";
+import type { OrgState } from "./state.ts";
+
+/** Why a text is refused for a telephone number or a street address in it, or `null` where it holds neither. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function contactIn(state: OrgState, value: string): ContactInText | null {
+  const [found] = contactFinder(state.jurisdiction().view).in(value);
+  return found === undefined ? null : `${found.is}_in_text`;
+}
+===== substrate/people
+-- src/contacts.ts:3
+import type { ContactInText } from "@civicsmith/substrate-organisations";
+import type { PeopleState } from "./state.ts";
+
+/** Why a text is refused for a telephone number or a street address in it, or `null` where it holds neither. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function contactIn(state: PeopleState, value: string): ContactInText | null {
+  const [found] = contactFinder(state.jurisdiction().view).in(value);
+  return found === undefined ? null : `${found.is}_in_text`;
+}
+===== ui/subjects
+-- src/calculation-proposed.ts:389
+            value,
+            words: said(codeWord("analysis", value)),
+          })),
+        ]),
+        // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+        menu(
+          at(view, `contacts-${nth}`),
+          "screen.calculation.contacts",
+          [{ value: "not_personal", words: said(codeWord("analysis", "not_personal")) }],
+-- src/calculation-forms.ts:105
+// ---- a table ----
+
+/** The field in which a member says of a column whose its contacts are: by the column's name, so that what was said of
+ *  one is never said of another that comes to stand in its place. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+const contactsAt = (view: CalculationView, name: string): string => at(view, `contacts-${encodeURIComponent(name)}`);
+
+/** Reading a table in: its document, the names of its columns, and then what each holds and what is said of the data.
+ *  That the phone numbers and addresses in a column are nobody's own is said of it only where the member chooses so. */
+-- src/calculation-tables.ts:143
+      );
+
+/** What was left out of a table's cells, by its columns, and how a column's own can be kept; and that street addresses
+ *  could not be looked for, where that is so. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const leftOutOf = ({ leftOut }: Table): ViewPart =>
+  leftOut === null
+    ? null
