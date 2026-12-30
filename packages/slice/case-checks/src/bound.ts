@@ -14,7 +14,7 @@ import {
   bodiesAbove,
   daysToAsk,
 } from "@civicsmith/substrate-norm-binding";
-import { type NormId, normDocuments, takenBack } from "@civicsmith/substrate-norms";
+import { type NormId, normDocuments, normOf, takenBack } from "@civicsmith/substrate-norms";
 import { lineSeenBy, officeReadAs } from "@civicsmith/substrate-organisations";
 import { eventDocuments, limitedTo } from "@civicsmith/substrate-time";
 import type { Making } from "./making.ts";
@@ -46,6 +46,12 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
     const read = eventDocuments(given.time, whole, event as Id<string>);
     return read.ok ? read.value : null;
   };
+  const ofStart = (norm: NormId) => {
+    const read = normOf(given.norms, whole, norm);
+    const start = read.ok ? read.value.period.start : null;
+    if (start === null || !start.stated) return null;
+    return "event" in start ? ofEvent(start.event) : [start.cites.document];
+  };
   const ofLine = (line: string) => lineSeenBy(given.organisations, line as Id<string>);
   return new Set(
     leads.flatMap(({ norm, facts, lines, laws, events, reversals }): string[] => [
@@ -59,7 +65,12 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
       ...reversals.flatMap(({ next }) => (next !== null && isLost(ofNorm(next)) ? [next] : [])),
       ...[norm, ...laws]
         .flatMap((one) => takenBack(given.norms, whole, one))
-        .flatMap(({ link }) => (link !== undefined && isLost(ofNorm(link)) ? [link] : [])),
+        .flatMap(({ next, until, link }): readonly string[] => {
+          const isLinked = link !== undefined && !isLost(ofNorm(link));
+          // One that tells only once it has started tells by what gives that day too.
+          const isUntold = next !== null && until !== undefined && !isLinked && isLost(ofStart(next));
+          return [...(isUntold ? [next] : []), ...(link === undefined || isLinked ? [] : [link])];
+        }),
       ...(isLost(ofNorm(norm)) ? [norm] : []),
     ]),
   );
