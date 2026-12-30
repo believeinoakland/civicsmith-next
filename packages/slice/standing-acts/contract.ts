@@ -1056,7 +1056,7 @@ export type StandingWordsExpunged = { readonly expunged: true; readonly remains:
  *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
  *  stands, or it cannot be told, the confidential ground is refused: a hold on the act, or on the project of a
  *  proposal or a declining, and any hold in the team for what belongs to no project, a watch or a request for the team
- *  at large among it. The other grounds proceed, the tombstone saying that a hold stood; a lawful demand only of a
+ *  at large among it, and for an AI's own words in a proposal that no member made theirs, with why it was set aside. The other grounds proceed, the tombstone saying that a hold stood; a lawful demand only of a
  *  kind an active profile lists. Admitted to a member's session. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -1110,9 +1110,14 @@ export const standingWordsExpungedUnderHold: (
 
 /** Words that another package holds, as an expunging finds them: the project whose hold covers them, `null` for none,
  *  when any hold in the team does; the act taken up from them, `null` for none; and `take`, which takes them out of
- *  that package's tables in the transaction given, leaving a tombstone, or answers the refusal, and all is undone. */
+ *  that package's tables in the transaction given, leaving a tombstone, or answers the refusal, and all is undone.
+ *  With `rests` they rest on what an AI's run had read, so any hold in the team covers them, whatever project is given.
+ *  With `left`, such words lie beneath these that the call isn't told: it finds them once these went, `null` for none, and
+ *  they go by themselves, or stay by such a hold, which nothing says. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type WordsHeld = {
+  readonly rests?: true;
+  readonly left?: () => WordsHeld | null;
   readonly project: Id<string> | null;
   readonly act: ActId | null;
   readonly take: (

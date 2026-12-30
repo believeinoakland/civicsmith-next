@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { actHistory, expungeStandingWords, stopAct } from "../../contract.ts";
+import { actHistory, expungeStandingWords, standingWordsExpungedUnderHold, stopAct } from "../../contract.ts";
 import { DUES, holding, TIPS, type World, world } from "./support.ts";
 
 const UNLAWFUL: ExpungeGround = { ground: "unlawful_to_hold" };
@@ -53,4 +53,24 @@ export const Cases = casesObject({
     assert.deepEqual(holding(w, "Whistlejack"), []);
     assert.deepEqual(await did(w, act), ["made"]);
   },
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "what rests on what an AI's run had read is kept by any hold in the team, and its placer is told of it on another ground":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { act } = await w.make("ann", "request", { project: TIPS });
+      w.propose("ai", TIPS, act, "Whistlejack said so.");
+      w.here.told.set("ai", "to_call");
+      w.here.resting.add("ai");
+      w.here.holds.set("whole", true);
+      const lines = () =>
+        standingWordsExpungedUnderHold(w.acts, null, 9).expunged.map(({ project, over, hold }) => [
+          project,
+          over,
+          hold,
+        ]);
+      assert.equal(await expunging(w, act, { ground: "confidential" }), "hold_in_place");
+      assert.deepEqual([lines(), holding(w, "Whistlejack").length > 0], [[], true]);
+      assert.equal(await expunging(w, act), "accepted");
+      assert.deepEqual([lines(), holding(w, "Whistlejack")], [[[null, null, "in_place"]], []]);
+    },
 });

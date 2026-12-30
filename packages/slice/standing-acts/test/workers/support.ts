@@ -274,6 +274,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     holds: new Map<string, boolean | null>(),
     /** Who is told any word of something proposed, by its name, where not everybody is. */
     told: new Map<string, WordsBeneath["told"]>(),
+    /** The names of what rests on what an AI's run had read. */
+    resting: new Set<string>(),
     /** What happens while a hold is asked. */
     asked: null as (() => Promise<void>) | null,
     /** How many acts the package above takes up at once. */
@@ -536,6 +538,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const heldOf = (row: Row): WordsHeld => ({
     project: row.project === null ? null : id(String(row.project)),
     act: row.act === null ? null : (String(row.act) as ActId),
+    ...(here.resting.has(String(row.id)) && { rests: true }),
     take: (tx) => {
       write(joinTransaction(tx, aboveStore), sql`DELETE FROM ${proposal} WHERE id = ${String(row.id)}`);
       return null;

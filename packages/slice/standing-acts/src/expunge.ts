@@ -275,10 +275,13 @@ function wordsOfAct(
 
 // ---- what other packages hold ----
 
-const holdingOf = ({ project, take }: WordsHeld, ground: ExpungeGround, by: Actor): Holding => ({
-  project,
-  over: overProject(project),
-  take: (tx, hold) => take(tx, ground, by, hold),
+/** The project whose hold covers them, `null` where any in the team does, as it does an AI's own words. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+const coveredBy = ({ project, rests }: WordsHeld): Id<string> | null => (rests === true ? null : project);
+const holdingOf = (held: WordsHeld, ground: ExpungeGround, by: Actor): Holding => ({
+  project: coveredBy(held),
+  over: overProject(coveredBy(held)),
+  take: (tx, hold) => held.take(tx, ground, by, hold),
 });
 
 type Told = WordsBeneath["told"];
@@ -304,8 +307,8 @@ async function expungeAct(
   const hasOwn = own() !== null;
   if (!hasOwn && !isLeft) return refuse("nothing_to_expunge");
   if (ground.ground === "confidential")
-    for (const { project } of named()) {
-      const stands = await askHold(state.given.store, overProject(project), (hold) => hold.stands);
+    for (const held of named()) {
+      const stands = await askHold(state.given.store, overProject(coveredBy(held)), (hold) => hold.stands);
       if (stands !== false) return refuse(kept(stands));
     }
   let isDone = false;
@@ -342,8 +345,8 @@ function firstBeneath(
   let asked: string | null | undefined;
   return () => {
     const [held] = beneath(state, ctx, act, of);
-    if (held === undefined || (asked !== undefined && held.project !== asked)) return null;
-    asked = held.project;
+    if (held === undefined || (asked !== undefined && coveredBy(held) !== asked)) return null;
+    asked = coveredBy(held);
     const from = holdingOf(held, ground, ctx.caller);
     return {
       ...from,
@@ -381,13 +384,22 @@ async function expungeOther(
 ): Promise<WordsExpunged> {
   // Another member may take a proposal up while the hold is asked, so its act is the one it has as it goes.
   let act: ActId | null = null;
+  let left: WordsHeld["left"];
   const found = (): Holding | null => {
     const held = find() ?? null;
     act = held?.act ?? null;
+    left = held?.left;
     return held === null ? null : holdingOf(held, ground, ctx.caller);
   };
-  const done = await take(state, ctx, ground, found);
+  const told = new Set<string | null>();
+  const done = await take(state, ctx, ground, found, told);
   if (!done.ok) return done;
+  const beneathIt = (): Holding | null => {
+    const held = left?.() ?? null;
+    return held === null ? null : holdingOf(held, ground, ctx.caller);
+  };
+  // Neither whether these go nor what keeps them is answered.
+  if (left !== undefined) await take(state, ctx, ground, beneathIt, told);
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   return accept({ expunged: true, remains: act === null || seenAct(state, ctx, act) === null ? null : act });
 }

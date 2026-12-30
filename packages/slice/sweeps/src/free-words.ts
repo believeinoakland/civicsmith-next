@@ -79,6 +79,8 @@ export function tellingTo(state: SweepsState, ctx: CallContext): (row: Row) => S
   const tells = proposalsTold(state.given.work, ctx, STANDING_FREE_WORDS);
   return (row) => {
     const said = saidIn(row);
+    // One whose title a member made theirs, and that went, is there for nobody, whatever a hold keeps beside it.
+    if (said.proposal.of !== "watch" && said.proposal.fields.title === "") return null;
     const made = { by: String(row.proposer), machine: isSet(row.machine), at: String(row.made_at) as Instant };
     // Taken up in an edit it may be an act over another document, which the call may not see: it isn't told what a member
     // made theirs by that.
@@ -133,16 +135,56 @@ function howTaken(held: C.StandingProposal, { uptake, theirs }: Row): Uptake<Jso
   return { uptake: uptake === "own_words" ? "own_words" : "edited", content };
 }
 
+// ---- what of it rests on what the run had read ----
+
+const ANY_WORDS = { proposal: { why: "any" } };
+/** Whether a call may be told whatever words a proposal holds. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const readsAllOf = (state: SweepsState, ctx: CallContext, row: Row): boolean =>
+  proposalsTold(
+    state.given.work,
+    ctx,
+    STANDING_FREE_WORDS,
+  )({ by: String(row.proposer), machine: isSet(row.machine), at: String(row.made_at) as Instant }, ANY_WORDS) ===
+  ANY_WORDS;
+/** What stays of a proposal once an AI's own words went that no member made theirs, and why it was set aside: the very row
+ *  where there are none, `null` where nothing does. */
+export function withoutRuns(row: Row): Row | null {
+  const { aside, proposal } = saidIn(row);
+  if (!isSet(row.machine)) return row;
+  const how = howTaken(proposal, row) as Uptake<C.StandingProposal> | null;
+  const left = withoutFreeWords<C.StandingProposal>(STANDING_FREE_WORDS, proposal, how);
+  if (left === proposal && (aside?.reason ?? null) === null) return row;
+  return left === null ? null : withSaid(row, left, null);
+}
+/** Whether an AI's proposal holds no word at all. */
+export const isSilent = (row: Row): boolean => isSet(row.machine) && !isWordTold(saidIn(row));
+/** Such words alone: without those that a member made theirs, nor why it was set aside where that is `by`'s own. */
+export function runsAlone(row: Row, by: Actor): Row {
+  const { aside, proposal } = saidIn(row);
+  const how = howTaken(proposal, row) as Uptake<C.StandingProposal> | null;
+  const at = (beside: readonly string[]) => ({ whole: [], beside });
+  const every = [...STANDING_FREE_WORDS.whole, ...STANDING_FREE_WORDS.beside];
+  const theirs = how === null ? [] : every.filter((one) => withoutFreeWords(at([one]), proposal, how) === proposal);
+  const left = withoutFreeWords(at(theirs), proposal) ?? proposal;
+  return withSaid(row, left, aside === null || aside.by === by ? null : aside.reason);
+}
+const withSaid = (row: Row, proposal: C.StandingProposal, reason: string | null): Row => ({
+  ...row,
+  body: canonicalJson(proposal as unknown as JsonValue),
+  aside_reason: reason,
+});
+
 // ---- once something the run had read is expunged ----
 
 /** Puts a proposal back with what is left of it, its place in the lists the same. */
-function putBack(tx: Transaction, row: Row, proposal: C.StandingProposal): void {
+export function putBack(tx: Transaction, row: Row): void {
   const { seq = null, id = null, request = null, proposer = null, machine = null, run = null } = row;
   const { project = null, document = null, made_at = null, uptake = null, taken_by = null, taken_at = null } = row;
-  const { act = null, aside_by = null, aside_at = null, theirs = null } = row;
+  const { act = null, aside_by = null, aside_at = null, aside_reason = null, theirs = null, body = null } = row;
   runIn(
     tx,
-    sql`INSERT INTO ${PROPOSAL} (seq, id, request, proposer, machine, run, project, document, body, made_at, uptake, taken_by, taken_at, act, aside_by, aside_at, aside_reason, theirs) VALUES (${seq}, ${id}, ${request}, ${proposer}, ${machine}, ${run}, ${project}, ${document}, ${canonicalJson(proposal as unknown as JsonValue)}, ${made_at}, ${uptake}, ${taken_by}, ${taken_at}, ${act}, ${aside_by}, ${aside_at}, NULL, ${theirs})`,
+    sql`INSERT INTO ${PROPOSAL} (seq, id, request, proposer, machine, run, project, document, body, made_at, uptake, taken_by, taken_at, act, aside_by, aside_at, aside_reason, theirs) VALUES (${seq}, ${id}, ${request}, ${proposer}, ${machine}, ${run}, ${project}, ${document}, ${body}, ${made_at}, ${uptake}, ${taken_by}, ${taken_at}, ${act}, ${aside_by}, ${aside_at}, ${aside_reason}, ${theirs})`,
   );
 }
 /** Removes for good the words of an AI's of all that one run proposed from an instant on, but for what a member made
@@ -161,10 +203,8 @@ export const forgetProposedWords =
         for (const row of state.rows(
           sql`SELECT * FROM ${PROPOSAL} WHERE machine = 1 AND proposer = ${by} AND made_at >= ${from} ORDER BY seq`,
         )) {
-          const { aside, proposal } = saidIn(row);
-          const how = howTaken(proposal, row) as Uptake<C.StandingProposal> | null;
-          const left = withoutFreeWords<C.StandingProposal>(STANDING_FREE_WORDS, proposal, how);
-          if (left === proposal && (aside?.reason ?? null) === null) continue;
+          const left = withoutRuns(row);
+          if (left === row) continue;
           const gone = expunge(tx, PROPOSAL, { id: String(row.id) }, ground, member, hold);
           if (!gone.ok) {
             const { code } = gone;
@@ -172,7 +212,7 @@ export const forgetProposedWords =
               return refuse(code);
             throw new TypeError(`sweeps: the removal of an AI's words was refused (${code})`);
           }
-          if (left !== null) putBack(tx, row, left);
+          if (left !== null) putBack(tx, left);
           went = true;
         }
         if (went && hold.stands !== false)
