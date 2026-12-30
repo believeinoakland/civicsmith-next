@@ -113,6 +113,12 @@ export const statementKey = ({ determination, norm, portion }: C.StatesAsked): s
   const path = portion === null ? null : parsePortionPath(portion);
   return spelled([determination, norm, path === null ? null : path.ok ? path.path : portion]);
 };
+/** What a refusal tells of the statement it is of: two on one norm are told apart by the portion alone. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+function ofStatement({ determination, norm, portion }: C.StatesAsked, documents: readonly string[] = []) {
+  const { items = [], facts = [] } = atField("states", determination, norm, ...documents);
+  return { items, facts: portion === null ? facts : [...facts, { name: "portion", value: portion }] };
+}
 export type Stated = {
   readonly refused: readonly WouldRefuse<DeterminationUnknown | C.StatementRefused | C.TooMany>[];
   readonly kept: readonly C.StatementKept[];
@@ -144,12 +150,12 @@ export function statesOf(
     }
     const norm = held.norms.find(({ norm, portion }) => statementKey({ ...one, norm, portion }) === statementKey(one));
     if (norm === undefined) {
-      refused.push({ code: "statement_unknown", ...atField("states", one.determination, one.norm) });
+      refused.push({ code: "statement_unknown", ...ofStatement(one) });
       continue;
     }
     const none = (why: string, documents: readonly string[] = []) => {
-      const { items, facts = [] } = atField("states", one.determination, one.norm, ...documents);
-      refused.push({ code: "no_statement", ...(items && { items }), facts: [...facts, told("reason", why)] });
+      const { items, facts } = ofStatement(one, documents);
+      refused.push({ code: "no_statement", items, facts: [...facts, told("reason", why)] });
     };
     if (held.project !== project) {
       none("another_project");

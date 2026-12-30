@@ -1114,6 +1114,12 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  was left out before a question, or what a sum of money is (`answersWrote` of `slice/norm-answers`), the words go alike,
  *  and the hold is asked of the project, as of a comparison.
  *
+ *  A comparison that names what the caller may not see is as one not there, by its id, whether that is hidden from them or
+ *  gone. `comparisonsOfGone` takes a project, and with it go all of its comparisons, open, set aside or drawn on, that
+ *  name something since gone, as an act that only a document since expunged told of: no read shows these to anybody. One
+ *  that names a thing hidden from the caller too stays, untold, for somebody who may see that; and where none goes there
+ *  is nothing there, so that it is left out where the act is repeated.
+ *
  *  While a litigation hold covers the record or its project the confidential ground waits, and the other three go on.
  *  Every hold is asked before anything goes, then each record in one commit. What is gone already is passed over, so
  *  the act is repeated after a stop. Its reason can't be cut later: one that begins with a web address is
@@ -1126,7 +1132,11 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const expungeFromDeterminations: Op<
   {
-    readonly what: readonly ({ readonly act: string } | { readonly comparison: string })[];
+    readonly what: readonly (
+      | { readonly act: string }
+      | { readonly comparison: string }
+      | { readonly comparisonsOfGone: string }
+    )[];
     readonly ground: AsData<ExpungeGround>;
     readonly reason: string;
   },

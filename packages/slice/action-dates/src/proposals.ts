@@ -28,10 +28,11 @@ import {
   type Reason,
   type Wording,
 } from "@civicsmith/slice-action";
-import { progressionOf } from "@civicsmith/substrate-calendar";
+import { dueDate, progressionOf } from "@civicsmith/substrate-calendar";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { namedIn } from "./basis.ts";
 import { ACTION_WORK, type CodesOf } from "./declare.ts";
 import { Eyes, isToldOf } from "./eyes.ts";
 import { actionWhole } from "./page.ts";
@@ -128,6 +129,79 @@ function judged(eyes: Eyes, proposal: C.ActionProposal): Judged {
       return accept(true);
     }
   }
+}
+
+type Seeing = (eyes: Eyes) => boolean;
+/** What a proposal names beside its action, each as what tells whether some eyes find it there: by what `judged` refuses
+ *  as unknown, or as on the action no more. */
+function* namedBy(proposal: C.ActionProposal): Generator<Seeing> {
+  const { action } = proposal;
+  const law =
+    (key: string): Seeing =>
+    (eyes) =>
+      eyes.action(action)?.laws.some((one) => one.law === key) === true;
+  const entry =
+    (id: string): Seeing =>
+    (eyes) => {
+      const held = eyes.entry(id);
+      return held !== null && held.action === action && held.stands;
+    };
+  switch (proposal.propose) {
+    case "tier":
+      return;
+    case "laws":
+      for (const one of proposal.laws)
+        if ("law" in one) yield law(one.law);
+        else if (one.norm !== null) {
+          const norm = one.norm as Parameters<typeof normOf>[2];
+          yield ({ state, ctx }) => normOf(state.given.norms, ctx, norm).ok;
+        }
+      return;
+    case "seeks":
+      for (const { progression, of } of proposal.seeks) {
+        yield ({ state }) => progressionOf(state.given.calendar, progression).ok;
+        yield ({ state, ctx }) => entityOf(state.given.entities, ctx, of).ok;
+      }
+      return;
+    case "clock": {
+      const basis = proposal.basis as C.ClockBasis;
+      const { document, said } = namedIn(basis);
+      if (proposal.entry !== null) yield entry(proposal.entry);
+      if (proposal.law !== null) yield law(proposal.law);
+      if (said !== null) yield entry(said);
+      if (document !== null) yield (eyes) => eyes.sees(document);
+      if (basis.basis !== "other_side")
+        yield ({ state, ctx }) => {
+          const counted = dueDate(state.given.calendar, ctx, basis);
+          return counted.ok || counted.code === "when_stale";
+        };
+      return;
+    }
+    case "layout":
+      yield entry(proposal.entry);
+      for (const { claim } of proposal.claims)
+        yield (eyes) =>
+          eyes.action(action)?.rests.some(({ on }) => "question" in on && (on.question as string) === claim) === true;
+  }
+}
+/** Every proposal for an action whose words are held, open, set aside or taken up since, that names something since gone,
+ *  so that not even whoever sees the whole record is told of it, and of which the call may see all the rest: with the
+ *  project that alone is told of it. What is hidden from the call alone is no such thing. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function proposalsOfGone(eyes: Eyes, action: string) {
+  const { state, ctx } = eyes;
+  const whole = new Eyes(state, state.given.whole());
+  return state
+    .rows(
+      sql`SELECT p.proposal, p.project, d.content FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.action = ${action} ORDER BY p.n`,
+    )
+    .filter((row) => {
+      if (!isToldOf(ctx, row)) return false;
+      const unseen = [...namedBy(jsonOf<C.ActionProposal>(row.content))].filter((isSeenBy) => !isSeenBy(eyes));
+      return unseen.length > 0 && unseen.every((isSeenBy) => !isSeenBy(whole));
+    })
+    .map((row) => ({ proposal: String(row.proposal), project: textOf(row.project) }));
 }
 
 // ---- asking for it, and holding what comes ----

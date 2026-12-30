@@ -21,12 +21,17 @@ import {
 } from "@civicsmith/slice-action";
 import { Eyes, isToldOf } from "./eyes.ts";
 import { SLOTS } from "./held.ts";
+import { proposalsOfGone } from "./proposals.ts";
 import { actRefused, isSession, type State } from "./state.ts";
 import { DEED, PROPOSAL, PROPOSED, UNDER_HOLD, WORDS } from "./tables.ts";
 import { accept, inField, must, refuse, textOf } from "./values.ts";
 import { did, put, wordsRefused } from "./write.ts";
 
-type Named = { readonly act: string } | { readonly proposal: string } | { readonly entry: string };
+type Named =
+  | { readonly act: string }
+  | { readonly proposal: string }
+  | { readonly entry: string }
+  | { readonly proposalsOfGone: string };
 /** What is named of one action: acts on its dates, each with the date; proposals, each with the project that alone
  *  is told of it; and acts and entries of its own. */
 type Of = {
@@ -53,6 +58,11 @@ function located(eyes: Eyes, what: readonly Named[]): ReadonlyMap<string, Of> | 
       const action = row === undefined || !isToldOf(ctx, row) ? null : seen(row.action);
       if (action === null) return { nothing: one.proposal };
       of(action).proposals.set(one.proposal, textOf(row?.project));
+    } else if ("proposalsOfGone" in one) {
+      const action = seen(one.proposalsOfGone);
+      const gone = action === null ? [] : proposalsOfGone(eyes, action);
+      if (action === null || gone.length === 0) return { nothing: one.proposalsOfGone };
+      for (const { proposal, project } of gone) of(action).proposals.set(proposal, project);
     } else if ("entry" in one) {
       const entry = eyes.entry(one.entry);
       if (entry === null) return { nothing: one.entry };
@@ -110,10 +120,11 @@ function removeIn(
     else if (gone.code !== "nothing_to_expunge")
       throw new TypeError(`action-dates: an expunging was refused (${gone.code})`);
   }
-  // Of a proposal set aside and taken up later the words stand here still: they go with those it wrote on the action, or
-  // with the entry it was about, and no line tells of it, since that of those words does.
+  // What was proposed about an entry goes with it, open, set aside or taken up; and of one set aside and taken up later
+  // the words stand here still, and go with those it wrote on the action. No line tells of either, since that of those
+  // words does.
   for (const { proposal } of state.rows(
-    sql`SELECT p.proposal FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.action = ${action} AND p.state = 'taken' AND (p.wrote IN (SELECT value FROM json_each(${JSON.stringify([...dates.keys(), ...acts])})) OR json_extract(d.content, '$.entry') IN (SELECT value FROM json_each(${JSON.stringify([...entries])})))`,
+    sql`SELECT p.proposal FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.action = ${action} AND (p.wrote IN (SELECT value FROM json_each(${JSON.stringify([...dates.keys(), ...acts])})) OR json_extract(d.content, '$.entry') IN (SELECT value FROM json_each(${JSON.stringify([...entries])})))`,
   )) {
     if (proposals.has(String(proposal))) continue;
     const gone = expunge(tx, PROPOSED, { proposal: String(proposal), action }, ground, ctx.caller, hold);

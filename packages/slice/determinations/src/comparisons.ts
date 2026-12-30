@@ -14,7 +14,7 @@ import {
 import type { LaidAsked, NormRead } from "@civicsmith/slice-norm-answers";
 import type * as C from "../contract.ts";
 import { type ActOf, readFor } from "./answers.ts";
-import { type Eyes, eyesOn } from "./eyes.ts";
+import { type Eyes, eyesOn, wholeEyes } from "./eyes.ts";
 import { calculationRead } from "./figures.ts";
 import { isGone } from "./gone.ts";
 import type { DeterminationKept, NormKept } from "./kept.ts";
@@ -129,12 +129,14 @@ export function openSeen(state: State, ctx: CallContext, proposal: string) {
   const seen = comparisonSeen(state, ctx, proposal);
   return seen?.kept.state === "open" ? seen : null;
 }
-/** Which table holds what a comparison says, held apart or drawn on, where the call may see all that it names: `null` once
- *  it was expunged, of which only who sees the project learns; or nothing, where there is none such. */
+/** Which table holds what a comparison says, held apart or drawn on, where the call may see all that it names, unless
+ *  `tells` says by that which it is told of: `null` once it was expunged, of which only who sees the project learns; or
+ *  nothing, where there is none such. */
 export function contentKept(
   state: State,
   ctx: CallContext,
   proposal: string,
+  tells: (eyes: Eyes, named: NamedIn) => boolean = seesAll,
 ): { readonly eyes: Eyes; readonly table: TableDeclaration | null } | null {
   for (const [table, words] of [
     [COMPARISON, COMPARISON_WORDS],
@@ -148,10 +150,21 @@ export function contentKept(
     const eyes = eyesOn(state, ctx, row.project, named?.content.norms);
     if (eyes === null) return null;
     if (named === null) return { eyes, table: null };
-    return seesAll(eyes, named) ? { eyes, table: words } : null;
+    return tells(eyes, named) ? { eyes, table: words } : null;
   }
   return null;
 }
+/** Every comparison of a project whose words are held, open, set aside or drawn on, that names something since gone, and
+ *  of which the call may see all the rest: by its id and the table of its words. */
+export const comparisonsOfGone = (state: State, ctx: CallContext, project: string) =>
+  state
+    .rows(
+      sql`SELECT proposal FROM ${COMPARISON_WORDS} WHERE project = ${project} UNION ALL SELECT proposal FROM ${COMPARISON_CONTENT} WHERE project = ${project}`,
+    )
+    .flatMap(({ proposal }) => {
+      const kept = contentKept(state, ctx, String(proposal), missesOnlyGone);
+      return kept === null || kept.table === null ? [] : [{ proposal: String(proposal), table: kept.table }];
+    });
 type NormNamed = Pick<NormKept, "norm" | "portion">;
 /** Every document that something found would lay. */
 function documentsLaidIn(lays: LaidAsked): readonly string[] {
@@ -195,26 +208,43 @@ export function foundToLay(eyes: Eyes, kept: DeterminationKept, reads: readonly 
   });
 }
 type NamedIn = Pick<ComparisonKept, "proposal" | "event" | "office" | "content">;
-function seesAll(eyes: Eyes, { proposal, event, office, content }: NamedIn): boolean {
-  const seesCalculation = (id: string): boolean => {
-    const read = calculationRead(eyes.state, eyes.ctx, id);
-    return (read.ok || read.code === "calculation_stale") && !eyes.tellsOfSource(id);
-  };
-  return (
-    !eyes.tellsOfSource(proposal) &&
-    eyes.sees(event) &&
-    eyes.seesEntity(office) &&
-    content.norms.every(
-      ({ norm, rows, found }) =>
-        eyes.sees(norm) &&
-        found.every(({ lays }) => documentsLaidIn(lays).every((document) => eyes.sees(document))) &&
-        rows.every(
-          ({ requires, did }) =>
-            eyes.sees(requires.document) &&
-            (did === null || ("piece" in did ? eyes.sees(did.piece.document) : seesCalculation(did.calculation))),
-        ),
-    )
-  );
+type Seeing = (eyes: Eyes) => boolean;
+/** What a comparison names, and itself, each as what tells whether some eyes see it. */
+function* namedIn({ proposal, event, office, content }: NamedIn): Generator<Seeing> {
+  const thing =
+    (id: string): Seeing =>
+    (eyes) =>
+      eyes.sees(id);
+  const calculation =
+    (id: string): Seeing =>
+    (eyes) => {
+      const read = calculationRead(eyes.state, eyes.ctx, id);
+      return (read.ok || read.code === "calculation_stale") && !eyes.tellsOfSource(id);
+    };
+  yield (eyes) => !eyes.tellsOfSource(proposal);
+  yield thing(event);
+  yield (eyes) => eyes.seesEntity(office);
+  for (const { norm, rows, found } of content.norms) {
+    yield thing(norm);
+    for (const { lays } of found) yield* documentsLaidIn(lays).map(thing);
+    for (const { requires, did } of rows) {
+      yield thing(requires.document);
+      if (did !== null) yield "piece" in did ? thing(did.piece.document) : calculation(did.calculation);
+    }
+  }
+}
+function seesAll(eyes: Eyes, named: NamedIn): boolean {
+  for (const isSeenBy of namedIn(named)) if (!isSeenBy(eyes)) return false;
+  return true;
+}
+/** Whether something that a comparison names is gone, so that not even whoever sees the whole record is told of it, and
+ *  the call may see all the rest. What is hidden from it alone is no such thing. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+function missesOnlyGone(eyes: Eyes, named: NamedIn): boolean {
+  const unseen = [...namedIn(named)].filter((isSeenBy) => !isSeenBy(eyes));
+  const whole = wholeEyes(eyes.state, eyes.project);
+  return unseen.length > 0 && unseen.every((isSeenBy) => !isSeenBy(whole));
 }
 
 /** One as it is read: what it proposes, as sent, but that a row against a norm that doesn't bind reads below it, and
