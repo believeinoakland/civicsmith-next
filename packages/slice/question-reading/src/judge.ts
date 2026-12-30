@@ -15,7 +15,7 @@ import {
 import { occurrenceAt } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { BASIS_NAME } from "./declare.ts";
-import { standsForAll } from "./duties.ts";
+import { isOwedTo, standsForAll } from "./duties.ts";
 import { type Earns, earnsOf, Look, stronger } from "./earns.ts";
 import { FOR_THE_TEAM } from "./legs.ts";
 import { compare, isNone, limitOf, type Now, namedBy, nowOf, type OccurrenceNow, reaches } from "./now.ts";
@@ -35,6 +35,8 @@ class Judged {
   readonly limited: boolean;
   readonly on: On;
   readonly earns: Earns;
+  /** The occurrence as a refusal goes by it. */
+  readonly refusing: OccurrenceNow;
   readonly stood: Omit<LegStood, "limited">;
   constructor(given: Omit<Judged, never>) {
     this.as = given.as;
@@ -44,6 +46,7 @@ class Judged {
     this.limited = given.limited;
     this.on = given.on;
     this.earns = given.earns;
+    this.refusing = given.refusing;
     this.stood = given.stood;
   }
 }
@@ -73,12 +76,16 @@ export const judgeLeg = (async (
   const { limitedTo } = on;
   const startedBy = held?.stood?.startedBy ?? null;
   const earns = await earnsOf(look, target, { about, limitedTo }, startedBy);
+  // Nobody is refused a duty that they see for an amount that they don't: that it is withheld is told by the letters.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const isTheirs = isNone(earns.occurrence) && (await isOwedTo(state, ctx, target));
+  const refusing = isTheirs ? null : earns.occurrence;
   if (leg.as !== "standing") {
     const refused = refusalNow(state, ctx, {
       target,
       held,
       now: earns.now,
-      occurrence: earns.occurrence,
+      occurrence: refusing,
       startedBy: earns.startedBy,
       limited,
       question: "id" in on ? on.id : null,
@@ -102,6 +109,7 @@ export const judgeLeg = (async (
     limited,
     on,
     earns,
+    refusing,
     stood: {
       startedBy: earns.startedBy,
       cited,
@@ -126,7 +134,7 @@ export const citableStill: typeof C.citableStill = (reading, _tx, ctx, question,
     target,
     held,
     now,
-    occurrence: before?.earns.occurrence ?? null,
+    occurrence: before?.refusing ?? null,
     startedBy: known?.startedBy ?? null,
     limited: (carried ?? (before as Judged)).limited,
     question: question?.id ?? null,

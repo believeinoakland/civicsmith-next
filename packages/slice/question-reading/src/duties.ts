@@ -101,6 +101,11 @@ export async function dutyRead(
   return isUnread ? "unread" : "unknown";
 }
 
+/** Whether the call reads that there is such a duty, whatever others are told of it. */
+export async function isOwedTo(state: State, ctx: CallContext, target: LegTarget): Promise<boolean> {
+  return target.kind === "occurrence" && isRead((await readBy(state, ctx, target))?.now ?? null);
+}
+
 /** How a duty stands: its state, or that there is none; `null` where that can't be told. */
 const standsAs = (now: OccurrenceNow): string | null =>
   isRead(now) ? now.occurrence.state : isNone(now) ? NO_DUTY : null;

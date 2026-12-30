@@ -409,6 +409,9 @@ export const Cases = casesObject({
       assert.deepEqual((await read("ann"))[0], ["gone"]);
       // To bo no amount of it is held any more, so that he can't tell whether it was ever due.
       assert.deepEqual([(await read("bo"))[0], (await read("bo"))[2]], [["occurrence_moved"], true]);
+      // Nor is he refused it: that would tell him of the amount.
+      const cites = async (who: "ann" | "bo") => t.judged(await t.held(later.id, who), t.cites(target), false, who);
+      assert.deepEqual([(await cites("ann")).ok, (await cites("bo")).ok], [false, true]);
     },
 
   // canon:zj8j2j — The obligation is derived on read from facts about the target
