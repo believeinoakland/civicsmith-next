@@ -60,3 +60,8 @@
 - nsqbx2hye's paper READ, ready (noticed.md, noticed-read.md); BUILDER going on claude/sm-b15-noticed (match + trigger's day); evidence fault waits for substrate/analysis
 - 5c READ, sound after large mends 6d381b86d; SECOND READER going (6d381b86d + mend of the ToldBy flaw on substrate/like-cases, s94rp3: a calculation over a draw of an acts table passes the gate). 5c merges after the gate
 - 5e: paper p19/b15-assist-acts/unit.md (nine kinds go beyond the pattern: ~3,040 lines, six PRs). BLIND READER going -> read.md. Then 5e alone is built (540 lines, part A judgeAsked) on sm-b15-assist-acts; the five others are NOT begun by #15 unless there is room
+- 8b with case-checks + the GATE written 20629a99b, untested by agreement; READER going; then its head hash goes to Port with p19/b14-binds left.md (run order)
+- 5e's paper READ, ready (unit-5e.md, 660 lines); BUILDER going on sm-b15-assist-acts; then 'rules' (norms_proposal, 330 lines); other seven not yet, identity match never. Number asked
+- 1254 = 5e; next free 1255. **Arch #33 (01:51): Bob weighs whether notices come before new features; nothing decided. Finish what is in hand; ASK ARCH before any unit after 5e** (rules, 9b, duties step 4, 10a...). Identity match not worth an AI: reason + tradeoff + canon entry into 5e's PR, for Arch to fold and tell Bob
+- took Port's change of kit/aside.ts (claude/ui-action 80f3e9165) into joint-ui. 1288 is in its last ci
+- 1288 (with 1284) MERGED. 1287: main taken in, pushed, lander on. Then joint-ui PR. 8b hash -> Port, who merges it onto claude/ui-action and runs all once after 1287

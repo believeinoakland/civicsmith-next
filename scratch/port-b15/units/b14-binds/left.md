@@ -1,33 +1,24 @@
-# Unit 8b: what is left (29 December 2026)
-## State on 30 December 2026, after Port's second reader (this first; it governs over what is below)
-Pushed; origin/main at 98b23fce0 is merged in. claude/br-joint-34 was NOT on origin/main then. Port #34 agreed that we write slice/case-checks, last. Every finding of findings-port-2.md and the flaw `nz5rje4tv` are mended (mends.md); the older `n98e54kzd` stands.
-**Ran and passed, on this code:** substrate/norm-binding and slice/norm-answers whole; edge/words' tests (that check ends as failed by the type check of slice/case-checks alone); slice/success-records/test/said.test.ts; ui/subjects/test/subjects.test.ts.
-**Never run:** slice/determinations (standing.cases.ts has new cases at the end of "that a line to the city..." and in "what goes with a document...") and the rest of slice/success-records. With the two patches laid on over 98b23fce0 everything compiles, tests, ui/matter, ui/subjects and app/plane too.
-**To do once br-joint-34 is on main:** merge main in before any run; the patches; "Still to write" below; then a case in success-records/test/workers/act-told.cases.ts and ui/matter with `partOf`, `reliance` and `outside`; then, once each: determinations, success-records, case-checks, ui/matter, ui/subjects, edge/words.
-Case-checks has three things more to heed than step 3 says: `isAnotherDays` and `bindingStated` go by `BindingTurnsOn` for the papers, not by `restsOn` alone (a benchmark no longer names each record that cuts a way); the days of the acts come from `daysToAsk`; and in `pins.ts` the correction of a body that an office measured is outside all of (`outsideAll`) moves whom a norm binds too.
+# claude/sm-b14-binds: what is left (30 December 2026; governs over old/left-30-dec-first.md)
+Pushed at 20629a99b. Both units are written; no pull request is open. In it: br-joint-34 at 506dcae43, small-p34-1 at 2d5d6c4e4, main at c414b763b. br-joint-34 has moved since (fcf653b4e, 45a59e446, d767961b1 and others, workbooks and redaction): take it in before any run.
+Descriptions: pr.md (8b, commits aef6366a1 to bdebcaf90), gate.md (5c's gate, 8af9c1a72 to 20629a99b). Notices: ids.txt.
 
-The two patches are new (the older ones in old/): with `boundOver` for the days of the acts and `groundsMaking` for `basisWords`. They applied and compiled before main was merged in. In step 3 below, `bindingStated` is to call `boundOver`. Once it compiles: a case with `partOf`, `reliance` and `outside` in success-records and in ui/matter.
+## Looked at
+The whole repository's type check passed (before the last documents were written); biome; package-keys; `canon merged --dry-run` names nothing "not stated" (it would raise h0j44b on ui/case, of slice/renditions, which is Port's).
+**No test was run on this code.** Passes from before (norm-binding, norm-answers and others, old/left-30-dec-first.md) no longer count: tools/world has changed.
 
-Branch claude/sm-b14-binds, stacked on claude/sm-b14-joint. **Not finished: `slice/case-checks` isn't in it,** so that package, and whatever is type-checked over it (slice/determinations' tests, slice/success-records, ui/*, app/plane), doesn't compile. It waits for claude/br-photos and material-trait: on 29 December neither was on origin/main (no branch of the second's name is on origin).
+## New or changed cases, never run
+- slice/case-checks: against.cases.ts (the new case on the days of the acts; `acted` in the older ones), beneath.cases.ts (last case).
+- slice/success-records: act-told.cases.ts ("that a rule binds the office as a part of another..."). slice/filings: sentences.cases.ts ("what a calculation over a frozen table...").
+- slice/determinations: judging.cases.ts (the calculation), and still standing.cases.ts of 8b (two cases).
+- ui/matter matter.test.ts and ui/subjects subjects.test.ts (one case each).
 
-## Once both are on origin/main
-1. Merge origin/main and claude/sm-b14-joint in; `pnpm install --frozen-lockfile`.
-2. `git apply case-checks-src.patch` and `case-checks-contract.patch` (here). With them everything compiled, tests too, on this branch before the last merge. They do: `bound.ts` (each fact and line by its document, bodies above, `outside` is as `benchmark` in `isAnotherDays`), `said.ts` (`BINDING_NOW`: `reliance`, `partOf`, `outside`), and the head's words on the days of the acts.
-3. Still to write:
-   - `cited.ts` `bindingStated`: ask `binds` and `boundAs` on the days of the acts (as `slice/norm-answers` gives them, `daysOfAct`, by what counts and may go), where the finding's determinations are of that office alone; told only where the answer is the same on each day, else as of the day the case is prepared. `because` says "as of <day>". `chain.ts` calls it with `offices`: it needs the acts too. `own-matter.ts` line 17 speaks of the day.
-   - `basisWords`: of `answer: "binds"` leave out `outside`; of `"benchmark"` say `outside` and `benchmark` alone (as `bindsBecause` of success-records does), so that no ground that doesn't make the answer is given.
-   - norms named by `partOf`/`outside` rest on papers: `making.rests` must reach the document of each fact and line named (as adoptions' are reached now), so that one that is withheld later ends the case.
-   - `pins.ts`: a new `form` (5; look at what the two branches made it), and for each of `measured` a mark over: `linesAboveMark` of each of `officesReadAlike(body)` and of each body of `bodiesAbove(.., null)`, alike, and `ownDaysOf` of the papers of those lines. `upwardMark` in slice/determinations/src/above.ts is the pattern. `by` there: `bodiesBound` now has reliances' and outside offices' bodies too.
-   - `moved.ts` (at "one that was the body measured"): move the finding where that mark is another; and `bore` for a body above that was corrected.
-   - `feeds.ts`: a binding change with `norms: []` (`allOf`) bears on a case that measures the office or a part of it, or that states a norm `allOf` issued or adopted.
-   - cases: each ground in words; a line's paper that may not go; a line recorded after the case is prepared ends it.
-4. Run: `pnpm check` of case-checks and success-records (its tests were not run: they rest on case-checks; it only compiled), then `pnpm check packages/slice/determinations packages/ui/matter packages/ui/subjects packages/edge/words`, which will take the passes already kept.
-5. `canon merged --dry-run` named no open question on this branch; package-keys passed. Look again.
+## The order to run
+1. determinations; 2. success-records; 3. case-checks; 4. filings; 5. case-signing, case-preparation; 6. breach-effects, action*, escalation, litigation-holds, filing-templates, plans, plan-replies, counsel-packets (only their worlds changed); 7. ui/matter, ui/subjects, edge/words, app/plane.
 
-## What ran, and passed
-norm-binding, standards, analysis, norm-answers (`pnpm check`, whole); determinations whole but its file standing.test.ts, where one new case had a fault of its own, mended, and that file then passed by `pnpm once`; ui/matter matter.test.ts; edge/words say and types.
-
-## To look at in reading
-- `slice/success-records` rests.ts: the papers of lines come by `stood.partOf`/`stood.rests` alone.
-- Risk is highest in determinations' changed.ts (`linesMoved`, `opened`): nothing told by a line that the call doesn't hear of.
-- ui/subjects (Port #33's) still cites m2h4y2 by its old title in standard.ts and standard-forms.ts: comments alone, not changed here.
+## For whoever reads it next
+The new cases were read against the code once, not twice. Least sure, by reading alone:
+- `countsOf` (tools/world-stances/src/like-cases.ts) counts over a frozen table WITHOUT rows, and a finding is concluded on that count, which rests on no document. If either is refused, give the table one use (`useOf` in like-cases' own tests).
+- against.cases.ts: which causes come, and in which order (`finding_moved`, `standard_changed`); that `confirmOffices` takes a correction back.
+- act-told.cases.ts: the outcome `asked_nothing` once the office is outside, and that `faults` stays empty.
+- src/measured.ts and `isTurned`: what ends a prepared case; src/bound.ts `answerOf` on the day of an act.
+- `actsHere` of slice/norm-answers is said in its comment to be "for `slice/policy-use`"; slice/success-records asks it now too. The comment wasn't touched.

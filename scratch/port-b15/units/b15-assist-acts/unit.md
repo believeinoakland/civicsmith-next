@@ -2,7 +2,9 @@
 
 Port B #15, 30 December 2026. Read in the code of claude/sm-b15-assist-acts (efc168c43) and the canon; nothing was run, nothing is built.
 
-**STOPPED for a blind reading.** 5e by itself follows the pattern. The nine kinds don't, for three reasons:
+**Read blind, 30 December 2026 (`read.md`). 5e is built from `unit-5e.md`, which stands in place of part A here. Of part B only the third kind (rules) is to be built next, without a shared `judgeAsked`; where part B below differs from `read.md`, `read.md` holds.**
+
+**Before that reading it said: stopped for a blind reading.** 5e by itself follows the pattern. The nine kinds don't, for three reasons:
 
 1. **Most have no page that shows what was proposed.** Only two have one: rules (Standard, `norm_proposals`) and a figure's place in a trail (Money trail, `readSet.proposed`). `openMoneyProposals`, `openTimeProposals`, `openObligationsProposals` and `openOrganisationsProposals`, and the accepting acts of the last three, are in no file of `ui/`. With an act that asks alone, a member would pay for work that nobody can see or decide on. The notice says "buttons after" and doesn't name this.
 2. **"Of what the member names" isn't enough for facts.** `25zm7h` allows a request for a basis, or an act "scoped to a body and a period", and never a sweep. `askForAnalysis` has no such scope, so it isn't the whole pattern.
@@ -30,10 +32,10 @@ The drawing stands (unit-5.md, 5e): `askForOfficeActs`, its row, the tray on Pow
 | A document or act removed or limited between asking and starting | `handOverJudge` answers `true` for such a kind today, so an AI would be paid for nothing. It asks `officeActsWorkStands` (as `analysisWorkStands`) | Same rule as at the asking, in one function |
 | "Kept inside the team" where only part of a document is | Refused for the whole document. `KeptReader` answers `null` for a document of which nothing is kept | Whether the part that matters is kept can't be told. *Cost:* the member reads such a document themselves |
 | A file held for its safety check after the asking | `over: file_waits`, as `READING_WORK` has it | The sentence stands |
-| Who may see the request | Members who joined the project; else the asker alone | `72p2gr`; the row names every act, its power or duty, and the document |
+| Who may see the request | Members who joined the project; else it is in the asker's queue alone, and is told on the page to whoever may see all it names | `72p2gr`; the row names every act, its power or duty, and the document |
 | A duty's page | Its tray waits for the reason given on a duty's page (5d). Power first | The contract takes both already |
 
-Contract added to `substrate/office-acts` (42,509 bytes): the act `ask_for_office_acts`, `officeActsWorkStands`, types `OfficeActsAsked`, `ActsOver` (over 20, or none), `ProjectUnknown`, `OutOfReach`, `DocumentUnknown`, `RouteAbsent`. `OFFICE_ACTS_WORK_KIND` takes `OfficeActsAsked` in place of `JsonValue`.
+Contract added to `substrate/office-acts` (42,509 bytes): the act `ask_for_office_acts`, `officeActsWorkStands`, types `OfficeActsAsked`, `TooMany` (over 20, or one twice; `ActsOver` is the read's, whose words say 200), `KeptFromAssistant`, `ProjectUnknown`, `OutOfReach`, `DocumentUnknown`, `RouteAbsent`. `OFFICE_ACTS_WORK_KIND` takes `OfficeActsAsked` in place of `JsonValue`.
 
 ## Part B. The nine kinds
 
@@ -114,11 +116,11 @@ That leaves `UNASKED` with themes, guides, the person's kind and the match. The 
 ## Decisions, as rulings (all technical; none Bob's words)
 
 1. **An act that asks lands only with the page where its proposals are decided on.** *Why:* else a member pays for what nobody sees. *Cost:* five pull requests, and the notice stays open until the last.
-2. **A member names the documents, 20 at most; never "this project" as a whole.** *Why:* `25zm7h`, no sweep. *Cost:* the button that the canon calls "Look for dates in this project" (`e9kx2j`), and "Look for it in this project" (`ctghwy`), asks for the documents first.
-3. **Money and dates need a body and days; duties, powers and posts a body; rules neither.** *Why:* the scope that `25zm7h` names; a duty or a post is asked for as the basis of what the page is about, and a rule's text is itself the basis. *Cost:* one ask for each body.
+2. **A member names one document for each request (mended by the reader: it said 20 at most); never "this project" as a whole.** *Why:* `25zm7h`, no sweep. *Cost:* the button that the canon calls "Look for dates in this project" (`e9kx2j`), and "Look for it in this project" (`ctghwy`), asks for the documents first.
+3. *(Mended by the reader: a request of one document for a named project is "for a basis or a claim", for every kind alike; body and days belong to the other way that `25zm7h` gives, a scope without a document.)* **Money and dates need a body and days; duties, powers and posts a body; rules neither.** *Why:* the scope that `25zm7h` names; a duty or a post is asked for as the basis of what the page is about, and a rule's text is itself the basis. *Cost:* one ask for each body.
 4. **No possible match is asked for.** *Why:* above. *Cost:* none seen; the page Same person finds them.
 5. **What was not asked for can't be proposed.** *Why:* the receiver can't tell. *Cost:* what an AI notices beside it is lost, unless it raises it as a question.
-6. **`substrate/entities` judges what is named, once.** *Why:* six packages would each have the same 40 lines. *Cost:* it stands beneath nearly all, so ci runs nearly every suite for that pull request.
+6. *(Struck by the reader: with one document it is some ten lines in each package, and none is owed until a third kind needs them.)* **`substrate/entities` judges what is named, once.** *Why:* six packages would each have the same 40 lines. *Cost:* it stands beneath nearly all, so ci runs nearly every suite for that pull request.
 
 ## For the reader to judge
 
