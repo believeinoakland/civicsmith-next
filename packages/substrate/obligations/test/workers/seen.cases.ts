@@ -256,10 +256,12 @@ export const Cases = casesObject({
           return [one];
       }
     };
+    const readAt = async (name: string, ctx: CallContext, asOf: string) => {
+      const occurrence = [...keys].find(([, one]) => one === name)?.[0] as string;
+      return value(await occurrenceAt(w.obligations, ctx, { obligation: dutyOf(name), occurrence, asOf })).occurrence;
+    };
     const figureAt = async (asOf: string) => {
-      const occurrence = [...keys].find(([, name]) => name === "bare")?.[0] as string;
-      const read = value(await occurrenceAt(w.obligations, w.ctx.bo, { obligation: dutyOf("bare"), occurrence, asOf }));
-      const { state, reason, met, evidence } = read.occurrence;
+      const { state, reason, met, evidence } = await readAt("bare", w.ctx.bo, asOf);
       return [state, reason, met, evidence.map(({ calculation }) => calculation)];
     };
     const all = async () =>
@@ -309,6 +311,12 @@ export const Cases = casesObject({
     assert.deepEqual(
       [await lastOf(w.ctx.ann), await lastOf(w.ctx.bo)],
       ["2026-03-04T16:00:00Z", "2026-03-04T18:00:00Z"],
+    );
+    // That it is stale is told to who reads the duty, and never by what, whose id may name what they can't see.
+    const { evidence } = await readAt("stale", w.ctx.bo, "2026-03-04T18:00:00Z");
+    assert.deepEqual(
+      evidence.map(({ current, ...one }) => [current, "stalings" in one]),
+      [[false, false]],
     );
     // Stale to nobody any more, it takes from neither what they were told.
     staled = "no more";

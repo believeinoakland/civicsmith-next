@@ -755,6 +755,8 @@ export function deriveOccurrence(
     sight: MatchSight,
     evidence: readonly Measured[],
   ) => Standing;
+  /** The evidence as it was read, with what makes any of it stale, which no occurrence answers. */
+  readonly evidenceHeld: readonly Measured[];
   /** What the sources of evidence were asked. */
   readonly ask: EvidenceAsk;
   readonly unread: readonly SourceUnread[];
@@ -880,12 +882,14 @@ export function deriveOccurrence(
       met: comesTo === "met" || comesTo === "met_late" ? dates.met : null,
       match,
       ...(takenBack === null ? {} : { matchTakenBack: takenBack }),
-      evidence,
+      // canon:m3nb22 — A count is a disclosure
+      evidence: evidence.map(({ stalings: _, ...one }) => one),
       derivation,
     },
     none,
     lies,
     by: (reader, lies, own, sight, evidence) => by(reader, lies, datesBy(own, sight, evidence)),
+    evidenceHeld: evidence,
     ask,
     unread,
     matches: matchesOf(rows),

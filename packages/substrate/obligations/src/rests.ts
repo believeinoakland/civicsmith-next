@@ -269,8 +269,8 @@ export function metSeen(
 const LATE: ReadonlySet<string> = new Set(["overdue", "met_late"]);
 
 /** Whether a change to one of those, or one that rests on a calculation, holds for a call that is in more projects than its
- *  reading goes by (`isCut`), and so may see another day, match or calculation than its reading does, or that this is stale: where those that govern for it, of what was made by
- *  then, and what dates them, are what the change rests on. Any other call is told each change of its reading. */
+ *  reading goes by (`isCut`), and so may see another day, match or calculation than its reading does, or that this is stale: where those that govern for it, of the matches made by
+ *  then and the calculations as they are now, and what dates them, are what the change rests on. Any other call is told each change of its reading. */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 function lateStands(state: ObligationsState, ctx: CallContext, row: Record<string, unknown>, rests: Rests): boolean {
   const told = toldIn(rests);

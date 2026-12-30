@@ -256,7 +256,7 @@ const triggerKey = ({ trigger, resting }: Given): string =>
  *  change recorded before rests on. Any other is to each reading as it is to the whole record. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:m3nb22 — A count is a disclosure
-function entriesOf({ occurrence: { evidence }, outsiders }: Derived, recorded: readonly Row[]) {
+function entriesOf({ evidenceHeld: evidence, outsiders }: Derived, recorded: readonly Row[]) {
   const named = (one: { readonly source: string; readonly calculation: string }) =>
     measuredIn(one.source, one.calculation);
   const rested = new Set(recorded.flatMap((row) => json<Rests>(row.rests).evidence ?? []).map((one) => named(one)));
@@ -278,8 +278,8 @@ function entriesOf({ occurrence: { evidence }, outsiders }: Derived, recorded: r
   return {
     keys: [...limited, ...[...staling.values()].flat()],
     /** The evidence of a derivation as a reading has it. */
-    of: ({ occurrence }: Derived, set: readonly string[]): readonly Measured[] =>
-      occurrence.evidence.flatMap((one) => {
+    of: ({ evidenceHeld }: Derived, set: readonly string[]): readonly Measured[] =>
+      evidenceHeld.flatMap((one) => {
         const by = staling.get(named(one));
         const current = by === undefined ? one.current : !by.some((key) => set.includes(key));
         return sees(named(one), set) ? [{ ...one, current }] : [];
