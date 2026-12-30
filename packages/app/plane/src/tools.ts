@@ -15,7 +15,7 @@ import {
 import { heldDocument, linksOf, suggestHeldCapture } from "@civicsmith/intake-review";
 import { besideText, readText, unreadOf } from "@civicsmith/intake-text";
 import { FLAG_FREE_WORDS, flagForRedaction } from "@civicsmith/intake-withholding";
-import { type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { correspondence } from "@civicsmith/slice-action";
 import { actions, clocks, openActionProposals, proposeForAction, readAction } from "@civicsmith/slice-action-dates";
 import { openStatementProposals, proposeStatements, readLens } from "@civicsmith/slice-bias";
@@ -99,6 +99,7 @@ import {
   proposeToObligations,
   readObligation,
 } from "@civicsmith/substrate-obligations";
+import { openOfficeActsProposals, proposeToOfficeActs, readOfficeActs } from "@civicsmith/substrate-office-acts";
 import {
   careerOf,
   holderAt,
@@ -270,13 +271,13 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
   ],
 };
 /** What comes with one kind of work alone: what shows a judge its two sides, who sees nothing else; what tries a recipe,
- *  which tells more at every call than any other look; what tells lint, which that work alone explains; and what reads a
- *  plan, for which the part that checks has no room. What was proposed for one before is none of them, since an AI's words
+ *  which tells more at every call than any other look; what tells lint, which that work alone explains; what tells what
+ *  offices said of their acts, which the work that asks for that goes by; and what reads a plan, for which the part that checks has no room. What was proposed for one before is none of them, since an AI's words
  *  bear out nothing. */
 // canon:qtt0qv — The judgment sees only the two sides and their immediate context
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 const WITH_ITS_WORK: readonly unknown[] = [
-  ...[...ofJudging<unknown>(pairsToJudge), trialEvaluation, readWorkbook],
+  ...[...ofJudging<unknown>(pairsToJudge), trialEvaluation, readWorkbook, readOfficeActs],
   ...[readActionPlan, plans, planTimeline, legalBeside],
 ];
 const partsOf = (op: unknown): readonly AiPart[] =>
@@ -474,6 +475,17 @@ const madeFor =
     put(sent, ["proposal", ...place], project);
 const forProject = madeFor("project");
 
+/** Puts nothing in place of an act, or of a passage in a document, that the work wasn't asked about. */
+// canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
+function ofActsAsked(sent: Json, ask: Json): Json {
+  const act = canonicalJson(at(sent, "proposal", "act"));
+  const isAsked = listAt(ask, "acts").some((one) => canonicalJson(one) === act);
+  const kept = isAsked ? sent : put(sent, ["proposal", "act"], null);
+  return at(sent, "proposal", "cites", "document") === at(ask, "document")
+    ? kept
+    : put(kept, ["proposal", "cites"], null);
+}
+
 /** What was suggested of a held document; none where a member had taken it up already. */
 const heldSuggested: ProposesOf["made"] = (answer) =>
   at(answer, "takenUp") === true ? null : thingOf(textAt(answer, "suggestion"));
@@ -581,6 +593,17 @@ const PROPOSALS: readonly Proposal[] = [
     "propose_reading",
     listed(openOrganisationsProposals),
     { parts: [], named: ["label"], worded: AS_NAMED },
+  ],
+  // It names an act and a document, and only those that were asked about: the rest is sent as nothing, which its owner
+  // refuses.
+  [
+    proposeToOfficeActs,
+    "propose_reading",
+    listed(openOfficeActsProposals),
+    {
+      ...{ parts: [], quotes: ["words"], ofAsk: ofActsAsked },
+      worded: 'Say why as what the words show: "It says why the fee was waived."',
+    },
   ],
   [proposeToTime, "propose_reading", listed(openTimeProposals), { parts: [] }],
   // It comes with its work alone, since a member who hasn't switched suggestions on is given none, and no run's call

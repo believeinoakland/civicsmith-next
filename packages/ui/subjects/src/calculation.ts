@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Calculation, Workbook } from "@civicsmith/substrate-analysis";
+import type { Table } from "@civicsmith/substrate-datasets";
 import {
   type Ask,
   act,
@@ -37,7 +38,19 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { actsOn, askActs, isOfDuty, usesIn } from "./acts-table.ts";
 import { askAboutRemark, askHow, askWhatColumnsHold, forWhichProject, whereItWaits } from "./calculation-asking.ts";
+import {
+  askColumns,
+  askMeasure,
+  askMeasured,
+  isMeasure,
+  measureInLine,
+  measureOn,
+  methodTold,
+  shareInLine,
+  tableMeasured,
+} from "./calculation-behind.ts";
 import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
 import { askLabels, chosenInLine, figureSaid, figuresShown } from "./calculation-figures.ts";
@@ -53,6 +66,7 @@ import {
   tieAnInput,
   workOut,
 } from "./calculation-forms.ts";
+import { comparing, otherwise } from "./calculation-measure.ts";
 import {
   type Acceptance,
   BEGUN,
@@ -72,6 +86,8 @@ import {
   type SourceKey,
   type SpotRead,
   TYPES,
+  teamLine,
+  teamOnly,
   valueSaid,
 } from "./calculation-page.ts";
 import { askProposed, proposedOn } from "./calculation-proposed.ts";
@@ -207,6 +223,7 @@ const LABELS_READ = "labels";
 /** How it was worked out: each step, what went in and how good each is, and where it stands. */
 function method(view: CalculationView, given: Calculation, names: Names, from: From): View {
   const { results, methodNote, inputs, grade, accepted, passagesUndetermined } = given;
+  const told = isMeasure(view, given) ? methodTold(view) : undefined;
   return section(
     "screen.calculation.method",
     together(
@@ -237,7 +254,7 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
                 beneath: [
                   inputRows === null ? null : said({ key: "screen.calculation.rows-in", values: { count: inputRows } }),
                   ...asideOf(setAside),
-                  ...conditionsOf(given, step),
+                  ...conditionsOf(given, step, told),
                 ],
               }),
             ),
@@ -276,7 +293,8 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
       standing(view, given),
       layout(
         "acts",
-        opens(view, "work", "screen.calculation.work", accepted !== null),
+        // A measure is asked anew of a table made anew, and never worked out again over another.
+        isMeasure(view, given) ? null : opens(view, "work", "screen.calculation.work", accepted !== null),
         opens(view, "table", "screen.calculation.declare-table"),
         opens(view, "ask", "screen.calculation.ask"),
         accepting(view, given),
@@ -587,6 +605,7 @@ const overThis = ({ readings, memory, remember, liking }: CalculationView): View
         atTimes(readings.over) ?? { is: "waiting" },
         ({ items, next }) =>
           together(
+            items.some((one) => shareInLine(one) !== null) ? note("screen.calculation.over-measures") : null,
             layout(
               "sheet",
               ...items.map((one) =>
@@ -594,8 +613,14 @@ const overThis = ({ readings, memory, remember, liking }: CalculationView): View
                   key: one.id,
                   mark: withIcon("finding"),
                   words: strong(link(calculationAt(one.id), written(one.question))),
-                  end: resultSaid(one),
-                  beneath: [doubtOf(one), chosenInLine(one), removedSaid(wentOf(one), liking.language)],
+                  // Of a measure before a day and since, its two numbers stand together, beneath.
+                  end: (shareInLine(one) ?? { end: resultSaid(one) }).end,
+                  beneath: [
+                    ...(shareInLine(one) === null ? [] : measureInLine(one)),
+                    doubtOf(one),
+                    chosenInLine(one),
+                    removedSaid(wentOf(one), liking.language),
+                  ],
                 }),
               ),
             ),
@@ -611,8 +636,20 @@ const overThis = ({ readings, memory, remember, liking }: CalculationView): View
 
 /** A table that was read in: its columns, its first rows, what could not be read of it and what was left out of it. */
 const tableOn = (view: CalculationView): View =>
-  state(atTimes(view.readings.table) ?? { is: "waiting" }, ({ given: { table, rows }, more: { from, says } }) =>
-    together(
+  state(atTimes(view.readings.table) ?? { is: "waiting" }, ({ given: { table, rows }, more }) => {
+    const { from, says } = more;
+    const uses = usesIn(table);
+    if (uses !== null || isOfDuty(table))
+      return together(
+        keptInTeam(table),
+        layout("note", sourceOf(table, from)),
+        layout("note", readInBy(table, from)),
+        removedSaid([...table.editionsRemoved, ...table.standingRemoved], view.liking.language),
+        // No page makes a table of a duty's acts, so none says more of one than that.
+        uses === null ? null : [actsOn(view, table, uses, more), comparingOn(view, table), askedAndOver(view)],
+      );
+    return together(
+      keptInTeam(table),
       layout("note", sourceOf(table, from)),
       layout("note", readInBy(table, from)),
       table.vintage === null ? null : layout("note", vintageOf(table)),
@@ -652,23 +689,56 @@ const tableOn = (view: CalculationView): View =>
       ),
       formsOn(view, { table }),
       view.memory.form === "ask" ? askWhatColumnsHold(view, table) : null,
-      askedHere(view, { but: [] }),
-      overThis(view),
-      spotCheckOn(
-        view,
-        view.memory.draw,
-        [{ key: table.key, set: table.key, says: said("screen.calculation.every-row-of-it") }],
-        subsection(
-          "screen.calculation.draws",
-          drawsListed(
-            atTimes(view.readings.draws) ?? { is: "waiting" },
-            table.key,
-            view.memory.turnedDraws[table.key] ?? [],
-            turnDraws(view, table.key),
-          ),
+      underTable(view, table),
+    );
+  });
+/** What stands beneath any table: the work asked for on it, and what was worked out over it. No sample is drawn of acts:
+ *  a visit's yes or no to a question of the member's own would be their word on what the office did. */
+const askedAndOver = (view: CalculationView): View => together(askedHere(view, { but: [] }), overThis(view));
+/** Beneath one that was read in, the samples of its rows too. */
+const underTable = (view: CalculationView, table: Table): View =>
+  together(
+    askedAndOver(view),
+    spotCheckOn(
+      view,
+      view.memory.draw,
+      [{ key: table.key, set: table.key, says: said("screen.calculation.every-row-of-it") }],
+      subsection(
+        "screen.calculation.draws",
+        drawsListed(
+          atTimes(view.readings.draws) ?? { is: "waiting" },
+          table.key,
+          view.memory.turnedDraws[table.key] ?? [],
+          turnDraws(view, table.key),
         ),
       ),
     ),
+  );
+/** That a table of acts can go nowhere, by what it was asked for. */
+const keptInTeam = ({ frozen, capture }: Table): ViewPart =>
+  teamLine({
+    states: frozen?.of === "occurrences",
+    people: frozen?.classBy?.by === "table" && frozen.classBy.ofPeople,
+    ofActs: capture === null,
+  });
+/** Whether a calculation is over acts, of a table or picked, whichever recipe it goes by, or that can't be read. */
+const isOverActs = (view: CalculationView, is: Calculation): boolean => {
+  const tells = atTimes(view.readings.tells);
+  if (isMeasure(view, is)) return true;
+  return tells?.is === "read" ? tells.value.ofActs : tells !== undefined && tells.is !== "waiting";
+};
+/** The way to compare the acts of a table, where it has any. */
+const comparingOn = (view: CalculationView, table: Table): View =>
+  together(
+    layout(
+      "acts",
+      table.rows === 0 ? null : opens(view, "measure", "screen.calculation.measure", true),
+      opens(view, "ask", "screen.calculation.ask"),
+    ),
+    view.memory.form === "measure"
+      ? section("screen.calculation.measure", comparing(view, table.key, table.focus))
+      : null,
+    view.memory.form === "ask" ? formsOn(view, { table }) : null,
   );
 
 /** The parts of a page that is of no calculation: a table, a trail, a sample, or nothing yet. */
@@ -740,6 +810,10 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
   );
 }
 
+const askActsOf = (table: Table, turned: Turned) => {
+  const uses = usesIn(table);
+  return uses === null ? {} : askActs(table, uses, turned);
+};
 const askSpot = (draw: string): Ask<SpotRead> => look(OPS.spotCheck, { draw, confidence: null });
 /** Of what a calculation counts, which it tells itself: the sample it rests on, where none was drawn here since, and the
  *  samples drawn from each table or set. */
@@ -791,6 +865,8 @@ export const calculation: Screen<Reads, Memory> = {
           documents: inputs.flatMap(({ ref }) => ("figure" in ref ? [ref.cites.document] : [])),
         })),
         rests: askRests(of.id, memory),
+        tells: look(OPS.whatCalculationTells, { calculation: of.id }),
+        measured: askMeasured(of.id, memory.shownBy),
         workbook: named(look(OPS.readWorkbook, { calculation: of.id }), ({ bindings }) => ({
           documents: bindings.flatMap(({ source: from }) => ("cites" in from ? [from.cites.document] : [])),
         })),
@@ -802,8 +878,13 @@ export const calculation: Screen<Reads, Memory> = {
             table.standing.passage !== null && {
               says: look(OPS.heldDocument, { document: table.standing.passage.document }),
             }),
+          ...askActsOf(table, memory.turnedActs),
         })),
         draws: askDrawsFrom(of.id, memory.turnedDraws[of.id] ?? []),
+      }),
+      ...(form === "measure" && {
+        ...(of.of === "table" && { columns: askColumns(of.id) }),
+        ...(memory.measuring.asked !== null && { counted: askMeasure({ asked: memory.measuring.asked }, null) }),
       }),
       ...(form === "visit" && {
         accounts: look(OPS.myObservations, { after: after(memory.turnedAccounts), limit: ACCOUNTS }),
@@ -870,17 +951,27 @@ export const calculation: Screen<Reads, Memory> = {
         return together(
           doubtOf(is) === null ? null : layout("note", doubtOf(is)),
           removedSaid(wentOf(is), view.liking.language),
-          is.engine === "workbook" ? note("screen.calculation.by-workbook") : cameTo(is),
-          countedApart(is),
+          teamOnly(view),
+          is.engine === "workbook"
+            ? note("screen.calculation.by-workbook")
+            : isMeasure(view, is)
+              ? measureOn(view, is, otherwise(view, is, tableMeasured(is) ?? ""))
+              : cameTo(is),
+          isMeasure(view, is) ? null : countedApart(is),
           againstTarget(is),
-          is.engine === "workbook" ? null : method(view, is, names, { again: is }),
+          // Its steps hold the number too, which never stands without what it leaves out.
+          is.engine === "workbook" || (isMeasure(view, is) && methodTold(view) === undefined)
+            ? null
+            : method(view, is, names, { again: is }),
           spreadsheet(
             view,
             is.engine === "workbook"
               ? state(atTimes(view.readings.workbook) ?? { is: "waiting" }, (book) => workbookOn(view, is, book))
               : null,
           ),
-          spotCheckOn(view, view.memory.draw ?? rested, frames, drawsOver(view, is, frames)),
+          rested === null && isOverActs(view, is)
+            ? null
+            : spotCheckOn(view, view.memory.draw ?? rested, frames, drawsOver(view, is, frames)),
         );
       }),
     );

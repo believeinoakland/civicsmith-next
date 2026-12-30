@@ -8,6 +8,7 @@ import type { AnalysisAsked } from "@civicsmith/substrate-analysis-proposals";
 import type { Table } from "@civicsmith/substrate-datasets";
 import {
   act,
+  type Choice,
   called,
   form,
   type Given,
@@ -28,20 +29,22 @@ import { OPS } from "./ops.ts";
 import { AT, atTimes, gapless, menu, note } from "./parts.ts";
 
 const SEES: readonly ProjectStanding["position"][] = ["joined", "owner"];
+/** The member's projects to choose from, each by its name. */
+export const projectsOf = (all: readonly ProjectStanding[]): readonly Choice[] =>
+  all
+    .filter(({ position }) => SEES.includes(position))
+    .map(({ project, name }) => ({ value: project as string, words: called(name) }));
 /** The project a request is for: what is limited to one is read in that one alone. None is chosen for the member. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export function forWhichProject(view: CalculationView): ViewPart {
   const projects = atTimes(view.readings.projects);
   if (projects?.is === "refused" || projects?.is === "unreached") return note("screen.calculation.projects-unread");
-  const mine = projects?.is === "read" ? projects.value.filter(({ position }) => SEES.includes(position)) : [];
+  const mine = projects?.is === "read" ? projectsOf(projects.value) : [];
   if (mine.length === 0) return null;
   return menu(
     at(view, "project"),
     "screen.calculation.ask-project",
-    [
-      { value: "", words: said("screen.calculation.ask-no-project") },
-      ...mine.map(({ project, name }) => ({ value: project as string, words: called(name) })),
-    ],
+    [{ value: "", words: said("screen.calculation.ask-no-project") }, ...mine],
     "screen.calculation.ask-project-help",
   );
 }

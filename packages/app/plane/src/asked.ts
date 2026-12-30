@@ -1,6 +1,6 @@
 // What is told of the work that members ask for: of each kind, which sentence says it, what it names, what it is about,
-// and whether it can still be done. A new kind that members ask for gets a row in `ASKED`; one that nobody asks for, only
-// a run started directly, stands in `UNASKED`. A kind with neither stops the start.
+// and whether it can still be done. A new kind that members ask for gets a row in `ASKED`; one that no member can ask
+// for stands in `UNASKED`. A kind with neither stops the start.
 import { type FileSafety, useOf } from "@civicsmith/intake-file-safety";
 import { READING_WORK } from "@civicsmith/intake-interpretation";
 import type { ActiveProjectReader } from "@civicsmith/kernel-authority";
@@ -70,6 +70,8 @@ type Reads = {
   readonly filings: Filings;
   readonly determinations: Determinations;
   readonly plans: Plans;
+  /** What a power lets its office do, as the call reads it today; `null` where it can't. */
+  readonly powerNamed: (ctx: CallContext, id: string) => string | null;
 };
 /** A thing a request names, by what it is to be looked up as. */
 type Thing = { readonly is: keyof typeof SEES; readonly id: string };
@@ -122,6 +124,8 @@ const seesProject = ({ sight }: CallContext, id: string): boolean =>
 const SEES = {
   /** Whatever the record tells of by its id: a question, a document, an event, an entity, a fact, a calculation. */
   record: ({ record }: Reads, ctx: CallContext, id: string) => heldAndVisible(record, ctx, id as Id<string>).ok,
+  /** The same, told apart since it has a page of its own. */
+  power: ({ record }: Reads, ctx: CallContext, id: string) => heldAndVisible(record, ctx, id as Id<string>).ok,
   project: (_: Reads, ctx: CallContext, id: string) => seesProject(ctx, id),
   norm: ({ norms }: Reads, ctx: CallContext, id: string) => normOf(norms, ctx, id as never).ok,
   table: ({ datasets }: Reads, ctx: CallContext, id: string) => countedOf(datasets, ctx, { table: id as never }).ok,
@@ -157,6 +161,10 @@ const actionOver = ({ actions }: Reads, ctx: CallContext, id: string | null): Ov
   const read = id === null ? null : actionOf(actions, ctx, id);
   if (read === null || !read.ok) return "hidden";
   return read.value.state === "resolved" || read.value.state === "abandoned" ? "action_closed" : null;
+};
+const documentOver = ({ safety }: Reads, ctx: CallContext, document: string): Over => {
+  const use = useOf(safety, ctx, document as Id<string>, null);
+  return use.ok && use.value.use === "held" ? "file_waits" : null;
 };
 const analysisOver: Row<AnalysisWork>["over"] = async ({ analysisProposals }, ctx, ask, project) =>
   (await analysisWorkStands(analysisProposals, ctx, project, ask)) ? null : "file_waits";
@@ -291,10 +299,21 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     names: ({ document, for: purpose }) => [
       ...[as("record")(document), ...maybe("record", purpose?.question), ...maybe("project", purpose?.project)],
     ],
-    over: ({ safety }, ctx, { document }) => {
-      const use = useOf(safety, ctx, document as Id<string>, null);
-      return use.ok && use.value.use === "held" ? "file_waits" : null;
-    },
+    over: (reads, ctx, { document }) => documentOver(reads, ctx, document),
+  }),
+  row(OFFICE_ACTS_WORK_KIND, {
+    says: "office_acts",
+    // The power first: what comes back is decided on its page.
+    names: ({ document, acts }) => [
+      ...acts.flatMap((act) =>
+        "power" in act ? [as("power")(act.power), as("record")(act.event)] : [as("record")(act.obligation)],
+      ),
+      as("record")(document),
+    ],
+    about: { kind: "power" },
+    titled: ({ powerNamed }, ctx, { acts: [first] }) =>
+      first !== undefined && "power" in first ? powerNamed(ctx, first.power) : null,
+    over: (reads, ctx, { document }) => documentOver(reads, ctx, document),
   }),
   row(FOLLOW_WORK, {
     says: "follow",
@@ -364,10 +383,11 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
   }),
 ]);
 
-/** The kinds that a run is started for directly, and no member asks for by an act of its package. */
+/** The kinds that no member can ask for by an act. A run of their part has the tools of themes and guides; those of money,
+ *  norms, time, obligations and organisations can't be asked for yet, and nothing proposes them (notice nn913fa1k). */
 const UNASKED: ReadonlySet<string> = new Set(
   [
-    ...[...MONEY_WORK_KINDS, NORMS_WORK_KIND, TIME_WORK_KIND, THEME_PLACEMENT_WORK, OFFICE_ACTS_WORK_KIND],
+    ...[...MONEY_WORK_KINDS, NORMS_WORK_KIND, TIME_WORK_KIND, THEME_PLACEMENT_WORK],
     ...[...OBLIGATIONS_WORK_KINDS, ...ORGANISATIONS_WORK_KINDS, ...GUIDE_WORK_KINDS],
   ].map(({ name }) => name),
 );
