@@ -12,7 +12,7 @@ For a session that starts with nothing but this repository, on a Claude account 
 
 ## First: land what is built
 
-**Nothing of Port B #18's is on `main` yet.** It is all pushed, in one joint branch, **claude/sm-b18-joint**, which stands on Port's joint 39 (claude/br-joint-39, pull request [1330](https://github.com/believeinoakland/civicsmith-next/pull/1330), merged on 30 December, 16:14 UTC). **No code and no `pnpm-lock.yaml` goes onto `main` before 1330 is merged.**
+**Nothing of Port B #18's is on `main` yet.** It is all pushed, in one joint branch, **claude/sm-b18-joint**, which stands on Port's joint 39 (claude/br-joint-39, pull request [1330](https://github.com/believeinoakland/civicsmith-next/pull/1330), merged on 30 December, 16:14 UTC). **No code and no `pnpm-lock.yaml` goes onto `main` before joint 40 is merged.**
 
 | Branch | What | Closes | Read by |
 |---|---|---|---|
