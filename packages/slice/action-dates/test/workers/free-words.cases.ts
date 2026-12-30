@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, at, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
-import { paragraph } from "@civicsmith/world/slice-content";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   ACTION_DATES_PACKAGE,
@@ -111,8 +110,8 @@ export const Cases = casesObject({
     const proposed = date(action, "Ask about the fine");
     const dated = await sent(w, { ai: "ann", over: { kind: "record" } }, proposed);
     await w.done("ann", setActionProposalAside, { proposal: dated, reason: "Not yet." });
-    const cites = { document, extent: paragraph(0) };
-    const content = { ...proposed, basis: { basis: "commitment", date: day("2027-01-20"), cites } };
+    const cites = { document, extent: { kind: "doc-para", ref: "¶1", para: 0 } } as const;
+    const content = { ...proposed, basis: { basis: "commitment", date: day("2027-01-20"), cites } } as const;
     const { seen } = await shown(w, action);
     const taken = { uptake: "edited", content } as const;
     await w.done("ann", acceptForAction, { proposal: dated, taken, seen, reason: null });
