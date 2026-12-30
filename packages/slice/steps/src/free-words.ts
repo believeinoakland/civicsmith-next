@@ -1,6 +1,7 @@
 // Where an AI's own words stand in a step that it proposes, what a call is told of them, whose they are once a member took
 // one up, and what is left of them once something that the AI's run had read is expunged.
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { askHold, sql } from "@civicsmith/kernel-store";
 import {
   freeWordsOf,
@@ -78,6 +79,23 @@ export function tellingTo(eyes: Eyes): (one: Proposal) => Proposal | null {
 export const isWordTold = ({ content, reason }: Proposal): boolean =>
   content.propose === "step" || content.why !== "" || reason !== null;
 
+const ANY_WHY = { proposal: { why: "any" } };
+/** Whether a call may be told whatever words a proposal holds. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const readsAllOf = (state: StepsState, ctx: CallContext, { by, machine, at }: Proposal): boolean =>
+  proposalsTold(state.given.work, ctx, STEP_FREE_WORDS)({ by, machine, at }, ANY_WHY) === ANY_WHY;
+/** What rests on what an AI's run had read beside the work itself: why it was proposed, but where a member made that
+ *  theirs, and why it was set aside; `null` where neither stands. */
+export function restOf(one: Proposal): { readonly why: string; readonly reason: string | null } | null {
+  if (!one.machine) return null;
+  const how = howTaken(one);
+  const isTheirs =
+    how !== null &&
+    (how.uptake === "as_proposed" || (how.content as { readonly why?: unknown }).why === one.content.why);
+  const why = isTheirs ? "" : one.content.why;
+  return why === "" && one.reason === null ? null : { why, reason: one.reason };
+}
+
 /** Removes for good the AI's own words of all that one run proposed from an instant on, by the hold's answer for the
  *  whole team, since what they rest on is another thing than the step: one that nobody took up goes whole, where it is a
  *  step, and else why; of one taken up, what no member made theirs; and why it was set aside. By whom and when stay, and
@@ -92,11 +110,13 @@ export const forgetStepWords =
         let went = false;
         for (const row of runIn(
           tx,
-          sql`SELECT p.*, w.work, w.why, w.reason FROM ${PROPOSAL} p JOIN ${PROPOSAL_WORDS} w ON w.proposal = p.proposal WHERE p.by_actor = ${by} AND p.machine = 1 AND p.at >= ${from} AND p.gone = 0 ORDER BY p.n`,
+          sql`SELECT p.*, w.work, w.why, w.reason FROM ${PROPOSAL} p JOIN ${PROPOSAL_WORDS} w ON w.proposal = p.proposal WHERE p.by_actor = ${by} AND p.machine = 1 AND p.at >= ${from} ORDER BY p.n`,
         )) {
+          // Of one whose work went with the step's words a hold kept the rest, which goes now.
+          const isGone = row.gone === 1;
           const one = proposalOf(row);
           const { proposal, content, reason } = one;
-          const left = withoutFreeWords(STEP_FREE_WORDS, plain(content), howTaken(one));
+          const left = isGone ? null : withoutFreeWords(STEP_FREE_WORDS, plain(content), howTaken(one));
           if (left === plain(content) && reason === null) continue;
           const cleared = clear({ tx, by: member, ground, hold }, PROPOSAL_WORDS, { proposal });
           if (!cleared.ok) return cleared;

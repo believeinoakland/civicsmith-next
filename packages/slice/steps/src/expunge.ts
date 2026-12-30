@@ -20,10 +20,10 @@ import { type ActRefused, actedOn, type Barred } from "./acting.ts";
 import { handOver } from "./consumers.ts";
 import { toldTo } from "./costs.ts";
 import { lookShown } from "./finds.ts";
-import { isWordTold } from "./free-words.ts";
+import { isWordTold, readsAllOf, restOf } from "./free-words.ts";
 import { FEED_MOST, STEP_TEXT_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
-import { proposalSeen } from "./proposals.ts";
+import { type Proposal, proposalOf, proposalSeen } from "./proposals.ts";
 import { actShown } from "./reading.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, nextPosition, runIn, StepsState } from "./state.ts";
@@ -126,18 +126,32 @@ async function goingOf(eyes: Eyes, step: Step, what: readonly string[]): Promise
 }
 
 /** The acts on a step that wrote the same words as those named, which go with them, and the proposals the words came
- *  from. */
+ *  from; with those that lost their work so before, of which a hold kept what the AI wrote beneath (`leave`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function wherever(state: StepsState, step: string, words: readonly string[]) {
   const named = JSON.stringify(words);
   const texts = sql`SELECT DISTINCT o.act FROM ${WORDS} o JOIN ${WORDS} g ON g.words = o.words WHERE g.act IN (SELECT value FROM json_each(${named})) AND o.step = ${step}`;
   const acts = state.rows(texts).map((row) => String(row.act));
-  const proposals = state
-    .rows(
-      sql`SELECT p.proposal FROM ${PROPOSAL} p JOIN ${PROPOSAL_WORDS} w ON w.proposal = p.proposal WHERE p.became = ${step} AND p.propose = 'step' AND w.work IN (SELECT words FROM ${WORDS} WHERE act IN (SELECT value FROM json_each(${named})))`,
-    )
-    .map((row) => String(row.proposal));
-  return { acts, proposals };
+  const proposals = state.rows(
+    sql`SELECT p.*, w.work, w.why, w.reason FROM ${PROPOSAL} p JOIN ${PROPOSAL_WORDS} w ON w.proposal = p.proposal WHERE p.became = ${step} AND p.propose = 'step' AND (p.gone = 1 OR w.work IN (SELECT words FROM ${WORDS} WHERE act IN (SELECT value FROM json_each(${named}))))`,
+  );
+  return {
+    acts,
+    proposals: proposals.filter((row) => row.gone !== 1).map(proposalOf),
+    left: proposals.filter((row) => row.gone === 1).map((row) => String(row.proposal)),
+  };
+}
+/** Takes a proposal's words, but for what an AI wrote beneath the step's own, which is kept where nobody is shown it. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+function leave(clearing: Clearing, one: Proposal, bundle: string | null): Judged<true, HoldInPlace | HoldUnknown> {
+  const rest = restOf(one);
+  const cleared = clear(clearing, PROPOSAL_WORDS, { proposal: one.proposal });
+  if (cleared.ok && rest !== null)
+    runIn(
+      clearing.tx,
+      sql`INSERT INTO ${PROPOSAL_WORDS} (proposal, bundle, work, why, reason) VALUES (${one.proposal}, ${bundle}, NULL, ${rest.why}, ${rest.reason})`,
+    );
+  return cleared;
 }
 
 /** Keeps in the history that words went, with the acts named, by which it is told only to who may see each of them. One
@@ -191,10 +205,12 @@ export async function expungeRun(
   settleOffered(state, ctx, first.value.id);
   const read = await goingOf(new Eyes(state, ctx), first.value, what);
   if (!read.ok) return read;
-  const { bundle } = first.value;
-  return askHold(state.given.store, bundle === null ? { form: "whole" } : { form: "bundle", bundle }, (hold) => {
-    settleOffered(state, ctx, first.value.id);
-    return state.transact(ctx, (tx): Judged<{ readonly expunged: true }, Barred | C.NothingThere | Held> => {
+  const { bundle, id } = first.value;
+  type Done = Judged<{ readonly expunged: true }, Barred | C.NothingThere | Held>;
+  /** Removes it by the hold's answer; `stays` where that is for the step alone, so that what an AI wrote beneath is kept. */
+  const removing = (stays: boolean) => (hold: HoldAnswer) => {
+    settleOffered(state, ctx, id);
+    return state.transact(ctx, (tx): Done => {
       const again = actedOn(new Eyes(state, ctx), args.step);
       if (!again.ok) return again;
       const { words, looks, messages } = read.value;
@@ -203,24 +219,50 @@ export async function expungeRun(
         (look) => state.row(sql`SELECT 1 AS held FROM ${LOOK} WHERE look = ${look} AND logged IS NOT NULL`) !== null,
       );
       if (taken.length > 0) return refuseOf("nothing_there", taken);
-      const { acts, proposals } = wherever(state, first.value.id, words);
+      const { acts, proposals, left } = wherever(state, id, words);
       const clearing = { tx, by: ctx.caller, ground, hold };
       for (const [table, column, keys] of [
         [WORDS, "act", [...new Set([...words, ...acts])]],
         [MESSAGE_WORDS, "message", messages],
-        [PROPOSAL_WORDS, "proposal", proposals],
+        [PROPOSAL_WORDS, "proposal", stays ? [] : left],
       ] as const)
         for (const key of keys) {
           const cleared = clear(clearing, table, { [column]: key });
           if (!cleared.ok) return cleared;
         }
-      for (const proposal of proposals) runIn(tx, sql`UPDATE ${PROPOSAL} SET gone = 1 WHERE proposal = ${proposal}`);
+      for (const one of proposals) {
+        const cleared = stays
+          ? leave(clearing, one, bundle)
+          : clear(clearing, PROPOSAL_WORDS, { proposal: one.proposal });
+        if (!cleared.ok) return cleared;
+        runIn(tx, sql`UPDATE ${PROPOSAL} SET gone = 1 WHERE proposal = ${one.proposal}`);
+      }
       for (const look of looks) runIn(tx, sql`UPDATE ${LOOK} SET gone = 1, due = NULL WHERE look = ${look}`);
       if (words.length > 0) keepExpunging(state, tx, ctx, first.value, words, messages.length === 0 ? reason : null);
-      keepHold(state, tx, ctx.caller, { step: first.value.id, bundle }, ground, hold);
+      keepHold(state, tx, ctx.caller, { step: id, bundle: hold.over.form === "whole" ? null : bundle }, ground, hold);
       return accept({ expunged: true });
     });
-  });
+  };
+  // What an AI wrote beneath the step's words may rest on anything that its run had read, so the whole team is asked, which
+  // covers the step too. Where a hold keeps it as confidential, a member who is told it is refused, and for any other the
+  // step's own words go by the step's own hold, and nothing says that the rest stays.
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  const { proposals, left } = wherever(state, id, read.value.words);
+  const isConfidential = ground.ground === "confidential";
+  if (bundle === null || left.length > 0 || proposals.some((one) => restOf(one) !== null)) {
+    const isKept = ({ stands }: HoldAnswer) => isConfidential && stands !== false;
+    const isTold = () =>
+      wherever(state, id, read.value.words).proposals.some(
+        (one) => restOf(one) !== null && readsAllOf(state, ctx, one),
+      );
+    const done = await askHold(state.given.store, { form: "whole" }, (hold): Done | null => {
+      if (!isKept(hold)) return removing(false)(hold);
+      if (bundle !== null && !isTold()) return null;
+      return refuse(hold.stands === null ? "hold_unknown" : "hold_in_place");
+    });
+    if (done !== null) return done;
+  }
+  return askHold(state.given.store, { form: "bundle", bundle: bundle as Id<string> }, removing(isConfidential));
 }
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

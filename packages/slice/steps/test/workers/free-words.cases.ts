@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { actor, type CallerName, type World, world } from "./support.ts";
+import { actor, type CallerName, TIPS, type World, world } from "./support.ts";
 import { at } from "./world.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
@@ -204,5 +204,45 @@ export const Cases = casesObject({
       );
       // Asked again, as after a stop, it finds nothing.
       assert.deepEqual(await forgotten("unlawful_to_hold"), { ok: true, value: false });
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "why an AI proposed a step is kept while a hold stands anywhere in the team, as the step's words that a member took go":
+    async (state, env) => {
+      const w = await world(state, env);
+      const place = { on: "project", project: TIPS } as const;
+      const taking = async (work: string) => {
+        const proposal = await propose(w, { propose: "step", work, place, why: WHY }, "run");
+        const content = { propose: "step", work, place, why: "We need it." } as const;
+        const taken = { uptake: "edited", content } as const;
+        const { step: made } = await w.done("ann", C.acceptStep, { proposal, taken, apart: [], project: null });
+        return { step: made.step, act: (await w.shown(made.step)).work.act };
+      };
+      const [one, two] = [await taking("Phone Ramirez"), await taking("Measure docks")];
+      const removes = (
+        who: CallerName,
+        { step: named, act }: typeof one,
+        ground: "confidential" | "unlawful_to_hold",
+      ) =>
+        w.refused(who, C.expungeFromStep, {
+          ...{ step: named, what: [act], ground: { ground }, reason: "It is secret." },
+        });
+      w.here.hold = "PROJ-other";
+      w.here.blind.add("bo");
+      // Ann, who is told why, is refused; Bo isn't told that there is any.
+      assert.equal(await removes("ann", one, "confidential"), "hold_in_place");
+      assert.equal(await removes("bo", one, "confidential"), "accepted");
+      assert.deepEqual([w.keeps("Phone Ramirez").length, w.keeps(WHY).length > 0], [0, true]);
+      assert.deepEqual(C.stepsExpungedUnderHold(w.steps, null, 9).expunged, []);
+      // On another ground it goes too, and whoever placed the hold is told.
+      assert.equal(await removes("ann", two, "unlawful_to_hold"), "accepted");
+      assert.deepEqual(
+        C.stepsExpungedUnderHold(w.steps, null, 9).expunged.map((each) => [each.step, each.over, each.hold]),
+        [[two.step, null, "in_place"]],
+      );
+      const from = at(0);
+      const forgotten = await w.forget({ by: "ai-1", from }, { ground: UNLAWFUL, by: actor("ann") });
+      assert.deepEqual([forgotten, w.keeps(WHY)], [{ ok: true, value: true }, []]);
     },
 });
