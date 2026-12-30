@@ -34,20 +34,23 @@ One landing of 1287 (a page records one section of a law), 1288 (a hidden paper 
 
 **Right after its merge,** or two flaws are lost: once `nh7pw2jv2` and `nv6zyxj29` are closed, what is left of each is raised anew, by the two commands in `left.md`, "Notices". [FILL: raised or not]
 
-### 2. Joint 40: `claude/br-joint-40`, `02acb00efa`
+### 2. Joint 40: `claude/br-joint-40`, `8a0951a467`
 
-It is joint 39 (as of `3d759f6d8e`) with 1295. **To do:** join the two below, take in `main` with joint 39 once, run one list, land once.
+Joint 39 as of `9b8194ac25`, with the three below. **Joined; no test has run on it.** Its papers stand on the branch itself, in `docs/harvest/br-joint-40/`: `left.md` (one list of runs, 34 suites), `body.md`, `ids-final.txt` (15), `notice-left-after-hold.md`.
 
-| Item | Branch and head | State |
+| Item | Branch, whole in it | State |
 |---|---|---|
-| **1295:** a due date by a doubtful line between offices | `claude/br-due-lines`, `0d8e08b72b`; in it | Read to the end |
-| **1298:** an AI's own words in a question, an account, a step | `claude/br-words-8`, `9f5e2e5f1a`; in it | Read to the end |
-| **1299:** the same in a hypothesis, follow, sweep, guide | `claude/br-words-9`, `9d23abd85a`; in it | Read to the end |
+| **1295:** a due date by a doubtful line between offices | `claude/br-due-lines`, `0d8e08b72b` | Read to the end |
+| **1298:** an AI's own words in a question, an account, a step | `claude/br-words-8`, `9f5e2e5f1a` | Read to the end |
+| **1299:** the same in a hypothesis, follow, sweep, guide | `claude/br-words-9`, `9d23abd85a` | Read to the end |
+| **`5qbxm3`:** any litigation hold in the team keeps an AI's words that a member would remove as confidential; thirteen packages | on the joint alone, from `8b787c482d` on | Read up to `238da2fb35`. **Read by nobody but their writer: `bba4de19e4`, `ae58708410`, `3e8e3c6af2`** |
 
-- **It closes** `nsb2171rz` whole, and what `ids-final.txt` of `br-words-8` (6) and `br-words-9` (8) names. **`br-due-lines/ids-final.txt` also holds three commit hashes: hand `merge26.sh` only `nsb2171rz` of it.**
-- **The list of runs:** `left.md` of `br-one-judge`, `br-due-lines`, `br-words-8` and `br-words-9` together, each package once.
-- **At the merge:** both change `slice/understanding`: look at it by hand. `port/owed/b16-why.md` and `app/plane` `src/tools.ts`: keep all sides. Tell Arch reading 1 of 1295.
-- **Before the runs, its last reader looks for a mistake** that 1299 had: that a member's edit "left as it was" something limited, or since gone, is told to somebody who can't see it. Where: `slice/contradiction`, `docket-inbox`, `action-dates`, `filings`, `determinations`, `case-drafts`, `question-keeping`, `citing`, `steps`.
+**What is left, in this order:**
+1. Somebody new reads those three commits, and what they mend.
+2. Arch's 1302 (`claude/arch34-mends`, `found/ai-gate`) lands before, if it is to: the joint doesn't touch it.
+3. Take in `origin/main` once; the folder `docs/harvest/br-joint-40/` goes off the branch (into your scratch); typecheck; the list of runs, once; the pull request from `body.md`; `merge26.sh` with `ids-final.txt`.
+4. Raise `notice-left-after-hold.md` (on `slice/citing`, `expungeFromQuestion`): what a hold kept should go by itself once the hold ends; eight packages don't do that yet.
+5. Tell Arch the readings of `body.md`: first reading 1 of 1295, and that a member's own confidential words, too, may wait for a hold where an AI's lie beneath them.
 
 ### 3. What still stands before the first walk
 
@@ -155,7 +158,7 @@ Earlier ones, in the same section: 1318 and joint 38, `git show 28fae298c9:docs/
 
 ## With Bob
 
-**Open in the viewer** at 15:10 UTC on 30 December: `qr4qt9eas`, `qr107ezzv`, `q64vs89hw`, on the AIs, all Arch's. None of our work hangs on one. Answered that day: `qmv4v144q` (item 1300) and `qjgj4ejj1` (section 6). To look: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. That something waits for him is written only with his own words, and where he typed them (item 1160).
+**Open in the viewer** at 15:10 UTC on 30 December: `qr4qt9eas`, `qr107ezzv`, `qnn2jttnj` (in place of `q64vs89hw`), on the AIs, all Arch's. None of our work hangs on one. Answered that day: `qmv4v144q` (item 1300) and `qjgj4ejj1` (section 6). To look: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. That something waits for him is written only with his own words, and where he typed them (item 1160).
 
 - **Before the trial installation** he is told first (item 1160, reading 4); so before a real install, or anything else that item names.
 - **Only he can do:** allow `www.calhr.ca.gov` and `grandjury.acgov.org` in the environment's network settings (item [1104](rulings/1104.md): "As recommended."; then `nnnrew9xp` is a small job); and [`OWED.md`](../engineering/slices/port/OWED.md), "Only Bob can do".
