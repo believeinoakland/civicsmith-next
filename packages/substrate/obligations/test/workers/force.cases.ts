@@ -713,6 +713,9 @@ export const Cases = casesObject({
       const after = async (now: string) => {
         at(w, now);
         await firePass(w);
+        // Where one is told of it for the first time and another anew, the second of the two is recorded a second later.
+        w.clock.set(w.clock.now() + 1000);
+        await firePass(w);
         key ??= (await read(w, id)).occurrences[0]?.key ?? assert.fail("an occurrence");
         return readers.map((reader) => {
           const known = value(stateKnownOn(w.obligations, reader.ctx, id as ObligationId, key as never, "2026-12-31"));

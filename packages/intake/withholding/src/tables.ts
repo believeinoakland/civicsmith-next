@@ -33,8 +33,9 @@ const table = (
 
 /** One row for each document expunged, by its place in the feeds: on what ground, whole; by whom and when; and what the
  *  litigation hold's check answered. One whose `passage` is 1 is of a document that stays, from which a passage was
- *  taken while a hold covered it or couldn't be asked, which the feed of those alone tells; or while others held the
- *  bytes of the file that gave way, beside which they are kept as beside any removal. */
+ *  taken, or why a machine had flagged places of it, while a hold covered it or couldn't be asked, which the feed of
+ *  those alone tells; or while others held the bytes of the file that gave way, beside which they are kept as beside any
+ *  removal. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const REMOVED = table(
   "removed",

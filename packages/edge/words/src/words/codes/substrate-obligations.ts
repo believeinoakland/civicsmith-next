@@ -99,6 +99,7 @@ export const obligations = vocabulary<
     match_undated: "because what may have met it has no date",
     order_unsettled: "because it can't be told which came first",
     source_unread: "because part of what it rests on could not be read",
+    measure_not_judged: "because what was worked out for it doesn't say whether it is enough",
     first_derived: "It was worked out for the first time.",
     due_passed: "Its due date passed.",
     matched: "A member matched it to what met it.",

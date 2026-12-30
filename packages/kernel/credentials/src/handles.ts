@@ -193,7 +193,7 @@ export const aiCredentials: typeof C.aiCredentials = lookOp({
 
 const YOUR_RUN = shapes.record("Your run.", { run: shapes.text("The run's id, 16 hexadecimal characters.") });
 
-// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 export const openRun: typeof C.openRun = authoredOp({
   name: "open_run",
   classes: SESSION,

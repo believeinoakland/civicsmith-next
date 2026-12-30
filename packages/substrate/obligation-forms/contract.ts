@@ -74,14 +74,21 @@ export type OccurrenceTrigger = {
 
 /** One calculation registered as measured evidence of an occurrence: its id, which obligations holds opaque; the date
  *  its terms state it measures, read as the match's date (`null` when they state none, and then it matches nothing);
- *  its grade on the capture scale; and whether it is current or stale. Only an accepted calculation the call may see
- *  whole is answered; one with any input out of view is answered as absent. */
+ *  its grade on the capture scale; whether it is current or stale; whether the limit it was judged by, which is the duty's
+ *  own rule (`EvidenceAsk.rule` of `substrate/obligations`) and binds, was met (`meets`), `null` where that can't be told,
+ *  as of a figure that is set against no limit or against another rule's; and, where it is or was stale to the call, by what
+ *  (`stalings`): each cause, as an id held opaque or `null`, and whether it stands still. The scheduler's own call with every
+ *  project in sight is told each cause that makes it stale to anybody, and `null` for one that does to everybody. These are
+ *  for the package that asks, and are shown to nobody: such an id may name what the call can't see. Only an
+ *  accepted calculation the call may see whole is answered; one with any input out of view is answered as absent. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 export type MeasuredEvidence = {
   readonly calculation: Id<string>;
   readonly when: AsJson<DateTime> | null;
   readonly grade: Grade;
   readonly current: boolean;
+  readonly meets: boolean | null;
+  readonly stalings?: readonly { readonly by: string | null; readonly stands: boolean }[];
 };
 
 // ---- what an obligation holds ----
@@ -354,7 +361,8 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  timed from was put off, and its new day is not known (`substrate/time`'s `Event.putOff`); the rule is not
  *  in the jurisdiction's deadlines; the due date could not be counted; the date asked falls between the due date's
  *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; the order of the
- *  match and the due date is not settled; or a trigger or evidence source could not be read. */
+ *  match and the due date is not settled; a trigger or evidence source could not be read; or it was due, and a
+ *  calculation made for it doesn't say whether that was enough. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export type UndeterminedReason =
   | ConditionUndetermined
@@ -365,7 +373,8 @@ export type UndeterminedReason =
   | "due_between_days"
   | "match_undated"
   | "order_unsettled"
-  | "source_unread";
+  | "source_unread"
+  | "measure_not_judged";
 
 /** An occurrence's due date as derived on the read, by `substrate/calendar`'s `dueDate`: the due date with its basis kind,
  *  its trace and whether law sets it (only a rule does), or undetermined with why, or nothing owed. Never stored. */
@@ -518,7 +527,7 @@ export type Occurrence = {
   readonly met: AsJson<DateTime> | null;
   readonly match: Match | null;
   readonly matchTakenBack?: MatchTakenBack;
-  readonly evidence: readonly ({ readonly source: string } & MeasuredEvidence)[];
+  readonly evidence: readonly ({ readonly source: string } & Omit<MeasuredEvidence, "stalings">)[];
   readonly derivation: Derivation;
   readonly transitions: readonly Transition[];
 };

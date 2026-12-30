@@ -36,7 +36,7 @@ export const Cases = casesObject({
     assert.ok(POLICIES_PACKAGE.dependsOn.includes(pkg("substrate-norms")));
   },
 
-  // canon:nyrt0k — A policy binds the body that issued it
+  // canon:nyrt0k — A policy holds for the whole of the body that issued it, its departments included
   // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
   "a policy and a commitment bind their issuer, and of another body that is undetermined": async (s) => {
     const w = await world(s);

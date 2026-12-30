@@ -548,7 +548,10 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
       const all = officeReadings(given.organisations, office as EntityId);
       return all.slice(all.findLastIndex(({ act }) => act <= pins.officeAct)).map((one) => one.office);
     }, []);
-  if (isCorrected && pins.measured.some((one) => looking.ask(() => isTurned(state, one, readings), false)))
+  if (
+    isCorrected &&
+    pins.measured.some((one) => looking.ask(() => isTurned(state, one, pins.officeAct, readings), false))
+  )
     looking.move("finding_moved", "finding_moved");
   for (const { named, read } of isCorrected ? pins.offices : []) {
     if (readings(named).length < 2) continue;

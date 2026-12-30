@@ -37,6 +37,8 @@ export class State {
   readonly starting = new Map<string, Promise<unknown>>();
   /** What is being sent or looked for now, by its run and its id (`alone`). */
   readonly sending = new Map<string, Promise<unknown>>();
+  /** What each run with a use of a tool under way was told meanwhile of other runs' words, by its id (`carried.ts`). */
+  readonly told = new Map<string, { uses: number; readonly of: Map<number, Instant> }>();
   /** What a sign-in opened for a run is presented by, by the run's number and the place. It is lost with this object, and
    *  the member's page is then asked for another. */
   // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one

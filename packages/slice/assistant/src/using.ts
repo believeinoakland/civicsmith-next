@@ -11,6 +11,7 @@ import type { LookGiven } from "@civicsmith/slice-looks";
 import type { ToolGiven, WordsOf } from "@civicsmith/slice-run-kinds";
 import { sentByRun, showDocument, tryAddress } from "@civicsmith/slice-run-web";
 import { hasCapture, keepCapture } from "./captures.ts";
+import { keepTold, mayHaveTold, noting, type ToldOf } from "./carried.ts";
 import type { AtWork } from "./composed.ts";
 import { comes, enters, stillAt } from "./entering.ts";
 import { directedAt, openingAt } from "./openings.ts";
@@ -123,12 +124,14 @@ async function usesOnce(
   }
   // What it sends is told as sent before it goes, so that nothing it wrote is taken for found by what comes back.
   sentByRun(state.given.web, run.run, written(call.takes));
-  const brought =
-    tool.use === "capture"
-      ? await captures(state, ctx, held, run, tool, call)
-      : await reads(state, held, run, tool, call.takes);
-  if (brought === null) return HALT;
-  return (await kept(state, ctx, held, run, tool, call, brought)) ?? HALT;
+  return noting(state, run.run, async (told) => {
+    const brought =
+      tool.use === "capture"
+        ? await captures(state, ctx, held, run, tool, call)
+        : await reads(state, held, run, tool, call.takes, told);
+    if (brought === null) return HALT;
+    return (await kept(state, ctx, held, run, tool, call, brought, told)) ?? HALT;
+  });
 }
 /** What was said of a use before; `asked` for one that a stop cut off, which is asked again and not counted again. */
 function usedAs(state: State, run: AtWork, id: string): string | "asked" | null {
@@ -144,11 +147,19 @@ async function atDoor(state: State, held: Held, op: string, args: JsonValue): Pr
 }
 
 /** A look at the record or the open web. */
-async function reads(state: State, held: Held, run: AtWork, tool: ToolGiven, takes: JsonValue): Promise<Brought> {
+async function reads(
+  state: State,
+  held: Held,
+  run: AtWork,
+  tool: ToolGiven,
+  takes: JsonValue,
+  told: ToldOf,
+): Promise<Brought> {
   const read = state.instant();
   const answered = await atDoor(state, held, nameOfOp(tool.op), takes);
   if (!answered.ok) return { ...NONE, answered, given: NOBODY_ASKED.has(answered.code) };
   if (tool.reads === null) return { ...NONE, answered };
+  if (!mayHaveTold(state, run, told)) return backWith("subject_absent");
   const { own, look, ...of } = tool.reads(takes, answered.value);
   // Held to again here, since a limit may have come while the op was answering, or a letter's file given way.
   // canon:hjk254 — The assistant never reads material under a keep-away limit
@@ -244,6 +255,7 @@ async function kept(
   tool: ToolGiven,
   call: Parameters<Desk["use"]>[2],
   { answered, given, of, own, look, capture }: Brought,
+  told: ToldOf,
 ): Promise<{ readonly said: string } | null> {
   const { answer } = run.work;
   const at = { role: "read", id: call.id } as const;
@@ -259,7 +271,10 @@ async function kept(
     );
     // What a run asked for it waits for, though the stretch that asked is over.
     if (capture !== null) keepCapture(tx, run, answer, call.id, capture);
-    if (of !== null) rest(tx, run, answer, at, of, of.read);
+    if (of !== null) {
+      rest(tx, run, answer, at, of, of.read);
+      keepTold(state, tx, run, answer, call.id, told);
+    }
     if (look !== null) {
       putWords(tx, run, answer, "look", underRun(look, run), call.id);
       owe(tx, run, state.instant(), "look", `${answer} ${call.id}`);
