@@ -91,12 +91,12 @@ test("a line that lost an address is closed up, and is the same whichever stood 
     (a, wide) => OTHERS + line(100, 700, `${a} ${"*".repeat(Math.floor((200 - wide) / wideOf("*")))}`),
     `${SAID} ***`,
   );
-  // What is reckoned by its width and taken back leaves a rest, 59.99999999999999 of 60, that differs with it.
+  // What is reckoned by its width and taken back leaves a rest, 60.12499999999999 of 60.125, that differs with it.
   await same(
     "the next line, by a move back over it",
     (a, wide) => {
       const [to, back] = [(wide + 3).toFixed(3), (-wide - 3).toFixed(3)];
-      return `${OTHERS}BT /F1 10 Tf 60 700 Td (${a}) Tj ${to} 0 Td (Oakland) Tj ${back} -12 Td (and by day) Tj ET\n`;
+      return `${OTHERS}BT /F1 10 Tf 60.125 700 Td (${a}) Tj ${to} 0 Td (Oakland) Tj ${back} -12 Td (and by day) Tj ET\n`;
     },
     `${SAID} Oakland and by day`,
   );
@@ -430,4 +430,42 @@ test("a font that a program made for a file's letters says nothing of those that
     (a) => OTHERS + line(100, 700, a) + line(100, 688, "Em St 4 tolls"),
     `${SAID} Em St 4 tolls`,
   );
+});
+
+test("letters that stay keep their shapes in a font that says little of them", async () => {
+  const fonts = "/Font <</F1 90 0 R /F2 100 0 R>>";
+  // Letters of a font that doesn't say which they are, beside the address: none is taken for a sign that fills up a line.
+  const unknown = await same(
+    "unknown letters behind",
+    (a, wide) => ({
+      content: `${OTHERS}${line(100, 700, `${a}, `)}BT /F2 10 Tf ${100 + wide + wideOf(", ")} 700 Td (ABCDEFGH) Tj ET\n`,
+      resources: fonts,
+      more: {
+        100:
+          "<</Type /Font /Subtype /Type1 /BaseFont /Odd /FirstChar 32 /LastChar 126 " +
+          `/Widths [${HELVETICA}] /FontDescriptor 101 0 R /Encoding <</Differences [65 /g1 /g2 /g3 /g4 /g5 /g6 /g7 /g8]>>>>`,
+        101: "<</Type /FontDescriptor /FontName /Odd /Flags 4 /FontBBox [0 -200 1000 800]>>",
+      },
+    }),
+    `${SAID} ,`,
+  );
+  assert.match(holds(unknown.bytes), /ABCDEFGH/);
+  // A font drawn by contents of its own, whose glyphs its encoding's base alone names.
+  const names = "space four E l m S t M a g n o i".split(" ");
+  const drawn = await same(
+    "glyphs named by a base",
+    (a) => ({
+      content: `${OTHERS}BT /F2 10 Tf 100 700 Td (${a}) Tj 0 -20 Td (Em St 4 tolls Magni) Tj ET\n`,
+      resources: fonts,
+      more: {
+        100:
+          "<</Type /Font /Subtype /Type3 /FontBBox [0 0 600 700] /FontMatrix [0.001 0 0 0.001 0 0] /FirstChar 32 " +
+          `/LastChar 126 /Widths [${"600 ".repeat(95)}] /Encoding /WinAnsiEncoding /ToUnicode 91 0 R ` +
+          `/CharProcs <<${names.map((name) => `/${name} 101 0 R`).join(" ")}>>>>`,
+        101: { dict: "", data: "600 0 0 0 500 700 d1 0 0 500 700 re f" },
+      },
+    }),
+    `${SAID} Em St 4 tolls Magni`,
+  );
+  assert.match(holds(drawn.bytes), /\/CharProcs <<\/space /);
 });

@@ -40,6 +40,11 @@ function areLetters(g: Graph, font: Font, codes: Iterable<number>): boolean {
   if (kind === "composite") return isOfLanguage(g, font);
   const encoding = g.dict(d.Encoding);
   if (nameOf(g.get(d.Encoding)) === null && g.get(encoding?.BaseEncoding) === null) return false;
+  const named = namedIn(g, encoding);
+  return ![...codes].some((code) => named.has(code));
+}
+/** The codes that an encoding names a glyph for by itself, and not by its base. */
+function namedIn(g: Graph, encoding: Readonly<Record<string, PdfValue>> | null): ReadonlySet<number> {
   const named = new Set<number>();
   let at = 0;
   for (const x of g.array(encoding?.Differences) ?? []) {
@@ -47,7 +52,7 @@ function areLetters(g: Graph, font: Font, codes: Iterable<number>): boolean {
     if (typeof v === "number") at = v;
     else named.add(at++);
   }
-  return ![...codes].some((code) => named.has(code));
+  return named;
 }
 
 /** Cuts down every font that a letter was taken out in, also where it shows as many as it did: one left whole there would
@@ -235,6 +240,12 @@ async function cutComposite(
 // The glyphs of a font drawn by contents of its own, by the names its encoding gives them.
 function cutProcedures(g: Graph, use: Cut, made: Dict): void {
   const procedures = Object.entries(g.dict(made.CharProcs) ?? {});
+  // A letter whose glyph the encoding's base alone names would lose it.
+  const encoding = g.dict(made.Encoding);
+  const hasBase = nameOf(g.get(made.Encoding)) !== null || g.get(encoding?.BaseEncoding) !== null;
+  const own = namedIn(g, encoding);
+  if (hasBase && [...use.after].some((code) => !own.has(code) && use.before.get(code)!.letters?.trim() !== ""))
+    throw unproven("font_tells");
   // They may be numbered too as each first came.
   const names = cutEncoding(g, use, made, use.isRenumbered);
   made.CharProcs = dict(

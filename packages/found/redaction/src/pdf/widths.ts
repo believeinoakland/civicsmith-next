@@ -478,6 +478,8 @@ interface Setting {
 function setAnew(items: readonly Letter[], gone: Page["gone"], frame: Frame): Setting | null {
   const letters: { one: Letter; at: number }[] = [];
   const marks: Run[] = [];
+  // Signs that a font has no letters for all say the same, and are alike only where they are written alike.
+  const isAlike = (a: Letter | undefined, b: Letter): boolean => a?.says === b.says && a.as?.code === b.as?.code;
   let pen = 0;
   // The last letter that stays, where nothing covered stands behind it; and how far the line had come.
   let last: { readonly one: Letter; readonly at: number } | null = null;
@@ -495,10 +497,10 @@ function setAnew(items: readonly Letter[], gone: Page["gone"], frame: Frame): Se
     }
     const size = Math.max(sizeOf(one.box, frame.along), last ? sizeOf(last.one.box, frame.along) : 0);
     const gap = from - reached;
-    alike = last && last.one.says === one.says && FILLS.test(one.says) ? alike + 1 : 1;
+    alike = last && isAlike(last.one, one) && FILLS.test(one.says) ? alike + 1 : 1;
     if (alike === 1 && FILLS.test(one.says)) {
       let many = i;
-      while (items[many]?.says === one.says && !gone.has(items[many]!)) many++;
+      while (isAlike(items[many], one) && !gone.has(items[many]!)) many++;
       if (many - i < 4) alike = Number.NEGATIVE_INFINITY;
     }
     if (alike > 3) {

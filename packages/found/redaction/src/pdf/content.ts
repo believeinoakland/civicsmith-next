@@ -24,6 +24,7 @@ import {
   ref,
   refOf,
   type Stream,
+  steady,
   steadyText,
   stringText,
   textOf,
@@ -1170,7 +1171,7 @@ class Content {
       end();
       if (asInk !== ink) lines.push((ink = asInk));
       if (asFont !== font) lines.push(`${nameText((font = asFont))} 1 Tf`);
-      const at = times(place, to).map((n) => numberText(Number(n.toPrecision(7))));
+      const at = times(place, to).map((n) => numberText(Number(steady(n).toPrecision(7))));
       lines.push(`${at.join(" ")} Tm`);
       word.push(...as.raw);
     }
