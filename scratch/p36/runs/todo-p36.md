@@ -49,3 +49,6 @@
 - 08:46 JOINT 37 = PR 1314, merges after 1313 (runs/merge-1314.log, 26 ids). SECOND RUNS in it: 29 test files, 26 since I had main (1308) taken in between the once files and the checks: MY ORDER. LESSON: main is taken in before a list begins, never in the middle; if it must be, no once file runs before it.
 - 08:48 6a read and mended: claude/br-installer-6 60d0c2752; UNREAD by another: 07b66250f, 60d0c2752. No PR (after 1312): PORT #37. (The 'unknown' push at 08:45 was our saveloop.)
 - 08:48 HANDOVER DRAFTED claude/p36-handoff fdc44f327 (worktree /home/user/p36-handoff); fill its [..] rows once 1313, 1314, 1312 are in; then merge, start Port #37.
+- 08:54 1313 ON MAIN (joint 36), 76 closed, Arch told. 12b+13+14b in their runs.
+- 08:54 ARCH: at the handover's head: main taken in once, before the first run, never mid-list (done). Hand 12b/13/14b over in their state at 50%, no more run begun.
+- 08:59 1314: ci failed in ui/shell session.test (its helper asks a page that reloads itself): mended in test/chromium.ts, read by a worker; main with 1313 in; ci runs again; merge26 -> runs/merge-1314b.log; 1312 after it.
