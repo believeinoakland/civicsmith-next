@@ -202,8 +202,8 @@ export type Evidence = {
 
 /** What sentences are checked against: a reader of what each cite holds, `null` for one that names nothing; and the
  *  names any sentence may use, whatever it cites, which for a case are its title, itself held to its evidence
- *  (`textsHeld`), its team's slug, the people it names, the offices, parties and things of the acts it tells, and the
- *  rules beside them.
+ *  (`textsHeld`), its team's slug, the people it tells of, by name and by title, the offices, parties and
+ *  things of the acts it tells, and the rules beside them.
  *  `names` answers for a name alone, never for a figure, a date or a quotation. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type SentenceEvidence = {
