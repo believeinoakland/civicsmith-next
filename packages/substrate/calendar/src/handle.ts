@@ -1,6 +1,6 @@
 // The slots higher packages fill at startup, and the reads calendar offers through its handle to the packages above.
 
-import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
+import type { RelationshipId, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -20,7 +20,7 @@ import type {
   ProgressionUnknown,
   SlotClosed,
 } from "../contract.ts";
-import { dueDateRun } from "./due.ts";
+import { dueDateRun, governingLinesRun } from "./due.ts";
 import { lateStageOf } from "./lateness.ts";
 import { correctedDaysOf } from "./local-facts.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -108,6 +108,14 @@ export function progressionsHolding(calendar: Calendar, ctx: CallContext, item: 
 
 export function dueDate(calendar: Calendar, ctx: CallContext, ask: DueAsk | OwnDaysAsk) {
   return dueDateRun(CalendarState.of(calendar).serve(), ctx, ask);
+}
+
+export function governingLines(
+  calendar: Calendar,
+  ctx: CallContext,
+  ask: DueAsk | OwnDaysAsk,
+): readonly RelationshipId[] {
+  return governingLinesRun(CalendarState.of(calendar).serve(), ctx, ask);
 }
 
 export function overdueRaised(

@@ -16,6 +16,7 @@ import { clauseAt } from "@civicsmith/substrate-contracts";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
+import { setsOf } from "@civicsmith/substrate-obligation-forms";
 import {
   type AttestationId,
   type Event,
@@ -57,7 +58,7 @@ import {
 import { canonical, dayBand, isObject, json, placeless, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { SOURCE_SAID, TRANSITION } from "./tables.ts";
-import { isCut, isPastApart, limitsTold, type Reader, setsOf, type Told, toldIn, toldStill } from "./whom.ts";
+import { isCut, isPastApart, limitsTold, type Reader, type Told, toldIn, toldStill } from "./whom.ts";
 
 /** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where
  *  it was put off or canceled, the one that says so (each `null` where there was none). */

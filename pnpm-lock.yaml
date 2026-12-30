@@ -15768,6 +15768,9 @@ importers:
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../norms
+      '@civicsmith/substrate-obligation-forms':
+        specifier: workspace:*
+        version: link:../obligation-forms
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../obligations

@@ -47,6 +47,8 @@ export class Beneath {
   readonly #state: AnalysisState;
   readonly #under = new Map<string, ReadonlySet<string>>();
   readonly #isGone = new Map<string, boolean>();
+  /** The projects in which any table, set or draw that was gone through was made. */
+  readonly projects = new Set<string>();
   /** Everything that has something noted, which spares asking of each id of a long set. */
   readonly #noted: ReadonlySet<string>;
   /** Whether an id is of a package's row, which with no reader of rows given is all that can't be told. */
@@ -92,11 +94,13 @@ export class Beneath {
     if (known !== undefined) return known;
     const found = new Set<string>();
     this.#under.set(name, found);
-    for (const { ids, stated } of countedThrough(
+    for (const { project, ids, stated } of countedThrough(
       this.#state.datasets,
       key as Parameters<typeof countedThrough>[1],
-    ).flat())
+    ).flat()) {
+      if (project !== null) this.projects.add(project);
       for (const id of [...ids, ...stated.flat(2)]) for (const one of this.#at(id)) found.add(one);
+    }
     return found;
   }
 
