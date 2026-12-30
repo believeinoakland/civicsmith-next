@@ -1071,12 +1071,12 @@ export const matchOccurrence: Op<
  *  that dated it or say that its event is put off or canceled, the measured evidence that counted, and the clauses a
  *  contract's period beside it cites; the consumer derives with every project in sight, and what rests on confidential material or a project's own thinking is withheld, never a
  *  public document because a hidden project captured it. Whether its source was in force
- *  then, and how its event lay to its trigger's condition, is answered for each caller by the documents that they see, of the projects they are in, and each is told the
+ *  then, how its event lay to its trigger's condition, and what met it, is answered for each caller by the documents that they see, of the projects they are in, and each is told the
  *  changes that this gives, once each, and nothing of what others are told. Who is told a change is settled as it is
  *  recorded: no later correction of the source takes it from them, and whoever comes to be in other projects is told
  *  what those in them were. One that was told to some alone goes from each whose answer turned on a document purged since.
  *  Where the documents are limited to more than four projects, whoever is in some of them and not in all goes by the
- *  first four alone, and may so be told otherwise than they read, never by a document they can't see. Whoever may not see what an answer
+ *  first four alone, and may so be told otherwise than they read, never by a document they can't see, nor that a duty is late against a match that they see. Whoever may not see what an answer
  *  turned on is told beside the change what they read of the source and the amounts themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,
  *  `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -1173,7 +1173,9 @@ export type OverduePosition = Branded<string, "OverduePosition">;
  *  out of range. An obligation withdrawn is no longer adopted, and its transitions leave the feed; so do those of a duty
  *  that a revision made a power, and of a
  *  person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day read, as the
- *  binding reader leaves it out. Read by the slice that shows "Noticed". */
+ *  binding reader leaves it out. Whoever can't see what a member matched is told by what they see. A position naming a
+ *  change that isn't told to the call any more is refused, and whoever reads begins again, showing none twice. Read by
+ *  the slice that shows "Noticed". */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 export const overdueNoticed: (
   obligations: Obligations,

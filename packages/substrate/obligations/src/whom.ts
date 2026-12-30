@@ -1,5 +1,5 @@
-// To whom a recorded change of an occurrence is told. What its source says, and which amounts are held of its event, can
-// differ by the project that a document of these is limited to, so a reader goes by the reading of the projects they are in, and each change is kept with those readings
+// To whom a recorded change of an occurrence is told. What its source says, which amounts are held of its event, and what
+// met it, can differ by the project that a document of these is limited to, so a reader goes by the reading of the projects they are in, and each change is kept with those readings
 // that it is told to (`Told`). Who is told is so settled as the change is recorded, and no later correction of the source
 // alters it.
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -22,8 +22,8 @@ import { canonical } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** The readings a change is told to, each by the projects that whoever has it is in: of `projects`, those that a document
- *  telling of the source, or of an amount that its trigger's condition goes by, was limited to, or that an earlier change of
- *  the occurrence names, the first ones first. `joint` holds each limit of a document to several of these, and `on` the
+ *  telling of the source, of an amount that its trigger's condition goes by, or of what met it, was limited to, or that an
+ *  earlier change of the occurrence names, the first ones first. `joint` holds each limit of a document to several of these, and `on` the
  *  documents and norms that what is told turned on for each of `sets`, in their order. */
 export type Told = {
   readonly projects: readonly string[];
@@ -38,20 +38,31 @@ type Readings = Omit<Told, "on">;
  *  goes by what the first of them show, so that they may be told otherwise than they read, and never by a document that they can't see. */
 const APART_MAX = 4;
 
-/** The reading, of the projects given, that a call has. One of these that is kept from it (`Sight.keptAway`) counts as
- *  none of its own, nor does another that a document is limited to beside that one, since the call doesn't see it. */
-function readingOf({ projects, joint = [] }: Omit<Readings, "sets">, { sight }: Pick<CallContext, "sight">) {
+/** Whether more projects are named than are told apart, so that some calls go by a part of theirs. */
+export const isPastApart = ({ projects }: Pick<Told, "projects">): boolean => projects.length > APART_MAX;
+
+/** Those of the projects given that a call is in. One of these that is kept from it (`Sight.keptAway`) counts as none of
+ *  its own, nor does another that a document is limited to beside that one, since the call doesn't see it. */
+function ownOf({ projects, joint = [] }: Omit<Readings, "sets">, { sight }: Pick<CallContext, "sight">) {
   const { projects: sees, keptAway = [] } = sight;
   if (sees === "all") return projects;
   const isKept = (project: string) => (keptAway as readonly string[]).includes(project);
-  const mine = projects.filter(
+  return projects.filter(
     (one) =>
       (sees as readonly string[]).includes(one) &&
       !isKept(one) &&
       !joint.some((limit) => limit.includes(one) && limit.some(isKept)),
   );
-  return mine.length === projects.length ? mine : mine.filter((one) => projects.indexOf(one) < APART_MAX);
 }
+
+/** The reading, of the projects given, that a call has. */
+function readingOf(of: Omit<Readings, "sets">, ctx: Pick<CallContext, "sight">): readonly string[] {
+  const mine = ownOf(of, ctx);
+  return mine.length === of.projects.length ? mine : mine.filter((one) => of.projects.indexOf(one) < APART_MAX);
+}
+
+/** Whether a call is in more of a change's projects than those that its reading goes by. */
+export const isCut = (told: Told, ctx: CallContext): boolean => ownOf(told, ctx).length > readingOf(told, ctx).length;
 
 /** Whom a recorded change is told to, `null` where to all: kept beside what the change rests on, and before that was so
  *  with what it says of its source. */
@@ -82,8 +93,8 @@ function setsOf(projects: readonly string[]): readonly (readonly string[])[] {
   return [...apart, ...(projects.length > APART_MAX ? [projects] : [])].sort((a, b) => a.length - b.length);
 }
 
-/** Every reading of an occurrence, by whom the documents that may tell of its source, and then those of the amounts held of
- *  its event, are limited to (`limits`, in that order), and by its changes before, the oldest first, whose projects stay the
+/** Every reading of an occurrence, by whom the documents that may tell of its source, then those of the amounts held of its
+ *  event, and then those of what it was matched to, are limited to (`limits`, in that order), and by its changes before, the oldest first, whose projects stay the
  *  first ones. */
 export function readingsBy(
   state: ObligationsState,

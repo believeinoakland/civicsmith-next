@@ -2,7 +2,8 @@
 // with the scheduler's sight, which is every project; a member reads a recorded change only where they may see all it
 // rests on: the obligation, the occurrence's trigger (for an event, its event and that event's naming the entity), the
 // governing match's event or money facts and the attestations that date it, the measured evidence that counted, the
-// clauses a contract's period beside its source cites. Of what the source's in-force answer
+// clauses a contract's period beside its source cites. What a member matched is asked by reading, so that whoever doesn't
+// see it is told what the occurrence comes to without it (`Rests.told`). Of what the source's in-force answer
 // rested on, and of the amounts held of its event, each is told what they read of these themselves (`restsSeen`), and the
 // change where it is one to their reading (`Rests.told`). A
 // public document a hidden project captured is held team-wide and seen by all; what rests on confidential material or a
@@ -39,10 +40,10 @@ import { factIn } from "./behind.ts";
 import { heldAgainst, idsOfEvent, type Lies, liesTo } from "./condition-read.ts";
 import { type ForceReader, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
 import { type Gone, goneSeen, seenBy, seenHeld } from "./held.ts";
-import { dayOf, eventRests } from "./occurrences.ts";
+import { dayOf, eventRests, governingMatch, matchDate, matchSeen } from "./occurrences.ts";
 import { canonical, dayBand, isObject, json, placeless, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
-import { limitsTold, type Told, toldIn, toldStill } from "./whom.ts";
+import { isCut, isPastApart, limitsTold, type Told, toldIn, toldStill } from "./whom.ts";
 
 /** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where
  *  it was put off or canceled, the one that says so (each `null` where there was none). */
@@ -64,12 +65,12 @@ export type EventBeside = {
  *  (`null` for a trigger of another kind); for an event trigger, the entity its event was read as concerning and the
  *  attestation that governed its when as read (`null` where none governed), and the attestation its status was read
  *  from (`null` where none stated one); the governing match's event or money facts (`null` where no match governs, or
- *  it names an exception), or, marked so, those of one whose being taken back made the change, so that nobody else is
- *  told of that; the events that dated that match (absent from changes recorded before it was kept); what it
+ *  it names an exception), or, marked so in changes recorded before each was told to those it is one for (`told`), those
+ *  of one whose being taken back made the change; the events that dated that match (absent from changes recorded before it was kept); what it
  *  takes to see an event trigger beside the documents its day was read from (absent as those are); what its norm's
  *  in-force answer turned on (`null` for another source, and where no day sets it off); where its trigger had a condition,
  *  that, how its event lay to it, and every money fact that this was judged by (`amounts`); to whom the change is told,
- *  where not to all, by the reading that each has of the source and the amounts (`told`); and the
+ *  where not to all, by the reading that each has of the source, the amounts and what met it (`told`); and the
  *  measured evidence that counted, with what its source was asked (`null` where none counted). Recorded with each
  *  change of state. */
 export type Rests = {
@@ -226,6 +227,28 @@ export function daysStand(state: ObligationsState, row: Record<string, unknown>,
   return documentsOf(row)?.every((one) => gone.has(one) || state.standsIn(one, at)) ?? true;
 }
 
+/** Whether a call sees what a recorded change names as having met its occurrence, with what dated that as read. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const metSeen = (state: ObligationsState, ctx: CallContext, { match, dated = [] }: Rests): boolean =>
+  (match === null || matchSeen(state, ctx, match)) &&
+  dated.every((one) => eventSeen(state, ctx, one.event, datedBeside(one)));
+
+/** The states that say of a duty that it wasn't met by its day. */
+const LATE: ReadonlySet<string> = new Set(["overdue", "met_late"]);
+
+/** Whether a change to one of those holds for a call that is in more projects than its reading goes by (`isCut`), and so
+ *  may see what met the duty when its reading doesn't: where the match that governs for it, of those made by then, and what
+ *  dates that, are what the change rests on. Any other call is told each change of its reading. */
+// canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+function lateStands(state: ObligationsState, ctx: CallContext, row: Record<string, unknown>, rests: Rests): boolean {
+  const told = toldIn(rests);
+  if (told === null || !LATE.has(text(row.state)) || !isCut(told, ctx)) return true;
+  const { match } = governingMatch(state, ctx, text(row.obligation), text(row.occurrence), text(row.as_of));
+  if (match === null) return rests.match === null || rests.match.isTakenBack === true;
+  const isSame = match.exception === null && sameMatch(matchRests(match), rests.match);
+  return isSame && canonical(matchDate(state, ctx, match).from) === canonical(rests.dated ?? []);
+}
+
 /** What a derivation says of the source: its answer, and that it had ended before the due date. */
 type OnSource = Pick<Derivation, "sourceInForce" | "sourceEnded">;
 /** The same, with how its event lay to its trigger's condition: what each reader is told by their own sight. */
@@ -267,11 +290,7 @@ function restsSeen(
   const documents = documentsOf(row);
   if (!daysStand(state, row, gone)) return null;
   const rests = json<Rests>(row.rests);
-  if (rests.match !== null) {
-    if (rests.match.event !== null && !eventOf(state.time, ctx, rests.match.event).ok) return null;
-    for (const fact of rests.match.payment ?? []) if (!factOf(state.money, ctx, fact).ok) return null;
-  }
-  if (!(rests.dated ?? []).every((one) => eventSeen(state, ctx, one.event, datedBeside(one)))) return null;
+  if (!metSeen(state, ctx, rests)) return null;
   if (rests.evidence !== null) {
     const { source: name, calculation, ask } = rests.evidence;
     const source = state.slots.evidence.get(name);
@@ -288,7 +307,7 @@ function restsSeen(
     }
   if (!periodSeen(state, ctx, sourceInForce, documents, gone)) return null;
   if (!triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests)) return null;
-  if (!isToldOf(state, ctx, rests, gone)) return null;
+  if (!isToldOf(state, ctx, rests, gone) || !lateStands(state, ctx, row, rests)) return null;
   const beside = amountsSeen(state, ctx, rests, row);
   if (force === null || forceSeen(state, ctx, force, gone) === "seen") return { ...recorded, ...beside };
   const { sourceInForce: mine, sourceEnded: ended } = own(force, row);
@@ -306,8 +325,7 @@ export const forceOf = (row: Record<string, unknown>): ForceRests | null =>
 /** Whether a recorded change took an occurrence back: its event lying outside its trigger's condition (`outside`), or its
  *  source not having been in force on the day that set it off (`back`), or having ended before the due date (`ended`). One
  *  recorded for the one ground stays with that where the other takes its place, nothing being owed by either. */
-export function takenBack(row: Record<string, unknown>): "outside" | "back" | "ended" | null {
-  const { amounts, force = null } = json<Rests>(row.rests);
+export function takenBack({ amounts, force = null }: Rests): "outside" | "back" | "ended" | null {
   if (amounts?.lies === "outside") return "outside";
   return force?.holds === "no" ? "back" : force?.ended === true ? "ended" : null;
 }
@@ -418,6 +436,8 @@ export function limitsOf(state: ObligationsState, whole: CallContext, row: Recor
   const told = toldIn(rests);
   const toSome = told === null ? [] : limitsTold(toldStill(state, told));
   if (force?.to === "others" || toSome === null) return SEEN_BY_NOBODY;
+  // Whoever is in some of them may see another match than their reading does (`lateStands`), which no limit says.
+  if (told !== null && isPastApart(told) && LATE.has(text(row.state))) return SEEN_BY_NOBODY;
   // A document deleted since is seen by whom it was limited to, where that is told still, as `forceSeen` has it.
   const isTold = (id: string): boolean =>
     then.has(id) ||

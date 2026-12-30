@@ -36,7 +36,8 @@ Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b
 
 - `DueBasis` takes `after` in the place of `date`: a whole number of days from 1 to 3,650, and whether every day counts or only those the office is open. `null` for `date` is the trigger's own day, and never "after no days".
 - A form says beforehand that where the office's closed days aren't known, nothing under calendar days ever comes overdue, and business days give no due date.
-- Whoever can't see a matched event isn't told as "Noticed" that the duty came overdue while the match stands: `nsqbx2hye`, open. Taking the match back doesn't tell them either; its last sentence, that it does, no longer holds. Nor is a change recorded where such a member takes back an earlier match that they see, while the hidden one stands over it: their page then reads otherwise than their recorded changes. Whoever mends it mends both.
+- Whoever can't see a matched event is told what the duty comes to without it, as "Noticed" too, and whoever sees it by the match (`nsqbx2hye`, mended). Two like it are open, each a notice of its own: where the day that set the duty off is known by a document that a member can't see (on `transitionsOf`), and where a calculation that they can't see meets it (on `registerOccurrenceEvidence`), they are told nothing.
+- Whoever builds the reader of `overdueNoticed` begins again from `null` where a position is refused, and shows none that it showed before.
 
 **Entering a duty (part 3)** waits for nothing more.
 
@@ -55,6 +56,6 @@ Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b
 - `found/civil-time` * -> none: only `substrate/calendar`, in this pull request, asks for a count of `OwnDays`, so nobody else is answered with one or with its two notes; `overdueOn` answers sooner, and otherwise as before, for a due date whose latest day has no end, which nobody else makes.
 - `substrate/calendar` * -> none: `DueAsk` stays as it is, so the clocks of `slice/action-dates` do too; only an owner of duties asks by `OwnDaysAsk`.
 - `substrate/obligation-forms` * -> none: `substrate/obligations` and `ui/subjects` are brought into step here, and whoever else reads an occurrence is answered as before: with a match taken back, `match` is `null`, as where nobody matched anything.
-- `substrate/obligations` * -> none: only `ui/subjects` sends `matchOccurrence`, and what the others read promises the same.
+- `substrate/obligations` * -> none: only `ui/subjects` sends `matchOccurrence`, and what the others read promises the same. Since `nsqbx2hye` a change is recorded for those too who can't see what met a duty: `slice/plans` reads by the call's own sight, `substrate/calendar` lists the deadlines that this answers, `slice/reevaluation` is told of the duty alone, and `slice/understanding` works out what stands overdue at the read.
 - `ui/subjects` * -> none: no other package reads what the page shows.
 - `edge/words` * -> none: words added, and four reworded to be true of a number of days too.

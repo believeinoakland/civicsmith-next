@@ -8,11 +8,13 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { LiveDeadline } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
+import { factOf } from "@civicsmith/substrate-money";
 import type { Norm } from "@civicsmith/substrate-norms";
 import { dueAsked, isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
-import { eventOf } from "@civicsmith/substrate-time";
+import { eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
 import type {
   ChangeLimits,
+  Match,
   ObligationId,
   Occurrence,
   OccurrenceKey,
@@ -24,7 +26,7 @@ import type {
   TransitionCause,
 } from "../contract.ts";
 import { type Behind, daysFrom, eventBeside } from "./behind.ts";
-import { conditionOf, documentsOfFacts, heldAgainst, liesOf, limitsOfFacts } from "./condition-read.ts";
+import { conditionOf, documentsOfFacts, heldAgainst, type Lies, liesOf, limitsOfFacts } from "./condition-read.ts";
 import { parseTransitions } from "./declare.ts";
 import { fillFeed, tell, tellUnanswered } from "./feed.ts";
 import { obligorBinding } from "./fields.ts";
@@ -32,12 +34,21 @@ import { type ForceReader, forceBehind, forceReader, withSight } from "./force.t
 import { fieldsOf, type Held, heldIds, obligationRow, seenHeld } from "./held.ts";
 import { lastAhead } from "./how-far.ts";
 import { givenNow, recorded } from "./named.ts";
-import { dayOf, deriveOccurrence, type Instance, instancesOf, windowStart } from "./occurrences.ts";
+import {
+  dayOf,
+  deriveOccurrence,
+  type Instance,
+  instancesOf,
+  type MatchSight,
+  matchSeen,
+  windowStart,
+} from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import {
   daysStand,
   isTheirs,
   limitsOf,
+  metSeen,
   type Rests,
   SEEN_BY_NOBODY,
   sameMatch,
@@ -47,7 +58,7 @@ import {
 import { canonical, isCalendarDateText, json, pageLimit, placeless, secondOf, text, textOrNull } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION, RUN, TRANSITION } from "./tables.ts";
-import { limitsBehind, readingsBy } from "./whom.ts";
+import { isPastApart, limitsBehind, readingsBy } from "./whom.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -64,6 +75,9 @@ const INTERVAL_MS = 3_600_000;
 /** The consumer's phase: after the packages whose facts it reads, time's rebuild of the days that a purge left stale (40)
  *  among them. */
 const PHASE = 41;
+/** What the run says is due where a change waits for the next second, since one of its state has this instant. An act that
+ *  marks a pass due at once takes its place. */
+const WAITING = 2;
 /** The most transitions `overdueNoticed` answers at once. */
 const NOTICED_MAX = 500;
 
@@ -71,20 +85,21 @@ const NOTICED_MAX = 500;
 const BATCH = 200;
 
 /** Why a state changed, from the last recorded (its state and what it rested on) and what is derived now: an amount, where
- *  the event lies otherwise by it to the trigger's condition, or that was given or taken away; else a match is
- *  the cause where the governing match differs from the one the last change rested on, whatever second it was made in. */
+ *  the event lies otherwise by it to the trigger's condition, or that was given or taken away; its source or its event,
+ *  where the last said that nothing was owed for one of these; else a match is the cause where the governing match differs
+ *  from the one the last change rested on, whatever second it was made in. */
 // canon:35b01g — Transition, of an occurrence
 function causeOf(
   last: { readonly state: string; readonly rests: Rests } | undefined,
-  now: OccurrenceState,
-  rests: Rests,
+  now: Pick<Rests, "match" | "evidence" | "status"> & { readonly state: OccurrenceState; readonly lies: Lies | null },
 ): TransitionCause {
   if (last === undefined) return "first_derived";
-  if (last.rests.amounts?.lies !== rests.amounts?.lies) return "source_changed";
-  if (rests.match !== null && rests.match.isTakenBack !== true && !sameMatch(rests.match, last.rests.match))
-    return "matched";
-  if (rests.evidence !== null && (now === "met" || now === "met_late")) return "evidence_read";
-  if (last.state === "pending" && now === "overdue") return "due_passed";
+  const { state, rests } = last;
+  const isCalledOff = state === "discharged" && (rests.status ?? null) !== (now.status ?? null);
+  if (rests.amounts?.lies !== now.lies?.lies || takenBack(rests) !== null || isCalledOff) return "source_changed";
+  if (now.match !== null && !sameMatch(now.match, rests.match)) return "matched";
+  if (now.evidence !== null && (now.state === "met" || now.state === "met_late")) return "evidence_read";
+  if (state === "pending" && now.state === "overdue") return "due_passed";
   return "source_changed";
 }
 
@@ -122,17 +137,62 @@ function markUnread(tx: Transaction, obligation: string, unread: Pick<SourceUnre
   );
 }
 
+/** What the matches made of an occurrence say of who reads it otherwise: whom each document of what they name, and of the
+ *  events that date a payment, is limited to; those whose limits these don't tell, since who is in all of the projects
+ *  doesn't see them, as with a payment read from a table that names no document (`untold`, by `namedIn`); and every event
+ *  gone through. One corrected or taken back counts too, since another may govern for whoever doesn't see that act. Read
+ *  with a sight of the whole record. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function limitsOfMatches(
+  state: ObligationsState,
+  whole: CallContext,
+  matches: readonly Match[],
+): { readonly limits: LimitedTo; readonly untold: ReadonlySet<string>; readonly events: readonly string[] } {
+  const events = new Set<string>();
+  const untold = new Set<string>();
+  const byEvent = (id: string): LimitedTo => {
+    events.add(id);
+    const event = eventOf(state.time, whole, id);
+    if (!event.ok) return [];
+    // A split may have left the attestation that says its status with the other event.
+    const { attestations, statusBy } = event.value;
+    const by = [...attestations.map((one) => one.id), ...(statusBy === null ? [] : [statusBy])];
+    return [...new Set(by)].flatMap((one) => limitedTo(state.time, one));
+  };
+  const limits = matches.flatMap((match): LimitedTo => {
+    const facts = match.payment ?? [];
+    const own = match.event === null ? limitsOfFacts(state, whole, facts) : byEvent(match.event);
+    const dating = facts.flatMap((id) => {
+      const fact = factOf(state.money, whole, id);
+      return fact.ok ? fact.value.concerns.filter((one) => one.startsWith("EVT-")).flatMap(byEvent) : [];
+    });
+    const within = withSight(whole, own.flat());
+    if (matchSeen(state, whole, match) && !matchSeen(state, within, match)) untold.add(namedIn(match));
+    return [...own, ...dating];
+  });
+  return { limits: [...new Map(limits.map((one) => [canonical(one), one])).values()], untold, events: [...events] };
+}
+/** What a match names, as one key. */
+const namedIn = ({ event, payment }: Pick<Match, "event" | "payment">): string => canonical([event, payment]);
+
 /** Whether the days of an event that these recorded changes turned on are being worked out again, as between a purge and
- *  time's rebuild: one that their source, where it is the one given, was in force or ended by, or that dated what met them.
+ *  time's rebuild: one that their source, where it is the one given, was in force or ended by, or that dated what met them;
+ *  or one that a match names or is dated by (`matched`), though no change rests on it.
  *  Beneath, such an event reads as one that nobody sees, so that an end that stands would read as none. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
-function turnsOnStale(state: ObligationsState, ctx: CallContext, source: unknown, changes: readonly Row[]): boolean {
+function turnsOnStale(
+  state: ObligationsState,
+  ctx: CallContext,
+  source: unknown,
+  changes: readonly Row[],
+  matched: readonly string[],
+): boolean {
   const named = changes.flatMap((row) => {
     const { force = null, dated = [], match } = json<Rests>(row.rests);
     const isOfSource = force !== null && canonical(force.source) === canonical(source);
     return [...(isOfSource ? [...force.by, ...force.events] : []), ...dated, match?.event ?? ""];
   });
-  const events = new Set(named.map((one) => (typeof one === "string" ? one : one.event)));
+  const events = new Set([...matched, ...named.map((one) => (typeof one === "string" ? one : one.event))]);
   return [...events].some((id) => {
     const event = id.startsWith("EVT-") ? eventOf(state.time, ctx, id) : null;
     return event !== null && !event.ok && event.code === "when_stale";
@@ -205,11 +265,14 @@ function markAnswered(state: ObligationsState, ctx: CallContext, id: string, hel
  *  otherwise since, lies outside the days looked in: what was recorded last would else stand though it is so no more. What
  *  is no occurrence, its event lying outside the condition or its source not having been in force, is recorded only where it
  *  once was one, as owed no more, and whatever it is once it is one again; what is owed no more for its source having ended before it was due is an
- *  occurrence, and recorded as any. Whether it was in force, and how the event lies by the amounts
- *  held of it, is asked for each reading that the limited documents telling of these make (`readingsBy`), and what is
- *  recorded is told to those readings that lack it (`Rests.told`), one row for each state they come to. A state that turns
- *  on an amount alone, or on its not being told, rests on no match, which may be to an event that the reader can't see; but
- *  where the source ended, what met it in time alone keeps it open, and it rests on that. So nothing is told twice, and no deadline or notice is lost, or
+ *  occurrence, and recorded as any. Whether it was in force, how the event lies by the amounts
+ *  held of it, and what met it, is asked for each reading that the limited documents telling of these make (`readingsBy`), and what is
+ *  recorded is told to those readings that lack it (`Rests.told`), one row for each state they come to, for each reason and
+ *  each match or evidence that it rests on. A state that turns
+ *  on an amount alone, or on its not being told, or that says that nothing is owed, rests on no match; but
+ *  where the source ended, what met it in time alone keeps it open, and it rests on that. A match whose limits can't be told
+ *  counts for every reading (`limitsOfMatches`), so nobody is told that a duty is late against one that they see. Two rows
+ *  of one state can't be of one instant: the second is recorded a second later (`WAITING`). So nothing is told twice, and no deadline or notice is lost, or
  *  hints at something, by what somebody can't see. A firing repeated appends nothing more. A withdrawn obligation is no
  *  longer adopted, so nothing more is recorded for it.
  *  Occurrences whose trigger source could not be read are not derived, so nothing is recorded for them. Nor is anything
@@ -278,10 +341,11 @@ async function recordPart(
       );
       // Each event's own alone, since only so many projects are told apart.
       const limitedTo = limitsOfFacts(state, ctx, one.lies?.by ?? []);
-      return { ...one, resting, amounts: limitedTo };
+      return { ...one, resting, amounts: limitedTo, matched: limitsOfMatches(state, ctx, one.matches) };
     });
   const changes = new Map(derived.map(({ occurrence: { key } }) => [key, recordedOf(state, held, key)]));
-  const isStale = turnsOnStale(state, ctx, source, [...changes.values()].flat());
+  const matchedTo = derived.flatMap(({ matched }) => matched.events);
+  const isStale = turnsOnStale(state, ctx, source, [...changes.values()].flat(), matchedTo);
   const missed = instances.unread ?? read.flatMap((one) => ("unread" in one ? [one.unread] : []))[0];
   const refused = missed ?? (isStale ? { why: "refused" as const, code: null } : undefined);
   const texts = json<readonly Behind[]>(held.row.behind ?? "[]").map(({ document }) => document);
@@ -290,9 +354,7 @@ async function recordPart(
     if (refused !== undefined) markUnread(tx, id, refused, asOf);
     if (next === null) runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id} AND why = 'truncated'`);
     else markUnread(tx, id, { why: "truncated", code: null }, asOf);
-    for (const { occurrence, by: standsBy, rests: read, takenBack: matchBack, resting, amounts } of isStale
-      ? []
-      : derived) {
+    for (const { occurrence, by: standsBy, rests: read, resting, amounts, matched } of isStale ? [] : derived) {
       const { key, trigger } = occurrence;
       // What an exception had excused already is changed by no end, so none is recorded of it.
       const { sourceEnded: _, heldAgainst: __, ...own } = occurrence.derivation;
@@ -300,7 +362,7 @@ async function recordPart(
       const recorded = changes.get(key) ?? [];
       const { sets, ...among } = readingsBy(
         state,
-        [force === null ? [] : limits, amounts],
+        [force === null ? [] : limits, amounts, matched.limits],
         [...recorded].reverse().map((one) => json<Rests>(one.rests)),
       );
       const amounting = new Set<string>(amounts.flat());
@@ -317,11 +379,21 @@ async function recordPart(
       const readings = sets.map((set) => {
         const { by, force: reader } = readerOf(set);
         const lies = liesFor(set);
-        const its = standsBy(reader, lies);
+        const sight = withSight(ctx, set);
+        // Whoever is in all of them reads by the whole record, and so does every reading a match that tells no limit: its
+        // last change is asked by the same, or it would lack one at every pass.
+        const isWidest = set.length === among.projects.length;
+        const asks: MatchSight = (match) => (isWidest || matched.untold.has(namedIn(match)) ? ctx : sight);
+        const its = standsBy(reader, lies, asks);
         const { none, stands } = its;
         const end = force === null || stands === "discharged" ? null : its.sourceEnded;
-        const sight = withSight(ctx, set);
-        const last = recorded.find((one) => isTheirs(state, sight, one, held.gone(text(one.recorded_at) as Instant)));
+        const isLast = (one: Row): boolean => {
+          if (!isTheirs(state, sight, one, held.gone(text(one.recorded_at) as Instant))) return false;
+          const rests = json<Rests>(one.rests);
+          return metSeen(state, asks(rests.match ?? { event: null, payment: null }), rests);
+        };
+        const row = recorded.find(isLast);
+        const last = row && { state: text(row.state), rests: json<Rests>(row.rests) };
         const derivation: Occurrence["derivation"] = {
           ...own,
           ...(force === null ? {} : { sourceInForce: its.inForce }),
@@ -332,36 +404,37 @@ async function recordPart(
         // What of it a match or evidence has no part in, and what alone keeps it open where they do.
         const byAmount = none === "outside" || (back === null && its.byAmount);
         const isOpenByMet = byAmount && its.openByMet;
-        const isByMatch = !byAmount || isOpenByMet;
-        // What the taking back of a match makes is told to those alone who may know of the match: the change it makes,
-        // and, while another governs for whoever sees only that, every one after it. What changes later is told to all.
         // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-        const lastMatch = last === undefined ? null : json<Rests>(last.rests).match;
-        const isMade = isByMatch && matchBack !== null && lastMatch !== null && lastMatch.isTakenBack !== true;
-        const on = matchBack?.isOver === true && matchBack.match !== null ? matchBack.match : isMade ? lastMatch : null;
-        const match = !isByMatch ? null : on === null ? others.match : { ...on, isTakenBack: true as const };
-        const shared = { set, by, holds: its.holds, stands, back, byAmount, isOpenByMet, lies, last, derivation };
-        return { ...shared, match, isMade } as const;
+        const isByMatch = back === null && (!byAmount || isOpenByMet);
+        const met = isByMatch
+          ? { match: its.match, dated: its.dated, evidence: its.evidence }
+          : { match: null, dated: [], evidence: null };
+        const reached: OccurrenceState = back === null ? stands : "discharged";
+        const cause: TransitionCause =
+          back !== null && last !== undefined
+            ? "source_changed"
+            : causeOf(last, { ...met, status: read.status ?? null, state: reached, lies });
+        return { set, by, holds: its.holds, reached, back, met, lies, last, derivation, cause } as const;
       });
       type Reading = (typeof readings)[number];
       const withEnd = readings.some(({ back }) => back === "ended");
-      const isLacking = ({ back, last, stands, isMade }: Reading): boolean => {
-        // Recorded though the state is the same, or the change after it would be taken for the one it makes.
-        if (isMade) return true;
-        const was = last === undefined ? null : takenBack(last);
-        if (back === "outside") return last !== undefined && text(last.state) !== "discharged";
-        if (back === "back") return last !== undefined && (text(last.state) !== "discharged" || was === "ended");
-        return last === undefined || was !== back || (was === null && text(last.state) !== stands);
+      const isLacking = ({ back, last, reached }: Reading): boolean => {
+        const was = last === undefined ? null : takenBack(last.rests);
+        if (back === "outside") return last !== undefined && last.state !== "discharged";
+        if (back === "back") return last !== undefined && (last.state !== "discharged" || was === "ended");
+        return last === undefined || was !== back || (was === null && last.state !== reached);
       };
       let isTold = false;
       const record = (told: readonly [Reading, ...Reading[]]): void => {
-        const [{ back, last, stands, byAmount, isOpenByMet, match }] = told;
+        const [{ back, reached, met, cause }] = told;
         const isGone = back !== null;
-        const reached = isGone ? "discharged" : stands;
         // One of this very instant has the key, one that stands no more and that a hold keeps, or other readings': the
-        // next pass records it.
+        // next pass records it, a second later.
         const same = sql`SELECT state FROM ${TRANSITION} WHERE obligation = ${id} AND occurrence = ${key} AND state = ${reached} AND as_of = ${asOf}`;
-        if (runIn(tx, same).length > 0) return;
+        if (runIn(tx, same).length > 0) {
+          runIn(tx, sql`UPDATE ${RUN} SET due = ${WAITING} WHERE due = 0`);
+          return;
+        }
         // What is owed no more goes with the documents that say so, so it is recorded as those read it who see the least;
         // any other state by those who see the most.
         const { holds, derivation, lies, ...as } = isGone ? told[0] : (told.at(-1) ?? told[0]);
@@ -378,8 +451,7 @@ async function recordPart(
         const condition = conditionOf(fields);
         const rests: Rests = {
           ...others,
-          ...(byAmount && !isOpenByMet ? { dated: [], evidence: null } : {}),
-          match,
+          ...met,
           force: force && {
             ...force,
             holds,
@@ -388,7 +460,8 @@ async function recordPart(
             ...(back === "ended" ? { ended: true as const } : {}),
           },
           ...(lies === null || condition === null ? {} : { amounts: { condition, lies: lies.lies, by: lies.by } }),
-          ...(told.length === readings.length
+          // Past the first four, whom a change is told to is kept though it be to all: some see more than their reading.
+          ...(told.length === readings.length && !isPastApart(among)
             ? {}
             : { told: { ...among, sets: told.map(({ set }) => set), on: on() } }),
         };
@@ -398,7 +471,6 @@ async function recordPart(
         const days = daysFrom(state, ctx, id, fields, { trigger, derivation }, rests);
         const documents = [...new Set([...days, ...(turnedOn as readonly Id<string>[])])].sort();
         const at = recordedAt(state, held, [...texts, ...documents]);
-        const before = last && { state: text(last.state), rests: json<Rests>(last.rests) };
         if (!isTold) tell(state, tx, { obligation: id as ObligationId, occurrence: key, did: "state_recorded", at });
         isTold = true;
         must(
@@ -408,7 +480,7 @@ async function recordPart(
             state: reached,
             as_of: asOf,
             recorded_at: at,
-            cause: isGone && last !== undefined ? "source_changed" : causeOf(before, reached, rests),
+            cause,
             trigger: JSON.stringify(trigger),
             derivation: untold(placeless(derivation, held.gone(at))),
             rests: JSON.stringify({ ...rests, eventBeside: eventBeside(state, ctx, occurrence, rests) }),
@@ -419,32 +491,28 @@ async function recordPart(
         );
       };
       const lacking = readings.filter(isLacking);
-      for (const back of [null, "ended", "outside", "back"] as const) {
-        const its = lacking.filter((one) => one.back === back);
-        // Of what stands, that whose amount can't be told is a state of its own, and so is that which what met it keeps open.
-        for (const is of [
-          ({ byAmount }: Reading) => !byAmount,
-          ({ byAmount, isOpenByMet }: Reading) => byAmount && !isOpenByMet,
-          ({ isOpenByMet }: Reading) => isOpenByMet,
-        ]) {
-          // One row rests on one match, so those that the taking back of one made are apart from the others.
-          const byMatch = new Map<string, [Reading, ...Reading[]]>();
-          for (const one of its.filter(is)) {
-            const those = byMatch.get(canonical(one.match));
-            if (those === undefined) byMatch.set(canonical(one.match), [one]);
-            else those.push(one);
-          }
-          for (const those of byMatch.values()) record(those);
-        }
+      // One row rests on one match or evidence and has one cause, so that none tells a reader what it is for others.
+      const alike = new Map<string, [Reading, ...Reading[]]>();
+      for (const one of lacking) {
+        const { back, reached, met, cause } = one;
+        // One whose amount isn't known is a state of its own, though another reading is undetermined by its dates.
+        const isUnknown = reached === "undetermined" && one.lies?.lies === "undetermined";
+        const as = JSON.stringify([back, reached, isUnknown, met, cause]);
+        const those = alike.get(as);
+        if (those === undefined) alike.set(as, [one]);
+        else those.push(one);
       }
+      // Where one has to wait, it is no day that passed, nor what those who see the least are told: they come first.
+      const isPassed = ([{ cause }]: readonly [Reading, ...Reading[]]) => Number(cause === "due_passed");
+      for (const those of [...alike.values()].sort((a, b) => isPassed(b) - isPassed(a))) record(those);
     }
     return accept(true);
   });
   return { done: part.length, next };
 }
 
-/** The consumer `obligation-transitions`: due at once while a pass is under way or an act marked it, else an interval
- *  after the last pass while any obligation is held. Each firing works through the obligations in id order, and through
+/** The consumer `obligation-transitions`: due at once while a pass is under way or an act marked it, a second after a pass
+ *  that left a change waiting, else an interval after the last pass while any obligation is held. Each firing works through the obligations in id order, and through
  *  the instances of each one's trigger, from where the last stopped, at most `PART` of them and within its budget, at
  *  least one a firing. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
@@ -455,7 +523,8 @@ export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
     if (run !== undefined && (run.cursor !== null || Number(run.due) === 1)) return now;
     if (heldIds(state).length === 0) return null;
     const last = run === undefined ? 0 : Number(run.last_ms);
-    return new Date(last + INTERVAL_MS).toISOString().replace(/\.\d{3}Z$/, "Z") as Instant;
+    const wait = Number(run?.due) === WAITING ? 1000 : INTERVAL_MS;
+    return new Date(last + wait).toISOString().replace(/\.\d{3}Z$/, "Z") as Instant;
   };
   return {
     name: "obligation-transitions",
