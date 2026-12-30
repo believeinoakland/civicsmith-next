@@ -14,7 +14,7 @@ import type { RuleEvidence } from "@civicsmith/slice-case-evidence";
 import type { DeterminationHeld, Evidence } from "@civicsmith/slice-determinations";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import { actShownBy } from "./act-told.ts";
+import { actedOn, actShownBy } from "./act-told.ts";
 import { actKey, Editions, statedKey } from "./earlier.ts";
 import { readsProject, Showing, thingOf } from "./eyes.ts";
 import { countsIn, isKeptFrom } from "./held.ts";
@@ -696,7 +696,8 @@ const officesIn =
       if (norms.length === 0 || isPartKept(state, ctx, held, [])) return [];
       const { determination, act, rests } = held;
       const isHere: IsStated = (question, sha256) => states(question, sha256) !== null;
-      return [{ determination, office: act.office, findings: [...new Set(restsHere(state, isHere, of, rests))] }];
+      const findings = [...new Set(restsHere(state, isHere, of, rests))];
+      return [{ determination, office: act.office, findings, acted: actedOn(state, held) }];
     });
   };
 

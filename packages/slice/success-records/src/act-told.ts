@@ -5,11 +5,11 @@ import type { WordsRead } from "@civicsmith/found-rule-questions";
 import { passageText } from "@civicsmith/intake-text";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { CarriedInCase } from "@civicsmith/slice-case-checks";
+import type { CarriedInCase, DeterminationsForCases } from "@civicsmith/slice-case-checks";
 import type { CaseDetermination } from "@civicsmith/slice-case-document";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import { actNamed, type DeterminationHeld, type NormShown, type Statement } from "@civicsmith/slice-determinations";
-import { type ActDated, daysGiven } from "@civicsmith/slice-norm-answers";
+import { type ActDated, actsHere, daysGiven } from "@civicsmith/slice-norm-answers";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type Attestation, datedFactOf, dateGiven, type Event, eventListed } from "@civicsmith/substrate-time";
 import { countsIn, isHeld } from "./held.ts";
@@ -191,3 +191,14 @@ export const attestedBy = (state: State, project: Id<string>, event: Id<string> 
     ),
   ),
 ];
+/** The first and the last day on which the act of a determination may have been, as its outcomes go by them, by what counts
+ *  in its project, with each document that attests it there; `null` where none is known. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function actedOn(
+  state: State,
+  { project, act: { event } }: Pick<DeterminationHeld, "project" | "act">,
+): NonNullable<ReturnType<DeterminationsForCases["offices"]>>[number]["acted"] {
+  if (event === null) return null;
+  const [read] = actsHere(state.given.answers, [{ project, event }], state.within ?? undefined);
+  return read?.days == null ? null : { ...read.days, shownBy: attestedBy(state, project, event) };
+}
