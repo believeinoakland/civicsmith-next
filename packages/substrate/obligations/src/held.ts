@@ -11,7 +11,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
-import { type InForceAnswer, inForce, inForceTurns, type NormId, normOf } from "@civicsmith/substrate-norms";
+import { type InForceAnswer, inForceTurns, type NormId, normOf } from "@civicsmith/substrate-norms";
 import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type Event, type EventId, eventOf, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type {
@@ -26,6 +26,7 @@ import type {
   Withdrawal,
 } from "../contract.ts";
 import { type Behind, clauseKey } from "./behind.ts";
+import { answerFor, type Owed } from "./displaced.ts";
 import { judgeMatter, obligorBinding } from "./fields.ts";
 import { usesRemoved } from "./matched.ts";
 import { passagesRemoved, whyRemoved } from "./removed.ts";
@@ -246,24 +247,21 @@ function unread(state: ObligationsState, ctx: CallContext, norm: NormId): InForc
 
 /** Whether the obligation is in force on the date, derived on the read: the held norm's or order's answer; practice, a
  *  dependency or a recommendation held as what it is; a contract's clause held under the contract, with its period
- *  beside it as `period` gives it. */
+ *  beside it as `period` gives it. A norm answers for whoever owes by it (`answerFor`). */
 // canon:shee42 — "In force" is the held norm's or order's answer on the date; practice, a dependency and a recommendation are held as what they are
 // canon:smaexf — An obligation under a contract's clause is read as held under the contract, with the contract's period beside it
 // canon:6jqt37 — Whether an obligation is in force is derived, never stored
 export function inForceOn(
   state: ObligationsState,
   ctx: CallContext,
-  fields: Pick<ObligationFields, "source">,
+  { source: s, obligor }: Owed,
   day: string,
   period: ContractPeriod | null,
 ): InForceRead {
-  const s = fields.source;
   switch (s.kind) {
     case "norm":
-    case "court": {
-      const answer = inForce(state.norms, ctx, { norm: s.norm, path: s.path, date: day });
-      return { source: s.kind, answer: answer.ok ? answer.value : unread(state, ctx, s.norm) };
-    }
+    case "court":
+      return { source: s.kind, answer: answerFor(state, ctx, s, obligor, day) ?? unread(state, ctx, s.norm) };
     case "clause":
       return { source: "clause", heldAs: "clause", period };
     default:
@@ -271,7 +269,8 @@ export function inForceOn(
   }
 }
 
-/** The days on which what a norm answers of the portion, or of the whole, may turn, as the call sees them; none where it
+/** The days on which what a norm answers of the portion, or of the whole that a duty is judged by, may turn, whomever it is
+ *  asked for, as the call sees them; none where it
  *  isn't answered at all, so that every day answers alike. They are never kept or shown. */
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
 export function turnsOf(
@@ -279,7 +278,7 @@ export function turnsOf(
   ctx: CallContext,
   { norm, path }: { readonly norm: NormId; readonly path: PortionPath | null },
 ): readonly string[] {
-  const read = inForceTurns(state.norms, ctx, { norm, path });
+  const read = inForceTurns(state.norms, ctx, { norm, path, asRule: true });
   return read.ok ? read.value.days : [];
 }
 

@@ -1092,20 +1092,21 @@ export const writeOverride: (
 /** A standing override of a portion, on a date: `own`, what bounds the overriding portion alone answers then, as
  *  `inForce` would; and `ends`, each thing that may end it, with whether it has by then: its event, or each norm that
  *  may be a later revision of the overriding norm's key. It displaces the portion while `own` is in force and none has
- *  ended it. */
+ *  ended it. `own` is `undetermined` at most where it isn't known that the override reaches all that was asked of
+ *  (`inForce`), so whoever works out what displaces a rule goes by it. */
 export type OverrideHeld = {
   readonly override: Override;
   readonly own: InForceAnswer["answer"];
   readonly ends: readonly { readonly by: EventId | NormId; readonly ended: "yes" | "no" | "undetermined" }[];
 };
 
-/** Takes the handle, the context, a norm, a path and a date, and answers every standing override of that portion the
- *  call may see, oldest first, whether or not it displaces it then. */
+/** Answers every standing override that reaches a norm's portion, or may (`inForce`), or for `null` any portion of it,
+ *  that the call may see, oldest first, whether or not it displaces it on the date. */
 // canon:7twzkr — The in-force read writes nothing
 export const overridesAt: (
   norms: Norms,
   ctx: CallContext,
-  ask: { readonly norm: NormId; readonly path: PortionPath; readonly date: string },
+  ask: { readonly norm: NormId; readonly path: PortionPath | null; readonly date: string },
 ) => Outcome<readonly OverrideHeld[], NormUnknown | PortionUnknown | DateMalformed> = inforce.overridesAt;
 
 // ---- releasing a restricted norm ----
@@ -1190,7 +1191,8 @@ export const knownThroughOf: (
  *  for not in force, the stated bound that excludes the date; for overridden, the overriding norm and portion; for
  *  undetermined, the bound not stated, the bounding event with no date (one put off, until its new day is known, or
  *  canceled), the relation by which the law asked of was renumbered or moved by then, or may have been (it goes on at
- *  the relation's `from`, so neither that nor an end that comes with it makes it "not in force"), the two versions
+ *  the relation's `from`, so neither that nor an end that comes with it makes it "not in force"), the relation that by
+ *  then changed a part of what was asked of, or may have (`partChanged`), the two versions
  *  that both cover the date, no version deciding, the text not held, or a date past a codifier's current-through date
  *  with no later version held. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -1208,6 +1210,7 @@ export type InForceReason =
   | { readonly boundNotStated: "start" | "end" }
   | { readonly eventUndated: EventId }
   | { readonly movedBy: FactId }
+  | { readonly partChanged: FactId }
   | { readonly versionsCover: readonly NormId[] }
   | { readonly noVersionDecides: readonly NormId[] }
   | { readonly textNotHeld: HeldState }
@@ -1226,13 +1229,19 @@ export type InForceAnswer = {
 };
 
 /** What the in-force read is asked, `path` being `null` for the whole. Of a norm whose instrument has a key, that
- *  instrument's versions are read; of any other, the norm alone. */
-export type InForceAsk =
-  | { readonly norm: NormId; readonly path: PortionPath | null; readonly date: string }
-  | { readonly instrument: InstrumentKey; readonly path: PortionPath | null; readonly date: string };
+ *  instrument's versions are read; of any other, the norm alone. `asRule`: an act or a duty is judged by the whole, so
+ *  what was done to a part of it counts. `without`: each override by a norm of which it is true counts as none. */
+export type InForceAsk = ({ readonly norm: NormId } | { readonly instrument: InstrumentKey }) & {
+  readonly path: PortionPath | null;
+  readonly date: string;
+  readonly asRule?: boolean;
+  readonly without?: (by: NormId) => boolean;
+};
 
-/** Takes the handle, the context and what is asked, and answers what was in force; writes nothing. A whole norm is
- *  never answered overridden: an override is a portion's. A portion, an override and a known-through record of a text
+/** Answers what was in force; writes nothing. A whole norm is never answered overridden: an override is a portion's.
+ *  What was done to one portion is asked of each other by `portionRelation` of `found/passages`: one within it is
+ *  repealed, moved and overridden with it, and undetermined once it was amended; one around it, or one of which the
+ *  numbering doesn't tell, is undetermined by any of these, and so is the whole, asked `asRule`. A portion, an override and a known-through record of a text
  *  kept inside the team are read in the scheduler's call as in a member's (`portionOf`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:7twzkr — The in-force read writes nothing
@@ -1276,7 +1285,7 @@ export const versionInForce: (
 export const inForceTurns: (
   norms: Norms,
   ctx: CallContext,
-  ask: { readonly norm: NormId; readonly path: PortionPath | null },
+  ask: Pick<InForceAsk, "path" | "asRule"> & { readonly norm: NormId },
 ) => Outcome<{ readonly days: readonly string[] }, NormUnknown | PortionUnknown> = inforce.inForceTurns;
 
 /** Answers as `inForce` does, of a norm or an instrument. */
