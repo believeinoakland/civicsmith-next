@@ -2,18 +2,21 @@
 // so to those alone, or undo it for them, so each reading is judged by itself (`APART_MAX` of
 // `substrate/obligation-forms`), and a mark is kept with the reading that it concerns: that is settled as it is made,
 // and whether it still stands is another question.
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { Row } from "@civicsmith/kernel-store";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import { papersOfTable } from "@civicsmith/substrate-datasets";
 import { documentUnder, factOf, standingsPlaced, statesOf } from "@civicsmith/substrate-money";
 import { APART_MAX, projectsIn, readingAmong, setsOf } from "@civicsmith/substrate-obligation-forms";
 import { eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
+import type { Threshold } from "../contract.ts";
 import { Beneath } from "./behind.ts";
-import { calculationRow, inputsHeld } from "./inputs.ts";
+import { CALCULATION_ID } from "./declare.ts";
+import { calculationRow, inputsHeld, targetCites } from "./inputs.ts";
 import { judgedOtherwise, type ReadOtherwise } from "./judged.ts";
-import { text, textOrNull } from "./shapes.ts";
+import { json, text, textOrNull } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
+import { CALCULATION } from "./tables.ts";
 
 /** Whom a mark concerns: whoever is in those projects of `among` that `set` names, and in no other of them, `joint` being
  *  each limit of a document to several; and sees each of `papers`, the documents by which that reading reads otherwise,
@@ -40,7 +43,8 @@ const within = (ctx: CallContext, projects: readonly string[]): CallContext =>
     sight: { projects: projects as readonly Id<string>[], skeleton: [], administers: false },
   }) as unknown as CallContext;
 
-/** Whether marks of one calculation together concern whoever may see it. */
+/** Whether marks of one calculation together concern whoever may see it; not said where more projects than are told apart
+ *  tell them apart differently, since whoever is in some of these goes by another part of them in each. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export function areAllConcerned(
   state: AnalysisState,
@@ -48,7 +52,9 @@ export function areAllConcerned(
   calculation: string,
   marks: readonly Concerned[],
 ): boolean {
-  const sights = setsOf([...new Set(marks.flatMap(({ among }) => among))])
+  const projects = [...new Set(marks.flatMap(({ among }) => among))];
+  if (projects.length > APART_MAX && marks.some(({ among }) => among.join(" ") !== projects.join(" "))) return false;
+  const sights = setsOf(projects)
     .map((set) => within(whole, set))
     .filter((ctx) => calculationRow(state, ctx, calculation) !== null);
   return sights.length > 0 && sights.every((ctx) => marks.some((one) => isConcerned(state, ctx, one)));
@@ -80,29 +86,42 @@ function limitsOf(state: AnalysisState, ctx: CallContext, ids: Iterable<string>)
   return limits;
 }
 
-/** Whom that is limited to by which somebody may see the calculation or not, down through what it was computed over; and
- *  that may tell somebody something of its tables (`TablePapers`). By the sight of the whole record. */
+/** Whom that is limited to by which somebody may see the calculation or not, down through what it was computed over, with
+ *  the hidden projects that any of it was made in and what the targets that it was judged by rest on; and that may tell
+ *  somebody something of its tables (`TablePapers`). By the sight of the whole record. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 function limitsBeneath(state: AnalysisState, whole: CallContext, row: Row): LimitedTo {
   const calculation = text(row.id);
-  const focus = textOrNull(row.focus);
-  const tables = inputsHeld(state, calculation).flatMap(({ ref }) =>
-    "table" in ref ? [papersOfTable(state.datasets, ref.table)] : [],
-  );
-  const projects = new Set([...(focus === null ? [] : [focus]), ...tables.flatMap((one) => one.projects)]);
+  const beneath = new Beneath(state);
+  const ids = new Set(beneath.under(calculation));
+  const projects = new Set<string>(beneath.projects);
+  for (const { ref } of inputsHeld(state, calculation)) {
+    if (!("table" in ref)) continue;
+    const papers = papersOfTable(state.datasets, ref.table);
+    for (const document of papers.documents) ids.add(document);
+    for (const project of papers.projects) projects.add(project);
+  }
+  const upon = [...ids].filter((id) => parseId(CALCULATION_ID, id).ok);
+  for (const one of [row, ...upon.flatMap((id) => state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`))]) {
+    const focus = textOrNull(one.focus);
+    if (focus !== null) projects.add(focus);
+    const threshold = one.threshold === null ? null : json<Threshold>(one.threshold);
+    if (threshold !== null && "norm" in threshold)
+      for (const { document } of targetCites(state, whole, threshold.norm) ?? []) ids.add(document);
+  }
   const outside = within(whole, []);
   return [
-    ...limitsOf(state, whole, [...new Beneath(state).under(calculation), ...tables.flatMap((one) => one.documents)]),
+    ...limitsOf(state, whole, ids),
     ...[...projects].filter((one) => !state.open(outside, one)).map((one) => [one as Id<string>]),
   ];
 }
 
 /** Whom each document is limited to that may tell somebody something of a calculation's money facts: of these, of what
  *  they adjust, of every other state of their figures and of each fact that members said to be one with them or another,
- *  the document it is read in, those that say how settled it is, and what the events and the lines that it concerns are
- *  seen by, since these tell two payments apart. Wider than what one answer turned on, since what decides nothing beside
- *  another document may decide for whoever doesn't see that one. One forgotten here tells nobody anything: whoever sees it
- *  goes by the reading without it. By the sight of the whole record. */
+ *  the document it is read in, those that say how settled it is or the table that it is a row of, and what the events and
+ *  the lines that it concerns are seen by, since these tell two payments apart. Wider than what one answer turned on,
+ *  since what decides nothing beside another document may decide for whoever doesn't see that one. One forgotten here
+ *  tells nobody anything: whoever sees it goes by the reading without it. By the sight of the whole record. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function limitsOfMoney(state: AnalysisState, whole: CallContext, row: Row): LimitedTo {
   const facts = new Set<Id<string>>(
@@ -117,6 +136,9 @@ function limitsOfMoney(state: AnalysisState, whole: CallContext, row: Row): Limi
       if (!fact.ok) continue;
       if (fact.value.adjusts !== null) facts.add(fact.value.adjusts);
       for (const one of fact.value.concerns) ids.add(one);
+      // The whole record is told the last thing said of a table alone, and somebody else what was said before it.
+      if ("tableRow" in fact.value.source)
+        for (const one of papersOfTable(state.datasets, fact.value.source.tableRow.table).documents) ids.add(one);
     }
     for (const one of statesOf(state.money, whole, [...facts], "all").held)
       for (const id of [
@@ -145,8 +167,8 @@ export type Marking = { readonly input: string; readonly reading: Concerned };
  *
  *  Only the projects that change an answer tell readings apart, and those that a mark standing names, which keep their
  *  place: a letter of one project beside papers of three others makes one mark. A reading that doesn't see the calculation
- *  is none. Where no reading sees it, since who does can't be told by projects, whoever is in all of them goes by the whole
- *  record, and is told by it only what they see every document of. */
+ *  is none. Where no reading sees it, since who does can't be told by projects, only whoever is in every one of them is
+ *  told, by the whole record: anybody else might learn by it of what they don't see. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 // canon:m3nb22 — A count is a disclosure
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -195,13 +217,15 @@ export function figuresMarked<Mark extends { readonly reading: Concerned }>(
           sets.every((set) => !set.includes(one) || answerOf(set) === answerOf(without(set, one))),
       );
   };
-  for (let one = idle(); one !== undefined; one = idle()) among = without(among, one);
-
-  const seen = setsOf(among).flatMap((set) => {
-    const one = readBy(set);
-    return one === null ? [] : [{ set, ...one }];
-  });
-  const readings = seen.length > 0 ? seen : [{ set: among, ctx: whole, otherwise: judgedOtherwise(state, whole, row) }];
+  // Whoever is in all of them sees it, if anybody does that is told by projects.
+  const isSeen = readBy(among) !== null;
+  for (let one = isSeen ? idle() : undefined; one !== undefined; one = idle()) among = without(among, one);
+  const readings = isSeen
+    ? setsOf(among).flatMap((set) => {
+        const one = readBy(set);
+        return one === null ? [] : [{ set, ...one }];
+      })
+    : [{ set: among, ctx: whole, otherwise: judgedOtherwise(state, whole, row) }];
   const stay = standing.filter(({ reading }) => {
     const readers = readings.filter(({ ctx }) => isConcerned(state, ctx, reading));
     return readers.length > 0 && readers.every(({ otherwise }) => otherwise !== null);

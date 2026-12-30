@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { stateTableData } from "@civicsmith/substrate-datasets";
+import { adoptBinding, readMoneyIngest, stateTableData, writeMoneyFromTable } from "@civicsmith/substrate-datasets";
 import { type MoneyFactId, sayWhetherSame, stateStanding } from "@civicsmith/substrate-money";
 import {
   declareObligation,
@@ -34,10 +34,12 @@ import {
   fireOnce,
   forgetReading,
   heldDuty,
+  identifier,
   later,
   limitedSince,
   looked,
   occurrenceOf,
+  PROJECT_A,
   PROJECT_B,
   PROJECT_C,
   page,
@@ -58,13 +60,14 @@ const TERMS = { counts: "what was paid", population: null, definition: null, mea
 type Total = {
   readonly ctx?: CallContext;
   readonly figures?: unknown;
+  readonly focus?: string | null;
   readonly evidenceOf?: readonly { readonly obligation: string; readonly occurrence: string }[];
 };
 /** A total of the facts, or of a calculation's figure, made by Bo where nobody else is named; answers its id. */
 async function total(
   w: World,
   ref: { readonly moneyFacts: readonly string[] } | { readonly calculation: string },
-  { ctx = w.ctx.bo, figures = null, evidenceOf = [] }: Total = {},
+  { ctx = w.ctx.bo, figures = null, focus = null, evidenceOf = [] }: Total = {},
 ): Promise<CalculationId> {
   const over = {
     method: "bio-calc/1",
@@ -82,7 +85,7 @@ async function total(
     threshold: null,
     methodNote: null,
     evidenceOf,
-    focus: null,
+    focus,
   };
   return (await wrote(w, createCalculation, given, ctx)).id;
 }
@@ -296,6 +299,89 @@ export const Cases = casesObject({
     ];
     assert.deepEqual([since(w, id), marks(w, of)], [{ ann: "04-05", carl: "04-05" }, told]);
   },
+
+  // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "one upon a calculation of a hidden project is stale to who is in that by what they see, not by what the whole record has":
+    async (s) => {
+      const w = await world(s);
+      const [fact, other] = [await paid(w), await paid(w)];
+      const under = await total(w, { moneyFacts: [other] }, { ctx: w.ctx.ann, focus: PROJECT_A });
+      const { id } = await wrote(w, createCalculation, {
+        question: "What share was paid?",
+        terms: { ...TERMS, population: "payments", definition: "paid", figures: null },
+        period: YEAR,
+        kind: "ratio",
+        inputs: [
+          { name: "paid", ref: { moneyFacts: [fact] } },
+          { name: "all", ref: { calculation: under } },
+        ],
+        recipe: {
+          method: "bio-calc/1",
+          inputs: [
+            { name: "paid", kind: "table" },
+            { name: "all", kind: "figure" },
+          ],
+          steps: [
+            { as: "sum", op: "sum", from: "paid", field: "amount" },
+            { as: "share", op: "ratio", numerator: "sum", denominator: "all" },
+          ],
+          output: "share",
+        },
+        threshold: null,
+        methodNote: null,
+        evidenceOf: [],
+        focus: null,
+      });
+      await says(w, "2026-04-05", fact, "preliminary", true);
+      await says(w, "2026-04-06", fact, "final", PROJECT_B);
+      await pass(w);
+      // To Carl, who sees both letters, nothing changed; Bo and Bea see no such calculation.
+      assert.deepEqual([since(w, id), staleTo(w, id)], [{ ann: "04-06" }, ["ann"]]);
+    },
+
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what one project's letter says of the table that a payment is a row of is told to its members, whatever another's says since":
+    async (s) => {
+      const w = await world(s);
+      const [town, vendor] = await parties(w);
+      await identifier(w, town, "vendor", "V-999");
+      await identifier(w, vendor, "vendor", "V-100");
+      const csv = "vendor,payer,amount,paid\r\nV-100,V-999,1500.00,2025-03-15\r\n";
+      const from = capture(w, csv);
+      const by = (standing: string, to: boolean | Id<string> = false) => ({
+        standing: { standing, words: `It is ${standing}`, passage: page(captured(w, to)) },
+        resolution: null,
+        sourceDate: null,
+      });
+      const columns = [
+        column("vendor", "string", { role: "payee", resolves: { space: "vendor" } }),
+        column("payer", "string", { role: "payer", resolves: { space: "vendor" } }),
+        column("amount", "number", { role: "amount", unit: "USD" }),
+        column("paid", "date", { role: "period" }),
+      ];
+      const { key } = value(await table(w, csv, columns, { capture: from, said: by("final") })).written;
+      const roles = {
+        ...{ amount: { column: "amount" }, payer: { column: "payer" }, payee: { column: "vendor" } },
+        ...{ period: { column: "paid" }, kind: { value: "payment" }, phase: { value: "actual" } },
+        ...{ stage: { value: "paid" }, basis: { value: "cash" }, currency: { value: "USD" } },
+      };
+      const binding = await wrote(w, adoptBinding, { table: key, roles, reason: "It is so." });
+      const { ingest } = await wrote(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
+      await fireOnce(w);
+      const [row] = (await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 })).outcomes.items;
+      if (row === undefined || !("written" in row)) assert.fail("the row is written as a payment");
+      const id = await total(w, { moneyFacts: [row.written] });
+      const states = async (on: string, standing: string, to: Id<string>) => {
+        w.clock.set(Date.parse(`${on}T10:00:00Z`));
+        await wrote(w, stateTableData, { table: key, capture: from, focus: null, said: by(standing, to) }, w.ctx.ada);
+      };
+      await states("2026-04-05", "preliminary", PROJECT_B);
+      await states("2026-04-06", "final", PROJECT_A);
+      await pass(w);
+      assert.deepEqual(since(w, id), { bea: "04-06" });
+    },
 
   // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
   // canon:8ghvb1 — Undetermined is a first-class answer

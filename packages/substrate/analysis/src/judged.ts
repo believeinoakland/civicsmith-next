@@ -4,7 +4,7 @@ import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-gramma
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import type { Table, TableKey } from "@civicsmith/substrate-datasets";
-import { documentUnder, type MoneyFact, type MoneyFactId } from "@civicsmith/substrate-money";
+import { documentUnder, factOf, type MoneyFact, type MoneyFactId } from "@civicsmith/substrate-money";
 import type { FiguresChosen } from "../contract.ts";
 import { chosenHeld } from "./chosen.ts";
 import { heldAs, heldOrNone } from "./held.ts";
@@ -145,6 +145,10 @@ export function judgedOtherwise(state: AnalysisState, ctx: CallContext, row: Row
     const waiting = now.waits.flatMap(({ figures }) => figures.flatMap(({ fact }) => fact ?? []));
     const news = [
       ...now.kept.saidIn,
+      ...waiting.flatMap((id) => {
+        const fact = factOf(state.money, ctx, id, "all");
+        return fact.ok ? saidIn(fact.value) : [];
+      }),
       ...under([...Object.values(now.kept.beside).flat(), ...waiting]),
       ...inputs.flatMap((one) => {
         const by = passedBy(one);
