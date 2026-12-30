@@ -118,10 +118,12 @@ import {
   MONEY_WORK_KINDS,
   type Money,
   type MoneyFactId,
+  type Phase,
   recordFact,
   registerBindingResolver,
   registerLineReader,
   registerHypothesisTest as registerMoneyHypothesisTest,
+  type Stage,
   startMoney,
 } from "@civicsmith/substrate-money";
 import { registerCommitmentsReader } from "@civicsmith/substrate-norm-binding";
@@ -865,15 +867,16 @@ export function captured(w: World, restricted: boolean | Id<string> = false, cit
   return made.bundle;
 }
 
-/** Limits documents that the team holds to project A, as whoever received them in confidence does afterwards. */
-export function limitedSince(w: World, documents: readonly string[]): void {
+/** Limits documents that the team holds to project A, or the one given, as whoever received them in confidence does
+ *  afterwards. */
+export function limitedSince(w: World, documents: readonly string[], to = PROJECT_A): void {
   const { hold: docs, store } = w.intake;
   value(
     transact(store, { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") }, (tx) =>
       restrictBundles(docs, tx, w.ctx.ada, {
         bundles: documents as readonly Id<string>[],
-        restrictedTo: [PROJECT_A],
-        projects: [PROJECT_A],
+        restrictedTo: [to],
+        projects: [to],
         reason: "It was given in confidence.",
       }),
     ),
@@ -1016,8 +1019,8 @@ export async function heldFact(w: World, date: string, restricted: boolean | Id<
 export const hiddenFact = (w: World, date: string): Promise<DatedFactId> => heldFact(w, date, true);
 
 /** Records a paid payment of $1,000.00 from the payer to the payee, read from a fresh document (restricted where
- *  asked) or the source given, concerning what is given, in March 2026's accounting period or the one given; answers
- *  its id. */
+ *  asked) or the source given, concerning what is given, in March 2026's accounting period or the one given; or of another
+ *  phase and stage (`over`); answers its id. */
 export async function payment(
   w: World,
   payer: string,
@@ -1027,6 +1030,7 @@ export async function payment(
   restricted = false,
   period: unknown = { period: day("2026-03-01"), fiscal: null },
   source: unknown = { passage: page(captured(w, restricted)) },
+  over: { readonly phase?: Phase; readonly stage?: Stage | null } = {},
 ): Promise<MoneyFactId> {
   const side = (entity: string) => ({
     stated: true,
@@ -1055,6 +1059,7 @@ export async function payment(
       source,
       method: "typed",
       inquiry: null,
+      ...over,
     })
   ).fact;
 }

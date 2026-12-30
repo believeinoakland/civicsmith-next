@@ -154,7 +154,8 @@ const occurrencesNoted = (obligation: unknown): NotePlace => ({
  *  of a trigger source, or an event, but where whoever sees the documents sees it by them, since it may have gone with
  *  the one that went (`eventBeside`). A document that is a text the obligation was adopted from takes nothing with it. Of
  *  what its source was read to say (`said`, its own row) the same, and all that this turned on, since whoever doesn't see
- *  that was told their own in its place: nothing where each was. */
+ *  that was told their own in its place: nothing where each was. An event that it turned on may have gone with the document
+ *  that dated it, and whoever sees the documents that attest it, which are among these, sees it by them. */
 function changeRead(row: Row, texts: ReadonlySet<string>, said?: Row): readonly ReadThen[] {
   const listed = (documents: unknown) => (documents === null ? [] : json<readonly string[]>(documents));
   const documents = listed((said ?? row).documents);
@@ -165,6 +166,7 @@ function changeRead(row: Row, texts: ReadonlySet<string>, said?: Row): readonly 
   if (said !== undefined && rests.own === true) return [];
   const isToSome = toldIn(rests)?.sets.every((set) => set.length > 0) === true;
   const turnedOn = force?.to === "seers" || isToSome || said !== undefined ? force : null;
+  const isApart = (id: string) => said !== undefined && force !== null && id.startsWith("EVT-");
   const { eventBeside: beside = { entity: concerning, governing: null, status: null } } = rests;
   const seenBy = asIds([
     ...documents.filter((one) => texts.has(one)),
@@ -173,9 +175,11 @@ function changeRead(row: Row, texts: ReadonlySet<string>, said?: Row): readonly 
     ...(match?.payment ?? []),
     ...(dated ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
     ...(evidence === null ? [] : [evidence.calculation]),
-    ...(force === null || turnedOn !== null ? idsIn(sourceInForce) : []),
-    ...(turnedOn?.by ?? []).filter((one) => !documents.includes(one)),
-    ...(turnedOn?.events ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
+    ...(force === null || turnedOn !== null ? idsIn(sourceInForce) : []).filter((one) => !isApart(one)),
+    ...(turnedOn?.by ?? []).filter((one) => !documents.includes(one) && !isApart(one)),
+    ...(said === undefined ? (turnedOn?.events ?? []) : []).map((one) =>
+      needed({ event: one.event, ...datedBeside(one) }),
+    ),
     ...((isToSome ? amounts?.by : undefined) ?? []),
     ...(trigger.kind === "event" && beside !== null ? [needed({ event: trigger.ref, ...beside })] : []),
     ...(trigger.kind === "source"
