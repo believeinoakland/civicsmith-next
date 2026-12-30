@@ -47,8 +47,15 @@ const notSaid = (one: BindingBasis): string | null => {
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
 export function bindsBecause(all: readonly NonNullable<NormShown["binds"]>[], answer: "binds" | "benchmark"): string {
+  // Where it binds, the last ground named is the one that makes it: those before were looked at first, and may not hold.
+  const named = all.flatMap(
+    ({ restsOn }) => (answer === "binds" ? restsOn.slice(-1) : restsOn) as readonly BindingBasis[],
+  );
+  // The office's own record shows it by itself, and one on a way there may be of a body that the office is only perhaps part of.
+  const isOwn = (one: BindingBasis): boolean => "outside" in one && one.outside.lines.length === 0;
+  const making = named.some(isOwn) ? named.filter((one) => isOwn(one) || !("outside" in one)) : named;
   const words = answer === "binds" ? basisSaid : notSaid;
-  const said = new Set(all.flatMap(({ restsOn }) => restsOn.flatMap((one) => words(one as BindingBasis) ?? [])));
+  const said = new Set(making.flatMap((one) => words(one) ?? []));
   return said.size === 0 ? "the record says so" : [...said].join("; ");
 }
 /** Whether something puts a norm in force for the office on another day than the act's, as an adoption that had ended:
