@@ -833,6 +833,8 @@ class Content {
         this.walk.scope.give(STATE_WEIGHT);
         if (s.font) this.walk.letGo(s.font.font);
         this.state = was;
+        // Within a text, where the format has none, some programs put back the pen too: the copy says where it stands.
+        this.isMoved = true;
         // What was only set within it is undone with it.
         const saved = this.waiting.findLastIndex(({ is }) => is === "save");
         this.forget(Math.max(0, saved));
