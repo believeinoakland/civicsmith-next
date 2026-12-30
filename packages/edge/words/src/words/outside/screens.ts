@@ -1189,7 +1189,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.reason": { en: "The reason given" },
   "screen.published.comments": { en: "Reviewers' comments: their own views, and not what this case shows" },
   "screen.published.kinds-two": {
-    en: "A case holds two kinds of content. An opinion, a question, a comment or a reason is marked as one: it is its author's own, and the evidence isn't said to show it. Nor is it said to show a bias that the team declares, what is opened of the project's own thinking, or a suggestion that was set aside, each of which is told as what it is. All else is stated as fact, on what the case gives for it.",
+    en: "A case says two kinds of things. An opinion, a question, a comment or a reason is marked as one: it is its author's own, and the evidence isn't said to show it. Nor is it said to show a bias that the team declares, what is opened of the project's own thinking, or a suggestion that was set aside, each of which is told as what it is. All else is stated as fact, on what the case gives for it.",
   },
   "screen.published.kinds-whose": { en: "The opinions and the questions are those of the publisher:" },
   "screen.published.kinds-confirmed": {

@@ -135,7 +135,9 @@ import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { breachEffects } from "./slice-breach-effects.ts";
 import {
   caseChecks,
+  caseChecksAside,
   caseChecksCause,
+  caseChecksEvent,
   caseChecksLeftFrom,
   caseChecksNotice,
   caseChecksWant,
@@ -565,6 +567,8 @@ export const VOCABULARIES = {
   "case-checks.cause": caseChecksCause,
   "case-checks.want": caseChecksWant,
   "case-checks.left-from": caseChecksLeftFrom,
+  "case-checks.aside": caseChecksAside,
+  "case-checks.event": caseChecksEvent,
   "case-checks.notice": caseChecksNotice,
   "case-judging.seems": caseJudgingSeems,
   "case-evidence": caseEvidence,

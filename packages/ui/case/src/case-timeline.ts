@@ -9,7 +9,6 @@ import {
   lanes,
   layout,
   list,
-  type Phrase,
   row,
   said,
   section,
@@ -67,14 +66,11 @@ function choosing(view: CaseView, draft: Draft, one: Told): View {
   );
 }
 
-const STANDS: Readonly<Record<Exclude<Told["stands"], "in">, Phrase>> = {
-  named: "screen.case.timeline-named",
-  alike: "screen.case.timeline-alike",
-  out: "screen.case.timeline-unmentioned",
-};
 /** What was left out: each event with what the case says of it. */
 function leftOut(view: CaseView, draft: Draft, all: readonly Told[], offers: boolean): View | null {
-  const out = all.flatMap((one) => (one.stands === "in" ? [] : [{ one, says: STANDS[one.stands] }]));
+  const out = all.flatMap((one) =>
+    one.stands === "in" ? [] : [{ one, says: codeWord("case-checks.event", one.stands) }],
+  );
   const isUnseen =
     isOwner(view) && (draft.parts.timeline_out.words ?? []).some(({ event }) => typeof event !== "string");
   if (out.length === 0 && !isUnseen) return null;

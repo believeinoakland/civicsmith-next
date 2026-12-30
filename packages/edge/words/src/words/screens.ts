@@ -12619,11 +12619,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.timeline-leave-out": { en: "Leave out" },
   "screen.case.timeline-put-back": { en: "Put back" },
   "screen.case.timeline-out": { en: "Left out of the timeline" },
-  "screen.case.timeline-named": { en: "The case names it as left out." },
-  "screen.case.timeline-alike": {
-    en: "It bears on a finding, but the case doesn't name it as left out: the timeline still tells of another event in the very same words.",
-  },
-  "screen.case.timeline-unmentioned": { en: "It bears on no finding, and the case says nothing of it." },
   "screen.case.timeline-unseen": { en: "An event that you can't see is left out too, and stays left out." },
   "screen.case.unconfirmed": {
     en: "This was written before the last edition was published. Confirm it for this one, or change it.",
@@ -13455,12 +13450,6 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.publish.aside-rests": { en: "It rests on:" },
   "screen.publish.aside-member": { en: "A member suggested this:" },
-  "screen.publish.aside-named": { en: "The case names it as set aside." },
-  "screen.publish.aside-unnamed": { en: "The case doesn't name it. It says only that a suggestion was set aside." },
-  "screen.publish.aside-limited": {
-    en: "The case says nothing of it, since it rests on something that isn't open to the whole project.",
-  },
-  "screen.publish.aside-cut": { en: "The case says nothing of it, since something it rested on is missing now." },
   "screen.publish.marking-theirs": {
     en: "Whoever prepared this case has read how each part is marked and said that it is right. If you think otherwise, say so at the end.",
   },
@@ -13500,7 +13489,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.step-marking": { en: "Facts and opinions" },
   "screen.publish.marking": { en: "Facts and opinions" },
   "screen.publish.marking-means": {
-    en: "A case holds two kinds of content: what is stated as fact, which the evidence shows, and what is somebody's own, such as an opinion. Its readers must never take one for the other.",
+    en: "A case says two kinds of things: what is stated as fact, which the evidence shows, and what is somebody's own, such as an opinion. Its readers must never take one for the other.",
   },
   "screen.publish.marking-say": {
     en: "Read how each part of the case is marked, as it now stands. An opinion makes no claim: what the evidence could show or refute is a claim, however it is marked. If the words change, or how they are marked, you are asked again.",

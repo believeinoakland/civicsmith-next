@@ -171,9 +171,9 @@ test("an owner is told which suggestions set aside the case names, and which it 
   });
   const all = ["named", "unnamed", "limited", "cut"] as const;
   const { says } = at(prepared(ASKED, { notices: all.map(aside) }));
-  for (const one of all) assert.ok(says(`screen.publish.aside-${one}`), one);
+  for (const one of all) assert.ok(says(codeWord("case-checks.aside", one)), one);
   // They stand with what was suggested, and not again among the rest.
   assert.ok(!says("screen.publish.notices-agree"));
   const member = at(prepared(ASKED, { notices: all.map(aside) }), { position: "joined" });
-  assert.ok(!member.says("screen.publish.aside-named"));
+  assert.ok(!member.says(codeWord("case-checks.aside", "named")));
 });

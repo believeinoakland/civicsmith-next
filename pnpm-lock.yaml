@@ -933,6 +933,9 @@ importers:
       '@civicsmith/slice-case-signing':
         specifier: workspace:*
         version: link:../../slice/case-signing
+      '@civicsmith/slice-case-words':
+        specifier: workspace:*
+        version: link:../../slice/case-words
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing

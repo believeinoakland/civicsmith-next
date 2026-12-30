@@ -158,11 +158,38 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
 });
 
 /** How something that the case leaves out stood on its question, or left it, for the owners alone. */
-export const caseChecksLeftFrom = vocabulary<Codes<At<CheckForms.CaseNotice, "from">>>()({
-  basis: "On the question, but not in the version that this case states",
-  version: "In another version of the answer",
-  withdrawn: "Withdrawn since",
-  held_without: "Cleared, since the claim holds without it",
+const LEFT_ELSEWHERE = {
+  "citing.against-from": ["exploring", "suggested_version"],
+} as const satisfies Elsewhere<Codes<At<CheckForms.CaseNotice, "from">>>;
+export const caseChecksLeftFrom = vocabulary<
+  Codes<At<CheckForms.CaseNotice, "from">>,
+  Record<never, never>,
+  typeof LEFT_ELSEWHERE
+>()(
+  {
+    basis: "On the question, but not in the version that this case states",
+    version: "In another version of the answer",
+    withdrawn: "Withdrawn since",
+    held_without: "Cleared, since the claim holds without it",
+  },
+  LEFT_ELSEWHERE,
+);
+
+/** What the case says of a suggestion against its claims that was set aside. */
+export const caseChecksAside = vocabulary<Codes<At<CheckForms.CaseNotice, "told">>>()({
+  named: "The case names it as set aside.",
+  unnamed: "The case doesn't name it. It says only that a suggestion was set aside.",
+  limited: "The case says nothing of it, since it rests on something that isn't open to the whole project.",
+  cut: "The case says nothing of it, since something it rested on is missing now.",
+});
+
+/** Where an event of the timeline stands, and what the case says of one that its owners left out. */
+export const caseChecksEvent = vocabulary<Codes<At<CheckForms.CaseNotice, "events.stands">>>()({
+  in: "It stands in the timeline.",
+  named: "The case names it as left out.",
+  alike:
+    "It bears on a finding, but the case doesn't name it as left out: the timeline still tells of another event in the very same words.",
+  out: "It bears on no finding, and the case says nothing of it.",
 });
 
 /** What an owner is shown before they prepare a case, and before they sign it. */

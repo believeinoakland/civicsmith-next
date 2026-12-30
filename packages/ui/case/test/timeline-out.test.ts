@@ -43,8 +43,9 @@ test("an owner sees which events bear on a finding, and leaves each out or puts 
   assert.equal(count(keys, "screen.case.timeline-leave-out"), 2);
   assert.equal(count(keys, "screen.case.timeline-put-back"), 3);
   assert.equal(count(keys, "screen.case.timeline-bears"), 3);
-  for (const said of ["named", "alike", "unmentioned", "owners", "cited", "out"])
-    assert.equal(count(keys, `screen.case.timeline-${said}`), 1, said);
+  for (const said of ["named", "alike", "out"] as const)
+    assert.equal(count(keys, codeWord("case-checks.event", said)), 1, said);
+  for (const said of ["owners", "cited", "out"]) assert.equal(count(keys, `screen.case.timeline-${said}`), 1, said);
   // What the team published of the case stands beside them, and isn't theirs to leave out.
   assert.ok(says(codeWord("case-document", "we_did")) && !says("screen.case.timeline-none"));
 });
@@ -98,7 +99,7 @@ test("the ceremony shows the owners the same, with nothing to press and no bare 
     },
   });
   assert.equal(count(keys, "screen.case.timeline-bears"), 2);
-  assert.ok(says("screen.case.timeline-named"));
+  assert.ok(says(codeWord("case-checks.event", "named")));
   assert.ok(!says("screen.case.timeline-leave-out") && !says("screen.case.timeline-put-back"));
   assert.ok(!says(codeWord("case-checks.notice", "timeline_events")) && !says("screen.publish.notices"));
 });

@@ -3,6 +3,7 @@
 // an owner decides changes what the case says it leaves out. All of it is of the reader's own sight: that there is more,
 // or that another owner has something to decide on, is never said.
 
+import { codeWord } from "@civicsmith/edge-words";
 import type { CaseNotice } from "@civicsmith/slice-case-check-forms";
 import {
   act,
@@ -257,12 +258,6 @@ function saidBefore(view: CeremonyView, { findings, saidUnread }: AgainstHere): 
 }
 
 type Aside = Extract<CaseNotice, { readonly notice: "suggestion_aside" }>;
-const ASIDE: Readonly<Record<Aside["told"], Phrase>> = {
-  named: "screen.publish.aside-named",
-  unnamed: "screen.publish.aside-unnamed",
-  limited: "screen.publish.aside-limited",
-  cut: "screen.publish.aside-cut",
-};
 /** One suggestion that was set aside: what it says and rests on, whose it was, and what the case says of it. */
 // canon:cg6zej — Publication ceremony
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -279,7 +274,7 @@ function asideShown(view: CeremonyView, here: AgainstHere, { claim, rests, machi
   return layout(
     "box",
     machine ? madeBy({ by: "machine" }, body) : layout("stack", small(said("screen.publish.aside-member")), body),
-    small(said(ASIDE[how])),
+    small(said(codeWord("case-checks.aside", how))),
   );
 }
 
