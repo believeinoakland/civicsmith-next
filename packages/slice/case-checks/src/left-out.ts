@@ -244,7 +244,7 @@ class Naming {
     if (id === null) return null;
     const rule = this.#rule(id, null);
     if (rule !== null) return rule;
-    const here = await this.#document(id);
+    const here = await this.#document(id).catch(() => null);
     const read = await call(this.#making.state.given.ops, this.#making.ctx, heldDocument, { document: id });
     if (here === null || !read.ok) return null;
     // It is called by its title, or by the address its site served it from, and never by a fingerprint alone.

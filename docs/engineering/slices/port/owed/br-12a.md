@@ -9,11 +9,17 @@
 
 ## Owes
 
-- `slice/case-checks` doesn't fill `evidence`, `suggestions` and `othersAside` of `LeftOutOfCase` yet: so no case names evidence against a finding that it leaves out, or a suggestion set aside, and none may be signed that has any before it does. With it come the two checks of the record, what voids a prepared case by it, and the notice to owners.
 - The pages: `ui/case` and `ui/published` draw only the rules and `others` of it.
+
+- A review copy whose named document is expunged, and not limited, isn't taken back by that alone (`out` of `slice/case-checks` src/copied.ts).
+- Without a call's context `whatMoved` can't tell that something held against a claim moved: a prepared case may read held until its next judging, signing or publishing finds it void.
 
 ## Must act
 
+- `slice/case-check-forms` `CaseFault` -> `ui/case`: `about` names the act, the norm and the portion themselves: go by it in the stead of the places.
+- `slice/case-check-forms` `CaseNotice` -> `ui/case`: draw `evidence_left_out`.
+- `slice/case-check-forms` * -> none: `left_out_changed`, `left_out_misstated` and `conclusion_contradicted` are used by this change alone, with their words.
+- `slice/case-checks` `CaseChecksStart` -> none: whoever starts it gives it `citing`, which this change does everywhere.
 - `slice/case-preparation` `agreeToCase` -> `ui/case`: on `suggestion_undecided` show the owner what they have to decide on.
 - `slice/case-preparation` * -> none: whoever starts it gives it `citing` and `away`, which this change does everywhere; `ownersLooked`, `ownersAwaited` and `agreedCasesOf` are `slice/case-signing`'s alone.
 - `slice/case-signing` `ToSign` -> `ui/case`: `awaits` may name the signer, who has then something to decide on first.
