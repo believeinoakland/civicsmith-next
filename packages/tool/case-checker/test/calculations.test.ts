@@ -154,7 +154,7 @@ test("an input that may not travel leaves the calculation in part and its findin
 });
 
 // canon:v9cwcd — A calculation that differs or is tied to no source isn't published, disclosed or not
-test("a recipe the case itself says differs lowers its own result and not its finding's", async () => {
+test("a recipe the case itself says differs is told as stated, and a case with one isn't sound, whatever it says of it", async () => {
   const stated = calculation().results;
   const other = { ...stated, undeterminedRows: 2 };
   const { answer, finding } = await made(
@@ -167,7 +167,9 @@ test("a recipe the case itself says differs lowers its own result and not its fi
       why: { on: "results", at: "undeterminedRows" },
     },
   ]);
-  assert.deepEqual([answer.result, answer.differs, finding.result], ["did_not_recreate", [], "recreated"]);
+  const refused = answer.differs.map((one) => (one.code === "check_fails" ? one.fault.check : one.code));
+  assert.deepEqual(refused, ["calculation_not_borne_out"]);
+  assert.deepEqual([answer.result, finding.result], ["did_not_recreate", "did_not_recreate"]);
   // What it says covers its results, and no other place it could part.
   const keyed = await made(calculation({ resultKey: digest("another"), recomputed: "differs", disclosed: "Off." }));
   assert.deepEqual(parts(keyed.answer), [{ on: "result_key" }]);
@@ -343,7 +345,7 @@ test("the first cell that is not its source's is named, and as the case states i
     calculation: BY_SHEET,
     why: differs,
   });
-  assert.deepEqual([stated.answer.result, stated.finding.result], ["did_not_recreate", "recreated"]);
+  assert.deepEqual([stated.answer.result, stated.finding.result], ["did_not_recreate", "did_not_recreate"]);
   // It says that the other binding is the one that is off.
   const wrong = await made(
     workbook(
