@@ -245,7 +245,7 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
     );
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSED} (proposal, action, content) VALUES (${proposal}, ${action}, ${canonicalJson(asJson(sent.proposal))})`,
+      sql`INSERT INTO ${PROPOSED} (proposal, action, content) VALUES (${proposal}, ${action}, ${canonicalJson(asJson(withoutSilent(sent.proposal)))})`,
     );
     return accept({ proposal });
   });

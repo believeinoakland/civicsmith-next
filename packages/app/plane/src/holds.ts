@@ -130,11 +130,13 @@ export const source =
     };
   };
 
-/** Two feeds of one package as one, the second after the first: both positions together are the position. */
+/** Two feeds of one package as one, the second after the first: both positions together are the position. One kept from
+ *  when the first stood alone is that one's. */
 const both =
   (first: RemovedUnderHoldSource, second: RemovedUnderHoldSource): RemovedUnderHoldSource =>
   (after, limit) => {
-    const [from, since]: readonly (string | null)[] = after === null ? [null, null] : JSON.parse(after);
+    const kept: unknown = after === null ? [null, null] : JSON.parse(after);
+    const [from, since]: readonly (string | null)[] = Array.isArray(kept) ? kept : [after, null];
     const one = first(from ?? null, limit);
     const left = limit - one.removed.length;
     const other = left > 0 ? second(since ?? null, left) : { removed: [], next: since ?? null };
