@@ -1,5 +1,3 @@
 nhqt7vdqh 498e288dea 9efb4144cd
 nhfckrqzx 08942a87f5
 npw5t2tgb 08942a87f5
-nrjqw7mwz 81cced888a 79cf56e8e8 e7769a3d5b
-nsb2171rz 498e288dea (its first part; raise its second anew as it closes, by notice-part-2.md)

@@ -84,7 +84,7 @@ A later vote reversed or amended the one that enacted a policy. Whether it binds
 
 **What changes.** From the first day on which the later vote may have been, whether the rule was in force is undetermined, and the page names that vote. The same of a duty, a due date, a determination, a result measured against a target, and a policy that overrides another. A stated end or a repeal still ends it for certain, unless that was itself taken back: where a later vote reversed the one at which a rule ended, or the one that enacted the law which repealed it, it is undetermined from that later vote on whether the rule came back. The same of what ended an override. So nobody is told any more that they are free of a rule, or that a duty is no longer owed, by a repeal that was itself reversed.
 
-- None where the later vote enacted the rule's next version: that version tells what became of it. None where the later vote was canceled.
+- None where the later vote enacted the rule's next version: that version tells what became of it. None where the later vote was canceled; whoever may not see the paper that says so reads "undetermined", and what is kept for others names that paper.
 - Nobody learns of a later vote that they may not see: they read the rule as before. Whatever is kept and shown to others goes only to who sees the papers that say it.
 - In a project, what only another project's paper shows moves nothing.
 - It is judged in one place, `substrate/norms`. `substrate/norm-binding` judged it by itself until now; its answers stay as they were.
@@ -95,13 +95,14 @@ A later vote reversed or amended the one that enacted a policy. Whether it binds
 2. *An amendment counts as a reversal does.* Cost: a rule that an amending vote changed in one line reads undetermined from then on, until its new version is entered with that vote as what enacted it. The page says so.
 3. *Only the direct next version tells.* One that shares the rule's number and isn't recorded as following it doesn't. Cost: more is undetermined until the two are linked.
 4. *Where a project's own letter tells of the reversal and only another project's paper gives the day,* it is open on any day, and that vote isn't named there. Cost: also open on days before it. It was so already for whether a rule binds.
-5. *What ended a rule and was then reversed brings nothing back for certain, either.* Cost: a rule plainly restored reads "undetermined" until a new version of it is entered; a duty under it that was no longer owed may show as overdue again, with why.
+5. *What ended a rule and was then reversed brings nothing back for certain, either.* Cost: a rule plainly restored reads "undetermined" until a new version of it is entered; a duty under it that was no longer owed may show as overdue again, with why. Where the later vote enacted a later version of the ended rule itself, that version tells, from the day it starts. Once the vote that enacted that version was itself reversed, it tells no more, and the old rule reads "undetermined" again. The next version of *the law that repealed it* tells nothing: it may repeal it no more. Cost: a repealing law that was only reworded by an amending vote leaves the repealed rule undetermined.
 6. *A provision that another rule overrides still reads "overridden"* after its own vote was reversed: either way it didn't apply. Cost: the page doesn't say there that the vote was reversed.
 7. *A member's record that the rule was known in force through a day doesn't outweigh a later vote before that day.* Cost: a record made after the reversal, from a source that says the rule still stands, doesn't settle it.
+8. *A policy that a hidden paper alone shows may be back in force isn't watched again* until everybody who sees the policy may see that paper. Nor does its watch end by an end that such a paper alone shows (that was live on main). Watching it again would tell the others that something is there. Cost: a change of its published copy goes unnoticed meanwhile.
 
 **Not mended:** a provision entered wrongly still can't be withdrawn (`nxy87nzpv`): it is named by its number everywhere, so another entered in its place would silently take over what names it; about fifteen packages have to tell of that first.
 
-**For the canon:** to `2mgj7s`, one sentence: ""Undetermined" is answered, too, from the first day on which a later event may have reversed or amended the event by which the norm was enacted or at which it starts, or by which it was ended, naming that event; not where that event enacted the norm's next version, which then tells what became of it, nor where it was canceled."
+**For the canon:** to `2mgj7s`, one sentence: ""Undetermined" is answered, too, from the first day on which a later event may have reversed or amended the event by which the norm was enacted or at which it starts, or by which it was ended, naming that event; not where that event enacted the norm's next version, which then tells what became of it, nor where it was canceled. The next version of another law that ended the norm tells nothing of it."
 
 **Must act:** `docs/engineering/slices/port/owed/br-joint-39.md`: nobody.
 

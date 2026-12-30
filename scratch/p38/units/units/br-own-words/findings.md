@@ -44,3 +44,78 @@ None of these has a case of its own.
 
 ## Read and found right
 `takeDay` (testimony, undated, put off); `howActs` where the end is stated or known through a date; `isSeenWith`; the comparison by key; the end's `wentOn`; both changed cases line by line (types, world, refusals, the days on both sides). Nothing is told of a government that isn't so: these are lists of what must be seen, and no answer changed.
+
+# The third reading: of de6923ca3a and 42dbc9f541, and of the whole list (30 December 2026)
+By reading alone; no test was run. Both commits hold in what they name; what they, and those before them, left out is below. Mended in 5bbf67a202, cases in 817c712630, which nobody else has read.
+
+## Everything that can move the answer, and where it is named
+fB = `forceBehind`, sO = `standsOnRead`. "New" = missing till 5bbf67a202.
+
+| What moves it | Asked by | Named in |
+|---|---|---|
+| Versions of the instrument that cover the day, or may | `inForce` (`answersAt`, `amongVersions`) by `answerFor` | fB `norms`, by the answers' version and reason |
+| A version's start, end | `boundedAt`: `readBound` | fB `takeNorm`: `startOf`, `endOf` |
+| Its two captures (their retrieval days) | `captureDays` | fB `startOf` |
+| A version shut out by its dates or an act | `versionInForce` in `takeShutOut` | there |
+| An entry without text that another version replaced | `competingOf` | **new**: `takeShutOut`, `supersededBy` |
+| Repeal, amendment, move: act, paper, day | `relationsAt`; `relationEnds`, `endingOf` | fB `howActs`, `takeAct`, `takeDayOf` |
+| Known-through record | `knownThroughOf` | fB, by the answer's reason; all of a norm that leads |
+| Current-through date, with a later version | `versionInForce().laterVersions` | fB; **new** for the version that answers, where it isn't the one the duty names |
+| A vote taken back: paper, day, the next version | `takenBack` | fB `takeUndoing`; one that was canceled: not (joint 39, second reading) |
+| The portion that the duty names, in each version | `holdsPortion` inside `inForce`, `overridesAt` | **new**: fB `portions`, `portionsIn` |
+| An override: paper, norm, event that ends it | `overridesAt` | fB, the loop over `norms` |
+| The overriding portion's own bounds | the same (`own`) | fB `leading` |
+| The revision that ended an override | the same (`ends`, `laterThan`) | the revision: fB `leading`; when the overriding norm itself began: **new** |
+| A revision that is no later one, of an override that stands | the same | **new**: fB, `revised` |
+| Whether the overriding norm binds whoever owes: adoptions, impositions, reliances, records as outside, lines, votes, laws | `binds`; `bindingTurnsOn` by `bindingBehind` | fB, from `binding` |
+| The section by which a law imposes or an act adopts; what displaces it | `provisionsOf`; `overridesAt` | fB `binding.provisions`; the papers of that section: **new** |
+| The days asked between two | `turnsFor`, `inForceTurns` | nothing to name: each day's answer is |
+| That the source had ended: versions, what superseded them, later acts | `endReader` (`endingNorms`, `wentOn`) | fB `withEnd` |
+| The same of the versions of another instrument that superseded it | `endReader`: `answerOf` | **new**: `endedBy` |
+| That its last day is exact: overrides on that day | `endReader`: `exact` | **new**: sO asks fB of the last day |
+| That the source had **not** ended, of a duty that stands | `endReader` answering null | **new**: `mayReadEnded`, then `withEnd` |
+| The event, its day, its status | `eventOf` | sO `takeDated` |
+| Amounts of the event, limits of the condition | `liesOf` | sO `takeFacts` |
+| The item of a trigger source | `itemOf` | sO `triggerFrom` |
+| The lines by which the office's calendar is found | `linesFound` | sO `takeLines` |
+| A line passed over, whose end a paper dates | `governingOffice` in calendar | **new**: `linesPassed` |
+| The match, its day, its payment; one taken back over another | `governingMatch`, `matchDate`, `matchCame` | sO |
+| The calculation that counted | `countedOf` | sO `counted` |
+| **A calculation left out since it is stale to the call** | `evidenceFor` (`current`) | **nowhere** (below) |
+| A contract's period | `periodOf` | sO `answerFrom` |
+| The profiles' rules, holidays and offices | `dueDate` | the same to everybody |
+
+## Not mended, and why
+1. **A stale calculation.** Whoever sees what makes it stale is told "overdue"; whoever doesn't reads "met", and is still given the row. What makes it stale has an id that is held opaque and may name what the call can't see (`stalings`, obligation-forms' contract), and nothing above can tell who sees it. A list of ids can't say it.
+2. **The canceled vote**: as the second reading says, in joint 39.
+3. **Named for nothing**: a line passed over is named too where the office has a calendar of its own, since calendar doesn't tell that; a source that had ended by itself names every version of its instrument, limited ones too, for a duty that stands.
+4. de6923ca3a's own case (a due date before its event, counted by lines) has none: it needs a rule that counts back at an office, which the test jurisdiction lacks. It was also too narrow: lines were left out where the due day fell on the event's own day. They count now wherever the due day may come no later than the event.
+5. The captures of a version with a stated start have no case: the test world gives its captures no retrieval days.
+
+## One place that could judge it
+The list by hand is whole now but for 1 and 2, and isn't simple: three readers each found more, and each new rule in norms, binding or calendar can add a row that nobody notices.
+**It could be judged by the answer itself.** Recorded changes do so already: `deriveOccurrence().by` works out the state once for each reading (`readingsBy`, `limitsBehind`, at most four projects told apart), and `Rests.told` keeps which readings a change is told to. `standsOn` would answer the same: whom the row is told to, being those readings whose own answer is the one told, in place of `on`.
+- It mends 1 (the readings have a key for each thing that makes a calculation stale), "kept for nothing" of the first reading, and most of what was mended here. `limitsBehind` must still name every limited paper, but more than is needed does no harm there.
+- Cost: `standsOn`'s contract changes (65 bytes are left: something must be shortened or split), and `substrate/datasets` keeps a `told` beside each row instead of ids, asks `isToldTo` as it shows one, and keeps old rows by `on`; what goes with an expunged paper needs `Told.on` as now. Up to 16 readings of an act in place of one, where limited papers bear on it, and one where none does; a table has up to 5,000 acts.
+- A cheaper half: keep `on`, and as a table is made ask for each reading that sees all of `on` whether its answer is the same; if not, name the papers of its projects. It closes every gap in `on` with no change of a contract, but keeps more from people for nothing. Same number of readings.
+Neither is built.
+
+# The fourth reading: of 5bbf67a202 and 817c712630 alone (30 December 2026)
+By reading alone; no test was run. Decided before it: the list by hand stays, `nrjqw7mwz` stays open, item 1297 makes the one place. So no further unnamed paper was looked for.
+
+## Found and mended (4e2171b31e, read by nobody else)
+1. **Lines passed over** were named past the office whose calendar counts, though nothing above it can move the day: a row lost for nothing. Only lines that start nearer than that office are named now. Where no line finds a calendar, all are, as before (an office with its own calendar can't be told from one with none).
+2. **The source's last day**: `standsOn` asked the whole answer again of that day, for whether it is `exact`. Neither its contract nor any table tells that, so rows were lost for nothing and the work was done twice. Taken out; its case still holds, by `takeUndoing` with the end.
+3. **`mayReadEnded`** took a law that was moved, or whose vote was taken back, though nothing states an end of it: nobody can read such a one as ended. It asks for an end now.
+4. **"The source hadn't ended"** counted for three states. A duty that is undetermined says it too (`by` in occurrences.ts; `coveredOf` in datasets shows "yes" or "ended" of any state). It counts now of all but one met in time.
+
+## Read and found right
+- No answer changed: every change but the lists is a helper moved. What is told of a government is as before.
+- Portions; versions of another instrument; the start of what displaced and of its revision; later versions of a current-through copy; an entry without text: each named only where whoever doesn't see it reads otherwise. The named ones are read with the call's own sight, so nothing it can't see is given away.
+- `forceBehind` as changes are recorded: a change that nothing is owed goes with more documents once one is expunged, and is worked out anew. That is right, since they said so too. The portions aren't kept there, as before.
+- Cost for each act: one more look over the versions held for the turn, and the walk up the lines.
+- Both cases and the changed ones, line by line: types, kinds and layers, refusals beneath, what Ann and Bo each read, and the days.
+
+## For item 1297, not mended
+- A duty pending past its source's stated end names all that tells of that end, though nobody can read it as ended yet: `standsOn` isn't told as of when it was read.
+- A portion at the same path of the norm that displaces is named too, though the answer doesn't go by it.

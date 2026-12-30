@@ -21,7 +21,7 @@ docs/engineering/slices/port/owed/br-own-words.md: nobody.
 - `b386fv`, `5qbxm3`: built for this package too; no word of them has to change.
 - `6t0dsw`, `qe1kkf`: no word has to change. Item 1280's "Not built" (a due date can still tell of a line that its reader can't see) is built.
 
-- `p80hn5`, `8vc2p7`: built for `nrjqw7mwz`; no word has to change.
+- `p80hn5`, `8vc2p7`: what is built here for `nrjqw7mwz` needs no change of a word. That notice stays open.
 
 # Readings, none Bob's word
 1. **A proposed duty is told whole or not at all.** *Tradeoff:* one limited paper that has nothing to do with the duty hides it from whoever isn't in that project.
@@ -32,4 +32,6 @@ docs/engineering/slices/port/owed/br-own-words.md: nobody.
 6. **A table of a duty's acts asks for a limited paper that dates a later change of the law also of whoever sees neither.** *Tradeoff:* where the change itself is limited too, a row may be kept from them for nothing. A change that gives its own day keeps nothing from anybody.
 
 # Not built
-A line between offices of which it isn't known whether it still holds counts as holding, and the day is told as certain: the second part of `nsb2171rz`, raised anew as that notice closes.
+A line between offices of which it isn't known whether it still holds counts as holding, and the day is told as certain: the second part of `nsb2171rz`, which closes with claude/br-due-lines.
+
+What must be seen to be told how a duty stood is still a list kept by hand, which can miss a paper where the law, a calculation or a vote bears on the duty in a new way. So `nrjqw7mwz` stays open; a unit of its own (item 1297) lets the answer itself tell who may be told.

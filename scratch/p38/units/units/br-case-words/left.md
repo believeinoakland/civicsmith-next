@@ -18,3 +18,5 @@ Head 7b9e431cb3 on claude/br-case-words, pushed; it stands on origin/main at a9a
 ## Not done
 - slice/case-check-forms: the comment of the notice `flag_open` doesn't say that `says` may be a text of nothing. Left, since a comment there would run every package above again; to go in with that contract's next change.
 - slice/docket-inbox still tells a response's own words by what the suggestion names (U2: n0dxbgh4n and two more); its page is ready.
+## Since, 6792fba6aa (a reader of br-contra-words)
+A sentence flagged of which the caller is told no word (why, or why it was set aside) can't be removed by its id: slice/case-drafts src/taking-out.ts, contract (`takeOutWords`), five lines in the first case of free-words.cases.ts; ui/case src/case-suggested.ts doesn't offer it. Typecheck, biome, package-keys passed; no test run. Read by nobody else.

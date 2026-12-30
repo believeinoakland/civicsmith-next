@@ -1,15 +1,14 @@
 # claude/br-joint-39: what is left
-Head 7153c98f47, pushed; origin/main (30 December, 13:00 UTC; nothing newer at 14:00) is in it, and br-left-out a2de908742, br-browser-tool c113c503d0, br-case-words 7b9e431cb3. **No test was run, `once` neither.** Types whole (226 tasks), biome, package-keys and a frozen install pass. No pull request opened. claude/br-limits isn't in: the coordinator tells when.
+Head a5e8e61bb3, pushed; origin/main (30 December, 13:00 UTC; nothing newer at 14:00) is in it, and br-left-out a2de908742, br-browser-tool c113c503d0, br-case-words 7b9e431cb3. **No test was run, `once` neither.** Types whole (226 tasks), biome, package-keys and a frozen install pass. No pull request opened. claude/br-limits isn't in: the coordinator tells when.
 
 ## Read by nobody but the writer
-- **590741e1e7** (the reader of 1289: `ntrxtgnhc` and the cases owed). The three merges after it changed nothing by hand.
-- br-law-parts be8fddf921; br-hidden-duty 3206972a55 and b6d427c8f5; br-browser-tool 7171796df8 and a6dbb42518 (its second session's); br-case-words 7b9e431cb3 (its reader's): each by its own reader alone.
+- **2b6e8d39b0** alone (the mends of 334abd06a8; findings.md, third part, with a table). All before it is read.
 
-Of 590741e1e7 read first:
-- `packages/substrate/norms/src/inforce.ts`: `endingOf` with its day (`isUndone`), `stillEnded`, `undoingsOf`, `takenBack`, `endedBy`.
-- `packages/slice/norm-answers/src/list.ts`: `turnsOf` (`undoneBy`), `aloneOn` with `isOfEnactment` (an end that only another project's paper tells of stays "not recorded", as before, and that vote isn't named).
-- `packages/substrate/obligations/src/force.ts`: `takeUndoing(id, isUnsure || withEnd)`.
-- the four new cases and one line of `ended.test.ts`.
+Read first: `endTakenBack` and `isSign` of norms' `src/taken-back.ts` (`link`, `after`); `endedBy` of `src/inforce.ts`; `uncountedOf` and `boundOn` of norm-answers' `src/list.ts`; `takeUndoing` of obligations; the new cases in norms' taken-back.cases.ts.
+
+## When claude/br-own-words comes in
+Conflict in substrate/obligations `src/force.ts`. Keep that branch's side, **and add to its `takeUndoing`**, before `if (isTurning)`: `if (one.isCanceled === true) { events.add(one.event); continue; }` (after `next` is pushed), with this branch's sentence on it; and the lines on `one.link` and on the start of `one.next`. Without that a canceled vote that a limited paper tells of isn't named (its `takeDay` names a day, not what says "canceled").
+Its new callers of `takenBack`, if any, meet canceled ones too: `isCanceled`.
 
 ## The one list of runs for the joint, lowest first
 New and changed files first, by `pnpm -w once test/<file>` in the package's folder; then the package's one `pnpm check`. Each once, and only once 1290 is in and all is read.
@@ -50,5 +49,6 @@ To `ci`, by CHECK_HOST: app/browser-tool (built.test.ts has never run), tool/bro
 - norm-binding: a law's correction whose own vote was reversed leaves the law open too (the ends of the two differ). By another project's paper such a doubt can't be left out (`nb0k0387x`, open).
 - An amendment of the vote that enacted a repealing law leaves the repeal open, as an amendment of an enactment does (decision 2).
 - analysis `Stated.inForce` and success-records `versionRests` have no case of their own: they pass names on and no more.
-- norms' contract holds 99,992 of 100,000 bytes: the next change there needs room first.
+- norms' contract holds 99,991 of 100,000 bytes: the next change there needs room first.
 - The doubts of br-hidden-duty, br-browser-tool and br-case-words stand in their left.md.
+

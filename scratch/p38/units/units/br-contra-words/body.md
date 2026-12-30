@@ -9,7 +9,7 @@ Step 4 of harvest map §6 item 1261 for `slice/contradiction`, `slice/contradict
 
 **What a member takes up is theirs** as far as they left it as it was; words that they weren't told don't become theirs. From a recommendation on a conflict a member takes the respect and writes their own words, so the AI's sentence stays the AI's.
 
-**Why a member set one aside** may quote it, so it is told as the AI's words are; whoever wrote it goes on reading it. That somebody removed such words for good is told only to whoever is told such words, and to who did it; and nobody can remove words that they aren't told.
+**Why a member set one aside** may quote it, so it is told as the AI's words are; whoever wrote it goes on reading it. That somebody removed such words for good is told only to whoever is told such words, and to who did it; and nobody can remove by itself what they are told nothing of. (Whoever sees a suggestion from the case's subject can remove it, and why goes with it.)
 
 **Once something the run had read is expunged,** its words go for good, open, set aside or taken up, and so does why one was set aside. The conflict, the judgment and the respects stay; a suggested response that was the AI's words goes whole; what a member filed stays. On the ground of confidentiality all is kept, hidden, while any litigation hold stands in the team. What went under a hold is told to its placer.
 

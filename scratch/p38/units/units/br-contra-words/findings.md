@@ -21,3 +21,16 @@ Cases: contradiction test/free-words (two enlarged by one, one new); docket-inbo
 - The new cases line by line.
 ## To know, left as it is
 - Somebody who may not see all may expunge a suggestion from the subject, whose why they aren't told: they see the suggestion, and it goes whole.
+# Second reading, of e9dbe446cb and b0ff990c68 alone, by somebody new, 30 December 2026
+No test was run, `once` neither. **Nothing had to be mended in either.**
+- `actsTold`, `rowOf`, `sameWords`: each way in was followed: by an act's id, by the raising's, by a recommendation's, by the same words elsewhere (which are told apart by question, recommendation, `ofAside`, `ofRaised`, so a hidden act is never merged with a told one), and an expunging of an expunging's reason. A refusal for words not told is "nothing_there", before the ground and the hold are asked. `touched` goes by the history. Whoever named the words keeps their act and reason, and nobody else's words are in that act.
+- `isWordTold`: a suggestion is refused where no word of it is told; one of the subject is told by its name, and goes whole.
+- The new case lines, one by one against code, types, world and refusals: right.
+- To know: whoever removed such words, may no longer see all, and whose reason somebody then expunged too, loses sight of that act; without its reason it can't be told from one that went by the same words elsewhere. It hides too much, never too little.
+- To know: words of a member's own that were the same as the machine's go when these do, and the member is told that theirs went, with no reason. Silence would be worse.
+## The same faults elsewhere
+**slice/case-drafts: one, mended there** (claude/br-case-words, its last commit). A sentence flagged is told to everybody who sees the draft, with a text of nothing for why; whoever isn't told why, nor why another set it aside, could still remove both by the proposal's id. "nothing_there" now, the same where the AI gave no reason; Case doesn't offer it there (ui/case). With the account every flag goes as before. No history tells of an expunging there: the copy is only dated by it, which says nothing of what went.
+**slice/action (slice/action-dates holds its suggestions): two, noticed.** Its history tells everybody that words of a proposal went, and why, also whoever isn't told of the proposal (`ActionAct`); and why something was suggested can be removed by whoever isn't told it (`expungeFromAction`). slice/action itself keeps no words of an AI's proposal.
+**slice/filings: one, noticed.** Why a sentence was pointed out can be removed by whoever isn't told it (`expungeFromFilings`). No line of it is told to a member.
+**slice/determinations: none.** A comparison is told to everybody who sees what it names, with all but its notes and unanswered questions, so removing it whole is removing what they see; that it was done is kept on the project and told by no read.
+**Beneath (substrate/money, ties, organisations, norm-binding, analysis-proposals; intake/review, interpretation, withholding): none.** No act of a member removes a proposal by its id there: words go with a document, with a line taken up from it, or by the forgetter, and no history tells of it.
