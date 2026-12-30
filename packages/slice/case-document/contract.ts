@@ -266,8 +266,8 @@ export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[]; readonl
 /** What Civicsmith states of an act of a case, that the case's owners left out though it points the other way than what is
  *  stated here. `named`: each rule, once for an act; `at`, the first determination here that states of the same act that a
  *  rule was followed where this one was not, or that one was not where this one was; and `part`, the part of the rule that
- *  the outcome left out speaks of, `null` for all of it; in the order of `at`, and of the citations within it. `others`: that something was left out so which can't be told of, and no more is said than that. It
- *  is Civicsmith's, and stays while the rule is left out. A document with neither is `case_malformed`. */
+ *  the outcome left out speaks of, `null` for all of it; in the order of `at`, and of the citations within it. `others`:
+ *  that something was left out so which can't be told of. A case states both in its `LeftOut`. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
@@ -277,6 +277,45 @@ export type RulesLeftOut = {
     readonly part: ListPart | null;
   })[];
   readonly others: boolean;
+};
+/** What a case names though it doesn't carry it: a document, by its title, the fingerprint a leg would give for it, and
+ *  the place in it, `null` for all of it; a rule; or a finding of a published case. */
+export type LeftOutThing =
+  | {
+      readonly is: "document";
+      readonly title: string;
+      readonly sha256: Sha256Hex;
+      readonly place: Extent | null;
+    }
+  | ({ readonly is: "rule" } & Pick<RuleNamed, "norm" | "title" | "citedAs" | "portion">)
+  | {
+      readonly is: "published_finding";
+      readonly case: Id<"CASE">;
+      readonly edition: number;
+      readonly finding: Id<"INQ">;
+      readonly address: string;
+    };
+/** What points the other way than a case and isn't in it, stated by Civicsmith as long as it stays out. `rules`: as
+ *  `RulesLeftOut` has them. `evidence`: each thing that a member once connected as cutting against a finding, by its key,
+ *  and that no leg of the finding rests on. `suggestions`: each that was made against a finding and that the team set
+ *  aside, never told as evidence, nor who set it aside: whether an AI or a member made it, its claim, `null` where it
+ *  makes no other than the finding's, the things it names, each with what it says of that or `null`, and the reason given or `null`. `others`:
+ *  that something more, of the first two, was left out that can't be told of, and which of them isn't said;
+ *  `othersAside`: that a suggestion more was set aside. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+export type LeftOut = {
+  readonly rules: RulesLeftOut["named"];
+  readonly evidence: readonly { readonly finding: string; readonly thing: LeftOutThing }[];
+  readonly suggestions: readonly {
+    readonly finding: string;
+    readonly by: "ai" | "member";
+    readonly claim: string | null;
+    readonly things: readonly { readonly thing: LeftOutThing; readonly says: string | null }[];
+    readonly reason: string | null;
+  }[];
+  readonly others: boolean;
+  readonly othersAside: boolean;
 };
 /** Takes the rules of a determination and returns whether any was not followed. Where none was there is no cause and no
  *  effect to state. */
@@ -783,8 +822,8 @@ export type CaseDocument = {
   /** What the evidence shows of the acts set beside a rule on the findings of this case, and what the outcomes below
    *  name. */
   readonly determinations: readonly CaseDetermination[];
-  /** What points the other way than these and was left out; left out itself where nothing was. */
-  readonly rulesLeftOut?: RulesLeftOut;
+  /** What points the other way than the findings and these, and was left out; left out itself where nothing was. */
+  readonly leftOut?: LeftOut;
   /** What members carried into this edition of what came of it. */
   readonly outcomes: readonly CaseOutcome[];
   readonly lens: BiasManifest;
@@ -877,7 +916,7 @@ export type CaseTooLarge = "case_too_large";
  *  material, calculation or bias statement of one list, and the edition of another team's work where the leg that rests
  *  on it names another. So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and
  *  `rows` beside an outcome, a reason of `WhyUntold` or words not given, `words_unread` beside words or a passage
- *  that holds them, `rulesLeftOut` that names nothing and says of nothing else, `personFacts` that hold none, and `before` beside a rule without an outcome, with the outcome that the
+ *  that holds them, `leftOut` that names nothing and says of nothing else, `personFacts` that hold none, and `before` beside a rule without an outcome, with the outcome that the
  *  rule has now, or of an edition that isn't before this one. The path is the names from the document down, joined by periods, a place
  *  in a list in brackets, from zero, as in `findings[0].claim`. */
 export type CaseMalformed = "case_malformed";
@@ -975,7 +1014,7 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *    members' words; of a rule its words, Civicsmith's
  *    sentences, what an earlier edition is said to have read, what each question asks and quotes, and the words of every passage laid, those of a look and of a
  *    keeper among them, but none that a machine read and nobody checked, which count for nothing in an outcome; and what
- *    was left out of the case though it points the other way (`RulesLeftOut`). */
+ *    was left out of the case though it points the other way (`LeftOut`). */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
@@ -1491,6 +1530,14 @@ export type FixedWordKey =
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   | "rule.left_out_against"
   | "rule.left_out_others"
+  | "left_out.evidence"
+  | `left_out.by_${LeftOut["suggestions"][number]["by"]}`
+  | "left_out.claims"
+  | "left_out.says"
+  | "left_out.reason"
+  | "left_out.no_reason"
+  | "left_out.published"
+  | "left_out.others_aside"
   | `rule.reads.${QuestionRead["reads"]}`
   | `rule.through.${Exclude<ReadThrough, "whole">}`
   | `rule.left_out.${LeftOutTold["why"]}`

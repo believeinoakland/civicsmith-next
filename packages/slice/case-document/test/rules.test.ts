@@ -212,13 +212,14 @@ test("what was left out though it points the other way stands beneath its act an
   const part = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed", "its price"] };
   const against = { at: 0, norm, title, citedAs, portion, part };
   const on = holding(byRules([told({ is: "followed" }, { portion: "(b)" })]));
-  const drawn = (rulesLeftOut: CaseDocument["rulesLeftOut"]) => {
-    const document = { ...on, exclusions: [], rulesLeftOut } as CaseDocument;
+  const drawn = (leftOut: CaseDocument["leftOut"]) => {
+    const document = { ...on, exclusions: [], leftOut } as CaseDocument;
     const text = writeCaseDocument(document);
     const read = readCaseDocument(text);
     return { document, text, read };
   };
-  const { document, text, read } = drawn({ named: [against], others: true });
+  const nothing = { rules: [], evidence: [], suggestions: [], others: false, othersAside: false };
+  const { document, text, read } = drawn({ ...nothing, rules: [against], others: true });
   if (!read.ok) assert.fail(`refused with ${read.code} at ${read.at}`);
   assert.deepEqual(read.value, document);
   const said = "though it points the other way: what Civicsmith states of this act by Code, section 12.";
@@ -233,9 +234,51 @@ test("what was left out though it points the other way stands beneath its act an
       .of({ to: "determination", item: 0 })
       ?.texts.filter((one) => one.includes(said) || one.includes(speaks)).length === 2,
   );
-  const empty = drawn({ named: [], others: false }).read;
+  const empty = drawn(nothing).read;
   assert.ok(!empty.ok);
-  assert.deepEqual([empty.code, empty.at], ["case_malformed", "rulesLeftOut"]);
+  assert.deepEqual([empty.code, empty.at], ["case_malformed", "leftOut"]);
+});
+
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+test("evidence against a finding that isn't in the case is told as such, and a suggestion set aside apart from it, whose words nobody states", () => {
+  const memo = { is: "document", title: "Memo of 3 May 2041", sha256: "ab".repeat(32), place: null } as const;
+  const { norm, title, citedAs, portion } = named;
+  const leftOut = {
+    rules: [],
+    evidence: [
+      { finding: "1", thing: { ...memo, place: { kind: "pdf-page", page: 2 } } },
+      { finding: "1", thing: { is: "rule", norm, title, citedAs, portion } },
+    ],
+    suggestions: [
+      {
+        finding: "1",
+        by: "ai",
+        claim: "The City paid the market price.",
+        things: [{ thing: memo, says: "It gives another price." }],
+        reason: "It is of another garage.",
+      },
+      { finding: "1", by: "member", claim: null, things: [{ thing: memo, says: null }], reason: null },
+    ],
+    others: false,
+    othersAside: true,
+  } as unknown as NonNullable<CaseDocument["leftOut"]>;
+  const document = { ...holding(byRules([])), exclusions: [], leftOut } as CaseDocument;
+  const text = writeCaseDocument(document);
+  const read = readCaseDocument(text);
+  if (!read.ok) assert.fail(`refused with ${read.code} at ${read.at}`);
+  assert.deepEqual(read.value, document);
+  for (const said of [
+    "Against finding 1: Memo of 3 May 2041, page 3, counting the file's first page as 1. Somebody on the team once connected it to this question as evidence against the finding. It isn't in this case.",
+    "An AI suggested this against finding 1, and the team set it aside:",
+    "It claims: The City paid the market price.",
+    "Memo of 3 May 2041. The suggestion says of it: It gives another price.",
+    "The reason given for setting it aside: It is of another garage.",
+    "A member of the team suggested this against finding 1, and the team set it aside:",
+    words["left_out.no_reason"],
+    words["left_out.others_aside"],
+  ])
+    assert.equal(text.split(said).length - 1, 1, said);
+  assert.ok(!text.includes(words["rule.left_out_others"]));
 });
 
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it

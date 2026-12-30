@@ -98,6 +98,8 @@ import type {
   DraftablePart,
   FindingRole,
   JudgedRef,
+  LeftOut,
+  LeftOutThing,
   LensStatement,
   MachineDraft,
   NamedPerson,
@@ -114,7 +116,7 @@ import type {
   StatementWriter,
   TieAttestation,
 } from "../contract.ts";
-import { ruleShape, rulesLeftOut } from "./rule-shape.ts";
+import { ruleShape, rulesNamed } from "./rule-shape.ts";
 import {
   chosen,
   count,
@@ -938,9 +940,45 @@ const teamSlug = matching<TeamSlug>((value) => parseTeamSlug(value).ok);
 const caseFormat = oneOf<CaseFormat>({ "civicsmith-case/1": true });
 const caseId = id("CASE");
 
+const things = {
+  document: object({ is: word("document"), title: text, sha256: digest, place: orNull(extent) }),
+  rule: object({ is: word("rule"), norm: id<string>(), title: text, citedAs: text, portion: orNull(text) }),
+  published_finding: object({
+    is: word("published_finding"),
+    case: caseId,
+    edition: ordinal,
+    finding: id("INQ"),
+    address: text,
+  }),
+} satisfies Readonly<Record<LeftOutThing["is"], unknown>>;
+const thing: Shape<LeftOutThing> = tagged<LeftOutThing, "is">("is", things);
+const leftOutNamed: Shape<LeftOut> = object<LeftOut>({
+  rules: rulesNamed,
+  evidence: list(object({ finding: text, thing })),
+  suggestions: list(
+    object({
+      finding: text,
+      by: oneOf<LeftOut["suggestions"][number]["by"]>({ ai: true, member: true }),
+      claim: orNull(text),
+      things: list(object({ thing, says: orNull(text) })),
+      reason: orNull(text),
+    }),
+  ),
+  others: flag,
+  othersAside: flag,
+});
+/** The shape of what was left out though it points the other way: something, or it isn't there. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+const leftOut: Shape<LeftOut> = (value, at) => {
+  const bad = leftOutNamed(value, at);
+  if (bad !== null) return bad;
+  const { rules, evidence, suggestions, others, othersAside } = value as LeftOut;
+  return rules.length + evidence.length + suggestions.length === 0 && !others && !othersAside ? at : null;
+};
+
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
 // canon:ta68p1 — A case document without its manifest block is refused
-const always: Fields<Omit<CaseDocument, "rulesLeftOut" | "personFacts">> = {
+const always: Fields<Omit<CaseDocument, "leftOut" | "personFacts">> = {
   format: caseFormat,
   language: word("en"),
   method: object({
@@ -991,7 +1029,7 @@ const always: Fields<Omit<CaseDocument, "rulesLeftOut" | "personFacts">> = {
 const fields = chosen<CaseDocument>((row) =>
   object({
     ...always,
-    ...(has(row, "rulesLeftOut") ? { rulesLeftOut } : {}),
+    ...(has(row, "leftOut") ? { leftOut } : {}),
     ...(has(row, "personFacts") ? { personFacts } : {}),
   } as Fields<CaseDocument>),
 );

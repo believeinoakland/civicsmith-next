@@ -528,7 +528,7 @@ function reading(document: CaseDocument) {
       }
       case "determination": {
         const determination = document.determinations[cite.item];
-        const leftOut = document.rulesLeftOut?.named.filter(({ at }) => at === cite.item) ?? [];
+        const leftOut = document.leftOut?.rules.filter(({ at }) => at === cite.item) ?? [];
         return determination === undefined ? null : determinationTexts(say, chain, determination, leftOut);
       }
       case "outcome": {

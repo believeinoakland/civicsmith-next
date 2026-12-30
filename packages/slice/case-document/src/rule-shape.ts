@@ -358,15 +358,7 @@ export function ruleShape(
   };
 }
 
-const leftOutNamed: Shape<RulesLeftOut> = object<RulesLeftOut>({
-  named: list(object({ at: count, norm: id<string>(), title: text, citedAs: text, portion: orNull(text), part })),
-  others: flag,
-});
-/** The shape of what was left out though it points the other way: something, or it isn't there. */
-// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-export const rulesLeftOut: Shape<RulesLeftOut> = (value, at) => {
-  const bad = leftOutNamed(value, at);
-  if (bad !== null) return bad;
-  const { named, others } = value as RulesLeftOut;
-  return named.length === 0 && !others ? at : null;
-};
+/** The rules left out though they point the other way. */
+export const rulesNamed: Shape<RulesLeftOut["named"]> = list(
+  object({ at: count, norm: id<string>(), title: text, citedAs: text, portion: orNull(text), part }),
+);
