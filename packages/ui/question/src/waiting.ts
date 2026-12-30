@@ -1,7 +1,7 @@
 // What the question waits for: a document set aside that it needs, what its members said they await, the hunches it leans
 // on and has yet to clear, and what the machine suggests of what is held and not vouched for.
 
-import { codeWord, itemKindWords } from "@civicsmith/edge-words";
+import { codeWord, itemKindWords, type WordKey } from "@civicsmith/edge-words";
 import {
   act,
   called,
@@ -48,6 +48,7 @@ import { type Known, saidOf, type Told, targetOf, toldOf } from "./targets.ts";
 
 type Aside = Question["documentsAside"][number];
 type Wait = Question["waits"][number];
+type Find = Answer<"finds">["items"][number];
 
 /** A document, by its name where that was read, which leads to it for this question. */
 const documentShown = (known: Known, document: string, question: string): View => {
@@ -333,7 +334,7 @@ function asideFinds(view: QuestionView, question: Question): View | null {
     items.map((one) => {
       const { find, found, signal, setAside: aside } = one;
       const cited = citedSince(question, one);
-      const signals = OFFERED?.says(signal.bears) ?? null;
+      const signals = bearingSaid(signal.bears);
       const { met, of } = signal.falseAlarms;
       return {
         key: find,
@@ -359,11 +360,13 @@ function asideFinds(view: QuestionView, question: Question): View | null {
   );
   return shown === null ? null : subsection("screen.assistant.finds", shown);
 }
-/** What the item of a find says of how it bears: the same words here as in the reader's queue. */
-const OFFERED = itemKindWords({
-  name: "find_offered",
-  says: ["supports", "cuts_against", "unclear"],
-} as unknown as Parameters<typeof itemKindWords>[0]);
+/** What the item of a find says of how it bears: the same words here as in the reader's queue. They are asked for as it is
+ *  drawn, since in a browser they come after the page. */
+const bearingSaid = (bears: Find["signal"]["bears"]): WordKey | null =>
+  itemKindWords({
+    name: "find_offered",
+    says: ["supports", "cuts_against", "unclear"],
+  } as unknown as Parameters<typeof itemKindWords>[0])?.says(bears) ?? null;
 
 /** What stands under the strength: what is waited for, and what was suggested. */
 export function waiting(view: QuestionView, question: Naming<Question>): View | null {

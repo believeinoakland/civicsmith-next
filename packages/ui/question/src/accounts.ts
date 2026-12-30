@@ -439,6 +439,7 @@ function asideReadings(view: QuestionView, question: Question): View | null {
     all.map((one) => {
       const { name, description, claim, legs } = one.proposal;
       const { suggestedBy, ...kept } = keptAside(one, "screen.question.reading-by-machine");
+      const isOpen = memory.again === one.id && one.taken === undefined;
       return {
         ...kept,
         words: strong(called(name)),
@@ -450,24 +451,26 @@ function asideReadings(view: QuestionView, question: Question): View | null {
             view,
             listed.find(({ suggested }) => suggested?.proposal === one.id),
           ),
-          memory.again === one.id
+          isOpen
             ? null
             : layout("small", said({ key: "screen.question.suggestion-rests", values: { count: legs.length } })),
         ].flatMap((part) => part ?? []),
         ...(isWorked(question) && {
-          act:
-            memory.again === one.id
-              ? suggestedShown(view, question.question, read.again, one)
-              : layout(
-                  "acts",
-                  press({
-                    key: `again-${one.id}`,
-                    label: "screen.question.aside-look",
-                    means: "screen.question.aside-look-means",
-                    tone: "quiet",
-                    does: () => remember({ again: one.id }),
-                  }),
-                ),
+          act: layout(
+            "stack",
+            layout(
+              "acts",
+              press({
+                key: `again-${one.id}`,
+                label: "screen.question.aside-look",
+                means: "screen.question.aside-look-means",
+                tone: "quiet",
+                on: isOpen,
+                does: () => remember({ again: isOpen ? null : one.id }),
+              }),
+            ),
+            isOpen ? suggestedShown(view, question.question, read.again, one) : null,
+          ),
         }),
       };
     }),
