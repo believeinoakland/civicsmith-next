@@ -374,8 +374,8 @@ export type NoteCode =
   /** It isn't known for certain of which body the office was part, so whose closed days count isn't either, and counted for
    *  each that may be it gives several days (`from`, `to`: the earliest day and the latest). */
   | "office_lines_open"
-  /** The same, where for one that may be the closed days aren't known: it is due as counted for the others, or on another
-   *  day. */
+  /** The same, where for one that may be the closed days aren't known: it may be due as counted for the others, or on
+   *  another day, so the last has no end. */
   | "office_lines_unknown"
   /** The rule's time may start later than the receipt it is counted from, by a day at the latest (`to`), where a
    *  condition holds (`when`), so it is counted from both. */

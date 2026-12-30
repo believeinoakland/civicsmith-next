@@ -117,13 +117,13 @@ export const Cases = casesObject({
   },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "where the closed days without the line aren't known, the day by it stands and says so; where those by it aren't, there is none":
+  "where the closed days without the line aren't known, the day by it has no last one beside it; where those by it aren't, there is none":
     async (s) => {
       const { w, port, desk } = await town(s, false);
       w.lines.push({ from: desk, to: port, ...NO_END });
       const { ann } = w.ctx;
       const lines = ["line-0"];
-      assert.deepEqual(told(w, ann, askOf(desk)), { days: [PORT], why: ["office_lines_unknown"], lines });
+      assert.deepEqual(told(w, ann, askOf(desk)), { days: [PORT, `${PORT}/..`], why: ["office_lines_unknown"], lines });
       const own: OwnDaysAsk = {
         basis: "rule",
         statedBy: "law",
@@ -133,9 +133,39 @@ export const Cases = casesObject({
         office: desk,
       };
       const why = ["last_day_closed", "office_lines_unknown"];
-      assert.deepEqual(told(w, ann, own), { days: [TOWN, PORT], why, lines });
+      assert.deepEqual(told(w, ann, own), { days: [TOWN, `${PORT}/..`], why, lines });
       const later = askOf(desk, "records_answer", "2027-02-01T17:00:00Z");
       assert.deepEqual(told(w, ann, later), { days: [], why: ["uncovered_office_office"], lines });
+    },
+
+  // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
+  "one office found by lines known to hold beside a nearer way that isn't counts for certain, and rests on both":
+    async (s) => {
+      const { w, clerk, port, desk } = await town(s);
+      const [bureau, council] = [await entity(w, "office", "Bureau"), await entity(w, "office", "Council")];
+      w.lines.push(
+        { from: desk, to: port, ...NO_END },
+        { from: desk, to: port, ...NO_END },
+        { from: desk, to: bureau, ...KNOWN },
+        { from: bureau, to: port, ...KNOWN },
+      );
+      // Two papers say one thing of the nearer way, so one of them tells it.
+      const lines = ["line-0", "line-2", "line-3"];
+      assert.deepEqual(told(w, w.ctx.ann, askOf(desk)), { days: [PORT], why: [], lines });
+      // Of two ways as long, the one known to hold tells it.
+      const other = await entity(w, "office", "Other Desk");
+      w.lines.push(
+        { from: other, to: council, ...KNOWN },
+        { from: other, to: bureau, ...KNOWN },
+        { from: council, to: clerk, ...KNOWN },
+        { from: council, to: port, ...NO_END },
+      );
+      const answer = told(w, w.ctx.ann, askOf(other));
+      assert.deepEqual(answer, {
+        days: [],
+        why: ["office_bodies_alike"],
+        lines: ["line-4", "line-6", "line-5", "line-3"],
+      });
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

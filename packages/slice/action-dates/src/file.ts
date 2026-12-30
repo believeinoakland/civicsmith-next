@@ -101,13 +101,6 @@ function uncertain({ first, last }: Days, trace: Readonly<Record<string, unknown
   return `It is uncertain: it may fall on any day from ${first} to ${last}, because ${why}.`;
 }
 
-/** That a date is counted for one body that the office may have been part of, and may be another day for another. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-const mayBeAnother = (trace: Readonly<Record<string, unknown>>): string | null =>
-  Array.isArray(trace.notes) && trace.notes.some((one) => isObject(one) && one.code === "office_lines_unknown")
-    ? "It may be another day: it isn't known for certain which body, if any, the office was part of then, and it may be one whose closed days aren't known."
-    : null;
-
 /** One date as an entry of the file, over every day it may fall on; `null` where no day is told. */
 function entryOf(eyes: Eyes, date: HeldClock, asOf: string): readonly string[] | null {
   const shown = clockHeld(eyes, date);
@@ -119,7 +112,6 @@ function entryOf(eyes: Eyes, date: HeldClock, asOf: string): readonly string[] |
     dueBy(date.basis, shown, trace),
     countedOn(trace),
     uncertain(days, trace),
-    mayBeAnother(trace),
     shown.owedBy === "us" ? "The team owes this." : null,
     shown.owedBy === "them" ? "The other side owes this." : null,
   ].filter((one) => one !== null);
