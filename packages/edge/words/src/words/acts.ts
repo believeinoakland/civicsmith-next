@@ -523,6 +523,10 @@ export const ACTS = {
   propose_drafting: ["Propose a draft", "It waits until a member decides."],
   record_review_reading: ["Take this in", "What the reader sent is shown with the draft from now on."],
   set_case_draft_aside: ["Set this draft aside", "Its readers lose their link. You can take it up again."],
+  set_drafting_aside: [
+    "Set aside",
+    "The suggestion is kept apart, with who set it aside and why, and can still be taken up later.",
+  ],
   set_draft_case: [
     "Choose the case this belongs to",
     "The draft becomes a next edition of that case, or a new one. Its readers lose their link.",
@@ -741,6 +745,14 @@ export const ACTS = {
   set_option_proposal_aside: [
     "Set this proposal aside",
     "It is kept apart and is no option of the plan. It can still be taken up later.",
+  ],
+  set_action_proposal_aside: [
+    "Set this proposal aside",
+    "It is kept apart, with who set it aside and why, and can still be taken up later.",
+  ],
+  set_comparison_aside: [
+    "Set this comparison aside",
+    "It is kept apart, with who set it aside and why, and can still be drawn on later.",
   ],
   decline_step: [
     "Decline",
@@ -1633,10 +1645,6 @@ export const WARNED_ACTS = {
     "Go on publishing",
     "The rest of the files of the case you signed are carried, and once all are, everybody can read it for good. It can never be taken back: a correction is a new edition.",
   ],
-  set_action_proposal_aside: [
-    "Set this proposal aside",
-    "It is kept apart, with who set it aside and why, and can still be taken up later.",
-  ],
   expunge_from_action: [
     "Remove these words for good",
     "They are destroyed wherever they show, in an approved text that prints them too. That something was sent or came, and when, stays. A document is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
@@ -1796,10 +1804,6 @@ export const WARNED_ACTS = {
     "End this invitation",
     "The link opens nothing from now on. What they have read can't be called back.",
   ],
-  set_drafting_aside: [
-    "Set aside",
-    "The suggestion is kept apart, with who set it aside and why, and can still be taken up later.",
-  ],
   expunge_observation: [
     "Remove this account for good",
     "Its words, and when and how it was seen, are destroyed. This can never be undone.",
@@ -1916,10 +1920,6 @@ export const WARNED_ACTS = {
   expunge_from_project: [
     "Remove these words for good",
     "They are destroyed wherever the project keeps them. What was done, by whom and when, stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
-  ],
-  set_comparison_aside: [
-    "Set this comparison aside",
-    "It is kept apart, with who set it aside and why, and can still be drawn on later.",
   ],
   expunge_from_determinations: [
     "Remove these words for good",
