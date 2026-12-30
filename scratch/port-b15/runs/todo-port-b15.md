@@ -76,3 +76,5 @@
 - nsqbx2hye BUILT 214675cea (sm-b15-noticed; passed); nggepjmh5, nnk499dd7 raised, open; READER going. 4th needless run told to Arch
 - 1287 ci FAILED: substrate/analysis, 7 cases, 'the power derives one occurrence' (log s2.log); worker mends on sm-b15-joint-low; restart lander after (ids in the bg call above: nzsa10zvv,n2j97jjcy + 3d's eight + nxx50srhd = p19/b15-*/ids.txt)
 - HANDOVER = PR 1291 (007ce54ae), waits for Arch's reading of the last commit. #15 at 50%: nothing new begins. Workers ending: 1287's cause, 5e's builder, nsqbx2hye's reader
+- Arch read 007ce54ae: yes, merge 1291. FOR #16 (Arch): the screens' branch (joint-ui, 919abcf57) is TYPE-CHECKED HERE before its PR opens, not left to ci. 1287's mend is READ BY SOMEBODY NEW before it lands
+- 1291 MERGED
