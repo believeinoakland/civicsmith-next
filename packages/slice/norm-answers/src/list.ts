@@ -7,7 +7,7 @@ import { type RuleList, type RuleStands, readList, type Told } from "@civicsmith
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId } from "@civicsmith/substrate-entities";
-import { type BindingRead, type BindingTurnsOn } from "@civicsmith/substrate-norm-binding";
+import { type BindingRead, type BindingTurnsOn, daysToAsk } from "@civicsmith/substrate-norm-binding";
 import {
   type InForceAnswer,
   type Norm,
@@ -314,7 +314,7 @@ export const forceTold = (answer: InForceAnswer | null, norm: string): Told => {
   const isIt = answer.version === null || answer.version === norm;
   return { reads: answer.answer !== "not_in_force" && isIt ? "yes" : "no" };
 };
-/** What two days' answers come to: the one both give, or not known. */
+/** What the answers of several days come to, two by two: the one all give, or not known. */
 export const onBoth = (first: Told, last: Told): Told => {
   if (first.reads === "not_known") return first;
   if (last.reads === "not_known") return last;
@@ -453,6 +453,13 @@ function lawTold(
   return told.length === 0 ? NOT_RECORDED : told.reduce(onBoth);
 }
 
+/** The days of an act on which it is asked whether a norm bound the office: whether it did may turn between the first and the
+ *  last too, by what the office was part of, or was outside, for a while (`daysToAsk`). */
+// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+export function daysBinding(state: State, { norm, office }: Pair, days: Days): readonly string[] {
+  const leads = days.first === days.last ? null : turnsOnHeld(state, norm, office);
+  return leads?.ok ? daysToAsk(days, leads.value) : [...new Set([days.first, days.last])];
+}
 /** Whether a rule was in force and bound the office on the act's days, whatever list it has or lacks. */
 export function stoodThen(
   state: State,
@@ -464,7 +471,9 @@ export function stoodThen(
   const on = [...new Set([days.first, days.last])];
   return {
     inForce: on.map((date) => forceTold(forceOn(state, within, pair, date), pair.norm)).reduce(onBoth),
-    binds: on.map((date) => bindsOn(state, within, pair, date)).reduce(onBoth),
+    binds: daysBinding(state, pair, days)
+      .map((date) => bindsOn(state, within, pair, date))
+      .reduce(onBoth),
   };
 }
 /** How the rule stood on the day of the act. Where the act has no day that counts, nothing of it is known. */

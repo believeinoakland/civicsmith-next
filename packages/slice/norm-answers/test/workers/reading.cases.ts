@@ -536,6 +536,43 @@ export const Cases = casesObject({
       assert.deepEqual([stood(charter).binds, stood().rests.includes(charter as never)], [yes, true]);
     },
 
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  // canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
+  "of an act known to a span of days, whether a rule bound an office that left the city between, or was outside its rules but for a while between, isn't known":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of } = await begun(w);
+      const { document: later } = await bring(w, "The contract was signed on 10 September 2026.");
+      await eventAlso(w, of.event, later, "2026-09-10");
+      const listed = async (office: string, from: string, to: string) => {
+        const { document } = await bring(w, `Offices of the city from ${from} to ${to}: ${office}.`);
+        await w.done("ann", recordLine, {
+          ...{ kind: "part_of", from: office, to: of.office, role: null, capacity: null, title: null },
+          valid: { valid: { from, to, precision: "day", zone: "America/Halifax" } },
+          basis: { passage: { document, extent: paragraph(0) } },
+        } as never);
+      };
+      const binds = (office: string) => stoodFor(answersOf(w), { ...of, office }, null, null)?.binds;
+      const desk = await entity(w, "office", "The Works Desk");
+      await listed(desk, "2015-01-01", "2026-03-31");
+      await listed(desk, "2026-08-01", "2030-12-31");
+      assert.deepEqual(binds(desk), { reads: "not_known", why: "not_recorded" });
+      const board = await entity(w, "office", "The Harbour Board");
+      await listed(board, "2015-01-01", "2030-12-31");
+      assert.deepEqual(binds(board), { reads: "yes" });
+      for (const [from, to] of [
+        [null, "2026-03-31"],
+        ["2026-08-01", null],
+      ]) {
+        const { document } = await bring(w, `The board is outside the city's rules from ${from} to ${to}.`);
+        await w.done("ann", recordOutside, {
+          ...{ of: { norm: of.norm }, body: board, from, to, reason: "It says so." },
+          cites: { document, extent: paragraph(0) },
+        } as never);
+      }
+      assert.deepEqual(binds(board), { reads: "not_known", why: "act_undated" });
+    },
+
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
