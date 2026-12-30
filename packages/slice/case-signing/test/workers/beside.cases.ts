@@ -17,6 +17,7 @@ import { cited, opened } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { stancesOf } from "@civicsmith/world-stances";
+import { checkedText } from "../../../case-checks/test/workers/checked-text.ts";
 import * as C from "../../contract.ts";
 import { ofPrepared } from "../../src/faults.ts";
 import { fileNow, moveFile, moveFilesOf, oweFiles } from "../../src/files.ts";
@@ -74,6 +75,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const document = await paper(w, "minutes");
+      await checkedText(w, document, paragraph(0));
       const parent = await opened(w, "Was the lease billed as agreed?", { project: TIPS });
       const leg = await cited(w, parent, { document, place: paragraph(0) });
       const { seen } = await w.done("ann", readQuestion, { question: parent });
@@ -226,6 +228,7 @@ export const Cases = casesObject({
       // An owner who may not see all that a case rests on, though another could prepare it; and one that holds no more.
       w.here.projects.get(TIPS)?.owners.add("bo");
       const { document } = await bring(w, "The Board approved the lease in private.", { limitedTo: [MINE] });
+      await checkedText(w, document, paragraph(0));
       const question = await opened(w, "Was the lease put to a vote?", { project: MINE });
       await cited(w, question, { document, place: paragraph(0) });
       await answered(w, question);

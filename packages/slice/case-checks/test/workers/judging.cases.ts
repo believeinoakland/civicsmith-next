@@ -27,6 +27,7 @@ import { caseDraftsOf, reviewCopiesOf } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
 import type { State } from "../../src/state.ts";
+import { checkedText } from "./checked-text.ts";
 import {
   composed,
   drafted,
@@ -60,6 +61,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      await checkedText(w, document, paragraph(0));
       const question = await finding(w, [{ document, place: paragraph(0) }]);
       const draft = await drafted(w, [question], [document], { role: "relied_on" });
       const why = await relied(w, draft, document, "The Board publishes nothing else.");
@@ -563,6 +565,7 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+    await checkedText(w, document, paragraph(0));
     const question = await finding(w, [{ document, place: paragraph(0) }]);
     const draft = await drafted(w, [question], [document], { role: "relied_on" });
     await w.done("ann", readyEvidence, { project: TIPS, draft, after: null });
@@ -655,6 +658,7 @@ export const Cases = casesObject({
         w.done("ann", declareTie, { entity, kind: "holds", capacity, note: "I keep its books.", attribution });
       await declared("employee", "team");
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      await checkedText(w, document, null);
       const question = await finding(w, [document], { about: [{ entity }] as never });
       const draft = await drafted(w, [question], [document]);
       await w.pass(SECOND);

@@ -9,6 +9,7 @@ import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { concludedFor } from "@civicsmith/world-stances/cases";
+import { checkedText } from "../../../case-checks/test/workers/checked-text.ts";
 import { determinedOn } from "../../../case-checks/test/workers/ruled.ts";
 import * as C from "../../contract.ts";
 import {
@@ -217,6 +218,7 @@ export const Cases = casesObject({
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
       // Its question is of a hidden project of the one who prepares it, which bo has not joined.
       const question = await opened(w, "Was the lease put to a vote?", { project: MINE });
+      await checkedText(w, document, paragraph(0));
       await cited(w, question, { document, place: paragraph(0) });
       await accepted(w, question, "The lease was approved without a vote");
       await pause();
