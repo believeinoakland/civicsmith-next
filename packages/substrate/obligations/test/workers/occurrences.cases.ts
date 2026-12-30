@@ -145,7 +145,7 @@ export const Cases = casesObject({
     await match((before[e.req1] as Occurrence).key, { event: e.answer1 });
     await match((before[e.req2] as Occurrence).key, { event: e.answer2 });
     await match((before[e.req3] as Occurrence).key, { exception: 0 });
-    const r = byRef(await occurrences(w, id));
+    const r = byRef(await occurrences(w, id, LATER));
     assert.equal(r[e.req1]?.state, "met");
     assert.deepEqual(r[e.req1]?.met, day("2026-02-20"));
     assert.equal(r[e.req2]?.state, "met_late");
@@ -177,7 +177,7 @@ export const Cases = casesObject({
       payment: null,
       reason: "an answer dated only March",
     });
-    const read = byRef(await occurrences(w, id))[e.req3] as Occurrence;
+    const read = byRef(await occurrences(w, id, "2026-04-01T16:00:00Z"))[e.req3] as Occurrence;
     assert.equal(read.state, "undetermined");
     assert.equal(read.reason, "order_unsettled");
     assert.equal(read.met, null);
@@ -212,7 +212,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const { id, e } = await requests(w);
     const key = (byRef(await occurrences(w, id))[e.req1] as Occurrence).key;
-    at(w, "2026-03-10T12:00:00Z");
+    at(w, "2026-03-12T12:00:00Z");
     const first = await wrote(w, matchOccurrence, {
       obligation: id,
       occurrence: key,
@@ -229,9 +229,9 @@ export const Cases = casesObject({
       payment: null,
       reason: "the first reading",
       by: "ann",
-      at: "2026-03-10T12:00:00Z",
+      at: "2026-03-12T12:00:00Z",
     });
-    at(w, "2026-03-11T12:00:00Z");
+    at(w, "2026-03-13T12:00:00Z");
     await wrote(
       w,
       matchOccurrence,
@@ -245,10 +245,10 @@ export const Cases = casesObject({
       },
       w.ctx.ada,
     );
-    const now = byRef(await occurrences(w, id, "2026-03-12T00:00:00Z"))[e.req1] as Occurrence;
+    const now = byRef(await occurrences(w, id, "2026-03-14T00:00:00Z"))[e.req1] as Occurrence;
     assert.equal(now.state, "met");
     assert.equal(now.match?.by, "ada");
-    assert.equal((byRef(await occurrences(w, id, "2026-03-10T18:00:00Z"))[e.req1] as Occurrence).state, "met_late");
+    assert.equal((byRef(await occurrences(w, id, "2026-03-12T18:00:00Z"))[e.req1] as Occurrence).state, "met_late");
     assert.equal((byRef(await occurrences(w, id, "2026-03-09T18:00:00Z"))[e.req1] as Occurrence).state, "overdue");
   },
 

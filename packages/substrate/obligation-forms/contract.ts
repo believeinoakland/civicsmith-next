@@ -360,7 +360,8 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  within the trigger's condition (`ConditionUndetermined`), which is said before any other; its trigger has no date; the event it is
  *  timed from was put off, and its new day is not known (`substrate/time`'s `Event.putOff`); the rule is not
  *  in the jurisdiction's deadlines; the due date could not be counted; the date asked falls between the due date's
- *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; the order of the
+ *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; it was due, and it
+ *  can't be told whether what it was matched to had happened (`Match`); the order of the
  *  match and the due date is not settled; a trigger or evidence source could not be read; or it was due, and a
  *  calculation made for it doesn't say whether that was enough. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
@@ -372,6 +373,7 @@ export type UndeterminedReason =
   | "due_not_computed"
   | "due_between_days"
   | "match_undated"
+  | "match_unsure"
   | "order_unsettled"
   | "source_unread"
   | "measure_not_judged";
@@ -390,6 +392,16 @@ export type DueRead = AsJson<DueDate>;
  *  An event put off with no new day known, or canceled (`substrate/time`'s `dateGiven`), meets nothing on the day it
  *  still holds: the occurrence it matches reads undetermined (`match_undated`) until its new day is known, or a member
  *  matches it otherwise.
+ *
+ *  What a match names counts once it has surely happened by the instant asked: an event on a day once that local day is
+ *  here, one at a time of day once that comes, and one that may have been on any of several days once the last of these is
+ *  here. Until then the occurrence stands as without the match, which is given beside it all the while: pending until it is
+ *  due, and overdue after, unless measured evidence meets it. Where it may have happened and that can't be told, it is
+ *  pending until it is due, and undetermined after (`match_unsure`). A match that it corrected doesn't come back.
+ *
+ *  A payment has happened only where every one of its money facts stands, not withdrawn, and is of what was actually paid
+ *  or collected: of a figure that was proposed or adopted, or of money encumbered, incurred or assessed, it can't be told.
+ *  One dated by its accounting period alone counts from the first day of that.
  *
  *  A money fact is dated by the first dated event it concerns, and by no date while that event is put off or once it is
  *  canceled, else by its own accounting period. Its limit: where money holds that period undetermined
@@ -488,7 +500,8 @@ export type Derivation = {
 
 /** One occurrence as of the instant asked, shaped as a milestone of the open contracting standard: its key; its
  *  trigger; its due date; its state, with the reason when undetermined; the date it was met (`null` unless met or met
- *  late); the governing match as known then, or `null`; the measured evidence read; its derivation; and its recorded
+ *  late); the governing match as known then, or `null`, which met it only where `met` says when, or where it names an
+ *  exception, as what it names may still be to come (`Match`); the measured evidence read; its derivation; and its recorded
  *  transitions, in the order recorded. `matchTakenBack` is there only where no match governs for the call because the one
  *  that would was taken back. `triggerRemoved` is what the call is told went from the event that set it running
  *  (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other
