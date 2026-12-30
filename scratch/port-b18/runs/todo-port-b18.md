@@ -22,3 +22,4 @@
 - 15:41 votes PAPER ready; 1286 overrules its section 8 (a bare 'not followed' over a hidden repeal in a case); BLIND READER going -> b18-votes/paper-read.md; then agree section 5 with Port
 - 15:43 plans READER 1: mended aa4e6fb1cb (own words by the plan's hold, AI's text stays hidden); READER 2 going -> b18-plans/read-2.md
 - 15:44 packets BUILT 9731e28c43 (without nzwg3fyp6); READER 1 going -> b18-packets/read-1.md. OPEN for plans+packets alike: 'expunged' answered while an AI's copy stays under a hold elsewhere, and what removes it after
+- 15:46 votes paper READ: half A (nagh8xrps) ready, alone; half B (nb0k0387x) waits for a statement in the case (nc0vjnr8f, Port's packages); raised npn2recxk nqbktftv5 nc0vjnr8f
