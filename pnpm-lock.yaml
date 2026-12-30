@@ -19013,6 +19013,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../substrate/norms
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties

@@ -1,8 +1,9 @@
-// The project's action plans on its page: the newest of those the reader may see, each with how many matters it has and its
-// next checkpoint, and the way to all of them, where one is begun. A plan is worked on at its own page (`ui/matter`).
+// The project's action plans on its page: the newest of those the reader may see, each with its matters and how well each is
+// borne out, how many options are chosen and its next checkpoint, and the way to all of them, where one is begun. A plan is worked on at its own page (`ui/matter`).
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
+  called,
   day,
   expunged,
   gap,
@@ -23,7 +24,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 import { line, space } from "./parts.ts";
-import { isIn, type ProjectView, projectOf } from "./project-seen.ts";
+import { isIn, type PlanRead, type ProjectView, projectOf } from "./project-seen.ts";
 
 type Listed = Answer<"plans">["items"][number];
 const titleSaid = ({ title: { words, gone } }: Listed): View =>
@@ -43,6 +44,30 @@ function nextCheckpoint(stands: Answer<"whereItStands"> | undefined): View | nul
       );
 }
 
+type Matter = PlanRead["given"]["plan"]["about"][number];
+/** A matter by what it is about: the question's own words, or the rule beside which an act was set, which leads to it. */
+function matterSaid({ each }: PlanRead, { about, support }: Matter): View {
+  const read = each.flatMap((one) => (one.is === "read" ? [one.value] : []));
+  const borne =
+    support === "undetermined" ? undetermined(said("screen.plan.support-untold")) : said(codeWord("plans", support));
+  if ("question" in about) {
+    const id = String(about.question);
+    const words = read.flatMap((one) =>
+      one.of === "question" && String(one.is.question) === id ? [one.is.words] : [],
+    )[0];
+    const name = words === undefined ? said("screen.matter.a-question") : written(words);
+    return line(thing({ kind: "question", id, name, card: [name, said("screen.document.question-card")] }), borne);
+  }
+  const rule = read
+    .flatMap((one) => (one.of === "rules" ? one.is : []))
+    .find(({ id }) => String(id) === String(about.norm))?.name;
+  const name = rule == null ? said("screen.plan.an-act") : called(String(rule.citation));
+  return line(
+    thing({ kind: "determination", id: String(about.determination), name, card: [name, said("screen.matter.card")] }),
+    borne,
+  );
+}
+
 // canon:e7r034 — Project
 // canon:m3nb22 — A count is a disclosure
 export function plansHere(view: ProjectView): View {
@@ -59,7 +84,12 @@ export function plansHere(view: ProjectView): View {
             : layout(
                 "sheet",
                 ...items.map((one, nth) => {
-                  const stands = each[nth];
+                  const read = each[nth];
+                  const whole = read?.is === "read" ? read.value : null;
+                  const stands = whole?.each.flatMap((part) =>
+                    part.is === "read" && part.value.of === "standing" ? [part.value.is] : [],
+                  )[0];
+                  const chosen = whole?.given.plan.options.filter(({ disposition }) => disposition === "chosen").length;
                   const name = titleSaid(one);
                   return row({
                     key: String(one.plan),
@@ -68,9 +98,22 @@ export function plansHere(view: ProjectView): View {
                     ),
                     end: tag(codeWord("plans", one.state), { as: "plain" }),
                     beneath: line(
-                      said({ key: "screen.plan.matters-count", values: { count: one.matters } }),
-                      one.state === "closed" || stands?.is !== "read" ? null : nextCheckpoint(stands.value),
+                      whole === null
+                        ? said({ key: "screen.plan.matters-count", values: { count: one.matters } })
+                        : null,
+                      chosen === undefined
+                        ? null
+                        : said({ key: "screen.project.plan-chosen", values: { count: chosen } }),
+                      one.state === "closed" ? null : nextCheckpoint(stands),
                     ),
+                    says:
+                      whole === null
+                        ? null
+                        : layout(
+                            "stack",
+                            ...whole.given.plan.about.map((matter) => layout("small", matterSaid(whole, matter))),
+                            whole.given.plan.withheld ? layout("small", said("screen.projects.some-withheld")) : null,
+                          ),
                   });
                 }),
               ),

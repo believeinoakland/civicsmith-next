@@ -13,6 +13,7 @@ import {
   refreshed,
   type ScreenView,
   said,
+  taken,
   thing,
   type View,
   written,
@@ -40,7 +41,7 @@ export type Reads = {
   readonly cases: Beside<Answer<"caseReadiness">, Answer<"docketOwes">>;
   readonly drafts: Answer<"drafts">;
   readonly actions: Answer<"actions">;
-  readonly plans: Beside<Answer<"plans">, Answer<"whereItStands">>;
+  readonly plans: Beside<Answer<"plans">, PlanRead>;
   readonly published: Answer<"listCases">;
   readonly selection: Beside<Answer<"selection">, Answer<"heldDocument"> | Answer<"labelsOf">>;
   readonly marks: Answer<"projectMarks">;
@@ -168,6 +169,32 @@ export const namesOf = (ids: readonly string[]): readonly Ask<Named>[] => {
 /** The project of the page; its address without one opens no project. */
 export const projectOf = ({ subject }: Address): string => subject ?? "";
 
+/** A plan, with where it stands and what its matters are about. */
+type OfPlan =
+  | { readonly of: "standing"; readonly is: Answer<"whereItStands"> }
+  | { readonly of: "question"; readonly is: Answer<"readQuestion"> }
+  | { readonly of: "rules"; readonly is: Answer<"namesOfNorms"> };
+export type PlanRead = Beside<Answer<"readActionPlan">, OfPlan>;
+const askPlan = (plan: string): Ask<PlanRead> =>
+  each(look(OPS.readActionPlan, { plan }), ({ plan: { about } }): readonly Ask<OfPlan>[] => {
+    const rules = about.flatMap(({ about: one }) => ("norm" in one ? [String(one.norm)] : []));
+    return [
+      taken(look(OPS.whereItStands, { plan }), (is) => ({ of: "standing", is }) as const),
+      ...(rules.length === 0
+        ? []
+        : [taken(look(OPS.namesOfNorms, { ids: rules }), (is) => ({ of: "rules", is }) as const)]),
+      ...about.flatMap(({ about: one }) =>
+        "question" in one
+          ? [
+              taken(
+                look(OPS.readQuestion, { question: String(one.question) }),
+                (is) => ({ of: "question", is }) as const,
+              ),
+            ]
+          : [],
+      ),
+    ];
+  });
 /** How many of its plans a project names; their own page has them all. */
 const PLANS = 5;
 export function asks(address: Address, memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
@@ -210,7 +237,7 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
     ),
     plans: each(
       refreshed(look(OPS.plans, { project, about: null, state: null, after: null, limit: PLANS })),
-      ({ items }) => items.map(({ plan }) => look(OPS.whereItStands, { plan: String(plan) })),
+      ({ items }) => items.map(({ plan }) => askPlan(String(plan))),
     ),
     published: look(OPS.listCases, { project, after: null, limit: PAGE }),
     selection: each(look(OPS.selection, page(memory.selectedOn)), ({ items }) =>

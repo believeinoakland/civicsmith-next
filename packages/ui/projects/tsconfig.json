@@ -89,6 +89,9 @@
       "path": "../../substrate/entities"
     },
     {
+      "path": "../../substrate/norms"
+    },
+    {
       "path": "../../substrate/ties"
     },
     {

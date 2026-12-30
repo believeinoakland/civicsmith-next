@@ -62,7 +62,6 @@ const waysOn = (question: string, project: string | null): View =>
     link(screenAddress(AT.held, { subject: question }), withIcon("hold", said("screen.question.to-held"))),
     link(screenAddress(AT.ask, { subject: question }), withIcon("search", said("screen.question.to-ask"))),
     link(screenAddress(AT.explore, { subject: question }), withIcon("connection", said("screen.question.to-explore"))),
-    link(`/app/action-plan/${encodeURIComponent(question)}`, withIcon("plan", said("screen.question.to-plan"))),
     project === null
       ? null
       : link(`/app/case/${encodeURIComponent(project)}`, withIcon("case", said("screen.question.to-case"))),

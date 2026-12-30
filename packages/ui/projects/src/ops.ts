@@ -25,6 +25,7 @@ import type * as stepsOf from "@civicsmith/slice-steps";
 import type * as understanding from "@civicsmith/slice-understanding";
 import type * as calendar from "@civicsmith/substrate-calendar";
 import type * as entities from "@civicsmith/substrate-entities";
+import type * as norms from "@civicsmith/substrate-norms";
 import type * as ties from "@civicsmith/substrate-ties";
 import type * as time from "@civicsmith/substrate-time";
 import type * as feed from "@civicsmith/ui-feed";
@@ -108,7 +109,8 @@ type Owned = Pick<typeof actionDates, "actions"> &
     | "tieToClaim"
     | "withdrawAccount"
   > &
-  Pick<typeof plansOf, "plans" | "whereItStands"> &
+  Pick<typeof norms, "namesOfNorms"> &
+  Pick<typeof plansOf, "plans" | "readActionPlan" | "whereItStands"> &
   Pick<typeof stancesOf, "declareBar" | "drawOn" | "projectBar" | "stances" | "whereEvidenceStands"> &
   Pick<
     typeof projects,
@@ -214,7 +216,9 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   participants: opRef("participants"),
   personsNamed: opRef("persons_named"),
   placeInTheme: opRef("place_in_theme"),
+  namesOfNorms: opRef("names_of_norms"),
   plans: opRef("plans"),
+  readActionPlan: opRef("read_action_plan"),
   projectBar: opRef("project_bar"),
   projectHistory: opRef("project_history"),
   projectLife: opRef("project_life"),

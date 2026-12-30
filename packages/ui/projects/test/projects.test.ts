@@ -26,6 +26,7 @@ import * as stepsOf from "@civicsmith/slice-steps";
 import * as understanding from "@civicsmith/slice-understanding";
 import * as calendar from "@civicsmith/substrate-calendar";
 import * as entities from "@civicsmith/substrate-entities";
+import * as norms from "@civicsmith/substrate-norms";
 import * as ties from "@civicsmith/substrate-ties";
 import * as time from "@civicsmith/substrate-time";
 import * as feed from "@civicsmith/ui-feed";
@@ -42,6 +43,7 @@ test("each op is asked for by its own name", () => {
     ...{
       ...inquiry,
       ...journal,
+      ...norms,
       ...plansOf,
       ...stancesOf,
       ...projectsOf,
