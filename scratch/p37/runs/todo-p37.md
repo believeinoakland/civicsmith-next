@@ -9,3 +9,4 @@
 - 09:40 1317 ON MAIN (installer 6a), Arch told.
 - 09:42 6c DESIGNED (units/br-6c/design.md), taken by Port #37. ONE STACK, ONE LANDING: 13 C (claude/br-13c), then 6c with nypft64td, then 15. New flaw (a followed cure printed under the day it was linked) mended by 6c. Tell Bob its readings 1, 2, 4 at landing.
 - 09:43 STARTED: our open notices sorted anew (units/notices/sorted-37.md).
+- 09:48 br-14b = PR 1318: 11 passed here; case-signing, edge/words, ui/case, ui/published, app/plane in ci alone (main had moved; list ended). 3 avoidable. merge26 -> runs/merge-1318.log. NOTICES SORTED (sorted-37.md): 5 closed; unit 1 (n3b5fymw3) Port B's list too; unit 2 = 1261 in action-dates, filings, determinations, ui/action, ui/matter; unit 3 (case-drafts, ui/case, nme2dn68p) with the stack 13C/6c/15.

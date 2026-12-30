@@ -78,5 +78,8 @@ Of 14b:
 - A set-aside suggestion is shown with all that it rests on.
 - Where the draft changed since, who read the statement of what was left out isn't shown to a second owner, since that is told of the draft's statement as it is now.
 
+# Tests
+Eleven of the packages it changes passed whole before this was opened, each once. Those of `slice/case-signing`, `edge/words`, `ui/case`, `ui/published`, `app/plane` run in `ci` alone, since `main` moved meanwhile and they would otherwise run twice. Avoidable runs: 3 test files (`tool/case-checker` program, `slice/case-drafts` states, `slice/case-checks` cut-rules), each a fault of a test that could have been read beforehand.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 https://claude.ai/code/session_012hdw2S8fAjPYSjakR6c27a
