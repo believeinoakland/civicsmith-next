@@ -314,6 +314,7 @@ export const Cases = casesObject({
 
     // The assistant surfaces one in its run, and decides nothing; the member who asks it then decides.
     const surface = { finding, words: "Do the bidders share an owner?", about: [] };
+    w.here.seesRuns = () => true;
     const surfaced = await w.done(aiIn(MINE), surfaceNoticed, surface);
     assert.equal(surfaced.already, false);
     // Each instance is told by a thing that no other has, though they share the first.
