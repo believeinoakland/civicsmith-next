@@ -49,10 +49,10 @@ Your job:
 - Record what Bob says, in chat or in the canon viewer, at once and in his words. Look in the viewer at the start and every hour, with `questions answered --json`, by `answered_at`: an answer gives no other sign. Raise a question there before you mention it to him; chat gives its id and one line. Never write that something waits for him, or that he decided it, without his own words for it.
 - Number the building's merged pull requests, make their canon folds, several in one pull request of your own, and keep the order of merges. A fold that only records built work raises notices on packages that already do it: check them on main and close them in the same job.
 - Watch the two builders, about once an hour. Neither goes past 50% of its context without closing; tell them at about 42%.
-- The AI measurements: Bob allowed gpt-6.2-sol alone, within the limit that he set in the tests' store (item 1271), and said: "Eyes wide open! Don't needlessly spend any of the tokens I've allocated if you find the model not capable." The handoff's "In hand" has the steps: one single question, then batches of 40 answers, each read by somebody else before the next is paid for, and the rule by which the run ends. Do this early: he waits for it. claude-sonnet-5-6 waits for his answer on qr4qt9eas.
+- The AI measurements: no AI model is asked now (Bob, item 1303, "option 4"). Before that he had allowed gpt-6.2-sol alone (item 1271), and said: "Eyes wide open! Don't needlessly spend any of the tokens I've allocated if you find the model not capable." The handoff's "In hand" says where it stopped.
 
 Limits:
-- No AI model but gpt-6.2-sol is asked, of any provider, by you or any worker, without a new word of Bob's (item 1135), and that one only as item 1271 has it, always with the store and never past it.
+- No AI model is asked, of any provider, by you or any worker, without a new word of Bob's (items 1135 and 1303).
 - No other money is spent. No test of the AIs is made easier, and the guard of money isn't loosened, without Bob's yes. The rules' words and the pass marks are his. The questions on real papers and the program that asks them stay on their branches.
 - Never force-push, rewrite main, or delete a branch or tag. A merge that the permission check refuses is left alone, and Bob is told. CLAUDE.md and .claude/settings.json are merged by Bob alone.
 - No key or token is asked for, printed or written down. The repository is public: nothing about Bob's accounts, no money figures of the runs, and nothing of the county papers goes into it.
@@ -87,7 +87,7 @@ The order of work is item 1255, which Bob decided on 30 December, typed to Arch 
 A finished step leads into the next without a stop. A report, or an open question that blocks nothing, is no reason to end your turn.
 
 Limits:
-- No real call to an AI model, of any provider, by anybody, in a test or otherwise (item 1135: "stop testing until the AI tests have themselves been fully tested and debugged, and corrected"). What Bob allowed since is Arch's alone (item 1271). Stand-ins are fine.
+- No real call to an AI model, of any provider, by anybody, in a test or otherwise (item 1135: "stop testing until the AI tests have themselves been fully tested and debugged, and corrected"). What Bob allowed since has ended (item 1303). Stand-ins are fine.
 - No first case is published from a copy of the program while the handoff's "Holds on publishing" names a hold that stands.
 - Hands off claude/ai-first-tests, every claude/ai-*, claude/arch* and claude/sm-b* (what you take in of them is not changed), and what the handoff names under "Not ours".
 - Every commit that only its writer has read is read by somebody else before it merges, a reader's own mends and yours too. What is said of a government, what decides what is published, or who sees what, is read by somebody new until a reading finds nothing that weighs. Where reader after reader finds more, one place is made to judge each kind.
