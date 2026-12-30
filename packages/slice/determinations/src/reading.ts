@@ -328,9 +328,11 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
           its,
         ),
       ),
-    ...since(state, "dates", stood.mark)
-      .of(new Set(leads.flatMap(({ events }) => events)))
-      .map((at) => `dates ${at}`),
+    ...(["dates", "reversals"] as const).flatMap((feed) =>
+      since(state, feed, stood.mark)
+        .of(new Set(leads.flatMap(({ events }) => events)))
+        .map((at) => `${feed} ${at}`),
+    ),
   ]);
   const factsTold = (feed: "bindings" | "benchmarks" | "unbound"): readonly number[] => {
     const told = since(state, feed, stood.mark);

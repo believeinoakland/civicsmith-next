@@ -4,7 +4,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cascade } from "@civicsmith/kernel-record";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CascadeReach, EventId, ParticipantId } from "../contract.ts";
 import { keepReaders, type Readers } from "./moves-seen.ts";
 import { must } from "./outcome.ts";
@@ -33,10 +33,12 @@ export type Moved =
 /** Every id that a standing event answers to: its own, and those of the events absorbed into it, however far back. What
  *  cites one of those reads this event by it. */
 export const idsOfEvent = (tx: Transaction, event: EventId): readonly EventId[] =>
-  runIn(
-    tx,
-    sql`WITH RECURSIVE one (id) AS (SELECT ${event} UNION SELECT e.id FROM ${EVENT} e JOIN one ON e.absorbed_into = one.id) SELECT id FROM one ORDER BY id <> ${event}, id`,
-  ).map((row) => text(row.id) as EventId);
+  runIn(tx, answeringTo(event)).map(({ id }) => text(id) as EventId);
+/** The same, as a read asks that writes nothing. */
+export const idsRead = (state: TimeState, event: EventId): readonly EventId[] =>
+  state.rows(answeringTo(event)).map(({ id }) => text(id) as EventId);
+const answeringTo = (event: EventId): Statement =>
+  sql`WITH RECURSIVE one (id) AS (SELECT ${event} UNION SELECT e.id FROM ${EVENT} e JOIN one ON e.absorbed_into = one.id) SELECT id FROM one ORDER BY id <> ${event}, id`;
 
 /** Sets off the cascade over each fact, in the caller's transaction, and answers what it reached: a moved event's
  *  dependents, by whichever of its ids they cite it; a corrected participant's, and its event's, which may rest on who
