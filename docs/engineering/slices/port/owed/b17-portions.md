@@ -10,13 +10,11 @@ The last step of the flaw notice `nh6e832yy`, and the whole of `n6hv17szk`.
 ## Must act
 
 - `substrate/norms` `InForceReason` -> none: `ui/subjects` and `ui/matter` word the new `partChanged`, and no other package goes by each reason.
-- `substrate/norms` `InForceAsk` -> `slice/norm-answers`: where a rule has no portion, ask of it `asRule`, or an act is told as "not followed" though the part of the rule that it was about had been repealed or displaced.
-- `substrate/norms` `inForceTurns` -> `slice/norm-answers`: ask it `asRule` too of a rule that has no portion; and let its own `turnsOf` (`src/list.ts`) take, by `portionRelation`, each relation on a portion that holds the one asked, or that may, as `inForceTurns` does.
-- `substrate/norms` `overridesAt` -> `slice/norm-answers`: go by `own`, which is `undetermined` where it isn't known that the override reaches the portion; `displacing` as it stands on `claude/br-every-day` works that out from the overriding norm alone, and would take such an override for a sure one: before this is on main, or the whole section reads as displaced once one part of it was.
-- `substrate/norms` `OverrideHeld` -> `slice/norm-answers`: the same.
-- `substrate/norms` `overridesAt` -> `slice/success-records`: an override may stand on another portion now than the one asked; of a rule that has no portion, `null` gives those of every portion, once norm-answers asks `asRule`.
-- `substrate/norms` `inForce` -> `slice/success-records`: count each relation on the norm whose path isn't `apart` (`versionRests`), as `claude/br-every-day` does, before this is on main.
-- `substrate/norms` `inForce` -> `slice/determinations`: the same for what a determination is pinned to (`actingOn`), as that branch does.
+- `substrate/norms` `InForceAsk` -> none: `slice/norm-answers` asks a rule that has no portion `asRule`, on the days that `inForceTurns` gives so, and `slice/success-records` and `slice/determinations` count what was done to any part of it.
+- `substrate/norms` `inForceTurns` -> none: the same.
+- `substrate/norms` `overridesAt` -> none: `displacing` of `slice/norm-answers` goes by `own`, and `null` is asked of a rule that has no portion.
+- `substrate/norms` `OverrideHeld` -> none: the same.
+- `substrate/norms` `inForce` -> none: `slice/success-records` and `slice/determinations` count each relation on a portion that isn't beside the one asked (item 1268).
 - `substrate/norms` * -> none: the other items' comments are shorter and promise the same.
 - `substrate/obligation-forms` `Occurrence` -> none: a duty that another rule displaces stands where that rule isn't shown to bind who owes it, which every read of an occurrence tells as before.
 - `substrate/obligations` `powersOf` -> none: the same of a power; the pages show what is undetermined apart already.
