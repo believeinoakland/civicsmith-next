@@ -327,6 +327,7 @@ function conflictMoved(looking: Looking, { pins }: Looked, entry: EntryOf<"confl
       isNear ||= document !== null && documents.includes(document);
       isNear ||= "rule" in of && isOfNorm(held, of.rule.norm);
     }
+    isNear ||= bearsBeneath(pins, of, documents);
   }
   if (bears.size === 0 && !isNear) return;
   const isStated = entry.state !== "resolved" || isIrreconcilable(state, entry);
@@ -334,6 +335,17 @@ function conflictMoved(looking: Looking, { pins }: Looked, entry: EntryOf<"confl
   else if (!isStated) return;
   else if (bears.size === 0) looking.untold ||= isNear;
   else for (const finding of bears) looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
+}
+/** Whether a side may be one that a finding beneath the case's own holds. The case discloses no conflict of that one, but
+ *  is refused where it is with something left out, which only judging it again tells. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+function bearsBeneath(pins: Pins, side: EntryOf<"conflicts">["a"], documents: readonly string[]): boolean {
+  const beneath = pins.findings.filter(({ role }) => role === null);
+  if (beneath.length === 0) return false;
+  if ("rule" in side) return pins.norms.includes(side.rule.norm);
+  const of = "claim" in side ? side.claim : "conclusion" in side ? side.conclusion : null;
+  if (of !== null) return beneath.some(({ question }) => question === of.question);
+  return documents.some((id) => pins.materials.some(({ material }) => material === id));
 }
 /** Every name by which a side that a finding holds is told of now, if it is a passage of one of these documents: the
  *  case has the address its leg cites, and a letter's old passage goes by another since. */

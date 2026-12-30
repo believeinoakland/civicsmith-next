@@ -186,10 +186,13 @@ export const Cases = casesObject({
       const other = await finding(w, [document], {}, "It was put to a vote");
       const on = { target: { kind: "inquiry", inquiry: beneath } } as never;
       const above = await finding(w, [on], {}, "The lease does not bind the port");
+      const onThat = { target: { kind: "inquiry", inquiry: above } } as never;
+      const top = await finding(w, [onThat], {}, "The port may leave the lease");
       const conclusion = { conclusion: { question: beneath, project: TIPS } };
       const candidate = await conflict(w, conclusion, { claim: { question: other, version: "first" } });
       await w.pass(SECOND);
-      const drafts = [await drafted(w, [beneath], [document]), await drafted(w, [above], [document])];
+      const drafts = [];
+      for (const one of [beneath, above, top]) drafts.push(await drafted(w, [one], [document]));
       const refused = async () => {
         await w.pass(SECOND);
         const found = [];
@@ -204,7 +207,7 @@ export const Cases = casesObject({
       // An unpublished question can't be named, so all that is said is that something was left out.
       const against = { target: { kind: "inquiry", inquiry: other } } as never;
       await cited(w, beneath, against, { role: "cuts_against" });
-      const contradicted = [beneath, above].map((one) => ["conclusion_contradicted", "owners", findingKey(one)]);
+      const contradicted = [beneath, above, top].map((one) => ["conclusion_contradicted", "owners", findingKey(one)]);
       assert.deepEqual(await refused(), contradicted);
       const [draft = ""] = drafts;
       assert.deepEqual((await composed(w, draft)).evidence.facts.leftOut, { ...NOTHING, others: true });

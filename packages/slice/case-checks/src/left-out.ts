@@ -15,7 +15,7 @@ import type { CaseLeg } from "@civicsmith/slice-case-facts";
 import { checkCaseDocument, checkStated } from "@civicsmith/slice-case-judging";
 import { type SuggestionsAgainst, suggestionsAgainst, type WholeSuggestion } from "@civicsmith/slice-citing";
 import { contentNamed } from "@civicsmith/slice-content";
-import type { SideShown } from "@civicsmith/slice-contradiction";
+import { conflictsToDisclose, type SideShown } from "@civicsmith/slice-contradiction";
 import { unlawfulOver } from "@civicsmith/slice-public-docket";
 import { type EvidenceHeld, evidenceOn } from "@civicsmith/slice-question-reading";
 import { factOf } from "@civicsmith/substrate-money";
@@ -188,7 +188,14 @@ function isRested(making: Making, own: CallContext, thing: Thing, { rests }: Aga
       const out = placeOf(making, own, passage.document, passage.address);
       return held !== null && out !== null && hasAt(role, held, out);
     }
-    if ("opens" in thing) return Object.values(target).includes(thing.opens);
+    // Which portion of a rule a suggestion names isn't told, so one portion cited as support doesn't stand for the rule.
+    if ("opens" in thing)
+      return (
+        Object.values(target).includes(thing.opens) &&
+        (target.kind !== "standard" || target.portion === null || role === "cuts_against")
+      );
+    if (thing.kind === "standard" && target.kind === "standard" && target.norm === thing.norm)
+      return [null, thing.portion].includes(target.portion) || (thing.portion === null && role === "cuts_against");
     return canonicalJson(asJson(target)) === canonicalJson(asJson(thing));
   });
 }
@@ -298,7 +305,8 @@ class Naming {
     if (title === null) return null;
     const passage = documentIn(thing);
     const place = passage === null ? null : placeOf(this.#making, this.#own, id, passage.address);
-    if (place === undefined) return null;
+    // Of one whose place can't be told, all of the document would be named in its stead.
+    if (passage !== null && passage.address !== null && place === null) return null;
     const isWhole = place === null || (place as { readonly kind: string }).kind === "document";
     const extent = isWhole ? null : (place as Extract<LeftOutThing, { readonly is: "document" }>["place"]);
     return { is: "document", title, sha256: here.stated, place: extent };
@@ -365,25 +373,50 @@ function isSide(making: Making, own: CallContext, { side, document }: SideShown,
   const { question } = "claim" in side ? side.claim : side.conclusion;
   return String(opensBy(thing)) === String(question);
 }
-/** The findings, by their questions, whose conclusion something left out against one claim stands in a conflict with that
- *  isn't resolved: the one of that claim, and each that rests on it. */
-function contradictedBy(
+type Standing = Making["standing"];
+/** The conflicts not resolved that each finding beneath the case's own stands in, which the case itself discloses no
+ *  deeper than one level. */
+// canon:g2hjvc — The disclosure reaches one level, and says so
+async function standingBeneath(making: Making, { pins }: ChainMade): Promise<Standing> {
+  const all: Standing[number][] = [];
+  for (const { question, version, role } of pins) {
+    if (role !== null) continue;
+    const asked = { project: making.project, question: question as Id<string>, version };
+    for (let after: string | null = null; ; ) {
+      const page = await conflictsToDisclose(making.state.given.contradictions, making.ctx, asked, after);
+      if (!page.ok || !page.value.whole) throw new Error("a conflict beneath a finding of the case couldn't be read");
+      for (const one of page.value.items)
+        if (one.standing !== "unseen") all.push({ finding: question, other: one.other });
+      if (page.value.next === null) break;
+      after = page.value.next;
+    }
+  }
+  return all;
+}
+/** A finding's question, with that of each it rests on, however deep. */
+function restedOn(all: readonly Against[], finding: string): ReadonlySet<string> {
+  const found = new Set([finding]);
+  for (const question of found)
+    for (const { claim, rests } of all)
+      if (claim.question === question)
+        for (const { target } of rests) if (target.kind === "inquiry") found.add(String(target.inquiry));
+  return found;
+}
+/** The case's own findings, by their keys, whose conclusion something left out against the claim of a question
+ *  contradicts: it was left out against that claim or one beneath it, and stands in a conflict not resolved with either. */
+const contradictedBy = (
   making: Making,
   own: CallContext,
-  all: readonly Against[],
+  findings: readonly { readonly key: string; readonly on: ReadonlySet<string> }[],
+  standing: Standing,
   question: string,
   thing: Thing,
-): readonly string[] {
-  const restsOn = (finding: string): boolean =>
-    all.some(
-      ({ claim, rests }) =>
-        claim.question === finding &&
-        rests.some(({ target }) => target.kind === "inquiry" && String(target.inquiry) === question),
-    );
-  return making.standing.flatMap(({ finding, other }) =>
-    (finding === question || restsOn(finding)) && isSide(making, own, other, thing) ? [finding] : [],
+): readonly string[] =>
+  findings.flatMap(({ key, on }) =>
+    on.has(question) && standing.some(({ finding, other }) => on.has(finding) && isSide(making, own, other, thing))
+      ? [key]
+      : [],
   );
-}
 /** Each of these once. */
 function byKey<T>(all: readonly T[]): readonly T[] {
   return [...new Map(all.map((one) => [canonicalJson(asJson(one)), one])).values()];
@@ -412,6 +445,10 @@ export async function leftOutStated(
   const told: Told[] = [];
   const names = new Set<Id<string>>();
   const said: SaidMark[] = [];
+  const findings = chain.pins.flatMap(({ question, role, key }) =>
+    role === null ? [] : [{ key, on: restedOn(all, question) }],
+  );
+  let standing: Standing | null = null;
   let [others, othersAside] = [ofRules?.others === true, false];
   for (const against of all) {
     const { claim, says, legs, taken, suggested } = against;
@@ -437,8 +474,8 @@ export async function leftOutStated(
         from,
         named: isNamed,
       });
-      for (const by of contradictedBy(making, own, all, pin.question, thing))
-        contradicted.add(chain.pins.find((one) => one.question === by)?.key ?? finding);
+      standing ??= [...making.standing, ...(await standingBeneath(making, chain))];
+      for (const key of contradictedBy(making, own, findings, standing, pin.question, thing)) contradicted.add(key);
     }
     for (const one of suggested.suggestions) {
       // Of one that something is missing of, whether all it rests on is open to the project can't be told: only owners are.
