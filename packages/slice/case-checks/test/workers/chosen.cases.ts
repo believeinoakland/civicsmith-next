@@ -68,6 +68,8 @@ const LEFT_OUT = {
   named: [{ at: 0, norm: LEFT.norm, title: "The notice act", citedAs: "NA 2(b)", portion: LEFT.portion, part }],
   others: true,
 };
+/** How the case says it, beside what else it may say was left out. */
+const SAID_OF_IT = { rules: LEFT_OUT.named, evidence: [], suggestions: [], others: true, othersAside: false };
 const WITH_LEFT_OUT = { leftOut: LEFT_OUT, against: [{ ...LEFT, named: true, part }] };
 
 export const Cases = casesObject({
@@ -178,7 +180,7 @@ export const Cases = casesObject({
       slots.determined = { ...NOTHING_DETERMINED, determinations, ...WITH_LEFT_OUT };
       const made = await compose(asNew(w));
       const { facts } = made.evidence;
-      assert.deepEqual([made.document?.rulesLeftOut, facts.rulesLeftOut], [LEFT_OUT, LEFT_OUT]);
+      assert.deepEqual([made.document?.leftOut, facts.leftOut], [SAID_OF_IT, SAID_OF_IT]);
       assert.deepEqual([pinned(made).named, pinned(made).determinations], [[LEFT], [DETERMINED]]);
       // What went of these alone is asked after, so that nothing is told of a rule that the case says nothing of.
       assert.deepEqual(slots.asked.removed, [CHOSEN, LEFT]);
@@ -218,11 +220,11 @@ export const Cases = casesObject({
       slots.determined = { ...NOTHING_DETERMINED, determinations };
       assert.equal(await misstated(), 1);
       const without = await compose();
-      assert.ok(without.document !== null && !("rulesLeftOut" in without.document));
-      assert.ok(!("rulesLeftOut" in without.evidence.facts));
+      assert.ok(without.document !== null && !("leftOut" in without.document));
+      assert.ok(!("leftOut" in without.evidence.facts));
       slots.determined = null;
       const unread = await compose();
-      assert.ok(wants(unread).includes("readable determinations") && !("rulesLeftOut" in unread.evidence.facts));
+      assert.ok(wants(unread).includes("readable determinations") && !("leftOut" in unread.evidence.facts));
 
       const why = { is: "not_publishable", cannotGo: [{ document: "INFO-1" as Id<string>, why: "covered" }] };
       const last = { case: "CASE-2026-1" as Id<"CASE">, edition: 1 };
@@ -370,7 +372,7 @@ export const Cases = casesObject({
     const { document, evidence, wants: wanted } = made;
     assert.equal(looks, 3);
     assert.deepEqual([document, evidence.facts.materials, evidence.facts.determinations], [null, null, null]);
-    assert.ok(!("rulesLeftOut" in evidence.facts));
+    assert.ok(!("leftOut" in evidence.facts));
     assert.ok(wanted.some((one) => one.want === "readable" && one.part === "materials"));
     const { notices } = await judged(w, made);
     assert.ok(!notices.some(({ notice }) => notice.startsWith("left_out_")), "nor told as though it were");
@@ -397,9 +399,9 @@ export const Cases = casesObject({
       const composer = composerOf(checksOf(w) as unknown as State);
       const { draft: whole } = (await composed(w, draft, {}, "ann", choosing([CHOSEN], worded(question)))).asked;
       const drawn = value(await composer.compose(await w.as("ann"), whole));
-      const { determinations, rulesLeftOut } = drawn.evidence.facts;
+      const { determinations, leftOut } = drawn.evidence.facts;
       assert.deepEqual(determinations?.[0]?.rules, determinedOn(question).rules);
-      assert.deepEqual(rulesLeftOut, LEFT_OUT);
+      assert.deepEqual(leftOut, SAID_OF_IT);
       assert.equal(composer.stands(drawn.rests), true);
       assert.deepEqual(slots.asked.restsOn, [CHOSEN, LEFT], "nothing else that a determination names is asked of");
       await limit(w, letter);

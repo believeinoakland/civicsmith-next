@@ -96,10 +96,10 @@ import type {
   Cite,
   DisclosedContradiction,
   FindingRole,
+  LeftOutOfCase,
   MachineDraft,
   PersonFact,
   RelatedWork,
-  RulesLeftOut,
   StatementKind,
 } from "@civicsmith/slice-case-document";
 import type {
@@ -369,7 +369,8 @@ export type CopyMaterial = Material extends infer One
 
 /** The evidence of a case as a publication would state it, but for what a contradiction or a withheld source may still
  *  lack, and the parts that could not be composed, each `null` and named in `undrawn`, since some may be `null` in a case
- *  too. `rulesLeftOut` is no part of its own: it is there only where `determinations` is drawn and something was left out;
+ *  too. `leftOut` is no part of its own: it is there only where something was left out, and its `rules` only where
+ *  `determinations` is drawn;
  *  nor is `personFacts`, which goes with `people`, and is there only where the draft calls such a fact material. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type CopyEvidence = {
@@ -383,7 +384,7 @@ export type CopyEvidence = {
     > | null;
   } & {
     // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-    readonly rulesLeftOut?: AsData<RulesLeftOut> | null;
+    readonly leftOut?: AsData<LeftOutOfCase> | null;
     // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
     readonly personFacts?: AsData<readonly PersonFact[]> | null;
   };

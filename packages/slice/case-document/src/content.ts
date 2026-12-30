@@ -68,7 +68,7 @@ import type {
   DraftablePart,
   EditionSection,
   JudgedRef,
-  LeftOut,
+  LeftOutOfCase,
   LeftOutThing,
   NormJudged,
   PreviousEdition,
@@ -498,7 +498,7 @@ function thingWords(say: Say, thing: LeftOutThing): string {
 }
 /** One suggestion against a finding that was set aside: whose, what it claims, what it names and the reason given. */
 // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
-const asideItem = (say: Say, { finding, by, claim, things, reason }: LeftOut["suggestions"][number]): Item =>
+const asideItem = (say: Say, { finding, by, claim, things, reason }: LeftOutOfCase["suggestions"][number]): Item =>
   item(say(`left_out.by_${by}`, { finding }), [
     list([
       ...(claim === null ? [] : [say("left_out.claims", { claim })]),

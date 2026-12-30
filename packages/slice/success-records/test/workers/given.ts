@@ -150,7 +150,18 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   /** What the case's own checks find in what it is given, stated in its next edition. */
   const faults = ({ determinations, outcomes, leftOut = null }: Facts) => {
     const materials = [...new Set([...brought, ...cited])].map((one) => ({ ...paper, sha256: digestOf(one) }));
-    const told = leftOut === null ? {} : { rulesLeftOut: leftOut };
+    const told =
+      leftOut === null
+        ? {}
+        : {
+            leftOut: {
+              rules: leftOut.named,
+              evidence: [],
+              suggestions: [],
+              others: leftOut.others,
+              othersAside: false,
+            },
+          };
     return checkCaseDocument({ ...signed, materials, edition: signed.edition + 1, determinations, outcomes, ...told })
       .filter(({ determination, outcome }) => determination !== null || outcome !== null)
       .map(({ check, determination, outcome }) => [check, determination, outcome]);

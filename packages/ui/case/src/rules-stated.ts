@@ -52,9 +52,9 @@ export const ruleCalled = (citedAs: string | null, portion: string | null): View
 
 type Judged = {
   readonly determinations: Evidence["determinations"];
-  readonly rulesLeftOut?: Evidence["rulesLeftOut"];
+  readonly leftOut?: Evidence["leftOut"];
 };
-type ListPart = NonNullable<Judged["rulesLeftOut"]>["named"][number]["part"];
+type ListPart = NonNullable<Judged["leftOut"]>["rules"][number]["part"];
 type Stated = { readonly one: CaseDetermination; readonly rule: CaseRule };
 /** What a case states of one rule that was set beside an act, `null` where it states nothing of it. */
 export const statedOf = (facts: Pick<Judged, "determinations">, rule: RuleOf): Stated | null =>
@@ -154,7 +154,7 @@ export const partSaid = (part: ListPart): View =>
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export function actsStated(facts: Judged): View | null {
   const all = (facts.determinations ?? []).filter(({ rules }) => rules !== undefined);
-  const left = facts.rulesLeftOut ?? null;
+  const left = facts.leftOut ?? null;
   if (all.length === 0 && left === null) return null;
   return layout(
     "stack",
@@ -165,7 +165,7 @@ export function actsStated(facts: Judged): View | null {
             "box",
             strong(actInCase(one, false)),
             ...one.rules.flatMap((rule) => [strong(ruleCalled(rule.citedAs, rule.portion)), ruleStated(rule)]),
-            ...(left?.named ?? [])
+            ...(left?.rules ?? [])
               .filter((each) => each.at === at)
               .map(({ citedAs, portion, part }) =>
                 small(

@@ -3,13 +3,13 @@
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { admitPackageCaller, type CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import { maySeeCase } from "@civicsmith/slice-case-checks";
+import { claimsOf, maySeeCase } from "@civicsmith/slice-case-checks";
 import { undecidedAgainst } from "@civicsmith/slice-citing";
 import type * as C from "../contract.ts";
-import { type FindingHeld, type Held, lastingOf, unended } from "./held.ts";
+import { claimsHeld, type Held, lastingOf, unended } from "./held.ts";
 import { State } from "./state.ts";
 import { AGREEMENT, AGREEMENT_WORDS, PREPARED } from "./tables.ts";
-import { fromJson, unique } from "./values.ts";
+import { unique } from "./values.ts";
 
 /** One act of an owner on a prepared case: that they agree, or that they don't. */
 type Answer = { readonly act: number; readonly by: Actor; readonly agrees: boolean; readonly at: Instant };
@@ -51,17 +51,13 @@ export const looksOf = async (state: State, project: string): Promise<C.OwnersLo
 };
 export const ownersLooked: typeof C.ownersLooked = (preparing, project) => looksOf(State.of(preparing), project);
 
-type Claims = Pick<Held, "findings"> & { readonly project: Id<string> };
+type Claims = { readonly project: Id<string>; readonly claims: ReturnType<typeof claimsOf> };
 /** Whether something that an AI suggested against a claim of the case waits for a decision, as far as this call may see
- *  it: the one place that asks. The claims are those that the case itself makes. */
+ *  it: the one place that asks. The claims are those of every finding that the case states, those beneath its own among
+ *  them; where they can't be told, something is taken to wait. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-export const isUndecidedFor = (state: State, ctx: CallContext, { project, findings }: Claims): boolean =>
-  undecidedAgainst(
-    state.given.citing,
-    ctx,
-    project,
-    findings.map(({ finding, version }) => ({ question: finding, version })),
-  );
+export const isUndecidedFor = (state: State, ctx: CallContext, { project, claims }: Claims): boolean =>
+  claims === null || undecidedAgainst(state.given.citing, ctx, project, claims);
 /** The same of an owner, by the looks taken: one of whom none was taken, who became an owner since, has still to
  *  decide. Without looks nobody is asked it (`ownersAwaited`). */
 function decides(state: State, claims: Claims, looks: C.OwnersLooks | null) {
@@ -98,7 +94,7 @@ export function ownersOf(
   const owners = isStillOpen
     ? (askedOf(state, project, held.by) ?? [])
     : unique(answers.map(({ by }) => by)).toSorted();
-  const isUndecided = decides(state, { project, findings: held.findings }, isStillOpen ? looks : null);
+  const isUndecided = decides(state, { project, claims: claimsOf(held.pins) }, isStillOpen ? looks : null);
   return owners.map((owner) => standsBy(owner, answers, isUndecided));
 }
 /** Whether an owner may see all that a case rests on, no call of theirs being asked. */
@@ -122,17 +118,20 @@ export const objectionsTo = (state: State, held: Held) =>
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export const ownersAwaited: typeof C.ownersAwaited = (preparing, project, preparation, since, looks) => {
   const state = State.of(preparing);
-  // Asked before each part of a file that is carried, so of the case no more is read than this.
   const [row] = state.rows(
     project,
-    sql`SELECT by_actor, findings FROM ${PREPARED} WHERE project = ${project} AND preparation = ${preparation}`,
+    sql`SELECT by_actor FROM ${PREPARED} WHERE project = ${project} AND preparation = ${preparation}`,
   );
   if (row === undefined) return null;
   const preparer = String(row.by_actor) as Actor;
   const asked = askedOf(state, project, preparer);
   const isActive = state.given.owners(project)?.active.includes(preparer) === true;
   if (asked === null) return null;
-  const isUndecided = decides(state, { project, findings: fromJson<readonly FindingHeld[]>(row.findings) }, looks);
+  const isUndecided = decides(
+    state,
+    { project, claims: looks === null ? [] : claimsHeld(state, project, preparation) },
+    looks,
+  );
   const answers = answersTo(state, project, preparation);
   const awaited = asked.filter((owner) => standsBy(owner, answers, isUndecided).stands !== "agreed");
   // Whoever prepared it agrees by signing, and can't either while something waits for their decision.

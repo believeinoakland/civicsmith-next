@@ -54,7 +54,7 @@ export const itsWords = (path: readonly string[]): boolean => {
   if (isMembersText(path)) return true;
   if (part === "people") return within === "name";
   const isOfRecord =
-    ["materials", "rulesLeftOut"].includes(part ?? "") ||
+    ["materials", "leftOut"].includes(part ?? "") ||
     path.includes("standard") ||
     (part === "determinations" && (within === "rules" || within === "norms"));
   return !isOfRecord && isItsWords(path);

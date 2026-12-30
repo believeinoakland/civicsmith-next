@@ -226,6 +226,7 @@ import {
 import { checksExpungedUnderHold as checksExpungedUnderHoldImpl } from "./src/removing.ts";
 import {
   caseStates as caseStatesImpl,
+  claimsOf as claimsOfImpl,
   maySeeCase as maySeeCaseImpl,
   seenOfCase as seenOfCaseImpl,
 } from "./src/seen.ts";
@@ -598,14 +599,28 @@ export const judgeCaseNow: (
 ) => { readonly faults: readonly CaseFault[]; readonly moved: CaseMoved } = judgeCaseNowImpl;
 
 /** Takes the handle, the call's context and what a prepared case rests on, and returns which of its findings the call
- *  may see, and whether it rests on anything the call may not, and no more of that. What the case doesn't carry, held back
+ *  may see, which it states beneath them, with the version of each, and whether it rests on anything the call may not, and
+ *  no more of that. What the case doesn't carry, held back
  *  from a rule or only judged, isn't asked after. It answers at once. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const seenOfCase: (
   checking: Checking,
   ctx: CallContext,
   pins: CasePins,
-) => { readonly findings: readonly QuestionId[]; readonly unseen: boolean } = seenOfCaseImpl;
+) => {
+  readonly findings: readonly QuestionId[];
+  readonly beneath: readonly { readonly finding: QuestionId; readonly version: string }[];
+  readonly unseen: boolean;
+} = seenOfCaseImpl;
+
+/** Takes what a prepared case rests on, and returns each finding whose claim the case states, its own and those beneath
+ *  them, with the version it pins: what is suggested against one of these is suggested against a claim of the case. It
+ *  answers at once. Internal: it applies no sight. */
+// canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export const claimsOf: (
+  pins: CasePins,
+) => readonly { readonly question: QuestionId; readonly version: string }[] | null = claimsOfImpl;
 
 /** Takes the handle, a member and what a prepared case rests on, and returns whether that member may see all of it, with
  *  no call of theirs, by the projects they have joined, as `whatMoved` asks it of whoever prepared a case; `null` where

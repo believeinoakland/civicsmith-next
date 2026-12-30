@@ -1,7 +1,7 @@
 // The two acts by which an owner agrees to a prepared case, or says what they object to (rule: the owners' agreement).
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { seenOfCase } from "@civicsmith/slice-case-checks";
+import { claimsOf, seenOfCase } from "@civicsmith/slice-case-checks";
 import { CASE_PREPARATION_TEXT_MAX } from "@civicsmith/slice-case-evidence";
 import { type Held, isOpen } from "./held.ts";
 import { answersTo, isUndecidedFor, looksOf, standsBy } from "./owners.ts";
@@ -52,7 +52,7 @@ export async function agreeRun(state: State, ctx: CallContext, named: Named) {
   if (seenOfCase(state.given.checking, ctx, held.pins).unseen) return refuse("case_unseen");
   const { project } = held.draft;
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-  if (isUndecidedFor(state, ctx, { project, findings: held.findings })) return refuse("suggestion_undecided");
+  if (isUndecidedFor(state, ctx, { project, claims: claimsOf(held.pins) })) return refuse("suggestion_undecided");
   if (standsBy(ctx.caller, answersTo(state, project, held.preparation), BY_THEIR_ACTS).stands !== "agreed")
     record(state, ctx, held, null);
   return accept(shownAgain(state, ctx, named.project, held.preparation, looks));

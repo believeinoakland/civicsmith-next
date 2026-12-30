@@ -74,7 +74,7 @@ const differs = <P extends EvidencePart>(
 ): boolean => kept !== null && !now.undrawn.has(part) && !same(of(document[part]), of(now.document[part]));
 
 const leftOutDiffers = ({ document, now, kept }: Judging): boolean =>
-  kept !== null && !now.undrawn.has("determinations") && !same(document.rulesLeftOut, now.document.rulesLeftOut);
+  kept !== null && !now.undrawn.has("determinations") && !same(document.leftOut, now.document.leftOut);
 
 type Leg = CaseDocument["chain"][number]["legs"][number];
 /** Of a case prepared before, each leg that states something otherwise than the record gives it now. */

@@ -332,13 +332,19 @@ export type DocumentCheck =
    *  document left out of it, that `questions` doesn't tell, or one is told twice; one whose words are given has neither an
    *  outcome, nor rows, nor a reason of `WhyUntold`, of which nobody but the team's record can say that it is the right
    *  one; or a row is blank, or what was done there is shown by nothing. Or something is said to be left out though it
-   *  points the other way (`RulesLeftOut`) than a determination that states no rule as followed or not followed, or where
-   *  none does, or than one that states that very rule; or it is said twice, or with the rule left blank. */
+   *  points the other way (`RulesLeftOut`) than a determination that states no rule as followed or not followed, or than
+   *  one that states that very rule; or it is said twice, or with the rule left blank. */
   // canon:zx7qjw — A determination rests on published, held or accepted findings
   // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
   // canon:nh6ewp — The published form of an obligation-against-act finding
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   | "determination_unsupported"
+  /** Of a finding, something is wrongly said to be left out as evidence against it, or suggested against it and set aside
+   *  (`LeftOutOfCase`): the case has no such finding, one of its legs rests on that very thing, it is said twice, a suggestion
+   *  names nothing, or something is blank. That nothing more was left out only the publisher's record can
+   *  say. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | "left_out_inconsistent"
   /** An act is found noncompliant with a norm that does not bind the office, or of which that is undetermined; what was
    *  done is not stated, and the outcome is not unclear; an unclear outcome names no question, or another names one; or
    *  a cause is given though no norm was found noncompliant. Of a rule: `worked` names another list or version than
@@ -612,7 +618,7 @@ export type RecordCheck =
   | "actions_misstated"
   /** What is stated of an act and its rules is not what the record gives now: one is stated otherwise than it is, that
    *  something shows it which the case does carry included; one stated reads undetermined, or was superseded; or what is
-   *  said to be left out though it points the other way (`RulesLeftOut`) isn't what comes out now. That a rule was left
+   *  said to be left out though it points the other way (`LeftOutOfCase.rules`) isn't what comes out now. That a rule was left
    *  out otherwise is its owners' choice, and no fault. */
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently

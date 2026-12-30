@@ -11,7 +11,19 @@ import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import { determinedOn } from "../../../case-checks/test/workers/ruled.ts";
 import * as C from "../../contract.ts";
-import { draftReady, filesOf, type Id, MINUTES, pause, prepare, publish, readBack, ready, write } from "./support.ts";
+import {
+  draftReady,
+  filesOf,
+  finding,
+  type Id,
+  MINUTES,
+  pause,
+  prepare,
+  publish,
+  readBack,
+  ready,
+  write,
+} from "./support.ts";
 import { NOTHING_DETERMINED, preparationOf, slotsOf, world } from "./world.ts";
 
 const project = TIPS as Id<string>;
@@ -285,6 +297,36 @@ export const Cases = casesObject({
       assert.deepEqual(await owners("bo"), before);
       assert.deepEqual((await agree(w, "bo", preparation)).owners, before);
       await isNone("ann", hidden);
+      assert.deepEqual(await awaited(w, preparation), []);
+    },
+
+  // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  "what an AI suggested against a finding beneath the case's own waits for an owner too, and the case names that finding":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const beneath = await finding(w, document);
+      const question = await finding(w, document, "The Board chose no vote", [
+        { target: { kind: "inquiry", inquiry: beneath } } as never,
+      ]);
+      const draft = await draftReady(w, question, document);
+      const { preparation, findings, beneath: stated } = await prepare(w, draft);
+      assert.deepEqual(
+        [findings.map((one) => one.finding), stated],
+        [[question], [{ finding: beneath, version: "first" }]],
+      );
+      assert.deepEqual(await awaited(w, preparation), []);
+      const legs = [{ rests: { document, place: paragraph(1) }, role: "supports", note: null, limited: false }];
+      const account = { question: beneath, derivedFrom: null, name: "Voted on", description: "Another.", legs };
+      const sent = { request: null, proposal: { ...account, claim: "The lease was put to a vote" } };
+      const { proposal } = await w.done(aiIn(project), suggestVersion, sent as never);
+      await w.pass(SECOND);
+      assert.deepEqual(await awaited(w, preparation), ["ann"]);
+      await w.done("ann", sayWhetherAgainst, {
+        ...{ project: TIPS, version: "first", against: false },
+        proposal: proposal ?? assert.fail("nothing was held"),
+      });
       assert.deepEqual(await awaited(w, preparation), []);
     },
 

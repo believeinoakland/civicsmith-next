@@ -98,7 +98,7 @@ import type {
   DraftablePart,
   FindingRole,
   JudgedRef,
-  LeftOut,
+  LeftOutOfCase,
   LeftOutThing,
   LensStatement,
   MachineDraft,
@@ -952,13 +952,13 @@ const things = {
   }),
 } satisfies Readonly<Record<LeftOutThing["is"], unknown>>;
 const thing: Shape<LeftOutThing> = tagged<LeftOutThing, "is">("is", things);
-const leftOutNamed: Shape<LeftOut> = object<LeftOut>({
+const leftOutNamed: Shape<LeftOutOfCase> = object<LeftOutOfCase>({
   rules: rulesNamed,
   evidence: list(object({ finding: text, thing })),
   suggestions: list(
     object({
       finding: text,
-      by: oneOf<LeftOut["suggestions"][number]["by"]>({ ai: true, member: true }),
+      by: oneOf<LeftOutOfCase["suggestions"][number]["by"]>({ ai: true, member: true }),
       claim: orNull(text),
       things: list(object({ thing, says: orNull(text) })),
       reason: orNull(text),
@@ -969,10 +969,10 @@ const leftOutNamed: Shape<LeftOut> = object<LeftOut>({
 });
 /** The shape of what was left out though it points the other way: something, or it isn't there. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-const leftOut: Shape<LeftOut> = (value, at) => {
+const leftOut: Shape<LeftOutOfCase> = (value, at) => {
   const bad = leftOutNamed(value, at);
   if (bad !== null) return bad;
-  const { rules, evidence, suggestions, others, othersAside } = value as LeftOut;
+  const { rules, evidence, suggestions, others, othersAside } = value as LeftOutOfCase;
   return rules.length + evidence.length + suggestions.length === 0 && !others && !othersAside ? at : null;
 };
 

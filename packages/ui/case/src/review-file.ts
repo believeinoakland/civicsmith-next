@@ -133,7 +133,7 @@ function findingsIn(facts: Evidence | null): string {
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 function actsIn(facts: Evidence | null): string {
   if (facts === null || facts.determinations == null) return para(word("screen.published.rule-not-drawn"));
-  const { named = [], others = false } = facts.rulesLeftOut ?? {};
+  const { rules: named = [], others = false } = facts.leftOut ?? {};
   const portionOf = (portion: string | null): readonly string[] =>
     portion === null ? [] : [word("screen.published.against-portion", { portion })];
   const said = (rule: CaseRule): string =>

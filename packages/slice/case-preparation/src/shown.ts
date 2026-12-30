@@ -59,6 +59,7 @@ export function caseShown(state: State, ctx: CallContext, held: Held): Omit<C.Pr
     // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
     sha256: stands.is === "void" ? null : sha256,
     findings: held.findings.flatMap(({ key: _, ...one }) => (isSeen.has(one.finding) ? [one] : [])),
+    beneath: seen.beneath,
     unseen: seen.unseen,
     opens,
     draftMoved: draftMoved(state, held),

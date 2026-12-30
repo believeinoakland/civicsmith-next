@@ -52,6 +52,7 @@ import {
 import type { CheckFault, DocumentCheck, RecordCheck, SentenceFault, StatedCheck } from "../contract.ts";
 import {
   carriedOf,
+  inconsistentLeftOut,
   isAcceptanceTold,
   overstatedDeterminations,
   unsupportedDeterminations,
@@ -1231,6 +1232,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
   acceptance_incomplete: ({ legs }) =>
     legs.filter(({ leg }) => "accepted" in leg && !isAcceptanceTold(leg.accepted)).map((one) => at(one)),
 
+  left_out_inconsistent: ({ doc }) => inconsistentLeftOut(doc),
   determination_unsupported: ({ doc, resolves }) =>
     unsupportedDeterminations(doc, resolves).map((determination) => ({ determination })),
 

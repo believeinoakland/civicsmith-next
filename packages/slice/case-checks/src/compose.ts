@@ -11,7 +11,9 @@ import {
   CASE_LIMITS,
   type CaseDocument,
   CHECKS_VERSION,
+  type LeftOutOfCase,
   lensFingerprint,
+  type RulesLeftOut,
   writeCaseDocument,
 } from "@civicsmith/slice-case-document";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
@@ -324,7 +326,7 @@ async function composedOn(
     people,
     ...(personFacts.length === 0 ? {} : { personFacts }),
     // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-    ...(slots.rulesLeftOut === null ? {} : { rulesLeftOut: slots.rulesLeftOut }),
+    ...(slots.rulesLeftOut === null ? {} : { leftOut: withRules(slots.rulesLeftOut) }),
   };
   const withheld = [
     ...new Set(
@@ -463,9 +465,18 @@ const EMPTY = {
   contradictions: [],
   people: [],
 } as const;
+/** What the case says was left out, of which only what points the other way by a rule is worked out here. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+const withRules = ({ named, others }: RulesLeftOut): LeftOutOfCase => ({
+  rules: named,
+  evidence: [],
+  suggestions: [],
+  others,
+  othersAside: false,
+});
 /** The evidence in the document's own form. What an owner has still to acknowledge or to say is wanted, and stands here
  *  so that the rest of its part can be judged. */
-type Filled = Pick<CaseDocument, EvidencePart | "rulesLeftOut">;
+type Filled = Pick<CaseDocument, EvidencePart | "leftOut">;
 function filled(making: Making, facts: Facts): Filled {
   const drawn = Object.fromEntries(
     Object.entries(facts).map(([part, one]) => [
@@ -513,8 +524,8 @@ function withoutMaterial({ value: made, of }: Composed): Composed {
   ];
   const { undrawn } = made.evidence;
   // What was left out of what was determined goes with it.
-  const { rulesLeftOut: _, ...facts } = made.evidence.facts;
-  const { rulesLeftOut: __, ...document } = of.document;
+  const { leftOut: _, ...facts } = made.evidence.facts;
+  const { leftOut: __, ...document } = of.document;
   const empty = Object.fromEntries(gone.map((part) => [part, EMPTY[part as keyof typeof EMPTY]]));
   const value: C.CaseComposed = {
     ...made,

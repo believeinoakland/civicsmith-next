@@ -144,8 +144,8 @@ export const Cases = casesObject({
       assert.deepEqual(readsOf(doc), [["not_followed"]]);
       const [rule] = doc.determinations[0]?.rules ?? [];
       const { norm, citation } = kept.rule;
-      const [left] = doc.rulesLeftOut?.named ?? [];
-      assert.deepEqual([left?.at, left?.norm, left?.citedAs, doc.rulesLeftOut?.others], [0, norm, citation, false]);
+      const [left] = doc.leftOut?.rules ?? [];
+      assert.deepEqual([left?.at, left?.norm, left?.citedAs, doc.leftOut?.others], [0, norm, citation, false]);
       assert.ok(left?.part && rule && !("none" in rule) && rule.part);
       const page = held.text ?? "";
       assert.ok(page.includes(`Left out of this case by its owners, though it points the other way`));
@@ -199,12 +199,12 @@ export const Cases = casesObject({
         };
       };
       const first = await compose();
-      assert.deepEqual([readsOf(first), first.rulesLeftOut?.named.length], [[["not_followed"]], 1]);
+      assert.deepEqual([readsOf(first), first.leftOut?.rules.length], [[["not_followed"]], 1]);
       await drawn();
       const copied = (await copy()).copy.evidence?.facts;
       assert.deepEqual(
-        [readsOf({ determinations: copied?.determinations as never }), copied?.rulesLeftOut],
-        [[["not_followed"]], first.rulesLeftOut],
+        [readsOf({ determinations: copied?.determinations as never }), copied?.leftOut],
+        [[["not_followed"]], first.leftOut],
       );
 
       // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
@@ -238,23 +238,23 @@ export const Cases = casesObject({
         "of how it came alone",
       );
       const before = await compose();
-      assert.deepEqual(before.rulesLeftOut, first.rulesLeftOut);
+      assert.deepEqual(before.leftOut, first.leftOut);
 
       // Limited to this project, a paper counts here and may not be published: the rule that was left out is named no more.
       await drawn();
       await limit(w, own[0] as string, [TIPS]);
-      assert.deepEqual(await compose(), { ...before, rulesLeftOut: { named: [], others: true } });
+      assert.deepEqual(await compose(), {
+        ...before,
+        leftOut: { rules: [], evidence: [], suggestions: [], others: true, othersAside: false },
+      });
       assert.deepEqual((await copy()).copy.evidence, null, "it rested on what may be told no more");
 
       // The same of the rule that was put in.
       await limit(w, contract as string, [TIPS]);
-      const { rulesLeftOut, ...after } = await compose();
+      const { leftOut, ...after } = await compose();
       const [one] = after.determinations;
       const [rule] = one?.rules ?? [];
-      assert.deepEqual(
-        [rulesLeftOut, rule && "none" in rule ? rule.none : null, rule?.rows],
-        [undefined, "held_back", []],
-      );
+      assert.deepEqual([leftOut, rule && "none" in rule ? rule.none : null, rule?.rows], [undefined, "held_back", []]);
       const page = JSON.stringify(after);
       assert.equal(page.includes(contract as string), false);
       // An act that only a confidential paper dates is called by no day.

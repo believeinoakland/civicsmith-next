@@ -66,11 +66,24 @@ async function openCase(state: State, ctx: CallContext, named: Named): Promise<R
   if (heldStateOf(state.given.preparing, named.project, named.preparation)?.is !== "undetermined") return held;
   const read = await call(state.given.ops, ctx, readPrepared, named);
   if (!read.ok || read.value.by !== ctx.caller) return held;
-  const { text, sha256: digest, unseen, preparation, draft, as, by, at, findings, opens, draftMoved } = read.value;
+  const {
+    text,
+    sha256: digest,
+    unseen,
+    preparation,
+    draft,
+    as,
+    by,
+    at,
+    findings,
+    beneath,
+    opens,
+    draftMoved,
+  } = read.value;
   if (text === null || digest === null || unseen) return held;
   const document = readCaseDocument(text);
   if (!document.ok) return held;
-  const its = { preparation, draft, as, by, at, findings, opens, draftMoved };
+  const its = { preparation, draft, as, by, at, findings, beneath, opens, draftMoved };
   return { ok: true, value: { ...its, project: named.project, sha256: digest, text, document: document.value } };
 }
 

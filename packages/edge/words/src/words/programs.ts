@@ -353,6 +353,8 @@ export const CHECKER = {
   "check.self_attested_undisclosed": "A member vouched for their own work, and the case doesn't say so.",
   "check.capture_grade_differs": "A document's grade, worked out again, is not the one the case gives.",
   "check.acceptance_incomplete": "Another team's work is used, and it isn't said on what it was accepted.",
+  "check.left_out_inconsistent":
+    "What the case says was left out or set aside doesn't fit its own findings: one of them isn't in the case, or rests on that very thing.",
   "check.determination_unsupported": "A determination rests on nothing the case shows.",
   "check.determination_overstated": "A determination says more than its findings show.",
   "check.outcome_unsupported": "An outcome is told with nothing that shows it.",

@@ -48,7 +48,8 @@
 //   | `asked` | otherwise: their agreement is awaited. What keeps an owner from agreeing they alone are told, as their act is refused; everybody else is told only that it is awaited | either |
 //
 // An owner agrees only once nothing that an AI suggested against a claim of the case, and that they may see, waits for a
-// decision (`undecidedAgainst` of `slice/citing`): the claims are those of the findings that the case itself has. Where
+// decision (`undecidedAgainst` of `slice/citing`): the claims are those of the case's own findings and of each finding
+// beneath them that it states (`claimsOf` of `slice/case-checks`). Where
 // something comes to wait after they agreed they read `asked` until an owner has decided on it, and then `agreed` again,
 // unless the case itself changed with it. Whoever prepared the case can't sign until then either. That it is so, what it
 // is and that they had agreed before are told to nobody else, and a case that no owner may see such a thing against
@@ -424,7 +425,8 @@ export type OwnerStands = {
  *  by the instant read before anything of its text was, so that whatever moved while it was composed moved since; the
  *  digest of its text, which a signature would be over, `null` once the case is void, whose text may quote what was
  *  expunged since; each finding the caller may see, at the version it pins, with
- *  its role; `unseen`, whether the case rests on anything the caller may not see, and no more of it; how far the
+ *  its role; `beneath`, the same of each finding that the case states since one of those rests on it, whose claim is the
+ *  case's too, as whoever asks what is suggested against the case needs them; `unseen`, whether the case rests on anything the caller may not see, and no more of it; how far the
  *  project's thinking would be opened; whether the draft's words have changed since, which leaves this text and its
  *  check as they are, and is said so that nobody signs the older words unawares; where it stands; and where each owner
  *  does who is asked to agree, in order of handle, or who had answered, of one void or published. That list is empty
@@ -446,6 +448,7 @@ export type PreparedShown = {
     readonly version: string;
     readonly role: FindingRole;
   }[];
+  readonly beneath: readonly { readonly finding: QuestionId; readonly version: string }[];
   readonly unseen: boolean;
   readonly opens: OpenedTo;
   readonly draftMoved: boolean;

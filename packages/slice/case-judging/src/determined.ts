@@ -2,6 +2,7 @@
 // is shown by something, and says no more than the norm, the breach or the evidence allows.
 
 import { coversPart, type NotReadCode, type Told } from "@civicsmith/found-rule-questions";
+import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import {
   type CaseDetermination,
   type CaseDocument,
@@ -11,11 +12,12 @@ import {
   cureStands,
   fellShort,
   type JudgedRef,
+  type LeftOutThing,
   type SaidAndShown,
   type ShownBy,
   statesNotFollowed,
 } from "@civicsmith/slice-case-document";
-import { type AcceptedWork, thingsUnnamed, type WhyUntold } from "@civicsmith/slice-case-facts";
+import { type AcceptedWork, type CaseLeg, thingsUnnamed, type WhyUntold } from "@civicsmith/slice-case-facts";
 import { hasOutcome } from "./of-rules.ts";
 import { blank, plain } from "./stated.ts";
 
@@ -108,24 +110,77 @@ function isRuleTold(rule: CaseRule, resolves: Resolves): boolean {
 }
 
 /** Each determination, by its place, that something left out is said to point the other way than, though it states no
- *  rule as followed or not followed, the first where something is said to be so and none does; and each of which that is said by a rule that it states itself, twice of one rule,
+ *  rule as followed or not followed; and each of which that is said by a rule that it states itself, twice of one rule,
  *  or with the rule left blank. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-function wronglyLeftOut({ determinations, rulesLeftOut }: CaseDocument): readonly number[] {
-  const named = rulesLeftOut?.named ?? [];
+function wronglyLeftOut({ determinations, leftOut }: CaseDocument): readonly number[] {
+  const named = leftOut?.rules ?? [];
   const again = repeated(named.map(({ at, norm, portion }) => JSON.stringify([at, norm, portion])));
   const isPointed = (at: number): boolean =>
     determinations[at]?.rules?.some((one) => hasOutcome(one) && /^(?:not_)?followed$/.test(one.worked.states.is)) ===
     true;
-  const isOfNone = rulesLeftOut?.others === true && ![...determinations.keys()].some(isPointed);
-  const wrong = named.flatMap(({ at, norm, title, citedAs, portion, part }, place) => {
+  return named.flatMap(({ at, norm, title, citedAs, portion, part }, place) => {
     const rules = determinations[at]?.rules ?? [];
     const isStatedHere = rules.some((one) => one.norm === norm && one.portion === portion);
     const ofPart = part === null ? [] : [part.speaksOf, ...part.notLookedAt];
     const isNamed = ![title, citedAs, ...(portion === null ? [] : [portion]), ...ofPart].some(blank);
     return isPointed(at) && !isStatedHere && isNamed && !again.has(place) ? [] : [at];
   });
-  return isOfNone ? [0, ...wrong] : wrong;
+}
+
+const sameJson = (one: unknown, other: unknown): boolean =>
+  canonicalJson(one as JsonValue) === canonicalJson(other as JsonValue);
+const isBlankThing = (thing: LeftOutThing): boolean =>
+  thing.is === "rule"
+    ? [thing.title, thing.citedAs, ...(thing.portion === null ? [] : [thing.portion])].some(blank)
+    : blank(thing.is === "document" ? thing.title : thing.address);
+/** Whether a leg rests on the very thing that is said to be left out: of a document on the same place, or on all of it
+ *  where one of the two is the whole. */
+function isRestedOn(thing: LeftOutThing, leg: CaseLeg): boolean {
+  const { target } = leg;
+  switch (thing.is) {
+    case "rule":
+      return target.kind === "standard" && target.norm === thing.norm && target.portion === thing.portion;
+    case "published_finding":
+      return (
+        target.kind === "published_case" &&
+        target.case === thing.case &&
+        target.edition === thing.edition &&
+        target.finding === thing.finding
+      );
+    case "document": {
+      if (!("passages" in leg)) return false;
+      const { passages, version } = leg;
+      if (passages.length === 0) return version !== "undetermined" && version.capture === thing.sha256;
+      const { place } = thing;
+      return passages.some(
+        ({ capture, extent }) => capture === thing.sha256 && (place === null || sameJson(extent, place)),
+      );
+    }
+  }
+}
+/** Each finding of which something is wrongly said to be left out or set aside, by its key, or `null` where the case has
+ *  none by that key: it isn't of the case, it rests on the thing itself, it is said twice, or something is blank or names
+ *  nothing. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export function inconsistentLeftOut({ chain, leftOut }: CaseDocument): readonly { readonly finding: string | null }[] {
+  if (leftOut === undefined) return [];
+  const legs = new Map(chain.map((one) => [one.key, one.legs]));
+  const again = repeated(leftOut.evidence.map((one) => JSON.stringify(one)));
+  const of = (finding: string) => ({ finding: legs.has(finding) ? finding : null });
+  return [
+    ...leftOut.evidence.flatMap(({ finding, thing }, place) => {
+      const its = legs.get(finding);
+      const isSound =
+        its?.every((leg) => !isRestedOn(thing, leg)) === true && !isBlankThing(thing) && !again.has(place);
+      return isSound ? [] : [of(finding)];
+    }),
+    ...leftOut.suggestions.flatMap(({ finding, claim, things, reason }) => {
+      const words = [claim, reason, ...things.map(({ says }) => says)].filter((one) => one !== null);
+      const isSound = legs.has(finding) && things.length > 0 && !things.some(({ thing }) => isBlankThing(thing));
+      return isSound && !words.some(blank) ? [] : [of(finding)];
+    }),
+  ];
 }
 
 // canon:zx7qjw — A determination rests on published, held or accepted findings

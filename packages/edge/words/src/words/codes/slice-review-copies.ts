@@ -63,6 +63,7 @@ const ELSEWHERE = {
     "self_attested_undisclosed",
     "capture_grade_differs",
     "acceptance_incomplete",
+    "left_out_inconsistent",
     "determination_unsupported",
     "determination_overstated",
     "outcome_unsupported",

@@ -396,7 +396,7 @@ export type Evidence = {
           ? readonly CopyMaterial[]
           : CaseDocument[Part])
     | null;
-} & Pick<CaseDocument, "personFacts"> & { readonly rulesLeftOut?: CaseDocument["rulesLeftOut"] | null };
+} & Pick<CaseDocument, "personFacts"> & { readonly leftOut?: CaseDocument["leftOut"] | null };
 export const factsOf = (copy: Answer<"readReviewCopy">["copy"] | null): Evidence | null =>
   (copy?.evidence?.facts ?? null) as unknown as Evidence | null;
 /** The evidence in the draft's copy, `null` where none stands there or it isn't read. */

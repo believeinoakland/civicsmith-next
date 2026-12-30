@@ -536,6 +536,10 @@ export const Cases = casesObject({
           ["person_without_basis", "owners"],
           ["stake_misstated", "readers"],
         ]);
-      assert.deepEqual(C.seenOfCase(checksOf(w), await w.as("bo"), of.pins), { findings: [question], unseen: false });
+      assert.deepEqual(C.seenOfCase(checksOf(w), await w.as("bo"), of.pins), {
+        findings: [question],
+        beneath: [],
+        unseen: false,
+      });
     },
 });

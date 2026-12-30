@@ -267,7 +267,7 @@ export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[]; readonl
  *  stated here. `named`: each rule, once for an act; `at`, the first determination here that states of the same act that a
  *  rule was followed where this one was not, or that one was not where this one was; and `part`, the part of the rule that
  *  the outcome left out speaks of, `null` for all of it; in the order of `at`, and of the citations within it. `others`:
- *  that something was left out so which can't be told of. A case states both in its `LeftOut`. */
+ *  that something was left out so which can't be told of. A case states both in its `LeftOutOfCase`. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
@@ -304,7 +304,7 @@ export type LeftOutThing =
  *  `othersAside`: that a suggestion more was set aside. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
-export type LeftOut = {
+export type LeftOutOfCase = {
   readonly rules: RulesLeftOut["named"];
   readonly evidence: readonly { readonly finding: string; readonly thing: LeftOutThing }[];
   readonly suggestions: readonly {
@@ -823,7 +823,7 @@ export type CaseDocument = {
    *  name. */
   readonly determinations: readonly CaseDetermination[];
   /** What points the other way than the findings and these, and was left out; left out itself where nothing was. */
-  readonly leftOut?: LeftOut;
+  readonly leftOut?: LeftOutOfCase;
   /** What members carried into this edition of what came of it. */
   readonly outcomes: readonly CaseOutcome[];
   readonly lens: BiasManifest;
@@ -1014,7 +1014,7 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *    members' words; of a rule its words, Civicsmith's
  *    sentences, what an earlier edition is said to have read, what each question asks and quotes, and the words of every passage laid, those of a look and of a
  *    keeper among them, but none that a machine read and nobody checked, which count for nothing in an outcome; and what
- *    was left out of the case though it points the other way (`LeftOut`). */
+ *    was left out of the case though it points the other way (`LeftOutOfCase`). */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
@@ -1531,7 +1531,7 @@ export type FixedWordKey =
   | "rule.left_out_against"
   | "rule.left_out_others"
   | "left_out.evidence"
-  | `left_out.by_${LeftOut["suggestions"][number]["by"]}`
+  | `left_out.by_${LeftOutOfCase["suggestions"][number]["by"]}`
   | "left_out.claims"
   | "left_out.says"
   | "left_out.reason"
