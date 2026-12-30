@@ -12509,6 +12509,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-copy-followed-do": {
     en: "To hide that, cover the whole table or page by hand.",
   },
+  "screen.case.home-copy-line-ends": {
+    en: "Where a line ends can still show roughly how long the covered words were. You can cover a larger area by hand.",
+  },
   "screen.case.home-copy-unread": { en: "Look at these places in it, whose words nobody could read:" },
   "screen.case.sold-open": { en: "Open this document first, and everything attached to it." },
   "screen.case.sold-what": { en: "What of a standard that is sold is in it?" },
