@@ -4,12 +4,15 @@
 import type { PowerUse } from "@civicsmith/substrate-obligations";
 import {
   act,
+  askAsked,
+  askedHere,
   called,
   facts,
   fold,
   heading,
   layout,
   link,
+  look,
   type Phrase,
   press,
   type Reading,
@@ -45,6 +48,7 @@ import {
 } from "./parts.ts";
 import { askFreezing, freezing } from "./power-freeze.ts";
 import {
+  ASK,
   askBehind,
   askDone,
   askPower,
@@ -64,6 +68,7 @@ import {
   statingNone,
   type UsesRead,
 } from "./power-page.ts";
+import { asking, askProposed, proposedOn, shownIn } from "./power-proposed.ts";
 import { actSaid } from "./power-said.ts";
 import { provision, recordedBy } from "./standard-page.ts";
 import { eventSaid } from "./timeline-page.ts";
@@ -248,6 +253,8 @@ const freezingButton = ({ memory, remember }: PowerView, office: string): View =
 function adding(view: PowerView, { given }: PowerRead): ViewPart {
   const { memory, remember } = view;
   const { obligor } = given.fields;
+  const { uses } = view.readings;
+  const acts = uses.is === "read" ? shownIn(uses.value) : [];
   // What was done by a power stands after it was withdrawn, and can still be compared.
   if (given.withdrawn !== null)
     return together(
@@ -265,8 +272,12 @@ function adding(view: PowerView, { given }: PowerRead): ViewPart {
         true,
       ),
       freezingButton(view, obligor),
+      acts.length === 0
+        ? null
+        : formButton(memory.form, (form) => remember({ ...cleared(memory), form }), ASK, "screen.power.ask"),
     ),
     memory.form === FREEZE ? freezing(view, given.id) : null,
+    memory.form === ASK && acts.length > 0 ? asking(view, given.id, acts) : null,
     memory.form === LINK
       ? linking(view, given.id, obligor)
       : layout("links", link(timelineOf([obligor]), withIcon("timeline", said("screen.power.to-timeline")))),
@@ -276,6 +287,7 @@ function adding(view: PowerView, { given }: PowerRead): ViewPart {
 // canon:a1s848 — Power
 export const power: Screen<Reads, Memory> = {
   id: "power",
+  opens: ["power"],
   at: AT.power,
   frame: "working",
   title: "screen.power.title",
@@ -288,8 +300,11 @@ export const power: Screen<Reads, Memory> = {
     return {
       power: askPower(id, now),
       uses: askUses(id, memory.turned),
+      askedWork: askAsked({ kind: "power", id }, memory.askedWork),
+      proposed: askProposed(id, memory.turnedProposed, memory.decided),
       ...(kind === LINK && memory.office !== "" && { events: askDone(memory.office, memory.turnedEvents) }),
       ...(kind === FREEZE && memory.office !== "" && askFreezing(memory, now)),
+      ...(kind === ASK && { projects: look(OPS.ownProjects, {}) }),
       ...(kind === "none" && event !== undefined && { behind: askBehind(event) }),
       ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
       ...(memory.part === "expiry" && { zone: placeZone(now) }),
@@ -312,11 +327,13 @@ export const power: Screen<Reads, Memory> = {
         said("screen.power.says"),
       ),
       head(view, read.value),
+      proposedOn(view),
       section(
         "screen.power.acts",
         together(
           state(uses, (value) => usesOn(view, read.value, value)),
           adding(view, read.value),
+          askedHere(view, ["office_acts"]),
         ),
         { means: "screen.power.acts-means" },
       ),
