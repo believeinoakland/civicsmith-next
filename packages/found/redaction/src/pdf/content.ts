@@ -1181,7 +1181,7 @@ class Content {
   }
 
   // How letters are written as the copy was last told, once more: a program that takes the end of a state for the end of its
-  // place alone, as Civicsmith's reader does, would go on by the line's own and read what follows apart, letter by letter.
+  // place alone, as some do, would go on by the line's own and read what follows apart, letter by letter.
   private toldAgain(): readonly string[] {
     const [scale, spacing, wordSpacing, , rise, mode, as] = this.state.told;
     return [

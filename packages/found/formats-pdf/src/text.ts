@@ -262,18 +262,17 @@ export async function extractPageText(
   let curFontName: string | null = null;
   const stack: Token[] = [];
 
-  // The resources in scope move into a Form XObject's own and back; `scopeTag` keeps a form's direct font from sharing
-  // a cache slot with a same-named direct font on the page.
+  // The resources in scope move into a Form XObject's own and back.
   let curFontDict = fontDict;
   let curXObjects = resources ? doc.dictOf(resources.XObject) : null;
   let curStates = resources ? doc.dictOf(resources.ExtGState) : null;
-  let scopeTag = "";
   const getFont = async (name: string): Promise<Font | null> => {
     if (!curFontDict || !(name in curFontDict)) return null;
-    return fontAt(curFontDict[name], `n${scopeTag}${name}`);
+    return fontAt(curFontDict[name]);
   };
-  const fontAt = async (ref: Obj | undefined, own: string): Promise<Font | null> => {
-    const key = isRef(ref) ? `r${ref.n}` : own;
+  const fontAt = async (ref: Obj | undefined): Promise<Font | null> => {
+    const key = fontCache.keyOf(ref);
+    if (key === null) return null;
     const had = fontCache.get(key);
     if (had !== undefined) return had;
     const f = await loadFont(doc, ref);
@@ -588,7 +587,7 @@ export async function extractPageText(
           const font = named ? doc.resolve(named.Font) : null;
           if (!isArr(font)) break;
           curFontName = null;
-          curFont = await fontAt(font.items[0], `n${scopeTag}gs:${nameTok!.v}`);
+          curFont = await fontAt(font.items[0]);
           const size = doc.resolve(font.items[1]);
           if (typeof size === "number") tfs = size;
           break;
@@ -707,7 +706,6 @@ export async function extractPageText(
       curFontDict,
       curXObjects,
       curStates,
-      scopeTag,
       tlm,
       tmat,
       penKnown,
@@ -720,7 +718,6 @@ export async function extractPageText(
       curFontDict = doc.dictOf(formRes.Font);
       curXObjects = doc.dictOf(formRes.XObject);
       curStates = doc.dictOf(formRes.ExtGState);
-      scopeTag = `f${key ?? `?${depth}`}:`;
     }
     try {
       await run(tokenize(data), depth + 1, key !== null ? [...chain, key] : chain);
@@ -728,7 +725,7 @@ export async function extractPageText(
       expanded -= SAVED_WEIGHT * (saved.length - savedBefore);
       saved.length = savedBefore;
       giveBack(outer.state);
-      ({ curFontDict, curXObjects, curStates, scopeTag, tlm, tmat, penKnown, savedBefore } = outer);
+      ({ curFontDict, curXObjects, curStates, tlm, tmat, penKnown, savedBefore } = outer);
       scope.leave(entered.held);
     }
   };
