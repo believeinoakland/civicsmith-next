@@ -54,3 +54,5 @@
 - 11:45 1288 READ TO THE END b6d427c8f5 (its two last commits by Port #37, sound). AT ITS LANDING: right after nh7pw2jv2 is closed, RAISE ANEW units/br-hidden-duty/notice-other-reasons.md on reachOf (owners still shut out where a hidden paper takes the duty away for another reason, where the end is still to come, or where a law came back into force). JOINT 38: reevaluation stale-sight and norm-answers check failed on the tests' own worlds; mended 4d7eadbd04 0476d5248e 9e4550af52.
 - 11:48 INSTALLER 8 READ TO THE END 7175801c42 (that line by Port #37, sound). PR by body-8.md right after joint 38 is on main. Left small: the removal's page doesn't name the maker among what goes (READ-8.md b).
 - 12:21 JOINT 38 = PR 1322 9e4550af52: 22 packages passed whole; 3 avoidable runs of a test file (new cases' own worlds) + one check of norm-answers stopped on types; test-only mends read by Port #37. merge26 runs, 16 ids. THEN PR of installer 8, handover.
+- 12:44 1322 NOT MERGED: ci failed.
+- 12:47 1322: ci's one failure was an older case of ui/subjects (no reason in an answer): AVOIDABLE, 4 in all. Mended by Port #37, the lander reads it. merge26 again -> merge-1322b.log
