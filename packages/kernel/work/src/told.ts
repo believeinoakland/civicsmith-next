@@ -6,6 +6,12 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { FreeWords, MadeBy, RunReads, SetAside, Uptake, WorkHold } from "../contract.ts";
 import { Hold } from "./kernel.ts";
 
+export function freeWordsOf(texts: Readonly<Record<string, keyof FreeWords | null>>): FreeWords {
+  const places = (are: keyof FreeWords) =>
+    Object.freeze(Object.entries(texts).flatMap(([place, is]) => (is === are ? [place] : [])));
+  return Object.freeze({ whole: places("whole"), beside: places("beside") });
+}
+
 type Whole = { readonly proposal: JsonValue; readonly aside?: SetAside | null };
 
 /** A value with what `leaves` makes of what stands at a place in it; `*` is each item of a list, and each field of an

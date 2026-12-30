@@ -40,7 +40,7 @@
 // or a file of it gives way, the free words go for good that any run which had read it proposed (`WordsForgetter`).
 //
 // A package that receives proposals does five things for it:
-//   1. it exports one constant, `FreeWords`, beside the op that proposes: one for each such op;
+//   1. it exports one constant, `FreeWords`, beside the op that proposes: one for each such op, made by `freeWordsOf`;
 //   2. every read that tells a proposal, the list and each other, asks `proposalsTold` with that constant for one answer
 //      alone, after its own judging of what the proposal names; a position to read on from is judged likewise, or it
 //      would tell that something stands there; so are the acts that take one up and set one aside: what is taken up is
@@ -97,6 +97,7 @@ import {
 } from "./src/kernel.ts";
 import { declareWorkKind as declareWorkKindImpl } from "./src/kinds.ts";
 import {
+  freeWordsOf as freeWordsOfImpl,
   proposalsTold as proposalsToldImpl,
   uptakeKept as uptakeKeptImpl,
   withoutFreeWords as withoutFreeWordsImpl,
@@ -272,6 +273,40 @@ export const isMadeAbout: (
  *  that a run read a name somewhere doesn't make it one that the cited document has. An id, a code, a date or a figure is
  *  none. Both empty state that the op takes no free words. */
 export type FreeWords = { readonly whole: readonly string[]; readonly beside: readonly string[] };
+
+/** Every place in a proposal where some text may stand, by its type: a field added to it is a place more. A code, an id and
+ *  a date are texts too, since a machine may send any text there. A passage is one place, and so is a value of any JSON;
+ *  and so is each of `Ends`, all of which is free words. */
+export type TextPlaces<P, Ends extends string = never, At extends string = ""> = At extends Ends
+  ? At
+  : [JsonValue] extends [P]
+    ? At
+    : P extends string
+      ? At
+      : P extends number | boolean | null | undefined
+        ? never
+        : P extends readonly (infer Item)[]
+          ? TextPlaces<Item, Ends, `${At}.*`>
+          : P extends { readonly document: unknown; readonly extent: unknown }
+            ? At
+            : {
+                [K in keyof P & string]-?: TextPlaces<
+                  P[K],
+                  Ends,
+                  `${At extends "" ? "" : `${At}.`}${string extends K ? "*" : K}`
+                >;
+              }[keyof P & string];
+
+/** Takes, for every place in what an op's proposals may say where a text may stand, whether a machine's words there are free
+ *  (`whole` or `beside`), or `null` where the package holds the text: to the document cited, to what the record holds, to a
+ *  closed list or a form; or refuses it from a machine. Returns the op's constant. A place left out doesn't compile, so a
+ *  field added later is judged before any machine sends it. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const freeWordsOf: <P, Ends extends string = never>(
+  texts: {
+    readonly [Place in TextPlaces<P, Ends>]: Place extends Ends ? "whole" : keyof FreeWords | null;
+  },
+) => FreeWords = freeWordsOfImpl;
 
 /** What a proposal was made by, as its package keeps it: the name of the call that sent it, or the id of the run where that
  *  is kept in its place; whether that was a machine; and when it was held, to the millisecond. An `OpenProposal` is one. */

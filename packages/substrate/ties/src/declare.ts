@@ -21,6 +21,7 @@ import {
   type Acceptance,
   declareWorkKind,
   type FreeWords,
+  freeWordsOf,
   type ProposalSetAside,
   type ProposalsAsked,
   type Proposed,
@@ -467,8 +468,8 @@ export const openThemeProposals: Op<
   "look"
 > = lookOp("open_theme_proposals", parseProposalsAsked);
 
-/** Where a machine's own words stand in a placement it proposes: its note. */
-export const THEME_FREE_WORDS: FreeWords = Object.freeze({ whole: [], beside: ["note"] });
+/** Where a machine's own words stand in a placement it proposes: its note. Its theme is looked up. */
+export const THEME_FREE_WORDS: FreeWords = freeWordsOf<ThemeProposal>({ theme: null, target: null, note: "beside" });
 
 export const themes: Op<ThemesArgs, Page<Theme>, ArgumentsMalformed | PositionMalformed, "look"> = lookOp(
   "themes",

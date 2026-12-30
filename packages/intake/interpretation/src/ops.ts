@@ -14,6 +14,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import {
   declareWorkKind,
+  freeWordsOf,
   openProposalsShape,
   parseAcceptance,
   parseProposalsAsked,
@@ -340,12 +341,38 @@ export const READING_WORK: typeof C.READING_WORK = must(
 );
 /** Where a machine's own words stand in what it proposes: a cleaned text, what a name is called and what is said of it, and
  *  what data measures and of whom. A quotation, a name's key, a cell and the words of a part are the document's own, and are
- *  held to it; a table is so told by what it names, as is a period or a standing with the words that state it. */
-export const READING_FREE_WORDS: typeof C.READING_FREE_WORDS = Object.freeze({
-  whole: [
-    "proposes.text",
-    ...["kind", "label", "facts.*"].map((field) => `proposes.names.*.${field}`),
-    ...["what", "of.*.name"].map((field) => `proposes.data.*.measures.${field}`),
-  ],
-  beside: [],
+ *  held to it; a table is so told by what it names, as is a period or a standing with the words that state it. Which program
+ *  read the document is put in by the run, whatever its AI says (`byAi` of `slice/run-kinds`). */
+export const READING_FREE_WORDS: typeof C.READING_FREE_WORDS = freeWordsOf<C.ReadingProposal>({
+  document: null,
+  "machine.function": null,
+  "machine.version": null,
+  "proposes.of": null,
+  "proposes.names.*.kind": "whole",
+  "proposes.names.*.key": null,
+  "proposes.names.*.label": "whole",
+  "proposes.names.*.place": null,
+  "proposes.names.*.quote": null,
+  "proposes.names.*.facts.*": "whole",
+  "proposes.data.*.part": null,
+  "proposes.data.*.measures.what": "whole",
+  "proposes.data.*.measures.of.*.entity": null,
+  "proposes.data.*.measures.of.*.name": "whole",
+  "proposes.data.*.measures.place": null,
+  "proposes.data.*.measures.quote": null,
+  "proposes.data.*.period.unit": null,
+  "proposes.data.*.period.start": null,
+  "proposes.data.*.period.end": null,
+  "proposes.data.*.period.place": null,
+  "proposes.data.*.period.quote": null,
+  "proposes.data.*.standing.is": null,
+  "proposes.data.*.standing.place": null,
+  "proposes.data.*.standing.quote": null,
+  "proposes.place": null,
+  "proposes.cells.*.text": null,
+  "proposes.text": "whole",
+  "proposes.for.question": null,
+  "proposes.for.project": null,
+  "proposes.parts.*.part": null,
+  "proposes.parts.*.quote": null,
 });

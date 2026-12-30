@@ -5,7 +5,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import type { Actor } from "@civicsmith/kernel-store";
 import {
   bindWorkPackage,
-  type FreeWords,
+  freeWordsOf,
   type MadeBy,
   proposalsTold,
   type SetAside,
@@ -18,8 +18,10 @@ const ctx = (await contexts()).interface;
 const AT = "2026-12-30T04:00:00.000Z" as Instant;
 const BY: MadeBy = { by: "ai:1", machine: true, at: AT };
 const ASIDE: SetAside = { by: "bo" as Actor, at: AT, reason: "It says what the letter says." };
-const FREE: FreeWords = { whole: ["name"], beside: ["why", "steps.*.why"] };
 const PROPOSED = { name: "The lease", why: "The letter tells of it.", steps: [{ why: "First." }, { why: "Then." }] };
+const FREE = freeWordsOf<typeof PROPOSED>({ name: "whole", why: "beside", "steps.*.why": "beside" });
+// @ts-expect-error — a place where a text may stand, and of which nothing is said, doesn't compile.
+freeWordsOf<typeof PROPOSED>({ name: "whole", why: "beside" });
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 test("what a member took as proposed, or left as it was, is theirs, and only what they changed is judged", () => {
