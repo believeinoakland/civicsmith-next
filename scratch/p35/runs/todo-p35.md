@@ -72,3 +72,6 @@
 - 05:02 ARCH: I'm at 42%: BEGIN NO NEW UNIT; land the joint, joint 36 if it fits; hand over by 50%, start Port #36 (depth 30) myself. Order for #36: the joints; plan screen + wizards; 1268 and 1270; then the case's notices by subject (12b, 13, 14b, 15, 6c; units/notices/sorted-35.md). Next free item 1271. Arch #34 follows #33 at about the same time (ARCH-HANDOFF.md).
 - FREE SLOT NEXT = the HANDOVER drafter (claude/p35-handoff), not 1268.
 - JOINT: slice/case-signing check FAILED 1 at 04:59; cause sought.
+- 05:06 1270 WRITTEN claude/br-claim-out ac6c9de755 (8 commits unread; conflicts with main through ui-wizards: join main THERE first; blind reading; runs; ids.txt 18). Changed beyond Port B's leave: saidByAction in slice/counsel-packets src/accusing.ts and a phrase of its contract: TELL PORT B.
+- HANDOVER DRAFTER STARTED (claude/p35-handoff).
+- 05:14 PORT B: 1270's two edits in counsel-packets are fine, IF saidByAction still finds every accusing word it found in what is left of an action (1270's blind reader checks). norm-binding's part (for n98e54kzd) starts once the joint is on main, by Port B #17. Its low joint waits for a reading, then for Bob's word on the merge (its permission check).
