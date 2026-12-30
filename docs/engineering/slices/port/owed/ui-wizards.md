@@ -45,4 +45,5 @@
 
 ## Must act
 
-- `ui/shell` GuideDesk, StepWalked -> none: the guide is told of the acts of the page before the member and of its own panel, and no longer of the assistant's, or of one that ended after its page was left; only `ui/wizards` guides, and `ui/entry`'s walk gives a step as before.
+- `ui/shell` `GuideDesk`, `StepWalked` -> none: the guide is told of the acts of the page before the member and of its own panel, and no longer of the assistant's, or of one that ended after its page was left; only `ui/wizards` guides, and `ui/entry`'s walk gives a step as before.
+- `ui/shell` * -> none: every other item says the same as before, in fewer words, so that the contract stays within its size.
