@@ -12,7 +12,7 @@
 > 3. **Low packages land together:** a change of `substrate/norms` runs nearly every suite above it.
 > 4. **Read a new case against its test world too:** its roles, readers and refusals. **And search the older made-up answers** in the packages above, screens too, for each field that a changed function now reads.
 
-As of 30 December 2026, 15:20 UTC, by Port #38 (`session_012hdw2SAo9v3jTJQdTHoPjC`, depth 32), for **Port #39, depth 33**, which **Bob starts on another Claude account** (typed to Port #38, 30 December, about 16:00 UTC: "Finish up your work. Development is about to move to another account. Prepare an initial prompt for the Port session under this other account."). **From there no session of the old account can be seen or reached:** the ids on this page are of the old one, unless `list_sessions` shows them. Is the new account ready: [`setup/README.md`](setup/README.md). **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
+As of 30 December 2026, 16:20 UTC, by Port #38 (`session_012hdw2SAo9v3jTJQdTHoPjC`, depth 32), for **Port #39, depth 33**, which **Bob starts on another Claude account** (typed to Port #38, 30 December, about 16:00 UTC: "Finish up your work. Development is about to move to another account. Prepare an initial prompt for the Port session under this other account."). **From there no session of the old account can be seen or reached:** the ids on this page are of the old one, unless `list_sessions` shows them. Is the new account ready: [`setup/README.md`](setup/README.md). **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
 
 **Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "Under the guidelines provided in your last prompt, continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." What it covers: item [1160](rulings/1160.md). Questions go into the viewer, and the work that doesn't hang on one goes on (item [1138](rulings/1138.md)).
 
@@ -28,11 +28,11 @@ In the order in which it lands. "Read" means by somebody other than its writer. 
 
 **By Arch,** what is falsely said of a government, and who may see what, goes first. No new feature before the walk. While a joint's list runs, nothing with code or a changed lockfile goes onto `main`.
 
-### 1. Joint 39: `claude/br-joint-39`, [FILL: number, merged or not]
+### 1. Joint 39 is on `main`: 1330 (`7a4021a240`)
 
-One landing of 1287 (a page records one section of a law), 1288 (a hidden paper takes a duty away only for whoever sees it), 1289 (a rule whose vote was reversed no longer reads "in force"), 1284 (the browser tool; Firefox, Safari and Edge aren't tried), and 1290 to 1294 and 1296 ("What Port #38 brought"). It closes 34 notices. Folder `units/br-joint-39/`.
+One landing of 1287 (a page records one section of a law), 1288 (a hidden paper takes a duty away only for whoever sees it), 1289 (a rule whose vote was reversed no longer reads "in force"), 1284 (the browser tool; Firefox, Safari and Edge aren't tried), and 1290 to 1294 and 1296 ("What Port #38 brought"). It closed 34 notices. Folder `units/br-joint-39/`.
 
-**Right after its merge,** or two flaws are lost: once `nh7pw2jv2` and `nv6zyxj29` are closed, what is left of each is raised anew, by the two commands in `left.md`, "Notices". [FILL: raised or not]
+What was joined to three of the closed notices is **raised anew:** on `slice/case-evidence` (`reachOf`), `found/redaction` (older fonts, Type 1) and `ui/subjects` (what is set aside in Standard can't be taken up; it belongs with Port B's `n9405thrp`).
 
 ### 2. Joint 40: `claude/br-joint-40`, `8a0951a467`
 
@@ -58,7 +58,7 @@ All 149 open notices are sorted in `units/notices/sorted-38.md`. Its group A has
 
 | Whose | What |
 |---|---|
-| **Port B #18's** (settled by Arch), 18 | 1261 in `substrate/office-acts`, in `slice/plans`, `plan-replies`, `counsel-packets` (with `nzwg3fyp6`) and `assistant` (U10), in `register-imports` and `wizard-scripts` (U11); `nagh8xrps`, `nb0k0387x` and `n9405thrp` after joint 39; `n3d4cwks4` after joint 40 |
+| **Port B's** (settled by Arch), 18 | 1261 in `substrate/office-acts`, in `slice/plans`, `plan-replies`, `counsel-packets` (with `nzwg3fyp6`) and `assistant` (U10), in `register-imports` and `wizard-scripts` (U11); `nagh8xrps`, `nb0k0387x` and `n9405thrp` after joint 39; `n3d4cwks4` after joint 40 |
 | **To be ordered by Arch,** 1 | `nxy87nzpv`: a provision entered wrongly can't be withdrawn. About 15 packages; what is decided first: `units/br-joint-39/design.md`. Ask too when the rest of `nv6zyxj29` (older fonts, Type 1) is built |
 
 **Then Port #39 prepares the walk:** all screens but the case, its AI steps by a stand-in, within the limits of the trial installation ([1255](rulings/1255.md), [454](rulings/454.md), [457](rulings/457.md), [459](rulings/459.md)).
@@ -73,7 +73,7 @@ All 149 open notices are sorted in `units/notices/sorted-38.md`. Its group A has
 | **6c** (item 1285), the act undone in the form of a case; with it `nypft64td`, and a followed cure printed under the day it was linked | On paper, whole: `units/br-6c/design.md`. Begins from 13 C's tip |
 | **15,** a timestamp held over an archive (`n7jbxzpjs`) | Not begun: `units/notices/design-14.md` §4. Before a first case is signed. Measure `slice/case-facts` first (98,425) |
 | **Item 1300,** private persons' home addresses and phone numbers on a docket | Not begun. Bob, in the viewer on `qmv4v144q`, 30 December, 14:58 UTC: "As recommended." By Arch: a document that is public on a member's word alone still goes up, with these covered; only what Civicsmith itself found public keeps them ([1250](rulings/1250.md) (1) is replaced). Its page: [1300](rulings/1300.md); six packages, and `slice/docket` is split first |
-| **Item 1304** (`nc0vjnr8f`), live on `main`: where only a hidden paper shows that a rule's law was repealed, or its vote reversed, the case says "binds" or "not followed" with nothing beside it | Not begun; **first after joint 40, by itself, and before the rest of this stack.** As item [1286](rulings/1286.md) did it for a duty; some 110 lines in `slice/case-checks`, `case-check-forms`, `ui/case`, `edge/words`. Paper: `claude/port-b18-scratch`, `scratch/port-b18/units/b18-votes/paper-read.md`. Look whether `slice/escalation`'s letter needs the same, and tell Port B #18: its `nb0k0387x` waits for this |
+| **Item 1304** (`nc0vjnr8f`), live on `main`: where only a hidden paper shows that a rule's law was repealed, or its vote reversed, the case says "binds" or "not followed" with nothing beside it | Not begun; **first after joint 40, by itself, and before the rest of this stack.** As item [1286](rulings/1286.md) did it for a duty; some 110 lines in `slice/case-checks`, `case-check-forms`, `ui/case`, `edge/words`. Paper: `claude/port-b18-scratch`, `scratch/port-b18/units/b18-votes/paper-read.md`. Look whether `slice/escalation`'s letter needs the same, and tell Port B: its `nb0k0387x` waits for this |
 | **The rest of `nh7pw2jv2`** | Five rarer cases in which a hidden paper keeps a case from being prepared: `units/br-hidden-duty/notice-other-reasons.md` |
 
 ### 5. After the walk, by Arch, each with its last day
@@ -92,7 +92,7 @@ Built against stand-ins alone: the two real Dockerfiles were never made. Small a
 ## What Port #38 brought
 
 - **Item numbers used:** 1290 limits of a figure; 1291 the timeline's wizard; 1292 an AI's own words in conflicts, dockets and duties, a due date by a hidden line; 1293 sections and their parts, covered PDFs; 1294 an AI's words in a case; 1295 a due date by a doubtful line; 1296 who may remove an AI's words; 1297 the one judge (not built); 1298, 1299 an AI's words in questions, steps, hypotheses, follows, guides.
-- **Built too:** 1289. **Read:** the browser tool, and 13 C once. **Merged:** [FILL: joint 39's number; joint 40 or not].
+- **Built too:** 1289. **Read:** the browser tool, and 13 C once. **Merged:** joint 39 (1330). Joint 40 isn't.
 
 ## Holds on publishing
 
@@ -102,7 +102,7 @@ Built against stand-ins alone: the two real Dockerfiles were never made. Small a
 
 **Bob has decided the order: item [1255](rulings/1255.md),** typed to Arch #33 in chat on 30 December, about 02:04 UTC: "Use the new order". Its page governs over this section.
 
-1. **Joint 39, then joint 40.** 2. **The rest of section 3,** then **the first internal walk.** 3. **The case,** walked when it is ready. 4. **Section 5.**
+1. **Joint 40,** then item 1304. 2. **The rest of section 3,** then **the first internal walk.** 3. **The case,** walked when it is ready. 4. **Section 5.**
 
 **Ours when next opened:** in `slice/determinations`, `case-checks` and `filings` comments say "a frozen table of acts" alone, and it may also be events that a member picked (`ofActs`). **Else of the rebuild,** each asked of Arch first. **12a:** the bridge comes out, and **12b:** the answer's names (`action-answers.md` and `determinations-answers.md` in [`contracts/`](../engineering/slices/contracts/), §8 of each). **11:** Oakland's four lists, which wait for the City's published code, and California's drafts (`units/br-11/left.md`; [`br-6b2-part.md`](../engineering/slices/port/owed/br-6b2-part.md)). Still owed: [`br-10d.md`](../engineering/slices/port/owed/br-10d.md), [`br-10e.md`](../engineering/slices/port/owed/br-10e.md), [`br-route.md`](../engineering/slices/port/owed/br-route.md), and jobs 3 to 6 of [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md).
 
@@ -110,7 +110,7 @@ Built against stand-ins alone: the two real Dockerfiles were never made. Small a
 
 ### Port B's list
 
-[`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) is its page. Tell Port B #18 at once when joints 39 and 40 have landed: some of its work waits for them. Until joint 40 is on `main`, `substrate/obligations`, `calendar` and `analysis` are ours. `claude/sm-b*` isn't changed by us.
+[`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) is its page. Tell the present Port B at once when joints 39 and 40 have landed: some of its work waits for them. Until joint 40 is on `main`, `substrate/obligations`, `calendar` and `analysis` are ours. `claude/sm-b*` isn't changed by us.
 
 **We owe its `ui/question`,** or it builds them: "Plan what to do", the link to `/app/action-plan/<question>` (`owed/ui-plans.md`); and who else said that another answer does or doesn't speak against a claim (`VersionListed`; `owed/br-12a.md`).
 
