@@ -1,6 +1,6 @@
 // When an adoption ends: with the act that made it, where that is a held norm; and what is a sign that it may have ended,
 // from when on whether it still holds can't be told: that the act may have ended, or was changed; that the body adopted
-// another edition later; or that a later event reversed or amended the one by which it was made.
+// another edition later; or that a later event reversed or amended one by which it was made or began.
 import type { PortionPath } from "@civicsmith/found-passages";
 import {
   NEIGHBOURS_PAGE_MAX,
@@ -85,7 +85,20 @@ export const takenBackBy: typeof C.takenBackBy = (time, dimensions) => (ctx, eve
   return [...found];
 };
 
-/** The events that the record says reversed or amended the one by which an adoption was made, but any canceled: from the
+/** The events by which an adoption was made or began: its act and its start; and, of an act that is a held norm, the one by
+ *  which that was enacted or at which it starts, since a vote on it is the vote to adopt. */
+function madeAt(state: BindingState, ctx: CallContext, row: Row): ReadonlySet<EventId> {
+  const act = state.norm(ctx, row.act_norm);
+  const start = act?.period.start;
+  const enactment = act != null && act.basis !== null && "enactment" in act.basis ? act.basis.enactment : null;
+  return new Set([
+    ...adoptionEvents(row),
+    ...(start?.stated === true && "event" in start ? [start.event] : []),
+    ...(enactment !== null && "event" in enactment ? [enactment.event] : []),
+  ]);
+}
+
+/** The events that the record says reversed or amended one by which an adoption was made or began, but any canceled: from the
  *  first day on which each may have been, or from any while it has none. How much of the adoption one takes back, and from
  *  when, isn't said by that, so none ends it for certain. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -95,10 +108,11 @@ export function takenBack(
   row: Row,
 ): readonly (Sign & { readonly event: EventId })[] {
   const { time, takenBackBy: read } = state.given;
-  const made = json<{ readonly event?: EventId }>(row.act).event;
-  const act = made === undefined ? null : eventOf(time, ctx, made);
-  if (act === null || !act.ok) return [];
-  return read(ctx, act.value.id).flatMap((event) => {
+  const events = [...madeAt(state, ctx, row)].flatMap((made) => {
+    const its = eventOf(time, ctx, made);
+    return its.ok ? read(ctx, its.value.id) : [];
+  });
+  return [...new Set(events)].flatMap((event) => {
     const by = eventOf(time, ctx, event);
     if (!by.ok || by.value.status === "canceled") return [];
     const when = state.whenOf(ctx, event);
@@ -117,11 +131,10 @@ export function stillHolds(state: BindingState, ctx: CallContext, row: Row, { da
   const says = act === null ? "holds" : force.says(act, true);
   if (says !== "holds") return says;
   const isSign = ({ from }: Sign): boolean => from === null || date >= from;
-  // Of another edition whose adoption counts though the event at which it starts doesn't, no day is known from which it may
-  // have taken this one's place: it is left out as a paper that doesn't count is, and not as though nothing were adopted.
+  // The letter by which another edition was adopted tells of it by itself, though the act or the event that it names counts
+  // for nothing. Where that is the event at which it starts, no day is known from which it may have taken this one's place.
   const isOther = ({ row: other, from }: Sign & { readonly row: Row }): boolean => {
-    if ([other.id, other.body, other.act_norm, other.norm].some((one) => one !== null && without.has(text(one))))
-      return false;
+    if ([other.id, other.body, other.norm].some((one) => without.has(text(one)))) return false;
     const { event } = json<{ readonly event?: EventId }>(other.start);
     return isSign({ from: event !== undefined && without.has(event) ? null : from });
   };

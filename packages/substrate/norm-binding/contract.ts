@@ -54,7 +54,8 @@
 // followed by a later version; nor from that on which the same body may have begun another edition by a later adoption
 // (another version of the instrument, a norm that supersedes the one or is superseded by it, or what the slot
 // `registerEditionsReader` calls one), though that one ended since; nor from that of an event that the record says reversed
-// or amended the event by which it was made, but one that was canceled. That nothing states an end is no sign of one.
+// or amended an event by which it was made, at which it starts, or by which the norm that made it was enacted, but one that
+// was canceled. That nothing states an end is no sign of one.
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 //
@@ -877,7 +878,8 @@ export type BindingFact = {
  *  adoption named was made, on whose own force that rests; `provisions`, of each imposition, each adoption by a norm and
  *  each relation that takes the norm in, the portion by which it does (rule: by which section), `null` where none held is
  *  known to, so that what was done to any part of that norm bears: ask of it `asRule`; and `events`, each at which such an
- *  adoption starts or by which it was made, each that reversed or amended one of those, or that is the decision of such a
+ *  adoption starts or by which it was made, each that reversed or amended one of those or the enactment of the norm that
+ *  made it, or that is the decision of such a
  *  reliance. How a norm, a law, a line or an event stands is their owners' to tell, and nothing of it is said here. A day
  *  may tell of what others may not see: none is ever kept or shown, nor how many there are. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
@@ -955,7 +957,8 @@ export const bodiesBound: (
 /** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption,
  *  an imposition or a reliance; what records one as outside, or a line, each then as though it were not recorded; an event,
  *  with each adoption that starts at it or was made by it, and each reliance for it, but that an adoption of another
- *  edition stays a sign that the one before it may have ended, from any day where it starts at that event; a law or a norm that leads to
+ *  edition stays a sign that the one before it may have ended though its act counts for nothing, from any day where it
+ *  starts at such an event; a law or a norm that leads to
  *  the one asked about; or a body, with all that was issued by it or recorded for it under that id. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
  *  learns whether something that stood unmoved bound the body all the while. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
