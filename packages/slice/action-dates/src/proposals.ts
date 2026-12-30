@@ -319,10 +319,12 @@ export async function openRun(
 ) {
   const eyes = new Eyes(state, ctx);
   const told = tellingTo(state, ctx);
-  // One taken up while it was open has no words left here, which could be kept from the call; one whose words were removed
-  // is a place to go on from only for whoever may know that they were.
-  const isPlace = (row: Row): boolean =>
-    row.content !== null ? told(row) !== null : row.state === "taken" ? isToldOf(ctx, row) : wentTo(state, ctx)(row);
+  // One taken up while it was open has no words left here, which could be kept from the call; any other without words, one
+  // set aside before it was taken up too, had them removed, and is a place only for whoever may know that.
+  const isPlace = (row: Row): boolean => {
+    if (row.content !== null) return told(row) !== null;
+    return row.state === "taken" && row.aside === null ? isToldOf(ctx, row) : wentTo(state, ctx)(row);
+  };
   const [from] = (
     after === null
       ? []

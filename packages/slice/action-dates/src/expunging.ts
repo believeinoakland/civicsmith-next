@@ -147,8 +147,8 @@ function removeIn(
     if (!gone.ok) throw new TypeError(`action-dates: an expunging was refused (${gone.code})`);
   }
   // One line for each date that lost words, by which its readers are told; one for each proposal of a machine's, told by
-  // what its run had read and was over, which no other line tells of; and where neither went, one for all that members
-  // proposed.
+  // what its run had read and was over, which no other line tells of; and where no date lost any, one for all that
+  // members proposed.
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   const ofDates = from.filter((one) => one.clock !== null);
   const told = new Map(
