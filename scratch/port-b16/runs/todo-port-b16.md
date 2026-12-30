@@ -50,3 +50,17 @@ Wed Dec 30 03:26:25 UTC 2026
 - Port: upper half of n98e54kzd = 1268, built on claude/br-every-day (norm-days merged in); its success-records filter for 1266 is there; wants portionRelation's commit when sound (TELL PORT). n98e54kzd stays open till norm-binding's part. Whole rule with a portion repealed: joined to nh6e832yy, mended in B2
 - 1264: first reader mended much (3a28600a0, 84119db6f, passed); SECOND NEW READER going -> read-2.md (invert: listed unless proved closed). Two silent cases left: a row like prose; structure marks per word. A flaw to raise in found/formats-pdf text.ts case Q
 - raised nq48rw1h9 (found/formats-pdf, Q gives no font back; stands on pageShowsText, meant for the text reader): not begun; low, for a next round
+- norm-binding's part: b16-norm-days/norm-binding.md (after the joint)
+- 1265 BUILT 6eb21179d (passed; needless second runs of slips told to Arch); FIRST READER going -> b16-duties/read.md; raise notice-line.md + notice-purge.md
+nsb2171rz  flaw  dueDate  (open)
+nsqbx2hye  flaw  overdueNoticed  (open)
+nggepjmh5  flaw  transitionsOf  (open)
+nnk499dd7  flaw  registerOccurrenceEvidence  (open)
+nw2fjvpk8  flaw  normEnded  (open)
+nyrzdebv5  flaw  occurrencesOf  (open)
+nhsc7w00f  flaw  changeSeen  (open)
+- answer-day rule CORRECTED by Arch: a number after the month isn't its day where another month follows it ('3 March 12 June' = both); where a number stands on both sides, the one before counts too if on the month's own line and with no label before it; nothing newly passes. WAIT for Arch's last word on 1295 before building; ours hasn't begun
+- 1261 step 1 read + mended (893e1bc32), FLAGS built on it (e8ca763de, head 32fa7d4bf; passed; closes ngw8a7xa5); SECOND NEW READER going -> read-2.md, pr.md joined
+- answer-day: Arch's LAST rule in b16-answer-day/rule.md; buildable once 1295 is on main and a slot is free
+- 1261 (step 1 + flags) SOUND after two readers, head 9945ac368, pr.md ready; ready for the first joint low PR (with 1264, 1265, norm-days/1266, offices, low-words)
+- next free item 1271; Port takes the member's claim of a breach + the override out of the action packages (1270) and will agree ONE LINE in slice/plans with us

@@ -1,4 +1,6 @@
-# 1261, after step 1
+# 1261, after step 1 and the redaction flags
+
+**Done since:** `intake/withholding` (flags; notice ngw8a7xa5), the pattern for an owner whose words are part of a row: `flaggedTold` and `forgetFlagWords` in src/redacting.ts, tests in test/flags.test.ts. The constant words stand at `screen.document.no-explanation`; step 2 may move them to one key for all screens. A machine may give no reason is settled (Arch) and stands in the rule as its fourth point; disregard the paragraph "With Arch" below on that.
 
 **For every owner (steps 3 and 4).** The rule at the head of kernel/work's contract is the order of work. Beside it:
 - `const told = proposalsTold(hold, ctx, FREE)`, once for each answer and before any await; `told(row, row)` works for an `OpenProposal`. Else `told({ by, machine, at }, { proposal, aside })`.
