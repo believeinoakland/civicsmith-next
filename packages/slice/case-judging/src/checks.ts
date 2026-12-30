@@ -102,7 +102,7 @@ class Reading {
   constructor(doc: CaseDocument) {
     this.doc = doc;
     this.lists = listsOf(doc);
-    this.people = new Set(doc.people.map(({ name }) => sameName(name)));
+    this.people = new Set(doc.people.flatMap(({ name }) => (name === null ? [] : [sameName(name)])));
     this.facts = chainFacts(doc);
     this.chain = new Map(doc.chain.map((finding) => [finding.key, finding]));
     this.legs = doc.chain.flatMap((finding) => finding.legs.map((leg, place) => ({ finding, leg, place })));
@@ -1255,8 +1255,10 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ),
       ...doc.people
         .filter(
-          ({ name, basis, cites }) =>
-            blank(name) ||
+          ({ name, title, basis, cites }) =>
+            // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+            (name === null && title === undefined) ||
+            [name, title].some((one) => one != null && blank(one)) ||
             (cites.length === 0 && SHOWN.includes(basis)) ||
             !cites.every((cite) => reading.resolves(cite)),
         )

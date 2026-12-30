@@ -558,5 +558,12 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
     }
   };
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
-  return { of, names: [document.title, document.team.slug, ...document.people.map((one) => one.name)] };
+  return {
+    of,
+    names: [
+      document.title,
+      document.team.slug,
+      ...document.people.flatMap(({ name, title }) => [name, title ?? null].filter((one) => one !== null)),
+    ],
+  };
 }

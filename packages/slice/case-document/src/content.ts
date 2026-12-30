@@ -2104,14 +2104,14 @@ function people(teller: Teller): readonly Block[] {
   const facts = doc.personFacts ?? [];
   return [
     ...listed(
-      doc.people.map(({ name, basis, beside, cites }) => {
+      doc.people.map(({ name, title, basis, beside, cites }) => {
         const under = [
           ...(cites.length === 0 ? [] : [teller.cites(cites)]),
           // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
           ...(beside === undefined ? [] : [say("label.person_beside", { why: beside })]),
         ];
         return item(
-          say("label.person", { name, basis: say(`person.${basis}`) }),
+          say("label.person", { name: [name, title].filter(Boolean).join(", "), basis: say(`person.${basis}`) }),
           under.length === 0 ? [] : [list(under)],
         );
       }),

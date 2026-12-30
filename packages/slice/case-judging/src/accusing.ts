@@ -300,6 +300,7 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "outcomes[].says": "member",
   "people[].beside": "member",
   "people[].name": "other",
+  "people[].title": "member",
   "personFacts[].fact": "member",
   "personFacts[].why": "member",
   "previous.findings[].claim": "other",

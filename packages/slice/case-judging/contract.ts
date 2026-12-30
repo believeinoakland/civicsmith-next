@@ -421,8 +421,8 @@ export type DocumentCheck =
   /** Outside its sentences and its findings, the document names something it does not hold: a contradiction's finding,
    *  or what one of its sides cites; what is cited for naming a person; the source of an item of the timeline; or what
    *  a calculation's input is not carried for, which is a document or observation here that the input was read from and
-   *  that does not travel whole. A person with no name, or named for an act, a position, a tie or an interest
-   *  with nothing cited for it, is one too. So is a fact about people that is blank, has no reason or names no finding
+   *  that does not travel whole. A person with neither name nor title, or with a blank one, or named for an act, a position, a tie or
+   *  an interest with nothing cited for it, is one too. So is a fact about people that is blank, has no reason or names no finding
    *  that it is material to; a reason for naming somebody beside such a fact that is blank, or stands in a case that
    *  calls none material; and a contradiction that bears on no finding, a side of one that says
    *  nothing, or one acknowledged under a blank name. */

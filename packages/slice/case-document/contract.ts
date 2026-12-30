@@ -353,12 +353,11 @@ export type DeterminedOn =
     };
 
 /** An act as a case tells it: `what` Civicsmith calls it, which is `actCalled` of `slice/case-facts` of `named`; the
- *  office judged, by the name that `named` has of it; `when` it was, as its event gives that, `null` where that is
- *  undetermined, or the outcome goes by other days; and who decided, signed or carried it out. `named` has every detail
- *  as data: what it concerned, the other parties, the larger event and their published numbers, by which another team's
- *  copy, or a stranger, tells whether two cases speak of one act (`isSameAct` of `found/rule-questions`). Each detail is
- *  there only where a document that states it goes with the case; a person is there without a name or a number; and no
- *  id of the team's own record is. The checker makes the words again (`act_words_differ` of `tool/case-checker`). */
+ *  office judged, by the name that `named` has of it; `when` it was, by its event, `null` where that is undetermined, or
+ *  the outcome goes by other days; and who decided, signed or carried it out, each once and as `people` tells of them.
+ *  `named` has every detail as data: what it concerned, the other parties, the larger event and their published numbers,
+ *  by which anybody tells whether two cases speak of one act (`isSameAct` of `found/rule-questions`). Each is there only where a document that states it goes with the case; a person without a
+ *  name or a number; and no id of the team's record. The checker makes the words again (`act_words_differ`). */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 export type CaseAct = {
@@ -370,8 +369,7 @@ export type CaseAct = {
 };
 
 /** What the evidence shows of one act of an office, as it stands when the case is prepared: the determination's id; the
- *  act, in words and as data (`CaseAct`), the office, when the act was, `null` where that is undetermined, and those who decided, signed or
- *  carried it out, by name, beside the office and never in its place; the findings it rests on; each rule set beside
+ *  act (`CaseAct`), those who decided, signed or carried it out beside the office and never in its place; the findings it rests on; each rule set beside
  *  the act, with what Civicsmith states of it; why the act fell short, or that the cause is not established, and what
  *  came of it, `null` where that is not stated, both a member's words with what shows them and stated only where a rule
  *  was not followed; and `by`, who set the act beside the rules, credited as they chose, and when, which is never whose
@@ -403,9 +401,9 @@ export type CaseDetermination = {
 export type JudgedRef = { readonly determination: number; readonly norm: number };
 
 /** One thing that Civicsmith states against an office in a finding, made from the determination that rests on it: which
- *  determination and rule, by their places; the office; what it is measured against, the rule's citation, portion and
- *  words, as one it had to follow or one it is only compared with; what was done; the whole of what Civicsmith says;
- *  and the cause and the effect, as the determination has them. Nothing in it is stated apart. */
+ *  determination and rule, by their places; the office; the rule's citation, portion and words, as one it had to follow
+ *  or is only compared with; what was done; the whole of what Civicsmith says; and the cause and the effect, as the
+ *  determination has them. */
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 // canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:wbsmnh — A finding against an office names what the office is measured against
@@ -616,14 +614,18 @@ export type DisclosedContradiction = {
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type CarriedSide = { readonly at: Cite; readonly says: string };
 
-/** A person the case names, and the recorded basis for naming them: a documented act, position, tie or interest that
- *  bears on a finding; consent; prior publication; or that they are named as a private party. `beside` is why the case's
- *  owners name them beside their race, ethnicity, sex, age or the like, and is left out where the case doesn't. */
+/** A person the case tells of: by name, by title or by both, as its owners chose, `name` being `null` where the case
+ *  keeps it inside; and the recorded basis: a documented act, position, tie or interest that bears on a finding; consent;
+ *  prior publication; or that they are a private party. `beside` is why they are named beside their race, sex or the
+ *  like. `title` and `beside` are left out where there is none. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+// canon:894grr — They are named with their documented acts, the positions they held, and their ties and interests where these bear on the finding
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
 // canon:q9592d — A person outside any official, professional or public role is identified only where their documented act, tie or interest bears on the finding
 // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
 export type NamedPerson = {
-  readonly name: string;
+  readonly name: string | null;
+  readonly title?: string;
   readonly basis: "act" | "position" | "tie" | "interest" | "consent" | "already_public" | "private_party";
   readonly beside?: string;
   readonly cites: readonly Cite[];
@@ -647,10 +649,9 @@ export type TieAttestation = {
   readonly ties: readonly string[];
 };
 
-/** A part of a case that holds words a member may have begun from a draft: its title, whom it is addressed to and
- *  for what, the area it addresses, a statement, its exclusions, a section of the complete edition none of these is
- *  in, or one finding, by its key in the chain. The type admits statements that no machine drafts, such as what was
- *  left out and the acknowledgment of bias: the package that keeps the drafts never marks one as drafted. */
+/** A part of a case that holds words a member may have begun from a draft: its title, whom it is addressed to and for
+ *  what, its area, a statement, its exclusions, a section of the complete edition none of these is in, or one finding,
+ *  by its key in the chain. Statements that no machine drafts are among them, and are never marked as drafted. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type DraftablePart =
   | "title"
@@ -664,8 +665,8 @@ export type DraftablePart =
     >
   | { readonly finding: string };
 
-/** A part of the case in which some text began as the assistant's draft, as the record keeps it, and whether a member
- *  revised that text or adopted it as it stood; `revised` where the part holds both. The signed page and the complete
+/** A part of the case in which some text began as the assistant's draft, and whether a member revised that text or
+ *  adopted it as it stood; `revised` where the part holds both. The signed page and the complete
  *  edition each carry one line written from these: it names every such part and says that a member revised or adopted
  *  them and signed the case. A part is listed once, and a case with none carries no line. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted

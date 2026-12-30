@@ -836,7 +836,7 @@ const contradiction: Shape<DisclosedContradiction> = tagged<DisclosedContradicti
   not_shown: object({ ...disclosed, standing: word("not_shown"), sides: oneSide }),
 });
 const personFields = {
-  name: text,
+  name: orNull(text),
   basis: oneOf<NamedPerson["basis"]>({
     act: true,
     position: true,
@@ -848,9 +848,11 @@ const personFields = {
   }),
   cites: list(cite),
 };
-const person = chosen<NamedPerson>((row) =>
-  has(row, "beside") ? object({ ...personFields, beside: text }) : (object(personFields) as Shape<NamedPerson>),
-);
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+const person = chosen<NamedPerson>((row) => {
+  const said = { ...(has(row, "title") && { title: text }), ...(has(row, "beside") && { beside: text }) };
+  return object({ ...personFields, ...said } as Parameters<typeof object<NamedPerson>>[0]);
+});
 const personFact: Shape<PersonFact> = object({ fact: text, why: text, cites: list(cite) });
 /** What a case calls material of people: one that calls nothing so leaves it out. */
 const personFacts: Shape<readonly PersonFact[]> = (value, at) =>
