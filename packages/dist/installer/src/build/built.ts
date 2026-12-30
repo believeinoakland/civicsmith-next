@@ -9,7 +9,8 @@ import { pageFiles } from "./page.ts";
 
 const ENTRY = fileURLToPath(new URL("../worker.ts", import.meta.url));
 
-/** What the platform takes of a Worker, its modules among it. What is carried is compressed already. */
+/** What the platform takes of a Worker, its modules among it, as they are uploaded. What is carried is compressed before
+ *  that, and counts as it is then. */
 const LARGEST = 64 * 1024 * 1024;
 
 /** The names of the files made: the module that Cloudflare starts, the program it calls, and how it is deployed. */
@@ -32,7 +33,8 @@ type Malformed = { readonly ok: false; readonly code: "build_malformed"; readonl
 
 const isAddress = (address: string): boolean => {
   const read = URL.parse(address);
-  return read?.protocol === "https:" && read.origin === address;
+  // A program is served at a host's own port alone.
+  return read?.protocol === "https:" && read.origin === address && read.port === "";
 };
 
 /** How `wrangler` deploys it. It takes the files as they are, and bundles nothing. */
