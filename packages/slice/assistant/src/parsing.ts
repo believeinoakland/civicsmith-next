@@ -104,8 +104,14 @@ const formed =
   (input: unknown): Outcome<A, "arguments_malformed"> =>
     check(input) ? accept(input as A) : refuse("arguments_malformed");
 export const parseJudged = formed<{ readonly run: string; readonly mark: string } & C.AnswerVerdict>(judged);
-export const parseFinds = parser<{ readonly question: string; readonly after: string | null; readonly limit: number }>({
-  question: text,
+export const parseFinds = parser<{
+  readonly questions: readonly string[];
+  readonly aside: boolean;
+  readonly after: string | null;
+  readonly limit: number;
+}>({
+  questions: (value) => Array.isArray(value) && value.length >= 1 && value.length <= 200 && listOf(text)(value),
+  aside: flag,
   after: orNull(text),
   limit: number,
 });

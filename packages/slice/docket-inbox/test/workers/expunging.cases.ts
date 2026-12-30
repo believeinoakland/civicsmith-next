@@ -217,6 +217,9 @@ export const Cases = casesObject({
         underHold(w).sort(byId),
         [open, aside, taken].map((suggestion) => ({ what: { suggestion }, ...told })).sort(byId),
       );
+      const apart = { request: null, after: null, limit: 9, aside: true };
+      assert.deepEqual(await w.done("dee", openSuggestedResponses, apart), []);
+      assert.equal(await w.refused("dee", takeUpResponse, { ...up, proposal: aside }), "suggestion_unknown");
       // The reason goes by an act of its own.
       const places = [at.suggestion(aside)];
       await w.done("bo", expungeFromDocketInbox, { places, ground: UNLAWFUL, reason: REASON });

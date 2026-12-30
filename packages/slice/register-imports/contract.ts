@@ -73,9 +73,9 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   RouteAbsent,
   SettingAside,
@@ -1338,25 +1338,29 @@ export const proposeForRegisters: Op<
   "propose"
 > = proposeForRegistersImpl;
 
-/** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, newest first,
- *  to a call that sees the project each is of, a search only to the member who asked for it, or in whose session it was
- *  proposed. Admitted to a member's session and to the assistant. */
+/** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, or with
+ *  `aside` those set aside, newest first, to a call that sees the project each is of, a search only to the member who
+ *  asked for it, or in whose session it was proposed; by `about`, those alone for projects named. A match whose row was
+ *  removed is in neither, and what was said of it goes. Admitted to a member's session and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openRegisterProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   RegistersPage<OpenProposal<RegisterProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openRegisterProposalsImpl;
 
-/** No open proposal of that id is held, another act is just taking it up, or the call may not see it. */
+/** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, another act is just
+ *  taking it up, the row it would match was removed, or the call may not see it; they answer alike. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes a proposal and how it is taken, as proposed or changed, and does what it says as the caller's own act: a
- *  search is answered to be run by `searchRegisters` of `slice/registers`, which writes nothing more of it than the
- *  proposal already does (`RegisterWork`); a match is made by its `matchRow`; a watch is a follow made by
- *  `slice/following`'s `followSubject`, for the project. That act's own refusal is passed on, and the proposal then
- *  stays open. Admitted to a session of a member who holds contribute and, for a watch, has joined the project. */
+/** Takes a proposal, set aside or not, and how it is taken, as proposed or changed, and does what it says as the
+ *  caller's own act: a search is answered to be run by `searchRegisters` of `slice/registers`, which writes nothing
+ *  more of it than the proposal already does (`RegisterWork`); a match is made by its `matchRow`; a watch is a follow
+ *  made by `slice/following`'s `followSubject`, for the project. That act's own refusal is passed on, and the proposal
+ *  then stands as it stood. Admitted to a session of a member who holds contribute and, for a watch, has joined the
+ *  project. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const acceptForRegisters: Op<
@@ -1374,7 +1378,8 @@ export const acceptForRegisters: Op<
   "authored"
 > = acceptForRegistersImpl;
 
-/** Takes a proposal and a reason (or `null`), and sets it aside. A reason that begins with a web address is refused.
+/** Takes a proposal and a reason (or `null`), and sets it aside: it is no longer open, and it is kept apart
+ *  with who set it aside, when and why, until a member takes it up. A reason that begins with a web address is refused.
  *  Admitted to a session of a member who holds contribute and sees it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const declineForRegisters: Op<

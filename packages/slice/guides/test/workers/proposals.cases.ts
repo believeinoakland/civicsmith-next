@@ -44,6 +44,11 @@ import {
 const open = (w: World, who: CallerName, after: string | null = null, limit = 200) =>
   look(w, who, openGuideProposals, { request: null, after, limit });
 const openIds = async (w: World, who: CallerName) => (await open(w, who)).items.map((one) => one.id);
+/** Those set aside that a caller is told of: by whom, when and why, and who took each up since. */
+const apart = async (w: World, who: CallerName, about: readonly string[] | null = null) =>
+  (await look(w, who, openGuideProposals, { request: null, after: null, limit: 9, aside: true, about })).items.map(
+    (one) => [one.id, one.aside?.by, one.aside?.at, one.aside?.reason, one.taken?.by],
+  );
 const send = (w: World, who: CallerName, body: GuideBody, basedOn: GuideProposal["basedOn"] = null) =>
   ask(w, who, proposeGuide, { request: null, proposal: { body, basedOn } });
 const AS_PROPOSED = { uptake: "as_proposed" } as const;
@@ -152,27 +157,39 @@ export const Cases = casesObject({
   },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-  "a proposal set aside is open no more and is never taken up": async (state) => {
-    const w = await world(state);
-    const proposal = await propose(w, "annOtherRun", reading());
-    const other = await propose(w, "annOtherRun", reading());
-    await refuses(w, "dee", setAsideGuideProposal, { proposal, reason: null }, "capability_missing");
-    await foreseesNothing(w, "bo", setAsideGuideProposal, { proposal, reason: "Too thin." });
-    const at = new Date(START).toISOString();
-    assert.deepEqual(await act(w, "bo", setAsideGuideProposal, { proposal, reason: "Too thin." }), {
-      proposal,
-      by: "bo",
-      at,
-      reason: "Too thin.",
-    });
-    assert.deepEqual(await openIds(w, "ann"), [other]);
-    await refuses(w, "ann", acceptGuideProposal, { proposal, taken: AS_PROPOSED }, "proposal_unknown");
-    await refuses(w, "ann", setAsideGuideProposal, { proposal, reason: null }, "proposal_unknown");
-    const none = await act(w, "ann", setAsideGuideProposal, { proposal: other, reason: null });
-    assert.equal(none.reason, null);
-    const unknown = newProposalId(w.work);
-    await refuses(w, "ann", setAsideGuideProposal, { proposal: unknown, reason: null }, "proposal_unknown");
-  },
+  "a proposal set aside is open no more, stands apart with who, when and why, and may be taken up, both acts kept":
+    async (state) => {
+      const w = await world(state);
+      const proposal = await propose(w, "annOtherRun", reading());
+      const other = await propose(w, "annOtherRun", reading());
+      await refuses(w, "dee", setAsideGuideProposal, { proposal, reason: null }, "capability_missing");
+      await foreseesNothing(w, "bo", setAsideGuideProposal, { proposal, reason: "Too thin." });
+      const at = new Date(START).toISOString();
+      assert.deepEqual(await act(w, "bo", setAsideGuideProposal, { proposal, reason: "Too thin." }), {
+        proposal,
+        by: "bo",
+        at,
+        reason: "Too thin.",
+      });
+      assert.deepEqual(await openIds(w, "ann"), [other]);
+      await refuses(w, "ann", setAsideGuideProposal, { proposal, reason: null }, "proposal_unknown");
+      const hidden = await propose(w, "annRun", reading());
+      await act(w, "ann", setAsideGuideProposal, { proposal: hidden, reason: "Not ours." });
+      const [first, second] = [
+        [proposal, "bo", at, "Too thin.", undefined],
+        [hidden, "ann", at, "Not ours.", undefined],
+      ];
+      assert.deepEqual([await apart(w, "ann"), await apart(w, "bo")], [[first, second], [first]]);
+      assert.deepEqual([await apart(w, "ann", [TIPS]), await apart(w, "bo", [TIPS])], [[second], []]);
+      await act(w, "ann", acceptGuideProposal, { proposal, taken: AS_PROPOSED });
+      await refuses(w, "bo", acceptGuideProposal, { proposal, taken: AS_PROPOSED }, "proposal_unknown");
+      assert.deepEqual(await apart(w, "bo"), [[proposal, "bo", at, "Too thin.", "ann"]]);
+      assert.deepEqual(await openIds(w, "bo"), [other]);
+      const none = await act(w, "ann", setAsideGuideProposal, { proposal: other, reason: null });
+      assert.equal(none.reason, null);
+      const unknown = newProposalId(w.work);
+      await refuses(w, "ann", setAsideGuideProposal, { proposal: unknown, reason: null }, "proposal_unknown");
+    },
 
   // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
   "a proposal from a run over a project out of sight is not listed, counted or decided": async (state) => {

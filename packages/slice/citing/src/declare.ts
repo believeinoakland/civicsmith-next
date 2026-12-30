@@ -16,7 +16,7 @@ import {
   openProposalsShape,
   type ProposalHeld,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -246,7 +246,7 @@ export const PARSE = {
   openSuggestedVersions: (input: unknown): Outcome<ArgsOf<typeof C.openSuggestedVersions>, "arguments_malformed"> => {
     if (typeof input !== "object" || input === null) return refuse("arguments_malformed");
     const { question, ...rest } = input as { readonly question?: unknown };
-    const given = parseOpenProposalsAsked(rest);
+    const given = parseProposalsAsked(rest);
     if (!given.ok) return given;
     return orNull(text)(question)
       ? accept({ ...given.value, question: question as string | null })
@@ -263,6 +263,18 @@ export const PARSE = {
       : refuse("arguments_malformed");
   },
   setAsideSuggestedVersion: parseSettingAside,
+  suggestedAgainst: parser<ArgsOf<typeof C.suggestedAgainst>>({
+    project: text,
+    findings: (value) =>
+      Array.isArray(value) &&
+      value.length >= 1 &&
+      value.length <= 20 &&
+      listOf(fields({ question: text, version: text }))(value),
+  }),
+  sayWhetherAgainst: parser<ArgsOf<typeof C.sayWhetherAgainst>>(
+    { project: text, version: text, proposal: text, against: flag },
+    { instead: flag },
+  ),
   narrowerParts: parser<ArgsOf<typeof C.narrowerParts>>({ question: text, version: orNull(text), leg: text }),
   narrowLeg: parser<ArgsOf<typeof C.narrowLeg>>(
     { question: text, leg: text, where: legIn, place: json },
@@ -428,9 +440,14 @@ export const acceptSuggestedForTeam: typeof C.acceptSuggestedForTeam = act(
 export const setAsideSuggestedVersion: typeof C.setAsideSuggestedVersion = act(
   "set_aside_suggested_version",
   PARSE.setAsideSuggestedVersion,
-  "terminal",
-  { asksPassword: false },
+  "reversible",
 );
+export const sayWhetherAgainst: typeof C.sayWhetherAgainst = act(
+  "say_whether_against",
+  PARSE.sayWhetherAgainst,
+  "reversible",
+);
+export const suggestedAgainst: typeof C.suggestedAgainst = look("suggested_against", PARSE.suggestedAgainst, null);
 
 const LEG = said("The leg's key, as a read of the question gave it.");
 export const narrowerParts: typeof C.narrowerParts = look("narrower_parts", PARSE.narrowerParts, {

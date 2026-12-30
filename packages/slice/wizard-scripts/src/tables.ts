@@ -105,12 +105,22 @@ export const PROPOSED = table(
   (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, project TEXT, body TEXT NOT NULL)`],
   { key: ["proposal"], bundleColumn: "project" },
 );
-/** One row a proposal decided: the script it became, or `null` where it was set aside. A proposal is open while it has
+/** One row a proposal decided: the script it became, or `null` where it was set aside. One taken up after that has a
+ *  row of `TAKEN` beside it. A proposal is open while it has
  *  its text and no row here. */
 export const DECISION = table(
   "decision",
   (t) => [
     sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, project TEXT, script TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+  ],
+  { key: ["proposal"], bundleColumn: "project" },
+);
+/** One row a proposal taken up after it was set aside: the script it became, by whom and when. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const TAKEN = table(
+  "taken_after",
+  (t) => [
+    sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, project TEXT, script TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
   ],
   { key: ["proposal"], bundleColumn: "project" },
 );
@@ -135,6 +145,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze(
     PROPOSAL,
     PROPOSED,
     DECISION,
+    TAKEN,
     ASIDE_REASON,
     UNDER_HOLD,
   ]),

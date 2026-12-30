@@ -14,8 +14,10 @@ import {
   answerTaken,
   attendRun,
   finds,
+  findsAgainst,
   limitedLooker,
   measuredFalseAlarms,
+  proposalsRead,
   readRun,
   runInstructions,
   runMember,
@@ -30,9 +32,11 @@ import {
 } from "../../contract.ts";
 import { passageIn } from "../../src/looking.ts";
 import * as moved from "../../src/moves.ts";
+import { rest } from "../../src/read.ts";
 import { STANDING_DAYS } from "../../src/standing.ts";
 import { runIn } from "../../src/state.ts";
-import { CAPTURE, RUN, WORDS } from "../../src/tables.ts";
+import { CAPTURE, PROPOSAL, RUN, WORDS } from "../../src/tables.ts";
+import { accept } from "../../src/values.ts";
 import { call, composed, driver, NOTES, PAID, PLAN, quote, READS } from "./driver.ts";
 import { letterOf } from "./made.ts";
 
@@ -338,7 +342,7 @@ export const Cases = casesObject({
   // canon:mfjdra — An AI run records the lens it was formed under
   "a question that something new bears on is explored once a day where switched on, and what is found is offered and set aside":
     async (state, env) => {
-      const { w, desk, held, ordered, did, uses, kept } = driver(state, env);
+      const { w, own, desk, held, ordered, did, uses, kept } = driver(state, env);
       await w.ready();
       w.now.door.set(READS, (args) => args as { document: string; words: string });
       const document = (await bring(w, PAID)).document;
@@ -368,7 +372,7 @@ export const Cases = casesObject({
       await uses(run, look, "use-1", READS, { document, words: PAID });
       const compose = await ordered(run, did(look, NOTES));
       const found = [
-        { found: document, bears: "supports", how: `"${PAID}"` },
+        { found: document, bears: "cuts_against", how: `"${PAID}"` },
         { found: "INFO-2026-aaaaaaaaaaaaaaaa", bears: "unclear", how: `"${PAID}"` },
       ];
       const mend = await ordered(run, did(compose, { suggests: [], proposals: [], finds: found }));
@@ -377,12 +381,13 @@ export const Cases = casesObject({
       while (!("halt" in next)) next = await desk.next(held(run), did(next, { looks: [] }));
       assert.notEqual(kept(run).end, null);
 
-      const listed = async (who = "ann") => (await w.done(who, finds, { question, after: null, limit: 9 })).items;
+      const listed = async (aside = false) =>
+        (await w.done("ann", finds, { questions: [question], aside, after: null, limit: 9 })).items;
       const [find, ...more] = await listed();
       assert.deepEqual(more, []);
       assert.deepEqual(
         [find?.found, find?.signal, find?.heldLater, find?.setAside],
-        [document, { bears: "supports", how: `"${PAID}"`, falseAlarms: figure }, null, null],
+        [document, { bears: "cuts_against", how: `"${PAID}"`, falseAlarms: figure }, null, null],
       );
       assert.equal(measuredFalseAlarms(w.assistant)(run as never), "0.1250");
       w.paying.now.falseAlarms = null;
@@ -412,9 +417,38 @@ export const Cases = casesObject({
       const id1 = find?.find ?? "";
       assert.equal(await w.refused("dee", setFindAside, { find: "AFIND-1", why: null }), "find_absent");
       const aside = await w.done("ann", setFindAside, { find: id1, why: "It was known." });
-      assert.equal(aside.setAside?.by, actor("ann"));
+      assert.deepEqual([aside.setAside?.by, aside.setAside?.reason], [actor("ann"), "It was known."]);
+      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+      assert.deepEqual([await listed(), (await listed(true)).map((one) => one.find)], [[], [id1]]);
       const again = await w.done("bo", setFindAside, { find: id1, why: null });
       assert.equal(again.setAside?.by, actor("ann"));
+      // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+      const against = async (who: "ann" | "bo") => findsAgainst(w.assistant)(await w.as(who), [question as never]);
+      const one = { find: id1, question, found: document, how: `"${PAID}"`, cut: false, at: aside.at };
+      assert.deepEqual(await against("bo"), [{ ...one, read: [document], aside: aside.setAside }]);
+      // The same of what it proposed, which may tell of anything its run had read.
+      const sentAt = own.instant();
+      own.transact(null, (tx) => {
+        runIn(
+          tx,
+          sql`INSERT INTO ${PROPOSAL} (n, answer, id, op, state, held_as, held_id, at) VALUES (${kept(run).n}, 1, 'sent-1', 'suggest_version', 'held', 'proposal', 'WPROP-1', ${sentAt})`,
+        );
+        return accept(true);
+      });
+      const hadRead = async (who: "ann" | "bo") => proposalsRead(w.assistant)(await w.as(who), ["WPROP-1", "WPROP-2"]);
+      const unknown = { read: [], cut: true };
+      assert.deepEqual(await hadRead("bo"), [{ read: [document], cut: false }, unknown]);
+      const secret = (await bring(w, "Told in confidence.")).document;
+      await limit(w, secret, [MINE]);
+      const of = { documents: [id(secret)], things: [], work: [] };
+      own.transact(null, (tx) => accept(rest(tx, kept(run), 1, { role: "found", id: id1 }, of, own.instant())));
+      assert.deepEqual(await against("bo"), [], "its AI had read what bo may not see");
+      own.transact(null, (tx) => accept(rest(tx, kept(run), 1, { role: "read", id: "use-2" }, of, sentAt)));
+      assert.deepEqual(await hadRead("bo"), [null, unknown]);
+      assert.deepEqual(
+        (await against("ann")).map(({ read }) => new Set(read)),
+        [new Set([document, secret])],
+      );
       // The words of how it was judged go with the document that they may quote, and the find is shown to nobody.
       await w.done("ann", expungeDocument, {
         document,
@@ -422,7 +456,7 @@ export const Cases = casesObject({
         reason: "Not ours.",
       } as never);
       await w.settle();
-      assert.deepEqual(await listed(), []);
+      assert.deepEqual([await listed(), await listed(true), await against("ann")], [[], [], []]);
     },
 
   // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops

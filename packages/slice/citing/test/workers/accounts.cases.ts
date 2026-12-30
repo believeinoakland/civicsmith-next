@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { transact } from "@civicsmith/kernel-store";
 import { setQuestionAside } from "@civicsmith/slice-inquiry";
 import { actsHeld } from "@civicsmith/slice-question-keeping";
+import { questionHistory } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptOwnVersion,
@@ -11,22 +12,27 @@ import {
   acceptSuggestedVersion,
   askForVersions,
   compareVersionsOf,
+  expungeFromQuestion,
   groupLegs,
   hideVersion,
   moveVersion,
   narrowLeg,
   openSuggestedVersions,
   readVersion,
+  sayWhetherAgainst,
   setAsideSuggestedVersion,
+  suggestedAgainst,
+  suggestionsAgainst,
   suggestVersion,
+  undecidedAgainst,
   versionStanding,
   versionsOf,
   withdrawLeg,
   writeVersion,
 } from "../../contract.ts";
-import { TO_INTERPRET } from "../../src/tables.ts";
+import { SAID_AGAINST, SUGGESTED, TO_INTERPRET } from "../../src/tables.ts";
 import { asked, cited, paragraph, proposed, REASON, type World, writing } from "./support.ts";
-import { MINE, value, world } from "./world.ts";
+import { MINE, TIPS, value, world } from "./world.ts";
 
 const LETTER = "The port paid Harbor Freight twice.\n\nHarbor Freight sent one invoice.\n\nNobody asked why.";
 const SECRET = "Told in confidence.\n\nThe port was billed twice.";
@@ -470,20 +476,20 @@ export const Cases = casesObject({
   },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-  "a suggestion set aside is listed as rejected, and never taken up": async (state, env) => {
+  "a suggestion set aside is listed as rejected and apart, and may be taken up, with both acts kept": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const document = await w.document(LETTER);
     const question = await asked(w, "Was the port billed once?");
-    const legs = [{ rests: { document, place: paragraph(1) }, role: "supports", note: null, limited: false } as const];
+    const note = "It says one.";
+    const legs = [{ rests: { document, place: paragraph(1) }, role: "supports", note, limited: false } as const];
     const { proposal } = await w.done("ai", suggestVersion, proposed(question, legs));
     assert.ok(proposal !== null);
     const aside = await w.done("bo", setAsideSuggestedVersion, { proposal, reason: REASON });
     assert.deepEqual([aside.by, aside.reason], ["bo", REASON]);
     assert.equal(await w.refused("bo", setAsideSuggestedVersion, { proposal, reason: null }), "suggestion_unknown");
-    assert.equal(
-      await w.refused("bo", acceptSuggestedVersion, { proposal, taken: { uptake: "as_proposed" } }),
-      "suggestion_unknown",
-    );
     assert.equal(await w.refused("bo", moveVersion, move(question, proposal, "considering")), "suggestion_set_aside");
     const { items } = await w.done("cy", versionsOf, { question, after: null, limit: 10 });
     assert.deepEqual(
@@ -491,6 +497,32 @@ export const Cases = casesObject({
       [["rejected", "bo", REASON]],
     );
     assert.equal(actsHeld(w.held, question as never, null, 1)[0]?.did, "suggestion_set_aside");
+    const apart = async (about: readonly string[] | null = null) =>
+      (
+        await w.done("cy", openSuggestedVersions, {
+          ...{ question: null, request: null, after: null, limit: 10 },
+          ...{ aside: true, about },
+        })
+      ).map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
+    assert.deepEqual(await apart(), [[proposal, "bo", REASON, undefined]]);
+    const asIs = { proposal, taken: { uptake: "as_proposed" } } as const;
+    await w.done("ann", acceptSuggestedVersion, asIs);
+    assert.equal(await w.refused("bo", acceptSuggestedVersion, asIs), "suggestion_unknown");
+    assert.deepEqual([await apart([question]), await apart([MINE])], [[[proposal, "bo", REASON, "ann"]], []]);
+    const versions = (await w.done("cy", versionsOf, { question, after: null, limit: 10 })).items;
+    assert.deepEqual(
+      versions.map((one) => [one.name, one.state]),
+      [["One invoice", "accepted"]],
+    );
+    const history = async () =>
+      (await w.done("cy", questionHistory, { question, after: null, limit: 10 })).items.map(({ did }) => did);
+    assert.deepEqual(await history(), ["suggestion_taken_up", "suggestion_set_aside", "asked"]);
+    const { seen } = await w.read(question);
+    const place = { at: "version", version: "One invoice" } as const;
+    const why = { ground: { ground: "confidential" }, reason: REASON } as const;
+    await w.done("ann", expungeFromQuestion, { question, seen, places: [place], ...why });
+    assert.deepEqual([await apart(), (await history()).length], [[], 4]);
+    assert.ok(!JSON.stringify(w.rows(SUGGESTED)).includes(note), "what it said went with the version");
 
     // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
     const leg = await cited(w, question, { document, place: paragraph(1) });
@@ -505,6 +537,289 @@ export const Cases = casesObject({
     });
     assert.deepEqual([version.regrouped?.why, version.drafted], ["In my words.", null], "it groups none of them");
   },
+
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  // canon:m3nb22 — A count is a disclosure
+  // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+  "what is suggested against a claim is told open and set aside, until it is connected, to whoever may see all it rests on":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.document(LETTER);
+      const other = await w.document("The ledger has two payments.");
+      const secret = await w.document(SECRET, { limitedTo: [MINE] });
+      const question = await asked(w, "Was the port billed once?");
+      const leg = (of: string, para: number, role: "supports" | "cuts_against", limited = false) =>
+        ({ rests: { document: of, place: paragraph(para) }, role, note: `Of ${para}.`, limited }) as const;
+      const suggest = async (who: "ai" | "ai in mine" | "ann", name: string, ...legs: ReturnType<typeof leg>[]) =>
+        // A member's that claims nothing is told by its legs, since nobody is asked about it.
+        (await w.done(who, suggestVersion, proposed(question, legs, who === "ann" ? { name, claim: null } : { name })))
+          .proposal ?? assert.fail("none");
+      const ours = await cited(w, question, { document, place: paragraph(1) });
+      await w.done("ann", writeVersion, await writing(w, question, "Ours", [ours]));
+      const [finding, findings] = [{ question, version: "Ours" }, [{ question, version: "Ours" }]];
+      const both = await suggest("ai", "Both", leg(document, 0, "cuts_against"), leg(document, 1, "supports"));
+      w.hadRead.set(both, [other]);
+      await suggest("ai", "For it", leg(document, 1, "supports"));
+      const own = await suggest("ann", "Own", leg(document, 2, "cuts_against"));
+      const limited = await suggest(
+        "ai",
+        "Limited",
+        leg(secret, 1, "cuts_against", true),
+        leg(document, 1, "supports"),
+      );
+      const mine = await suggest("ai in mine", "Mine", leg(document, 2, "cuts_against"));
+      const quoting = await suggest("ai", "Quoting", leg(document, 2, "cuts_against"));
+      w.hadRead.set(quoting, [secret]);
+      const at = (await w.read(question)).at;
+      const find = { find: "AFIND-1", question: question as never, how: "It has two.", at, cut: false, aside: null };
+      w.found.push({ ...find, found: other, read: [document] });
+
+      const told = async (who: "ann" | "bo") => {
+        const [one] = await w.done(who, suggestedAgainst, { project: TIPS, findings });
+        return [one?.open.map(({ id }) => id).toSorted(), one?.setAside, one?.more];
+      };
+      const none = { suggested_version: 0, exploring: 0 };
+      assert.deepEqual(await told("bo"), [["AFIND-1", both].toSorted(), none, false]);
+      assert.deepEqual(await told("ann"), [["AFIND-1", both, limited, mine, quoting].toSorted(), none, false]);
+      const [first] =
+        (await w.done("bo", suggestedAgainst, { project: TIPS, findings }))[0]?.open.filter(({ id }) => id === both) ??
+        [];
+      const address = (await w.done("bo", readVersion, { question, version: both })).basis.legs.map(
+        ({ target }) => (target as { readonly address?: string }).address,
+      );
+      const claim = "The port was billed once.";
+      assert.deepEqual(first && { ...first, at: null }, {
+        ...{ from: "suggested_version", id: both, opens: document, place: address[0] },
+        ...{ claim, note: "Of 0.", at: null, cut: false },
+      });
+      const { others } = (await w.done("bo", suggestedAgainst, { project: TIPS, findings }))[0] ?? {};
+      assert.deepEqual(others, { items: [], more: false }, "one that claims the same is no other answer");
+      for (const wrong of [[], Array.from({ length: 21 }, () => finding)])
+        assert.equal(
+          await w.refused("bo", suggestedAgainst, { project: TIPS, findings: wrong }),
+          "arguments_malformed",
+        );
+
+      const whole = async (who: "ann" | "bo" = "bo") => {
+        const [one] = suggestionsAgainst(w.citing, await w.as(who), TIPS, findings);
+        return one ?? assert.fail("the question isn't seen");
+      };
+      const undecided = async () => [
+        undecidedAgainst(w.citing, await w.as("ann"), TIPS, findings),
+        undecidedAgainst(w.citing, await w.as("bo"), TIPS, findings),
+      ];
+      const before = await whole();
+      assert.deepEqual(before.suggestions.map(({ id }) => id).toSorted(), ["AFIND-1", both].toSorted());
+      assert.deepEqual(await undecided(), [true, true]);
+      // Held against another claim, neither is decided on for this one, not even once it is taken up without that leg.
+      const elsewhere = [leg(document, 0, "cuts_against"), leg(other, 0, "cuts_against")];
+      const content = proposed(question, elsewhere, { name: "Otherwise", claim: "The port was billed thrice." });
+      const { proposal: otherwise } = await w.done("ann", suggestVersion, content);
+      assert.ok(otherwise !== null);
+      await w.done("ann", acceptSuggestedVersion, { proposal: otherwise, taken: { uptake: "as_proposed" } });
+      assert.deepEqual(await told("bo"), [["AFIND-1", both].toSorted(), none, false]);
+      const without = async (proposal: typeof both, name: string) =>
+        w.done("ann", acceptSuggestedVersion, {
+          proposal,
+          taken: { uptake: "edited", content: proposed(question, [leg(document, 1, "supports")], { name }).proposal },
+        });
+      await without(both, "Without it");
+      assert.deepEqual(await told("bo"), [["AFIND-1", both].toSorted(), none, false], "nobody decided on that leg");
+      await w.done("bo", setAsideSuggestedVersion, { proposal: both, reason: REASON });
+      await w.done("bo", setAsideSuggestedVersion, { proposal: own, reason: null });
+      const aside = await whole();
+      const it = aside.suggestions.find(({ id }) => id === both);
+      assert.deepEqual([it?.aside?.reason, it?.machine, it?.names, it?.cut], [REASON, true, [document, other], false]);
+      assert.deepEqual(
+        it?.legs.map(({ role, place, note, connected }) => [role, place, note, connected]),
+        [
+          ["cuts_against", address[0], "Of 0.", false],
+          ["supports", address[1], "Of 1.", true],
+        ],
+        "it is told whole, with what it said on both sides",
+      );
+      assert.ok(!JSON.stringify(aside).includes('"bo"'), "nor who set it aside");
+      await cited(w, question, { document: other, place: null });
+      assert.deepEqual(await whole(), aside, "cited in support alone, it isn't answered that it speaks against");
+      await cited(w, question, { document: other, place: null }, { role: "cuts_against" });
+      const connected = await whole();
+      assert.deepEqual(connected.suggestions.map(({ id }) => id).toSorted(), [both, own].toSorted());
+      assert.deepEqual(await undecided(), [true, false], "what ann alone may see keeps nobody else waiting");
+      assert.deepEqual(await told("bo"), [[], { suggested_version: 2, exploring: 0 }, false]);
+      await w.done("ann", acceptSuggestedVersion, { proposal: both, taken: { uptake: "as_proposed" } });
+      const taken = await whole();
+      assert.deepEqual(
+        taken.suggestions.map(({ id }) => id),
+        [own],
+      );
+      const marks = [before, aside, connected, taken].map(({ mark }) => mark);
+      assert.equal(new Set(marks).size, 4);
+      assert.equal((await whole()).mark, taken.mark);
+
+      // What such a one says goes with the version that was made of it.
+      const late = await suggest("ai", "Late", leg(document, 1, "cuts_against"));
+      await without(late, "Late without it");
+      assert.deepEqual(await told("bo"), [[late], { suggested_version: 1, exploring: 0 }, false]);
+      // Once that leg is connected too, it is decided on: it is taken up, and none of the others.
+      await cited(w, question, { document, place: paragraph(1) }, { role: "cuts_against" });
+      const [ended] = await w.done("bo", suggestedAgainst, { project: TIPS, findings });
+      assert.deepEqual([ended?.open, ended?.others.items], [[], []]);
+      const asIs = { proposal: late, taken: { uptake: "as_proposed" } } as const;
+      assert.equal(await w.refused("bo", acceptSuggestedVersion, asIs), "suggestion_unknown");
+      const places = [{ at: "version", version: "Late without it" }] as const;
+      const ground = { ground: "confidential" } as const;
+      const { seen } = await w.read(question);
+      await w.done("ann", expungeFromQuestion, { question, seen, places, ground, reason: REASON });
+      assert.ok(!JSON.stringify(w.rows(SUGGESTED)).includes(late));
+
+      const hidden = await asked(w, "Who told ann?", { project: MINE });
+      const unseen = [hidden, "INQ-none"].map((one) => ({ question: one, version: "Ours" }));
+      assert.deepEqual(await w.done("bo", suggestedAgainst, { project: TIPS, findings: unseen }), []);
+      assert.deepEqual(suggestionsAgainst(w.citing, await w.as("bo"), TIPS, unseen), []);
+    },
+
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  // canon:9vkpjy — Every act on a project checks the actor's own position
+  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+  "an owner says whether an AI's other answer speaks against the claim, for their project and that claim, and may say the opposite":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.document(LETTER);
+      const secret = await w.document(SECRET, { limitedTo: [MINE] });
+      const question = await asked(w, "Was the port billed once?");
+      const ours = await cited(w, question, { document, place: paragraph(1) });
+      const version = async (name: string, claim: string) =>
+        w.done("ann", writeVersion, await writing(w, question, name, [ours], { claim }));
+      await version("Ours", "The port was billed once.");
+      await version("Ours again", "The port was billed once.");
+      await version("Worded otherwise", "The port was billed one time.");
+      const leg = (of: string, para: number, role: "supports" | "cuts_against" = "supports", limited = false) =>
+        ({ rests: { document: of, place: paragraph(para) }, role, note: null, limited }) as const;
+      const suggest = async (name: string, claim: string | null, ...legs: ReturnType<typeof leg>[]) =>
+        (await w.done("ai", suggestVersion, proposed(question, legs, { name, claim }))).proposal ?? assert.fail("none");
+      const [twice, never] = ["The port was billed twice.", "Nobody was billed."];
+      // What it marked against itself says nothing of the finding's claim, so it is asked about as any other.
+      const first = await suggest("Twice", twice, leg(document, 0), leg(document, 2), leg(document, 1, "cuts_against"));
+
+      /** What one finding is told as: the undecided others, how many are set aside, and by the project's read those told,
+       *  each with whether it is against and set aside, those taken up, the mark, and whether each owner has to wait. */
+      const told = async (who: "ann" | "bo" = "bo", on = "Ours", project = TIPS) => {
+        const findings = [{ question, version: on }];
+        const [one] = await w.done(who, suggestedAgainst, { project, findings });
+        const [whole] = suggestionsAgainst(w.citing, await w.as(who), project, findings);
+        const flags = (against: boolean, isAside: boolean) =>
+          `${against ? "against" : "unsaid"}${isAside ? ", aside" : ""}`;
+        return {
+          open: one?.open.length,
+          others: one?.others.items.map(({ id, against, aside }) => [id, flags(against, aside)]),
+          aside: one?.setAside.suggested_version,
+          whole: whole?.suggestions.map(({ id, against, aside }) => [id, flags(against, aside !== null)]),
+          takenUp: whole?.takenUp.map(({ id, legs }) => [id, legs.length]),
+          mark: whole?.mark,
+          waits: undecidedAgainst(w.citing, await w.as(who), project, findings),
+        };
+      };
+      const nothing = { open: 0, others: [], aside: 0, whole: [], takenUp: [], waits: false };
+      const waiting = (id: string, as: string) => ({ ...nothing, others: [[id, as]], whole: [[id, as]], waits: true });
+      const say = (proposal: string, against: boolean, more: { version?: string; instead?: boolean } = {}) => ({
+        ...{ project: TIPS, version: "Ours", proposal, against },
+        ...more,
+      });
+      const marks: (string | undefined)[] = [];
+      const stands = async (expected: object, message: string) => {
+        const { mark, ...rest } = await told();
+        assert.deepEqual(rest, expected, message);
+        marks.push(mark);
+      };
+
+      await stands(waiting(first, "unsaid"), "open, and nobody has said");
+      assert.equal(await w.refused("cy", sayWhetherAgainst, say(first, false)), "project_absent");
+      assert.equal(await w.refused("ann", sayWhetherAgainst, say(first, false)), "not_an_owner");
+      w.here.owning.add("ann");
+      assert.equal(await w.refused("bo", sayWhetherAgainst, say(first, false, { version: "None" })), "version_unknown");
+      const no = await w.done("bo", sayWhetherAgainst, say(first, false));
+      assert.deepEqual({ ...no, at: null }, { project: TIPS, version: "Ours", against: false, by: "bo", at: null });
+      await stands(nothing, "said not to");
+      assert.deepEqual(await w.done("ann", sayWhetherAgainst, say(first, false)), no, "the first word stays");
+      const { mark: _, ...again } = await told("bo", "Ours again");
+      assert.deepEqual(again, nothing, "the same claim in another version");
+      for (const other of [await told("bo", "Worded otherwise"), await told("ann", "Ours", MINE)])
+        assert.deepEqual(other.others, [[first, "unsaid"]], "another claim, or another project, is asked anew");
+      assert.equal(await w.refused("ann", sayWhetherAgainst, say(first, true)), "said_otherwise");
+      await w.done("ann", sayWhetherAgainst, say(first, true, { instead: true }));
+      await stands(waiting(first, "against"), "said to, it has to be connected or set aside");
+      await w.done("bo", setAsideSuggestedVersion, { proposal: first, reason: REASON });
+      const named = { ...nothing, aside: 1, whole: [[first, "against, aside"]] };
+      await stands(named, "the case names it");
+      await w.done("bo", sayWhetherAgainst, say(first, false, { instead: true }));
+      await stands(nothing, "set aside, and said not to");
+      await w.done("bo", sayWhetherAgainst, say(first, true, { instead: true }));
+      await stands(named, "and said to again");
+      assert.deepEqual(marks[0], marks[1], "a first no ends no owner's agreement");
+      assert.deepEqual([marks[4], marks[5]], [marks[1], marks[3]]);
+      assert.equal(new Set(marks.slice(1, 4)).size, 3);
+      // Once what supports it is all held as cutting against that very claim, it is connected.
+      for (const para of [0, 2]) await cited(w, question, leg(document, para).rests, { role: "cuts_against" });
+      await stands(nothing, "connected");
+      assert.equal(await w.refused("bo", sayWhetherAgainst, say(first, true)), "not_another_answer");
+
+      const said = async (who: "ann" | "bo" | "cy") =>
+        (await w.done(who, versionsOf, { question, after: null, limit: 10 })).items.flatMap(
+          ({ suggested }) => suggested?.said.map(({ against, by }) => [against, by]) ?? [],
+        );
+      assert.deepEqual(await said("ann"), [
+        [false, "bo"],
+        [true, "ann"],
+        [false, "bo"],
+        [true, "bo"],
+      ]);
+      assert.deepEqual(await said("cy"), [], "a project's word is for whoever may read its work");
+      w.hadRead.set(first, [secret]);
+      assert.deepEqual(await said("bo"), [], "and may see all that the answer rests on");
+      w.hadRead.set(first, []);
+
+      // One set aside before anybody was asked is asked about too; and one said to speak against it can't leave the case by
+      // being taken up in other words.
+      const second = await suggest("Never", never, leg(document, 1), leg(document, 2));
+      await w.done("bo", setAsideSuggestedVersion, { proposal: second, reason: null });
+      await stands(waiting(second, "unsaid, aside"), "set aside, and nobody has said");
+      await w.done("bo", sayWhetherAgainst, say(second, true));
+      const third = await suggest("Neither", null, leg(document, 1), leg(document, 2));
+      await w.done("bo", sayWhetherAgainst, say(third, true));
+      const same = await suggest("The same", "The port was billed once.", leg(document, 1, "cuts_against"));
+      assert.equal(await w.refused("bo", sayWhetherAgainst, say(same, false)), "not_another_answer");
+      await w.done("bo", setAsideSuggestedVersion, { proposal: same, reason: null });
+      const hidden = await suggest("Hidden", twice, leg(secret, 1, "supports", true));
+      assert.equal(await w.refused("bo", sayWhetherAgainst, say(hidden, true)), "suggestion_unknown");
+      assert.ok(
+        (await told("ann")).others?.some(([id]) => id === hidden),
+        "whoever may see it is asked",
+      );
+      const { proposal: content } = proposed(question, [leg(document, 1)], { name: "Taken", claim: "It was billed." });
+      for (const [proposal, name] of [
+        [second, "Second"],
+        [third, "Third"],
+      ] as const)
+        await w.done("ann", acceptSuggestedVersion, {
+          proposal,
+          taken: { uptake: "edited", content: { ...content, name } },
+        });
+      const taken = [
+        [second, 2],
+        [third, 2],
+      ];
+      await stands({ ...nothing, aside: 1, whole: [[same, "against, aside"]], takenUp: taken }, "taken up since");
+      await w.done("bo", sayWhetherAgainst, say(third, false, { instead: true }));
+      assert.deepEqual((await told()).takenUp, [[second, 2]]);
+      const place = async (name: string) => ({
+        ...{ question, seen: (await w.read(question)).seen, places: [{ at: "version", version: name }] as const },
+        ...({ ground: { ground: "confidential" }, reason: REASON } as const),
+      });
+      await w.done("ann", expungeFromQuestion, await place("Second"));
+      assert.deepEqual((await told()).takenUp, [], "it goes with the version made of it");
+      await w.done("ann", expungeFromQuestion, await place("Ours"));
+      assert.deepEqual(w.rows(SAID_AGAINST), [], "and every word goes with the version whose claim it was said of");
+    },
 
   // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
   // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication

@@ -112,6 +112,7 @@ test("an account suggested and a pairing go only where the contract's tables lea
     "suggested, taken: taken_up",
     "suggested, set_aside: set_aside",
     "suggested, expunged: gone",
+    "set_aside, taken: taken_up",
     "set_aside, expunged: gone",
   ]);
   assert.deepEqual(walk(PAIRING, "nowhere"), [
