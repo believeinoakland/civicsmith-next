@@ -741,6 +741,10 @@ export async function mergeEventsRun(
       sql`UPDATE ${RELATION} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${now}, withdrawn_reason = ${reason} WHERE from_event = ${keep} AND to_event = ${keep} AND withdrawn_at IS NULL`,
     );
     for (const { id } of between) tellRelation(tx, now, text(id), "withdrawn");
+    // What cites either event now answers to every relation of both, though its own end didn't move.
+    // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+    const borne = sql`SELECT id FROM ${RELATION} WHERE ${keep} IN (from_event, to_event) AND withdrawn_at IS NULL ORDER BY seq`;
+    for (const { id } of runIn(tx, borne)) tellRelation(tx, now, text(id), "recorded");
     runIn(tx, sql`UPDATE ${EVENT} SET absorbed_into = ${keep} WHERE id = ${absorb}`);
     runIn(tx, sql`DELETE FROM ${WHEN} WHERE event = ${absorb}`);
     logChange(state, tx, ctx, keep, "merged_in", absorb, reason);

@@ -1531,8 +1531,9 @@ export type EventRelationChanged = {
   readonly to: readonly EventId[];
   readonly did: "recorded" | "withdrawn";
 };
-/** Answers these in order after a position, `null` for the start, at most 500, and `next`, where to read on. Not told: that
- *  one's document went, or that a merge gave it another end. Internal: no sight is applied, and no place shown. */
+/** Answers these in order after a position, `null` for the start, at most 500, and `next`, where to read on. A merge
+ *  tells as `recorded` each that the event then has. Not told: that one's document went. Internal: no sight is applied,
+ *  and no place shown. */
 export const eventRelationsChangedAfter: (
   time: Time,
   after: EventRelationPosition | null,

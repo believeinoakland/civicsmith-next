@@ -52,6 +52,31 @@ export const Cases = casesObject({
     assert.deepEqual(eventRelationsChangedAfter(w.time, last, 500), { changes: [], next: last });
   },
 
+  // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+  "a merge tells anew each relation that still stands of either event, by every id that its ends then answer to":
+    async (s) => {
+      const w = await world(s);
+      const [cited, vote, reversal, twin] = [await event(w), await event(w), await event(w), await event(w)].map(
+        ({ id }) => id,
+      );
+      assert.ok(cited !== undefined && vote !== undefined && reversal !== undefined && twin !== undefined);
+      const attestation = testimony("They took it back.");
+      const { id } = await wrote(w, relateEvents, { from: reversal, to: vote, kind: "reverses", attestation });
+      const { id: gone } = await wrote(w, relateEvents, { from: twin, to: vote, kind: "amends", attestation });
+      await wrote(w, withdrawEventRelation, { relation: gone, reason: "I misread the letter." });
+      /** What a merge tells: of the one that a relation is of, kept or absorbed, and of the one that made it. */
+      const told = async (keep: string, absorb: string) => {
+        const before = read(w).length;
+        await wrote(w, mergeEvents, { keep, absorb, reason: "They are one vote." });
+        return read(w)
+          .slice(before)
+          .map(({ relation, from, to, did }) => ({ relation, from, to, did }));
+      };
+      const as = { relation: id, did: "recorded" };
+      assert.deepEqual(await told(vote, cited), [{ ...as, from: [reversal], to: [vote, cited] }]);
+      assert.deepEqual(await told(twin, reversal), [{ ...as, from: [twin, reversal], to: [vote, cited] }]);
+    },
+
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member
   "a change is told to whoever sees both events and the letter, or could see the letter as it went": async (s) => {
