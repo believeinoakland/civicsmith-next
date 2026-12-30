@@ -654,6 +654,11 @@ export const receiveCopy: (host: ReceivingHost) => Receiving = receiveCopyImpl;
 /** The messages of the manifest: the tool's name and what it does, as a store and a browser show them. */
 export type ManifestWordKey = "tool_name" | "tool_description";
 
+/** What the tool's own page heads each list with: what is taken and what is not, the costs of acting, and what a copy
+ *  that was given left out. The words of a list say what is in it, and not which list it is. */
+// canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
+export type ToolPart = "takes" | "leaves" | "costs" | "left_out";
+
 /** The keys of the words the tool's own page and manifest show, a closed list: every code it can meet. The team's page
  *  is Civicsmith's own, and its words are bound with that page's. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
@@ -669,6 +674,7 @@ export type ToolWordKey =
   | `cannot.${CannotTake}`
   | `stopped.${GivingStopped}`
   | `failed.${NoTeamToKeep | TeamsNotWritten | NoCopy | CopyNotWritten}`
+  | `part.${ToolPart}`
   | "largest"
   | "team.found"
   | "team.keep"
