@@ -3,7 +3,7 @@
 import type { AnswerSentence, ReadInRun, RunResult, SentenceRests } from "../contract.ts";
 import { addressesIn } from "./addresses.ts";
 import { isDetermination, judgeSentence, speaksOfLaw } from "./answer.ts";
-import { numbersIn } from "./figures.ts";
+import { isAmong, numbersIn } from "./figures.ts";
 import { formed, wordsOf } from "./form.ts";
 import { judge } from "./judge.ts";
 import { listsFor } from "./lists/index.ts";
@@ -14,7 +14,9 @@ import { NO_GROUND, Readings } from "./readings.ts";
 function unaccounted(words: string, holds: (word: string) => boolean, keys: ReadonlySet<string>, readings: Readings) {
   const text = formed(words).text;
   const lists = listsFor(wordsOf(text).map(({ word }) => word));
-  const numbers = numbersIn(text).filter((found) => found.keys.every((key) => keys.has(key)));
+  const numbers = numbersIn(text).filter(
+    (found) => found.keys.every((key) => keys.has(key)) || (found.labeled && isAmong(keys, found)),
+  );
   return wordsOf(text)
     .filter(({ from, to }) => !numbers.some((found) => found.from <= from && found.to >= to))
     .map(({ word }) => word)

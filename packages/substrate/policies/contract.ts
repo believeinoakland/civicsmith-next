@@ -85,16 +85,17 @@ export type Policies = Branded<object, "Policies">;
 /** The registration with the core was refused; the detail carries the core's code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes policies' ops hold, the core's handle, the jurisdiction reader, entities' handle (through which its
- *  validators and `targetsOf` read whether an entity is held and its kind: a force source's contract, an owner, a
- *  discretion's holder, a body), and the document sight (through which its validators judge that a passage a detail
- *  names lies in a document the caller may see); registers with the core the kinds `policy`
- *  and `commitment` (each binds its issuer; whether it binds another body is undetermined where nothing recorded says; never imposing; restrictable to
- *  the sight of the confidential material its text was captured from), the role `implements` from a policy or a
- *  commitment to any registered kind, and its detail validators (below); provides every op below; and returns the
- *  handle, or refuses; the detail carries the core's code (`kernelCode`). Called once, at startup, after `startNorms`
- *  and before `openNorms`. */
-// canon:nyrt0k — A policy binds the body that issued it
+/** Takes policies' ops hold, the core's handle, the jurisdiction reader, entities' handle (through which its validators
+ *  and `targetsOf` read whether an entity is held and its kind: a force source's contract, an owner, a discretion's
+ *  holder, a body), and the document sight (through which its validators judge that a passage a detail names lies in a
+ *  document the caller may see); registers with the core the kinds `policy` and `commitment` (each binds its issuer;
+ *  whether one holds for a department or an office that is part of its issuer is judged by `substrate/norm-binding`;
+ *  whether it binds any other body is undetermined where nothing recorded says; never imposing; restrictable to the
+ *  sight of the confidential material its text was captured from), the role `implements` from a policy or a commitment
+ *  to any registered kind, and its detail validators (below); provides every op below; and returns the handle, or
+ *  refuses; the detail carries the core's code (`kernelCode`). Called once, at startup, after `startNorms` and before
+ *  `openNorms`. */
+// canon:nyrt0k — A policy holds for the whole of the body that issued it, its departments included
 // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 export const startPolicies: (

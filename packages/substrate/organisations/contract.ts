@@ -204,6 +204,7 @@ import {
   officeReadAs as officeReadAsImpl,
   officeReadings as officeReadingsImpl,
   officesReadAlike as officesReadAlikeImpl,
+  officesReadAlikeSince as officesReadAlikeSinceImpl,
   officesReadFor as officesReadForImpl,
   overlapKinds as overlapKindsImpl,
   partiesForOf as partiesForImpl,
@@ -696,6 +697,22 @@ export const officeReadAs: (organisations: Organisations, office: EntityId) => E
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officesReadAlike: (organisations: Organisations, office: EntityId) => readonly EntityId[] =
   officesReadAlikeImpl;
+
+/** Takes the handle, an office and the place of an act (`lastOfficeAct`), and answers at once every other office that an
+ *  act after that one made be read as the same as this (`officesReadAlike`), though a later act parted them again: each
+ *  once, in the order it first came so. One read as the same at that place already is answered only where the two were
+ *  parted since and an act joined them again; one that was only parted from it, never. So a correction gives, for each
+ *  of the two, the offices the other was then read as one with, and no other act gives any. For an id that no correction
+ *  names it is empty, and it never holds more than the offices that corrections name. By it a package above that keeps
+ *  which offices were read as one with another knows of one joined and parted between two looks. Internal: it applies
+ *  no sight, since neither an office nor an act on one is hidden (`officesAsHeld`). */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const officesReadAlikeSince: (
+  organisations: Organisations,
+  office: EntityId,
+  act: number,
+) => readonly EntityId[] = officesReadAlikeSinceImpl;
 
 /** Takes the handle and an office, and answers at once every office that was read in its place, in order: itself first,
  *  and last the one `officeReadAs` gives now. An entry is added only where an act made it read as another, so whoever

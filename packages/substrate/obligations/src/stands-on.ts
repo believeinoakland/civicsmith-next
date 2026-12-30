@@ -86,7 +86,9 @@ export function standsOnRead(
       takeFacts(match.payment ?? []);
     } else if (!("nothingOwed" in due)) {
       const counted = countedOf(evidence);
-      if (counted !== undefined) take([counted.calculation]);
+      // One that isn't judged by the duty's own rule decides nothing until the duty was due.
+      const isBare = occurrence.reason === "measure_not_judged";
+      if (counted?.meets === true || (counted !== undefined && isBare)) take([counted.calculation]);
     }
   }
   return { on: [...on].sort() as Id<string>[], sourceInForce };

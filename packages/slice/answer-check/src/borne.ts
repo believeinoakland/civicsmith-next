@@ -3,6 +3,7 @@
 // turns it. Words picked from here and there bear out nothing, since a sentence made of them may say what none says.
 
 import { told } from "./cells.ts";
+import { isAmong, keysInWords } from "./figures.ts";
 import { formed, plainly, wordsOf } from "./form.ts";
 import type { WordLists } from "./lists/index.ts";
 import { type Parsed, parsed, type Token } from "./parsed.ts";
@@ -299,6 +300,7 @@ function partBorne(text: string, from: readonly Sources[], lists: WordLists, how
 function saidIn(said: Parsed, from: readonly Sources[], lists: WordLists, how: How): boolean {
   const tokens = telling(said, how.beside);
   const words = tokens.filter(({ is }) => is === "word");
+  const dates = tokens.flatMap(({ number }) => (number?.is === "date" ? [number] : []));
   const isDenied = tokens.some(({ is }) => is === "denies");
   const has = (stretch: string, isWhole = false): boolean => {
     const its = parsed(stretch, lists).tokens;
@@ -359,11 +361,13 @@ function saidIn(said: Parsed, from: readonly Sources[], lists: WordLists, how: H
   }
   /** Whether a sentence says it: as it stands, or with "the lease's term" for "the term of the lease". */
   function saysIt(source: Source, read: Parsed): boolean {
-    if (saysSo(said, tokens, read, source, how, lists)) return true;
-    return (
-      tokens.some(({ owns }) => owns) &&
-      saysSo(said, tokens, parsed(source.text, lists, source.inside, true), source, how, lists)
-    );
+    const isSaid =
+      saysSo(said, tokens, read, source, how, lists) ||
+      (tokens.some(({ owns }) => owns) &&
+        saysSo(said, tokens, parsed(source.text, lists, source.inside, true), source, how, lists));
+    if (!isSaid || dates.length === 0) return isSaid;
+    const stated = keysInWords(source.at);
+    return dates.every((date) => isAmong(stated, date));
   }
 }
 

@@ -274,8 +274,8 @@ export class Font {
 }
 
 /** What the ink of a line of letters reaches: a letter is taken as in an area where the area meets this. */
-const BOTTOM = -0.2;
-const TOP = 0.72;
+export const BOTTOM = -0.2;
+export const TOP = 0.72;
 
 // How far the glyphs of a font drawn by contents of its own reach below and above their line, in their own units: as the
 // font states it, or, where it states no box, as every glyph does; null where one does not.

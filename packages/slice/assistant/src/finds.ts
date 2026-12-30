@@ -11,12 +11,23 @@ import type { SetAside } from "@civicsmith/kernel-work";
 import type { FalseAlarms } from "@civicsmith/slice-ai-use";
 import { type CheckedAgainst, checkProposed } from "@civicsmith/slice-answer-check";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
+import type { WordsOf } from "@civicsmith/slice-run-kinds";
 import type * as C from "../contract.ts";
 import type { AtWork } from "./composed.ts";
 import { ASSISTANT_LIMITS, act, FIND_ID, look } from "./declare.ts";
 import { findSeen } from "./expunging.ts";
 import { parseFinds, parseSetAside } from "./parsing.ts";
-import { type Rests, rest, restsOf, seeing } from "./read.ts";
+import {
+  hadRead,
+  isAllSeen,
+  isWorkOpen,
+  type Rests,
+  readItself,
+  restAs,
+  restsOf,
+  seeing,
+  wordsOfRows,
+} from "./read.ts";
 import { inSession, runAt } from "./runs.ts";
 import { orderAfter, positionAt, runIn, State } from "./state.ts";
 import { FIND, FIND_WORDS, PROPOSAL, RESTS, RUN } from "./tables.ts";
@@ -77,8 +88,8 @@ export function findsIn(
   if (run.openedBy !== "exploring") return { pass: [], failed: [] };
   if (!Array.isArray(given)) return null;
   const read = new Set<string>();
-  for (const { documents, things, old } of restsOf(state, run, run.work.answer, "read").values())
-    for (const id of old ? [] : [...documents, ...things]) read.add(id);
+  for (const { rows, old } of restsOf(state, run, run.work.answer, "read").values())
+    for (const id of old ? [] : readItself({ rows }, ["document", "thing"])) read.add(id);
   if (run.over.kind !== "record") read.delete(run.over.item);
   const pass: Said[] = [];
   const failed: Json[] = [];
@@ -109,14 +120,14 @@ export function keepFinds(state: State, tx: Transaction, run: AtWork, said: read
     );
     if (kept === undefined) continue;
     runIn(tx, sql`INSERT INTO ${FIND_WORDS} (find, question, how) VALUES (${find}, ${question}, ${how})`);
-    for (const of of read) rest(tx, run, run.work.answer, { role: "found", id: find }, of, of.read);
+    for (const { rows } of read) restAs(tx, run, run.work.answer, { role: "found", id: find }, rows);
   }
 }
 
 // ---- as members read it ----
 
 /** What a find's words, how it was judged and why it was set aside, may quote, and whether the call may see all of that;
- *  `null` where it is not kept, as in a copy put back. */
+ *  `null` where it is not kept, as in a team's copy taken before that travelled. */
 function restsFor(state: State, ctx: CallContext, find: string): { readonly of: Rests; readonly seen: boolean } | null {
   const [from] = state.rows(sql`SELECT n, answer FROM ${RESTS} WHERE role = 'found' AND id = ${find} LIMIT 1`);
   const run = from === undefined ? null : runAt(state, Number(from.n));
@@ -248,12 +259,7 @@ export async function setsAside(
   return row === null ? refuse("find_absent") : accept(await findFrom(state, ctx, row));
 }
 
-/** Whether a project's work that was read is open to the context's own sight, which may be a project's and not its
- *  caller's. */
-function isWorkOpen({ sight: { projects } }: CallContext, { work }: Rests): boolean {
-  return work.every(({ project }) => projects === "all" || (projects as readonly string[]).includes(project));
-}
-const idsRead = ({ documents, things, work }: Rests): readonly Id<string>[] => [
+const idsRead = ({ documents, things, work }: WordsOf): readonly Id<string>[] => [
   ...documents,
   ...things,
   ...work.map(({ what }) => what as Id<string>),
@@ -298,7 +304,7 @@ export const proposalsRead: typeof C.proposalsRead = (assistant) => {
     const sent = new Map(
       state
         .rows(
-          sql`SELECT n, answer, held_id, at FROM ${PROPOSAL} WHERE state = 'held' AND held_as = 'proposal' AND held_id IN (SELECT value FROM json_each(${JSON.stringify(proposals)}))`,
+          sql`SELECT n, held_id, at FROM ${PROPOSAL} WHERE state = 'held' AND held_as = 'proposal' AND held_id IN (SELECT value FROM json_each(${JSON.stringify(proposals)}))`,
         )
         .map((row) => [asText(row.held_id), row]),
     );
@@ -306,13 +312,11 @@ export const proposalsRead: typeof C.proposalsRead = (assistant) => {
       const row = sent.get(proposal);
       const run = row === undefined ? null : runAt(state, Number(row.n));
       if (row === undefined || run === null) return { read: [], cut: true };
-      const sees = seeing(state, ctx, run);
-      const had = [...restsOf(state, run, Number(row.answer), "read").values()].filter(
-        ({ read }) => Date.parse(read) <= Date.parse(asText(row.at)),
-      );
-      return sees(undefined) && had.every((of) => sees(of) && isWorkOpen(ctx, of))
-        ? { read: [...new Set(had.flatMap(idsRead))], cut: had.some(({ old }) => old) }
-        : null;
+      const { rows, unseen, old } = hadRead(state, ctx, run);
+      const at = asText(row.at);
+      if (!isAllSeen({ unseen, old: null }, at)) return null;
+      const had = wordsOfRows(rows.filter((one) => one.at <= at));
+      return { read: [...new Set(idsRead(had))], cut: !isAllSeen({ unseen: null, old }, at) };
     });
   };
 };

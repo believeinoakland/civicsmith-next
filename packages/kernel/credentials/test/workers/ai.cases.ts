@@ -237,7 +237,7 @@ export const Cases = casesObject({
   },
 
   // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
-  // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+  // canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
   "a member opens a run in their own call, over a question they see or a project they have joined": async (state) => {
     const { w, fay, ann, mint } = await team(state);
     const joined = await w.project(fay, "Housing costs");
@@ -302,7 +302,7 @@ export const Cases = casesObject({
       assert.deepEqual([team.run.principal, team.run.context], ["team", record]);
     },
 
-  // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+  // canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
   // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
   "exploring opens a run over a question with no session, for a member or the team, whose act is on its credential":
     async (state) => {
@@ -419,7 +419,7 @@ export const Cases = casesObject({
     assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${AI_CREDENTIALS}`)[0]?.n, 0);
   },
 
-  // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+  // canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
   "a run opens only under a live credential the caller minted that holds none, and never at the assistant's call":
     async (state) => {
       const { w, fay, ann, mint } = await team(state);
