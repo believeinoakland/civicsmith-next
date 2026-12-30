@@ -12880,7 +12880,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.owners": { en: "Only an owner can sign" },
   "screen.publish.owners-means": { en: "A case is published under the signature of an owner of its project." },
   "screen.publish.owners-say": {
-    en: "Everything written here stays as it is. An owner prepares the case and signs it.",
+    en: "Everything written here stays as it is. An owner prepares the case and signs it. Where the project has several owners, each of the others agrees to it first.",
   },
   "screen.publish.permanent": { en: "What becomes permanent" },
   "screen.publish.permanent-means": { en: "What anyone can read from then on, for good." },
