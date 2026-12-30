@@ -14,6 +14,6 @@ export const law = vocabulary<Met>()({
   no_profile_active: "because your team has chosen no place to work in yet",
   not_in_force_answered: "It can't be told whether this is in force.",
   no_definition_linked: "No definition is linked to its words.",
-  related_undetermined: "It can't be told which other rules bear on it.",
+  related_undetermined: "Something read with it may not apply, or only to a part of it.",
   force_not_laws: "A law's words require, recommend or allow, and nothing else.",
 });
