@@ -6,7 +6,9 @@ import { begunWith, workersIn } from "../account.ts";
 import { check } from "../check/check.ts";
 import { imagesOf } from "../check/there.ts";
 import { refusalOf } from "../cloudflare/codes.ts";
+import { MAKER } from "../cloudflare/names.ts";
 import { goesOn, markOf } from "../form.ts";
+import { helperCleared } from "../images/helper.ts";
 import { giveUpLock, holderOf, noteChecked, takeLock } from "../lock.ts";
 import { openAddresses } from "../put/addresses.ts";
 import { putContainers } from "../put/containers.ts";
@@ -49,18 +51,25 @@ async function putImage(
   work: Work,
   { program, ...image }: MadeImage & { readonly program: ProgramName },
 ): Promise<Ended> {
-  const { permission, reach, release, plan } = work;
-  const made = await work.makeImage({ permission, reach, release, plan, program, image });
+  const { permission, reach, release, plan, credential } = work;
+  const what = keyOf("image", image.name);
+  // What an earlier request of this work asked for, and is there by now, is done now.
+  const isWaitedFor = work.state.waits?.for === what;
+  const before = isWaitedFor ? await work.waitedFor(what) : null;
+  if (before?.ok === false) return before;
+  const waited = before?.value ?? 0;
+  const made = await work.makeImage({ permission, reach, release, plan, program, image, waited, credential });
   if ("ok" in made) return made;
   if (made.is === "failed") return { is: "without", why: "image" };
   if (made.is === "working") {
-    const waited = await work.waitedFor(keyOf("image", image.name));
-    if (!waited.ok) return waited;
-    return { is: "working", progress: { waits_for: "image", seconds: waited.value, most: made.most } };
+    const now = await work.waitedFor(what);
+    if (!now.ok) return now;
+    return { is: "working", progress: { waits_for: "image", seconds: now.value, most: made.most } };
   }
-  if (made.is === "done") work.changed();
+  const is = isWaitedFor ? "done" : made.is;
+  if (is === "done") work.changed();
   const noted = await work.note({ images: { ...work.state.images, [image.name]: made.address } });
-  return noted.ok ? { is: made.is } : noted;
+  return noted.ok ? { is } : noted;
 }
 
 /** Puts one member up, its containers with it. One that Cloudflare refuses is left out, and the work goes on. */
@@ -179,7 +188,11 @@ async function stepped(work: Work, item: Item, isResumed: boolean): Promise<Told
 /** The last step, after which nothing is to be done. */
 async function ended(work: Work, isResumed: boolean): Promise<Told<CarriedOn>> {
   const step = "hand_over";
-  const said = await handOver(work);
+  // Each image takes the maker away as it ends. One is left where the image it was at is no longer asked for.
+  const { permission, reach, plan } = work;
+  const cleared = await helperCleared({ permission, reach, account: plan.account });
+  if (!cleared.ok) return refusalOf(cleared, step, work.hasMade);
+  const said = await handOver(work, cleared.value ? [] : [MAKER]);
   if ("finished" in said) return { ok: true, value: said };
   if ("ok" in said) return refusalOf(said, step, work.hasMade);
   if (said.is === "stop") return stopped(work, step, said.code, said.detail);

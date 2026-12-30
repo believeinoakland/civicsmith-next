@@ -14,7 +14,7 @@ import {
 } from "./check/there.ts";
 import { at, type Failed, type Permission, type Said, UNREAD } from "./cloudflare/call.ts";
 import { refusalOf } from "./cloudflare/codes.ts";
-import { finishedAs, imageOf, nameOf, tagsOf } from "./cloudflare/names.ts";
+import { finishedAs, imageOf, MAKER, nameOf, tagsOf } from "./cloudflare/names.ts";
 import { putSmall, takeAway } from "./cloudflare/small.ts";
 import { giveUpLock, holderOf, noteChecked, takeLock } from "./lock.ts";
 import { setAnew } from "./put/settings.ts";
@@ -26,6 +26,8 @@ export type ImagesKept = {
   readonly names: (asks: Asks) => Promise<Said<readonly string[]>>;
   /** Takes one away. One that is gone already is as well as one that goes now. */
   readonly takeAway: (asks: Asks, name: string) => Promise<Said<null>>;
+  /** Takes away what makes images, should work that was broken off have left it there, and answers whether it is gone. */
+  readonly clear: (asks: Asks) => Promise<Said<boolean>>;
 };
 
 export type ByLeave = {
@@ -45,7 +47,7 @@ const stopped = (code: StopCode, made: boolean, detail: string | null = null): S
 // ---- what is the copy's ----
 
 /** Everything of a copy's, and what only has its name. `gateways` is what it has though leave for them was declined too,
- *  as its programs are told of them: they can't be taken away then. */
+ *  as its programs are told of them: they can't be taken away then. `isUnseen` is as `Removal` has it. */
 type Own = {
   readonly there: There;
   readonly workers: readonly string[];
@@ -54,6 +56,7 @@ type Own = {
   readonly stores: readonly string[];
   readonly gateways: readonly string[];
   readonly strange: readonly string[];
+  readonly isUnseen: boolean;
 };
 
 const PLAN_UNREAD: Failed = Object.freeze({ ok: false, why: "away", status: null, code: null, said: null });
@@ -74,7 +77,9 @@ async function ownOf({ permission, reach, release, images }: ByLeave, { account,
     ...(gateways === null ? [] : [gateways]),
   ].find((said): said is Failed => !said.ok);
   if (unread !== undefined) return unread;
-  const kept = copy.marks.length === 0 ? null : await images.names({ permission, reach, account });
+  // An account that isn't on the paid plan any more has no containers to ask about, nor a registry.
+  const hasNoRegistry = copy.marks.length === 0 || saysFreePlan(applications);
+  const kept = hasNoRegistry ? null : await images.names({ permission, reach, account });
   if (kept?.ok === false) return kept;
 
   const kinds = kindsOf(there, release, name);
@@ -105,6 +110,7 @@ async function ownOf({ permission, reach, release, images }: ByLeave, { account,
       stores: ownIn("stores"),
       gateways: gateways === null ? ends.filter((end) => told.has(end) || copy.made.has(end)) : ownIn("gateways"),
       strange: strangeIn([...kinds, kindOfImages], there, name),
+      isUnseen: saysFreePlan(applications),
     },
   };
 }
@@ -149,7 +155,7 @@ export async function removalOf(by: ByLeave, of: Of): Promise<Told<Removal>> {
   const { permission, reach } = by;
   const own = await ownOf(by, of);
   if (!own.ok) return refusalOf(own, null, false);
-  const { there, workers, containers, images, stores, gateways, strange } = own.value;
+  const { there, workers, containers, images, stores, gateways, strange, isUnseen } = own.value;
   if (there.copy.marks.length === 0) return stopped("no_such_copy", false);
   const copy = await copyOf(permission, reach, of.account, of.name, there.copy.marks);
   if ("ok" in copy) return refusalOf(copy, null, false);
@@ -171,7 +177,7 @@ export async function removalOf(by: ByLeave, of: Of): Promise<Told<Removal>> {
       containers: containers.map(({ name }) => name),
       ...{ fileStores, images, strange },
       gateways: mayGo ? gateways : [],
-      stays: { providers: providers.value, gateways: mayGo ? [] : gateways },
+      stays: { providers: providers.value, gateways: mayGo ? [] : gateways, containersUnseen: isUnseen },
     },
   };
 }
@@ -324,6 +330,9 @@ export async function remove(
   // An install or an update that was checked under this lock doesn't go on by it once a removal has begun.
   const noted = lock.value.checked === null ? null : await noteChecked(permission, reach, account, holder, null);
   if (noted?.ok === false) return answer(refusalOf(noted, null, false));
+  const cleared = await by.images.clear({ permission, reach, account });
+  if (!cleared.ok) return answer(refusalOf(cleared, null, false));
+  if (!cleared.value) return answer(stopped("still_there", false, MAKER));
 
   const of = { account, name };
   const own = await ownOf(by, of);

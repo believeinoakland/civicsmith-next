@@ -56,7 +56,8 @@ Six rules its code must keep.
 | `remove.ts`                                         | What removing a copy deletes, and removing it, a part for each request                        |
 | `program.ts`                                        | Which address answers what, and that only the installer's own page is answered                |
 | `pages.ts`, `kinds.ts`                              | Serving the page and its files, with what a browser holds them to; what a file is served as   |
-| `installer.ts`, `images.ts`                         | The program put together; no maker of images yet, and what that means meanwhile               |
+| `installer.ts`                                      | The program put together                                                                      |
+| `images/{maker,helper,registry,kept}.ts`            | Images made in the account, a request at a time; the maker's Worker; the account's registry   |
 | `embed.ts`, `configuration.ts`                      | Which release the installer takes in; how it is deployed, with nothing bound                  |
 | `worker.ts`, `carried.ts`                           | The Worker, with the platform's network, clock and chance; carried files, unpacked one by one |
 | `build/{built,page,command}.ts`                     | The installer built for one release; its page bundled; the one line of a program that does it |
@@ -66,7 +67,7 @@ Six rules its code must keep.
 | `page/{remove,update}.ts`                           | What removing a copy deletes and leaves, before and after; the pages that an update alone has |
 
 - What `page/` imports goes to a browser: no value of `dist/bundler`, which would bring its whole program (types alone).
-- Of `dist/bundler` the Worker uses `openRelease` alone. `buildWorker` leaves out all else, and refuses a script that still names the bundler. Nothing outside `build/` may be Node's.
+- Of `dist/bundler` the Worker uses `openRelease` alone. `buildWorker` leaves out all else, and refuses a script that still names the bundler. Nothing outside `build/` and `maker/` may be Node's, and of `maker/` neither `dockerfile.ts`, `wire.ts` nor `worker.ts`.
 - What the build embeds is what `releaseToEmbed` read as it accepted the release, and no other file of its folder. A field added to `wrangler.json` (`deployedAs`) is held by the test that nothing is bound.
 - One tab alone does the work or a removal (`ONE_TAB` of `page/flow.ts`). No password is kept, nor anything else of `Finished` but the address and whether nothing failed.
 - Nothing is deleted but by `Flow.removes`, on a name typed since the last reading of what goes: no page that opens, comes back or goes on by itself calls it. A page says that a thing went only where `Removed.gone` named it, and names what no answer told of.
@@ -77,7 +78,10 @@ Six rules its code must keep.
 - A name is written down (`Work.willMake`) before anything of that name is made, and only once nothing has it. That note, a mark or a binding is what makes a thing the copy's.
 - A secret that is sent goes into `Asking.secrets` too, so that no refusal repeats it.
 - A removal takes what carries no mark first, and the Workers that prove whose it is last, the main program at the very end; it shuts the copy before either.
-- `program` is put together from the release, the pages, the maker of images and the registry (`Parts`); `installer` of the contract is it with these. Until `images.ts` holds a real maker, no image is made and a removal is refused, since the registry isn't read.
+- `program` is put together from the release, the pages, the maker of images and the registry (`Parts`); `installer` of the contract is it with these.
+- `maker/` runs in the team's account and not in the installer: `worker.ts` is the maker's Worker, `program.ts` what its container runs, in Node, and `wire.ts` what they and the installer say to one another. The installer imports `dockerfile.ts` and types of it alone. Both are carried built (`InstallerBuild.maker`).
+- The maker is given leave for the registry only once an image is made, never the permission; and it is taken away (`helperGone`) however an image ends. A step of a Dockerfile that `dockerfile.ts` doesn't know is refused, never passed over.
+- A path within an image is resolved by `within` alone: a link there may lead to `/`, which is the image's and not the container's.
 - What is not known is `undetermined`: a list that can't be read whole is no list, and never an empty one.
 
 ## Building it
@@ -86,7 +90,7 @@ Six rules its code must keep.
 
 ## Tests
 
-In Node, against Cloudflare as `test/world.ts` and `test/platform.ts` keep it in memory, whose waits take no time, and a release made up in `test/release.ts`; `test/putting.ts` has the work done as the page does, and holds the copy that answers what it serves. No test reaches a real account or the network. `test/signed.ts` has that release as a folder, signed by a key of its own, and `test/built.test.ts` runs the installer built with it in workerd. The suite counts the machine's programs (`CHECK_HOST` in `turbo.json`), and is left to `ci`.
+In Node, against Cloudflare as `test/world.ts` and `test/platform.ts` keep it in memory, whose waits take no time, and a release made up in `test/release.ts`; `test/putting.ts` has the work done as the page does, and holds the copy that answers what it serves. No test reaches a real account or the network. `test/signed.ts` has that release as a folder, signed by a key of its own, and `test/built.test.ts` runs the installer built with it in workerd. `test/making.ts` keeps the account's registry and the maker's Worker; no test runs a command of a Dockerfile, which needs a machine that is thrown away. The suite counts the machine's programs (`CHECK_HOST` in `turbo.json`), and is left to `ci`.
 
 ## Dependencies
 
