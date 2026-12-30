@@ -2,8 +2,9 @@
 // agreement a signature waits for.
 import assert from "node:assert/strict";
 import { readCaseDocument } from "@civicsmith/slice-case-document";
+import { sayWhetherAgainst, suggestVersion } from "@civicsmith/slice-citing";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, member, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { aiIn, MINE, member, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
@@ -26,10 +27,12 @@ const object = async (w: World, who: Who, preparation: string, objection = WORDS
   await w.pass(SECOND);
   return w.done(who, C.withholdAgreement, { project: TIPS, preparation, objection });
 };
-const awaited = (w: World, preparation: string, since: string | null = null) =>
-  C.ownersAwaited(preparationOf(w), project, preparation as never, since as never);
-const agreedCases = (w: World, who = "ann") =>
-  C.agreedCasesOf(preparationOf(w), project, who as never).map((one) => one.preparation);
+const awaited = async (w: World, preparation: string, since: string | null = null) => {
+  const looks = await C.ownersLooked(preparationOf(w), project);
+  return C.ownersAwaited(preparationOf(w), project, preparation as never, since as never, looks);
+};
+const agreedCases = async (w: World, who = "ann") =>
+  (await C.agreedCasesOf(preparationOf(w), project, who as never)).map((one) => one.preparation);
 const told = ({ owners }: Pick<C.PreparedShown, "owners">) => owners.map(({ owner, stands }) => [owner, stands]);
 /** What the agreement puts before a member: what is said, of whom, and whom it is addressed to. */
 const itemsOf = async (w: World, who: Who) =>
@@ -51,8 +54,11 @@ export const Cases = casesObject({
     const { draft } = await ready(w);
     const { preparation, owners } = await prepare(w, draft);
     // A sole owner agrees by signing, and nobody is told anything.
-    assert.deepEqual([owners, awaited(w, preparation), agreedCases(w), await itemsOf(w, "ann")], [[], [], [], []]);
-    assert.equal(awaited(w, "PREP-2026-zzzzzzzzzzzzzzzz"), null);
+    assert.deepEqual(
+      [owners, await awaited(w, preparation), await agreedCases(w), await itemsOf(w, "ann")],
+      [[], [], [], []],
+    );
+    assert.equal(await awaited(w, "PREP-2026-zzzzzzzzzzzzzzzz"), null);
 
     const named = { project: TIPS, preparation };
     const codes = async (who: Who) => [
@@ -71,7 +77,7 @@ export const Cases = casesObject({
       ["bo", "asked"],
       ["cy", "asked"],
     ]);
-    assert.deepEqual(awaited(w, preparation), ["bo", "cy"]);
+    assert.deepEqual(await awaited(w, preparation), ["bo", "cy"]);
     for (const who of ["bo", "cy"]) assert.deepEqual(await itemsOf(w, who), [["agreement_asked", "ann", ["bo", "cy"]]]);
     assert.deepEqual(await itemsOf(w, "ann"), []);
     // It is answered by either act, with the case to be read beside them.
@@ -96,7 +102,7 @@ export const Cases = casesObject({
     // The same act again changes nothing.
     assert.deepEqual((await agree(w, "bo", preparation)).owners[0]?.at, bo?.at);
     await object(w, "cy", preparation);
-    assert.deepEqual(awaited(w, preparation), ["cy"]);
+    assert.deepEqual(await awaited(w, preparation), ["cy"]);
     for (const who of ["ann", "bo"]) assert.deepEqual(await itemsOf(w, who), [["owner_objects", "cy", ["ann", "bo"]]]);
     assert.deepEqual(await itemsOf(w, "cy"), []);
 
@@ -120,15 +126,18 @@ export const Cases = casesObject({
     // The draft's words leave the text as it was agreed to, and so the agreements; an objection ends by agreeing.
     await write(w, draft, { area: "Harbors and piers" });
     await agree(w, "cy", preparation);
-    assert.deepEqual([awaited(w, preparation), agreedCases(w), agreedCases(w, "bo")], [[], [preparation], []]);
+    assert.deepEqual(
+      [await awaited(w, preparation), await agreedCases(w), await agreedCases(w, "bo")],
+      [[], [preparation], []],
+    );
 
     // One taken back stands in the way of what was signed before it, though it was given again since.
     const signedAt = new Date(w.clock.now()).toISOString();
-    assert.deepEqual(awaited(w, preparation, signedAt), []);
+    assert.deepEqual(await awaited(w, preparation, signedAt), []);
     await object(w, "bo", preparation);
-    assert.deepEqual([awaited(w, preparation), agreedCases(w)], [["bo"], []]);
+    assert.deepEqual([await awaited(w, preparation), await agreedCases(w)], [["bo"], []]);
     await agree(w, "bo", preparation);
-    assert.deepEqual([awaited(w, preparation), awaited(w, preparation, signedAt)], [[], ["bo"]]);
+    assert.deepEqual([await awaited(w, preparation), await awaited(w, preparation, signedAt)], [[], ["bo"]]);
   },
 
   // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
@@ -141,24 +150,24 @@ export const Cases = casesObject({
     ownersIn(w).add("bo");
     const first = (await prepare(w, draft)).preparation;
     await agree(w, "bo", first);
-    assert.deepEqual(awaited(w, first), []);
+    assert.deepEqual(await awaited(w, first), []);
     // One who becomes an owner is asked, and one whose membership is inactive, or who owns no more, isn't.
     ownersIn(w).add("cy");
-    assert.deepEqual(awaited(w, first), ["cy"]);
+    assert.deepEqual(await awaited(w, first), ["cy"]);
     w.here.members.set("cy", member({ active: false }));
-    assert.deepEqual(awaited(w, first), []);
+    assert.deepEqual(await awaited(w, first), []);
     w.here.members.set("cy", member());
-    assert.deepEqual(awaited(w, first), ["cy"]);
+    assert.deepEqual(await awaited(w, first), ["cy"]);
     ownersIn(w).delete("cy");
     ownersIn(w).delete("bo");
-    assert.deepEqual(awaited(w, first), []);
+    assert.deepEqual(await awaited(w, first), []);
     // Whoever is back had agreed to this very text.
     ownersIn(w).add("bo");
-    assert.deepEqual(awaited(w, first), []);
+    assert.deepEqual(await awaited(w, first), []);
 
     // While it can't be told whether the case is held nobody agrees to it, and an agreement can be taken back.
     slotsOf(w).moved.outward = Number.NaN;
-    assert.deepEqual(agreedCases(w), []);
+    assert.deepEqual(await agreedCases(w), []);
     assert.deepEqual(told(await object(w, "bo", first)), [["bo", "objects"]]);
     assert.equal(await w.refused("bo", C.agreeToCase, { project: TIPS, preparation: first }), "not_held");
     slotsOf(w).moved.outward = 0;
@@ -166,7 +175,7 @@ export const Cases = casesObject({
     // Prepared again, everybody is asked anew; of the case before, who had answered is told, and no words.
     await pause();
     const second = (await prepare(w, draft)).preparation;
-    assert.deepEqual(awaited(w, second), ["bo"]);
+    assert.deepEqual(await awaited(w, second), ["bo"]);
     const before = await readBack(w, first);
     assert.deepEqual([told(before), before.owners[0]?.seesAll, before.objections], [[["bo", "objects"]], null, null]);
     for (const [op, more] of [
@@ -229,7 +238,54 @@ export const Cases = casesObject({
       const { preparation, owners } = await prepare(w, draft);
       assert.deepEqual([owners[0]?.stands, owners[0]?.seesAll], ["asked", null]);
       await agree(w, "bo", preparation);
-      assert.deepEqual(awaited(w, preparation), []);
+      assert.deepEqual(await awaited(w, preparation), []);
+    },
+
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+  // canon:m3nb22 — A count is a disclosure
+  "nobody who may see an AI's other answer agrees, or stays agreed, until an owner decides on it, and only they learn why":
+    async (state, env) => {
+      const w = world(state, env);
+      const { draft, question, document } = await ready(w);
+      ownersIn(w).add("bo");
+      const { preparation } = await prepare(w, draft);
+      const named = { project: TIPS, preparation };
+      const { owners: before } = await agree(w, "bo", preparation);
+      const suggest = async (run: Id<string>, name: string) => {
+        const legs = [{ rests: { document, place: paragraph(1) }, role: "supports", note: null, limited: false }];
+        const account = { question, derivedFrom: null, name, description: "What the minutes show.", legs };
+        const sent = { request: null, proposal: { ...account, claim: "The lease was put to a vote" } };
+        const { proposal } = await w.done(aiIn(run), suggestVersion, sent as never);
+        await w.pass(SECOND);
+        return proposal ?? assert.fail("nothing was held");
+      };
+      const isNone = async (who: string, proposal: string) => {
+        await w.done(who, sayWhetherAgainst, { project: TIPS, version: "first", proposal, against: false });
+        await pause();
+      };
+      const owners = async (who: Who) => (await readBack(w, preparation, who as string)).owners;
+
+      // It comes after bo agreed: that reads as though they never had, to everybody, and says nothing of why.
+      const open = await suggest(project, "Voted on");
+      assert.deepEqual(await awaited(w, preparation), ["bo", "ann"]);
+      assert.deepEqual(C.ownersAwaited(preparationOf(w), project, preparation, null, null), []);
+      for (const who of ["ann", "bo"])
+        assert.deepEqual(await owners(who), [{ owner: "bo", stands: "asked", at: null, seesAll: true }]);
+      assert.deepEqual([await itemsOf(w, "bo"), await agreedCases(w)], [[["agreement_asked", "ann", ["bo"]]], []]);
+      assert.equal(await w.refused("bo", C.agreeToCase, named), "suggestion_undecided");
+      // One owner's word is enough, and the agreement given stands again as it was.
+      await isNone("ann", open);
+      assert.deepEqual([await awaited(w, preparation), await agreedCases(w)], [[], [preparation]]);
+      assert.deepEqual(await owners("ann"), before);
+
+      // One made for a hidden project that bo hasn't joined keeps ann alone waiting, and bo is told of nothing.
+      const hidden = await suggest(MINE, "Voted on twice");
+      assert.deepEqual(await awaited(w, preparation), ["ann"]);
+      assert.deepEqual(await owners("bo"), before);
+      assert.deepEqual((await agree(w, "bo", preparation)).owners, before);
+      await isNone("ann", hidden);
+      assert.deepEqual(await awaited(w, preparation), []);
     },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

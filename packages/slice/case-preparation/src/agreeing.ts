@@ -4,7 +4,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { seenOfCase } from "@civicsmith/slice-case-checks";
 import { CASE_PREPARATION_TEXT_MAX } from "@civicsmith/slice-case-evidence";
 import { type Held, isOpen } from "./held.ts";
-import { answersTo, standsBy } from "./owners.ts";
+import { answersTo, isUndecidedFor, looksOf, standsBy } from "./owners.ts";
 import { type Named, reached, shownAgain } from "./shown.ts";
 import { nextAct, runIn, type State } from "./state.ts";
 import { AGREEMENT, AGREEMENT_WORDS } from "./tables.ts";
@@ -36,20 +36,29 @@ function record(state: State, ctx: CallContext, held: Held, objection: string | 
   });
 }
 
+/** Where an owner stands by their acts alone, once nothing waits for their decision. */
+const BY_THEIR_ACTS = () => false;
+
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 export async function agreeRun(state: State, ctx: CallContext, named: Named) {
+  // Taken before the door, so that nothing waits from there on.
+  const looks = await looksOf(state, named.project);
   const door = askedDoor(state, ctx, named);
   if (!door.ok) return door;
   const held = door.value;
   if (toldOf(state, held).stands.is !== "held") return refuse("not_held");
   if (seenOfCase(state.given.checking, ctx, held.pins).unseen) return refuse("case_unseen");
-  if (standsBy(ctx.caller, answersTo(state, held.draft.project, held.preparation)).stands !== "agreed")
+  const { project } = held.draft;
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  if (isUndecidedFor(state, ctx, { project, findings: held.findings })) return refuse("suggestion_undecided");
+  if (standsBy(ctx.caller, answersTo(state, project, held.preparation), BY_THEIR_ACTS).stands !== "agreed")
     record(state, ctx, held, null);
-  return accept(shownAgain(state, ctx, named.project, held.preparation));
+  return accept(shownAgain(state, ctx, named.project, held.preparation, looks));
 }
 
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 export async function withholdRun(state: State, ctx: CallContext, args: Named & { readonly objection: string }) {
+  const looks = await looksOf(state, args.project);
   const door = askedDoor(state, ctx, args);
   if (!door.ok) return door;
   const objection = textOf(args.objection, OBJECTION_MAX);
@@ -57,5 +66,5 @@ export async function withholdRun(state: State, ctx: CallContext, args: Named & 
   const held = door.value;
   if (!isOpen(toldOf(state, held).stands)) return refuse("not_held");
   record(state, ctx, held, objection);
-  return accept(shownAgain(state, ctx, args.project, held.preparation));
+  return accept(shownAgain(state, ctx, args.project, held.preparation, looks));
 }

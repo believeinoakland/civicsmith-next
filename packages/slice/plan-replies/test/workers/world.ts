@@ -149,6 +149,7 @@ const preparingOf = starter("slice-case-preparation", (w) =>
       copies: {} as never,
       evidencing: {} as never,
       checking: {} as never,
+      ...{ citing: citingOf(w), away: ((member: string) => ({ away: member })) as never },
       publication: publicationOf(w),
     }),
   ),

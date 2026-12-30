@@ -6,7 +6,7 @@ import { CASE_PREPARATION_PAGE_MAX } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
 import type { AnswerOf } from "./declare.ts";
 import { draftMoved, type Held, heldBefore, heldBy, isOpen, keptOf } from "./held.ts";
-import { objectionsTo, ownersOf, seesAllOf } from "./owners.ts";
+import { looksOf, objectionsTo, ownersOf, seesAllOf } from "./owners.ts";
 import { actBefore, isSession, positionAt, positionIn, type State } from "./state.ts";
 import { accept, limitOf, refuse } from "./values.ts";
 import { toldOf } from "./voiding.ts";
@@ -43,16 +43,13 @@ type ReachedBy<K extends string> =
   | { readonly ok: true; readonly value: Held }
   | { readonly ok: false; readonly code: "not_a_session" | "preparation_unknown" | K };
 
-/** A prepared case as it is listed, in this call's sight. */
+/** A prepared case as it is listed, in this call's sight, but for where its owners stand. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export function shownOf(state: State, ctx: CallContext, held: Held): C.PreparedShown {
+export function caseShown(state: State, ctx: CallContext, held: Held): Omit<C.PreparedShown, "owners"> {
   const { preparation, draft, as, by, at, sha256, opens } = held;
   const seen = seenOfCase(state.given.checking, ctx, held.pins);
   const isSeen = new Set<string>(seen.findings);
   const { stands } = toldOf(state, held);
-  const isStillOpen = isOpen(stands);
-  // Who can't agree yet, for want of sight, is told only to one who can share it with them.
-  const isShared = isStillOpen && !seen.unseen && positionIn(state, ctx, held.draft.project) === "owner";
   return {
     preparation,
     draft: draft.draft,
@@ -67,7 +64,17 @@ export function shownOf(state: State, ctx: CallContext, held: Held): C.PreparedS
     draftMoved: draftMoved(state, held),
     // A finding beneath one of the case's may have moved too: what isn't among those it states is said by `unseen` alone.
     state: stands.is === "void" ? { ...stands, findings: stands.findings.filter((one) => isSeen.has(one)) } : stands,
-    owners: ownersOf(state, held, isStillOpen).map(({ owner, stands: its, at: since }) => ({
+  };
+}
+/** The same with where its owners stand, by the looks taken of them. */
+export function shownOf(state: State, ctx: CallContext, held: Held, looks: C.OwnersLooks | null): C.PreparedShown {
+  const shown = caseShown(state, ctx, held);
+  const isStillOpen = isOpen(shown.state);
+  // Who can't agree yet, for want of sight, is told only to one who can share it with them.
+  const isShared = isStillOpen && !shown.unseen && positionIn(state, ctx, held.draft.project) === "owner";
+  return {
+    ...shown,
+    owners: ownersOf(state, held, isStillOpen, looks).map(({ owner, stands: its, at: since }) => ({
       owner,
       stands: its,
       at: since,
@@ -76,11 +83,18 @@ export function shownOf(state: State, ctx: CallContext, held: Held): C.PreparedS
   };
 }
 
-/** A prepared case as it is listed, after the commit of an act on it. */
-export function shownAgain(state: State, ctx: CallContext, project: string, preparation: string): C.PreparedShown {
+/** A prepared case as it is listed, after the commit of an act on it. Of one that nobody has agreed to, or that may be
+ *  signed no more, no looks are needed. */
+export function shownAgain(
+  state: State,
+  ctx: CallContext,
+  project: string,
+  preparation: string,
+  looks: C.OwnersLooks | null = null,
+): C.PreparedShown {
   const held = heldBy(state, project, preparation);
   if (held === null) throw new TypeError("case-preparation: a case an act was on is not held");
-  return shownOf(state, ctx, held);
+  return shownOf(state, ctx, held, looks);
 }
 
 export async function listRun(
@@ -88,6 +102,7 @@ export async function listRun(
   ctx: CallContext,
   { project, after, limit }: { readonly project: string; readonly after: string | null; readonly limit: number },
 ) {
+  const looks = await looksOf(state, project);
   if (!isSession(ctx)) return refuse("not_a_session");
   if (positionIn(state, ctx, project) === null) return refuse("project_unknown");
   const from = actBefore(state, project, after);
@@ -97,7 +112,7 @@ export async function listRun(
   const page = found.slice(0, most);
   const last = page.at(-1);
   return accept({
-    items: page.map((held) => shownOf(state, ctx, held)),
+    items: page.map((held) => shownOf(state, ctx, held, looks)),
     next: found.length > most && last !== undefined ? positionAt(state, project, last.act) : null,
   });
 }
@@ -114,9 +129,10 @@ export async function readRun(
   ctx: CallContext,
   named: Named,
 ): Promise<Outcome<AnswerOf<typeof C.readPrepared>, "not_a_session" | "preparation_unknown">> {
+  const looks = await looksOf(state, named.project);
   const door = reached(state, ctx, named);
   if (!door.ok) return door;
-  const first = shownOf(state, ctx, door.value);
+  const first = shownOf(state, ctx, door.value, looks);
   const text = textFor(door.value, first);
   const untold = { notices: null, documents: null, bar: null, weighed: null, objections: null } as const;
   const kept = keptOf(door.value);
@@ -126,7 +142,7 @@ export async function readRun(
   // Judging waited, so whether anything may be given is asked again.
   const again = reached(state, ctx, named);
   if (!again.ok) return again;
-  const shown = shownOf(state, ctx, again.value);
+  const shown = shownOf(state, ctx, again.value, looks);
   const now = textFor(again.value, shown);
   if (now === null || state.given.position(ctx, named.project as Id<string>) !== "owner")
     return accept({ ...shown, text: now, ...untold });

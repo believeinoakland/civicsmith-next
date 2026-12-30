@@ -29,7 +29,7 @@ The rules a change must keep are the named rules in the contract's head: who may
 
 1. No words of a case, a source or a member are kept: codes, ids, digests, dates and signatures alone. What a case withholds the source of is kept by no digest of its own, but by a mark keyed by a secret of the project's (`src/marks.ts`), so that nothing tells of it once it is expunged. The digest of a case's text goes as its signing is stopped, and goes into no mark that a member is shown.
 2. A signature not yet public, and what is held to be linked, leave by no read, count, item or log line. The first leaves by no export either.
-3. Nothing is signed, carried or published while an owner's agreement is missing, or was taken back since the signature. Whether one is, is `slice/case-preparation`'s to say (`ownersAwaited`), asked in the turn that signs or publishes (`stillStands` of `src/road.ts`) and before each part of a file (`whyOver` of `src/signings.ts`).
+3. Nothing is signed, carried or published while an owner's agreement is missing, or was taken back since the signature. Whether one is, is `slice/case-preparation`'s to say (`ownersAwaited`), asked in the turn that signs or publishes, by the owners' looks taken right before it (`looksAt` of `src/signings.ts`; `stillStands` of `src/road.ts`) and before each part of a file (`whyOver` of `src/signings.ts`).
 
 ## How it is built
 

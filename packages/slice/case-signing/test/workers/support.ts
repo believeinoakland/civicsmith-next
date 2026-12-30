@@ -16,8 +16,9 @@ import {
   sayHowTheyKnow,
 } from "@civicsmith/slice-case-evidence";
 import { checkCase, type PreparedShown, prepareCase, preparedFor } from "@civicsmith/slice-case-preparation";
+import { suggestVersion } from "@civicsmith/slice-citing";
 import { editionsOf } from "@civicsmith/slice-publication";
-import { type ArgsOf, at, SECOND, STRANGER, TIPS, bytesOf as utf8, value, type World } from "@civicsmith/world";
+import { type ArgsOf, aiIn, at, SECOND, STRANGER, TIPS, bytesOf as utf8, value, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { type Key, keyOf, sign } from "@civicsmith/world/keys";
@@ -289,6 +290,19 @@ export function atFile(w: World, nth: number, act: () => unknown): void {
     hooksOf(w).files = undefined;
     await act();
   };
+}
+/** Has the AI suggest another answer to the question that a case relies on, and answers the suggestion's id. */
+export async function answeredOtherwise(w: World, { rests: { question, document } }: Case): Promise<string> {
+  const legs = [{ rests: { document, place: paragraph(0) }, role: "supports", note: null, limited: false }];
+  const account = { question, derivedFrom: null, name: "Voted on", description: "What the minutes show.", legs };
+  const sent = { request: null, proposal: { ...account, claim: "The lease was put to a vote" } };
+  const { proposal } = await w.done(
+    aiIn(TIPS as Id<string>),
+    suggestVersion,
+    sent as unknown as ArgsOf<typeof suggestVersion>,
+  );
+  if (proposal === null) throw new Error("nothing was held");
+  return proposal;
 }
 /** Whether the public store can be written to. */
 export function storeStands(w: World, isUp: boolean): void {

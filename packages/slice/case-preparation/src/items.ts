@@ -197,11 +197,12 @@ function notes(state: State, ctx: CallContext): readonly Item[] {
  *  are answered to those they are addressed to alone. */
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-function agreements(state: State, ctx: CallContext): readonly Item[] {
+async function agreements(state: State, ctx: CallContext): Promise<readonly Item[]> {
   const told: Item[] = [];
   for (const project of state.given.everyProject()) {
     if (positionIn(state, ctx, project) !== "owner") continue;
-    for (const { held, owners } of askingIn(state, project)) {
+    for (const { held, owners } of await askingIn(state, project)) {
+      if (positionIn(state, ctx, project) !== "owner") break;
       const objecting = owners.filter(({ owner, stands }) => stands === "objects" && owner !== ctx.caller);
       const asked = owners.filter(({ stands }) => stands === "asked").map(({ owner }) => owner);
       const isAsked = asked.includes(ctx.caller);
@@ -248,7 +249,7 @@ export const producer = (state: State): ItemProducerSpec => ({
   name: "prepared_cases",
   raises: CASE_PREPARATION_ITEMS,
   async read(ctx, after, limit) {
-    const found = [...voids(state, ctx), ...notes(state, ctx), ...agreements(state, ctx)]
+    const found = [...voids(state, ctx), ...notes(state, ctx), ...(await agreements(state, ctx))]
       .map((item) => ({ item, at: item.key }))
       .sort((a, b) => (a.at < b.at ? -1 : 1))
       .filter(({ at }) => after === null || at > after);

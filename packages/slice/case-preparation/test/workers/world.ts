@@ -30,7 +30,7 @@ import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { contradictionsOf } from "@civicsmith/world/slice-contradiction";
-import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
+import { citingOf, inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf, publicDocketOf } from "@civicsmith/world/slice-publication";
 import { analysisOf, datasetsOf } from "@civicsmith/world/substrate-analysis";
@@ -309,6 +309,8 @@ export const preparationOf = starter("slice-case-preparation", (w) => {
       caseDrafts: caseDraftsOf(w),
       copies: reviewCopiesOf(w),
       publication: publicationOf(w),
+      citing: citingOf(w),
+      away: ((member: string) => ({ away: member })) as never,
       contribute: authority.contribute,
       position: authority.position,
       activeMember: authority.activeMember,
