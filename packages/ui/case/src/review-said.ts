@@ -49,7 +49,7 @@ type Comment = Answer<"commentsOnDraft">["items"][number];
 /** The parts of a draft a comment may be on, by the names they have there. */
 const PARTS = [
   ...["left_out", "scope", "findings", "says", "why_this_subject", "acknowledgment", "account", "what_changed"],
-  ...["rules", "people", "person_facts", "disclosures", "title", "addressed", "area", "related_work"],
+  ...["rules", "timeline_out", "people", "person_facts", "disclosures", "title", "addressed", "area", "related_work"],
 ] as readonly DraftPart[];
 
 /** Letting the case carry a comment, or carrying it no more, which an owner decides: a reader outside was told that an

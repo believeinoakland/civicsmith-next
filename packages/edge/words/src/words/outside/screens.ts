@@ -975,6 +975,13 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "It isn't stated what would overturn this finding. It was published without that by",
   },
   "screen.published.fell-due": { en: "Due" },
+  "screen.published.due-ended": {
+    en: "The law or the order behind it ended on {day}, before this fell due, so it was no longer owed.",
+  },
+  "screen.published.due-ended-latest": {
+    en: "The law or the order behind it ended on {day} at the latest, before this fell due, so it was no longer owed.",
+  },
+  "screen.published.ended-shown": { en: "That it ended is shown by:" },
   "screen.published.file-archive": { en: "Part {n} of its case file" },
   "screen.published.file-check": { en: "Check a file you hold" },
   "screen.published.file-check-means": {
@@ -1089,6 +1096,12 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.left_out-says": { en: "The suggestion says of it:" },
   "screen.published.left_out-reason": { en: "The reason given for setting it aside:" },
   "screen.published.left_out-no_reason": { en: "No reason was given for setting it aside." },
+  "screen.published.left_out-event": {
+    en: "Left out of the timeline by its owners, though it bears on a claim of this case:",
+  },
+  "screen.published.left_out-end": {
+    en: "Leg {leg} of finding {finding} rests on a duty whose law or order ended. What shows that isn't in this case:",
+  },
   "screen.published.left_out-others_aside": {
     en: "Something suggested against a claim of this case was set aside.",
   },

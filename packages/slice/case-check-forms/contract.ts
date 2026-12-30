@@ -1006,9 +1006,10 @@ export type CaseNotice =
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   | { readonly notice: "timeline_left_out"; readonly events: number }
   /** Each event that the case tells of what they did, or would tell had its owners not left it out, in the order of its
-   *  days, so that they choose which stay (`timeline_out` of `slice/case-drafts`) knowing what follows: by its id; as the
-   *  timeline tells it; whether it bears on a claim, whichever way: a leg cites a place that touches one by which it is
-   *  held, or the whole of that document; it set a cited duty running, was said to meet it or is an end of a cited
+   *  days, so that they choose which stay (`timeline_out` of `slice/case-drafts`) knowing what follows: by its id, one left
+   *  out by that under which the draft holds it, though it was merged into another since; as the timeline tells it;
+   *  whether it bears on a claim, whichever way: a leg cites a place that touches one by which it is held, or the whole
+   *  of that document; it set a cited duty running, was said to meet it or is an end of a cited
    *  connection; it is the act of a determination of the case; or that can't be told. And where it stands: in the timeline
    *  (`in`); left out, and `named` so in the case since it bears on a claim, by its kind alone where its words have a word
    *  of a name kept inside; left out though it bears on one, and the case says no more, since another event that it tells

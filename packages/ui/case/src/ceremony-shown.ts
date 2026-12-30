@@ -26,9 +26,10 @@ import {
 import { besideIt, readers } from "./case-left-out.ts";
 import { mending } from "./case-mending.ts";
 import { toldSaid } from "./case-people.ts";
-import { searched, timeline } from "./case-record.ts";
+import { searched } from "./case-record.ts";
 import { type Draft, findingHere, isObservation } from "./case-seen.ts";
 import { statedAs } from "./case-statements.ts";
+import { timeline } from "./case-timeline.ts";
 import { writtenBy } from "./case-writing.ts";
 import { leftOutTold } from "./ceremony-left-out.ts";
 import {
@@ -169,7 +170,10 @@ export function leaves(view: CeremonyView, draft: Draft): View {
     { means: "screen.case.left-out-means" },
   );
 }
-export const computed = (view: CeremonyView): readonly View[] => [searched(view), timeline(view)];
+export const computed = (view: CeremonyView, draft: Draft): readonly View[] => [
+  searched(view),
+  timeline(view, draft, false),
+];
 
 /** Whom the case names, each with why it may. */
 export function named(view: CeremonyView, draft: Draft): View {

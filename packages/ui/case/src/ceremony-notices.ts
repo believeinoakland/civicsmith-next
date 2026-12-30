@@ -20,7 +20,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { calculationNamed, placeSaid } from "./case-needs.ts";
 import { evidenceOf, findingHere, questionByKey } from "./case-seen.ts";
-import { isOfLeftOut } from "./ceremony-left-out.ts";
+import { endedSaid, isOfLeftOut } from "./ceremony-left-out.ts";
 import { type CeremonyView, checkedIn, materialNamed, noticesIn } from "./ceremony-seen.ts";
 import {
   asked,
@@ -39,8 +39,8 @@ import {
 } from "./parts.ts";
 import { isOfRules } from "./rules-seen.ts";
 
-/** Those that would tell something of a source, which stand together; the tensions and what was left out have sections
- *  of their own, and what is told of rules stands with those (`ceremony-rules.ts`). */
+/** Those that would tell something of a source, which stand together; the tensions, the events of the timeline and what was
+ *  left out have sections of their own, and what is told of rules stands with those (`ceremony-rules.ts`). */
 const OF_SOURCES = [
   "source_shown",
   "shown_genuine_by",
@@ -50,7 +50,7 @@ const OF_SOURCES = [
   "judge_by_reading",
   "left_out",
 ] as const;
-const ELSEWHERE = ["conflict_stated"] as const;
+const ELSEWHERE = ["conflict_stated", "timeline_events"] as const;
 const isAmong = (all: readonly string[], one: CaseNotice): boolean => all.includes(one.notice);
 
 const documentHere = materialNamed;
@@ -243,6 +243,8 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
       return small(said(codeWord("basis", one.axis)));
     case "timeline_left_out":
       return small(said({ key: "screen.publish.events", values: { count: one.events } }));
+    case "duty_ended":
+      return endedSaid(view, one);
     case "machine_drafted":
       return small(joined(one.parts.map((part) => said(codeWord("case-document", part as never)))));
     case "credited_to_the_team":

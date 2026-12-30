@@ -67,6 +67,8 @@ export type Reads = {
   readonly draft?: Draft;
   readonly copy?: Answer<"readReviewCopy">;
   readonly check?: Beside<Answer<"checkCase">, Answer<"readCandidate"> | Held>;
+  /** For a next edition, the project's drafts, and among them the one that the last edition was published from. */
+  readonly last?: Beside<Draft, Beside<Answer<"drafts">, Draft>>;
   readonly questions?: Beside<Draft, Beside<Question, Held>>;
   readonly stances?: Answer<"stances">;
   /** The acts that are set beside rules: those chosen for the case, and what else its owners may choose. */
@@ -281,6 +283,22 @@ export function asks(address: Address, memory: Memory): Asks {
             ...candidatesOf(checked).map((candidate) => look(OPS.readCandidate, { candidate })),
             ...heldEach([...wantedOf(checked), ...documentsNoticed(checked.notices)]),
           ],
+        ),
+        last: each(whole, ({ stands }) =>
+          stands.as !== "next_edition"
+            ? []
+            : [
+                each(look(OPS.drafts, { project, after: null, limit: MOST }), ({ items }) =>
+                  items
+                    .filter(
+                      (one) =>
+                        one.stands.as === "published" &&
+                        one.stands.case === stands.case &&
+                        one.stands.edition === stands.edition - 1,
+                    )
+                    .map((one) => look(OPS.readDraft, { project, draft: one.draft })),
+                ),
+              ],
         ),
         questions: each(whole, (given) =>
           chosenOf(given)

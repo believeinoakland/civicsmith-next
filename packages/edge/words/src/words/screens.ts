@@ -12047,7 +12047,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.begin-title-help": { en: "You can leave this empty and give it a title later." },
   "screen.case.bias": { en: "Declared bias" },
   "screen.case.bias-help": {
-    en: "Say what the declared bias means for these findings, in this edition. Write it afresh each time: the last edition's words can't be used again.",
+    en: "Say what the declared bias means for these findings, in this edition. It is given anew for each edition, and may say the same as last time where that is still true.",
   },
   "screen.case.bias-in-force": { en: "In force for this project:" },
   "screen.case.bias-never-blocks": {
@@ -12154,7 +12154,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.leave-it-means": { en: "Closes this without saving." },
   "screen.case.left-out": { en: "Left out:" },
   "screen.case.left-out-help": {
-    en: "A case that is silent about its limits claims to cover everything. Say what it doesn't cover.",
+    en: "Say what bears on a claim of this case and isn't in it. Nothing else needs a mention.",
   },
   "screen.case.contradicted-where": {
     en: "The conflict stands there, or on the page of a question that this finding rests on.",
@@ -12380,9 +12380,38 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.tensions-unread": { en: "Whether the record contradicts this case couldn't be read just now." },
   "screen.case.timeline-means": {
-    en: "What happened, from what the findings rest on. What they did and what your team did stay apart.",
+    en: "What happened, from what the findings rest on, less what the owners leave out. What they did and what your team did stay apart.",
   },
-  "screen.case.timeline-none": { en: "Nothing these findings rest on has an event to show." },
+  "screen.case.timeline-none": { en: "The timeline of this case has no event." },
+  "screen.case.timeline-owners": {
+    en: "You and the other owners choose which events stay. One that bears on a finding is still named, as left out.",
+  },
+  "screen.case.timeline-cited": {
+    en: "A sentence that cites an event no longer rests on it once you leave it out. Unless something else shows what the sentence says, the case can't be signed with it.",
+  },
+  "screen.case.timeline-bears": { en: "Bears on a finding" },
+  "screen.case.timeline-bears-means": {
+    en: "Something this case states rests on what shows this event, or it can't be told that nothing does.",
+  },
+  "screen.case.timeline-leave-out": { en: "Leave out" },
+  "screen.case.timeline-put-back": { en: "Put back" },
+  "screen.case.timeline-out": { en: "Left out of the timeline" },
+  "screen.case.timeline-named": { en: "The case names it as left out." },
+  "screen.case.timeline-alike": {
+    en: "It bears on a finding, but the case doesn't name it as left out: the timeline still tells of another event in the very same words.",
+  },
+  "screen.case.timeline-unmentioned": { en: "It bears on no finding, and the case says nothing of it." },
+  "screen.case.timeline-unseen": { en: "An event that you can't see is left out too, and stays left out." },
+  "screen.case.unconfirmed": {
+    en: "This was written before the last edition was published. Confirm it for this one, or change it.",
+  },
+  "screen.case.confirm": { en: "Confirm it for this edition" },
+  "screen.case.again-last": { en: "What the last edition said" },
+  "screen.case.again-say": { en: "Where all of it is still true of this edition, you can say the same again." },
+  "screen.case.again": { en: "Say the same again" },
+  "screen.case.points-to-source": {
+    en: "This sentence could point to a source. You can leave the finding out instead.",
+  },
   "screen.case.title": { en: "Case" },
   "screen.case.to-bias": { en: "Read or change the declared bias" },
   "screen.case.to-docket": { en: "Its docket" },
@@ -12973,6 +13002,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.left-from-version": { en: "In another version of the answer" },
   "screen.publish.left-from-withdrawn": { en: "Withdrawn since" },
   "screen.publish.left-from-held-without": { en: "Cleared, since the claim holds without it" },
+  "screen.publish.ended-last": { en: "Its last day in force:" },
+  "screen.publish.ended-latest": { en: "Its last day in force, at the latest:" },
+  "screen.publish.ended-shown": { en: "What shows that:" },
+  "screen.publish.ended-unshown": { en: "Nothing was found that shows it." },
+  "screen.publish.ended-way": { en: "Connect it to the question, and conclude again, to bring it into the case" },
   "screen.publish.support-left": { en: "Once connected in support of a claim, and left out: {count}" },
   "screen.publish.support-not-named": { en: "A case may not name it, so don't name it in what you left out." },
   "screen.publish.notices-means": { en: "None of this stops you. You decide whether it matters." },
@@ -13631,7 +13665,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "The same document stands under other fingerprints, and goes there too. Readers can then tell that they are one document:",
   },
   "screen.docket.told-other-limited": {
-    en: "Not every member may see the other side of this contradiction. Say nothing of what it is or whose.",
+    en: "Not every member may see the other side of this contradiction.",
+  },
+  "screen.docket.record-not-shown": {
+    en: "What you write could point to a source. Say nothing of what the other record is, or whose.",
   },
   "screen.docket.told-persons": { en: "Its words may name a person in no public role:" },
   "screen.docket.told-persons-more": { en: "More persons may be named than could be looked for." },

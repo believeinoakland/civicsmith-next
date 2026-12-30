@@ -5,6 +5,7 @@ import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
 import type { CaseRule, LeftOutThing, StatementKind } from "@civicsmith/slice-case-document";
 import { thingsUnnamed } from "@civicsmith/slice-case-facts";
 import { type Evidence, factsOf } from "./case-seen.ts";
+import { numberIn } from "./left-out-stated.ts";
 import type { Answer } from "./ops.ts";
 
 type Exported = Answer<"exportReviewCopy">;
@@ -60,7 +61,7 @@ function stampOf({ stamp }: Exported): string {
 }
 
 /** A finding of the evidence by what it claims. */
-const findingNamed = (facts: Evidence | null, key: string): string =>
+const findingNamed = (facts: Pick<Evidence, "chain"> | null, key: string): string =>
   safe(facts?.chain?.find((one) => one.key === key)?.claim ?? word("screen.case.a-finding"));
 /** Each contradiction the case would disclose, with both sides as the evidence states them. */
 // canon:kz6rn4 — The disclosure is stated and attributed
@@ -114,6 +115,23 @@ const goneFrom = ({ drawn, absent, unshown, covered, evidence }: Copy): string =
   ]);
 };
 
+/** A document of the evidence by its title. */
+const documentNamed = (facts: Pick<Evidence, "materials"> | null, sha256: string): string =>
+  safe(facts?.materials?.find((one) => one.sha256 === sha256)?.title ?? word("screen.published.a-document"));
+/** Each duty that a finding rests on whose law or order ended first: that it did, and which documents show it. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+export const dutiesEnded = (facts: Pick<Evidence, "chain" | "materials"> | null, key: string): readonly string[] =>
+  (facts?.chain?.find((one) => one.key === key)?.legs ?? []).flatMap((leg) => {
+    if (!("occurrence" in leg) || leg.occurrence.ended === undefined) return [];
+    const { duty, ended } = leg.occurrence;
+    const how = ended.exact ? "screen.published.due-ended" : "screen.published.due-ended-latest";
+    const shown = ended.shownIn.map((one) => documentNamed(facts, one));
+    return [
+      `${safe(duty)}: ${word(how, { day: ended.lastDay })}`,
+      ...(shown.length === 0 ? [] : [`${word("screen.published.ended-shown")} ${shown.join("; ")}`]),
+    ];
+  });
+
 function findingsIn(facts: Evidence | null): string {
   return listed(
     (facts?.findings ?? []).map(({ key, role, strength }) => {
@@ -127,7 +145,8 @@ function findingsIn(facts: Evidence | null): string {
             : word(one.state === "unrated" ? "screen.case.axis-unrated" : "screen.published.axis-undetermined");
         return [`${word(codeWord("basis", axis))} ${how}`];
       });
-      return [findingNamed(facts, key), word(codeWord("case-document", role)), ...grades].join(" · ");
+      const line = [findingNamed(facts, key), word(codeWord("case-document", role)), ...grades].join(" · ");
+      return [line, ...dutiesEnded(facts, key)].join("<br>");
     }),
   );
 }
@@ -208,7 +227,7 @@ function thingNamed(thing: LeftOutThing): string {
  *  states of a rule stands with the act. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-function besideIt(facts: Evidence | null): string {
+export function besideIt(facts: Pick<Evidence, "leftOut" | "findings" | "chain" | "materials"> | null): string {
   const left = facts?.leftOut ?? null;
   if (left === null) return "";
   const against = (finding: string): string =>
@@ -217,7 +236,23 @@ function besideIt(facts: Evidence | null): string {
     ...left.evidence.map(({ finding, thing }) =>
       [against(finding), thingNamed(thing), word("screen.published.left_out-evidence")].join("<br>"),
     ),
+    // canon:xpbt1b — What would fall due after its source ended is no longer owed
+    ...left.ends.map(({ finding, leg, thing }) => {
+      const number = numberIn(facts, finding);
+      const says = word("screen.published.left_out-end", { leg: leg + 1, finding: number });
+      return [
+        ...(typeof number === "number" ? [] : [findingNamed(facts, finding)]),
+        `${says} ${thingNamed(thing)}.`,
+      ].join("<br>");
+    }),
     ...(left.others ? [word("screen.published.rule-left_out_others")] : []),
+    // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+    ...left.events.map(({ when, what, source }) =>
+      [
+        `${word("screen.published.left_out-event")} ${when === null ? word("screen.published.no-date") : safe(when.value)}: ${safe(what)}`,
+        documentNamed(facts, source.material),
+      ].join("<br>"),
+    ),
     ...left.suggestions.map(({ finding, by, claim, things, reason }) =>
       [
         against(finding),

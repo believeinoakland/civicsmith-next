@@ -5,7 +5,7 @@ import type { LeftOutOfCase } from "@civicsmith/slice-case-document";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity } from "@civicsmith/substrate-entities";
-import { holdEventFound } from "@civicsmith/substrate-time";
+import { holdEventFound, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, value, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
@@ -148,6 +148,11 @@ export const Cases = casesObject({
       const acts = [{ determination, event: second, from: [], zone: null, fits: null }];
       slotsOf(w).determined = { ...NOTHING_DETERMINED, acts };
       assert.deepEqual((await standing(await compose(second))).get(second), [true, "named"]);
+
+      // One merged into another since goes by the id under which the draft holds it, so that it can be put back.
+      await w.done("ann", mergeEvents, { keep: first, absorb: alike, reason: "They are one meeting." });
+      const merged = await standing(await compose(alike));
+      assert.deepEqual([merged.get(alike), merged.has(first)], [[true, "named"], false]);
     },
 
   // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't

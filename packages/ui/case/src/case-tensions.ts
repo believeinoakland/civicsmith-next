@@ -186,6 +186,8 @@ function conflictRow(view: CaseView, draft: Draft, one: Conflict, isFirst: boole
     beneath: said(codeWord("case-checks", one.stated)),
     says: layout(
       "stack",
+      // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+      one.stated === "record_not_shown" ? layout("note", said("screen.case.points-to-source")) : null,
       sides(view, one),
       explaining(view, draft, { contradiction: one.conflict }, isFirst),
       acknowledged !== null

@@ -48,8 +48,11 @@ export function eventsLeftOut(
   const keyOf = (item: object): string => canonicalJson(asJson(item));
   const staying = new Set(making.events.flatMap(({ isOut, item }) => (isOut ? [] : [keyOf(item)])));
   const named = new Map<string, Named>();
+  // One left out goes by the id under which the draft holds it, by which it is put back, though it was merged since.
+  const heldAs = new Map(eventsOut(making.asked).map((id): [string, Id<string>] => [making.eventNow(id), id]));
   const told = making.events.map((one): EventsTold[number] => {
-    const { id: event, item, plain, isOut } = one;
+    const { id, item, plain, isOut } = one;
+    const event = isOut ? (heldAs.get(id) ?? id) : id;
     const its = { event, item: asJson(item) as unknown as EventsTold[number]["item"], bears: bears(one) };
     if (!isOut) return { ...its, stands: "in" };
     if (!its.bears) return { ...its, stands: "out" };

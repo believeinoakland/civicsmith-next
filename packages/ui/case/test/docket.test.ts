@@ -86,6 +86,8 @@ test("an owner is told what the docket owes and how to do it, and nobody else is
   const owner = whole("owner", { owes });
   assert.ok(owner.says("screen.docket.say-newer"));
   assert.ok(owner.says("screen.docket.other-side-hidden"));
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  assert.ok(owner.says("screen.docket.record-not-shown") && !owner.says("screen.docket.told-other-limited"));
   assert.ok(owner.says("screen.docket.withdraw-begin"));
   const member = whole("joined", { owes });
   for (const key of ["owes", "say-newer", "withdraw", "delete", "standing-give"])

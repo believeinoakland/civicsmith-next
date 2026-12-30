@@ -274,7 +274,7 @@ function oneCase(view: CeremonyView, draft: Draft): View {
           canPrepare ? strengths(view) : null,
           rulesStated(view, draft),
           leaves(view, draft),
-          ...computed(view),
+          ...computed(view, draft),
           named(view, draft),
           canPrepare ? photos(view) : null,
           isTheirs ? tensions(view, draft) : null,
