@@ -9948,6 +9948,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "A member declared this, so that the body can be compared with it. It doesn't settle whether the rule binds the body.",
   },
   "screen.standard.benchmark-for": { en: "Benchmark, not binding on" },
+  "screen.standard.binds-parts": {
+    en: "It also binds the departments and offices of a body that made or adopted it, but not one recorded as outside it.",
+  },
+  "screen.standard.binds-parts-adopted": {
+    en: "It also binds the departments and offices of a body that adopted it, but not one recorded as outside it.",
+  },
   "screen.standard.body": { en: "The body" },
   "screen.standard.body-help": { en: "The office or public body it is about." },
   "screen.standard.body-needed": { en: "Choose the body." },

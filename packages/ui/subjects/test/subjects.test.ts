@@ -2486,10 +2486,16 @@ test("an office's page lists what it is outside of, and a record of all of a bod
 
 const links = (...items: readonly object[]) => yes({ given: page(...items), more: {} });
 
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 test("nothing is said to bind nobody that a body made, that a law takes in, or whose links could not be read", () => {
   const none = "screen.standard.whom-none";
-  assert.ok(!rule({ issuer: { entity: "ENT-2" } }, {}, {}, { referential: links() }).keys.includes(none));
+  const by = (kind: string) => rule({ kind, issuer: { entity: "ENT-2" } }, {}, {}, { referential: links() }).keys;
+  assert.ok(!by("policy").includes(none));
+  // It binds the parts of whoever made it too, but where it is a standard that nobody adopted, or was decided.
+  const parts = ["policy", "ordinance", "standard", "court"].filter((kind) =>
+    by(kind).includes("screen.standard.binds-parts"),
+  );
+  assert.deepEqual(parts, ["policy", "ordinance"]);
   const taken = {
     id: "NRF-9",
     kind: "law_incorporates",
