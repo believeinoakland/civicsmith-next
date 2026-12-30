@@ -7,7 +7,7 @@
 // it finds is told to that member alone. It looks in what the record holds and nowhere else: it asks no outside host,
 // writes nothing to the record or to the log of looks, and nothing it finds is a fact until a member records it.
 //
-// Like the package that publishes signed cases, and no third, it is given what looks for a member who is away
+// Like `intake/source-parts`, it is given what looks for a member who is away
 // (`kernel/credentials`' `awayCredentials`). It looks for a member only at what that member asked for, by the search
 // they kept, and tells what is found to nobody else.
 // What the assistant answered is never kept here. It lives in the corpus, beside the index it asks.
@@ -469,7 +469,7 @@ export type ReaderFailed = "reader_failed";
  *  reads. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 // canon:s7qamn — Only when something new turns up does the assistant read it
-// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type StandingReader = {
   readonly allow: (
