@@ -14,6 +14,7 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import type { Finished, StepName } from "../../contract.ts";
+import { MAKER } from "../cloudflare/names.ts";
 import { missingSaid } from "./account.ts";
 import type { Fault } from "./asks.ts";
 import type { Flow, State } from "./flow.ts";
@@ -102,7 +103,7 @@ function waysOn(flow: Flow, fault: Fault, isUpdate: boolean): ViewPart {
 
 // canon:bs3rhx — An install resumes after a lost connection, completes or rolls back a partial state, and runs one at a time
 export function work(flow: Flow, state: State): ViewPart {
-  const { kept, isResumed, isSlow, barred, fault } = state;
+  const { kept, isResumed, isSlow, barred, fault, next } = state;
   const isUpdate = kept.does === "update";
   const head = heading(
     own(isUpdate ? "update.purpose" : "purpose"),
@@ -126,6 +127,8 @@ export function work(flow: Flow, state: State): ViewPart {
       : section(own("stop.heading"), [
           faultSaid(fault, kept.isBegun),
           isUpdate ? layout("note", runsNow(flow, state, fault)) : null,
+          // Only while images are made does it stand there, and nobody looked whether it does.
+          next === "image" ? layout("note", says("stop.maker", { name: MAKER })) : null,
           waysOn(flow, fault, isUpdate),
         ]),
     layout("sheet", ...STEPS.map((step) => stepSaid(step, state))),
@@ -160,6 +163,10 @@ export const checksSaid = ({ release, logging }: Finished): View =>
             }),
     }),
   );
+
+/** What of the installer's own Cloudflare refused to remove. */
+export const leftSaid = ({ left }: Finished): ViewPart =>
+  left.length === 0 ? null : layout("stack", ...left.map((name) => layout("note", says("done.left", { name }))));
 
 /** How the work ended. A page that was opened again afterwards has no password to show, and says so. */
 // canon:r5n5sz — A member whose upload fails is left unbound, never bound to nothing, and no success is reported over it
@@ -201,6 +208,7 @@ export function done(flow: Flow, state: State): ViewPart {
       }),
     ),
     section(own("done.checked"), checksSaid(finished)),
+    leftSaid(finished),
     missing.length === 0 ? null : section(own("done.missing"), layout("sheet", ...missing)),
     whole
       ? null

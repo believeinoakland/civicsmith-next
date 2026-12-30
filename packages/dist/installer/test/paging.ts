@@ -11,7 +11,7 @@ import { BUILD, browser, there } from "./world.ts";
 const images = {
   names: async () => ({ ok: true, value: [] }) as const,
   takeAway: async () => ({ ok: true, value: null }) as const,
-  clear: async () => ({ ok: true, value: null }) as const,
+  clear: async () => ({ ok: true, value: true }) as const,
 };
 
 /** A browser with a page of the installer's open, before an account that is ready: of an installer that holds the release

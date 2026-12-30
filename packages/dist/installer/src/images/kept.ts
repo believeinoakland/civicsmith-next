@@ -1,6 +1,6 @@
 // The images of an account as a removal asks for them.
 import type { ImagesKept } from "../remove.ts";
-import { helperGone } from "./helper.ts";
+import { helperCleared } from "./helper.ts";
 import { imageGone, imagesThere, leaveFor } from "./registry.ts";
 
 // canon:hcz2z9 — No install overwrites another instance's fleet
@@ -15,5 +15,5 @@ export const imagesKept: ImagesKept = {
     const leave = await leaveFor(asks, ["pull", "push"]);
     return leave.ok ? imageGone(asks, leave.value, name) : leave;
   },
-  clear: helperGone,
+  clear: helperCleared,
 };

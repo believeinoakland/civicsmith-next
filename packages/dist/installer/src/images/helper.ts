@@ -3,7 +3,7 @@ import type { ReadFile } from "@civicsmith/dist-bundler";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { type Asked, type MakingFailed, type Told } from "../../maker/wire.ts";
 import { workersIn } from "../account.ts";
-import { type Asks, addressNameOf, applicationsIn, spacesIn } from "../check/there.ts";
+import { type Asks, addressNameOf, applicationsIn, saysFreePlan, spacesIn } from "../check/there.ts";
 import { at, type Said, UNREAD } from "../cloudflare/call.ts";
 import { MAKER, MAKER_TAG } from "../cloudflare/names.ts";
 import { takeAway } from "../cloudflare/small.ts";
@@ -20,25 +20,43 @@ const [BASE, MACHINE] = ["cloudflare/debian-trixie", "standard-3"];
 
 const APPLICATIONS = (account: string): string => at`/accounts/${account}/containers/applications`;
 
+/** Whether the maker's Worker is there, and is the installer's. */
+async function helperStands({ permission, reach, account }: Asks): Promise<Said<boolean>> {
+  const workers = await workersIn(permission, reach, account);
+  if (!workers.ok) return workers;
+  const there = workers.value.find(({ name }) => name === MAKER);
+  return { ok: true, value: there?.tags.some((tag) => tag.startsWith(MAKER_TAG)) === true };
+}
+
 /** Takes the maker's Worker and its containers away, where they are there and are the installer's. */
 // canon:hcz2z9 — No install overwrites another instance's fleet
 export async function helperGone(asks: Asks): Promise<Said<null>> {
   const { permission, reach, account } = asks;
-  const workers = await workersIn(permission, reach, account);
-  if (!workers.ok) return workers;
-  const there = workers.value.find(({ name }) => name === MAKER);
-  if (there?.tags.some((tag) => tag.startsWith(MAKER_TAG)) !== true) return { ok: true, value: null };
+  const stands = await helperStands(asks);
+  if (!stands.ok) return stands;
+  if (!stands.value) return { ok: true, value: null };
   const [spaces, applications] = await Promise.all([spacesIn(asks), applicationsIn(asks)]);
   if (!spaces.ok) return spaces;
-  if (!applications.ok) return applications;
+  // An account that isn't on the paid plan any more tells of no containers. Its Worker goes all the same.
+  if (!applications.ok && !saysFreePlan(applications)) return applications;
   const own = new Set(spaces.value.filter(({ worker }) => worker === MAKER).map(({ id }) => id));
   // Its containers first: by the Worker alone they are known to be the installer's.
-  for (const { id, space } of applications.value) {
+  for (const { id, space } of applications.ok ? applications.value : []) {
     if (space === null || !own.has(space)) continue;
     const said = await permission.ask(reach, `${APPLICATIONS(account)}${at`/${id}`}`, { method: "DELETE" });
     if (!said.ok && said.status !== 404) return said;
   }
   return takeAway(permission, reach, account, MAKER);
+}
+
+/** Takes the maker away, and answers whether it is gone: it isn't where Cloudflare refuses that and it is seen to stand
+ *  there still. */
+export async function helperCleared(asks: Asks): Promise<Said<boolean>> {
+  const gone = await helperGone(asks);
+  if (gone.ok) return { ok: true, value: true };
+  if (gone.why !== "refused") return gone;
+  const stands = await helperStands(asks);
+  return stands.ok ? { ok: true, value: !stands.value } : stands;
 }
 
 /** Has the maker's Worker be there for the image that `mark` names, reached by whoever has `key`, and answers whether it

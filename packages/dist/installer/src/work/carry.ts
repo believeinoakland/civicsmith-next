@@ -6,8 +6,9 @@ import { begunWith, workersIn } from "../account.ts";
 import { check } from "../check/check.ts";
 import { imagesOf } from "../check/there.ts";
 import { refusalOf } from "../cloudflare/codes.ts";
+import { MAKER } from "../cloudflare/names.ts";
 import { goesOn, markOf } from "../form.ts";
-import { helperGone } from "../images/helper.ts";
+import { helperCleared } from "../images/helper.ts";
 import { giveUpLock, holderOf, noteChecked, takeLock } from "../lock.ts";
 import { openAddresses } from "../put/addresses.ts";
 import { putContainers } from "../put/containers.ts";
@@ -189,9 +190,9 @@ async function ended(work: Work, isResumed: boolean): Promise<Told<CarriedOn>> {
   const step = "hand_over";
   // Each image takes the maker away as it ends. One is left where the image it was at is no longer asked for.
   const { permission, reach, plan } = work;
-  const cleared = await helperGone({ permission, reach, account: plan.account });
-  if (!cleared.ok && cleared.why !== "refused") return refusalOf(cleared, step, work.hasMade);
-  const said = await handOver(work);
+  const cleared = await helperCleared({ permission, reach, account: plan.account });
+  if (!cleared.ok) return refusalOf(cleared, step, work.hasMade);
+  const said = await handOver(work, cleared.value ? [] : [MAKER]);
   if ("finished" in said) return { ok: true, value: said };
   if ("ok" in said) return refusalOf(said, step, work.hasMade);
   if (said.is === "stop") return stopped(work, step, said.code, said.detail);

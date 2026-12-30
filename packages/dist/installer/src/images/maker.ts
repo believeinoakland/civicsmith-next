@@ -9,7 +9,7 @@ import { at, type Failed, type Said, UNREAD } from "../cloudflare/call.ts";
 import { imageOf } from "../cloudflare/names.ts";
 import { digestOf, isFields } from "../read.ts";
 import type { ImageMaker, MadeImage } from "../work/work.ts";
-import { helperAsked, helperGone, helperUp, MAKER_PROGRAM } from "./helper.ts";
+import { helperAsked, helperCleared, helperUp, MAKER_PROGRAM } from "./helper.ts";
 import { digestThere, leaveFor, REGISTRY } from "./registry.ts";
 
 /** How long one image may take, in seconds. A large one is fetched, unpacked, packed and sent. */
@@ -101,7 +101,7 @@ export const makerOf = (read: ReadFile): ImageMaker => {
     if (!("ok" in made) || made.why !== "refused") return made;
     // Cloudflare said no to something of the maker's: the copy does without the image, and the work goes on.
     const { permission, reach, plan } = asked;
-    const gone = await helperGone({ permission, reach, account: plan.account });
+    const gone = await helperCleared({ permission, reach, account: plan.account });
     return !gone.ok && gone.why !== "refused" ? gone : FAILED;
   };
 };
@@ -110,9 +110,10 @@ const making =
   (read: ReadFile): ImageMaker =>
   async ({ permission, reach, release, plan, program, image, waited, credential }) => {
     const asks: Asks = { permission, reach, account: plan.account };
-    /** Ends it, with nothing of the maker's left in the account. */
+    /** Ends it, with nothing of the maker's left in the account but what Cloudflare refuses to remove, which the end of the
+     *  work looks for again and names. */
     const ends = async <T>(as: T): Promise<T | Failed> => {
-      const gone = await helperGone(asks);
+      const gone = await helperCleared(asks);
       return gone.ok ? as : gone;
     };
     const sources = await sourcesOf(release, program, image);

@@ -118,6 +118,6 @@ test("a removal reads every page of the registry, and takes an image with all it
 
   assert.deepEqual(await once(0), WORKING);
   assert.ok(account.workers.has(MAKER));
-  assert.deepEqual(await imagesKept.clear(asks), { ok: true, value: null });
+  assert.deepEqual(await imagesKept.clear(asks), { ok: true, value: true });
   isGone();
 });
