@@ -114,7 +114,8 @@ export const OPEN = table(
   ]),
 );
 
-/** The documents whose watching a project's owner declined, with why. */
+/** The documents whose watching a project's owner declined: by whom and when. Why stands in `DECLINED_WHY`, since these
+ *  rows can't be changed and an expunging of the document takes the reason alone; `reason` is empty here. */
 export const DECLINED = table(
   "declined",
   "append-only",
@@ -123,6 +124,18 @@ export const DECLINED = table(
   "exported",
   created((t) => [
     sql`CREATE TABLE ${t} (document TEXT NOT NULL, project TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+  ]),
+);
+
+/** Why an owner declined to have a document watched; no row once that was expunged, by itself or with the document. */
+export const DECLINED_WHY = table(
+  "declined_why",
+  "mutable",
+  ["document", "project"],
+  "project",
+  "exported",
+  created((t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, project TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY (document, project))`,
   ]),
 );
 
@@ -143,5 +156,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   NEWS,
   OPEN,
   DECLINED,
+  DECLINED_WHY,
   REACHED,
 ]);

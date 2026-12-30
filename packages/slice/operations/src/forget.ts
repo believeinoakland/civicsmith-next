@@ -1,6 +1,6 @@
 // What operations does as a document is expunged, in that very transaction: where the whole team could see it, its
 // address is closed and every act that would fetch it is stopped; where it was limited, only the acts judged against it
-// are. What stays names it no longer.
+// are. What stays names it no longer, and why an owner declined to have it watched goes.
 
 import { documentFacts } from "@civicsmith/intake-capture";
 import { type DocumentForgetter } from "@civicsmith/intake-withholding";
@@ -10,7 +10,7 @@ import { addressKey, closeAddress, haltAct, type StandingAct } from "@civicsmith
 import type { Found } from "../contract.ts";
 import { heldAct, stands } from "./sight.ts";
 import { type OperationsState, plan, runIn } from "./state.ts";
-import { ADDRESS, LOOK, SOURCE } from "./tables.ts";
+import { ADDRESS, DECLINED_WHY, LOOK, SOURCE } from "./tables.ts";
 import { textOrNull, written } from "./values.ts";
 
 /** Why such an act stopped, as its history and the item of it say. */
@@ -28,6 +28,8 @@ const actsOver = (state: OperationsState, document: string, key: string | null):
     .filter((act) => act !== null && stands(act)) as StandingAct[];
 
 function letGo(state: OperationsState, tx: Transaction, document: string): void {
+  // The reason may quote what went, and nobody could name the declining from now on to have it removed.
+  runIn(tx, sql`DELETE FROM ${DECLINED_WHY} WHERE document = ${document}`);
   runIn(
     tx,
     sql`UPDATE ${LOOK} SET word = 'indeterminate', found = ${written(GONE)}, settled = 1, check_ms = NULL WHERE document = ${document} AND settled = 0`,

@@ -210,7 +210,8 @@ export const FELL = table(
 
 // ---- proposals and positions ----
 
-/** What a reading of a policy proposed, held apart from every set until a member decides it; its words are apart. */
+/** What a reading of a policy proposed, held apart from every set until a member takes it up; set aside, taken up, or
+ *  both, it says by whom and when; its words are apart. */
 // canon:3c03sk — Proposal
 export const PROPOSAL = table(
   "proposal",

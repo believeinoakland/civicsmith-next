@@ -9,6 +9,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Parameters<typeof declareTable>[0]> = {},
+  since: readonly ((table: Creating) => readonly Statement[])[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -18,7 +19,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...since].map((statements, at) => ({ step: at + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
@@ -79,7 +80,8 @@ export const REMOVED = table("removed", (t) => [
 ]);
 /** How a proposed theory stands (`THEORY_MOVES`), and what it names (`names`): each matter and norm, with whose it was
  *  then, by which the proposal is still told of once one is held no longer. Once a packet took it, it goes with that packet in a
- *  purge, its words too; until then it is of no bundle (`packet` is `NULL`). */
+ *  purge, its words too; until then it is of no bundle (`packet` is `NULL`). Who set it aside and when stay as a packet
+ *  takes it, beside who took it. */
 export const PROPOSAL = table(
   "proposal",
   (t) => [
@@ -87,6 +89,7 @@ export const PROPOSAL = table(
     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
   ],
   { key: ["proposal"], exportClass: "never", bundleColumn: "packet" },
+  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN taken_at TEXT`]],
 );
 /** What a proposal says, and why it was set aside. */
 export const PROPOSAL_WORDS = table(

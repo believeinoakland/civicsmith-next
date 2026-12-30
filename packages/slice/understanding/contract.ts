@@ -85,9 +85,9 @@ import type {
   Acceptance,
   DraftMark,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   Uptake,
@@ -628,8 +628,9 @@ export const weighSideBySide: Op<
 // ---- the system's own hypotheses ----
 
 // What becomes of a proposal. It has a list of decisions, each made for a side, and is open to a call that sees none of
-// them. Which project is hidden is read at each reading: P made discoverable, its proposals are the team's and the
-// decisions made for it everybody's, and hidden again both turn back. Nothing leads out of "set aside".
+// them, set aside to one that sees no more than its setting aside, and taken up to one that sees it taken up. Which
+// project is hidden is read at each reading: P made discoverable, its proposals are the team's and the decisions made
+// for it everybody's, and hidden again both turn back.
 //
 //   proposal          act                                          decision seen by         then open to
 //   the team's        taken up, for no project or one not hidden   everybody                nobody
@@ -638,6 +639,8 @@ export const weighSideBySide: Op<
 //   kept to hidden P  taken up for P, or set aside                 readers of P's thinking  nobody
 //   kept to hidden P  taken up for another project, or for none    refused as `proposal_kept`
 //   kept to hidden P  `takeUpHypothesisForTeam`                    who sees the question    nobody
+//   set aside         taken up, as one that is open                as in that row above     as in that row, set aside
+//                                                                                          still, not open
 //   any               its words, or a document it names, expunged  everybody                nobody
 
 /** What is proposed as a hypothesis: the question; the project a member proposes it from, which they have joined, or
@@ -727,18 +730,21 @@ export type HypothesisProposed = OpenProposal<HypothesisProposal> & {
   readonly keptTo: Id<string> | null;
 };
 /** Takes a question, or `null` for any, and what is asked of open proposals, and answers those open to the call, as the
- *  table of this section has it. One that names anything the call may not see is left out. That one the team sees was
- *  decided on for a hidden project is not said, since it would tell of the project. */
+ *  table of this section has it, or with `aside` those that it sees set aside; by `about`, those alone on questions or
+ *  for projects named. One that names anything the call may not see is left out. That one the team sees was decided on
+ *  for a hidden project is not said, since it would tell of the project: one set aside before everybody and taken up
+ *  for that project is without `taken` for whoever may not learn of it, who may take it up too. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:m3nb22 — A count is a disclosure
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 export const openHypothesisProposals: Op<
-  OpenProposalsAsked & { readonly question: string | null },
+  ProposalsAsked & { readonly question: string | null },
   readonly HypothesisProposed[],
   ArgumentsMalformed | QuestionUnknown,
   "look"
 > = openHypothesisProposalsImpl;
-/** The proposal is not held, or names something the call may not see; or, to an act, was decided on already, as far as
- *  the call may see; all alike. */
+/** The proposal is not held, or names something the call may not see; or, to an act, was taken up already, or set aside
+ *  where the act is to set it aside, as far as the call may see; all alike. */
 export type ProposalUnknown = "proposal_unknown";
 /** What became of a proposal: taken up, how, as which hypothesis, `null` for one the call may not see, by whom and
  *  when; or set aside. */
@@ -755,7 +761,7 @@ export type ProposalDecided =
 /** Takes a proposal, open or decided on, and answers it as it was proposed, but for a project the call may not learn of
  *  (`HypothesisProposed`), with how it was worked out, from what and what each part contributed, `null` once its words
  *  were expunged; and what was decided of it, of what the call may see, the oldest first: none while it is open, and
- *  more than one only where it was taken up for a hidden project too. */
+ *  more than one only where it was taken up for a hidden project too, or after it was set aside. */
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -821,8 +827,8 @@ export const takeUpHypothesisForTeam: Op<
   | TextMalformed,
   "authored"
 > = takeUpHypothesisForTeamImpl;
-/** Takes a proposal and why, or `null`, and sets it aside for good. It is kept, with the reason
- *  (`readHypothesisProposal`). Rung: terminal. */
+/** Takes a proposal and why, or `null`, and sets it aside: it is no longer open, and it is kept apart with
+ *  who set it aside, when and why, until a member takes it up. Rung: reversible, by `takeUpHypothesis`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setHypothesisAside: Op<SettingAside, ProposalSetAside, ActRefused | ProposalUnknown, "authored"> =
   setHypothesisAsideImpl;

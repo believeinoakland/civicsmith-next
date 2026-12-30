@@ -238,8 +238,7 @@ export const adoptOption: typeof C.adoptOption = act("adopt_option", PARSE.adopt
 export const setOptionProposalAside: typeof C.setOptionProposalAside = act(
   "set_option_proposal_aside",
   PARSE.setOptionProposalAside,
-  "terminal",
-  { asksPassword: false },
+  "reversible",
 );
 export const legalBeside: typeof C.legalBeside = look("legal_beside", PARSE.legalBeside, {
   purpose:

@@ -42,12 +42,12 @@ import { KEPT, MARK_KEY, PACKET, PIN, PROPOSAL, PROPOSAL_WORDS, THEORY, VERSION,
 import { accept, keyOf, must, refuse } from "./values.ts";
 
 /** How a proposed theory stands, and what moves it on. Taken, it may be named again by the packet that took it, and
- *  by no other; set aside, nothing moves it. */
+ *  by no other; set aside, a packet may still take it. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const THEORY_MOVES = {
   open: { take: "taken", set_aside: "aside" },
   taken: {},
-  aside: {},
+  aside: { take: "taken" },
 } as const satisfies Readonly<Record<string, Readonly<Partial<Record<"take" | "set_aside", string>>>>>;
 export type TheoryState = keyof typeof THEORY_MOVES;
 /** The state a move leads to, or `null` where a theory that stands so isn't moved by it. */

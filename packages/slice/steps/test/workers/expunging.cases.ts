@@ -352,6 +352,9 @@ export const Cases = casesObject({
       [await gone(declined), await gone(taken), await gone(open)],
       ["accepted", "accepted", "nothing_there"],
     );
+    const apart = { question: null, request: null, after: null, limit: 10, aside: true };
+    assert.deepEqual(await w.done("ann", C.openStepProposals, apart), []);
+    assert.equal(await w.refused("ann", C.acceptStep, { proposal: declined, ...accepting }), "proposal_unknown");
     // Why they went is kept nowhere, since nobody could read it or take it away.
     assert.deepEqual(w.keeps(REASON), []);
     const asked = { question: null, request: null, after: null, limit: 10 };

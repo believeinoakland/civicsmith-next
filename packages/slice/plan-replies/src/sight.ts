@@ -180,6 +180,11 @@ export function shown(state: State, ctx: CallContext, at: PlanAt, held: Held): C
     at: held.at as C.OptionProposed["at"],
     became:
       held.option !== null ? { option: held.option as OptionId } : held.stands === "set_aside" ? "set_aside" : null,
+    // Why may quote what the words said, and goes with them. No machine is told of it, or it would draw on it.
+    ...(held.aside === null || ctx.class === "assistant"
+      ? {}
+      : { aside: states === null ? { ...held.aside, reason: null } : held.aside }),
+    ...(held.taken === null || ctx.class === "assistant" ? {} : { taken: held.taken }),
   });
   if (held.option !== null) {
     const now = adoptedProposal(state.given.plans, ctx, held.option as OptionId);

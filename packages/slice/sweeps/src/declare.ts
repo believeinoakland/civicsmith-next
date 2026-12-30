@@ -18,7 +18,7 @@ import {
   type ProposalHeld,
   type Proposed,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   type WorkKind,
@@ -253,7 +253,7 @@ type ProposeCode = typeof C.proposeStanding extends Op<infer _A, infer _T, infer
 
 export const openStandingProposals: typeof C.openStandingProposals = look(
   "open_standing_proposals",
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
 );
 
 export const acceptStanding: typeof C.acceptStanding = authored(

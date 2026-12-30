@@ -41,16 +41,14 @@ test("every act is a member's at the rung its contract states, and the assistant
       .filter(({ weight }) => weight?.rung === rung)
       .map(({ name }) => String(name))
       .sort();
-  assert.deepEqual(at("reversible"), ["ask_for_judgments", "ask_for_respects", "explore_respect", "take_up_candidate"]);
-  const terminal = ["set_aside_recommendation"];
-  assert.deepEqual(at("terminal"), terminal);
-  assert.deepEqual(
-    acts
-      .filter(({ weight }) => weight?.neverUndone)
-      .map(({ name }) => String(name))
-      .sort(),
-    terminal,
-  );
+  assert.deepEqual(at("reversible"), [
+    "ask_for_judgments",
+    "ask_for_respects",
+    "explore_respect",
+    "set_aside_recommendation",
+    "take_up_candidate",
+  ]);
+  assert.deepEqual([at("terminal"), acts.filter(({ weight }) => weight?.neverUndone)], [[], []]);
   assert.equal(at("reasoned").length, acts.length - 5);
   const others = described.filter(({ nature }) => nature !== "authored");
   assert.deepEqual(

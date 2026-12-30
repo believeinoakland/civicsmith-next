@@ -31,7 +31,7 @@ import { CONTRADICTION_PAGE_MAX, DAY_MS } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
 import { batches } from "./pages.ts";
 import { orderAfter, positionAt } from "./positions.ts";
-import { recommendedOn, shownRecommendation } from "./recommendations.ts";
+import { asideOn, recommendedOn, shownRecommendation } from "./recommendations.ts";
 import { isUnstated, Stated } from "./shown.ts";
 import { pairKey } from "./sides.ts";
 import { Eyes } from "./sight.ts";
@@ -162,6 +162,8 @@ export async function shownOf(stated: Stated, one: Candidate, standing = standin
       standing.state === "open" || (standing.state === "explained" && taken === null)
         ? recommendedOn(eyes, one).map(shownRecommendation)
         : [],
+    // What a member set aside is no machine's to draw on.
+    setAside: eyes.ctx.class === "interface" ? asData(asideOn(eyes, one)) : [],
     facts: await factsOn(stated, one.a, one.b),
     waitsFor: waitsFor(eyes, one, standing),
     removed: removedSeen(eyes, one.id, standing.acts),

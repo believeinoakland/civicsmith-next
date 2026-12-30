@@ -18,7 +18,7 @@ import {
   declareWorkKind,
   openProposalsShape,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -169,7 +169,7 @@ export const PARSE = {
   claimsSetAside: parser<ArgsOf<typeof C.claimsSetAside>>(page),
   askForResponses: parser<ArgsOf<typeof C.askForResponses>>({ case: text }),
   suggestResponse: carrying(parseProposed<C.ResponseSuggestion>, ({ proposal }) => suggestion(proposal)),
-  openSuggestedResponses: parseOpenProposalsAsked,
+  openSuggestedResponses: parseProposalsAsked,
   takeUpResponse: takingUp,
   setResponseAside: parseSettingAside,
   expungeFromDocketInbox: parser<ArgsOf<typeof C.expungeFromDocketInbox>>({
@@ -228,7 +228,7 @@ export const takeUpResponse: typeof C.takeUpResponse = act("take_up_response", P
 export const setResponseAside: typeof C.setResponseAside = act(
   "set_response_aside",
   PARSE.setResponseAside,
-  "terminal",
+  "reversible",
 );
 export const expungeFromDocketInbox: typeof C.expungeFromDocketInbox = act(
   "expunge_from_docket_inbox",

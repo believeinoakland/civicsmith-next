@@ -60,6 +60,7 @@ type Field<T> = (value: unknown) => T | undefined;
 
 const text: Field<string> = (value) => (typeof value === "string" ? value : undefined);
 const number: Field<number> = (value) => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
+const truth: Field<boolean> = (value) => (typeof value === "boolean" ? value : undefined);
 const orNull =
   <T>(field: Field<T>): Field<T | null> =>
   (value) =>
@@ -74,12 +75,26 @@ const loose =
   (value) =>
     isObject(value) ? (value as T) : undefined;
 
-/** A parser for arguments of the given fields: an object holding each of them, of its type, and nothing else. */
-function parser<A extends object>(fields: { readonly [K in keyof A]-?: Field<A[K]> }): (input: unknown) => Parsed<A> {
+/** A parser for arguments of the given fields: an object holding each of them, of its type, and nothing else, but that
+ *  those named in `optional` may be left out. */
+function parser<A extends object>(
+  fields: { readonly [K in keyof A]-?: Field<A[K]> },
+  optional: readonly (keyof A)[] = [],
+): (input: unknown) => Parsed<A> {
   return (input) => {
-    if (!isObject(input) || !keysAre(input, Object.keys(fields))) return refuse("arguments_malformed");
+    if (!isObject(input)) return refuse("arguments_malformed");
+    const stated = Object.entries<Field<unknown>>(fields).filter(
+      ([key]) => Object.hasOwn(input, key) || !optional.includes(key as keyof A),
+    );
+    if (
+      !keysAre(
+        input,
+        stated.map(([key]) => key),
+      )
+    )
+      return refuse("arguments_malformed");
     const out: { [key: string]: unknown } = {};
-    for (const [key, field] of Object.entries<Field<unknown>>(fields)) {
+    for (const [key, field] of stated) {
       const value = field(input[key]);
       if (value === undefined) return refuse("arguments_malformed");
       out[key] = value;
@@ -260,7 +275,7 @@ export const readNamedRequest: typeof C.readNamedRequest = look(
 
 export const proposedWatches: typeof C.proposedWatches = look(
   "proposed_watches",
-  parser<Args<typeof C.proposedWatches>>({ project: orNull(text), ...paged }),
+  parser<Args<typeof C.proposedWatches>>({ project: orNull(text), aside: truth, ...paged }, ["aside"]),
 );
 
 export const declineWatch: typeof C.declineWatch = authored(

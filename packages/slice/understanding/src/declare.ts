@@ -16,10 +16,10 @@ import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@c
 import {
   type Acceptance,
   declareWorkKind,
-  type OpenProposalsAsked,
   openProposalsShape,
+  type ProposalsAsked,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -229,8 +229,8 @@ export const PARSE = {
     hypothesisProposed(proposal),
   ),
   askForHypotheses: parser<ArgsOf<typeof C.askForHypotheses>>({ question: text }),
-  openHypothesisProposals: enveloped<OpenProposalsAsked, { readonly question: string | null }>(
-    parseOpenProposalsAsked,
+  openHypothesisProposals: enveloped<Required<ProposalsAsked>, { readonly question: string | null }>(
+    parseProposalsAsked,
     { question: orNull(text) },
   ),
   readHypothesisProposal: parser<ArgsOf<typeof C.readHypothesisProposal>>({ proposal: text }),
@@ -426,8 +426,7 @@ export const takeUpHypothesisForTeam: typeof C.takeUpHypothesisForTeam = act(
 export const setHypothesisAside: typeof C.setHypothesisAside = act(
   "set_hypothesis_aside",
   PARSE.setHypothesisAside,
-  "terminal",
-  { asksPassword: false },
+  "reversible",
 );
 
 // ---- what the system noticed ----
