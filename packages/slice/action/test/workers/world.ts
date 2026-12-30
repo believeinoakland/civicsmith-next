@@ -6,6 +6,7 @@ import { type PackageDeclaration, type Transaction, transact } from "@civicsmith
 import {
   ACTION_KEEPING_PACKAGE,
   ACTION_TYPES,
+  type CasesAccepted,
   ownActsReader,
   startActionKeeping,
 } from "@civicsmith/slice-action-keeping";
@@ -43,6 +44,9 @@ import {
   startActions,
 } from "../../contract.ts";
 
+/** What the accepted cases of other teams state, which a test sets, since none is brought in here. */
+export const acceptedOf = starter("accepted-cases", (): { states: ReturnType<CasesAccepted> } => ({ states: [] }));
+
 const kept = starter("slice-action-keeping", (w) => {
   const own = w.holds(ACTION_KEEPING_PACKAGE);
   const { authority } = w;
@@ -60,6 +64,7 @@ const kept = starter("slice-action-keeping", (w) => {
       organisations: organisationsOf(w),
       sources: sourcesOf(w),
       cases: casesOf(w),
+      accepted: () => acceptedOf(w).states,
       stances: stancesOf(w),
       joined: authority.joined,
       owners: authority.owners,
@@ -123,7 +128,7 @@ export const words = (text: string) => ({ words: text, drafted: null });
 /** What an action to an office states, as far as a test says nothing else. */
 export const states = (office: string, given: Partial<ActionAsked> = {}): ActionAsked => ({
   ...{ project: TIPS, kind: "records_request", name: words("The lease of the pier"), asks: null },
-  ...{ to: { is: "office", office }, rests: [], claimsBreach: false, override: null, replyOwed: null },
+  ...{ to: { is: "office", office }, rests: [], replyOwed: null },
   ...{ follows: null, forStep: null },
   ...given,
 });
