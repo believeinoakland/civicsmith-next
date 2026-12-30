@@ -94,6 +94,7 @@ import {
 import { judgedHeld, judgedOtherwise, toldNow } from "./judged.ts";
 import { calculationTold, isRowsKept } from "./kept.ts";
 import { notedBy } from "./noted.ts";
+import { readOtherwise } from "./otherwise.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
 import { areAllConcerned, type Concerned, figuresMarked, isConcerned, seesMark } from "./read-apart.ts";
@@ -995,7 +996,7 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
         const isOwn = (one: Staling) => one.by === `${JUDGED}${one.id}` || one.by === `${JUDGED}${id}`;
         const own = standing.filter(isOwn);
         const figures =
-          judgedHeld(state, row) === null
+          judgedHeld(state, row) === null && row.target === null
             ? { stay: [], made: [], read: 0 }
             : figuresMarked(
                 state,
@@ -1047,8 +1048,8 @@ const tableCauses = (state: AnalysisState, ctx: CallContext, input: string, tabl
     : supersessionsOf(state.datasets, ctx, table).map((by) => ({ input, by }));
 
 /** Why a calculation's inputs no longer read as they were computed over: one unreadable, its fingerprint changed, a
- *  table superseded, or a calculation stale, whose causes it takes on. Whether its figures are read otherwise is asked
- *  beside this (`judgedOtherwise`), by which a table that another input is a state of is told as superseded too.
+ *  table superseded, or a calculation stale, whose causes it takes on. Whether its figures or its target are
+ *  read otherwise is asked beside this (`readOtherwise`), by which a table that another input is a state of is told as superseded too.
  *  How a table, a set or a draw stands is told without its rows, which are never loaded for it. */
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 function inputCauses(state: AnalysisState, ctx: CallContext, row: Row): readonly Cause[] {
@@ -1080,7 +1081,7 @@ export function movedFor(state: AnalysisState, ctx: CallContext, row: Row, asked
   if (statusSeen(state, ctx, row) === "stale") return true;
   const causes = row.workbook === null ? inputCauses(state, ctx, row) : bindingCauses(state, ctx, text(row.id));
   if (causes.some(({ by }) => by === null || causeSeen(state, ctx, by))) return true;
-  if (judgedOtherwise(state, ctx, row) !== null) return true;
+  if (readOtherwise(state, ctx, row) !== null) return true;
   // A calculation keeps its result when its own input moves, so each one taken as an input is asked in its turn, once.
   return inputsHeld(state, text(row.id)).some(({ ref }) => {
     if (!("calculation" in ref) || asked.has(ref.calculation)) return false;
