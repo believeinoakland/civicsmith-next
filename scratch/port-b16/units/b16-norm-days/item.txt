@@ -1,0 +1,12 @@
+/** Takes the handle, the context, a norm and a portion's path (`null` for the whole), and answers, in order, each day on
+ *  which what `inForce`, `versionInForce` or `overridesAt` answers of it, or of another version of its instrument, may
+ *  turn: from one to the next none does. So over several days ask on the first, and on each of these up to the last.
+ *  What bounds it at no day the call may read gives none; no day says what turns on it. */
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
+// canon:7twzkr — The in-force read writes nothing
+export const inForceTurns: (
+  norms: Norms,
+  ctx: CallContext,
+  ask: { readonly norm: NormId; readonly path: PortionPath | null },
+) => Outcome<readonly string[], NormUnknown | PortionUnknown> = inforce.inForceTurns;
+
