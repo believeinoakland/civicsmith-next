@@ -1,0 +1,10 @@
+(node:10944) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b14-binds
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/norm-binding packages/edge/words
+
+STOPPED before anything ran: main has changed what these rest on, so they would run again: @civicsmith/edge-words#test
+Take main in first: git merge origin/main. To test what stands here all the same: --behind-main
+ ELIFECYCLE  Command failed with exit code 1.
+exit 1

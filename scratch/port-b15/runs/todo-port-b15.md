@@ -23,3 +23,6 @@
 - Arch #33 follows #32; numbers shared with Port: 1246 = duties step 2 (taken by us, Port told). Tell Arch #33: 1243 (1282), 1246, narrowing of 12mkqr
 - CORRECTED: 1246, 1247 are Port's; duties step 2 = 1248; next free 1249. Port's claude/small-p34-1 changes slice/question-reading + filings: sm-b15-small takes it in; its claude/br-14a adds maySeeCase to case-checks. Port writes 12a against the 1244 signatures
 - numbers SETTLED: 1246 small-p34-1, 1247 br-14a (Port), 1248 duties step 2. ny1hrh6fv is DONE by Port on small-p34-1: taken out of sm-b15-small (only nxx50srhd stays)
+- 1229 part 3 READ, ready (unit.md, read.md; ff7ac93fa). Item 1249 taken (Port told). 3d (240 lines, 16 packages, no migration: ask by the run's credential) BUILDER going on claude/sm-b15-aside-beneath; lands with duties step 2 + small as "joint-low". NEXT free slot: builder of 3a+3b on sm-b15-aside-screens (3a's 15 lines of 1244 last); then 3c. Then the sorter
+- Eight flaws raised on substrate (nc23kf9ca nzcs8ydz5 n2xz2zzgr nkcdbyckc naf0jaa38 n3ma5r8b9 nwjgjzsbz n3h4ytmfa): 3d closes them. For Port: aside in openDraftings, openActionProposals, openComparisons
+- 1282 MERGED (item 1243). Tell Arch #33: 1278, 1282
