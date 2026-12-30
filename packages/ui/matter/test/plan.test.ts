@@ -20,7 +20,7 @@ const planOn = (change: Partial<PlanGiven> = {}, position: "joined" | "none" = "
       plan: given.is === "read" ? ({ is: "read", value: { given: given.value, each } } as Reading<never>) : WAITS,
       own: read<Answer<"ownProjects">>(
         position === "joined"
-          ? [{ project: "PROJ-1", name: "Repairs", position, administrator: false, sight: "full", active: true }]
+          ? [{ project: "PROJ-1", name: "Repairs", position, administrator: false, sight: "hidden", active: true }]
           : [],
       ) as Reading<never>,
       court: read<Answer<"courtNotice">>({ tell: false, told: [] }) as Reading<never>,
