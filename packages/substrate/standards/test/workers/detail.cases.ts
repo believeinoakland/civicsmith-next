@@ -208,6 +208,7 @@ export const Cases = casesObject({
       const ordinance = await norm(w, { issuer: { entity: board } }, actDoc);
       await wrote(w, holdPortion, { norm: ordinance.id, path: "§ 3(b)", passage: page(actDoc, 0), requires: [] });
       const adopted = await wrote(w, recordAdoption, {
+        takes: { whole: true },
         norm: code.id,
         body: null,
         act: { norm: ordinance.id },
@@ -221,6 +222,7 @@ export const Cases = casesObject({
       assert.deepEqual(adoptionDetail(w.standards, w.ctx.bo, adopted), expected);
       for (const mode of ["voluntary", "by_accreditation"]) {
         const again = await wrote(w, recordAdoption, {
+          takes: { whole: true },
           norm: code.id,
           body: null,
           act: { norm: ordinance.id },
@@ -233,6 +235,7 @@ export const Cases = casesObject({
       }
       // canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
       const twice = await wrote(w, recordAdoption, {
+        takes: { whole: true },
         norm: code.id,
         body: null,
         act: { norm: ordinance.id },
@@ -275,6 +278,7 @@ export const Cases = casesObject({
       const code = await standard(w);
       const ordinance = await norm(w, { issuer: { entity: board } }, actDoc);
       const base = {
+        takes: { whole: true },
         norm: code.id,
         body: null,
         act: { norm: ordinance.id },
@@ -326,6 +330,7 @@ export const Cases = casesObject({
       hidden,
     );
     const adopted = await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: code.id,
       body: null,
       act: { norm: order.id },
@@ -340,6 +345,7 @@ export const Cases = casesObject({
     const ordinance = await norm(w, { issuer: { entity: board } }, actDoc);
     const law = await norm(w, { citation: "P.E.B.L. § 14", issuer: { entity: board } }, captured(w));
     const ofLaw: Adoption = await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: law.id,
       body: null,
       act: { norm: ordinance.id },
@@ -361,6 +367,7 @@ export const Cases = casesObject({
       const hidden = captured(w, { restrictedTo: [PROJECT_A] });
       const meeting = await attestedEvent(w, hidden, "2021-06-01", "meeting", [board]);
       const byEvent = await wrote(w, recordAdoption, {
+        takes: { whole: true },
         norm: code.id,
         body: board,
         act: { event: meeting.id },
@@ -377,6 +384,7 @@ export const Cases = casesObject({
       const actDoc = captured(w);
       const ordinance = await norm(w, { issuer: { entity: board } }, actDoc);
       const fromHidden = await wrote(w, recordAdoption, {
+        takes: { whole: true },
         norm: code.id,
         body: null,
         act: { norm: ordinance.id },

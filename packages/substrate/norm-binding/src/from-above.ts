@@ -1,26 +1,34 @@
 // What holds for a body as a part of others: the norms that these issued or adopted, and the records of an office as
 // outside, by which such a norm doesn't hold for it nor for what is part of it.
+import type { PortionPath } from "@civicsmith/found-passages";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { Norm } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { holdsOn, isCounted } from "./adoption-ends.ts";
 import { leadsThrough, type Walked, wayTo } from "./bodies-above.ts";
 import { rowSeen } from "./facts.ts";
 import type { Ground } from "./grounds.ts";
 import { beside } from "./part-on.ts";
+import type { Force } from "./provisions.ts";
 import { outsideHeldAt } from "./removed.ts";
 import { boundDays, text } from "./shapes.ts";
-import { adoptionEvents, standing, startedBy } from "./standing.ts";
+import { standing } from "./standing.ts";
 import { type BindingState, isDecision } from "./state.ts";
+import { factReaches, heldPerhaps } from "./taken.ts";
 
-/** What is asked of a norm for a body: the body to read in a body's place; whether one is the body asked about; the
- *  bodies that it leads up to on the day, walked only once something is asked of them; and what counts for nothing. */
+/** What is asked of a norm for a body: the portion of it, or `null` for the whole; the body to read in a body's place;
+ *  whether one is the body asked about; the
+ *  bodies that it leads up to on the day, walked only once something is asked of them; how the norms stood on it; and what
+ *  counts for nothing. */
 export type AskedOf = {
+  readonly path: PortionPath | null;
   readonly readAs: (body: string) => EntityId;
   readonly isAsked: (body: string) => boolean;
   readonly walk: () => Walked;
   readonly date: string;
+  readonly force: Force;
   readonly without: ReadonlySet<string>;
 };
 
@@ -30,29 +38,33 @@ export type AskedOf = {
 // canon:kbbgga — A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
 export const isCarried = ({ kind }: Pick<Norm, "kind">): boolean => kind !== "standard" && !isDecision(kind);
 
-/** A body that issued a norm or adopted it: whether the norm holds for its parts by that on the day, or that can't be told;
- *  neither where the adoption starts later. */
+/** A body that issued a norm or adopted it: whether the norm holds for its parts by that on the day, or why that can't be
+ *  told; neither where the adoption starts later or had ended. */
 type Holder = {
   readonly body: EntityId;
   readonly by: { readonly issued: true } | { readonly adoption: C.BindingFactId };
   readonly row: Row | null;
   readonly started: boolean;
-  readonly unsure: boolean;
+  readonly unsure: C.BindingUndetermined | null;
 };
 
-/** Each that issued or adopted a norm; that a standard was issued by one is told by `issuer` alone. */
+/** Each that issued or adopted a norm, but by an adoption that says nothing of the portion asked about; that a standard was
+ *  issued by one is told by `issuer` alone. */
 function holdersOf(state: BindingState, ctx: CallContext, norm: Norm, asked: AskedOf) {
-  const { readAs, date, without } = asked;
+  const { readAs, without } = asked;
   const by = "entity" in norm.issuer && !without.has(norm.issuer.entity) ? readAs(norm.issuer.entity) : null;
   const issued: readonly Holder[] =
-    by !== null && isCarried(norm) ? [{ body: by, by: { issued: true }, row: null, started: true, unsure: false }] : [];
+    by !== null && isCarried(norm) ? [{ body: by, by: { issued: true }, row: null, started: true, unsure: null }] : [];
   const adopted = isDecision(norm.kind)
     ? []
     : standing(state, ctx, "adoption", norm.id, null)
-        .filter((row) => ![text(row.id), text(row.body), ...adoptionEvents(row)].some((one) => without.has(one)))
-        .map((row): Holder => {
+        .filter((row) => isCounted(row, without))
+        .flatMap((row): readonly Holder[] => {
+          const reach = factReaches(state, row, norm, asked.path);
+          if (reach === "gone") return [];
           const adoption = { adoption: text(row.id) as C.BindingFactId };
-          return { body: readAs(text(row.body)), by: adoption, row, ...startedBy(state, ctx, row, date) };
+          const holder = { body: readAs(text(row.body)), by: adoption, row, ...holdsOn(state, ctx, row, asked) };
+          return [reach === "holds" ? holder : heldPerhaps(holder)];
         });
   return { issuer: by, holders: [...issued, ...adopted] };
 }
@@ -92,7 +104,7 @@ function outsideOn(
   { issuer, holders }: ReturnType<typeof holdersOf>,
 ): readonly Outside[] {
   const { readAs, date, without } = asked;
-  const from = new Set(holders.filter((one) => one.started || one.unsure).map(({ body }) => body));
+  const from = new Set(holders.filter((one) => one.started || one.unsure !== null).map(({ body }) => body));
   if (issuer !== null) from.add(issuer);
   return outsideHeldAt(state, norm, (body) => from.has(readAs(body)))
     .filter(
@@ -160,16 +172,16 @@ export function fromAbove(state: BindingState, ctx: CallContext, norm: Norm, ask
     ({ holder: { body, by, started, unsure }, way: { part, lines }, doubt }): readonly Ground[] => {
       if (part === "no") return [];
       const basis = { partOf: { body, lines, by } };
-      if (!started && !unsure) return [{ basis, holds: false, unsure: null }];
+      if (!started && unsure === null) return [{ basis, holds: false, unsure: null }];
       if (doubt !== null) return [{ basis, holds: false, unsure: doubt }];
-      return [{ basis, holds: started, unsure: unsure ? UNTOLD_DATE : null }];
+      return [{ basis, holds: started, unsure }];
     },
   );
   // A record is named where some way to a body that holds the norm leads through the office.
   const cutting = outside.filter((one) =>
     ways.some(
       ({ holder, cuts }) =>
-        (holder.started || holder.unsure) && cuts.includes(one) && leadsThrough(walk, one.office, holder.body),
+        (holder.started || holder.unsure !== null) && cuts.includes(one) && leadsThrough(walk, one.office, holder.body),
     ),
   );
   const groundsOf = (all: readonly Outside[]) => all.flatMap((one) => told.get(one)?.ground ?? []);

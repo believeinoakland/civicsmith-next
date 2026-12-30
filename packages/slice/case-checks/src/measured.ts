@@ -10,7 +10,7 @@ import {
   bodiesBound,
   outsideAll,
 } from "@civicsmith/substrate-norm-binding";
-import type { NormId } from "@civicsmith/substrate-norms";
+import { type NormId, normOf, overridesAt, relationsAt } from "@civicsmith/substrate-norms";
 import {
   lineSeenBy,
   linesAboveMark,
@@ -35,8 +35,49 @@ function aboveOf({ given }: State, body: string) {
 const alikeOf = ({ given }: State, bodies: readonly string[]): readonly string[] => [
   ...new Set(bodies.flatMap((one) => officesReadAlike(given.organisations, one as EntityId) as readonly string[])),
 ];
+/** An override is listed by its owner whatever day is asked. */
+const ANY_DAY = "2000-01-01";
+/** The norms by whose own force it is told whether the standard binds: each that leads to it, each law that imposes one of
+ *  them and each act by which one was adopted; and each that displaces the section by which one of these does so. */
+function normsBehind({ given }: State, leads: readonly BindingTurnsOn[]): readonly NormId[] {
+  const over = leads
+    .flatMap(({ provisions }) => provisions)
+    .flatMap((one) => {
+      const read = overridesAt(given.norms, given.whole(), { ...one, date: ANY_DAY });
+      return read.ok ? read.value.map(({ override }) => override.by.norm) : [];
+    });
+  return [...new Set([...leads.flatMap((one) => [one.norm, ...one.laws]), ...over])];
+}
+/** The events by which these begin, end or are changed, of whose days no feed of norms tells. */
+function eventsBehind({ given }: State, norms: readonly NormId[]): readonly Id<string>[] {
+  const eventIn = (one: object | null): readonly Id<string>[] =>
+    one !== null && "event" in one ? [one.event as Id<string>] : [];
+  return norms.flatMap((norm) => {
+    const [read, acting] = [
+      normOf(given.norms, given.whole(), norm),
+      relationsAt(given.norms, given.whole(), norm, "temporal"),
+    ];
+    const bounds = read.ok ? [read.value.period.start, read.value.period.end] : [];
+    return [
+      ...bounds.flatMap(eventIn),
+      ...(acting.ok ? acting.value : []).flatMap(({ to, effective }) => (to.norm === norm ? eventIn(effective) : [])),
+    ];
+  });
+}
+/** Whether a norm declared since is another version of one of these: one that begins later leaves it open whether the
+ *  section of a law, or of an act of adoption, says still what it said. */
+// canon:3nfd2b — Norms that share an instrument key are its versions
+export function isVersionOf({ given }: State, norm: string, norms: readonly string[]): boolean {
+  const keyOf = (one: string): string | null => {
+    const read = normOf(given.norms, given.whole(), one as NormId);
+    return read.ok && "key" in read.value.instrument ? canonicalJson(asJson(read.value.instrument.key)) : null;
+  };
+  const key = keyOf(norm);
+  return key !== null && norms.some((one) => keyOf(one) === key);
+}
+
 /** A mark over what leads up from the body, by the lines of each office kept (`from`), with the days that their papers and
- *  events give, and the days of the events by which the standard holds: another once a line there was recorded, corrected
+ *  events give, and the days of the events by which the standard holds, or a norm by whose force it does: another once a line there was recorded, corrected
  *  or withdrawn, though it was put back. That an office came to be read as one of these is told apart (`isTurned`).
  *  Under the project's secret, since by a plain digest whoever has a body's id could find by trial whether it has a line;
  *  `null` where that can't be told. */
@@ -56,6 +97,7 @@ export function measuredMark(
   const events = new Set<Id<string>>([
     ...by.flatMap((one) => one?.events ?? []),
     ...leads.flatMap((one) => one.events),
+    ...eventsBehind(state, normsBehind(state, leads)),
   ]);
   const stands = [...events].sort().map((event) => {
     const { status, putOff, when } = eventListed(time, whole(), event) ?? {};
@@ -88,7 +130,7 @@ export function measuredPin(
     body,
     norm,
     by: named.value.map((one) => one.body),
-    norms: [...new Set(leads.flatMap((one) => [one.norm, ...one.laws]))],
+    norms: normsBehind(state, leads),
     above: [...up],
     outside: [...new Set(outside.map(({ allOf }) => officeReadAs(organisations, allOf) as string))],
     from,

@@ -18,11 +18,13 @@ import type { FindingResolved } from "@civicsmith/slice-question-reading";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
 import type { ChainMade } from "./chain.ts";
+import type { EndApart } from "./ended.ts";
 import { type Making, thingKey } from "./making.ts";
 import type { FindingPin } from "./pins.ts";
 import { asCarried } from "./quoted.ts";
 import { COVERED_SIDE, LISTED_SIDE, WORDLESS } from "./said.ts";
-import { standingOf } from "./standing.ts";
+import { type AcknowledgedAct, standingOf } from "./standing.ts";
+import type { How } from "./state.ts";
 
 type AnySide = SideShown["side"] | Side;
 /** A side by what it is, one spelling for each. A project's conclusion is told by its question and version. */
@@ -102,8 +104,44 @@ export async function contradictionsStated(
       after = page.value.next;
     }
     making.restsOnLeft({ conflictsOn: pin.question as C.CaseMoved["findings"][number] }, removed);
+    for (const one of making.endsApart)
+      if (one.question === pin.question) stated.push(endApartStated(making, pin, one));
   }
   return isWhole ? stated : null;
+}
+
+/** That something not open to all the project tells otherwise whether, or when, the law behind a duty that a finding cites
+ *  had ended: as a conflict with a record not shown, by the duty as its leg states it. How it stands, which an owner
+ *  acknowledges, is the same whatever that something says and whoever asks. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+function endApartStated(making: Making, pin: FindingPin, { key, leg, duty, unseen, end }: EndApart): CopyContradiction {
+  const stated = "record_not_shown";
+  const finding = pin.question as C.CaseMoved["findings"][number];
+  const how = making.state.how(making.project, "conflict", [pin.question, pin.version, leg, key]);
+  const act = acknowledgedBy(making, key, pin.question, how);
+  if (act === null)
+    making.want({ want: "conflict_acknowledged", finding, conflict: key, end, stated, unseen, shown: how.shown });
+  making.rests.conflicts.push({
+    ...{ candidate: key, finding: pin.question, act: act?.act ?? null },
+    ...{ stated, unseen, readInPart: false },
+  });
+  return {
+    findings: [pin.key],
+    acknowledged: act === null ? null : { by: making.creditOf(act.by), at: making.moment(act.at) },
+    publisherSays: null,
+    standing: "not_shown",
+    sides: [{ at: { to: "leg", finding: pin.key, leg }, says: duty }],
+  };
+}
+/** The act by which an owner acknowledged a conflict for a finding, as it stands (`how`); `null` for none. */
+function acknowledgedBy(making: Making, conflict: string, finding: string, how: How): AcknowledgedAct | null {
+  const of = { kind: "conflict", thing: conflict, finding } as const;
+  const standing = standingOf(making.state, making.project, making.asked.draft.draft, of, how);
+  making.acknowledgeable.set(thingKey(of), { ...how, asked: true });
+  if (standing.is !== "stands") return null;
+  making.rests.acknowledged.push(standing.of.act);
+  return standing.of;
 }
 
 function conflictStated(making: Making, pin: FindingPin, one: ToDisclose): CopyContradiction | null {
@@ -117,14 +155,11 @@ function conflictStated(making: Making, pin: FindingPin, one: ToDisclose): CopyC
   if (one.standing !== "unseen") making.standing.push({ finding: pin.question, other: one.other });
 
   const how = making.state.how(making.project, "conflict", [pin.question, pin.version, one]);
-  const of = { kind: "conflict", thing: candidate, finding: pin.question } as const;
-  const standing = standingOf(making.state, making.project, making.asked.draft.draft, of, how);
-  making.acknowledgeable.set(thingKey(of), { ...how, asked: true });
-  const act = standing.is === "stands" ? standing.of : null;
+  const act = acknowledgedBy(making, candidate, pin.question, how);
   if (act === null) {
     const unseen = one.standing === "unseen";
     making.want({ want: "conflict_acknowledged", finding, conflict: candidate, stated, unseen, shown: how.shown });
-  } else making.rests.acknowledged.push(act.act);
+  }
   making.rests.conflicts.push({
     candidate,
     finding: pin.question,

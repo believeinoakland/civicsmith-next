@@ -260,6 +260,7 @@ export const Cases = casesObject({
       const bylaw = await inForceNorm(w);
       const statute = await inForceNorm(w, { kind: "statute", citation: "Licensing Act s. 3" });
       await wrote(w, recordImposition, {
+        takes: { whole: true },
         norm: bylaw.id,
         body: filer,
         by: { norm: statute.id, path: null },
@@ -373,6 +374,7 @@ export const Cases = casesObject({
       // Once a held law imposes the bylaw on them, every read says it binds them; nothing is stored.
       const statute = await inForceNorm(w, { kind: "statute", citation: "Licensing Act s. 3" });
       await wrote(w, recordImposition, {
+        takes: { whole: true },
         norm: bylaw.id,
         body: filer,
         by: { norm: statute.id, path: null },
@@ -424,6 +426,7 @@ export const Cases = casesObject({
       period: { start: stated("2027-01-01"), end: stated("2030-12-31") },
     });
     await wrote(w, recordImposition, {
+      takes: { whole: true },
       norm: bylaw.id,
       body: filer,
       by: { norm: statute.id, path: null },

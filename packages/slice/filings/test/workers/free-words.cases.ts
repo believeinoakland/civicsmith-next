@@ -1,0 +1,87 @@
+// Why an AI proposes that a sentence be pointed out: told to whoever may see all that its run had read, copied into no
+// version, and gone for good once something of that is. Bo sees the text and not all that the run had read; Ann does.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { aiIn, at, TIPS, type Who } from "@civicsmith/world";
+import { entity } from "@civicsmith/world/substrate-entities";
+import { FILINGS_PACKAGE, filingsExpungedUnderHold, openFilingsProposals, proposeForFilings } from "../../contract.ts";
+import { mark, readBy, stating } from "./cited.ts";
+import { forgets, runsOf } from "./runs.ts";
+import { filingsOf, opened, words, world } from "./world.ts";
+
+const FIRST = "You took it.";
+const SECOND = "You kept it.";
+const TEXT = `${FIRST} ${SECOND}`;
+
+export const Cases = casesObject({
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  // canon:2fvj3r — Expunging
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "why an AI pointed a sentence out is told by all that its run had read, goes with that, and the sentence stays pointed out":
+    async (state, env) => {
+      const w = world(state, env);
+      const action = await opened(w, await entity(w, "office", "Harbour Master"));
+      const text = await stating(w, action, TEXT);
+      const propose = async (who: Who, sentence: string, why: string) =>
+        (
+          await w.done(who, proposeForFilings, {
+            request: null,
+            proposal: { text, version: 1, sentences: [{ sentence, for: "asserts_breach", why }] },
+          })
+        ).proposal ?? assert.fail("it is held");
+      const [byAi, silent] = [
+        await propose(aiIn(TIPS), FIRST, "The minutes say zanzibar."),
+        await propose(aiIn(TIPS), SECOND, ""),
+      ];
+      const own = await propose("bo", SECOND, "It reads as a charge.");
+      const proposal = { text, version: 1, sentences: [{ sentence: FIRST, for: "asserts_breach", why: "" }] } as const;
+      assert.equal(await w.refused("bo", proposeForFilings, { request: null, proposal }), "text_malformed");
+      const told = async (who: Who) =>
+        (await w.done(who, openFilingsProposals, { request: null, after: null, limit: 9 })).map((one) => [
+          one.id,
+          ...one.proposal.sentences.map(({ why }) => why),
+        ]);
+      /** Why each sentence is pointed out to a reader, and whether what resolved it covers all of that. */
+      const read = async (who: Who) =>
+        (await readBy(w, text, who)).sentences.map(({ pointed, resolved }) => [
+          pointed.map(({ phrase }) => phrase),
+          resolved?.covers ?? null,
+        ]);
+      const others = [
+        [silent, ""],
+        [own, "It reads as a charge."],
+      ];
+      const second = [["", "It reads as a charge."], null];
+
+      runsOf(w).seesAll = (caller) => caller !== "bo";
+      assert.deepEqual(await told("ann"), [[byAi, "The minutes say zanzibar."], ...others]);
+      assert.deepEqual(await told("bo"), [[byAi, ""], ...others]);
+      assert.deepEqual(await read("ann"), [[["The minutes say zanzibar."], null], second]);
+      assert.deepEqual(await read("bo"), [[[""], null], second]);
+
+      // Resolved, it is so for both, and no version holds why the AI proposed it.
+      const resolved = { stands: words("They did.") };
+      await stating(w, action, TEXT, { of: text, marks: [mark(FIRST, { resolved })] });
+      assert.deepEqual(await read("ann"), [[["The minutes say zanzibar."], true], second]);
+      assert.deepEqual(await read("bo"), [[[""], true], second]);
+      assert.deepEqual(
+        w.keeps(FILINGS_PACKAGE, "zanzibar").filter((table) => !table.endsWith("proposed")),
+        [],
+      );
+
+      w.here.hold = true;
+      const kept = await forgets(w, at(0), "confidential");
+      assert.equal(kept.ok ? "gone" : kept.code, "hold_in_place");
+      assert.deepEqual(await forgets(w, at(0), "unlawful_to_hold"), { ok: true, value: true });
+      assert.deepEqual(w.keeps(FILINGS_PACKAGE, "zanzibar"), []);
+      assert.deepEqual(await read("ann"), [[[""], true], second]);
+      assert.deepEqual(await told("ann"), others);
+      const { removed, next } = filingsExpungedUnderHold(filingsOf(w), null, 9);
+      assert.deepEqual(
+        removed.map(({ over, project, ground, by, hold }) => [over, project, ground, by, hold]),
+        [[null, null, "unlawful_to_hold", "ann", "in_place"]],
+      );
+      assert.deepEqual(filingsExpungedUnderHold(filingsOf(w), next, 9), { removed: [], next });
+      assert.deepEqual(await forgets(w, at(0), "unlawful_to_hold"), { ok: true, value: false });
+    },
+});

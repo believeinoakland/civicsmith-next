@@ -6,6 +6,7 @@ import {
   act,
   askedHere,
   called,
+  explained,
   field,
   fold,
   form,
@@ -128,7 +129,7 @@ function whole(view: PlanView, known: Known, things: Things, key: string, { stat
   return layout(
     "stack",
     detail === null ? null : written(detail),
-    small(strong(said("screen.plan.suggested-why")), written(why)),
+    small(strong(said("screen.plan.suggested-why")), explained(why)),
     small(
       line(
         said(codeWord("plans", category)),

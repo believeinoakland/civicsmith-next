@@ -152,7 +152,9 @@ import {
   type NormBindingStart,
   type NormBindings,
   type PartLine,
+  registerEditionsReader,
   startNormBinding,
+  takenBackBy,
 } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -461,6 +463,8 @@ export type Options = {
   readonly draws?: (bytes: Uint8Array) => void;
   /** Runs once this package is started, before the layers register. */
   readonly before?: (bindings: NormBindings) => void;
+  /** Whether nothing says how much a relation takes in. */
+  readonly untold?: true;
   /** Registers no project reader with the record, so no project can be read. */
   readonly projectsUnread?: boolean;
   /** Registers no passage reader with the record, so no passage can be judged. */
@@ -616,6 +620,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     norms,
     entities,
     time,
+    takenBackBy: takenBackBy(time, reader),
     partsOf: ({ sight: { projects } }, body) => {
       const seesHidden = projects === "all" || projects.includes(PROJECT_A);
       const gone = partsGone.get(body);
@@ -632,6 +637,10 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const bindings = value(startNormBinding(start));
   value(bindingsFollowExpunged(bindings, value(bindSchedulerPackage(scheduler, NORM_BINDING_PACKAGE))));
   options.before?.(bindings);
+  // The test layer of standards says nothing of it in a relation's detail: one that names no portion takes in the whole. One
+  // that a case registered stands.
+  if (options.untold !== true)
+    registerEditionsReader(bindings, { areEditions: () => false, takesWhole: () => true, isAmended: () => false });
   const layers: Layers = {
     law: value(registerLayer(norms, LAW)),
     policies: value(registerLayer(norms, POLICIES)),

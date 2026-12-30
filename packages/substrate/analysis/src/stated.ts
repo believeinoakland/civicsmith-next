@@ -89,12 +89,14 @@ class Stated {
   /** Whether a norm was in force on a date: the norm; each bound of its period by its passage or its event; the
    *  captures it starts between; each amendment or repeal of the whole of it, which bounds it too; any one of the
    *  records that it is known in force through that date or a later one; and, past the date its codifier's copy is
-   *  current through, what says that date, or any one of the later versions held. */
+   *  current through, what says that date, or any one of the later versions held. `bySection`: a law imposes the norm, or
+   *  another takes it in, by one of its sections, so what was done to a part of it counts: a repeal of that section later
+   *  than the date may be what shows it in force then. Which section isn't asked: a paper too many does no harm. */
   // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
   // canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
   // canon:zpzwpr — A member may record that a held version is known to be in force through a date
   // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
-  inForce(id: NormId, date: string): void {
+  inForce(id: NormId, date: string, bySection = false): void {
     this.by(id);
     const norm = must(normOf(this.#state.norms, this.#ctx, id), "a norm a binding rests on");
     for (const bound of [norm.period.start, norm.period.end]) {
@@ -102,7 +104,7 @@ class Stated {
       else if (bound.stated) this.by(bound.cites.document);
     }
     for (const one of must(relationsAt(this.#state.norms, this.#ctx, id, "temporal"), "a norm's amendments")) {
-      if (one.to.norm !== id || one.to.path !== null) continue;
+      if (one.to.norm !== id || (one.to.path !== null && !bySection)) continue;
       this.by(one.from.norm);
       this.by(one.cites.document);
       if (one.effective !== null && "event" in one.effective) this.happened(one.effective.event);
@@ -211,7 +213,7 @@ export async function bindingRests(
   const incorporating = basis.flatMap((one) => ("incorporatedBy" in one ? [one.incorporatedBy] : []));
   const norms = [norm, ...new Set(incorporating.map((one) => one.norm))];
   for (const one of norms) {
-    if (one !== norm) stated.inForce(one, on);
+    if (one !== norm) stated.inForce(one, on, true);
     for (const { id, cites } of must(relationsAt(state.norms, ctx, one, "referential"), "a norm's relations"))
       if (incorporating.some(({ relation }) => relation === id)) stated.by(cites.document);
   }
@@ -235,7 +237,7 @@ export async function bindingRests(
     for (const { id, by, cites } of whom.impositions) {
       if (!facts.delete(id)) continue;
       stated.by(cites.document);
-      stated.inForce(by.norm, on);
+      stated.inForce(by.norm, on, true);
     }
     for (const { id, decision, cites } of whom.reliances) {
       if (!facts.delete(id)) continue;

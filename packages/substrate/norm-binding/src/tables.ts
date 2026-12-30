@@ -9,6 +9,9 @@ import type { BindingChanged } from "../contract.ts";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+/** How much of the norm was taken in, as JSON; `null` in a row recorded before that was asked, which doesn't say, and in one
+ *  whose document was expunged. */
+const TAKES: Migration = { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN takes TEXT`] };
 
 const table = (
   name: string,
@@ -32,7 +35,7 @@ export const ADOPTION = table(
   created((t) => [
     sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, body TEXT NOT NULL, act TEXT NOT NULL, act_norm TEXT, cites TEXT NOT NULL, start TEXT NOT NULL, detail TEXT NOT NULL, proposal TEXT, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_norm ON ${t} (norm, body)`,
-  ]),
+  ]).concat(TAKES),
 );
 
 /** Held laws' impositions of norms on named bodies. */
@@ -45,7 +48,7 @@ export const IMPOSITION = table(
   created((t) => [
     sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, body TEXT NOT NULL, by_norm TEXT NOT NULL, by_path TEXT, cites TEXT NOT NULL, proposal TEXT, author TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_norm ON ${t} (norm, body)`,
-  ]),
+  ]).concat(TAKES),
 );
 
 /** Offices' reliance on a policy or a commitment for one of their decisions, an event. */

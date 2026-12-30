@@ -198,6 +198,15 @@ export const normIn = (cited: Reading<Bundled> | undefined, id: string): View =>
   const one = citedIn(cited, id);
   return link(standardAt(id), one === null ? said("screen.standard.another") : called(one.citation));
 };
+/** The other rule by which one was displaced, or may have been, by its citation; nothing where it wasn't read, so that
+ *  the page then says what it says without it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const otherRule = (cited: Reading<Bundled> | undefined, id: string): ViewPart => {
+  const one = citedIn(cited, id);
+  return one === null ? null : ruleNamed(id, one.citation);
+};
+export const ruleNamed = (id: string, citation: string): View =>
+  together(said("screen.due-date.other-rule"), gapless, link(standardAt(id), called(citation)));
 export type Bundled = { readonly more: Readonly<Record<string, Reading<unknown>>> };
 export const eventNamed = (names: Names, id: string): View => {
   const event = names.event(id);

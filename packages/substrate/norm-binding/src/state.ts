@@ -1,5 +1,5 @@
-// This package's state, which its handle is: what it was given at startup, the hold norms gave it, and the reader of
-// commitments made under contracts. It holds nothing read from storage, so nothing outlives a request; the slot closes
+// This package's state, which its handle is: what it was given at startup, the hold norms gave it, and the readers of
+// commitments made under contracts and of what is another edition of a norm. It holds nothing read from storage, so nothing outlives a request; the slot closes
 // at the first call served.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
@@ -24,6 +24,7 @@ import { EXPUNGED } from "./tables.ts";
 export class BindingState {
   readonly given: C.NormBindingStart;
   commitments: C.CommitmentsReader | null = null;
+  editions: C.EditionsReader | null = null;
   #hold: BesideHold | null = null;
   #served = false;
 

@@ -61,7 +61,7 @@ export const Cases = casesObject({
       const from = { date: "2027-01-01" };
       const by = await norm(w, "Resolution 8", office, [letter]);
       const more = { body: null, act: { norm: by.norm }, cites, from, detail: null, reason: "It was adopted again." };
-      await w.done("ann", recordAdoption, { norm: its.norm, ...more } as never);
+      await w.done("ann", recordAdoption, { takes: { whole: true }, norm: its.norm, ...more } as never);
       const found = await finding(w);
       const findings = [{ from: "published", ...(await found.publish()), finding: found.question } as const];
       const act = await event(w, { value: "2026-06", precision: "edtf", zone: ZONE });

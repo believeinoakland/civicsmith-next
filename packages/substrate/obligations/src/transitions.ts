@@ -337,9 +337,9 @@ async function recordPart(
   const beside = recordedRefs(state, id, kind, today);
   const refs = beside.length === 0 ? instances.refs : [...new Set([...instances.refs, ...beside])].sort();
   const left = refs.filter((ref) => ref > after);
-  const { source } = fields;
+  const { source, obligor } = fields;
   const isAsked = source.kind === "norm" || source.kind === "court";
-  const limits = isAsked && left.length > 0 ? limitsBehind(state, ctx, source, listed) : [];
+  const limits = isAsked && left.length > 0 ? limitsBehind(state, ctx, { source, obligor }, listed) : [];
   const limiting = new Set<string>(limits.flat());
   const readers = new Map<string, { readonly by: CallContext; readonly force: ForceReader }>();
   /** What reads the source as whoever is in the projects does; those that limit nothing of it any more change nothing. */
@@ -514,7 +514,7 @@ async function recordPart(
       type Reading = (typeof readings)[number];
       const withEnd = readings.some(({ back }) => back === "ended");
       const behind = ({ by, force, derivation: { sourceInForce } }: Pick<Reading, "by" | "force" | "derivation">) =>
-        force && forceBehind(state, by, force.source, sourceInForce, force.days, withEnd);
+        force && forceBehind(state, by, { source: force.source, obligor }, sourceInForce, force.days, withEnd);
       const amountsIn = (one: Pick<Reading, "lies">) => documentsOfFacts(state, ctx, one.lies?.by ?? []);
       /** The documents that say to a reading that nothing is owed: of its source's answer, or of its event's amounts. No
        *  other state rests on one of these. */

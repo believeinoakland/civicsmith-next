@@ -28,7 +28,14 @@ export const Cases = casesObject({
           { norm: law, path: null },
           { document, extent: paragraph(0) },
         ];
-        await w.done("ann", recordImposition, { norm, body: act.office, by, cites, reason: "The Act says so." });
+        await w.done("ann", recordImposition, {
+          takes: { whole: true },
+          norm,
+          body: act.office,
+          by,
+          cites,
+          reason: "The Act says so.",
+        });
       };
       const binds = () => stoodFor(answersOf(w), { ...act, norm }, null, null)?.binds;
       const none = { reads: "not_known", why: "not_recorded" };

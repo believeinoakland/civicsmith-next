@@ -12,7 +12,7 @@ import { aboveOf, heardOf, type Upward, upwardOf } from "./above.ts";
 import type { Holder } from "./bodies.ts";
 import { actingOn } from "./forces.ts";
 import type { NormKept } from "./kept.ts";
-import { declared, EVER, imposing, lastOf, since, versionOf } from "./moves.ts";
+import { declared, EVER, imposing, lastOf, partsOf, since, versionOf } from "./moves.ts";
 import { incorporationsOf } from "./norms.ts";
 import { isOffice, normKey, officeNow } from "./spelling.ts";
 import type { State } from "./state.ts";
@@ -96,17 +96,18 @@ export function groundsOf(
     const read = normOf(norms, ctx, id as NormId);
     return read.ok ? read.value : null;
   };
-  /** What bounds a version, the whole or a portion of it. */
-  const bounding = (way: Way, id: NormId, path: string | null): readonly Ground[] => {
+  /** What bounds a version, the whole or a portion of it; and, `asRule`, what was done to any portion of a whole by which
+   *  something is judged. */
+  const bounding = (way: Way, id: NormId, path: string | null, asRule = false): readonly Ground[] => {
     const period = held(id)?.period;
     const itself = {
-      things: [normKey(id, null), normKey(id, path)],
+      things: [normKey(id, null), normKey(id, path), ...(path === null && asRule ? [partsOf(id)] : [])],
       known: [id],
       events: period === undefined ? [] : eventsIn(period.start, period.end),
     };
     return [
       on(way, itself),
-      ...actingOn(state, id, path, ctx).map((one) =>
+      ...actingOn(state, id, path, ctx, asRule).map((one) =>
         on(further(way, [one.id], [one.from.norm]), { events: eventsIn(one.effective) }),
       ),
     ];
@@ -118,6 +119,7 @@ export function groundsOf(
     id: NormId,
     path: string | null,
     what: "decide" | "end" | "nothing",
+    asRule = false,
   ): readonly Ground[] => {
     const one = held(id);
     if (one === null || !("key" in one.instrument)) return [];
@@ -130,16 +132,16 @@ export function groundsOf(
       if (its === null) return [];
       const by = further(way, [], [other]);
       const bounds = {
-        decide: () => [...bounding(by, other, path), ...overriding(by, other, path)],
+        decide: () => [...bounding(by, other, path, asRule), ...overriding(by, other, path, asRule)],
         end: () => bounding(by, other, null),
         nothing: () => (current === null ? [] : bounding(further(by, [], [current.cites.document]), other, null)),
       };
       return [on(by, { things: [declared(other)] }), ...bounds[what]()];
     });
   };
-  const overriding = (way: Way, id: NormId, path: string | null): readonly Ground[] => {
-    if (path === null) return [];
-    const read = overridesAt(norms, ctx, { norm: id, path: path as PortionPath, date: ANY_DAY });
+  const overriding = (way: Way, id: NormId, path: string | null, asRule = false): readonly Ground[] => {
+    if (path === null && !asRule) return [];
+    const read = overridesAt(norms, ctx, { norm: id, path: path as PortionPath | null, date: ANY_DAY });
     return (read.ok ? read.value : []).flatMap(({ override: { id: fact, by, until } }) => {
       const over = further(way, [fact], [by.norm]);
       return [
@@ -150,14 +152,32 @@ export function groundsOf(
     });
   };
 
+  /** Each that superseded a version, one after another: a correction says for it whether it had ended. */
+  const superseding = (way: Way, id: NormId): readonly Ground[] => {
+    const next = held(id)?.supersededBy ?? null;
+    if (next === null || held(next) === null) return [];
+    const by = further(way, [], [next]);
+    return [on(by, { things: [declared(next)] }), ...bounding(by, next, null), ...superseding(by, next)];
+  };
+
   const own: Way = { lead: norm, facts: [], seen: [norm] };
+  const isWhole = portion === null;
   const grounds: Ground[] = [
-    ...bounding(own, norm, portion),
-    ...overriding(own, norm, portion),
-    ...versions(own, norm, portion, "decide"),
+    ...bounding(own, norm, portion, isWhole),
+    ...overriding(own, norm, portion, isWhole),
+    ...versions(own, norm, portion, "decide", isWhole),
   ];
   const steps: Step[] = [];
   const laws = since(state, "bindings", EVER);
+  /** An adoption by its id, of whichever norm: the feed names that one first where it was recorded. */
+  const adoptionBy = (fact: string) => {
+    const [recorded] = laws.entries(new Set([fact]));
+    const named =
+      recorded === undefined ? [] : laws.at(recorded.position).map(({ thing }) => thing.split(" ")[0] ?? "");
+    const of = named.find((one) => one.startsWith("STD-"));
+    const read = of === undefined ? null : adoptionsOf(bindings, ctx, of as NormId);
+    return read?.ok === true ? read.value.find(({ adoption }) => adoption.id === fact)?.adoption : undefined;
+  };
   const leading = new Set<NormId>([norm]);
   // Those found on the way are gone through too: a set gives what is added to it while it is read.
   for (const id of leading) {
@@ -168,15 +188,33 @@ export function groundsOf(
     const turns = bindingTurnsOn(bindings, ctx, id, isOurs, above);
     const lead = (turns.ok ? turns.value : []).find((one) => one.norm === id);
     const facts = lead?.facts ?? [];
-    const dating = (fact: (typeof facts)[number]["fact"]): readonly string[] => {
-      const adoption = adoptions.get(fact);
-      return adoption === undefined ? [] : eventsIn(adoption.act, adoption.from);
-    };
-    // The decisions of reliances: what turns on an event that dates no adoption.
-    const ofAdoptions = new Set(facts.flatMap(({ fact }) => dating(fact)));
+    const dated = new Map(
+      facts.flatMap(({ fact, is }) => {
+        // One of another edition, by which one of these may have ended, is held under that one.
+        const adoption = is === "adoption" ? (adoptions.get(fact) ?? adoptionBy(fact)) : undefined;
+        return adoption === undefined ? [] : [[fact, eventsIn(adoption.act, adoption.from)] as const];
+      }),
+    );
+    const dating = (fact: (typeof facts)[number]["fact"]): readonly string[] => dated.get(fact) ?? [];
+    /** What bounds the section by which a law imposes one, a norm takes it in or an act adopted it, what displaces that, and
+     *  what may have followed it: from then on it isn't known whether that says so still. */
+    const saidBy = (by: Way, one: NormId): readonly Ground[] => [
+      ...(lead?.provisions ?? [])
+        .filter((provision) => provision.norm === one)
+        .flatMap(({ path }) => [
+          ...bounding(by, one, path, path === null),
+          ...overriding(by, one, path, path === null),
+        ]),
+      ...versions(by, one, null, "end"),
+      ...superseding(by, one),
+    ];
+    // The decisions of reliances, and the votes that took an adoption back: what turns on an event that dates no adoption.
+    const ofAdoptions = new Set([...dated.values()].flat());
     const decisions = (lead?.events ?? []).filter((event) => !ofAdoptions.has(event));
     const relied = facts.filter(({ is }) => is === "reliance").map(({ fact }) => fact);
     if (relied.length > 0) grounds.push(on(further(way, relied, []), { events: decisions }));
+    // By what relation a vote took one back no feed names, so it is told by what the call itself sees now, and not pinned.
+    else if (decisions.length > 0 && ctx !== state.given.whole()) grounds.push(on(way, { events: decisions }));
     const throughs = (body: string) =>
       upward.lines
         .filter(({ line }) => heard.leads(line, body) && lead?.lines.some((one) => one === line))
@@ -209,17 +247,24 @@ export function groundsOf(
                 )),
           );
         }
+      const act = adoptions.get(fact)?.act;
+      if (act !== undefined && "norm" in act) {
+        const said = saidBy(further(by, [], [act.norm]), act.norm);
+        const ways = isOurs(body) ? [null] : throughs(officeNow(state, body)).map(({ through }) => through);
+        grounds.push(...ways.flatMap((through) => said.map((one) => ({ ...one, through }))));
+      }
       if (is !== "imposition") continue;
       grounds.push(on(by, {}));
       for (const law of new Set(laws.within(imposing(fact)).map(({ thing }) => lastOf(thing) as NormId))) {
         const byLaw = further(by, [], [law]);
-        grounds.push(...bounding(byLaw, law, null), ...versions(byLaw, law, null, "nothing"));
+        grounds.push(...bounding(byLaw, law, null), ...saidBy(byLaw, law));
       }
     }
     if (its !== null && issuer !== null && !NOT_CARRIED.includes(its.kind))
       for (const { through, bounds } of throughs(issuer)) grounds.push(on(way, { events: bounds, through }));
     for (const { id: fact, from } of incorporationsOf(state, id, ctx)) {
       steps.push({ fact, from: from.norm, to: id });
+      grounds.push(...saidBy(further(way, [fact], [from.norm]), from.norm));
       leading.add(from.norm);
     }
   }

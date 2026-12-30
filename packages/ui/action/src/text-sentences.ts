@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { PointedOut } from "@civicsmith/slice-filings";
 import {
   called,
+  explained,
   field,
   form,
   gap,
@@ -186,7 +187,7 @@ function pointed(view: Seen, sentence: string, one: PointedOut): View {
     strong(said(codeWord("filings", one.for))),
     space,
     typeof by === "string" ? small(called("“"), called(one.phrase), called("” · "), pointedBy(view, one)) : null,
-    why === undefined ? null : written(why),
+    why === undefined ? null : explained(why),
   );
   return typeof by !== "string" && by.machine
     ? machineWork(pointedBy(view, one), shown)
