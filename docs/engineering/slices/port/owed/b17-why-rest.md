@@ -6,10 +6,12 @@ Step 3 of item 1261: `substrate/money`, `norm-binding`, `ties`, `analysis-propos
 
 - `substrate/office-acts`, `substrate/obligations`: the same, as [`b16-why.md`](b16-why.md) lists; so do the slice packages it names.
 - Each of those whose words `beside` can be taken up as proposed keeps the uptake by `uptakeKept` of `kernel/work`; and one that tells how a proposal was taken up tells such an edit as taken as proposed to whoever was told no more than that.
+- Each makes its constant by `freeWordsOf` of `kernel/work`, with a row for every place of its proposals where a text may stand.
 - `found/passages` `ExtentBase`: what an extent's texts say is held to no document (notice `n8qqnrppr`).
 
 ## Must act
 
+- `kernel/work` `freeWordsOf` -> none: the packages here use it; those that owe the rest take it with that.
 - `kernel/work` * -> none: the packages that ask the judge are changed here; whoever set a proposal aside is told their own reason by the judge itself.
 - `intake/review` `ReviewStart` -> none: `work` is given by `app/plane` and `tools/world-capture` here.
 - `intake/review` * -> none: a suggestion's reason may be empty, as an AI may give none; the pages say so with step 2 of item 1261.
