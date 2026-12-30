@@ -69,7 +69,11 @@ import {
   surfaceNoticed,
 } from "@civicsmith/slice-understanding";
 import { calculationsOf, readCalculation, readWorkbook, trialEvaluation } from "@civicsmith/substrate-analysis";
-import { openAnalysisProposals, proposeToAnalysis } from "@civicsmith/substrate-analysis-proposals";
+import {
+  ANALYSIS_FREE_WORDS,
+  openAnalysisProposals,
+  proposeToAnalysis,
+} from "@civicsmith/substrate-analysis-proposals";
 import { workOutDeadline } from "@civicsmith/substrate-calendar";
 import { readContract } from "@civicsmith/substrate-contracts";
 import { readTable, tablesHeld } from "@civicsmith/substrate-datasets";
@@ -611,6 +615,7 @@ const PROPOSALS: readonly Proposal[] = [
       named: ["body"],
       worded:
         'Give the question as the member asked it, a column\'s name and a sheet\'s as they were read, and each heading as read_text has it. Name each input and each step of a recipe in one word. Say what counts as an instruction: "Count each payment." Explain a finding of lint as what may be so or what to look at: "It may leave out a row."',
+      free: ANALYSIS_FREE_WORDS,
       file: (sent) => textAt(sent, "proposal", "structure", "capture"),
     },
   ],

@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import {
   bindWorkPackage,
   createWork,
+  type RunReads,
   registerRoute,
+  registerRunReads,
+  type WorkKernel,
   type WorkRequest,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -31,6 +34,9 @@ export type World = WorldBeneath & {
   readonly suggesting: Set<string>;
   /** The requests that the member's route took, the latest last. */
   readonly requests: WorkRequest[];
+  readonly work: WorkKernel;
+  /** Whether a call may see all that a run had read: any may, until a case says otherwise. */
+  readonly reads: { seen: RunReads["seen"] };
 };
 
 export type Options = Pick<Beneath, "passageReader"> & {
@@ -49,6 +55,8 @@ export async function world(
   // A work kernel of its own, since the world beneath registers no route.
   const requests: WorkRequest[] = [];
   const kernel = createWork({ fill: (bytes) => crypto.getRandomValues(bytes) });
+  const reads: World["reads"] = { seen: () => () => true };
+  value(registerRunReads(kernel, { seen: (of) => reads.seen(of) }));
   const work = value(bindWorkPackage(kernel, ANALYSIS_PROPOSALS_PACKAGE.name, ANALYSIS_WORK_KINDS as never));
   const take = async (_ctx: unknown, request: WorkRequest) => {
     requests.push(request);
@@ -68,7 +76,7 @@ export async function world(
   });
   if (proposals === null) assert.fail("the package was started");
   if (suggestionsReader !== false) value(registerSuggestionsReader(proposals, (member) => suggesting.has(member)));
-  return { ...w, proposals, suggesting, requests };
+  return { ...w, proposals, suggesting, requests, work: kernel, reads };
 }
 
 /** A request id in the form `kernel/work` makes. */
