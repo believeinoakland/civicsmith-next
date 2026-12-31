@@ -413,3 +413,33 @@ It rests on the readers' reasons for the 140 answers of `claude-haiku-5-5` that 
 **Two cheap models, and a strong one only where they differ.** By the stored answers to the evidence test: Luna and Haiku agree on 515 of 537 papers, of which one is wrong. They differ on 22, in 7 of the 20 questions; Opus is right on all 22, Haiku on 20, Luna on 2. So the arrangement would have had 1 paper wrong, at a fraction of Opus' use. It was reckoned from whole answers, on one set, and not run so. It gives the third stage (§1) its trigger: a difference, and not a doubt.
 
 **The records:** `6351fa333eca232fefd888d9c7d301a7ddec66b2ef4b9f66000ffc4086316c5f`, `1791b48768b9afcf04cfdc740e8638b70ad64574b397642152d66e97946f0ab5`, `05249b70d3beed75b747774eb3c81411537a2db288354700e96ee65eff453b5b`.
+
+## 21. Where our questions are biased, and how new ones are made (31 December 2026)
+
+*Bob, item [1337](../../../../harvest/rulings/1337.md): no further rounds "until we've refined the sample questions to be non-biased". What follows was counted by a script over the invented questions of the runs of items 1323, 1326 and 1328; no AI was asked. The remedies are decided by the session (item [1315](../../../../harvest/rulings/1315.md)).*
+
+**What is biased**
+
+| Bias | What shows it | What it does |
+|---|---|---|
+| **One mind wrote and checked everything.** Workers that are Opus wrote the questions and the keys, and others that are Opus answered them blind | The brief: where the checker differed or doubted, the question was mended or made plain | What Opus reads differently was taken out before anybody was tested. Opus' score is flattered, and by how much isn't known. Another model that reads a paper otherwise is called wrong |
+| **Every question is made up alike** | Evidence: each of 60 questions has exactly one paper that is "both", and always papers on each side. A rule: each of 30 has exactly one "open" point. Editions: each of 10 has exactly one sentence moved, one gone and one new | The commonest real cases were never asked: nothing speaks against the claim, nothing at all is found, nothing is open. Whether an AI invents something there isn't known. The steps that ask "open" and "both" again were tried only where there is always exactly one |
+| **Arguable questions were made plain** | The same brief | Real records are arguable. The marks tell how an AI does on tidied ones |
+| **New questions copy the old ones' form and mix** | The brief: "The mix of easy and hard is like the old set's" | A lean in the first ten is carried into all that follow |
+| **The old tests set beside Opus were picked** for where Luna or Haiku was weak | §20 | That comparison favors Opus |
+
+So the figures of §16 to §20 stand as what happened on these questions. They don't show how the models rank, nor how often each would be right for a member.
+
+**How new questions are made**
+
+1. **A program draws the make-up by lot** before anybody writes: how many papers fall on each side, how many points are open, how many sentences moved, each from none upward, and in which place. The writer writes to the draw. The draw is kept.
+2. **Where a key can be worked out, a program works it out,** and no mind decides it: the outcome of a table's recipe, the days between two dates, what was done to a text whose second edition the program itself made from a list of edits.
+3. **Where a key is a judgment** (evidence, a rule's exception, whether two wordings say the same), it counts only once a person has judged it without seeing the key. A worker's blind answer finds slips and is no proof.
+4. **A question on which fair readers differ stays in,** marked so before any AI is asked. Each fair answer counts as right, and such questions are counted apart.
+5. **Real public texts where they can be had,** for the matter and the wording; invented ones for traps that a real text doesn't offer. The two are counted apart.
+6. **Nothing is mended after an answer is seen,** but for a proven slip, and then for every model, with the result before and after.
+7. **Opus isn't ranked** beside other models on judgments whose keys no person has made.
+
+**When they are good enough to ask for a run:** the make-up is as drawn, the worked-out keys come from the program, and people's blind judgments have been set beside the keys, with each difference looked into. Bob's 18 blind judgments are the first of these. How many more are needed, and from whom, follows from how far his differ from the keys, and is put to him then.
+
+*Tradeoff:* people's judgments are slow, so sets with judgments stay small and their figures rough, while tables and editions can grow at no cost.
