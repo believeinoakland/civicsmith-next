@@ -267,3 +267,5 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 **The rest is the program's to mend:** every message sent back was for a sentence named "12" where "P373.12" was meant; both faults in `hard_editions` are in the words that differ ("275,152" for "$275,152", "half" for "half a"), which code can find by itself.
 
 **Each `hard_sides` answer used more text than reckoned,** since Luna thinks longer over the new form: about 6,600 tokens out for an exchange, where 2,800 were expected.
+
+**After the mends,** the stored first tries of `hard_editions` come out right in all 40 (32 before), and nothing in `hard_sides` would go back any more. That shows that the known faults are gone, and no gain on new questions. **The records:** `hard_sides` `c5b6b9e4f0cf30f32de1e8eef038246ebc625f1230035bcbdeb5cbb1715b4b16`, `1b8b43cb4b95a0f98be4f0ce0ee22387a562e421fc0e75bf9b1cff23f1b295d3`, `44eff229c9dbfdb13c946d4409f5331bc4e953c282d4f2267c8333460632a4f0`; the other five `fa5452f2f2ec8c8330e2619ea8c7b33b147da9e76c0ad0ea263c3d4e0c23f64d`.
