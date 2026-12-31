@@ -66,7 +66,14 @@ import type {
   OpName,
   RecordShape,
 } from "@civicsmith/kernel-ops";
-import type { Actor, ExpungeGround, GroundIncomplete, HoldInPlace, HoldUnknown } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  ExpungeGround,
+  GroundIncomplete,
+  HoldAnswer,
+  HoldInPlace,
+  HoldUnknown,
+} from "@civicsmith/kernel-store";
 import { newDraftId as newDraftIdImpl, parseDraftMark as parseDraftMarkImpl } from "./src/draft.ts";
 import {
   openProposalsShape as openProposalsShapeImpl,
@@ -87,8 +94,10 @@ import {
   bindWorkPackage as bindWorkPackageImpl,
   createWork as createWorkImpl,
   isMadeAbout as isMadeAboutImpl,
+  leftWordsTakers as leftWordsTakersImpl,
   newProposalId as newProposalIdImpl,
   newRequestId as newRequestIdImpl,
+  registerLeftWords as registerLeftWordsImpl,
   registerRoute as registerRouteImpl,
   registerRunQuestions as registerRunQuestionsImpl,
   registerRunReads as registerRunReadsImpl,
@@ -401,6 +410,24 @@ export const registerWordsForgetter: (
 export const wordsForgetters: (
   work: WorkKernel,
 ) => readonly { readonly owner: OpDescription["owner"]; readonly forget: WordsForgetter }[] = wordsForgettersImpl;
+
+/** What a package gives to take for good what a hold kept of an AI's words, where a member who isn't told them removed
+ *  their own words above them: takes the answer for the whole team, by which no hold stands, and how many to take at
+ *  most, and answers how many it took. In one transaction of its own, by its own `expunge`, for confidentiality, in the
+ *  name of the member whose act left them where that is known; it tells of it in no history. It awaits nothing, since
+ *  the answer is spent as the turn ends, and answers 0 once nothing is left. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type LeftWordsTaker = (hold: HoldAnswer, most: number) => number;
+/** That package gave one already. */
+export type LeftWordsRegistered = "left_words_registered";
+/** Takes a package's hold and what takes such words, and registers it; there is one for each package, given as it starts. */
+export const registerLeftWords: (hold: WorkHold, take: LeftWordsTaker) => Outcome<true, LeftWordsRegistered> =
+  registerLeftWordsImpl;
+/** Takes the work kernel and returns every taker with the package it is of, for the package that keeps the holds, which
+ *  alone knows when the last one ended. */
+export const leftWordsTakers: (
+  work: WorkKernel,
+) => readonly { readonly owner: OpDescription["owner"]; readonly take: LeftWordsTaker }[] = leftWordsTakersImpl;
 
 // ---- kinds of work ----
 
