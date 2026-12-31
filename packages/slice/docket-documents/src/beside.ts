@@ -5,7 +5,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import { docketOf, documentBroughtBy, type PublishedPosition } from "@civicsmith/slice-public-docket";
 import type { State } from "./state.ts";
-import { nameOf } from "./values.ts";
+import { nameCompared } from "./values.ts";
 
 const BATCH = 200;
 type Sent = ReadonlyMap<string, readonly Id<string>[]>;
@@ -17,7 +17,7 @@ export function publicOf(state: State): (of: string, name: string) => readonly I
   return (of, name) => {
     const sent = dockets.get(of) ?? sentTo(state, of as Id<"CASE">);
     dockets.set(of, sent);
-    return sent.get(nameOf(name)) ?? [];
+    return sent.get(nameCompared(name)) ?? [];
   };
 }
 function sentTo({ given: { docket } }: State, of: Id<"CASE">): Sent {
@@ -30,7 +30,7 @@ function sentTo({ given: { docket } }: State, of: Id<"CASE">): Sent {
       if ((body.kind !== "response" && body.kind !== "statement") || copyDeleted !== null) continue;
       const document = documentBroughtBy(docket, { case: of, entry });
       if (document === null) continue;
-      const name = nameOf(body.from.name);
+      const name = nameCompared(body.from.name);
       sent.set(name, [...new Set([...(sent.get(name) ?? []), document])]);
     }
     after = page.value.next;

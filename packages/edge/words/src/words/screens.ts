@@ -4678,10 +4678,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.photo": { en: "What a published photo covers" },
   "screen.document.photo-anybody": { en: "Can anybody get this photo?" },
   "screen.document.photo-anybody-say": {
-    en: "Then say where, and leave the rest empty. A case shows the photo as it is, with everybody in it, and its owners are told that you said so. Once it is published, that can't be taken back.",
+    en: "Then say where, and leave the rest empty. A case shows the photo as it is, with everybody in it, and its owners are told that you said so. A case's docket shows it so too, tells its readers where anybody can get it, and covers a person's home address or phone number that is marked on the photo's own page. Once it is published, that can't be taken back.",
   },
   "screen.document.photo-anybody-area": {
-    en: "Nothing is covered in a photo that anybody can get. Leave the area empty, or leave out where anybody can get it.",
+    en: "A case covers nothing in a photo that anybody can get. Leave the area empty, or leave out where anybody can get it. To cover a home address or phone number on a docket, say first where anybody can get the photo, and then mark it on the photo's own page.",
   },
   "screen.document.photo-before": {
     en: "What is marked below still counts. Somebody only has to say whether the photo lists private persons.",
@@ -4697,7 +4697,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Civicsmith got this photo from a page that anybody can open without signing in. So a case shows it as it is, faces and license plates too, and only the camera's details are taken out. There is nothing you have to do.",
   },
   "screen.document.photo-public-said": {
-    en: "A member said that anybody can get this photo, so a case shows it as it is, with everybody in it. If that is wrong, take their mark off.",
+    en: "A member said that anybody can get this photo, so a case shows it as it is, with everybody in it. A case's docket shows it so too, but covers any person's home address or phone number that is marked on it. If what they said is wrong, take their mark off.",
   },
   "screen.document.photo-nothing": { en: "Looked at, with nothing marked to be covered" },
   "screen.document.photo-other-file": {
@@ -4706,6 +4706,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.photo-nothing-here": { en: "I looked, and there is nothing to cover." },
   "screen.document.photo-or": { en: "Or" },
   "screen.document.photo-picture": { en: "The photo as it was taken" },
+  "screen.document.photo-docket": { en: "Cover a home address or phone number on a docket" },
+  "screen.document.photo-docket-needed": { en: "Give all four edges of the area as numbers." },
+  "screen.document.photo-docket-says": {
+    en: "Look through the whole photo for a person's home address or phone number. Each one marked here is covered in the copy that goes on a case's docket. A case still shows the photo as it is. Mark one area at a time.",
+  },
   "screen.document.photo-says": {
     en: "If a case relies on this photo, a copy travels with it. In a photo that wasn't public, the areas marked here are covered. The camera's details are left out of every copy. The photo itself stays with your team as it was taken.",
   },
@@ -13929,6 +13934,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.history": { en: "What was done with it" },
   "screen.docket.holder-needed": { en: "Choose who was given the right." },
   "screen.docket.home": { en: "What of anybody's home does it tell?" },
+  "screen.docket.home-help": { en: "In an archive, look at the names of its files too." },
   "screen.docket.home-needed": { en: "Say whether it gives anybody's home address or personal phone number." },
   "screen.docket.in-place-of": { en: "Sent in place of an earlier one?" },
   "screen.docket.in-place-of-help": { en: "For a response sent again after one was only listed as received." },
@@ -14056,7 +14062,17 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.pressure-part": { en: "These are of the page of the list above. Other pages may hold more." },
   "screen.docket.printed": { en: "What does the document show of anybody's home?" },
   "screen.docket.printed-help": {
-    en: "Look through the whole document first. No home address and no person's phone number may be published. If Civicsmith got it from a page that anybody can open without signing in, leave this open: it goes as it is. If anybody can get it some other way, choose that and say where. An owner is shown who said it before they sign, and what is published can't be called back.",
+    en: "Look through the whole document first, and in an archive the names of its files too. No home address and no person's phone number may be published. If Civicsmith got it from a page that anybody can open without signing in, leave this open: it goes as it is. If anybody can get it some other way, choose that and say where: the docket then says so to its readers, and a home address or phone number is covered all the same. An owner is shown who said it before they sign, and what is published can't be called back.",
+  },
+  "screen.docket.printed-home": { en: "Does a person's home address or phone number stand in it?" },
+  "screen.docket.printed-home-help": {
+    en: "Look through the whole document, and in an archive the names of its files too. One that still shows waits until a redacted copy takes its place, or, in a photo, until it is marked on the photo's own page.",
+  },
+  "screen.docket.printed-home-needed": {
+    en: "Say whether a person's home address or phone number stands in it.",
+  },
+  "screen.docket.printed-home-unsaid": {
+    en: "Nobody has said yet whether a person's home address or phone number stands in it.",
   },
   "screen.docket.printed-where-needed": { en: "Say where anybody can get it: an address or an office." },
   "screen.docket.private-needed": { en: "Say whether it names a private person." },
@@ -14212,7 +14228,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.told-persons": { en: "Its words may name a person in no public role:" },
   "screen.docket.told-persons-more": { en: "More persons may be named than could be looked for." },
   "screen.docket.told-public": {
-    en: "It goes with all that it shows and says of people, because a member said that anybody can get it:",
+    en: "A member said that anybody can get the original here, and the docket will say so:",
   },
   "screen.docket.told-signed-in": {
     en: "The document was fetched while signed in, or that can't be told. Look for anything that belongs to that account.",

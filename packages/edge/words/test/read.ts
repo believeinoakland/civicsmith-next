@@ -327,6 +327,10 @@ export const READ_AS: Readonly<
   "slice/public-read": {
     "public-read": ["DomainVerdict"],
   },
+  // What keeps a document off a docket is among what keeps its filing off it, `PlacingBar` of `slice/docket`.
+  "slice/docket-documents": {
+    docket: ["DocumentBar"],
+  },
   "slice/public-docket": {
     refusal: ["CaseUnknown", "EditionUnknown", "EntryUnknown", "PositionUnknown"],
   },

@@ -3,6 +3,7 @@ import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type PackageName, parsePackageName } from "@civicsmith/kernel-store";
+import type { HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
 import { isWebAddress } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { DOCKET_PAGE_MAX, DOCKET_TEXT_MAX } from "./bounds.ts";
@@ -83,7 +84,7 @@ export function textRefused(field: TextField, given: string): Refused<C.TextMalf
 /** Refuses where a document is said to be had by anybody: an address that is none of the web, or an office that is no text
  *  that can be kept; `null` for one that can be kept, and for a document of which that isn't said. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
-export function placeRefused(printed: C.HomeDetailsPrinted | null): ReturnType<typeof textRefused> {
+export function placeRefused(printed: HomeDetailsPrinted | null): ReturnType<typeof textRefused> {
   if (printed?.is !== "public") return null;
   const { where } = printed;
   if ("office" in where) return textRefused("public_at", where.office);
@@ -95,9 +96,6 @@ export function placeRefused(printed: C.HomeDetailsPrinted | null): ReturnType<t
 export const lastingRefused = (given: string): ReturnType<typeof textRefused> =>
   textRefused("reason", given) ??
   (beginsWithAddress(given) ? refuse("text_malformed", { facts: [fieldFact("reason")] }) : null);
-
-/** A name as two are compared: the same letters, however they were typed or spaced. */
-export const nameOf = (name: string): string => name.normalize("NFC").trim().replace(/\s+/gu, " ");
 
 // ---- values from outside ----
 

@@ -53,7 +53,7 @@ import {
 } from "@civicsmith/world-drafts";
 import { stancesOf } from "@civicsmith/world-stances";
 import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
-import { docketOf, docketSigningOf, importingOf } from "@civicsmith/world-stances/reevaluating";
+import { docketDocumentsOf, docketSigningOf, importingOf } from "@civicsmith/world-stances/reevaluating";
 import * as C from "../../contract.ts";
 
 export const evidenceOf = starter("slice-case-evidence", (w) => {
@@ -225,7 +225,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
       caseDrafts: caseDraftsOf(w),
       copies: reviewCopiesOf(w),
       docketSigning: docketSigningOf(w),
-      filings: docketOf(w),
+      docketDocuments: docketDocumentsOf(w),
       docket: publicDocketOf(w),
       publication: publicationOf(w),
       publicRead: publicReadOf(w),

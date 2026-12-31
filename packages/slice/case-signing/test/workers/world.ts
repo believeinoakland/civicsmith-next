@@ -72,7 +72,7 @@ import {
 } from "@civicsmith/world-drafts";
 import { joiningOf, leaveLife, leaveOpened, stancesOf } from "@civicsmith/world-stances";
 import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
-import { docketOf, docketSigningOf, importingOf, stepsOf } from "@civicsmith/world-stances/reevaluating";
+import { docketDocumentsOf, docketSigningOf, importingOf, stepsOf } from "@civicsmith/world-stances/reevaluating";
 import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
 import { CASE_SIGNING_ITEMS, CASE_SIGNING_PACKAGE, startCaseSigning } from "../../contract.ts";
 
@@ -305,7 +305,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
       caseDrafts: caseDraftsOf(w),
       copies: reviewCopiesOf(w),
       docketSigning: docketSigningOf(w),
-      filings: docketOf(w),
+      docketDocuments: docketDocumentsOf(w),
       docket: publicDocketOf(w),
       publication: publicationOf(w),
       publicRead: publicReadOf(w),

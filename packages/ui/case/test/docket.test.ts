@@ -185,9 +185,10 @@ test("a filing changed while it is stated anew says so before it is saved over",
     one("owner", {}, { restating: { form: "restate-s", begins: beginsAs(states as never), edition: 2, seen } });
   assert.ok(restating("before").says("screen.docket.filing-moved"));
   // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
-  const printed = { is: "public", where: { office: "The clerk" } };
+  const printed = { is: "public", where: { office: "The clerk" }, home: "covered" };
   const begins = beginsAs({ kind: "disclosure", says: "One of us.", origin: null, printed } as never);
   assert.deepEqual([begins.chosen.printed, begins.starts.office], ["public", "The clerk"]);
+  assert.equal(begins.chosen.printedHome, "covered");
   assert.ok(restating("s").says("screen.docket.restate-why") && !restating("s").says("screen.docket.filing-moved"));
 });
 

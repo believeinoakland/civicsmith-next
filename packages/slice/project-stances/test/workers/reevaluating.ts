@@ -3,6 +3,7 @@
 import type { BundleType } from "@civicsmith/kernel-record";
 import type { PackageDeclaration } from "@civicsmith/kernel-store";
 import { DOCKET_PACKAGE, startDocket } from "@civicsmith/slice-docket";
+import { DOCKET_DOCUMENTS_PACKAGE, startDocketDocuments } from "@civicsmith/slice-docket-documents";
 import { DOCKET_SIGNING_ITEMS, DOCKET_SIGNING_PACKAGE, startDocketSigning } from "@civicsmith/slice-docket-signing";
 import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
 import { IMPORT_KEEPING_PACKAGE, startImportKeeping } from "@civicsmith/slice-import-keeping";
@@ -54,12 +55,19 @@ export const reevaluatingOf = starter("slice-reevaluation", (w) => {
     today: () => at(clock.now()).slice(0, 10),
     whole: w.whole,
   };
+  const documents = startDocketDocuments({
+    ...gives,
+    ...own(DOCKET_DOCUMENTS_PACKAGE),
+    sources: sourcesOf(w),
+    attesting: attestingOf(w),
+    docket: gives.publicDocket,
+  });
   const docket = value(
     startDocket({
       ...gives,
       ...own(DOCKET_PACKAGE),
       sources: sourcesOf(w),
-      attesting: attestingOf(w),
+      documents,
       docket: gives.publicDocket,
     }),
   );

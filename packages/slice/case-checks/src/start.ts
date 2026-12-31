@@ -1,6 +1,6 @@
 // Starting: the slots beneath this package filled, and the handle made.
 import { provideOp } from "@civicsmith/kernel-ops";
-import { registerSoldTexts } from "@civicsmith/slice-docket";
+import { registerSoldTexts } from "@civicsmith/slice-docket-documents";
 import { registerLateDisclosures } from "@civicsmith/slice-docket-signing";
 import { registerDraftComposer } from "@civicsmith/slice-review-copies";
 import { registerTextsRead } from "@civicsmith/substrate-norms";
@@ -22,7 +22,7 @@ export const startCaseChecks: typeof C.startCaseChecks = (start) => {
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["slice/review-copies", () => registerDraftComposer(start.copies, composerOf(state))],
     ["slice/docket-signing", () => registerLateDisclosures(start.docketSigning, lateDisclosuresOf(state))],
-    ["slice/docket", () => registerSoldTexts(start.filings, soldTextOf(state))],
+    ["slice/docket-documents", () => registerSoldTexts(start.docketDocuments, soldTextOf(state))],
     ["substrate/norms", () => registerTextsRead(start.norms, textsRead(start))],
   ];
   for (const [name, register] of registrations) {
