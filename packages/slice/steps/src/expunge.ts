@@ -251,9 +251,13 @@ export async function expungeRun(
   const isConfidential = ground.ground === "confidential";
   if (bundle === null || left.length > 0 || proposals.some((one) => restOf(one) !== null)) {
     const isKept = ({ stands }: HoldAnswer) => isConfidential && stands !== false;
+    // One that names what the member may not see is as one not there, so nothing says that it bars the act.
     const isTold = () =>
       wherever(state, id, read.value.words).proposals.some(
-        (one) => restOf(one) !== null && readsAllOf(state, ctx, one),
+        (one) =>
+          restOf(one) !== null &&
+          readsAllOf(state, ctx, one) &&
+          proposalSeen(new Eyes(state, ctx), one.proposal) !== null,
       );
     const done = await askHold(state.given.store, { form: "whole" }, (hold): Done | null => {
       if (!isKept(hold)) return removing(false)(hold);
