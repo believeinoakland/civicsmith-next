@@ -53,3 +53,9 @@
 - unit 9 paper READ BLIND: 9c, F (gate + fleet/agent), 9a, 9b READY for #22; b21-assistant/paper-read.md governs, its §7 is F's contract and overrules b21-exchange/paper-read.md §6.1. 9c changes app/plane src/named.ts (shared: tell Port) and may go first. Arch told of the untrue lines in 1329/1330. NOTICES for the three missing acts being raised by a worker.
 - nv39mc0m0 READ TO THE END 439fc9da7 (36a4a46b35 read by me), suite green. Lands WITH left in one PR: after left's suites merge claude/sm-b21-hidden into sm-b21-left; text b21-left/pr-both.md; ids nezh5pfq5,nv39mc0m0
 - 1397 MERGED (places), 3 closed
+- 21:33 item 1338: another account: a reply without the AI's own sentence is whole (told to the joiner); gate scores what is left after answer-check, two editions its own gate form: #22
+- 21:34 Port #41: n577nt45d (no file can be added: begin_upload/put_upload_part have the rung reversible, ui/shell mayBeStep refuses): I said NO to building, YES to running its suites once read and pushed; #22 does it if I have stopped
+- left: the first run STOPPED before anything ran (1397 beneath); main + hidden merged in; land-left.sh runs types, 4 suites, PR, landing
+- NOTICES raised for the three missing acts (kind flaw, the tool knows no other; built after the walk's findings): nhgvqx727 slice/determinations proposeComparison (Port's), nyb9fd0xk substrate/analysis-proposals proposeToAnalysis, nr48trbre slice/citing citeLeg (must also count in suggestedAgainst/suggestionsAgainst/undecidedAgainst, q0306b)
+- step B's five reasons put on n8qqnrppr. FOR #22: readExtent's contract (found/passages) should say that a comment's number and its slide's may stand though no field holds them, with the next landing that touches that package
+- HANDOVER drafted: /home/user/sm-b21-handover (claude/sm-b21-handover) + runs/PROMPT-PORT-B22.md; [FILL]s left: hour, left PR, jobs PR, prompt step 4 + work A
