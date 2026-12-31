@@ -2197,6 +2197,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1334** [The session works toward the best architecture for every model without being prompted, and Opus 5.6 is tested](rulings/1334.md). 31 December, Bob
 - **1335** [A provision can be withdrawn, and what only another project's paper tells of a rule counts for nothing in a project](rulings/1335.md). 31 December, a session, under Bob's delegation
 - **1336** [What a litigation hold kept of an AI's words goes for good a day after the last hold ended](rulings/1336.md). 31 December, a session, under Bob's delegation
+- **1337** [No further rounds of test questions until the questions are free of bias](rulings/1337.md). 31 December, Bob
 
 ### Leaning, not yet firm
 
