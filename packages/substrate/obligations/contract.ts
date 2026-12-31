@@ -62,6 +62,7 @@ import type { InForceAnswer, NormId, Norms, ProposalId } from "@civicsmith/subst
 import type {
   ArgumentsMalformed,
   DateMalformed,
+  DueInText,
   DueRead,
   EventOutside,
   InForceRead,
@@ -87,7 +88,7 @@ import type {
   VocabularyUnknown,
 } from "@civicsmith/substrate-obligation-forms";
 import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
-import type { EventId, EventKind, LimitedTo, Time } from "@civicsmith/substrate-time";
+import type { DayReader, EventId, EventKind, LimitedTo, Time } from "@civicsmith/substrate-time";
 import {
   acceptObligationsProposal as acceptObligationsProposalImpl,
   arisingIn as arisingInImpl,
@@ -134,6 +135,7 @@ import {
   occurrencesFor as occurrencesForImpl,
   overdueNoticed as overdueNoticedImpl,
   overdueNow as overdueNowImpl,
+  registerDayReader as registerDayReaderImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerOccurrenceEvidence as registerOccurrenceEvidenceImpl,
   registerProceedingReader as registerProceedingReaderImpl,
@@ -158,6 +160,7 @@ export type {
   DateMalformed,
   Derivation,
   DueBasis,
+  DueInText,
   DueRead,
   EventOutside,
   InForceRead,
@@ -327,8 +330,7 @@ export type EvidenceRead = {
   readonly removed: readonly RemovedNote[];
 };
 
-/** A source of measured evidence: takes the call's context and what is asked, and answers the evidence it holds for
- *  that occurrence, or refuses with its owner's code. Asked of every occurrence of an obligation (`null`), it answers no
+/** Answers the evidence that a source holds for an occurrence, or refuses with its owner's code. Asked of every occurrence of an obligation (`null`), it answers no
  *  evidence, and what went of any of theirs. */
 export type OccurrenceEvidence = (
   ctx: CallContext,
@@ -375,13 +377,11 @@ export type TriggerItem = {
   readonly documents?: readonly Id<string>[];
 };
 
-/** A source of triggers: takes the call's context and what is asked, and answers its items in the window, or the one
- *  item asked for, or refuses with its owner's code. */
+/** Answers its items in the window, or the one item asked for, or refuses with its owner's code. */
 export type TriggerSource = (ctx: CallContext, ask: TriggerAsk) => Outcome<readonly TriggerItem[], ForeignCode>;
 
 /** Takes the handle, a source's name and the source, and adds it to what a trigger of kind `source` reads; one per
- *  name. Filled at startup by the composition root with the slices' sources, among them `slice/action`'s requests
- *  the team sent, which start a body's duty to respond. Until the named source is filled, an obligation triggered by
+ *  name. The slices' sources fill it, among them `slice/action`'s requests the team sent, which start a body's duty to respond. Until the named source is filled, an obligation triggered by
  *  it derives no occurrence, and its read says the source is not registered. */
 // canon:yref5t — A body's duty to respond is triggered by the team's own request
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
@@ -396,9 +396,8 @@ export const registerTriggerSource: (
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 export type ProceedingReader = (ctx: CallContext, proceeding: EntityId) => boolean;
 
-/** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root
- *  with a reader over `substrate/judgments`' `proceedingOf`; obligations imports not judgments, which sits beside it
- *  at level 4. Until it is filled, an obligation or a read naming a proceeding as its matter is refused
+/** Takes the handle and the reader, one over `substrate/judgments`' `proceedingOf`, and registers it; there is one. Until
+ *  it is filled, an obligation or a read naming a proceeding as its matter is refused
  *  (`ProceedingsUnreadable`); one naming a document is not. */
 export const registerProceedingReader: (
   obligations: Obligations,
@@ -408,16 +407,15 @@ export const registerProceedingReader: (
 /** Whether an id names a hypothesis: the inquiry's own judgment, which obligations holds no table of. */
 export type HypothesisTest = (id: Id<string>) => boolean;
 
-/** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/understanding`'s test, which judges an id by its form alone and reads no row. An obligation, a match, a
+/** Takes the handle and the test, and registers it; there is one, `slice/understanding`'s, which judges an id by its form alone. An obligation, a match, a
  *  transition or a use's link naming a hypothesis anywhere is refused (`HypothesisCited`); until the test is filled,
  *  every such write is refused (`HypothesesUnreadable`). */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (obligations: Obligations, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
 
-/** Whether the text at some passages, read together, holds words, spaces and the form of quotes and dashes aside: `null`
- *  where it wasn't read whole and what was read hasn't them. */
+/** Whether the text at some passages, read together, holds words, however it writes them: `false` only where it was read
+ *  whole, by no machine, and hasn't them. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type TextReader = (
   ctx: CallContext,
@@ -425,10 +423,13 @@ export type TextReader = (
   words: string,
 ) => Promise<boolean | null>;
 
-/** Takes the handle and the reader, and registers it; there is one. Until it is, of no clause can it be told whether its
- *  source's text has it (`Adoption.inText`). */
+/** Registers the reader; there is one. Until it is, that can be told of no clause (`Adoption.inText`). */
 export const registerTextReader: (obligations: Obligations, reader: TextReader) => Outcome<true, SlotClosed> =
   registerTextReaderImpl;
+
+/** The same of the reader of days, by which a due date's stated day is held against its passage (`DueInText`). */
+export const registerDayReader: (obligations: Obligations, reader: DayReader) => Outcome<true, SlotClosed> =
+  registerDayReaderImpl;
 
 // ---- what obligations offers the slots of lower packages ----
 
@@ -471,8 +472,8 @@ export type PassageUndetermined = { readonly passage: CitedPassage } & Unchecked
 /** One version of an obligation: its number (1 is its adoption), its fields, those of the passages it cites that the
  *  record could not place when each was first cited (none where it could place every one), with, on the first version
  *  of one adopted from a proposal, the passage the proposal was read from where it could not be placed, each only where
- *  the call may see its document; the reason for a revision (`null` for the first), who made it and when. Every version
- *  is kept. A passage in the text that the obligation was adopted from, its clause's or that of a norm it names, once
+ *  the call may see its document; the reason for a revision (`null` for the first), who made it and when; and, only where its
+ *  due date states a day and cites a passage for it, `dueInText`. Every version is kept. A passage in the text that the obligation was adopted from, its clause's or that of a norm it names, once
  *  the record holds that document no more, or the file it was read in gave way, names it whole (an extent of kind
  *  `document`), to who could see it or sees it; a revision that keeps such a passage, that document as its matter, or a
  *  clause or a money fact that stood there, is refused as one that names any not held; of a document held still, only
@@ -485,6 +486,7 @@ export type ObligationVersion = {
   readonly reason: string | null;
   readonly by: Actor;
   readonly at: Instant;
+  readonly dueInText?: DueInText;
 };
 
 /** How an obligation was adopted: the member, when, and the clause they named, as they gave it. `inText`: whether the
@@ -547,7 +549,8 @@ export type EntityUnknown = "entity_unknown";
  *  not a held law or order, or under one `substrate/norm-binding` answers does not bind them (a benchmark declared for
  *  them), on a revision too, whatever it changes;
  *  or an organisation outside government is named with no line or source tying it
- *  to the public body it acts for, or its own policy is the source; the detail says which. */
+ *  to the public body it acts for, or its own policy is the source; or it isn't recorded whether an organisation is
+ *  government; the detail says which. */
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 // canon:tc1fjg — An organization's own policy is tracked as an obligation only where it acts for a public body; otherwise it is a norm, measured on its own terms

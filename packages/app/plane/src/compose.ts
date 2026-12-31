@@ -776,6 +776,7 @@ import {
   OBLIGATIONS_WORK_KINDS,
   obligationOf,
   registerHypothesisTest as obligationsHypotheses,
+  registerDayReader as registerDayInObligations,
   registerOccurrenceEvidence,
   registerProceedingReader,
   registerTextReader as registerTextInObligations,
@@ -1726,6 +1727,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerTextInObligations(obligations, clauseReader(text)));
+  kept(registerDayInObligations(obligations, dayReader(text, common.view)));
   const officeActsHolds = holds(OFFICE_ACTS_PACKAGE);
   const officeActs = kept(
     startOfficeActs({

@@ -7,7 +7,7 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { allocateId, append, sql, type Transaction } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
-import { namedIn } from "@civicsmith/substrate-obligation-forms";
+import { type DueInText, namedIn } from "@civicsmith/substrate-obligation-forms";
 import type {
   ObligationFields,
   ObligationId,
@@ -16,7 +16,7 @@ import type {
   RuleProposal,
   Withdrawal,
 } from "../contract.ts";
-import { type Behind, behindOf, clauseInText, contractTexts } from "./behind.ts";
+import { askDueInText, type Behind, behindOf, clauseInText, contractTexts } from "./behind.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { OBLIGATION_ID, parseDeclare, parseFromRule, parseRevise, parseWithdraw } from "./declare.ts";
 import { tell } from "./feed.ts";
@@ -77,11 +77,12 @@ export function markDue(tx: Transaction): void {
 }
 
 /** An obligation's fields judged for a write, with the passages newly or still cited that the record could not place, and
- *  the documents of the text of the contract whose clause it is adopted from. The act that judged them begins again where
- *  `gaveWay` says so as it writes. */
+ *  the documents of the text of the contract whose clause it is adopted from; and whether the passage of its stated day
+ *  gives it. The act that judged them begins again where `gaveWay` says so as it writes. */
 export type Judged = FieldsJudged & {
   readonly texts: readonly string[];
   readonly passagesUndetermined: readonly PassageUndetermined[];
+  readonly dueInText: DueInText;
 };
 
 /** The document the fields name as their matter, or `null`. */
@@ -126,7 +127,8 @@ export async function judgeForWrite(
   const standing = new Set(cited.map(passageKey));
   const kept = (before?.passagesUndetermined ?? []).filter((one) => standing.has(passageKey(one.passage)));
   const texts = await contractTexts(state, ctx, fields);
-  return accept({ fields, gaveWay, removed, texts, passagesUndetermined: [...kept, ...asked.value] });
+  const dueInText = await askDueInText(state, ctx, fields, before);
+  return accept({ fields, gaveWay, removed, texts, passagesUndetermined: [...kept, ...asked.value], dueInText });
 }
 
 /** The documents of the passages that a version cites, or that were cited with it, and those behind it. */
@@ -147,7 +149,7 @@ export function holdObligation(
   state: ObligationsState,
   tx: Transaction,
   ctx: CallContext,
-  { fields, texts, passagesUndetermined }: Judged,
+  { fields, texts, passagesUndetermined, dueInText }: Judged,
   { clause, inText }: ClauseNamed,
   from: FromProposal | null,
 ): Outcome<ObligationId, FieldCode> {
@@ -169,6 +171,7 @@ export function holdObligation(
       reason: null,
       author: ctx.caller,
       made_at: at,
+      due_in_text: dueInText === null ? null : Number(dueInText),
     }),
     "an obligation's first version",
   );
@@ -240,7 +243,7 @@ export async function reviseRun(
   if (!isAsJudged) return reviseRun(state, ctx, given);
   const gone = judgeStanding(state, ctx, judged.value.fields);
   if (gone !== null) return refuse(gone);
-  const { passagesUndetermined } = judged.value;
+  const { passagesUndetermined, dueInText } = judged.value;
   const fields = unseen === null ? judged.value.fields : { ...judged.value.fields, focus: unseen };
   const id = text(held.row.id) as ObligationId;
   const next = Number(held.row.version) + 1;
@@ -257,6 +260,7 @@ export async function reviseRun(
         reason,
         author: ctx.caller,
         made_at: at,
+        due_in_text: dueInText === null ? null : Number(dueInText),
       }),
       "an obligation's version",
     );
