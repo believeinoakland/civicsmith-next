@@ -20,8 +20,9 @@ import { type BindingState, isMember } from "./state.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
-/** A norm with its portions that stand, and to a member's own call those that were withdrawn beside them, its provisions' forces (withdrawn ones marked), its standing overrides, whom it binds, and the days through which
- *  it was recorded as known in force. The norm is waited for; the rest is read in the turn that answers. */
+/** A norm with its portions that stand, and to a member's own call those that were withdrawn beside them, its provisions'
+ *  forces (withdrawn ones marked), its standing overrides, whom it binds, and the days through which it was recorded as
+ *  known in force. The norm is waited for; the rest is read in the turn that answers. */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:qczjb6 — What members read of a norm

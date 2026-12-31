@@ -12,10 +12,10 @@
 - `substrate/norms` `HeldPortion`, `portionsOf`, `portionOf`, `InForceReason`, `withdrawFact`, `holdPortion`, `endOn` -> none: every package that lists portions leaves out those withdrawn in this change; one that asks for a portion is answered as of one not held, and one that asks whether it was in force, that this isn't known.
 - `substrate/norms` `forcesOf` -> none: a force withdrawn with its portion is told to whoever sees that portion; every reader takes what it is given.
 - `substrate/norms` `withdrawnPapers` -> none: a new read; `substrate/norm-binding`, `substrate/obligations`, `substrate/analysis` and `slice/norm-answers` ask it in this change.
-- `substrate/norms` `InForceAsk`, `inForce`, `versionInForce`, `overridesAt`, `endOn` -> slice/case-checks: `uncounted` passes over a later version, a correction, an override and the date of a codifier's copy too. `slice/case-checks` names them by `mayEndBy` in `restingElse` (src/bound.ts), in the same joint; `slice/norm-answers` does in this change, and nobody else gives `uncounted`.
+- `substrate/norms` `InForceAsk`, `inForce`, `versionInForce`, `overridesAt`, `endOn` -> none: `uncounted` passes over a later version, a correction, an override, a known-through record and the date of a codifier's copy too. `slice/case-checks` and `slice/norm-answers`, which alone give it, name them by `mayEndBy` in this change.
 - `substrate/norms` `versionsBeside` -> none: a new read, for `mayEndBy`.
 - `substrate/norms` * -> none: comments.
-- `substrate/norm-binding` `mayEndBy`, `MayEnd`, `bindsWithout` -> slice/case-checks: the same; the last argument of `bindsWithout` may be left out.
+- `substrate/norm-binding` `mayEndBy`, `MayEnd`, `bindsWithout` -> none: the same; the last argument of `bindsWithout` may be left out.
 - `slice/norm-answers` * -> none: comments, and answers that rest on what counts in a project alone; `normsRead` reads an act by a provision withdrawn since for whoever may see all that it names, as of one whose text went, and refuses anybody else as before; `answersWrote` finds what was written on either.
 - `substrate/obligations` `standsOn`, `ruleStands` -> none: a paper that a withdrawn provision named is named by them while it is held, and once it is gone only where it was limited.
 - `substrate/norm-binding` `NormRead` -> none: `portions` holds those that stand, as before, and `ui/subjects` draws the others; the force that went with one is left out for all but a member's own call.

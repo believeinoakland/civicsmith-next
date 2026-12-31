@@ -27,8 +27,8 @@ type Provision = C.BindingTurnsOn["provisions"][number];
 const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
 export const isLaw = (kind: Norm["kind"]): boolean => LAWS.includes(kind);
 
-/** The portions by which a norm says it: the one named, where the call is told that it is held, or was withdrawn, though its words went since, of which
- *  the norm's owner tells how it stood; else each that stands and whose passage
+/** The portions by which a norm says it: the one named, where the call is told that it is held, or that it was withdrawn,
+ *  though its words went since, of which the norm's owner tells how it stood; else each that stands and whose passage
  *  covers the one cited, but any within which another of these lies whose passage is the narrower; and where none does, the
  *  whole, for `null`, by which what was done to any part of it bears. That one was found by its passage doesn't show that it
  *  is the one: a portion that nobody entered may stand in the same passage (`says` of `forceOn`). */
