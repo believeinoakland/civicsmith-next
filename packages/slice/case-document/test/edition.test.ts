@@ -310,6 +310,10 @@ test("each contradiction says how it stands and who acknowledged it and when, an
     ...{ ...notShown, standing: "not_shown" },
     sides: [{ at: { to: "determination", item: 0 }, says: "Bylaw 7" }],
   };
+  const ofEvent: DisclosedContradiction = {
+    ...{ ...notShown, standing: "not_shown" },
+    sides: [{ at: { to: "timeline", lane: "they_did", item: 0 }, says: "Vote." }],
+  };
   const cover = words["credit.cover"].replace("{name}", "Harbor Hand");
   const all = Object.entries(words).filter(
     ([key]) => key.startsWith("contradiction.") && key !== "contradiction.one_level",
@@ -320,6 +324,7 @@ test("each contradiction says how it stands and who acknowledged it and when, an
     [irreconcilable, words["credit.project"], ["contradiction.held_irreconcilable"]],
     [notShown, words["credit.name"].replace("{name}", "ana-ruiz"), ["contradiction.not_shown"]],
     [ofRule, words["credit.name"].replace("{name}", "ana-ruiz"), ["contradiction.rule_not_shown"]],
+    [ofEvent, words["credit.name"].replace("{name}", "ana-ruiz"), ["contradiction.event_not_shown"]],
   ] as const) {
     const doc = { ...everyForm(), contradictions: [one] };
     const html = editionOf(doc);

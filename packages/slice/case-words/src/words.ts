@@ -635,6 +635,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Highlighted: what this bears on rests on a side in conflict with a record not shown here. The record and who holds it are not named.",
   "contradiction.rule_not_shown":
     "Highlighted: a record not shown here disagrees with what this case says of when this act was, or of how a rule stood that it is judged by. The record and who holds it are not named.",
+  "contradiction.event_not_shown":
+    "Highlighted: a record not shown here disagrees with what this case says of when this event was, or whether it took place. The record and who holds it are not named.",
   "contradiction.not_carried":
     "The other side is in the team's record, and this case does not carry it. Nothing more is said of it.",
   // canon:g2hjvc — The disclosure reaches one level, and says so

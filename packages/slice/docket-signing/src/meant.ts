@@ -165,8 +165,8 @@ type Citing = {
   }[];
 };
 /** Whether a disclosure is of no conflict of the record: it says that a record not shown tells otherwise whether the law
- *  behind a duty had ended, or whether a rule was in force or bound the office. Its side is the leg that cites the duty, or
- *  a determination, as no conflict's is; or a leg on a standard, by how that is cited, where a conflict has its words. */
+ *  behind a duty had ended, whether a rule was in force or bound the office, or when an act or an event was. Its side is the
+ *  leg that cites the duty, or a connection, a determination or an item of the timeline, as no conflict's is; or a leg on a standard, by how that is cited, where a conflict has its words. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 export const isOfLaw = (
   { chain }: { readonly chain: readonly Citing[] },
@@ -176,9 +176,14 @@ export const isOfLaw = (
   }: Pick<Stated, "standing"> & { readonly sides: readonly [Pick<Carried, "at" | "says">, ...unknown[]] },
 ): boolean => {
   if (standing !== "not_shown") return false;
-  if (at.to !== "leg") return at.to === "determination";
+  if (at.to !== "leg") return at.to === "determination" || at.to === "timeline";
   const leg = chain.find(({ key }) => key === at.finding)?.legs[at.leg];
-  return leg?.target.kind === "occurrence" || (leg?.target.kind === "standard" && leg.standard?.citedAs === says);
+  const kind = leg?.target.kind;
+  return (
+    kind === "occurrence" ||
+    kind === "derived_connection" ||
+    (leg?.target.kind === "standard" && leg.standard?.citedAs === says)
+  );
 };
 
 /** Takes an edition, the sides a finding of it holds, one of its disclosures and every conflict that may bear on them,

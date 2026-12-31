@@ -12736,6 +12736,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "Something that not everyone in the project may see says otherwise of whether this duty was owed, or when: its law or order may have begun later, ended or given way, or what set it running may have been on another day, or called off. The case says only that a record it doesn't show contradicts the finding.",
     protected: true,
   },
+  "screen.case.event-otherwise": {
+    en: "Something that not everyone in the project may see says otherwise of when this event was, or whether it took place. The case says only that a record it doesn't show disagrees.",
+    protected: true,
+  },
   "screen.case.rule-otherwise": {
     en: "Something that not everyone in the project may see says otherwise of whether this rule, or another law that its questions go by, was in force, or whether this rule bound the office. The case says only that a record it doesn't show disagrees.",
     protected: true,
@@ -12805,6 +12809,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.again": { en: "Say the same again" },
   "screen.case.points-to-source": {
     en: "This sentence could point to a source. You can leave the finding out instead.",
+  },
+  "screen.case.points-to-source-event": {
+    en: "This sentence could point to a source. You can leave the event out of the timeline instead.",
   },
   "screen.case.points-to-source-rule": {
     en: "This sentence could point to a source. You can leave the rule out instead.",

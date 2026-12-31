@@ -207,17 +207,18 @@ export type EndToldOtherwise = {
  *  the case tells it, or whether it bound the office, or, where the case states an outcome by the rule's list, whether
  *  another law of that list was in force. One for a finding, a rule, with its portion, and an office, whichever
  *  of its legs name the rule; and one for each act that is judged by it. And the same of the act itself, once for each
- *  determination: when it was, or that it took place. */
+ *  determination: when it was, or that it took place; of the event that a leg says met a duty or used a power; and of any
+ *  other event that the case has on its timeline, once, beside one finding. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export type RuleUnshown = Branded<string, "RuleUnshown">;
-/** Of such a one: the rule, or `null` where it is of the act itself; and where the case speaks of it, at a leg of the
- *  finding or in what was determined of an act.
- *  What says otherwise is told to nobody here: an owner who may see it (`unseen` is `false`) reads it on the rule's own
- *  page. */
+/** Of such a one: the rule, or `null` where it is of the act or the event itself; and where the case speaks of it, at a leg
+ *  of the finding, in what was determined of an act, or on its timeline, by the event.
+ *  What says otherwise is told to nobody here: an owner who may see it (`unseen` is `false`) reads it on the page of the
+ *  rule, the act or the event. */
 export type RuleToldOtherwise = {
   readonly rule: Id<string> | null;
-  readonly at: { readonly leg: number } | { readonly determination: Id<string> };
+  readonly at: { readonly leg: number } | { readonly determination: Id<string> } | { readonly event: Id<string> };
 };
 
 /** What may give a person's race, ethnicity, sex, age or the like in a case, as the program found it by itself: a
@@ -493,7 +494,7 @@ export type MovedCause =
  *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
  *    change: a stake, the counsel mark, a withdrawal that waits, what the published record would refuse
  *    (`foreseeEdition` of `slice/publication`), what the project itself sees held or suggested against the case's claims,
- *    whether something that not all the project may see still tells otherwise of a duty (`EndUnshown`), of how a rule stood or of when an act was (`RuleUnshown`),
+ *    whether something that not all the project may see still tells otherwise of a duty (`EndUnshown`), of how a rule stood or of when an act or an event was (`RuleUnshown`),
  *    whether the lists and calendars it names are still shipped (`ruleFiles`
  *    there), whether a document that only shows how a rule stood was limited to projects, whether a comment's words or a reader's name were expunged
  *    (`saidExpunged` of `slice/review-copies`), whether whoever prepared the case is an owner still and may see what it

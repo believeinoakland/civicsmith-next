@@ -2140,13 +2140,16 @@ function lens(teller: Teller): readonly Block[] {
   ];
 }
 
-/** By which word a contradiction's standing is said. A finding doesn't rest on a rule by which an act is judged on it, so
- *  of a record not shown that disagrees with how such a rule stood the text says that. */
+/** By which word a contradiction's standing is said. A finding doesn't rest on a rule by which an act is judged on it, nor on
+ *  an event of the timeline, so of a record not shown that disagrees with how such a rule stood, or with when such an event
+ *  was, the text says that. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 export const standingWord = (standing: DisclosedContradiction["standing"], at: Cite) =>
   standing === "not_shown" && at.to === "determination"
     ? ("contradiction.rule_not_shown" as const)
-    : (`contradiction.${standing}` as const);
+    : standing === "not_shown" && at.to === "timeline"
+      ? ("contradiction.event_not_shown" as const)
+      : (`contradiction.${standing}` as const);
 
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:kz6rn4 — The disclosure is stated and attributed

@@ -279,14 +279,23 @@ function contradictionOf(facts: Cited, held: Facts["contradictions"][number]): V
       : said("screen.published.side-not-carried");
   const [first, second] = held.sides;
   const hidden = held.standing === "not_shown";
-  // No finding rests on a rule by which an act is judged.
+  // No finding rests on a rule by which an act is judged, or on an event of the timeline.
   const isOfRule = hidden && first.at.to === "determination";
+  const isOfEvent = hidden && first.at.to === "timeline";
   // Of a draft nobody may have acknowledged it yet.
   const acknowledged: typeof held.acknowledged | null | undefined = held.acknowledged;
   return layout(
     hidden ? "box" : "stack",
     paragraphLine(
-      tension(said(isOfRule ? "screen.published.contradictions-rule" : "screen.published.contradictions-say")),
+      tension(
+        said(
+          isOfRule
+            ? "screen.published.contradictions-rule"
+            : isOfEvent
+              ? "screen.published.contradictions-event"
+              : "screen.published.contradictions-say",
+        ),
+      ),
       strong(
         joined(
           held.findings.map((key) => findingCalled(facts, key)),
@@ -298,7 +307,16 @@ function contradictionOf(facts: Cited, held: Facts["contradictions"][number]): V
     paragraph(named("screen.published.side-one", side(first))),
     second === undefined ? null : paragraph(named("screen.published.side-other", side(second))),
     hidden
-      ? layout("note", said(isOfRule ? "screen.published.side-hidden-rule" : "screen.published.side-hidden"))
+      ? layout(
+          "note",
+          said(
+            isOfRule
+              ? "screen.published.side-hidden-rule"
+              : isOfEvent
+                ? "screen.published.side-hidden-event"
+                : "screen.published.side-hidden",
+          ),
+        )
       : null,
     held.publisherSays === null
       ? null

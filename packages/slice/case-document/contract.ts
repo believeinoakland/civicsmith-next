@@ -624,7 +624,7 @@ export const lensFingerprint: (
  *  that both sides are well supported, and chose neither. `not_shown`: the finding rests on a side in conflict with a
  *  record that is not shown, because the publisher, or some member of the team, may not see it, one that tells
  *  otherwise whether or when a duty that a leg cites was owed among them, or how a rule stood that the case judges an act
- *  by, or when that act was; that is all that is
+ *  by, or when that act, or an event that a leg or the timeline tells of, was; that is all that is
  *  said of how it stands, since more would tell of that record. */
 // canon:kz6rn4 — The disclosure is stated and attributed
 // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
@@ -663,7 +663,8 @@ export type DisclosedContradiction = {
  *  duty as its leg states it: what is said is of whether, or when, it was owed, and of no conflict of `slice/contradiction`. So it is
  *  where the side is a leg on a standard and `says` how that is cited, or a determination, and `says` how a rule of it is:
  *  what is said is of whether that was in force, or bound the office, or whether another law of its list was in force; or
- *  how the act is told, when what is said is of its day, or of whether it took place. What the publisher says of it stands in
+ *  how the act is told, when what is said is of its day, or of whether it took place; and so it is where the leg says that an
+ *  event met a duty or used a power, by how it tells the event, and at an item of the timeline, by what that says. What the publisher says of it stands in
  *  `publisherSays`. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type CarriedSide = { readonly at: Cite; readonly says: string };

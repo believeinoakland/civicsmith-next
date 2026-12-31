@@ -904,6 +904,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.contradictions-beneath": {
     en: "The findings this case puts forward rest, directly or through others, on findings that it does not put forward, which are listed here. What these claim, and what they rest on, was not looked through for contradictions unless this case puts it forward itself, or a finding that it puts forward rests on it directly. So there may be contradictions that are not listed.",
   },
+  "screen.published.contradictions-event": {
+    en: "A contradiction with what this case says of an event on its timeline.",
+  },
   "screen.published.contradictions-finding": { en: "finding {finding}" },
   "screen.published.contradictions-none": { en: "The team disclosed no contradictions in this edition." },
   "screen.published.contradictions-reach": {
@@ -1234,6 +1237,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.self-attested-by": { en: "Relied on all the same by" },
   "screen.published.side-hidden": {
     en: "This finding rests on something that a record not shown here disagrees with. The record, and who holds it, are not named.",
+  },
+  "screen.published.side-hidden-event": {
+    en: "A record not shown here disagrees with what this case says of when this event was, or whether it took place. The record, and who holds it, are not named.",
   },
   "screen.published.side-hidden-rule": {
     en: "A record not shown here disagrees with how this case says that a rule stood. The record, and who holds it, are not named.",
