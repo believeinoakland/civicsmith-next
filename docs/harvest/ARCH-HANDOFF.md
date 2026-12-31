@@ -138,7 +138,7 @@ Who is at work on what, and the order: "To do first".
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Open in the viewer:** `qe2hxqmsx` (the five AI jobs in rounds, with Luna, Haiku and Opus; the design's §20; 31 December, Arch #38). **Told in chat on 31 December by Arch #37:** of 1295 reading 1, of 1298 reading 5, of 1304 reading 1, of 1261 readings 19 and 21. The last and 1298's differ: one act is refused while a hold stands, the other answers that it is done and says nothing of the copy that stays; he was told that they will be made one, words out of sight at once with one constant sentence that a locked copy may stay while a hold lasts, unless he would rather keep the refusal; he answered "Everything you’re recommending". It goes to a Port session after the walk, as a flaw notice yet to be raised.
+**Open in the viewer:** `qpcvp6t42` (the five AI jobs in rounds, with Luna, Haiku and Opus; the design's §20; 31 December, Arch #38). **Told in chat on 31 December by Arch #37:** of 1295 reading 1, of 1298 reading 5, of 1304 reading 1, of 1261 readings 19 and 21. The last and 1298's differ: one act is refused while a hold stands, the other answers that it is done and says nothing of the copy that stays; he was told that they will be made one, words out of sight at once with one constant sentence that a locked copy may stay while a hold lasts, unless he would rather keep the refusal; he answered "Everything you’re recommending". It goes to a Port session after the walk, as a flaw notice yet to be raised.
 
 **Only he can do:** what [`setup/README.md`](setup/README.md) asks on the new account.
 
