@@ -520,3 +520,76 @@ With the other four questions Bob agrees with the key on 11 of 18.
 **What it doesn't show:** what a cheap model does; tables larger than 31 rows; questions in a member's own loose words, since these come from templates.
 
 **The records:** `fc37fa6c8dfe5d5497bffa37f81618552603b25dae09af8e15198c3d2417499e`. The questions are used and no longer fresh; new ones cost nothing to draw.
+
+## 24. Conditions in place of marking rows, and loose words (31 December 2026)
+
+`claude-opus-5-6` by item [1353](../../../../harvest/rulings/1353.md), 24 newly drawn questions on tables, 108 askings, no money. In the form "conditions" the AI sees no rows: only the title, and of each column its heading, what the program found it to hold, its range and its different values. It says by which conditions rows are kept, and the program applies them ([`ai-large-jobs.md`](ai-large-jobs.md)).
+
+| | Tables up to 30 rows | Tables of 200 to 2,000 rows |
+|---|---|---|
+| Marking each row | 12 of 12 | can't be asked |
+| Conditions | 12 of 12 | 12 of 12 |
+| Conditions, the question in looser words | 12 of 12 | 12 of 12 |
+
+**What it shows**
+1. **Conditions are sound,** and the size of a table no longer matters: 2,000 rows cost what 30 do. For the 12 long tables marking rows would have shown about twenty times as much.
+2. **Nothing is lost by not asking for the kinds of columns** (§23).
+3. **The questions no longer tell a strong model from a perfect one.** They are too easy for that, and the looser wordings came out tidy.
+4. **Scoring by the outcome alone lets luck pass.** With one condition dropped from the right answer, 11 of 28 still came out the same, and where no row is kept nearly any recipe does. One of Opus' own answers was right only so: it kept four lines that sum up others, which had no name to list.
+
+**Decided by the session** (item [1315](../../../../harvest/rulings/1315.md))
+1. Tables over the limit of 60 rows are asked by conditions; until now they were refused. Small ones follow once a cheap model has been tried on both.
+2. A recipe counts as right where it comes out right on the table and on several others that a program draws after the same pattern. So luck doesn't pass, and another way to the same answer does.
+3. A line that sums up others is told by its form too (one cell filled, a word such as "in all"), and not only by its sum.
+4. **The program says back to the member, in plain words, what the recipe does:** which rows, which limits and whether they are included, and what is given. It writes that from the recipe, and no AI does. That is the member's protection where their words could be taken in two ways.
+
+**Not tried:** a column of words with more than 40 different values, where names have to be read; conditions joined by "or"; and many sums and groups. They come next, with Opus alone.
+
+**The records:** `c7764b35dd449081c282dd1c919b8d44ba991bd8d4952ee459b1349b12a1baf2`.
+
+## 25. Whether a changed word matters: Bob's judgment of 12 sentences (31 December 2026)
+
+He judged them blind on a private page: would a reader learn exactly the same from both? Eight had been written as "changed by a word" and marked so in the key, and one more by a value of direction; three as "the same in other words".
+
+| Of the 11 that he answered | The same answer as Bob |
+|---|---|
+| The key | 3 |
+| Opus | 8 |
+
+- **The key was wrong on six.** The writer had changed one word for another of the same meaning ("ended" and "closed", "increased" and "raised") and called it a change. Opus and Bob both read them as the same. So four of the five answers of Opus that the key had marked wrong (§23) are right; the fifth hangs on one of the two below.
+- **On two he sees a change where Opus sees none** ("voluntarily" and "willingly"; a sentence turned from what a judge allows to what influences a judge's conduct).
+- **On one he saw none where there is one:** cross members "perpendicular" to a wall became "parallel" to it. Opus and the key have the change. *Read by the session as overlooked, for him to overturn.*
+
+**What it shows of the design**
+1. **"Reworded or changed" is no question with one answer** where one word stands for another of nearly the same meaning. Asking for it as a fact makes a key, a model and a member disagree over nothing.
+2. **What is worth an AI's work is what a member overlooks:** a word that turns the sense around, hidden in a long sentence.
+
+**Decided by the session,** item [1355](../../../../harvest/rulings/1355.md):
+1. For each sentence whose words differ, the member always sees the words that differ. That is the program's, and a fact.
+2. The AI answers one thing more: what a reader would now do or believe otherwise, in one short line, or nothing. What it names comes first in the list; the rest is shown as "worded otherwise". It is a proposal, and hides nothing.
+3. In a test only those count that are plain: a value, a direction, a "not", who does it, "may" and "shall". A word for a near synonym is counted for nobody.
+4. The form as built ("reworded", "changed") stays until this one is tried with Opus.
+
+*Tradeoff:* the member reads a line more for each changed sentence, and nobody tells them that a synonym is safe to skip.
+
+## 26. Harder questions on tables (31 December 2026)
+
+`claude-opus-5-6` by item [1353](../../../../harvest/rulings/1353.md): 24 newly drawn questions on tables of 30 to 3,000 rows, in the form "conditions" (§24) and in everyday words; 81 askings, no money. An answer counts as right where it comes out right on the table and on five others drawn after the same pattern.
+
+| Of 8 each | Right |
+|---|---|
+| Names that have to be read, such as the schools among up to 400 payees | 7, with 1,600 of 1,600 names sorted right |
+| Conditions joined by "or" or "neither ... nor", or a limit on a group's result | 8 |
+| Sums, counts and firsts by group, in order, the first few only | 8 |
+
+**The one miss is our form's:** three conditions came as a flat list, where the form wants a list of lists. Read as one group they are right. *Decided:* the program takes a flat list as one group, since that has only one meaning; the form is worded so that the outer list is plain.
+
+**The scoring is sound:** of 118 small slips made on purpose, 18 pass on the table itself and none on all six; all 47 other ways to write a right recipe pass. One name sorted wrongly often doesn't show in the outcome, so names are counted beside it.
+
+**One slip of ours was found:** a question said "by department" where its key goes by vendor. It was put right and asked anew; its first answer isn't counted.
+
+**So this form is what the table job is to be built on,** with "read", "or" and a limit on a result. What it can't say yet: how many different names there are; averages and shares; the largest by a number within each group; the first few of each group; one column against another; groups that have none.
+
+**What the set is fit for:** a first sieve of cheap models. Not for ranking good ones: Opus is at the top of it, eight of a kind are few, and Opus wrote the everyday wording. Whether Luna and Haiku are asked it is before Bob as `qy9vwbswm`.
+
+**The records and the set:** `26280b56e5be6c8827d5366f2001cb938407b96eb21328da36ce68ccb83544e9` (its README says how another model is asked).
