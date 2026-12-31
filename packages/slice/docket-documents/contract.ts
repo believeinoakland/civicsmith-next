@@ -1,8 +1,9 @@
 // The contract of `slice/docket-documents`: whether a document may go out on a published case's public docket, and in
 // which copy. It is asked by `slice/docket`, for what a filing rests on and for what an owner brings of their own, and
 // knows of no filing: it is told as what the document goes, on which case's docket, and the name of whoever sent it.
-// What a filing itself has against it is the docket's, and so is who sees one. What an entry then says of the document
-// is told here, exactly as `slice/public-docket` carries it.
+// What a filing itself has against it is the docket's, and so is who sees one, and what a response or a statement tells
+// of anyone's home (`HomeDetails` there): here that is judged of what the team adds alone. What an entry then says of
+// the document is told here, exactly as `slice/public-docket` carries it.
 //
 // It lives in the meaning scope. It has no table, no op and no consumer, and raises no item: all it says it reads anew
 // each time from the packages beneath it.
@@ -106,7 +107,8 @@ export type DocumentAsked = {
 export const nameCompared: (name: string) => string = nameComparedImpl;
 
 /** What a document that the team adds to a docket prints of where a person lives and how to reach them, as whoever
- *  looked in it reads it. An office's, an organization's or a place's address and number are none:
+ *  looked in it reads it, in the names of an archive's files too. An office's, an organization's or a place's address and
+ *  number are none:
  *  - `none`: no home address, and no person's telephone number;
  *  - `covered`: the document is itself a redacted copy, or is a photo that goes as a copy in which areas members marked
  *    are covered (`mayGo`), and each of these is covered in it. Of a file cut from a redacted archive, perhaps

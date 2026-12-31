@@ -714,6 +714,13 @@ export const soldTextAskable: (renditions: Renditions, ctx: CallContext, documen
 //                       own file                                        made when next asked for
 //   any               its document goes out of use, or is expunged,   as any other copy, above
 //                       or a team's copy is put back
+//
+//   a docket's copy   what happens                                    then
+//   none              a docket asks for a photo that is public by a   made, while the call waits, or unmade, and why is
+//                       member's word, home details marked (`carry`)    kept; where that can't be done now, none
+//   standing, unmade  its home details are marked or unmarked, or it  lapsed: made anew when next asked for
+//                       is public by the record, or no more
+//   any               as the last of a covered copy                   as there
 
 /** Whether the archive a document was cut from travels with it: it does, by its digest; or the document travels without
  *  it, and why: this copy did not fetch the archive; a file in it is a picture, whose original never leaves the team; a
