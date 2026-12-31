@@ -195,6 +195,29 @@ type OfficeSaid = { readonly said: string; readonly value: Cell };
 
 const documentOf = (words: SourceWords): string => (words.cites === null ? words.document : words.cites.document);
 
+type Said = SourceWords & { readonly said: string };
+/** The statements that tell what an office said, and how: its own whose words their document's text holds, else those of
+ *  others; or that none was found there, or that it can't be told of one (`not_checked`). */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function tellingOf(all: readonly Said[]): {
+  readonly said: string;
+  readonly told: readonly Said[];
+  readonly isTold: boolean;
+} {
+  const inText = (one: Said): boolean | null => (one.words === null ? null : one.inText);
+  for (const [by, said] of [
+    ["by_office", "stated"],
+    ["reported", "reported"],
+  ] as const) {
+    const its = all.filter((one) => one.said === by);
+    const found = its.filter((one) => inText(one) === true);
+    if (found.length > 0) return { said, told: found, isTold: true };
+    const unsure = its.filter((one) => inText(one) === null);
+    if (unsure.length > 0) return { said: "not_checked", told: unsure, isTold: false };
+  }
+  return { said: "not_found", told: all, isTold: false };
+}
+
 /** What one office said of a part, holding what each statement that a cell is made of was read in. */
 function officeSaid(
   part: ActRead["reason"] | NonNullable<ActRead["decision"]>,
@@ -206,12 +229,9 @@ function officeSaid(
     stated.byAny(part.read.map(({ document }) => [document]));
     return { said: "none_stated", value: { why: "none_stated" } };
   }
-  const all: ActRead["reason"] extends infer R ? readonly (SourceWords & { readonly said: string })[] : never =
-    part.statements;
-  const own = all.filter(({ said }) => said === "by_office");
-  const told = own.length > 0 ? own : all;
+  const { said, told, isTold } = tellingOf(part.statements);
   stated.byAny(told.map((one) => [documentOf(one)]));
-  const said = own.length > 0 ? "stated" : "reported";
+  if (!isTold) return { said, value: NOT_SETTLED };
   if ("decided" in part) {
     // Whether the statements agree is told by every one of them, a reported one too.
     const by = new Map<string, string[][]>();
