@@ -76,3 +76,4 @@ substrate/norm-binding (kept-adoptions), slice/norm-answers (told-apart, rival-v
 - In success-records rests.ts the events of a kept policy's adoption are still named by their papers (`events` of `bindingTurnsOn` don't say whose they are).
 - told-apart.cases: that `limit` on the letter of a norm that repeals is taken without refusal in this world was read from the like in case-checks rule-not-shown.
 - Not looked at: an occurrence that a hidden paper says was MET is stated as the call sees it (cited.ts reads with `making.ctx`).
+- **22:40 Added by Port #41:** nz6r2mh1j (slice/case-document, CaseCalculation: "Over the period" is printed beside a total whose rows may lie outside it) goes with the case, before a first case; follow `heldTo`, ui/subjects src/calculation-figures.ts on claude/sm-b22-money.
