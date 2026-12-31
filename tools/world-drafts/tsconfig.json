@@ -168,9 +168,6 @@
       "path": "../../packages/slice/network"
     },
     {
-      "path": "../../packages/slice/project-stances"
-    },
-    {
       "path": "../../packages/slice/public-docket"
     },
     {
@@ -181,9 +178,6 @@
     },
     {
       "path": "../../packages/slice/question-reading"
-    },
-    {
-      "path": "../../packages/slice/registers"
     },
     {
       "path": "../../packages/slice/renditions"
@@ -226,24 +220,6 @@
     },
     {
       "path": "../../packages/substrate/traverse"
-    },
-    {
-      "path": "../../packages/slice/docket"
-    },
-    {
-      "path": "../../packages/slice/import"
-    },
-    {
-      "path": "../../packages/slice/import-keeping"
-    },
-    {
-      "path": "../../packages/slice/standing-acts"
-    },
-    {
-      "path": "../../packages/slice/steps"
-    },
-    {
-      "path": "../../packages/slice/reevaluation"
     }
   ]
 }
