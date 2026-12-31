@@ -1,9 +1,9 @@
-# Left on claude/sm-b19-versions (head d6afefb3fc, pushed)
+# Left on claude/sm-b19-versions (head acba3404f6, pushed)
 
 **Not merged before item 1304 is on main.** 1304 (71f9e0ffc), joint 40 and our joint branch are merged in.
 
 ## Done
-substrate/norms, substrate/norm-binding, slice/norm-answers, read three times; and slice/case-checks with both leftovers, read once (read-4.md), whose mends are not yet read.
+substrate/norms, substrate/norm-binding, slice/norm-answers, read three times; and slice/case-checks with both leftovers, read twice (read-4.md, read-5.md). The fifth reader's one mend (acba3404f6, src/measured.ts: the events of the mark read by the project's own sight) is read by nobody else.
 
 ## slice/case-checks: `stoodByLost` and `bindsBy` are gone; each of its cases held against the new way
 | What it held | Now |
@@ -24,7 +24,7 @@ Table 3 of paper.md, rows walked: 1, 4, 12, 13, 15 firm, whole record "not known
 The 69 packages that name norms or norm-binding (those two among them): pass. After that run only a comment of norm-binding's contract was wrapped anew, and Markdown changed.
 
 ## Ran by `pnpm once`
-packages/slice/case-checks/test/law-not-shown.test.ts: passed the first time (36 s here); and once more by the fourth reader, whose mends changed it and the code: passed.
+packages/slice/case-checks/test/law-not-shown.test.ts: passed the first time (36 s here); and once more by the fourth reader, whose mends changed it and the code: passed; and once by the fifth, for the same cause: passed.
 
 ## To run (the reader, once, after the reader's mends)
 `pnpm check packages/substrate/norms packages/substrate/norm-binding packages/slice/norm-answers packages/slice/case-checks packages/edge/words` (new type `MayEnd`, no codes); and, behavior changed behind unchanged items: `packages/slice/determinations packages/slice/success-records packages/slice/counsel-packets`. What the joint branch and 1304 changed runs with them.

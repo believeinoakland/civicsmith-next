@@ -54,3 +54,5 @@
 - needless runs: counsel 1; versions 3
 - proposed to Arch+Port: 1304 (71f9e0ffc) + our joint land as ONE, run by us after joint 40
 - Arch YES to one landing (joint + 1304), conditions: a reader of where they meet; parse.mjs before the list (done: 13 old const-of files, none ours); send folds of both; if 1304 unclean 2h after joint 40 land ours alone. joint has 71f9e0ffc + br-joint-40 ceed8d6af5 (7b9bfe54aa)
+- joint pr.md remade with 1304's part + met.md; ids 27 (nc0vjnr8f). types1304.log running; READER of the meeting -> b18-joint/read-4.md (+ ec532cf74). Runs list of 1304: p39-apart/left.md
+- versions READ TO THE END acba3404f6; given to Port for its landing. joint+1304 types pass (7b9bfe54aa)
