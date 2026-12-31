@@ -44,7 +44,7 @@ import { accept, refuse } from "./outcome.ts";
 import { about, over } from "./refusals.ts";
 import { idText } from "./shapes.ts";
 import { type DatasetsState, isMember } from "./state.ts";
-import { idsOf, powersRest, restsSeen, Stated } from "./stated.ts";
+import { idsOf, restedOn, restsSeen, Stated } from "./stated.ts";
 
 export type OccurrencesAsked = {
   readonly obligation: string;
@@ -98,8 +98,7 @@ export async function composeOccurrences(
     const composed = composedNow(state, ctx, asked, focus, waited.value);
     if (!composed.ok) return composed;
     if (composed.value === null || filesGone() !== before) continue;
-    const rests = composed.value.stated.all();
-    if (restsSeen(state, ctx, rests, state.nowOf(rests.flat(2)))) return accept(composed.value);
+    if (restsSeen(state, ctx, composed.value, state.nowOf(composed.value.rests.flat(2)))) return accept(composed.value);
   }
   return refuse("occurrences_unread");
 }
@@ -267,9 +266,8 @@ function composedNow(
   return accept({
     frozen: { ...frozen, classBy: asked.classBy, ...count } as FrozenOf,
     acts: rows,
-    stated,
     places,
-    powers: powersRest(state, ctx, [obligation]),
+    ...restedOn(state, ctx, stated, [obligation]),
   });
 }
 

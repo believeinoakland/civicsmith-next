@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { recordOutside } from "@civicsmith/substrate-norm-binding";
-import { holdPortion, type Norm } from "@civicsmith/substrate-norms";
+import { holdPortion, type Norm, portionsOf, withdrawFact } from "@civicsmith/substrate-norms";
 import { type EvidenceAsk, type ObligationId, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { recordOverride } from "@civicsmith/substrate-policies";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -89,6 +89,23 @@ async function pass(w: World): Promise<void> {
   later(w, 61);
   await fireOnce(w);
 }
+/** A duty, as what is measured names it for its evidence; and all that is told to be evidence of it, were its rule this one of
+ *  the body's. */
+async function evidencing(w: World, body: Rule["body"]) {
+  const { obligation } = await heldDuty(w);
+  const at = { asOf: "2026-03-09T16:00:00Z", from: null, to: null };
+  const [one] = (await looked(w, occurrencesOf, { obligation, ...at })).occurrences;
+  if (one === undefined) assert.fail("the duty derives one occurrence");
+  const { key: occurrence, trigger, due } = one;
+  const told = (ctx: CallContext, { id: norm }: Norm, path: string | null = null) => {
+    const rule: Rule = { norm, path: path as Rule["path"], body };
+    const of: EvidenceAsk = { obligation: obligation as ObligationId, version: 1, occurrence, trigger, due, rule };
+    return value(occurrenceEvidence(w.analysis)(ctx, of)).evidence;
+  };
+  return { evidenceOf: [{ obligation, occurrence }], told };
+}
+type Rule = NonNullable<EvidenceAsk["rule"]>;
+const MET = { binds: true, met: "met" };
 const NOT_MET = { binds: true, met: "not_met" };
 const DISPLACED = { binds: "undetermined", comparison: "below", why: "displacement_undetermined" };
 
@@ -127,6 +144,40 @@ export const Cases = casesObject({
       assert.deepEqual(freed.target?.reading, NOT_MET);
       refusedWith(await act(w, readCalculation, { calculation: freed.id }, w.ctx.bo), "calculation_unknown");
       assert.deepEqual((await measured(other, { ctx: w.ctx.bo })).target?.reading, DISPLACED);
+    },
+
+  // canon:34dfr0 — A threshold is a value, or a held norm cited at its version
+  // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
+  // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+  "nothing is measured against a portion that is withdrawn, and one that was says no more that a duty of it was met, until it is entered again":
+    async (s) => {
+      const w = await world(s);
+      const harbour = await entity(w, "body", "Harbour Board");
+      const { evidenceOf, told } = await evidencing(w, harbour);
+      const measured = await measuring(w);
+      const pledge = await pledged(w, harbour, "Harbour Pledge 15", false, {}, { ...LEAST, value: "0.2" });
+      const { id: calculation, target } = await measured(pledge, { path: "2", evidenceOf });
+      assert.deepEqual(target?.reading, MET);
+      await wrote(w, acceptCalculation, { calculation, reason: "It is so." });
+      const says = async () => {
+        const { status } = await looked(w, readCalculation, { calculation });
+        const [one] = told(w.ctx.ann, pledge, "2");
+        return [status === "stale", one?.current, one?.meets];
+      };
+      await pass(w);
+      assert.deepEqual(await says(), [false, true, true]);
+
+      const [portion] = value(portionsOf(w.norms, w.ctx.ann, pledge.id));
+      await wrote(w, withdrawFact, { fact: portion?.id, reason: "That is the passage of the next section." });
+      assert.deepEqual(await says(), [false, true, null], "a duty is told so at once");
+      await pass(w);
+      assert.deepEqual(await says(), [true, true, null]);
+      await assert.rejects(measured(pledge, { path: "2" }), /threshold_refused/);
+      assert.deepEqual((await measured(pledge)).target?.reading, MET);
+
+      await wrote(w, holdPortion, { norm: pledge.id, path: "2", passage: textOf(pledge), requires: [] });
+      await pass(w);
+      assert.deepEqual(await says(), [false, true, true]);
     },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -171,11 +222,7 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const harbour = await entity(w, "body", "Harbour Board");
-      const { obligation } = await heldDuty(w);
-      const at = { asOf: "2026-03-09T16:00:00Z", from: null, to: null };
-      const [one] = (await looked(w, occurrencesOf, { obligation, ...at })).occurrences;
-      if (one === undefined) assert.fail("the duty derives one occurrence");
-      const { key: occurrence, trigger, due } = one;
+      const { evidenceOf, told } = await evidencing(w, harbour);
       const measured = await measuring(w);
       const low = { ...LEAST, value: "0.2" };
       const [met, missed] = [
@@ -183,16 +230,12 @@ export const Cases = casesObject({
         await pledged(w, harbour, "Harbour Pledge 13"),
       ];
       for (const pledge of [met, missed]) {
-        const { id: calculation } = await measured(pledge, { evidenceOf: [{ obligation, occurrence }] });
+        const { id: calculation } = await measured(pledge, { evidenceOf });
         await wrote(w, acceptCalculation, { calculation, reason: "It is so." });
       }
       /** What the calculation judged by a rule is told to be of a duty of that rule. */
-      const says = (ctx: CallContext, { id: norm }: Norm) => {
-        const rule = { norm, path: null, body: harbour };
-        const of: EvidenceAsk = { obligation: obligation as ObligationId, version: 1, occurrence, trigger, due, rule };
-        const { evidence } = value(occurrenceEvidence(w.analysis)(ctx, of));
-        return evidence[norm === met.id ? 0 : 1] ?? assert.fail("both are evidence of it");
-      };
+      const says = (ctx: CallContext, norm: Norm) =>
+        told(ctx, norm)[norm.id === met.id ? 0 : 1] ?? assert.fail("both are evidence of it");
       const each = () =>
         [met, missed].map((norm) =>
           [w.ctx.ann, w.ctx.bo].map((ctx) => [says(ctx, norm).current, says(ctx, norm).meets]),

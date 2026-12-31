@@ -106,6 +106,7 @@ function forceOf(things: Things, { norm, portion, inForce }: Rule): View {
       return together(said("screen.standard.versions-cover"), space, names(reason.versionsCover));
     if ("noVersionDecides" in reason)
       return together(said("screen.standard.no-version"), space, names(reason.noVersionDecides));
+    if ("provisionWithdrawn" in reason) return said("screen.standard.provision-withdrawn");
     if ("textNotHeld" in reason) return said("screen.standard.text-not-held");
     return together(said("screen.standard.past-current"), space, dateShown(asText(reason.pastCurrentThrough)));
   })();

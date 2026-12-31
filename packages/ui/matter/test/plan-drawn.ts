@@ -5,7 +5,7 @@ import { plan } from "../src/plan.ts";
 import { type Memory, namedByPlan, namedBySuggested } from "../src/plan-seen.ts";
 import { keysNamed, type Named } from "../src/things.ts";
 import { drawn } from "./drawn.ts";
-import { PLAN, type PlanGiven, read, SUGGESTED } from "./plan-given.ts";
+import { PLAN, type PlanGiven, read, SUGGESTED, type SuggestedGiven } from "./plan-given.ts";
 
 const WAITS: Reading<never> = { is: "waiting" };
 /** An answer whose every name is still being read. */
@@ -22,6 +22,7 @@ export const planOn = (
   position: "joined" | "none" = "joined",
   memory: Partial<Memory> = {},
   remember: (change: Partial<Memory>) => void = () => {},
+  suggested: SuggestedGiven = SUGGESTED,
 ) =>
   drawn(plan, {
     subject: "PLAN-1",
@@ -29,7 +30,7 @@ export const planOn = (
     remember,
     readings: {
       plan: unnamed(read<Answer<"readActionPlan">>({ plan: { ...PLAN, ...change } }), namedByPlan),
-      suggested: unnamed(read<Answer<"optionProposals">>(SUGGESTED), namedBySuggested),
+      suggested: unnamed(read<Answer<"optionProposals">>(suggested), namedBySuggested),
       own: read<Answer<"ownProjects">>(
         position === "joined"
           ? [{ project: "PROJ-1", name: "Repairs", position, administrator: false, sight: "hidden", active: true }]

@@ -223,6 +223,7 @@ export const Cases = casesObject({
       assert.deepEqual(await w.done("bo", readPacket, { packet: packet.packet, version: null }), {
         packet,
         versions: 1,
+        otherwise: [],
       });
     },
 
@@ -502,7 +503,11 @@ export const Cases = casesObject({
       const told = "what_leaves_cannot_be_revoked";
       const file = { packet: packet.packet, version: 1, credit: { level: "team" }, told } as const;
       assert.equal(await w.refused("dee", exportPacket, file), "packet_withheld");
-      assert.deepEqual(await w.done("bo", readPacket, { packet: packet.packet, version: 1 }), { packet, versions: 1 });
+      assert.deepEqual(await w.done("bo", readPacket, { packet: packet.packet, version: 1 }), {
+        packet,
+        versions: 1,
+        otherwise: [],
+      });
       const within = await assembled(w, { project: TIPS, about: [{ question }] });
       const every = [...w.here.projects.keys()] as never;
       assert.deepEqual(packetsResting(packetsOf(w))([document], [TIPS], every), [packet.packet]);

@@ -1,5 +1,6 @@
 // The provisions of a rule on its page: entering one, by its number as the rule prints it and the passage that holds it;
-// and, of a policy, what overrides a provision of it, with the form to record one.
+// those that were withdrawn, with who did, when and why, and entering one of them again as it was; and, of a policy, what
+// overrides a provision of it, with the form to record one.
 
 import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { Norm } from "@civicsmith/substrate-norms";
@@ -9,7 +10,9 @@ import {
   fold,
   form,
   layout,
+  link,
   type Missing,
+  moment,
   type Reading,
   row,
   said,
@@ -23,6 +26,7 @@ import {
 import { OPS } from "./ops.ts";
 import {
   atTimes,
+  ELSEWHERE,
   gapless,
   inLine,
   menu,
@@ -46,7 +50,7 @@ import {
 import { eventIn, lawIn, provisionNamed, sourceIn, whomIn } from "./standard-parts.ts";
 
 /** Entering a provision: its number, the passage that holds it, looked for in the rule's own text alone, and whether that
- *  says what somebody has to do. It can't be changed or taken out afterward, which is said first. */
+ *  says what somebody has to do. It can't be changed afterward, only withdrawn, which is said first. */
 // canon:xhmky6 — Portion, of an instrument
 // canon:fgppdq — A portion's passage must be part of the norm's held text
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
@@ -91,6 +95,59 @@ export function enteringProvision(view: StandardView, { id, held }: Norm): View 
         },
         then: () => remember(sent(memory, "portion")),
       }),
+    ),
+  );
+}
+
+/** What withdrawing a provision does, once for all that are listed. */
+export const withdrawingSays = ({ portions }: NormRead): ViewPart =>
+  portions.length === 0 ? null : note("screen.standard.portion-withdraw-says");
+
+/** The provisions that were withdrawn, for a member alone, each as it was entered, with who withdrew it, when and why. While
+ *  none stands under its number, the last that was withdrawn there can be entered again as it was, and as nothing else. */
+// canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
+export function provisionsWithdrawn({
+  given: { norm, portions, withdrawnPortions: gone = [] },
+  names,
+}: Named<NormRead>): ViewPart {
+  if (gone.length === 0) return null;
+  const isLast = (path: string, id: string): boolean => gone.findLast((one) => one.path === path)?.id === id;
+  const mayReturn = (path: string, id: string): boolean =>
+    isLast(path, id) && !portions.some((one) => one.path === path);
+  return subsection(
+    "screen.standard.portions-withdrawn",
+    together(
+      note("screen.standard.portions-withdrawn-says"),
+      link(ELSEWHERE.standards, said("screen.standard.portion-correct")),
+      layout(
+        "sheet",
+        ...gone.map(({ id, path, passage, requires, placeUndetermined, withdrawn }) =>
+          row({
+            key: id,
+            mark: withIcon("standard"),
+            words: provision(path),
+            end: mayReturn(path, id)
+              ? act(OPS.holdPortion, {
+                  key: `again-${id}`,
+                  label: "screen.standard.portion-again",
+                  tone: "quiet",
+                  args: () => ({ norm: norm.id, path, passage, requires }),
+                })
+              : null,
+            beneath: [
+              passageNamed(names, placed(passage, placeUndetermined)),
+              withdrawn === undefined
+                ? null
+                : together(
+                    said({ key: "screen.standard.portion-withdrawn-by", values: { member: withdrawn.by } }),
+                    gapless,
+                    moment(withdrawn.at),
+                  ),
+              withdrawn === undefined ? null : written(withdrawn.reason),
+            ],
+          }),
+        ),
+      ),
     ),
   );
 }

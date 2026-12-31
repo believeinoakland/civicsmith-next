@@ -1,9 +1,8 @@
 // What the packages above ask at once: several norms as they are read, those held from a determination on, what one said as
 // it is named, the days an act may have been on, and what stands of each for the project.
-import { parsePortionPath } from "@civicsmith/found-passages";
 import { coversPart, type ListPart, samePart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { OffendingItems } from "@civicsmith/kernel-ops";
 import { joinTransaction, sql } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
@@ -11,6 +10,7 @@ import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actHeld } from "./act.ts";
 import { allCount, isGone, tellsProject } from "./counts.ts";
+import { isKeptFrom } from "./kept.ts";
 import {
   boundOn,
   daysBinding,
@@ -25,33 +25,20 @@ import {
   standsThen,
   stoodThen,
 } from "./list.ts";
-import { named } from "./named.ts";
+import { named, namedOrHeld, pairFrom } from "./named.ts";
 import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
 import { onceHeld } from "./once.ts";
 import { ACT_DAYS, outcomeOf, partOf, RULE, type Working, workingOf } from "./outcome.ts";
 import { bearingOnAny, documentsHad, normShown } from "./reading.ts";
 import { isOpen } from "./removed.ts";
-import { type Pair, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
+import { type Pair, spellingsOf } from "./spelling.ts";
 import { idOf, State } from "./state.ts";
 import { lackingOuts } from "./statement.ts";
 import { HAD } from "./tables.ts";
 import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
 import { accept, orNullText, readAs, refuse } from "./values.ts";
 
-/** What a call names; or a portion that was held here and that nobody finds in its norm any more, as where the text went: it
- *  is read as one whose words can't be, for it is withheld from nobody. */
-// canon:tnxf4b — The removal of cited material is never silent
-function namedOrHeld(state: State, ctx: CallContext, of: C.ActAndNorm): ReturnType<typeof named> {
-  const read = named(state, ctx, of);
-  if (read.ok || read.code !== "portion_unknown") return read;
-  const whole = named(state, ctx, { ...of, portion: null });
-  const pair = pairFrom(state, of);
-  const { norms, whole: all } = state.given;
-  const isGone = pair.portion !== null && !portionOf(norms, all(), pair.norm, pair.portion).ok;
-  const isHeld = spellingsOf(state, pair).some((one) => pairNamed(state, one) !== null);
-  return whole.ok && isGone && isHeld ? accept({ eyes: whole.value.eyes, pair }) : read;
-}
 export const normsRead: typeof C.normsRead = (handle, ctx, of, within) => {
   const state = State.of(handle).during(within ?? ctx);
   const shown = (one: C.ActAndNorm): Outcome<C.NormRead, C.PairRefused, OffendingItems> => {
@@ -61,11 +48,6 @@ export const normsRead: typeof C.normsRead = (handle, ctx, of, within) => {
   // The packages above read the whole record's again and again for one page, and nothing is kept for that call.
   if (ctx !== state.given.whole()) return of.map(shown);
   return of.map((one) => onceHeld(state, `whole ${canonicalJson(one as unknown as JsonValue)}`, () => shown(one)));
-};
-/** A portion in its one spelling, `null` for the whole norm; one that isn't well formed is as it was given. */
-const pairFrom = (state: State, of: C.ActAndNorm): Pair => {
-  const path = of.portion === null ? null : parsePortionPath(of.portion);
-  return pairNow(state, { ...of, portion: path?.ok ? path.path : of.portion });
 };
 export const keepNorms: typeof C.keepNorms = (handle, tx, of) => {
   const state = State.of(handle);
@@ -82,12 +64,12 @@ export const noteNorms: typeof C.noteNorms = (handle, tx, of) => {
   for (const one of of) note(state, own, pairFrom(state, one), { by: null, did: false });
 };
 
-/** Whether a norm may be named in a project by the documents its words lie in; one of which only the citation is held
- *  rests on none. */
+/** Whether a norm may be named in a project: it isn't kept from it, and the documents that its words lie in count there; one
+ *  of which only the citation is held rests on none. */
 function normCounts(state: State, { project, norm, portion }: Pair): boolean {
   const { norms, whole } = state.given;
   const held = normOf(norms, whole(), norm);
-  if (!held.ok) return false;
+  if (!held.ok || isKeptFrom(state, project, norm)) return false;
   const at = portion === null ? null : portionOf(norms, whole(), norm, portion);
   const words = at?.ok === true ? at.value.passage : held.value.passages;
   return allCount(state, null, project, documentsIn(words));

@@ -817,7 +817,7 @@ export const declareNorm: Op<
 // ---- portions ----
 
 /** A portion of a norm as held: the passage it points at and what it requires, each a quoted passage of the norm's held
- *  text; and who held it and when, each `null` for a portion held before they were kept. */
+ *  text; who held it and when, each `null` where not kept yet; and its withdrawal, if any. */
 // canon:xhmky6 — Portion, of an instrument
 // canon:z0gcss — Requirement, of a norm
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
@@ -829,6 +829,7 @@ export type HeldPortion = {
   readonly placeUndetermined: PlaceUndetermined;
   readonly by: Actor | null;
   readonly at: Instant | null;
+  readonly withdrawn?: Withdrawal;
 };
 
 /** The norm's text is not held: it is cited or not found. */
@@ -846,9 +847,8 @@ export type PortionHeld = "portion_held";
 
 export type PortionUnknown = "portion_unknown";
 
-/** Holds a portion, with what it requires as quoted passages, as the caller's act. It carries no rung, on the ground of
- *  an observation. */
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+/** Holds a portion, with what it requires as quoted passages, as the caller's act: at the path of one withdrawn, that
+ *  one's passages alone. It carries no rung, on the ground of an observation. */
 export const holdPortion: Op<
   { readonly norm: string; readonly path: string; readonly passage: unknown; readonly requires: readonly unknown[] },
   HeldPortion,
@@ -1182,8 +1182,6 @@ export const recordKnownThrough: Op<
 
 /** Answers every day through which a norm was recorded as known in force: the latest day first, withdrawn records
  *  included; one whose source the call may not see, or lies in a text kept from it (`portionOf`), is left out. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-// canon:zpzwpr — A member may record that a held version is known to be in force through a date
 export const knownThroughOf: (
   norms: Norms,
   ctx: CallContext,
@@ -1196,7 +1194,8 @@ export const knownThroughOf: (
  *  been, moved or renumbered by then (it goes on at its `from`, so neither that nor an end that comes with it makes it
  *  "not in force"), the one that changed a part of what was asked of, or may have (`partChanged`), the later event by
  *  which the enactment, or what had ended it, may have been taken back (`takenBack`), two versions that cover the date,
- *  no version deciding, the text not held, or a date past a codifier's current-through date with no later version. */
+ *  no version deciding, the portion withdrawn, the text not held, or a date past a codifier's current-through date
+ *  with no later version. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
@@ -1216,6 +1215,7 @@ export type InForceReason =
   | { readonly takenBackBy: EventId }
   | { readonly versionsCover: readonly NormId[] }
   | { readonly noVersionDecides: readonly NormId[] }
+  | { readonly provisionWithdrawn: PortionPath }
   | { readonly textNotHeld: HeldState }
   | { readonly pastCurrentThrough: string };
 
@@ -1232,7 +1232,10 @@ export type InForceAnswer = {
 
 /** What the in-force read is asked, `path` `null` for the whole: of an instrument with a key its versions are read.
  *  `asRule`: something is judged by the whole, so what was done to a part of it counts. `without`: an override by a norm
- *  of which it is true counts as none. `uncounted`: what counts for nothing of what took a vote back (`isTakenBack`). */
+ *  of which it is true counts as none. `uncounted` counts for nothing: of what took a vote back, as `isTakenBack` says; a
+ *  relation, an override or a known-through record by its own id, a later version or correction by its norm's, is as not
+ *  recorded; an override by such a norm may hold; an event, or the document a day is cited to, gives no day, so what goes
+ *  by it may have come on any, but that of a stated end, or of a codifier's copy, is as none. */
 export type InForceAsk = ({ readonly norm: NormId } | { readonly instrument: InstrumentKey }) & {
   readonly path: PortionPath | null;
   readonly date: string;
@@ -1276,29 +1279,30 @@ export const isTakenBack: (all: readonly Undoing[], date: string, uncounted: Rea
  *  scheduler's call as in a member's (`portionOf`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:7twzkr — The in-force read writes nothing
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
-// canon:zpzwpr — A member may record that a held version is known to be in force through a date
 export const inForce: (
   norms: Norms,
   ctx: CallContext,
   ask: InForceAsk,
 ) => Outcome<InForceAnswer, NormUnknown | PortionUnknown | DateMalformed> = inforce.inForce;
 
-/** One version's own in-force answer on a date, with what it rests on beside the norm and its relations, whose bounds,
- *  basis and copy `normOf` and `relationsAt` give: where its reason is a known-through record, every standing one that
- *  the call may see and that names that date or a later, any of which gives the answer, the latest first; and where it is
- *  in force past the date its codifier's copy is current through, the versions of its instrument that the call may see
- *  and that start after it, any of which allows it. Each list is empty otherwise. `ended`: `yes` past a repeal, or
- *  its stated last day; `not_known` once it may have ended, or was amended, moved, overridden, changed in part or
- *  taken back, a later version may have begun, or its correction differs; else `no`, though no end is stated. */
-// canon:zpzwpr — A member may record that a held version is known to be in force through a date
-// canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
+/** One version's own in-force answer on a date, with what it rests on beside what `normOf` and `relationsAt` give:
+ *  where its reason is a known-through record, every standing one the call may see that names that date or a later, any
+ *  of which gives the answer, the latest first; and in force past the date its codifier's copy is current through, the
+ *  versions of its instrument the call may see that start after it, any of which allows it; else none. `ended`: `yes`
+ *  past a repeal, or its stated last day; `not_known` once it may have ended, or was amended, moved, overridden, changed
+ *  in part or taken back, a later version may have begun, or its correction differs; else `no`, though no end is stated. */
 export type VersionInForce = {
   readonly answer: InForceAnswer;
   readonly ended: "yes" | "not_known" | "no";
   readonly knownThrough: readonly KnownThrough[];
   readonly laterVersions: readonly Norm[];
 };
+
+/** Answers the other versions of a norm that the call sees, oldest declared first: those of its instrument, and each it
+ *  supersedes or that supersedes it, step after step, by those the call sees alone. */
+// canon:3nfd2b — Norms that share an instrument key are its versions
+export const versionsBeside: (norms: Norms, ctx: CallContext, norm: NormId) => Outcome<readonly NormId[], NormUnknown> =
+  reads.versionsBeside;
 
 /** Answers whether a version, or a portion of it, was in force on a date, read alone: another version of its instrument
  *  changes `ended` alone. For a package that keeps an answer resting on it, and shows that only to who may see what
@@ -1311,9 +1315,8 @@ export const versionInForce: (
 ) => Outcome<VersionInForce, NormUnknown | PortionUnknown | DateMalformed> = inforce.versionInForce;
 
 /** Answers what had ended a version, or a portion of it (held or not), or moved it, by a date, by that alone, as `inForce`
- *  judges it: `not_in_force`; `undetermined` where it may have, or its end was taken back; `null` for nothing. `uncounted`
- *  names, beside what `isTakenBack` says, each relation that is as not recorded, each event that gives no day, so that what
- *  goes by it may have come on any, and the document of a stated end that is as none. `eventUndated`: nothing dates it. */
+ *  judges it: `not_in_force`; `undetermined` where it may have, its end was taken back or the portion was withdrawn; `null`
+ *  for nothing. `eventUndated`: nothing dates it. */
 // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 export const endOn: (
   norms: Norms,
@@ -1389,8 +1392,8 @@ export const isMeasure: (norms: Norms, ctx: CallContext, norm: NormId) => Outcom
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly reason: string };
 
-/** Withdraws a fact (a force, a relation, an override or a known-through record), as the caller's act. */
-// canon:kz2nzc — A provision holds at most one confirmed force, withdrawn with a reason before a new one
+/** Withdraws a fact beside a norm, as the caller's act: with a portion, its force. That one's path stays taken,
+ *  `portionOf` answers none there, and whether it was in force is undetermined, but where the whole norm wasn't. */
 export const withdrawFact: Op<
   { readonly fact: string; readonly reason: string },
   { readonly fact: FactId; readonly withdrawn: Withdrawal },
@@ -1530,7 +1533,7 @@ export const normHeld: (norms: Norms, norm: unknown, date: string) => NormHeld |
 export const withNewerCaptures: (norms: Norms, ctx: CallContext, norm: NormId) => Promise<Outcome<Norm, NormUnknown>> =
   reads.withNewerCaptures;
 
-/** Answers the portion that a norm holds at a path. One of a text kept inside the
+/** Answers the portion that a norm holds at a path, none withdrawn. One of a text kept inside the
  *  team is answered to a member's call, and to the scheduler's, whose asker keeps it from a caller who may not see it;
  *  to any other it is as one not held. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -1541,18 +1544,23 @@ export const portionOf: (
   path: PortionPath,
 ) => Outcome<HeldPortion, NormUnknown | PortionUnknown> = reads.portionOf;
 
-/** Answers a norm's portions the call may see, oldest first: none where the
- *  norm's text is kept from the caller (`portionOf`). */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+/** Answers a norm's portions the call may see, oldest first, withdrawn ones too: none where its text is kept from it. */
 export const portionsOf: (
   norms: Norms,
   ctx: CallContext,
   norm: NormId,
 ) => Outcome<readonly HeldPortion[], NormUnknown> = reads.portionsOf;
 
-/** Answers a norm's provisions' forces whose passage the call may see,
- *  withdrawn ones included, each marked, whatever the call's class: none where the norm's text is kept from the caller
- *  (`portionOf`). */
+/** Answers the documents of the portion that stands withdrawn at a path, one gone to whoever saw it; else `null`. */
+export const withdrawnPapers: (
+  norms: Norms,
+  ctx: CallContext,
+  norm: NormId,
+  path: PortionPath,
+) => readonly DocumentId[] | null = reads.withdrawnPapers;
+
+/** Answers the forces of a norm's provisions whose passage the call may see, withdrawn ones marked, one gone with its
+ *  portion where that is seen too: none where the norm's text is kept from the caller (`portionOf`). */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 export const forcesOf: (
   norms: Norms,
@@ -1560,10 +1568,8 @@ export const forcesOf: (
   norm: NormId,
 ) => Outcome<readonly ProvisionForce[], NormUnknown> = reads.forcesOf;
 
-/** Answers the norms of a layer's kinds that the call may see, in the
- *  order they were declared, after a position, at most 500, for a layer's own listings. A position is the id of one of
- *  these; any other is `position_malformed`, a hidden norm's as one never issued. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+/** Answers the norms of a layer's kinds that the call may see, in the order declared, after a position, at most 500. A
+ *  position is the id of one of these; any other is `position_malformed`, a hidden norm's as one never issued. */
 export const normsOfKinds: (
   norms: Norms,
   ctx: CallContext,

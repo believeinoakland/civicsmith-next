@@ -29,7 +29,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { json } from "./shapes.ts";
 import { holdStandIn, secretOf, standInOf } from "./stand-in.ts";
 import { type DatasetsState, runIn } from "./state.ts";
-import { governingOf, type PowerRests, Stated } from "./stated.ts";
+import { governingOf, Stated } from "./stated.ts";
 import { DATA_TABLE, TABLE_ROW } from "./tables.ts";
 
 /** The most acts one frozen table takes, those told beside its rows among them. */
@@ -270,10 +270,8 @@ export function saidReader(
 export type Composed = {
   readonly frozen: FrozenOf;
   readonly acts: readonly { readonly event: Event; readonly cells: Cells }[];
-  readonly stated: Stated;
   readonly places: readonly Place[];
-  readonly powers: readonly PowerRests[];
-};
+} & Pick<UsesRead, "rests" | "powers" | "gone">;
 
 /** A table worked out, as its canonical bytes and the parts that a row of it is held by. */
 export function bytesOf(state: DatasetsState, { frozen, acts }: Composed) {
@@ -314,8 +312,9 @@ export function holdActs(state: DatasetsState, ctx: CallContext, composed: Compo
   const read: UsesRead = {
     events: composed.acts.map(({ event }) => event.id),
     grades,
-    rests: composed.stated.all(),
+    rests: composed.rests,
     powers: composed.powers,
+    gone: composed.gone,
     places: composed.places,
   };
   // The same cells stated by other documents, or graded otherwise, are a declaration of their own, seen by who sees

@@ -10521,6 +10521,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.places": { en: "Where was it looked for?" },
   "screen.standard.places-help": { en: "One place to a line." },
   "screen.standard.places-needed": { en: "Write where it was looked for." },
+  "screen.standard.portion-again": { en: "Enter it again as it was" },
+  "screen.standard.portion-correct": { en: "Correct the rule" },
   "screen.standard.portion-passage": { en: "The passage that holds it" },
   "screen.standard.portion-passage-help": { en: "Look for its words. Only the text of this rule is searched." },
   "screen.standard.portion-path": { en: "Its number, as the rule prints it" },
@@ -10536,7 +10538,15 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.portion-requires-no": { en: "No, or it can't be told" },
   "screen.standard.portion-requires-yes": { en: "Yes" },
   "screen.standard.portion-says": {
-    en: "A provision is one section, clause or paragraph of this rule. Once it is entered, its number and its passage can't be changed or taken out, so check both first.",
+    en: "A provision is one section, clause or paragraph of this rule. Once it is entered, its number and its passage can't be changed, so check both first. If one is wrong, withdraw the provision. Its number then takes only the same words again: the right ones are entered by correcting the rule.",
+  },
+  "screen.standard.portion-withdraw-says": {
+    en: "If a provision was entered wrongly, withdraw it. How strongly its words bind is withdrawn with it. For whatever names it, it can then not be told whether it was in force, except on days on which the whole rule wasn't. Links and overrides that name it stay, and still count: withdraw by itself each that is wrong too.",
+  },
+  "screen.standard.portion-withdrawn-by": { en: "Withdrawn by {member}," },
+  "screen.standard.portions-withdrawn": { en: "Withdrawn provisions" },
+  "screen.standard.portions-withdrawn-says": {
+    en: "These entries were withdrawn, and nothing is read from them. The number of each takes only the same words again. To enter other words, enter the rule again as a correction of this one.",
   },
   "screen.standard.proceeding": { en: "The case it was made in" },
   "screen.standard.proceeding-help": { en: "Look for it by its name. An agency's decision has to name one." },
@@ -10549,6 +10559,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.proposed-for-none": { en: "No project" },
   "screen.standard.proposed-none": { en: "Nothing is proposed here." },
   "screen.standard.provision": { en: "provision {path}" },
+  "screen.standard.provision-withdrawn": {
+    en: "because the entry of this provision was withdrawn, so the record doesn't tell what the rule says under that number.",
+  },
   "screen.standard.provisions": { en: "What each provision requires" },
   "screen.standard.provisions-none": {
     en: "No provision is entered, only the rule as a whole. Enter one to say what was done to it alone, or to name it in a link to another rule.",

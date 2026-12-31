@@ -54,7 +54,7 @@ const APPROVAL = {
   ...{ replaced: false, takenBack: null },
 };
 const APPROVED = letter({ approvedBy: ["ana"], approvals: [APPROVAL] });
-const nothing = yes({ refusedFor: [] });
+const nothing = yes({ refusedFor: [], otherwise: [] });
 const shown = (
   text: object | null,
   more: { readonly readings?: object; readonly refusedFor?: object; readonly memory?: object } = {},
@@ -127,7 +127,7 @@ test("a letter made from a starter template that no lawyer reviewed says so firs
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 test("a blank left open says what it is of and why, and keeps the letter from being approved", () => {
   const open = { name: "contact", value: null, why: "yours_to_fill" };
-  const refusedFor = yes({ refusedFor: [{ code: "blank_open", sentences: [], blanks: ["contact"] }] });
+  const refusedFor = yes({ refusedFor: [{ code: "blank_open", sentences: [], blanks: ["contact"] }], otherwise: [] });
   const { says, acts } = shown(letter({ blanks: [open] }), { refusedFor });
   assert.ok(says("screen.send.blank-contact"));
   assert.ok(says("filings.yours_to_fill"));

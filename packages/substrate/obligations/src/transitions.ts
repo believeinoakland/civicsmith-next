@@ -85,6 +85,8 @@ const BUDGET_MS = 1000;
  *  instance begun is gone through to its end. The platform's clock stands still while code runs that waits on nothing, so
  *  a budget of time alone would let one obligation with thousands of events run on past what a request may take. */
 const PART = 200;
+/** As how many derivations a calculation asked anew counts: its figures are read for each reading of it, up to sixteen. */
+const ASKED = 10;
 /** How long after a pass ends the next is due while any obligation is held, so an occurrence's due date passing is
  *  recorded within this interval: an hour. */
 const INTERVAL_MS = 3_600_000;
@@ -321,6 +323,7 @@ function entriesOf({ evidenceHeld: evidence, outsiders }: Derived, recorded: rea
  *  of one state can't be of one instant: the second is recorded a second later (`WAITING`). So nothing is told twice, and no deadline or notice is lost, or
  *  hints at something, by what somebody can't see. A firing repeated appends nothing more. A withdrawn obligation is no
  *  longer adopted, so nothing more is recorded for it.
+ *  What is stale of the evidence is asked anew before it is judged, where its source can (`EvidenceAgain`).
  *  Occurrences whose trigger source could not be read are not derived, so nothing is recorded for them. Nor is anything
  *  recorded of the part while the days of an event that its changes turned on are being worked out again
  *  (`turnsOnStale`): the obligation is marked so, with no code, since not everybody may see that event, and the next pass
@@ -372,6 +375,20 @@ async function recordPart(
     const rests = lines === null ? one.rests : { ...one.rests, lines };
     return { ...one, rests, resting, outsiders: evidenceFor(state, withSight(ctx, []), one.ask).evidence };
   };
+  /** What was asked anew already. Nothing is awaited from here to the recording, so no act comes between. */
+  const asked = new Set<string>();
+  /** Has what is stale to anybody of the evidence that may count asked anew, each once; how many were. */
+  const askAgain = (evidence: readonly Measured[]): number => {
+    const stale = evidence.filter(({ source, calculation, when, meets, stalings = [] }) => {
+      const isNew = state.slots.again.has(source) && !asked.has(measuredIn(source, calculation));
+      return isNew && when !== null && meets !== false && stalings.some(({ stands }) => stands);
+    });
+    for (const { source, calculation } of stale) {
+      asked.add(measuredIn(source, calculation));
+      state.slots.again.get(source)?.(ctx, calculation);
+    }
+    return stale.length;
+  };
   const above = linesAbove(state, ctx);
   const lining = above(officeCounted(fields));
   const limitsOfLines = lining.flatMap((one) => limitsOfLine(state, ctx, one));
@@ -379,7 +396,10 @@ async function recordPart(
    *  derivation. */
   const readBy = (given: Given) => {
     const found = linesFound(state, ctx, fields, given.trigger);
-    const one = derive(ctx, given, found);
+    const first = derive(ctx, given, found);
+    // A mark that stands no more would else make a duty overdue to somebody for good.
+    const again = askAgain(first.evidenceHeld);
+    const one = again > 0 ? derive(ctx, given, found) : first;
     const { trigger } = given;
     const event = trigger.kind === "event" ? eventOf(state.time, ctx, trigger.ref) : null;
     const dating = event?.ok ? limitsOfEvent(state, event.value) : [];
@@ -424,7 +444,16 @@ async function recordPart(
       return derived;
     };
     const bySet = sets.map((set) => ({ set, one: derivedFor(set) }));
-    return { ...one, among, matched, measured, recorded, bySet, isDated: dating.length > 0, count: byDue.size };
+    return {
+      ...one,
+      among,
+      matched,
+      measured,
+      recorded,
+      bySet,
+      isDated: dating.length > 0,
+      count: byDue.size + again * ASKED,
+    };
   };
   const derived: ReturnType<typeof readBy>[] = [];
   const unreadNow: SourceUnread[] = [];
