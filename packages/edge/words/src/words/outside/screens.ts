@@ -1483,6 +1483,12 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-held_in": { en: "Held in: {documents}" },
   "screen.published.outcome-breach": { en: "The rule that was not followed: {judged}" },
   "screen.published.outcome-cured_by": { en: "The later act: {judged}" },
+  "screen.published.outcome-recorded": { en: "A member recorded this on {on}." },
+  "screen.published.outcome-undone_by": { en: "The office's own document, by the team's word, says:" },
+  "screen.published.outcome-undone_dated": { en: "It gives its day here:" },
+  "screen.published.outcome-undone_is_not": {
+    en: "This is the act undone, not the rule followed, and it says nothing of whether the harm was put right. That the document is the office's own, and is about this act, is the team's word.",
+  },
   "screen.published.outcome-order_not_shown": {
     en: "The dates this case gives do not show that this act came after the one by which the rule was not followed. That it did is the team's word.",
   },

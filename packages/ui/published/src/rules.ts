@@ -72,6 +72,8 @@ export type Stated = {
   readonly toRule: ((at: JudgedRef) => void) | "named" | null;
 };
 type Read = WordsRead<Sha256Hex>;
+/** What words of a document are drawn by. */
+type Reading = Pick<Stated, "facts" | "gone" | "published">;
 type Document = DocumentLaid<Sha256Hex>;
 type Filling = NonNullable<Exclude<Phrase, string>["values"]>;
 type Fill = Filling[string];
@@ -83,19 +85,19 @@ const quoting = (key: Exclude<Phrase, object>, values: Filling, name: string, wo
   ending(key, values, name, written(words));
 
 /** What a document is called within a sentence. */
-function titled({ facts }: Stated, sha256: string): Fill {
+function titled({ facts }: Reading, sha256: string): Fill {
   const held = materialOf(facts, sha256);
   return held === null ? { key: "screen.published.a-document" } : (held.title ?? { key: "screen.published.untitled" });
 }
 /** The way to a document's file, as the case carries it, where it can be opened. */
-function toFile({ facts, gone, published }: Stated, sha256: string): ViewPart {
+function toFile({ facts, gone, published }: Reading, sha256: string): ViewPart {
   const held = materialOf(facts, sha256);
   const at = held === null || !published || gone.has(sha256) ? null : fileOf(held);
   return at === null ? null : link(at, said("screen.published.open-file"));
 }
 /** That a document's source isn't named, where it isn't. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-const unnamed = ({ facts }: Stated, sha256: string): ViewPart => {
+const unnamed = ({ facts }: Reading, sha256: string): ViewPart => {
   const source = materialOf(facts, sha256)?.source ?? null;
   return source === null || "named" in source ? null : said("screen.published.rule-source_unnamed");
 };
@@ -163,7 +165,7 @@ export function placeIn(extent: Extent): Fill {
 }
 
 /** Words of a document, with where they stand and the way to it; and that a machine read them, where nobody checked. */
-const readAt = (stated: Stated, { passage: { document, extent }, words, text }: Read): View =>
+const readAt = (stated: Reading, { passage: { document, extent }, words, text }: Read): View =>
   sentences(
     quoting(
       text === "machine" ? "screen.published.rule-read_by_machine" : "screen.published.rule-read_at",
@@ -174,7 +176,7 @@ const readAt = (stated: Stated, { passage: { document, extent }, words, text }: 
     toFile(stated, document),
   );
 /** Words that stand by themselves, and not beneath a document laid, with whether its source is named. */
-const readAlone = (stated: Stated, read: Read): View =>
+export const readAlone = (stated: Reading, read: Read): View =>
   sentences(readAt(stated, read), unnamed(stated, read.passage.document));
 const readUnder = (stated: Stated, title: Phrase, all: readonly Read[]): readonly View[] =>
   all.length === 0 ? [] : [together(said(title), list(all.map((one) => readAt(stated, one))))];

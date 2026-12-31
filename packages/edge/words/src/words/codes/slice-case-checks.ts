@@ -47,7 +47,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     not_whole: "because it can't be shown whole",
     over: "because it doesn't hold any more",
     breach_not_stated:
-      "because the case doesn't state that the rule was not followed, or that the later act followed it on every part that was broken",
+      "because the case doesn't state that the rule was not followed, or that the later act followed it on every part that was broken, or can't show that the act was undone: its document can't be published, its words or its day don't show in the copy or weren't checked, or it isn't later than the act by what the case gives",
     not_carried:
       "because nothing in the case shows it. Its own page names what does: cite one of those in a finding of the case, and it comes in.",
     replaced:

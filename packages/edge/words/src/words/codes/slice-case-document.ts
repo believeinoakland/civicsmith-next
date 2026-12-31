@@ -136,6 +136,7 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     success: "What was asked for was done.",
     harm_addressed: "The harm was addressed.",
     cure: "The rule was followed later.",
+    undone: "The office undid the act.",
     remedied: "Remedied",
     mitigated: "Made less",
     compensated: "Compensated",

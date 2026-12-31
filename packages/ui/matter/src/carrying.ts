@@ -142,7 +142,7 @@ export function carrying(
     own.length === 0 ? null : layout("sheet", ...own.map((one) => waitingRow(view, one, takesPart))),
     may && isUnread ? small(said("screen.matter.waits-unread"), untold(reading)) : null,
     isOpen
-      ? carryForm(view, open, free, reading)
+      ? carryForm(view, open, free, reading, isUndone(judged, what))
       : isOffered
         ? layout(
             "acts",
@@ -166,15 +166,26 @@ export function carrying(
   );
 }
 
+/** Whether an outcome is an act that the office undid, which a case never tells as the rule followed. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+const isUndone = ({ curedBy }: Known["judged"], what: Outcome): boolean =>
+  "cure" in what && curedBy.some(({ cure, by }) => String(cure) === String(what.cure) && "undone" in by);
 const TELLS = {
   success: "screen.matter.carry-success-says",
   addressed: "screen.matter.carry-rule-says",
   cure: "screen.matter.carry-rule-says",
+  undone: "screen.matter.carry-undone-says",
 } as const satisfies Readonly<Record<string, Phrase>>;
 /** The form for it: which case, and what its readers are told, in the member's words. */
 // canon:yvg4gd — Published text names a harmed person only with consent or where naming people is allowed, and a whistleblower source stays protected
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-function carryForm(view: MatterView, made: CarryMade, cases: readonly Case[], reading: Reading<unknown>): View {
+function carryForm(
+  view: MatterView,
+  made: CarryMade,
+  cases: readonly Case[],
+  reading: Reading<unknown>,
+  undone: boolean,
+): View {
   const court = courtBefore(view.readings.court, "carry_outcome");
   const { beside, instead } = choicesOf([reading, false]);
   const says = fieldOf(made, "carry-says");
@@ -182,7 +193,7 @@ function carryForm(view: MatterView, made: CarryMade, cases: readonly Case[], re
   return subsection(
     "screen.matter.carry",
     form(
-      layout("note", said(TELLS[kind])),
+      layout("note", said(TELLS[undone ? "undone" : kind])),
       cases.length === 0
         ? (instead ?? small(said("screen.matter.no-case-to-carry")))
         : choosingAtOnce({

@@ -1621,7 +1621,7 @@ export const REFUSALS = {
     "Cite what somebody else said, did or recorded. Without that, you may still tell the order of events.",
   ],
   nothing_to_carry: [
-    "This is nothing that a case may state now: a later record took its place, it isn't said to be put right, nothing held shows it any more, the evidence no longer shows that the rule wasn't followed, or it is an act that the office undid.",
+    "This is nothing that a case may state now: a later record took its place, it isn't said to be put right, nothing held shows it any more, or the evidence no longer shows that the rule wasn't followed.",
     "Look at it as it now stands. If something changed for the better, record that, and carry it.",
   ],
   own_acts_unreadable: [

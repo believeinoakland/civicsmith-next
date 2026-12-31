@@ -1356,7 +1356,7 @@ const PUT_RIGHT = { addressed: true, how: null, why: { act: "r", words: "Paid ba
 const righted = (change: object = {}) => part({ addressed: [{ ...PUT_RIGHT, shownBy: [] }], ...change });
 
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-test("harm put right and a later act that followed the rule can be carried only while the rule wasn't followed, and an act undone never", () => {
+test("harm put right and a later act that followed the rule can be carried only while the rule wasn't followed, and an act undone too", () => {
   const carries = (change: object, parts: readonly object[], own: object = OWN) =>
     matterOn(change, own, {}, harmed(parts), better([])).text.split('"screen.matter.carry"').length - 1;
   assert.equal(carries({}, [righted()]), 1);
@@ -1366,7 +1366,7 @@ test("harm put right and a later act that followed the rule can be carried only 
   assert.equal(carries({ standing: { is: "undetermined", because: ["finding_reopened"] } }, [righted()]), 0);
   assert.equal(carries({ curedBy: [cure({ followed: "DETR-2" })] }, []), 1);
   const undone = matterOn({ curedBy: [cure(UNDONE)] }, OWN, {}, HARM, better([]));
-  assert.ok(undone.says("screen.matter.carry-undone") && !undone.says("screen.matter.carry"));
+  assert.ok(undone.says("screen.matter.carry"));
   // One that waits is told with the way to take it back, also once no case can state it.
   const waits = matterOn(
     { norms: [norm("followed")] },

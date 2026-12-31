@@ -12701,6 +12701,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.rule-claim-again": { en: "Conclude the question again on another reading." },
   "screen.case.document-of-rule": { en: "What the case states of a rule rests on it:" },
   "screen.case.document-of-rules": { en: "What the case states of a rule rests on it." },
+  "screen.case.document-undoing": { en: "It shows that the office undid the act:" },
   "screen.case.document-of-rules-alone": { en: "No finding cites it." },
   "screen.case.role": { en: "What it is to the case" },
   "screen.case.role-help": {
@@ -15571,8 +15572,8 @@ const INSIDE_SCREEN_WORDS = {
     en: "It is printed as your team's word. Name a harmed person only if they agreed to it or the rules on naming people allow it, and never say whether somebody followed a rule.",
   },
   "screen.matter.carry-says-needed": { en: "Write what readers of the case are told." },
-  "screen.matter.carry-undone": {
-    en: "A case has no words yet for an act that the office undid, so this can't be carried into one.",
+  "screen.matter.carry-undone-says": {
+    en: "It waits for the next edition of a published case, where an owner decides. It goes in only if that edition also states this rule as not followed. The case then brings the office's document and says that the act was undone, never that the rule was followed.",
   },
   "screen.matter.no-case-to-carry": { en: "This project has no other published case that it could go into." },
   "screen.matter.published-case": { en: "A published case of this project." },
