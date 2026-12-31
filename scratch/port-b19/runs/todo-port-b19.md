@@ -59,3 +59,4 @@
 - joint READER 4: SOUND at 7b9bfe54aa, ec532cf74 right; pr.md corrected. ONLY joint 40 on main is awaited. THEN: git merge origin/main; parse.mjs; types only if code differs; once the 5 files of 1304 + our new files are green already?; pnpm check of the list, two at a time
 - counsel READ (9b5a7b5ff4 by me), aabb28687d holds letters+versions+joint+1304: GIVEN TO PORT for its landing (it runs + lands + closes nhsgmck2h nyr6py0q8 nb0k0387x npn2recxk)
 - LEFT FOR US: land joint+1304; build stale (n3d4cwks4) after joint 40; raise b19-aside/notice-form.md after n88p1v700 closes
+- Arch #36: begin nothing new; land joint+1304 if joint 40 is on main before I stand at 46%, else CLOSE at once and Port B #20 lands it. Drafts: runs/PORT-B-HANDOVER.md (@@HOUR@@, @@STATE@@), runs/PROMPT-PORT-B20.md (@@LANDING4@@ @@LANDINGA@@ @@BRANCHES@@)
