@@ -282,10 +282,22 @@ export type TableRecipe = {
   /** `null` where one of its parts has no usable answer. */
   readonly recipe: ProposedRecipe | null;
   readonly parts: { readonly [part in RecipePart]: Part };
-  /** `null` where the recipe has a fault or keeps no row, or where the program can't carry it out, as where a cell to be added
-   *  isn't written as a plain number or an amount in dollars. Such a recipe isn't one to propose. */
+  /** `null` where the recipe has a fault, or where the program can't carry it out, as where a cell to be added isn't written as a
+   *  plain number or an amount in dollars. Such a recipe isn't one to propose. Where it keeps no row, that is what came out:
+   *  no rows, no groups, or a count or a sum of nothing. */
   readonly came: CameOut | null;
   readonly apart: readonly DoneApart[];
+  /** What the AI, shown what came out, said of whether it answers the question. `false`: it said no, and gave no change that can
+   *  be carried out, so that `came` is what it said no to. `null` where it wasn't shown or didn't say, and where it changed the
+   *  recipe, for what came out then it isn't shown. */
+  readonly stands: boolean | null;
+  /** Rows that may be counted twice in `came`, as a line "Total" kept with what it sums up is: each is kept, and its number is as
+   *  much as `of`, of which some are kept too. It may also be chance. A sum of rows that don't stand right above it isn't seen,
+   *  unless it is as much as all the others kept. A member is shown these rows beside the figure. */
+  readonly twice: readonly { readonly row: string; readonly of: readonly string[] }[];
+  /** Rows, kept or not, whose cell in the column that is taken may be a number or a day and is written in a form that the program
+   *  doesn't read, as "€5" and "(500)" are. Where one isn't kept, a member is told that `came` is without it. */
+  readonly unread: readonly string[];
 };
 /** Asks for the recipe by which a program answers a member's question from a table: what each column holds, which rows are kept
  *  and what is done with them. The program carries it out and shows the AI once what came out, beside the question; it then

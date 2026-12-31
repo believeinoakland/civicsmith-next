@@ -147,18 +147,12 @@ test("the AI changes its recipe once it sees what came out, and the member sees 
     recipe: { group: null, take: "sum", of: 3, sort: null, order: null },
     parts: { group: nothing, take: nothing, of: nothing, sort: nothing, order: nothing },
     came: { is: "figure", figure: "1,650" },
-    apart: [],
+    ...{ apart: [], stands: null, twice: [], unread: [] },
   });
 });
 test("the recipe stays where the AI doesn't say no with one that can be carried out", () => {
   const first = { ...LABELS, ...kept("r01", "r02", "r03"), ...SUM };
-  for (const second of [
-    { stands: "yes", r02: "leave" },
-    { r02: "leave" },
-    { stands: "no" },
-    { stands: "no", of: "B" },
-    { stands: "no", ...kept() },
-  ])
+  for (const second of [{ stands: "yes", r02: "leave" }, { r02: "leave" }, { stands: "no" }, { stands: "no", of: "B" }])
     assert.deepEqual(driven(first, second).result.came, { is: "figure", figure: "1,950" }, JSON.stringify(second));
 });
 
@@ -235,12 +229,11 @@ test("what comes out is calculated from the cells, and nothing is where one can'
   assert.deepEqual(outOf({ group: "A", take: "first", of: "B", sort: "B", order: "up" }), rows("r04", "r03"));
   assert.deepEqual(outOf({ sort: "C", order: "up" }), rows("r03", "r04", "r01", "r02"));
   assert.deepEqual(outOf({ sort: "D", order: "down" }), rows("r02", "r03", "r01", "r04"));
-  // Digits of another script, dollars beside a bare number, a number that a hidden sign turns round, and no row at all.
+  // Digits of another script, dollars beside a bare number, and a number that a hidden sign turns round.
   assert.equal(outOf({ take: "sum", of: "C" }, ["r01", "r05"]), null);
   assert.equal(outOf({ take: "sum", of: "C" }, ["r01", "r06"]), null);
   assert.equal(outOf({ take: "sum", of: "D" }, ["r06"]), null);
   assert.equal(outOf({ sort: "C", order: "up" }, ["r01", "r05"]), null);
-  assert.equal(outOf({}, []), null);
 });
 
 test("a table can't pass for the question or the program's own lines, and what an AI wrote is in its words alone", () => {

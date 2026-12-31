@@ -50,10 +50,22 @@ const mayBeDay = (text: string): boolean =>
   NUMBER.test(text)
     ? /^\d{8}$/.test(text)
     : /\p{N}[^\p{N}]+\p{N}|\p{N}{8}/u.test(text) || (A_MONTH.test(text) && /\p{N}/u.test(text));
-function cellFrom(written: string): Cell {
+/** Whether a day has its month in the second place, as "13/5/2041" has: then "5/6/2041" in the same column may have it there. */
+const isDayFirst = (text: string): boolean => /^(?:1[3-9]|2\d|3[01])\/(?:0?[1-9]|1[0-2])\/\d{4}$/.test(text);
+const NAME_OF_A_MONTH =
+  /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i;
+/** Whether a cell may be an amount or a day in a form that isn't read here, whose letters would put it in a wrong order: "€200"
+ *  after "€1,000". What begins with a year, as "2041-07" does, its letters put right. */
+export const mayHaveOwnOrder = ({ text }: Cell): boolean =>
+  !/^\d{4}-/.test(text) &&
+  (/^(?:\p{L}{0,3}\p{Sc}|[^\p{L}\p{N}\p{Sc}])*(?:[A-Z]{3}\s)?\p{N}/u.test(text) ||
+    (/\p{N}/u.test(text) && NAME_OF_A_MONTH.test(text)));
+/** `noSlashes`: a day with slashes isn't read, since the column doesn't tell which of its numbers is the month. */
+function cellFrom(written: string, noSlashes: boolean): Cell {
   const text = withoutBars(written);
   const isSeen = !UNSEEN.test(written);
-  const day = isSeen ? (daysIn(text).find(({ from, to }) => from === 0 && to === text.length)?.day ?? null) : null;
+  const isRead = isSeen && !(noSlashes && text.includes("/"));
+  const day = isRead ? (daysIn(text).find(({ from, to }) => from === 0 && to === text.length)?.day ?? null) : null;
   const isNumber = isSeen && text.length <= LONGEST_NUMBER && NUMBER.test(text);
   return {
     ...{ text, day, amount: isNumber ? parseDecimal(text.replace(/[$,]/g, "")) : null },
@@ -70,9 +82,10 @@ export function tableOf(headings: readonly string[], written: readonly (readonly
   if (headings.length > LETTERS.length) throw new Error("there are more columns than letters");
   if (written.some((cells) => cells.length > headings.length))
     throw new Error("a row has more cells than the table has headings");
+  const noSlashes = headings.map((_, at) => written.some((cells) => isDayFirst(withoutBars(cells[at] ?? ""))));
   const rows = written.map((cells, n) => ({
     id: `r${String(n + 1).padStart(2, "0")}`,
-    cells: headings.map((_, at) => cellFrom(cells[at] ?? "")),
+    cells: headings.map((_, at) => cellFrom(cells[at] ?? "", noSlashes[at] ?? false)),
   }));
   const columns = headings.map((heading, at): Column => {
     const cells = rows.flatMap((row) => row.cells[at] ?? []).filter(({ text }) => text !== "");
@@ -128,6 +141,24 @@ export function totalsIn({ columns, rows }: Table): readonly Total[] {
     }
     return [...found.values()];
   });
+}
+/** Which of these rows a sum adds up, by itself or by the sums that it is made of, and by which sums. A sum that is among the
+ *  rows is one of them, and isn't taken apart. */
+export function beneath(
+  totals: readonly Total[],
+  total: Total,
+  among: ReadonlySet<string>,
+): { readonly rows: readonly string[]; readonly by: readonly Total[] } {
+  const sums = new Map(totals.flatMap((one) => (one.letter === total.letter ? [[one.row, one] as const] : [])));
+  const [rows, by] = [new Set<string>(), new Set([total])];
+  // What is put in while it is gone through is gone through too, and once.
+  for (const { of } of by)
+    for (const row of of) {
+      const own = sums.get(row);
+      if (among.has(row)) rows.add(row);
+      else if (own !== undefined) by.add(own);
+    }
+  return { rows: [...rows], by: [...by] };
 }
 /** Whether a sum stands in a row that has nothing where each of its parts has something, as a line "in all" has. */
 export const lacksOfParts = ({ columns, cellOf }: Table, { row, of }: Total): boolean =>

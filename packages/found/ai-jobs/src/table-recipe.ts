@@ -12,11 +12,11 @@ import {
   type Values,
 } from "@civicsmith/found-ai-exchange";
 import type { ColumnHolds, Handed, Made, TableRecipe, TableRow, Take } from "../contract.ts";
-import { carriedOut, type Out, orderedBy, type Parts } from "./carried-out.ts";
+import { carriedOut, countedTwice, type Out, orderedBy, type Parts } from "./carried-out.ts";
 import { aiWords, Findings, faultsOf } from "./found.ts";
 import { around, beyond, lengthOf } from "./laid.ts";
 import { sentencesOf } from "./sentences.ts";
-import { type Cell, type CellKind, lacksOfParts, rangeOf, sumRowsOf, tableOf, totalsIn } from "./table.ts";
+import { beneath, type Cell, type CellKind, rangeOf, sumRowsOf, tableOf, totalsIn } from "./table.ts";
 
 const VERSION = "1";
 
@@ -225,7 +225,10 @@ export function tableRecipe(
     const isTaken = take === "sum" || take === "first" || take === "last";
     const taken = typeof of === "string" ? byLetter.get(of) : undefined;
     if (take !== undefined && of !== undefined) {
-      const isOfForm = taken !== undefined && [take === "sum" ? "numbers" : "days", "mixed"].includes(taken.kind);
+      const what = take === "sum" ? "number" : "day";
+      // A cell in a form that the program doesn't read may be one all the same.
+      const isOfForm =
+        taken !== undefined && (taken.kind === "mixed" || rowIds.some((id) => !cellOf(id, taken.letter).isNo[what]));
       if (isTaken !== (taken !== undefined)) found.between(["take", "of"], lineOf("of"), { isFirm: true });
       else if (taken !== undefined && !isOfForm)
         found.between(["take", "of"], [...lineOf("of"), taken.letter], { isFirm: true });
@@ -242,13 +245,15 @@ export function tableRecipe(
         found.between([id, "of"], [id], { isFirm: false });
     if (take !== "sum") return found;
     for (const total of totals) {
-      const parts = total.of.filter((id) => keeps.has(id));
+      if (total.letter !== of || !keeps.has(total.row) || !sumRows.has(total.row)) continue;
+      const { rows: parts, by } = beneath(totals, total, keeps);
       const [first] = parts;
-      if (total.letter !== of || !keeps.has(total.row) || first === undefined || !lacksOfParts(table, total)) continue;
+      if (first === undefined) continue;
+      const through = by.slice(1).map((one) => `, and ${of} of ${one.row} is as much as ${one.of.join(" + ")}`);
       // Its parts would be counted twice.
       found.put(total.row, {
         ...{ code: "contradicts_itself", other: first, at: [total.row] },
-        says: `You gave "keep" for this row and for ${parts.join(", ")}, and ${of} of this row is as much as ${total.of.join(" + ")}.`,
+        says: `You gave "keep" for this row and for ${parts.join(", ")}, and ${of} of this row is as much as ${total.of.join(" + ")}${through.join("")}.`,
       });
     }
     return found;
@@ -269,7 +274,7 @@ export function tableRecipe(
     const keeps = keptOf(values);
     const taken: { readonly [T in Take]: () => string } = {
       sum: () =>
-        `the numbers of ${byName(of)}, added up${byLetter.get(of)?.kind === "numbers" ? `; in the rows kept its cells go from ${rangeIn(of, keeps)}` : ""}`,
+        `the numbers of ${byName(of)}, added up${keeps.length > 0 && byLetter.get(of)?.kind === "numbers" ? `; in the rows kept its cells go from ${rangeIn(of, keeps)}` : ""}`,
       count: () => "how many rows there are",
       first: () => `the one row with the earliest day in ${byName(of)}`,
       last: () => `the one row with the latest day in ${byName(of)}`,
@@ -278,7 +283,7 @@ export function tableRecipe(
     const by = sort === "result" ? "what was worked out" : byName(sort);
     const way = order === "up" ? "from the smallest, the earliest or the letter A" : "from the largest or the latest";
     return [
-      `Rows kept: ${keeps.length} of ${rowIds.length}, ${keeps.join(", ")}`,
+      `Rows kept: ${[`${keeps.length} of ${rowIds.length}`, ...keeps].join(", ")}`,
       `Put into groups by: ${group === "none" ? "nothing" : byName(group)}`,
       `Taken${group === "none" ? "" : " of each group"}: ${taken[take]()}`,
       `In order: ${sort === "none" ? "none" : `by ${by}, ${way}`}`,
@@ -298,12 +303,14 @@ export function tableRecipe(
       const made = linesOf(out, values, parts);
       const many = keptOf(values).length;
       const count = `${made.length} ${made.length === 1 ? "line" : "lines"}, from ${many} ${many === 1 ? "row" : "rows"} kept`;
+      // That nothing answers the question may be right.
+      const came = made.length === 0 ? "nothing" : made.join("\n");
       return {
         said: [
           `A member asks of the table T1: "${member}"\nBelow stand the table, a recipe that the program carried out on it, and what came out.`,
           ...[PAGE_SHOWN, whole, facts],
           `The recipe:\n${inWords(values, parts)}`,
-          `What came out, whole (${count}):\n${made.join("\n")}`,
+          `What came out, whole (${count}):\n${came}`,
           `Set what came out beside the question, "${member}", and beside what is said above the table and what the cells of a column are. Does it answer the question as it was asked?`,
           [ASK_STANDS, `- a row's id: "keep" or "leave"`, ...PARTS.map((one) => `- "${one}": ${FORMS[one][1]}`)].join(
             "\n",
@@ -359,12 +366,20 @@ export function tableRecipe(
       const placeOf = (letter: string): number | null => (byLetter.has(letter) ? letters.indexOf(letter) : null);
       const [many, isOneRow] = [rowIds.length, parts?.take === "first" || parts?.take === "last"];
       /** Whether the rows kept can be told by the cells of one column. */
-      const isNamed = keeps.length === many || columns.some((one) => one.filled === many && one.different === many);
+      const isNamed =
+        keeps.length === 0 ||
+        keeps.length === many ||
+        columns.some((one) => one.filled === many && one.different === many);
       const isByLetters =
+        keeps.length > 0 &&
         out?.is !== "figure" &&
         byLetter.has(parts?.sort ?? "") &&
         orderedBy(table, parts?.sort ?? "", keeps) === "letters";
       const callerOf = (row: string): string => idOf.get(row) ?? row;
+      const { better = [], beside: said = {} } = outcome.later ?? {};
+      const what = parts?.take === "sum" ? "number" : isOneRow ? "day" : null;
+      const isUnread = ({ text, day, amount, isNo }: Cell): boolean =>
+        what !== null && text !== "" && !isNo[what] && (what === "number" ? amount : day) === null;
       return {
         columns: letters.map((letter) => ({ holds: oneOf(HOLDS, values.get(letter)), ...partOf(letter) })),
         rows: rowIds.map((id) => {
@@ -403,6 +418,15 @@ export function tableRecipe(
                 ...(isOneRow ? (["first_or_last"] as const) : []),
                 ...(isByLetters ? (["order_by_letters"] as const) : []),
               ],
+        stands: better.length > 0 || said[STANDS] === undefined ? null : said[STANDS] === "yes",
+        twice:
+          out === null || parts === null
+            ? []
+            : countedTwice(table, { totals, sumRows }, keeps, parts).map(({ row, of }) => ({
+                row: callerOf(row),
+                of: of.map(callerOf),
+              })),
+        unread: rowIds.filter((id) => isUnread(cellOf(id, parts?.of ?? ""))).map(callerOf),
       };
     },
   };
