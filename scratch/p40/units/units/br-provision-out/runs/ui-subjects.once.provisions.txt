@@ -1,0 +1,19 @@
+(node:25400) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/provisions.test.ts
+
+✔ a provision is entered by its number and its passage, looked for in the rule's own text, and whether that says what has to be done (8.566629ms)
+✔ a law says which provision of it does something, and to what of the other: a part that can't be named is never recorded as the whole (7.296285ms)
+✔ the section that adopts, imposes or takes in is recorded with its own passage; where none is told, the passage found is, and the page says so (4.529223ms)
+✔ an override names both provisions and what ends it, and stands on the page of the policy that is overridden, where it can be withdrawn (6.47969ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 407.213494
+ran and passed: packages/ui/subjects/test/provisions.test.ts

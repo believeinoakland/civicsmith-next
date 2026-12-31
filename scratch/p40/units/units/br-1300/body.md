@@ -5,6 +5,7 @@ On a public docket, a document that only a member calls public goes with its hom
 - **A photo that a member's mark calls public** goes on a docket in a copy of its own, with the areas marked as home details covered and nothing else; in a case it stays as it is (`carry(..., "docket")`). An area may be marked after the word stands.
 - **An entry says where anybody can get the original** (`EntryCapture.original`), in the signed text, and never who said so. An entry without it is byte for byte as before.
 - Whoever signs is told who said it, where, and what was said of homes; a number or address in the office's name is told too.
+- Whoever signs is still warned where the entry's own address, or an archive's copy, may show what the copy covers, unless it is the very address the member named.
 - Who first said it is kept over a later look and over a redacted copy put in the document's place.
 
 - The published docket tells its readers where anybody can get the original, and that a home address or phone number is covered in the copy there. On the page of a photo that a member called public such a place can be marked for a docket.
