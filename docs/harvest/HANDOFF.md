@@ -38,13 +38,19 @@ Once it is on `main`: raise `units/br-joint-40/notice-left-after-hold.md` (on `s
 
 Run once, by Port #40, **after Port B's joint is on `main`.** It joins our provisions, the letters (`claude/br-letter-apart`, `bcbc419d7`) and all of Port B's `claude/sm-b19-counsel` (`aabb28687d`).
 
-[FILL landing]
+**Joined at `c46d11361`, types pass, no test has run on it.** Five readings; read by nobody but the last joiner: its three merges (`82a541e52` the last) and `c46d11361` (comments and the owed page). What is left, in this order:
+1. **`n5ncxb1q2`** (`substrate/datasets`, `freezeOccurrences`), a flaw that this very branch brings (`e25027df8`): where a limited paper of a withdrawn provision was expunged, no table of that duty's acts can be made any more. Nothing false is told; adopting the duty anew gets round it. Mend it while the branch waits, or ask Arch whether it lands past it (`BUILDERS.md`, 6). `substrate/datasets` is Port B's: ask it.
+2. Somebody new reads the merges where the units meet, and that mend, until nothing weighs.
+3. Once Port B's joint is on `main`: `origin/main` in, once; types; `parse.mjs`; then the list in `left.md`, 15 packages, lowest first (`app/plane` is left to `ci`). `slice/filings` `told-otherwise` passed at Port B on the same code; the gate decides whether it runs again.
+4. Before closing: `nc0vjnr8f` stands in `ids-final.txt` and closes with Port B's joint already; `nzt3s5hmb` isn't in it and **stays open** (below).
+
+The contract of `substrate/norms` is at 99,899 bytes, that of `slice/filings` at 99,964: whoever opens one next makes room first, and `substrate/norms` is due to be split.
 
 | Notice | What it closes |
 |---|---|
 | `nxy87nzpv` | A provision entered wrongly can be withdrawn |
 | `nb0k0387x`, `npn2recxk` | What only a hidden paper tells of a law counts for nothing in a project |
-| `nzt3s5hmb` | Its 2nd and 3rd report. **The 1st is raised anew** on `slice/case-checks`: `units/br-rule-apart/notice-laws.md` |
+| `nzt3s5hmb`, not closed | Its 2nd and 3rd report are met. The 1st is of the case (`units/br-rule-apart/notice-laws.md`); a 4th came on 31 December, 17:11 UTC, and nobody has met it: read it, and sort it |
 | `nvbjty6hx` | A plan's page offers to remove what is gone already |
 | `npm9805bv` | Whoever approves a letter is warned of a hidden paper, if they may see it |
 | `nhsgmck2h`, `nyr6py0q8` | The same for a packet for counsel (Port B's) |
