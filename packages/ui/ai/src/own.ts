@@ -19,6 +19,7 @@ import {
   type Missing,
   moment,
   type Phrase,
+  press,
   said,
   strong,
   subsection,
@@ -47,8 +48,10 @@ export type Stated = {
   readonly adapter: string;
   readonly takesKey: string;
   readonly met: Readonly<Partial<Record<PrivacyCheck, string>>>;
+  /** Whether they go on though the team has no key by which the gateway could be told of the AI. */
+  readonly goesOn: boolean;
 };
-export const NOTHING_STATED: Stated = { adapter: "", takesKey: "", met: {} };
+export const NOTHING_STATED: Stated = { adapter: "", takesKey: "", met: {}, goesOn: false };
 
 /** Names a part of the form, by what its field begins with. */
 type NameOf = (part: string, held?: string) => string;
@@ -255,12 +258,23 @@ type Saves = {
   /** Goes on once it is saved. */
   readonly saved: (own: OwnAi) => void;
   readonly now: () => number;
+  /** Whether the team lacks the key by which Civicsmith tells the gateway of an AI that takes one. */
+  readonly lacksKey: boolean;
 };
+/** Whether a new AI waits for the team's own key before it is saved: it takes a key, the team has none by which the
+ *  gateway could be told, and nobody chose to go on without. */
+export const waitsForKey = ({ chosen, lacksKey }: Pick<Saves, "chosen" | "lacksKey">): boolean =>
+  lacksKey && chosen.takesKey === "yes" && !chosen.goesOn;
 const NAME_MOST = 80;
 const LINE_MOST = 200;
 /** What an AI is stated by: a new one, or one stated before, whose address and use of a key stay as they are. */
 // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
-export function statingForm(own: OwnAi | null, { fields, chosen, choose, saved, now }: Saves, known: Known): View {
+export function statingForm(
+  own: OwnAi | null,
+  { fields, chosen, choose, saved, now, lacksKey }: Saves,
+  known: Known,
+): View {
+  const waits = own === null && waitsForKey({ chosen, lacksKey });
   const of = `own-${own?.ai ?? "new"}`;
   const forms = known.catalog?.ownForms ?? [];
   if (forms.length === 0) return told("undetermined", said("screen.test-ai.form-none"));
@@ -344,18 +358,28 @@ export function statingForm(own: OwnAi | null, { fields, chosen, choose, saved, 
     priceFields(own, at, known.language),
     checkFields(own, chosen, choose, at),
     own === null ? null : layout("small", said("screen.test-ai.change-ends")),
+    own === null && lacksKey && chosen.takesKey === "yes" && chosen.goesOn
+      ? layout("note", said("screen.test-ai.lasting-without"))
+      : null,
+    waits ? layout("note", said("screen.test-ai.lasting-needed")) : null,
     layout(
       "acts",
-      act(OPS.saveOwnAi, {
-        key: own?.ai ?? "new",
-        reason: "none",
-        ...(own === null ? { tone: "primary" as const } : { label: "screen.test-ai.save" as const }),
-        args,
-        then: ({ written }) => {
-          fields.saved(of);
-          saved(written);
-        },
-      }),
+      waits
+        ? press({
+            label: "screen.test-ai.lasting-go-on",
+            means: "screen.test-ai.lasting-go-on-means",
+            does: () => choose({ goesOn: true }),
+          })
+        : act(OPS.saveOwnAi, {
+            key: own?.ai ?? "new",
+            reason: "none",
+            ...(own === null ? { tone: "primary" as const } : { label: "screen.test-ai.save" as const }),
+            args,
+            then: ({ written }) => {
+              fields.saved(of);
+              saved(written);
+            },
+          }),
     ),
   );
 }

@@ -131,6 +131,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "GatewayProviderMalformed",
       "KeyDoor",
       "Keyholder",
+      "LastingKeyState",
       "OtherProvider",
       "OwnAiNameMalformed",
       "PlaceMalformed",

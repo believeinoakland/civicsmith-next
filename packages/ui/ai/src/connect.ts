@@ -39,6 +39,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type AnyAccount, againAt, isWhole, presents, testedShown, testing, warningDue } from "./accounts.ts";
 import { type Connected, type Giving, givingShown, keyAwaited, NOT_BEGUN, reachedBy } from "./giving.ts";
+import type { KeyStore } from "./lasting.ts";
 import {
   checksShown,
   connectable,
@@ -85,6 +86,7 @@ type Owned = {
 type Reads = {
   readonly catalog: Catalog;
   readonly owned: Owned;
+  readonly keyStore: KeyStore;
   /** Asked where the account is a project's. */
   readonly standing: Answer<"projectStanding">;
 };
@@ -344,6 +346,8 @@ function stepsOf(view: Connect, plan: ListedPlan, account: AiAccount | null, own
     owner: ownerOf(whose),
     again: account,
     federated: whose === "mine" ? null : (owned.federated ?? []),
+    keyStore: view.readings.keyStore,
+    administers: view.me?.administrator === true,
     giving,
     // What a test found is of what the account presented before.
     remember: (some) => remember({ tested: null, ...some }),
@@ -478,6 +482,7 @@ export const connect: Screen<Reads, Giving> = {
     return {
       catalog: look(OPS.aiCatalog, { project }),
       owned: askOwned(whose),
+      keyStore: look(OPS.teamsKeyStore, {}),
       ...(project !== null && { standing: look(OPS.projectStanding, { project }) }),
     } as { readonly [K in keyof Reads]: Ask<Reads[K]> };
   },

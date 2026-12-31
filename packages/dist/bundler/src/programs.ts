@@ -233,6 +233,7 @@ const members = (service: Service): Readonly<Record<MemberName, Stated>> => ({
       [keyholderConfiguration.connections]: needed(object(keyholderConfiguration.connectionClass)),
       [keyholderConfiguration.testKeys]: needed(object(keyholderConfiguration.testKeyClass)),
       [keyholderConfiguration.places]: needed(object(keyholderConfiguration.placeClass)),
+      [keyholderConfiguration.lastingKeys]: needed(object(keyholderConfiguration.lastingKeyClass)),
       [keyholderConfiguration.programSignIns]: needed(object(keyholderConfiguration.programSignInClass)),
       [keyholderConfiguration.programContainers]: optional(object(keyholderConfiguration.programContainerClass)),
       [keyholderConfiguration.programs]: optional(value("installed_programs")),
@@ -242,7 +243,6 @@ const members = (service: Service): Readonly<Record<MemberName, Stated>> => ({
       [keyholderConfiguration.returnTo]: needed(value("address")),
       [keyholderConfiguration.registrations]: optional(value("registrations")),
       [keyholderConfiguration.keyStore]: optional(value("key_store")),
-      [keyholderConfiguration.keyStoreToken]: optional(secret("given")),
       [keyholderConfiguration.version]: version,
     }),
     containers: [

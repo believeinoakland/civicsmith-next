@@ -248,7 +248,7 @@ export const Cases = casesObject({
     refusedWith(await w.act(w.fay, confirmKeyEntered, { account }), "key_not_found");
     w.keys.set(made.keyDue, PLANTED);
     w.gateway.answers = false;
-    refusedWith(await w.act(w.fay, confirmKeyEntered, { account }), "key_not_found");
+    refusedWith(await w.act(w.fay, confirmKeyEntered, { account }), "key_store_unavailable");
     w.gateway.answers = true;
     const now = await w.done(w.fay, confirmKeyEntered, { account });
     assert.deepEqual([now.connection, now.place, now.keyDue], ["held", made.keyDue, null]);

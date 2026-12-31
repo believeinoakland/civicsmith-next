@@ -417,15 +417,15 @@ export type Without = {
  *  What the team can't do without it is the page's to say, and no failure is told over it.
  *
  *  - `network`: a connection to the organization's own network, which nothing here can name.
- *  - `key_store`: where the keyholder keeps the AI keys that a team pastes, with the lasting key it needs for that. The
- *    two go together, since the keyholder does nothing at all with only one of them. A new copy is given neither, and
- *    the installer makes no such key. An update leaves both as the copy has them, and names them where it has none.
- *  - `declined`: what the founder declined leave for: the two gateways. */
+ *  - `declined`: what the founder declined leave for: the two gateways, and with them the setting by which the keyholder
+ *    knows the account's gateway, without which it keeps no AI key that a team pastes. The key that it needs besides is
+ *    no part of an install: the team gives it to the keyholder itself, and the installer never makes, sees or asks for
+ *    one. */
 // canon:th776m — An absent member is stated, per member, at install and at update, never silently, with a named consequence
 export type Unbound = {
   readonly program: ProgramName;
   readonly bindings: readonly string[];
-  readonly why: "network" | "key_store" | "declined";
+  readonly why: "network" | "declined";
 };
 
 // ---- the work ----

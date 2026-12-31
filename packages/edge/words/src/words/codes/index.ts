@@ -6,7 +6,13 @@ import { agent, agentUnmet } from "./fleet-agent.ts";
 import { aiTester } from "./fleet-ai-tester.ts";
 import { browser } from "./fleet-browser.ts";
 import { fileScanner, fileScannerTargetCode, fileScannerUnmet } from "./fleet-file-scanner.ts";
-import { keyholder, keyholderKeyReturnedRefused, keyholderUnmet } from "./fleet-keyholder.ts";
+import {
+  keyholder,
+  keyholderKeyReturnedRefused,
+  keyholderLastingGiveCode,
+  keyholderLastingKeyEnd,
+  keyholderUnmet,
+} from "./fleet-keyholder.ts";
 import { sheetWorker } from "./fleet-sheet-worker.ts";
 import { aiGate } from "./found-ai-gate.ts";
 import { calc, calcStanding, calcUnmet } from "./found-calc.ts";
@@ -108,6 +114,8 @@ import {
   aiAccountsAccountOwnerKind,
   aiAccountsAiChangeWhat,
   aiAccountsConnectionGivenWay,
+  aiAccountsKeyStoreStandingGateways,
+  aiAccountsKeyStoreStandingState,
 } from "./slice-ai-accounts.ts";
 import {
   aiCatalog,
@@ -326,6 +334,8 @@ export const VOCABULARIES = {
   "file-scanner.target-code": fileScannerTargetCode,
   keyholder,
   "keyholder.key-returned.refused": keyholderKeyReturnedRefused,
+  "keyholder.lasting-give-code": keyholderLastingGiveCode,
+  "keyholder.lasting-key-end": keyholderLastingKeyEnd,
   "sheet-worker": sheetWorker,
   "ai-gate": aiGate,
   calc,
@@ -438,6 +448,8 @@ export const VOCABULARIES = {
   "ai-accounts.account-limit.per": aiAccountsAccountLimitPer,
   "ai-accounts.connection-given.way": aiAccountsConnectionGivenWay,
   "ai-accounts.ai-change.what": aiAccountsAiChangeWhat,
+  "ai-accounts.key-store-standing.state": aiAccountsKeyStoreStandingState,
+  "ai-accounts.key-store-standing.gateways": aiAccountsKeyStoreStandingGateways,
   "ai-use": aiUse,
   "ai-use.ai-attention.about": aiUseAiAttentionAbout,
   "ai-use.moved-from.why": aiUseMovedFromWhy,

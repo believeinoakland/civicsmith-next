@@ -188,6 +188,7 @@ export const Cases = casesObject({
       for (const [tells, because] of [
         ["gateway-not-granted", "declined"],
         ["store-not-installed", "not_installed"],
+        ["lasting-key-absent", "not_installed"],
         ["not-installed", "not_installed"],
         ["keyholder-absent", "not_installed"],
         ["gateway-refused", "refused"],
@@ -302,7 +303,12 @@ export const Cases = casesObject({
         w.held.now().atGateway,
         left.map((name) => ({ needs: "left", gateway: `custom-${name}`, aiName: STATED.name })),
       );
-    for (const forgets of ["gateway-not-granted", "store-not-installed", "gateway-refused"] as const) {
+    for (const forgets of [
+      "gateway-not-granted",
+      "store-not-installed",
+      "lasting-key-absent",
+      "gateway-refused",
+    ] as const) {
       const { ai } = await saved(w);
       w.gateway.forgets = forgets;
       assert.equal(await removed(ai), "left", forgets);

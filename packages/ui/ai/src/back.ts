@@ -2,7 +2,7 @@
 // finishes it here. The address was written by anybody, so nothing in it is taken for true: each act says what holds.
 
 import { type CodeIn, codeWord } from "@civicsmith/edge-words";
-import type { GiveCode, KeyGiveCode } from "@civicsmith/fleet-keyholder";
+import type { GiveCode, KeyGiveCode, LastingGiveCode } from "@civicsmith/fleet-keyholder";
 import type { AiAccount, SignInBrought } from "@civicsmith/slice-ai-accounts";
 import {
   type Ask,
@@ -13,6 +13,7 @@ import {
   layout,
   link,
   look,
+  moment,
   type Reading,
   row,
   type Screen,
@@ -30,26 +31,30 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { type AnyAccount, isWhole } from "./accounts.ts";
+import type { KeyStore } from "./lasting.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, connectAt, done, told, whoseOf } from "./parts.ts";
+import { AT, connectAt, done, space, told, whoseOf } from "./parts.ts";
 
 /** What the keyholder says came, by what it is of. */
 type Brought =
   | { readonly of: "nothing" }
   | { readonly of: "refused"; readonly code: string; readonly place: string | null; readonly test: string | null }
+  | { readonly of: "lasting"; readonly code: string | null }
   | { readonly of: "place" | "test" | "signIn"; readonly id: string }
   | { readonly of: "receipt"; readonly connection: string; readonly receipt: string };
 function broughtIn(secret: string | null): Brought {
   if (secret === null) return { of: "nothing" };
   const query = new URLSearchParams(secret);
-  const [code, connection, receipt, place, test, signIn] = [
+  const [code, connection, receipt, place, test, signIn, lasting] = [
     query.get("refused"),
     query.get("connection"),
     query.get("receipt"),
     query.get("place"),
     query.get("test"),
     query.get("signIn"),
+    query.get("lasting"),
   ];
+  if (lasting !== null) return { of: "lasting", code };
   if (code !== null) return { of: "refused", code, place, test };
   if (connection !== null && receipt !== null) return { of: "receipt", connection, receipt };
   // Only a connection has a receipt.
@@ -70,6 +75,7 @@ type Reads = {
   readonly team: Mine["team"];
   readonly projects: Mine["projects"];
   readonly tests: Answer<"aiTests">;
+  readonly keyStore: KeyStore;
 };
 /** What was finished here: an account connected, with what became of what it presented before; or a search engine's key. */
 type Finished =
@@ -100,9 +106,20 @@ const KEY = {
   "ticket-lapsed": true,
   "token-malformed": true,
   "place-taken": true,
+  "lasting-key-absent": true,
   "store-unavailable": true,
   "store-refused": true,
 } as const satisfies Record<KeyGiveCode, true>;
+const LASTING = {
+  "ticket-unknown": true,
+  "ticket-lapsed": true,
+  "token-malformed": true,
+  "key-not-accepted": true,
+  "no-right-to-store": true,
+  "no-right-to-gateway": true,
+  "store-unavailable": true,
+  "store-refused": true,
+} as const satisfies Record<LastingGiveCode, true>;
 const isOne = <T extends object>(codes: T, code: string): code is Extract<keyof T, string> =>
   Object.hasOwn(codes, code);
 /** Why nothing came of it, or nothing where the code is none of the keyholder's. */
@@ -245,6 +262,41 @@ function testOf(view: Back, id: string): View {
   });
 }
 
+/** What came of the team's own key to its Cloudflare account. The address proves nothing, so only how the key stands says
+ *  that one is kept. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+function lastingCame(view: Back, code: string | null): View {
+  const toProviders = (words: "screen.ai-connected.lasting-go-on" | "screen.ai-providers.title"): View =>
+    layout("acts", link(screenAddress(AT.providers), said(words), { as: "primary" }));
+  const isRefused = code !== null;
+  const refusal = isRefused
+    ? turnedAway(
+        strong(said("screen.ai-connected.nothing-done")),
+        called(" "),
+        isOne(LASTING, code) ? said(codeWord("keyholder.lasting-give-code", code)) : null,
+      )
+    : null;
+  const stands = state(view.readings.keyStore, ({ standing }) => {
+    if (standing.state !== "held") return isRefused ? null : layout("note", said("screen.ai-connected.lasting-not"));
+    return isRefused
+      ? layout("note", said("screen.ai-connected.lasting-before"))
+      : together(
+          done(
+            "screen.ai-connected.lasting-done",
+            together(said("screen.ai.lasting-since"), space, moment(standing.since), called(".")),
+          ),
+          standing.gateways === "every"
+            ? null
+            : layout("small", said(codeWord("ai-accounts.key-store-standing.gateways", standing.gateways))),
+        );
+  });
+  return together(
+    refusal,
+    stands,
+    toProviders(isRefused ? "screen.ai-providers.title" : "screen.ai-connected.lasting-go-on"),
+  );
+}
+
 const finishedShown = (finished: Finished): View =>
   finished.is === "search"
     ? together(
@@ -284,6 +336,8 @@ function came(view: Back): View {
         layout("note", said("screen.ai-connected.finish-says")),
         finishing(view, { inProgram: brought.id } as Extract<SignInBrought, { readonly inProgram: unknown }>),
       );
+    case "lasting":
+      return lastingCame(view, brought.code);
     case "place":
       return byPlace(view, brought.id);
     case "test":
@@ -319,6 +373,7 @@ export const back: Screen<Reads, Memory> = {
           (asked) => asked.each,
         ),
       }),
+      ...(brought.of === "lasting" && { keyStore: look(OPS.teamsKeyStore, {}) }),
       ...(test && me?.administrator === true && { tests: look(OPS.aiTests, {}) }),
     } as { readonly [K in keyof Reads]: Ask<Reads[K]> };
   },

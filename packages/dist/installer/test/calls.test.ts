@@ -102,6 +102,11 @@ test("no secret that was sent is told again, whole or in part, and an upload's t
   assert.equal(await told(`no token begins with ${TOKEN.slice(0, 12)}`), null);
   assert.equal(await told("the text is too long"), "the text is too long");
 
+  const quoted = 'Zq"81\\dR"7x';
+  faults.push(() => refuses(400, 10021, `received ${JSON.stringify({ text: quoted })}`));
+  const repeated = await permitted().ask(reach, "/accounts", { ...put, secrets: [quoted] });
+  assert.equal(repeated.ok ? null : repeated.said, 'received {"text":"…"}', "as JSON writes it");
+
   faults.push(() => refuses(401, 10000, "Not the token given"));
   const session = "of-one-upload-alone";
   const refused = await permitted().ask(reach, "/accounts", { ...put, session });
