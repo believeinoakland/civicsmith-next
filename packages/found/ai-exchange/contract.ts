@@ -118,7 +118,7 @@ export type Repairs = { readonly [R in Repair]?: number };
 
 /** What the answer to an element, or to a part of one, may be; and what its value then is:
  *  - `choice`: one of `of`, as written there. `also` are other ways to say one. `null` where nothing usable came, or where none
- *    was given and `orNone` allows that.
+ *    was given and `orNone` allows that. `orNone` is for a part alone: an element that is `null` has no answer.
  *  - `sentences`: numbers of sentences, each of them `known` and once. The value is always a list. `known` is asked of any text
  *    at all that a reply holds. `of` is the one document whose sentences they are, where there is one: "12" is then `P3.12`.
  *  - `text`: the AI's own words, which nothing here judges or shortens; `""` where none came, or `null` with `orNone`.
@@ -166,7 +166,7 @@ export type Later = {
   readonly asks: (standing: Values) => { readonly said: string; readonly elements: readonly Element[] } | null;
   /** Which of the new answers are to take the place of those that stand: lists of ids of the job's elements. What stands in one
    *  list is taken whole or not at all, and isn't where it has a worse fault than what stood. `given` has only what was
-   *  answered, already put right by `Job.mend`. */
+   *  answered, already put right by `Job.mend`; a list with any other id isn't taken. */
   readonly takes: (standing: Values, given: Values) => readonly (readonly string[])[];
 };
 
@@ -190,11 +190,12 @@ export type Job = {
   ) => string;
   /** A sentence's own words by its number, or `null` where there is none of that number. It is asked of any text at all. */
   readonly cite: (at: string) => string | null;
-  /** Puts right in an answer what the source itself settles, and says by which repairs. It takes every figure, day and name from
-   *  the source. An answer that was put right once comes back the same, with no repair. */
+  /** Puts right in an answer, to an element of the job or of its `later`, what the source itself settles, and says by which
+   *  repairs. It takes every figure, day and name from the source. An answer that was put right once comes back the same, with no
+   *  repair. */
   readonly mend: (id: string, value: JsonValue) => { readonly value: JsonValue; readonly repairs: readonly Repair[] };
-  /** What code proves of the answers, by their ids: flaws, or `says_it_directly`. Of a flaw that lies between two answers, each
-   *  names the other. */
+  /** What code proves of the answers, by their ids: flaws, but never `held_against_proof`, or `says_it_directly`. Of a flaw that
+   *  lies between two answers, each names the other. */
   readonly check: (values: Values) => ReadonlyMap<string, readonly Finding[]>;
   readonly later: Later | null;
 };

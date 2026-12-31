@@ -64,12 +64,10 @@ export const TOLD: { readonly [C in CodeName]?: Told } = {
 };
 
 /** What was found, in the most exact words that there are for it. `answers`: this answer and the other, as they were given. */
-export function toldOf(
-  finding: Finding,
-  told: Told,
-  answers: { readonly value?: string; readonly otherValue?: string },
-): string {
+export function toldOf(finding: Finding, answers: { readonly value?: string; readonly otherValue?: string }): string {
   if (finding.says !== undefined) return finding.says;
+  const told = TOLD[finding.code];
+  if (told === undefined) throw new Error(`nothing goes back for ${finding.code}`);
   const [one, two] = finding.ways ?? [];
   const words = inLine(finding.words ?? "").replace(/\.$/, "") || undefined;
   const known: { readonly [name: string]: string | undefined } = { ...answers, words, other: finding.other, one, two };

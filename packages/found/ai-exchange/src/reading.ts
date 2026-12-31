@@ -1,0 +1,398 @@
+// Reads any reply whose meaning is plain, and guesses at none that isn't. Each repair of the form is counted by its kind, and
+// none touches a figure, a day or a name. A reply is hostile text: whatever it holds, nothing here throws, and each pattern
+// goes through it once.
+
+import type { Finding, JsonValue, Repair, Repairs, Shape } from "../contract.ts";
+import { inLine } from "./text.ts";
+import { KEPT, LEFT_OPEN } from "./words.ts";
+
+/** Nested deeper than this, a value is no answer: nothing is asked for that has more than four. */
+const MOST_DEEP = 32;
+/** How many fields nobody asked for may stand around the answers. */
+const MOST_AROUND = 2;
+/** What says in an answer's place that there is none. It is taken as said beside it, and the element as not answered. */
+const NOT_SETTLED = /^(?:notsettled|unsettled|leftopen)$/;
+/** No sentence has a longer number. */
+const LONGEST_NUMBER = 100;
+
+export type Tally = { [R in Repair]?: number };
+export const count = (tally: Tally, repair: Repair, times = 1): void => {
+  tally[repair] = (tally[repair] ?? 0) + times;
+};
+export const countAll = (tally: Tally, repairs: Repairs): void => {
+  for (const [repair, times] of Object.entries(repairs)) count(tally, repair as Repair, times);
+};
+
+export type ReadItem = {
+  readonly value: JsonValue;
+  /** What the sources leave open of it, by the AI's word. It never takes the place of an answer. */
+  readonly open: string | null;
+  /** The sentences that the AI names to hold to its answer. */
+  readonly kept: readonly string[];
+  readonly repairs: Repairs;
+  readonly findings: readonly Finding[];
+};
+type Fields = { readonly [name: string]: JsonValue };
+export const isFields = (value: JsonValue | undefined): value is Fields =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const isList = (value: JsonValue | undefined): value is readonly JsonValue[] => Array.isArray(value);
+/** A name without case, spaces, marks or brackets. */
+const bare = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[‘’]/g, "'")
+    .replace(/[\s_\-."'`[\]()*]+/g, "");
+const isEmpty = (value: JsonValue | undefined): boolean =>
+  value === undefined ||
+  value === null ||
+  (typeof value === "string" && /^(?:|none|null|n\/a|-)$/i.test(value.trim())) ||
+  (isList(value) && value.length === 0);
+
+/** Whether a value has more lists and objects within each other than an answer may. Level by level, so that no depth stops it. */
+function isTooDeep(value: JsonValue): boolean {
+  let level = [value];
+  for (let deep = 0; deep <= MOST_DEEP; deep++) {
+    level = level.flatMap((one) => (typeof one === "object" && one !== null ? Object.values(one) : []));
+    if (level.length === 0) return false;
+  }
+  return true;
+}
+/** Whether two values say the same, in whatever order their fields stand. Never so past the deepest that an answer may be. */
+function isAlike(one: JsonValue | undefined, other: JsonValue | undefined, deep = 0): boolean {
+  if (one === other) return true;
+  if (deep > MOST_DEEP) return false;
+  if (isList(one))
+    return isList(other) && one.length === other.length && one.every((each, at) => isAlike(each, other[at], deep + 1));
+  if (!isFields(one) || !isFields(other)) return false;
+  const names = Object.keys(one);
+  return (
+    names.length === Object.keys(other).length &&
+    names.every((name) => Object.hasOwn(other, name) && isAlike(one[name], other[name], deep + 1))
+  );
+}
+
+/** Whatever stands between two brackets of a text that belong together, and in no other such pair, in one run through it. After
+ *  a bracket that never closes there is none. */
+function bracketed(text: string): string[] {
+  const found: string[] = [];
+  let [from, deep] = [0, 0];
+  let isText = false;
+  for (let at = 0; at < text.length; at++) {
+    const sign = text[at];
+    if (isText) {
+      if (sign === "\\") at++;
+      else if (sign === '"') isText = false;
+    } else if (sign === "{" || sign === "[") {
+      if (deep++ === 0) from = at;
+    } else if (deep > 0) {
+      if (sign === '"') isText = true;
+      else if ((sign === "}" || sign === "]") && --deep === 0) found.push(text.slice(from, at + 1));
+    }
+  }
+  return found;
+}
+const parsed = (text: string): JsonValue | undefined => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+/** The one JSON value that a reply holds, or `undefined`. Two that differ, as a draft and then another answer, are none. */
+function jsonOf(reply: string, repairs: Tally): JsonValue | undefined {
+  const text = reply.trim();
+  const whole = parsed(text);
+  if (whole !== undefined) return whole;
+  const found = bracketed(text).flatMap((part) => {
+    const value = parsed(part);
+    // A comma after the last of a list says nothing. One within a text stays.
+    const mended =
+      value ?? parsed(part.replace(/"[^"\\]*(?:\\[^][^"\\]*)*"|,(?=\s*[}\]])/g, (one) => (one === "," ? "" : one)));
+    // Such as "[P2]" and "[2]" are words of the text, and no answers.
+    return isFields(mended) || (isList(mended) && mended.some(isFields))
+      ? [{ value: mended, isMended: value === undefined, isWhole: part === text }]
+      : [];
+  });
+  const [first] = found;
+  if (first === undefined || !found.every(({ value }) => isAlike(value, first.value))) return undefined;
+  if (!first.isWhole) count(repairs, "words_around");
+  if (first.isMended) count(repairs, "json_mended");
+  return first.value;
+}
+
+type Part = { readonly value: JsonValue; readonly findings: readonly Finding[] };
+const good = (value: JsonValue): Part => ({ value, findings: [] });
+const bad = (value: JsonValue, finding: Finding): Part => ({ value, findings: [finding] });
+
+const literally = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function choiceOf(shape: Extract<Shape, { is: "choice" }>, given: JsonValue | undefined, repairs: Tally): Part {
+  let value = given;
+  if (isList(value) && value.length === 1) {
+    count(repairs, "list_as_one");
+    value = value[0];
+  }
+  if (typeof value === "string" && shape.of.includes(value)) return good(value);
+  const ways = new Map([
+    ...shape.of.map((one) => [bare(one), one] as const),
+    ...Object.entries(shape.also ?? {}).map(([said, one]) => [bare(said), one] as const),
+  ]);
+  if (typeof value === "boolean") value = value ? "yes" : "no";
+  const known = typeof value === "string" ? ways.get(bare(value)) : undefined;
+  if (known !== undefined) {
+    count(repairs, "spelling");
+    return good(known);
+  }
+  if (isEmpty(value)) return shape.orNone === true ? good(null) : bad(null, { code: "left_out" });
+  // Of a list the texts alone: an object in it may be one that can't be written as text.
+  const said = isList(value)
+    ? value.filter((one) => typeof one === "string").join(" or ")
+    : typeof value === "string"
+      ? value
+      : "";
+  // Which of the choices stand in it, each as a word of its own.
+  const [one, other] = [...new Set(ways.values())].filter((each) =>
+    new RegExp(`(?<![\\p{L}\\p{N}_])${literally(each)}(?![\\p{L}\\p{N}_])`, "iu").test(said),
+  );
+  if (one !== undefined && other !== undefined) return bad(null, { code: "unclear", ways: [one, other] });
+  // The choice first, and then a remark on it.
+  if (one !== undefined && new RegExp(`^\\W*${literally(one)}\\s*[(:;,.\\-–—]`, "iu").test(said)) {
+    count(repairs, "spelling");
+    return good(one);
+  }
+  return bad(null, said.trim() === "" ? { code: "not_offered" } : { code: "not_offered", words: said });
+}
+
+function sentencesIn(shape: Extract<Shape, { is: "sentences" }>, given: JsonValue | undefined, repairs: Tally): Part {
+  if (isEmpty(given)) {
+    if (!isList(given)) count(repairs, "empty_read");
+    return good([]);
+  }
+  const list = isList(given) ? given : [given as JsonValue];
+  if (!isList(given)) count(repairs, "one_as_list");
+  const found = new Set<string>();
+  let unknown: string | undefined;
+  for (const one of list) {
+    const text =
+      typeof one === "string" ? one : isFields(one) && typeof one.at === "string" ? one.at : JSON.stringify(one);
+    const names = shape.known(text)
+      ? [text]
+      : inLine(text)
+          .split(/ ?(?:,|;|\band\b|&) ?/)
+          .map((name) =>
+            name.length > LONGEST_NUMBER ? name : name.replace(/^(?:sentence )?[["'(]*|[\])"'.:]*$/gi, ""),
+          );
+    if (names[0] !== text) count(repairs, "spelling");
+    for (const name of names) {
+      // What stands after the last comma of a list.
+      if (name === "") continue;
+      const whole = shape.of !== undefined && /^\d+$/.test(name) ? `${shape.of}.${Number(name)}` : name;
+      if (whole !== name && shape.known(whole)) {
+        count(repairs, "paper_put_before");
+        found.add(whole);
+      } else if (shape.known(name)) found.add(name);
+      else unknown ??= name;
+    }
+  }
+  const value = [...found];
+  return unknown === undefined ? good(value) : bad(value, { code: "source_unknown", words: unknown });
+}
+
+/** What stands where nothing usable came, so that a value always has its shape. */
+const nothingOf = (shape: Shape): JsonValue =>
+  shape.is === "sentences" ? [] : shape.is === "text" && shape.orNone !== true ? "" : null;
+
+function partOf(shape: Shape, given: JsonValue | undefined, repairs: Tally): Part {
+  switch (shape.is) {
+    case "choice":
+      return choiceOf(shape, given, repairs);
+    case "sentences":
+      return sentencesIn(shape, given, repairs);
+    case "text":
+      if (given === undefined || given === null) {
+        if (given === undefined) count(repairs, "empty_read");
+        return good(nothingOf(shape));
+      }
+      if (typeof given === "string") return good(given);
+      if (typeof given === "number") {
+        count(repairs, "spelling");
+        return good(String(given));
+      }
+      return bad(nothingOf(shape), { code: "not_offered" });
+    case "parts":
+      return partsOf(shape.parts, given, repairs);
+  }
+}
+function partsOf(parts: Extract<Shape, { is: "parts" }>["parts"], given: JsonValue | undefined, repairs: Tally): Part {
+  const names = Object.keys(parts);
+  const [first] = names;
+  let fields: Fields;
+  if (isFields(given)) fields = given;
+  // The first part alone, where an element's whole answer is that.
+  else if (first !== undefined && typeof given === "string") {
+    count(repairs, "unwrapped");
+    fields = { [first]: given };
+  } else return bad(null, { code: given === undefined || given === null ? "left_out" : "not_offered" });
+  const taken = new Map<string, JsonValue>();
+  /** Those that were given twice, and not alike. */
+  const unclear = new Set<string>();
+  for (const [name, value] of Object.entries(fields)) {
+    const own = names.find((one) => one === name) ?? names.find((one) => bare(one) === bare(name));
+    if (own === undefined) count(repairs, "field_dropped");
+    else {
+      if (own !== name) count(repairs, "spelling");
+      if (taken.has(own) && !isAlike(taken.get(own), value)) unclear.add(own);
+      taken.set(own, value);
+    }
+  }
+  if (taken.size === 0) return bad(null, { code: "left_out" });
+  const read = Object.entries(parts).map(
+    ([name, shape]) =>
+      [
+        name,
+        unclear.has(name) ? bad(nothingOf(shape), { code: "left_out" }) : partOf(shape, taken.get(name), repairs),
+      ] as const,
+  );
+  return {
+    value: Object.fromEntries(read.map(([name, part]) => [name, part.value])),
+    findings: read.flatMap(([name, part]) => part.findings.map((one) => ({ ...one, parts: [name] }))),
+  };
+}
+
+type Item = { readonly id: string; readonly shape: Shape };
+/** A field that nobody asked for, within which answers may stand. */
+type Around = { readonly within: Around | null; holds: boolean };
+
+/** The answers of a reply by their elements, and what it says beside them. */
+class Reply {
+  readonly given = new Map<string, JsonValue>();
+  /** Those that were given twice, and not alike. */
+  readonly unclear = new Set<string>();
+  readonly spelled = new Set<string>();
+  readonly beside = { [LEFT_OPEN]: new Map<string, string>(), [KEPT]: new Map<string, string>() };
+  private readonly items: readonly Item[];
+  private readonly isAgain: boolean;
+  private readonly repairs: Tally;
+  private readonly ids: ReadonlyMap<string, string>;
+
+  constructor(items: readonly Item[], isAgain: boolean, repairs: Tally) {
+    [this.items, this.isAgain, this.repairs] = [items, isAgain, repairs];
+    this.ids = new Map([
+      ...items.map(({ id }) => [bare(id), id] as const),
+      // As it is written goes before any other spelling.
+      ...items.map(({ id }) => [`"${id}"`, id] as const),
+    ]);
+  }
+  private idOf(name: string): string | undefined {
+    return this.ids.get(`"${name}"`) ?? this.ids.get(bare(name));
+  }
+  /** Whether a field stands beside the answers and says something of them, which is then taken. */
+  private isBeside(name: string, value: JsonValue): boolean {
+    const field = ([LEFT_OPEN, KEPT] as const).find((one) => bare(one) === bare(name));
+    if (field === undefined) return false;
+    const [only] = this.items;
+    const said = !isFields(value) && this.items.length === 1 && only !== undefined ? { [only.id]: value } : value;
+    if (!this.isAgain || !isFields(said)) {
+      if (!isEmpty(said)) count(this.repairs, "field_dropped");
+      return true;
+    }
+    for (const [of, within] of Object.entries(said)) {
+      const own = this.idOf(of);
+      const words = isList(within) ? within.filter((one) => typeof one === "string").join(", ") : within;
+      if (own !== undefined && typeof words === "string" && !isEmpty(words)) this.beside[field].set(own, words.trim());
+      else if (!isEmpty(words)) count(this.repairs, "field_dropped");
+    }
+    return true;
+  }
+  /** Takes the answers wherever they stand. One that stands further out goes before one within a field that nobody asked for,
+   *  such as a remark on it. */
+  takeAll(whole: JsonValue): void {
+    const fields: Around[] = [];
+    let level: { readonly value: JsonValue; readonly within: Around | null }[] = [{ value: whole, within: null }];
+    for (let deep = 0; deep <= MOST_AROUND; deep++) {
+      const before = new Set(this.given.keys());
+      const inner: typeof level = [];
+      /** Whether a name is that of an element, whose answer is then taken. */
+      const put = (name: string, value: JsonValue, within: Around | null): boolean => {
+        const id = this.idOf(name);
+        if (id === undefined) return false;
+        if (before.has(id)) return true;
+        if (this.given.has(id) && !isAlike(this.given.get(id), value)) this.unclear.add(id);
+        if (id !== name) this.spelled.add(id);
+        this.given.set(id, value);
+        for (let field = within; field !== null; field = field.within) field.holds = true;
+        return true;
+      };
+      for (const { value, within } of level) {
+        if (isList(value)) {
+          // A list of answers, each with its element's id beside it.
+          for (const one of value) {
+            if (!isFields(one)) continue;
+            const { id, item, row, passage, ...rest } = one;
+            const name = [id, item, row, passage].find((each) => typeof each === "string");
+            const [only, ...others] = Object.values(rest);
+            if (typeof name === "string" && only !== undefined && put(name, others.length === 0 ? only : rest, within))
+              count(this.repairs, "list_as_object");
+            else inner.push({ value: one, within });
+          }
+        } else if (isFields(value))
+          for (const [name, one] of Object.entries(value)) {
+            if (this.isBeside(name, one) || put(name, one, within)) continue;
+            const field: Around = { within, holds: false };
+            fields.push(field);
+            if (typeof one === "object") inner.push({ value: one, within: field });
+          }
+      }
+      level = inner;
+    }
+    for (const { holds } of fields) count(this.repairs, holds ? "unwrapped" : "field_dropped");
+  }
+  /** Takes the one element's answer that came without its id. */
+  takeOnly({ id }: Item, whole: JsonValue): void {
+    count(this.repairs, "unwrapped");
+    this.given.set(
+      id,
+      isFields(whole)
+        ? Object.fromEntries(Object.entries(whole).filter(([name, value]) => !this.isBeside(name, value)))
+        : whole,
+    );
+  }
+  itemOf({ id, shape }: Item): ReadItem {
+    const [open, named] = [this.beside[LEFT_OPEN].get(id) ?? null, this.beside[KEPT].get(id)];
+    const kept = named === undefined ? [] : [...new Set([named, ...(named.match(/[\p{L}\d]+(?:\.\d+)*/gu) ?? [])])];
+    const value = this.given.get(id);
+    const repairs: Tally = this.spelled.has(id) ? { spelling: 1 } : {};
+    const none = { ...bad(null, { code: "left_out" }), repairs, open, kept };
+    if (value === undefined || this.unclear.has(id) || isTooDeep(value)) return none;
+    const first = isFields(value) && shape.is === "parts" ? value[Object.keys(shape.parts)[0] ?? ""] : value;
+    if (this.isAgain && typeof first === "string" && NOT_SETTLED.test(bare(first)))
+      return { ...none, open: open ?? first };
+    return { ...partOf(shape, value, repairs), repairs, open, kept };
+  }
+}
+
+/** Whether a reply is the answer to one element, without its id. */
+const isOnly = ({ id, shape }: Item, whole: JsonValue): boolean =>
+  typeof whole === "string" ||
+  (isFields(whole) &&
+    shape.is === "parts" &&
+    !Object.keys(whole).some((name) => bare(name) === bare(id)) &&
+    Object.keys(shape.parts).some((name) => Object.hasOwn(whole, name)));
+
+/** Reads a reply that is to answer these elements. One that it doesn't answer is there with `left_out`. `isAgain`: it was asked
+ *  what the sources leave open, and may hold to an answer. */
+// canon:bgsqf1 — An AI's reply is taken in any form whose meaning is plain, and nothing in it is guessed
+export function readReply(
+  reply: string,
+  items: readonly Item[],
+  isAgain: boolean,
+): { readonly items: ReadonlyMap<string, ReadItem>; readonly repairs: Repairs } {
+  const repairs: Tally = {};
+  const read = new Reply(items, isAgain, repairs);
+  const whole = jsonOf(reply, repairs);
+  const [only, ...others] = items;
+  if (whole !== undefined) {
+    if (only !== undefined && others.length === 0 && isOnly(only, whole)) read.takeOnly(only, whole);
+    else read.takeAll(whole);
+  }
+  return { items: new Map(items.map((item) => [item.id, read.itemOf(item)])), repairs };
+}

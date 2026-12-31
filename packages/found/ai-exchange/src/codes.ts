@@ -7,7 +7,7 @@ import type { CodeName, Finding } from "../contract.ts";
 export const EXCHANGE_VERSION = "1";
 
 /** The order: the higher, the worse. */
-const ORDER = {
+export const ORDER = {
   says_it_directly: 0,
   read_as_meant: 1,
   no_check: 2,
