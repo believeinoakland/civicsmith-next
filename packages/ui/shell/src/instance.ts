@@ -22,7 +22,7 @@ import {
 } from "./reach.ts";
 import type { HeldScreen } from "./screen.ts";
 import { type Content, contentOf, type Offers, type Sizes } from "./view.ts";
-import { mayBeStep } from "./weight.ts";
+import { mayGoUnsaid } from "./weight.ts";
 
 /** One thing asked: the ask as last drawn, which drawing that was, what came of it, and whether the last time it was
  *  asked it was not answered, so that it is to be asked again. */
@@ -100,6 +100,7 @@ export class Instance {
         this.given.forgetSecrets();
         at.acting.settled(op);
       },
+      reread: at.acting.settled,
     });
     const me = at.me();
     this.#ends =
@@ -115,7 +116,7 @@ export class Instance {
         tell: async (told, args) => {
           const { name } = told as unknown as { readonly name: string };
           const op = at.offers()?.get(name) ?? null;
-          if (op !== null && !mayBeStep(op)) throw new Error(`${name} is a member's act, and never told by a page`);
+          if (op !== null && !mayGoUnsaid(op)) throw new Error(`${name} is a member's act, and never told by a page`);
           const came = await at.program.send(name, args, null);
           return (came.is === "refused" ? { ...came, op } : came) as Reading<never>;
         },

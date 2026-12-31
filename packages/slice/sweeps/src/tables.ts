@@ -146,7 +146,8 @@ export const UNDER_HOLD = table(
   ]),
 );
 
-/** How far sweeps has read the feeds of the packages below, and when it last went over those in force. */
+/** How far sweeps has read the feeds of the packages below, and when it last went over those in force; and by each
+ *  document expunged (`expungedMark`), from when the hold on the whole team is asked of an AI's words about it. */
 export const REACHED = table(
   "reached",
   "mutable",

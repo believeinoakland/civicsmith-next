@@ -5,12 +5,14 @@
 import { type PdfReading, readPdf } from "@civicsmith/found-formats-pdf";
 import type { Extent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
+import { isCalled, mayBeCalled } from "../called.ts";
 import { pictureTells } from "../details.ts";
 import type { Asked } from "../places.ts";
-import { bytesOf, concat, digestOf, latin1 } from "../platform.ts";
+import { bytesOf, concat, decodeAs, digestOf, latin1 } from "../platform.ts";
 import { pause } from "../reading.ts";
 import { noPlace, Room, unproven, unreadable } from "../refusal.ts";
 import { type Copy, type LeftOuts, type Passages, shownOr } from "../words.ts";
+import { expand, textOf as saidAt, scan } from "../xml.ts";
 import {
   type Area,
   boxOf,
@@ -359,7 +361,7 @@ export async function redactPdf(
   if (walk.partial) throw unproven("page_unread");
   if (walk.cutShapes) leftOut.add("drawings");
   if (walk.cutDescriptions) leftOut.add("text_descriptions");
-  removeFields(g, fields, passages);
+  await removeFields(g, fields, passages, leftOut);
   const recoded = new Map<number, NonNullable<ReturnType<Recoded["get"]>>>();
   const fonts = await cutFonts(g, walk.fonts, leftOut, recoded, named);
   for (const n of fonts.spent) walk.spent.add(n);
@@ -639,17 +641,64 @@ async function dropAnnotations(
   return left;
 }
 
-function removeFields(g: Graph, fields: ReadonlyMap<number, string>, passages: Passages): void {
-  const packet = g.get(g.dict(ref(g.root))?.Metadata);
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+async function removeFields(
+  g: Graph,
+  fields: ReadonlyMap<number, string>,
+  passages: Passages,
+  leftOut: LeftOuts,
+): Promise<void> {
+  if (!fields.size) return;
+  const second = await secondOf(g);
+  const listed = Object.keys(g.info ?? {});
+  const gone = new Set<string>();
   for (const [index, field] of fields) {
-    const said = g.info && field in g.info ? g.info[field] : undefined;
-    // The second record of a file's properties never stays, so a property only it states is gone with it.
-    if (said === undefined && !(isStream(packet) && latin1(packet.raw).includes(field)))
-      throw noPlace("place_absent", index);
-    if (said === undefined) continue;
-    passages.add(index, textOf(g.get(said)) ?? "", false);
-    delete g.info![field];
+    const those = listed.filter((name) => isCalled("pdf", name, field));
+    // The second record's `subject` is what the list has as its keywords.
+    const stated = second.filter(
+      ({ name }) => name === field || isCalled("pdf", name === "subject" ? "Keywords" : name, field),
+    );
+    // A name that the second record gives to one of two things in the list doesn't say which of them is meant.
+    const isEither =
+      !listed.includes(field) &&
+      second.some(({ name }) => name === field) &&
+      listed.some((name) => mayBeCalled(name, field));
+    if (isEither || those.length + stated.length === 0) throw noPlace("place_absent", index);
+    for (const name of those) {
+      passages.add(index, textOf(g.get(g.info![name]!)) ?? "", false);
+      gone.add(name);
+    }
+    if (those.length > 1) leftOut.add("hidden_words");
+    // The second record never stays, but another hidden part may repeat what it said.
+    for (const { says } of stated) passages.add(index, says, false);
   }
+  // Taken out together, since two places may name one property.
+  for (const name of gone) delete g.info![name];
+}
+
+/** What a PDF's second record states, each value by the name of its element or attribute; nothing where it isn't well
+ *  formed. */
+async function secondOf(g: Graph): Promise<readonly { readonly name: string; readonly says: string }[]> {
+  const packet = g.get(g.dict(ref(g.root))?.Metadata);
+  const plain = isStream(packet) ? await g.plain(packet) : null;
+  if (!plain) return [];
+  const label = plain[0] === 0xfe ? "utf-16be" : plain[0] === 0xff ? "utf-16le" : "utf-8";
+  const m = scan(decodeAs(plain, label));
+  const out: { readonly name: string; readonly says: string }[] = [];
+  for (const t of m?.texts ?? []) {
+    const says = saidAt(m!, t);
+    if (says.trim() === "") continue;
+    // A value may stand in a list of the record's own form, `rdf:Seq` with an `rdf:li`.
+    let of = t.in;
+    for (let i = 0; i < 4 && of?.name.startsWith("rdf:"); i++) of = of.parent;
+    if (of) out.push({ name: of.local, says });
+  }
+  m?.eachAttribute((_by, name, from, to) => {
+    const says = expand(m.source.slice(from, to));
+    if (/^(?!rdf:|xml(?:ns)?:)[^:]+:/.test(name) && says.trim() !== "")
+      out.push({ name: name.slice(name.indexOf(":") + 1), says });
+  });
+  return out;
 }
 
 // Whether the file was saved more than once: each time adds an index of its own, and a file laid out for the web has two

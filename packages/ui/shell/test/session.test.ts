@@ -287,7 +287,7 @@ test("whoever steps down is shown nothing of an administrator's from then on, wi
     here.answers.set(NAMES.own, () => yes(ANA));
     return receipt({ name: "made" });
   });
-  here.offered.push(described("create_entity", "authored", {}));
+  here.offered.push(described("create_entity", "authored", { rung: null, ground: "observation" }));
   const tab = await opened("/app/leaving");
   await tab.until(shows("The team's"));
   await tab.run(press(button("create_entity")));
