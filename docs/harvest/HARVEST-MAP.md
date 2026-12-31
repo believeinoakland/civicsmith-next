@@ -2156,7 +2156,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1292** [An AI's own words on a conflict, a response for a docket and a duty are told only to whoever may see all that it had read](rulings/1292.md). 30 December, a session, under Bob's delegation
 - **1293** [A section of a law or a judgment is read with its parts, and a covered PDF of InDesign's keeps its font](rulings/1293.md). 30 December, a session, under Bob's delegation
 - **1294** [An AI's own words in the draft of a case are told only to whoever may see all that it had read, and Case shows what the record holds against each claim](rulings/1294.md). 30 December, a session, under Bob's delegation
+- **1295** [A due date by a line between offices that isn't known to hold is counted with it and without it](rulings/1295.md). 31 December, a session, under Bob's delegation
 - **1296** [Whoever isn't told an AI's words on an action or a letter can't remove them, nor learn that they went](rulings/1296.md). 30 December, a session, under Bob's delegation
+- **1298** [An AI's own words in a question it raises, an account it suggests and a step it proposes are told only to whoever may see all that it had read](rulings/1298.md). 31 December, a session, under Bob's delegation
+- **1299** [An AI's own words as it suggests a hypothesis, something to follow, a standing request, a sweep or a guide are told only to whoever may see all that it had read](rulings/1299.md). 31 December, a session, under Bob's delegation
 - **1300** [On a case's docket a document that only a member calls public goes with its home addresses covered](rulings/1300.md). 30 December, Bob
 - **1301** [The team itself makes the lasting Cloudflare key by which its AI keys are stored, when it first pastes one](rulings/1301.md). 30 December, Bob
 - **1302** [Five flaws of the AI tests are mended, although some answers then count as right that didn't](rulings/1302.md). 30 December, Bob
@@ -2173,6 +2176,15 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1315** [How a task is worded to an AI is the session's to decide](rulings/1315.md). 31 December, a session, after a question of Bob's
 - **1316** [Tests may tell an AI other rules; the approved rules change only at the end](rulings/1316.md). 31 December, Bob
 - **1317** [For evidence for and against a claim, an AI is asked twice and the answers are compared](rulings/1317.md). 31 December, Bob
+- **1318** [A letter to an authority doesn't say that a record not shown disagrees; only an approving member who may see it is warned](rulings/1318.md). 31 December, Bob
+- **1319** [The second version of the exchange is tried once on Luna](rulings/1319.md). 31 December, Bob
+- **1320** [Fresh questions are written for the test of the exchange, and Cloudflare's list of permissions is read once](rulings/1320.md). 31 December, Bob
+- **1321** [Two changes to the test runner come first](rulings/1321.md). 31 December, Bob
+- **1322** [The first walk may begin while some flaws are being mended, but none that would affect what it shows](rulings/1322.md). 31 December, Bob
+- **1323** [The exchange is tried once on Luna with fresh questions](rulings/1323.md). 31 December, Bob
+- **1324** [The first walk runs on a fixed commit, and workflows are walked side by side](rulings/1324.md). 31 December, a session, at Bob's suggestion
+- **1325** [The program adds up, arguable questions are made plainer, and code builds the next question from a flawed answer](rulings/1325.md). 31 December, Bob, with what the session makes of it
+- **1326** [The exchange's new steps are tried once on Luna with fresh questions](rulings/1326.md). 31 December, Bob
 
 ### Leaning, not yet firm
 

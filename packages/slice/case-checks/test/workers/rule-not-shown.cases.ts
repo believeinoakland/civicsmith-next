@@ -13,7 +13,7 @@ import { recordOverride } from "@civicsmith/substrate-policies";
 import { askForDate, relateEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, TIPS, value, type Who } from "@civicsmith/world";
-import { bring, capture } from "@civicsmith/world/intake-capture";
+import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import * as C from "../../contract.ts";
@@ -219,7 +219,7 @@ export const Cases = casesObject({
       const { document: minutes } = await capture(w, "https://port.example.gov/minutes", "The pier went unseen.");
       const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
       const { document: gazette } = await capture(w, "https://port.example.gov/gazette", "The rules are in force.");
-      const { document: letter } = await bring(w, "They are in force, as I was told.", { limitedTo: [TIPS] });
+      const { document: letter } = await bring(w, "They are in force, as I was told.");
       const { document: own } = await capture(w, "https://port.example.gov/lamps", "PC 7 is in force. Lamps are lit.");
       const issuer = { entity: board };
       const known = async (norm: string, source: string) => {
@@ -261,6 +261,8 @@ export const Cases = casesObject({
         await imposed("Harbour rules 9", seen),
         undated,
       ].map((norm) => ({ target: { kind: "standard", norm, portion: null } }) as never);
+      // Limited after the rule rests on it: a paper that is limited already can't show how long an open rule was in force.
+      await limit(w, letter, [TIPS]);
       const question = await finding(w, legs, { about: [{ entity: board }] as never });
       const acted = { first: "2020-06-01", last: "2020-06-30", shownBy: [minutes] };
       slotsOf(w).offices = () => [

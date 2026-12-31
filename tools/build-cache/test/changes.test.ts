@@ -28,8 +28,8 @@ test("an edit, a new file and a file taken away are changes; what was so at the 
     // A tracked file that is already gone, as in a change not yet committed.
     rmSync(join(root, "packages/x/low/contract.ts"));
     const changed = watchOf(root);
-    assert.equal(changed(), false);
+    assert.deepEqual(changed(), []);
     act(root);
-    assert.equal(changed(), changes, what);
+    assert.equal(changed().length, changes ? 1 : 0, what);
   }
 });
