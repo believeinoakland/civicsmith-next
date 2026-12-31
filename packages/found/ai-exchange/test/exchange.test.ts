@@ -5,6 +5,7 @@ import { test } from "node:test";
 import {
   begin,
   beginTwice,
+  changedBetween,
   dayLimitIn,
   daysIn,
   figuresNotIn,
@@ -350,6 +351,42 @@ test("two editions: what stands in both, what was moved, and what differs", () =
     ),
     ["another", "half a"],
   );
+});
+test("what was changed between two sentences is found by code, and the words given only choose among several places", () => {
+  const [first, second] = ["The hall cost €1,234 in all.", "The hall cost €1,324 in all."];
+  assert.deepEqual(changedBetween(first, second, "1,234", "1,324"), ["€1,234", "€1,324"]);
+  assert.deepEqual(changedBetween("It lasts another month.", "It lasts half a month.", "another", "half"), [
+    "another",
+    "half a",
+  ]);
+  assert.deepEqual(changedBetween("It ends May 9, 2027.", "It ends May 9, 2028.", null, null), [
+    "May 9, 2027",
+    "May 9, 2028",
+  ]);
+  const several = ["Two halls opened in the spring.", "Three halls closed in the spring."] as const;
+  assert.deepEqual(changedBetween(...several, "opened", "closed"), ["opened", "closed"]);
+  assert.deepEqual(changedBetween(...several, "Two halls opened", "Three"), ["Two halls opened", "Three halls closed"]);
+  assert.equal(changedBetween(...several, null, null), null);
+  // Of a word that was only put in, there is nothing to set against it.
+  assert.equal(changedBetween("It may pay.", "It may not pay.", null, null), null);
+});
+test("a sentence's number without its paper is read as that paper's, where the item has one", () => {
+  const known = (at: string): boolean => ["S1.1", "S1.2"].includes(at);
+  const read = (given: string, of?: string) =>
+    readReply(
+      given,
+      [{ id: "S1", shape: { is: "sentences", known, ...(of === undefined ? {} : { of }) } }],
+      false,
+    ).items.get("S1");
+  assert.deepEqual(
+    [read('{"S1":[2,"1"]}', "S1")?.value, read('{"S1":[2,"1"]}', "S1")?.repairs],
+    [
+      ["S1.2", "S1.1"],
+      ["paper_put_before", "paper_put_before"],
+    ],
+  );
+  assert.equal(read('{"S1":[3]}', "S1")?.findings[0]?.code, "source_unknown");
+  assert.equal(read('{"S1":[2]}')?.findings[0]?.code, "source_unknown");
 });
 test("a table: what its cells are, and which are sums", () => {
   const table = tableOf(

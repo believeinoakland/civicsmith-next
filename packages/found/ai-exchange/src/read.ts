@@ -18,12 +18,15 @@ export type Repair =
   /** Made by a kind of work itself, from the source's own words. */
   | "cut_to_what_differs"
   | "made_whole"
+  | "words_that_differ"
   | "mark_taken_off"
   | "filled_from_source"
   | "idle_part_dropped"
   | "label_from_source"
   | "put_in_its_place"
   | "count_of_its_days"
+  /** A sentence's number was given without its paper, which the item itself says. */
+  | "paper_put_before"
   /** What stood of an answer was kept, where only another part of it was asked about. */
   | "kept_as_it_stood";
 
@@ -37,7 +40,12 @@ export type Shape =
       readonly orNone?: true;
     }
   /** Numbers of sentences, of those that there are. */
-  | { readonly is: "sentences"; readonly known: (at: string) => boolean }
+  | {
+      readonly is: "sentences";
+      readonly known: (at: string) => boolean;
+      /** The one paper whose sentences these are, where there is one: a bare 12 is then its sentence 12. */
+      readonly of?: string;
+    }
   | { readonly is: "text"; readonly orNone?: true }
   | { readonly is: "parts"; readonly parts: { readonly [name: string]: Shape } };
 
@@ -180,7 +188,13 @@ function sentencesIn(
       ? [text]
       : text.split(/\s*(?:,|;|\band\b|&)\s*/).map((name) => name.replace(/^(?:sentence\s+)?[["'(]*|[\])"'.:]*$/gi, ""));
     if (names[0] !== text) repairs.push("spelling");
-    for (const name of names) (shape.known(name) ? found : unknown).push(name);
+    for (const name of names) {
+      const whole = shape.of !== undefined && /^\d+$/.test(name) ? `${shape.of}.${Number(name)}` : name;
+      if (whole !== name && shape.known(whole)) {
+        repairs.push("paper_put_before");
+        found.push(whole);
+      } else (shape.known(name) ? found : unknown).push(name);
+    }
   }
   const value = [...new Set(found)];
   const [first] = unknown;

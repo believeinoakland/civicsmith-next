@@ -5,6 +5,7 @@
 // adds and why code in the product could know it.
 import {
   cellOf,
+  changedBetween,
   claimed,
   dayLimitIn,
   daysIn,
@@ -149,7 +150,7 @@ export function normOf(item: Item, rules: RuleSet = APPROVED): Trialled {
 
   return {
     name: "real_norm",
-    told: rulesOf(item, rules, ["numbered"]),
+    told: rulesOf(item, rules, ["numbered", "judges"]),
     elements,
     asks(asked, way, best) {
       const narrow = new Set<string>();
@@ -249,12 +250,12 @@ export function sidesOf(item: Item, rules: RuleSet = APPROVED, seed?: string): T
   const form = '{"for": a list of the numbers of its sentences that speak for the claim, or an empty one, "against": the same of those that speak against it}';
   const elements: readonly Element[] = papers.map(({ id, sentences }) => {
     const own = new Set(sentences.map(({ at }) => at));
-    const pointed: Shape = { is: "sentences", known: (at) => own.has(at) };
+    const pointed: Shape = { is: "sentences", known: (at) => own.has(at), of: id };
     return { id, words: "", form, shape: { is: "parts", parts: { for: pointed, against: pointed } } };
   });
   return {
     name: "hard_sides",
-    told: swappedLine(rulesOf(item, rules, ["sorts", "numbered"]), LOOKS, SORTS),
+    told: swappedLine(rulesOf(item, rules, ["sorts", "numbered", "judges"]), LOOKS, SORTS),
     elements,
     // Of these papers each is judged by itself, so that only those asked about are shown again.
     asks: (asked) => around(question, papers.filter(({ id }) => asked?.includes(id) ?? true).map((paper) => shown(paper, shownAs(paper.sentences)))),
@@ -363,6 +364,11 @@ export function editionsOf(item: Item, rules: RuleSet = APPROVED): Trialled {
       if (label !== "changed") {
         if ((was ?? "") !== "" || (now ?? "") !== "") repairs.push("idle_part_dropped");
         [was, now] = [null, null];
+      } else if (as !== null && known === null && changedBetween(words.get(id) ?? "", words.get(as) ?? "", was, now) !== null) {
+        // That it was changed is the AI's to say; which words differ, code finds.
+        const [a, b] = changedBetween(words.get(id) ?? "", words.get(as) ?? "", was, now) as readonly [string, string];
+        if (a !== was || b !== now) repairs.push(has(was) && has(now) ? "words_that_differ" : "filled_from_source");
+        [was, now] = [a, b];
       } else if (has(was) && has(now)) {
         const bare = [was, now].map((text) => text.replace(/^[EF]\d+\. /, "").trim());
         if (bare[0] !== was || bare[1] !== now) repairs.push("mark_taken_off");
@@ -554,7 +560,7 @@ export function accountOf(item: Item, read: ReadonlySet<string>, rules: RuleSet 
   return {
     name: item.form,
     // It was looked for before this, and no tool is offered here.
-    told: swappedLine(rulesOf(item, rules, ["sorts", "numbered"]), LOOKS, SORTS),
+    told: swappedLine(rulesOf(item, rules, ["sorts", "numbered", "judges"]), LOOKS, SORTS),
     elements,
     asks(asked, way) {
       const isNarrow = asked !== null && way === "narrow" && !asked.includes("answer");

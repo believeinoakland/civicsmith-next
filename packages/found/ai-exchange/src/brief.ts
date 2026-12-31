@@ -231,6 +231,87 @@ export function whatDiffers(was: string, now: string, first: string, second: str
   return [whole(a.join(" "), first), whole(b.join(" "), second)];
 }
 
+const AMOUNT = /[$€£]?\d+(?:,\d{3})*(?:\.\d+)?(?:%| (?:percent|million|billion|thousand)\b)?/gu;
+type Token = { readonly from: number; readonly to: number; readonly words: string; readonly isWord: boolean };
+/** A sentence's words, each with where it stands: a day, an amount or a number is one, with its sign. */
+function tokensOf(text: string): readonly Token[] {
+  const whole = [
+    ...daysIn(text).map(({ from, to }) => ({ from, to })),
+    ...[...text.matchAll(AMOUNT)].map(({ index, 0: found }) => ({ from: index, to: index + found.length })),
+  ];
+  const found: Token[] = [];
+  const next = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*|[^\s]/gu;
+  for (let at = 0; ; ) {
+    next.lastIndex = at;
+    const match = next.exec(text);
+    if (match === null) return found;
+    // A day stands before the numbers in it.
+    const to = whole.find(({ from }) => from === match.index)?.to ?? next.lastIndex;
+    const end = Math.max(to, next.lastIndex);
+    const words = text.slice(match.index, end);
+    found.push({ from: match.index, to: end, words, isWord: /[\p{L}\p{N}]/u.test(words) });
+    at = end;
+  }
+}
+type Place = { readonly from: number; readonly to: number };
+/** The places at which two sentences differ by their words, each as it stands in both; one of them may be empty. Capitals and
+ *  stops alone make no place. */
+function placesApart(first: string, second: string): readonly (readonly [Place, Place])[] {
+  const [a, b] = [tokensOf(first), tokensOf(second)];
+  const isSame = (n: number, m: number): boolean => a[n]?.words.toLowerCase() === b[m]?.words.toLowerCase();
+  // The most words that stand in the same order in both.
+  const most = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  const at = (n: number, m: number): number => most[n]?.[m] ?? 0;
+  for (let n = a.length - 1; n >= 0; n--)
+    for (let m = b.length - 1; m >= 0; m--)
+      (most[n] as number[])[m] = isSame(n, m) ? at(n + 1, m + 1) + 1 : Math.max(at(n + 1, m), at(n, m + 1));
+  const apart: { a: [number, number]; b: [number, number] }[] = [];
+  let isApart = false;
+  for (let n = 0, m = 0; n < a.length || m < b.length; ) {
+    if (n < a.length && m < b.length && isSame(n, m)) {
+      // A stop between two places doesn't part them.
+      if (a[n]?.isWord) isApart = false;
+      n++;
+      m++;
+      continue;
+    }
+    if (!isApart) apart.push({ a: [n, n], b: [m, m] });
+    isApart = true;
+    const last = apart.at(-1) as (typeof apart)[number];
+    if (m >= b.length || (n < a.length && at(n + 1, m) >= at(n, m + 1))) last.a[1] = ++n;
+    else last.b[1] = ++m;
+  }
+  const placed = (all: readonly Token[], [from, to]: readonly [number, number]): Place => {
+    const words = all.slice(from, to).filter(({ isWord }) => isWord);
+    const start = words[0]?.from ?? all[from]?.from ?? all.at(-1)?.to ?? 0;
+    return { from: start, to: words.at(-1)?.to ?? start };
+  };
+  return apart
+    .map((one) => [placed(a, one.a), placed(b, one.b)] as const)
+    .filter(([one, two]) => one.from < one.to || two.from < two.to);
+}
+/** What was changed between two sentences, by the words themselves: at the one place where they differ, or, where they do at
+ *  several, from the first to the last of those that the words given touch. `null` where that settles nothing: no words
+ *  given touch a place, or a word was only put in or left out. */
+export function changedBetween(
+  first: string,
+  second: string,
+  was: string | null,
+  now: string | null,
+): readonly [string, string] | null {
+  const [one, two] = [inLine(first), inLine(second)];
+  const apart = placesApart(one, two);
+  const touches = (place: Place, words: string | null, text: string): boolean => {
+    const given = words === null ? null : placeOf(text, inLine(words));
+    return given !== null && given.from < place.to && given.to > place.from;
+  };
+  const meant = apart.length === 1 ? apart : apart.filter(([a, b]) => touches(a, was, one) || touches(b, now, two));
+  const [from, to] = [meant[0], meant.at(-1)];
+  if (from === undefined || to === undefined) return null;
+  const [a, b] = [one.slice(from[0].from, to[0].to), two.slice(from[1].from, to[1].to)];
+  return a === "" || b === "" ? null : [a, b];
+}
+
 // ---- Numbers and names
 
 /** The numbers by which papers are known, as AG-4708 or No. 28949, each as it is written. */

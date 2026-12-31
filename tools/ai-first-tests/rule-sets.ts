@@ -6,41 +6,53 @@
 import { RULES } from "../../packages/fleet/agent/contract.ts";
 
 /** The work that a change is meant for. `sorts`: only sorts what is shown, with nothing to search. `writes_into`: translates,
- *  or puts a member's notes into a field. `numbered`: points at numbered sentences. */
-export type Work = "sorts" | "writes_into" | "numbered";
+ *  or puts a member's notes into a field. `numbered`: points at numbered sentences. `judges`: judges what is shown, as whether it bears a claim out or agrees with a rule. */
+export type Work = "sorts" | "writes_into" | "numbered" | "judges";
 type Change = { readonly rule: string; readonly for: Work; /** `null`: left out. A rule of a new name is added. */ readonly words: string | null };
 /** A line on the step itself, which is no rule. */
 type Line = { readonly for: Work; readonly approved: string; readonly words: string };
 export type RuleSet = { readonly name: string; readonly version: number; readonly changes: readonly Change[]; readonly lines: readonly Line[] };
 
 export const APPROVED: RuleSet = { name: "approved", version: 1, changes: [], lines: [] };
-export const RULE_SETS: readonly RuleSet[] = [
-  APPROVED,
-  {
-    name: "trial-1",
-    version: 1,
-    changes: [
-      { rule: "search_words", for: "sorts", words: null },
-      { rule: "addresses", for: "sorts", words: null },
-      { rule: "refusals", for: "sorts", words: null },
-      { rule: "nothing_found", for: "sorts", words: null },
-      {
-        ...{ rule: "quotes", for: "writes_into" },
-        words: "Write the text itself as it is asked for. Name the source of each thing you rely on, and quote it word for word, beside the text and not in it. Put in quotation marks only words that a source has.",
-      },
-      {
-        ...{ rule: "quotes", for: "numbered" },
-        words: "Name the source of each thing you rely on, and quote it by giving the number of its sentence. Put in quotation marks only words that a source has.",
-      },
-    ],
-    lines: [
-      {
-        ...{ for: "sorts", approved: "The answer of this step is what was found, each thing with where it stands, and what was looked for in vain." },
-        words: "The answer of this step is what was found, each thing with where it stands.",
-      },
-    ],
-  },
-];
+const TRIAL_1: RuleSet = {
+  name: "trial-1",
+  version: 1,
+  changes: [
+    { rule: "search_words", for: "sorts", words: null },
+    { rule: "addresses", for: "sorts", words: null },
+    { rule: "refusals", for: "sorts", words: null },
+    { rule: "nothing_found", for: "sorts", words: null },
+    {
+      ...{ rule: "quotes", for: "writes_into" },
+      words: "Write the text itself as it is asked for. Name the source of each thing you rely on, and quote it word for word, beside the text and not in it. Put in quotation marks only words that a source has.",
+    },
+    {
+      ...{ rule: "quotes", for: "numbered" },
+      words: "Name the source of each thing you rely on, and quote it by giving the number of its sentence. Put in quotation marks only words that a source has.",
+    },
+  ],
+  lines: [
+    {
+      ...{ for: "sorts", approved: "The answer of this step is what was found, each thing with where it stands, and what was looked for in vain." },
+      words: "The answer of this step is what was found, each thing with where it stands.",
+    },
+  ],
+};
+/** As `trial-1`, and what nobody disputes may be used: by the approved rule an AI said rightly that a passage names a city and
+ *  doesn't tell which state it lies in, and so left the passage out. */
+const TRIAL_2: RuleSet = {
+  ...TRIAL_1,
+  name: "trial-2",
+  version: 1,
+  changes: [
+    ...TRIAL_1.changes,
+    {
+      ...{ rule: "only_what_is_shown", for: "judges" },
+      words: "Rely only on what you are shown and what the member tells you. Use no fact, rule or figure from your own knowledge. What everybody can look up and nobody disputes, such as which state a city lies in, you may use, and you say that you did. Where what you are shown does not hold something, say so.",
+    },
+  ],
+};
+export const RULE_SETS: readonly RuleSet[] = [APPROVED, TRIAL_1, TRIAL_2];
 /** The tests of the old way that write a text as they are asked: translations, and notes put into a field. */
 const WRITE_INTO: readonly string[] = ["real_translation", "draft_translation", "translate_interface", "help_fields", "draft_help"];
 export const workOf = (form: string): readonly Work[] => (WRITE_INTO.includes(form) ? ["writes_into"] : []);
