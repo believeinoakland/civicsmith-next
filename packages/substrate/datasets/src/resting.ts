@@ -81,12 +81,15 @@ class Outside {
   }
 
   /** How what was read of an id at an instant stands: as `goneOutside` says once it stands no more. By a document that had
-   *  gone before (`gone`) nothing goes as another is expunged; where one is to be limited, it is as limited still as it was. */
+   *  gone before (`gone`) nothing goes as another is expunged; where one is to be limited, it is as limited still as it was.
+   *  It is asked of either way, since `substrate/analysis` learns by what is asked which documents a table is seen by. */
   readonly #read =
     (at: Instant, gone: readonly string[] = []) =>
     (id: string): Told => {
-      if (gone.includes(id) && expungedAt(this.#state.record, id as Id<string>) !== null)
-        return this.#within.length === 0 ? "apart" : this.id(id);
+      if (gone.includes(id) && expungedAt(this.#state.record, id as Id<string>) !== null) {
+        const stands = this.id(id);
+        return this.#within.length === 0 ? "apart" : stands;
+      }
       return restStands(this.#state, id, at) ? this.id(id) : this.#gone([id]);
     };
 

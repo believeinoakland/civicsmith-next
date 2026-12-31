@@ -7,7 +7,7 @@ import { declareNorm, holdPortion, withdrawFact } from "@civicsmith/substrate-no
 import { declareObligation } from "@civicsmith/substrate-obligations";
 import { releasePolicy } from "@civicsmith/substrate-policies";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { freezeOccurrences, freezeUses, readTable } from "../../contract.ts";
+import { datasetsOutside, freezeOccurrences, freezeUses, readTable } from "../../contract.ts";
 import {
   act,
   attested,
@@ -116,6 +116,14 @@ export const Cases = casesObject({
       await fireOnce(w);
       assert.deepEqual(await both(), [MADE, MADE], "what went with the paper isn't what was made after it");
       assert.deepEqual([await covered(w, duties), await covered(w, uses)], [["not_told"], ["not_told"]]);
+      const named = new Set<string>();
+      const naming = () => (id: string) => {
+        named.add(id);
+        return "goes" as const;
+      };
+      const noneHidden = () => ({ hidden: false, lastHidden: null });
+      datasetsOutside(w.datasets, noneHidden, naming)({ documents: [], within: [], projects: [] })({ table: uses });
+      assert.ok(named.has(hidden), "whoever asks what the table is seen by hears of the paper");
       const own = await freeze.duty(w.ctx.bo);
       assert.equal(await readBy(w, own, w.ctx.bo), "shown");
 
