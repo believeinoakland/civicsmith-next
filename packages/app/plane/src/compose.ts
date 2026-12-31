@@ -1313,6 +1313,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       linksTo: linksTo(ties),
       systemOf: profiles.systemOf,
       systemKnown: profiles.systemKnown,
+      systemsNamed: profiles.systemsNamed,
     }),
   );
   reviewingMade = reviewing;

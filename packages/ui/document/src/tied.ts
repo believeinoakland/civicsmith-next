@@ -98,7 +98,7 @@ function whichMention(view: DocumentView, { id, through }: Connection, document:
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
 function connectionRow(view: DocumentView, one: Connection, named: Named, document: string): RowParts {
-  const { id, kind, through, basis, at, assertedBy, inferred, judgment } = one;
+  const { id, through, basis, at, assertedBy, inferred, judgment } = one;
   const own = assertedBy.by === "member" && assertedBy.member === view.me?.member;
   return {
     key: `connection-${id}`,
@@ -106,7 +106,7 @@ function connectionRow(view: DocumentView, one: Connection, named: Named, docume
     words: endShown(otherEnd(one, document), named, view),
     beneath: [
       one.grade.letter === null ? null : grade({ scale: "connection", letter: one.grade.letter, short: true }),
-      said(codeWord("ties", kind)),
+      connectedHow(one, document),
       through === null ? null : subjectNamed(through, labelsIn(view)),
       assertedBy.by === "member"
         ? said({ key: "screen.document.said-by", values: { member: assertedBy.member } })
@@ -141,6 +141,15 @@ function connectionRow(view: DocumentView, one: Connection, named: Named, docume
   };
 }
 
+/** How the two are connected. Of one in time, which runs from the earlier, it says which this document is. */
+const connectedHow = ({ kind, from }: Connection, document: string): View =>
+  said(
+    kind !== "asserted_temporal"
+      ? codeWord("ties", kind)
+      : from === document
+        ? "screen.document.connect-before"
+        : "screen.document.connect-after",
+  );
 /** Saying oneself that two documents are connected, with why. */
 function assertion(view: DocumentView, document: string): View | null {
   if (!view.offers(OPS.assertConnection)) return null;

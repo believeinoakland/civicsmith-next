@@ -218,7 +218,7 @@ export const Cases = casesObject({
     await w.done("bo", declareOrigin, says);
     assert.deepEqual(originOf(ann, document), { origin: "permits" });
     await w.done("ann", declareOrigin, { ...says, system: "agendas", reason: "It is an agenda after all." });
-    const { origin, declared } = await w.done("dee", originsDeclared, { document });
+    const { origin, declared, systems } = await w.done("dee", originsDeclared, { document });
     assert.deepEqual(
       [origin, declared.map((one) => [one.system, one.by])],
       [
@@ -228,6 +228,10 @@ export const Cases = casesObject({
           ["permits", "bo"],
         ],
       ],
+    );
+    assert.deepEqual(
+      systems.map(({ system }) => system),
+      ["agendas", "permits"],
     );
     await w.done("ann", declareOrigin, { document: limited, system: "permits", reason: "It says so." });
     assert.deepEqual(originOf(await w.as("bo"), limited), { origin: null });

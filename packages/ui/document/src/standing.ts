@@ -39,6 +39,7 @@ import {
   INTAKE,
   joined,
   line,
+  mayBeVouchedFor,
   projectNamed,
   sentences,
   sizeOf,
@@ -106,7 +107,7 @@ function overLimit(refusal: object, bytes: number | null): View | null {
 /** Where its text stands: the word for the head, and what more there is to say of it. */
 // canon:a91wgz — Document
 // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
-export function textStands({ state: stands, bytes }: Text): FactShown {
+export function textStands({ state: stands, bytes, reading }: Text): FactShown {
   const name = "screen.document.its-text";
   switch (stands.text) {
     case "held":
@@ -126,8 +127,10 @@ export function textStands({ state: stands, bytes }: Text): FactShown {
       return {
         name,
         value: said(
-          stands.complete === "whole"
-            ? "screen.document.text-whole"
+          stands.complete === "partial" && reading?.words.read === 0
+            ? "screen.document.text-no-words"
+            : stands.complete === "whole"
+              ? "screen.document.text-whole"
             : stands.complete === "none"
               ? "screen.document.text-none"
               : stands.onlyPictures
@@ -260,7 +263,7 @@ function states(view: DocumentView, held: HeldDocument, text: Text | null): read
           mark: withIcon("clock"),
           words: together(
             strong(said("screen.document.collected")),
-            ...(heldFrom === null ? [space, said("screen.document.collected-says")] : []),
+            ...(heldFrom === null && mayBeVouchedFor(held) ? [space, said("screen.document.collected-says")] : []),
           ),
           ...(setAside === null && vouching(view, held)),
         }
@@ -346,7 +349,10 @@ const partOf = (words: Phrase, document: string): RowParts => ({
 
 /** Vouching for a copy that waits, with what its reviewer is told first. What the member saw goes back with the act. */
 // canon:1h6m8e — Release a captured document: vouch for it
-function vouching({ readings: { review } }: DocumentView, { document }: HeldDocument): Pick<RowParts, "says" | "end"> {
+function vouching({ readings: { review } }: DocumentView, held: HeldDocument): Pick<RowParts, "says" | "end"> {
+  const { document } = held;
+  // canon:v00sb1 — A pre-flight that is a good guess is worse than none
+  if (!mayBeVouchedFor(held)) return { says: said("screen.document.vouch-not") };
   if (review.is !== "read") return {};
   const { cautions, seen } = review.value;
   return {

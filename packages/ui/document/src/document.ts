@@ -104,8 +104,10 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     ),
     looked: lookedThrough(document),
     askedWork: askAsked({ kind: "document", id: document }, memory.askedWork),
-    ...(memory.confiding === "share" && {
+    ...((memory.confiding === "share" || memory.confiding === "limit") && {
       ownProjects: look(OPS.ownProjects, {}),
+    }),
+    ...(memory.confiding === "share" && {
       bearings: look(OPS.limitedBearings, { document }),
       listed: each(look(OPS.directory, { after: null, limit: PAGE }), () =>
         memory.listedOn.map((after) => look(OPS.directory, { after, limit: PAGE })),
@@ -201,6 +203,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     matched: each(look(OPS.matchesRecorded, listed("matched", ASKED_ABOUT)), ({ items }) =>
       others([...new Set(items.map((one) => matchedWith(one, document)))]),
     ),
+    origins: look(OPS.originsDeclared, { document }),
     // Why a copy was refused, and that one can be used, come after the asking.
     redactions: refreshed(look(OPS.redactionsOf, { document })),
     watches: withProjects(

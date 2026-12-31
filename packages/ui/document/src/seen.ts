@@ -115,6 +115,8 @@ export type Reads = {
   readonly placed: With<Answer<"themesOf">, Answer<"readTheme">>;
   /** The matches with a posted copy that members recorded of it, on either side, those taken back too. */
   readonly matched: With<Answer<"matchesRecorded">, HeldDocument>;
+  /** The systems that the team's places name, among which a member says where it came from. */
+  readonly origins: Answer<"originsDeclared">;
   readonly redactions: Answer<"redactionsOf">;
   /** Who watches its address, as far as the member sees; and what each act on it needs of them. */
   readonly watches: WithProjects<Answer<"watches">>;
@@ -178,9 +180,9 @@ export type Memory = {
   /** The one row or part opened to be acted on: its kind, and which. */
   readonly open: Opened | null;
   readonly finds: Finds;
-  /** What its holder is about to do about who may see it; how many further pages of projects they turned to, each by the
+  /** What the member is about to do about who may see it; how many further pages of projects they turned to, each by the
    *  project it is read after; and what they typed of a member's handle. */
-  readonly confiding: "share" | "hand" | null;
+  readonly confiding: "limit" | "share" | "hand" | null;
   readonly listedOn: readonly string[];
   readonly handle: string | null;
   /** What of it is to be read again, and the pages and the account for having them transcribed: the cost of each is then

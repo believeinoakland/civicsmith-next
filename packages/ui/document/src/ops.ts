@@ -58,6 +58,7 @@ type Owned = Pick<
     | "linkVerdicts"
     | "linksOf"
     | "matchesRecorded"
+    | "originsDeclared"
     | "releaseDocuments"
     | "retireDocument"
     | "reviewForRelease"
@@ -210,6 +211,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   observationsOf: opRef("observations_of"),
   openReadingProposals: opRef("open_reading_proposals"),
   openToTeam: opRef("open_to_team"),
+  originsDeclared: opRef("origins_declared"),
   ownProjects: opRef("own_projects"),
   pagesOf: opRef("pages_of"),
   partsOf: opRef("parts_of"),

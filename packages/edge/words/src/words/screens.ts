@@ -4094,6 +4094,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.again": { en: "{member} asked for it to be read again on" },
   "screen.document.against-the-reading-before": { en: "Against the reading before:" },
   "screen.document.another-team": { en: "another team" },
+  "screen.document.archive-failed": { en: "No web archive saved it:" },
   "screen.document.archive-held": { en: "A web archive saved a copy" },
   "screen.document.archive-says": {
     en: "A public web archive can visit this address and publish a copy. Anybody can then see that somebody was interested in this page.",
@@ -4126,7 +4127,6 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.asserted": { en: "Connections somebody states" },
   "screen.document.asserted-none": { en: "Nobody has stated a connection of this document." },
-  "screen.document.attest-failed": { en: "It could not be had:" },
   "screen.document.attest-later": { en: "Nobody could be asked just now. It is asked for by itself, at the latest at" },
   "screen.document.authority": { en: "Say who issued this document" },
   "screen.document.authority-act": { en: "Record who issued it" },
@@ -4445,13 +4445,22 @@ const INSIDE_SCREEN_WORDS = {
     en: "The page carried this address, and the record holds that. It doesn't hold what is there now: that may have changed, and nobody in your team has checked it.",
     protected: true,
   },
-  "screen.document.limit-from-project": { en: "To keep this document to one project, open it from that project." },
   "screen.document.limit-here": { en: "Keep it to this project" },
   "screen.document.limit-most": { en: "The most that is read is" },
+  "screen.document.limit-none": { en: "You have joined no project that it could be kept to." },
+  "screen.document.limit-public": {
+    en: "It came from a public address, or was published at one, so it can't be kept to certain projects.",
+  },
   "screen.document.limit-says": {
     en: "From then on only members of the project you came from would see it, and the administrators and the founder, unless the project is hidden. Others on your team may have read it already.",
   },
   "screen.document.limit-size": { en: "What was measured is" },
+  "screen.document.limit-to": { en: "Keep it to some projects" },
+  "screen.document.limit-to-means": { en: "Lets you pick the projects, before anything is done." },
+  "screen.document.limit-to-says": {
+    en: "From then on only members of the projects you pick would see it, and the administrators and the founder, unless the project is hidden. Others on your team may have read it already.",
+  },
+  "screen.document.limit-which": { en: "Projects to keep it to" },
   "screen.document.limited": {
     en: "It is kept to certain projects, and only whoever can see into one of them can see it. Those you can see:",
     protected: true,
@@ -4599,6 +4608,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.not-read-says": {
     en: "These words can't be searched or cited yet. The file itself keeps everything.",
   },
+  "screen.document.origin-none": {
+    en: "The places your team works in name no records system yet, so there is none to choose.",
+  },
+  "screen.document.reader-refused": { en: "The program that reads pictures of pages refused it" },
   "screen.document.stated": { en: "What members state of it" },
   "screen.document.stated-back": { en: "Taken back" },
   "screen.document.stated-back-on": { en: "Taken back on" },
@@ -4608,6 +4621,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.stated-unread": {
     en: "Nothing is read at that place now, so it can't be told whether these words still stand there.",
   },
+  "screen.document.text-no-words": { en: "No words of it were read" },
   "screen.document.text-noted": { en: "What else to know of its text" },
   "screen.document.text-noted-says": { en: "No words are missing for any of this." },
   "screen.document.note-stayed-behind": {
@@ -4626,12 +4640,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.open-passage-means": { en: "Shows the words of the passage and what you can do with it." },
   "screen.document.optional": { en: "You can leave this empty." },
   "screen.document.origin-act": { en: "Say where this document came from" },
-  "screen.document.origin-help": { en: "For example, the city's records portal." },
-  "screen.document.origin-needed": { en: "Name the office or system it came from first." },
+  "screen.document.origin-help": { en: "The systems that the places your team works in name." },
+  "screen.document.origin-needed": { en: "Choose the system it came from first." },
   "screen.document.origin-says": {
     en: "A later statement is added beside an earlier one. Nothing said before is removed.",
   },
-  "screen.document.origin-system": { en: "The office or system it came from" },
+  "screen.document.origin-system": { en: "The system it came from" },
   "screen.document.origin-unseen": {
     en: "It was made from a document you can't see, so how that one came in is not told here.",
   },
@@ -4913,6 +4927,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.this-copy": { en: "This copy" },
   "screen.document.this-copy-means": { en: "What you can do with this copy itself, apart from reading and citing it." },
   "screen.document.timestamp": { en: "Get an independent timestamp" },
+  "screen.document.timestamp-failed": { en: "No timestamp could be had:" },
   "screen.document.timestamp-held": { en: "A timestamp service saw it" },
   "screen.document.timestamp-says": {
     en: "A timestamp from outside answers one question: did these exact bytes exist by then? It helps if somebody later says that the copy was changed. It doesn't show where the copy came from, or that what it states is true.",
@@ -4989,6 +5004,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Every copy your team holds of this address, newest first. A newer copy never replaces an older one.",
   },
   "screen.document.vouch": { en: "Vouch for this copy" },
+  "screen.document.vouch-not": {
+    en: "Only a copy graded B can be vouched for, and this one is graded lower. If whoever issued it has published it, capture it from there and vouch for that copy.",
+  },
   "screen.document.vouched-text": { en: "{member} confirmed that this matches the page, on" },
   "screen.document.watch-not-running": { en: "It is not looked at now." },
   "screen.document.watch-page": { en: "How to take the page each time" },
@@ -5118,6 +5136,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.contradiction.kind-unworded": { en: "because this kind of document has no word here yet" },
   "screen.contradiction.lies-elsewhere": { en: "It lies in more of your project's work than is listed here." },
   "screen.contradiction.limited": { en: "Not everybody may see both of these" },
+  "screen.contradiction.look-for-date": { en: "Look for its date in it" },
   "screen.contradiction.machine-judged": { en: "The assistant judged this. It is no finding:" },
   "screen.contradiction.member-raised": { en: "{member} set the two beside each other on" },
   "screen.contradiction.member-said": { en: "{member} said how they differ." },
@@ -5125,6 +5144,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.contradiction.names-persons-help": {
     en: "No public role is recorded for them, so naming them is your choice.",
   },
+  "screen.contradiction.no-date": { en: "because no date of it is recorded yet" },
   "screen.contradiction.no-falsifier": { en: "Nobody can say what would change it." },
   "screen.contradiction.no-responses": { en: "Nobody has answered yet." },
   "screen.contradiction.no-version": {
