@@ -4,7 +4,6 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { Rules } from "./relay.ts";
 import { FILE_PASS, isFilePass, machineStore, type Store, whyOf } from "./stores.ts";
 
 /** Where this machine keeps its passes: in the main worktree, for all of them. */
@@ -59,7 +58,7 @@ export async function keepIn(
 export async function runOnce(
   hash: string,
   stores: readonly Store[],
-  changed: Rules["changed"],
+  changed: () => boolean,
   run: () => number | Promise<number>,
 ): Promise<number | null> {
   if (await isHeld(hash, stores)) return null;

@@ -1,7 +1,7 @@
 // Stand-ins the tests share: GitHub's signing key and tokens, a bucket, a shared cache, and a small checkout that
 // Turborepo runs in under this repository's own turbo.json.
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -161,4 +161,33 @@ export function ownCode(root: string): void {
 export function write(root: string, path: string, text: string): void {
   mkdirSync(dirname(join(root, path)), { recursive: true });
   writeFileSync(join(root, path), text);
+}
+
+/** A checkout in which this tool's own command runs. */
+export function runnable(t: TestContext, files: Readonly<Record<string, string>> = {}): string {
+  const root = checkout(t, { "tsconfig.json": '{"files":[],"references":[]}', ...files });
+  ownCode(root);
+  write(root, ".node-version", process.version.slice(1));
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, stdio: "ignore" });
+  git("add", "-A");
+  git("-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qm", "x");
+  write(root, "node_modules/.bin/turbo", `#!/bin/sh\nexec "${TURBO}" --skip-infer "$@"\n`);
+  execFileSync("chmod", ["+x", join(root, "node_modules/.bin/turbo")]);
+  cpSync(join(root, "pnpm-lock.yaml"), join(root, "node_modules/.pnpm/lock.yaml"));
+  return root;
+}
+
+/** Starts Node in a checkout, with what it says so far, and its exit code once it ends. It is killed with the test. */
+export function begin(t: TestContext, root: string, args: readonly string[]) {
+  const env = { PATH: process.env.PATH ?? "", HOME: "/tmp" };
+  const child = spawn(process.execPath, ["--no-warnings", ...args], { cwd: root, env });
+  let said = "";
+  for (const stream of [child.stdout, child.stderr]) stream.on("data", (piece) => (said += String(piece)));
+  const ended = new Promise<number | null>((done) => child.on("close", done));
+  t.after(() => child.kill("SIGKILL"));
+  const saying = async (what: RegExp): Promise<void> => {
+    for (const until = Date.now() + 60_000; !what.test(said); await new Promise((done) => setTimeout(done, 20)))
+      if (Date.now() > until || child.exitCode !== null) throw new Error(`it never said ${what}: ${said}`);
+  };
+  return { child, ended, said: () => said, saying };
 }
