@@ -21,6 +21,19 @@ test("words are found however lines, quotes and dashes are written, and an inven
   assert.equal(hasWords(inPart("Clause 5."), "The Harbour Master may close any pier."), null);
   assert.equal(hasWords(inPart("Clause 5."), "Clause 5."), true);
   assert.equal(hasWords(bylaw, " "), null);
+  assert.equal(hasWords(bylaw, "“The harbour master may lease a pier”"), true, "in small letters, and in quotes");
+  assert.equal(
+    hasWords(read("The Har-\nbour Mas", "ter may of\ufb01ciate."), "The Harbour Master may officiate."),
+    true,
+  );
+  assert.equal(hasWords(bylaw, "may lease a pier ... ten years"), null, "it says that it leaves something out");
+  const paged = read("may lease a pier for up to ten\nPort Ellery Code, page 3", "Title 9\nyears, but no longer.");
+  assert.equal(
+    hasWords(paged, "may lease a pier for up to ten years, but no longer."),
+    null,
+    "a page's foot is between",
+  );
+  assert.equal(hasWords(paged, "may lease a pier for up to ninety years, but no longer."), false);
 });
 
 const view = heldView();
@@ -52,8 +65,15 @@ test("where a day may stand in the words and can't be read surely, it isn't told
     "Posted September 14, 2026, for the sitting of September 15",
     "Posted September 14, 2026, for the fifteenth of September",
     "Posted September 14, 2026; sitting 15.9.2026",
+    "Posted September 14, 2026; sitting 9/15 at noon",
+    "Posted September 14, 2026, for the 15th",
+    "Sitting of 15 and 16 September 2026",
+    "S\u00e9ance du 15 septembre 2026",
   ])
     assert.equal(givesDay(read(words), typed, view), null, words);
+  const early = { value: "2026-09-15T01:30", precision: "minute", zone: "UTC" } as const;
+  assert.equal(givesDay(read("Sent September 14, 2026"), early, view), null, "elsewhere it was the day before");
+  assert.equal(givesDay(read("Dated 9/10/2026"), day("2026-10-09"), view), null, "elsewhere its day comes first");
   assert.equal(givesDay(inPart("Posted September 14, 2026"), typed, view), null, "it wasn't read whole");
   assert.equal(givesDay(read("Posted September 1", "5, 2026"), typed, view), null, "it may be parted");
   const edtf = (value: string) => ({ value, precision: "edtf", zone: "America/New_York" }) as const;

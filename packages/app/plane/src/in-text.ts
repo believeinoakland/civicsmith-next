@@ -3,43 +3,111 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { languageWords, type View } from "@civicsmith/found-jurisdictions";
 import { type DateMatched, matchersOf } from "@civicsmith/found-recognisers";
-import { passageParts, type TextKeeping } from "@civicsmith/intake-text";
+import { citedFacts, passageParts, type TextKeeping } from "@civicsmith/intake-text";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { TextReader } from "@civicsmith/substrate-obligations";
 import type { DayReader } from "@civicsmith/substrate-time";
 
-/** The text of some passages, piece by piece, and whether all that stands there was read. */
+type Extent = Parameters<typeof passageParts>[3];
+/** The text of some passages, piece by piece, and whether all that stands there was read, as it is written: not where a
+ *  machine read any of it, which may have misread the very words. */
 type Read = { readonly pieces: readonly string[]; readonly isWhole: boolean };
 
-/** Of the text as it is read now, whoever may read which of it: what is answered of it tells of the words given alone. */
+/** Whether a picture stands at a place whose words were read beside its text: they are given at the picture's own place
+ *  alone, so that a place that shows one doesn't tell of them. */
+function showsRead(text: TextKeeping, document: CitedPassage["document"], extent: Extent): boolean {
+  if (extent.kind === "image") return false;
+  const cited = citedFacts(text, document);
+  if (!cited.ok) return true;
+  const page = extent.kind === "pdf-page" ? extent.page : undefined;
+  return cited.value.pictures.some(
+    ({ place }) => page === undefined || place.kind !== "image" || place.page === undefined || place.page === page,
+  );
+}
+
+/** Of the text as it is read now, whoever may read which of it: what is answered of it tells of the words given alone.
+ *  What the file carries beside its text, as a comment or what was struck out, is no word of the paper's own, but where a
+ *  passage is of that alone; and of what the file hides it isn't told that the paper says it. */
+// canon:pzyr5w — Text from the envelope is never presented as the document's own text
 function textAt(text: TextKeeping, ctx: CallContext, passages: readonly CitedPassage[]): Read {
   const pieces: string[] = [];
   let isWhole = true;
   for (const { document, extent } of passages) {
-    const parts = passageParts(text, ctx, document, extent as never);
-    if (parts.ok) for (const part of parts.value) pieces.push(part.text);
-    isWhole &&= parts.ok && parts.value.read === "whole";
+    const place = extent as unknown as Extent;
+    const parts = passageParts(text, ctx, document, place);
+    if (!parts.ok) {
+      isWhole = false;
+      continue;
+    }
+    const all = [...parts.value];
+    const own = all.filter(({ says }) => says === "document");
+    for (const { text: words, hidden, machineRead } of own.length > 0 ? own : all) {
+      if (!hidden) pieces.push(words);
+      isWhole &&= !hidden && !machineRead;
+    }
+    isWhole &&= parts.value.read === "whole" && !showsRead(text, document, place);
   }
   return { pieces, isWhole };
 }
 
+/** Between two pieces of a text, which no text has. */
+const SEAM = "\0";
 /** Words as they are compared: with no space, since a line's end and a file's own parts put some where none is written and
- *  none where one is, and with one form of each quote and dash. */
+ *  none where one is; with no hyphen between letters, which a line's end puts there too; in small letters, and without the
+ *  brackets by which whoever quotes marks one that they changed; and with one form of each quote, dash and joined letter. */
 const plainly = (words: string): string =>
   words
-    .replace(/[\s\u00ad\u200b\ufeff]+/gu, "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s\u00ad\u200b-\u200d\u2060\ufeff]+/gu, "")
     .replace(/[\u2018\u2019\u201b\u02bc]/gu, "'")
     .replace(/[\u201c\u201d\u201f]/gu, '"')
-    .replace(/[\u2010-\u2015\u2212]/gu, "-");
+    .replace(/[\u2010-\u2015\u2212]/gu, "-")
+    .replace(/[[\]]/gu, "")
+    .replace(/(?<=\p{L})(\0?)-(\0?)(?=\p{L})/gu, "$1$2");
 
-/** Whether a text has the words, `null` where it lacks them and wasn't read whole. */
+/** How far apart two parts of one passage may stand: a page's foot and the next one's head. */
+const BETWEEN = 200;
+/** The fewest letters that tell a part of some words. */
+const PART = 3;
+/** Whether the words go on past the end of a piece with something else between, as the foot of a page. */
+function isParted(plain: string, sought: string): boolean {
+  const reach = sought.length + BETWEEN;
+  for (let at = plain.indexOf(SEAM); at >= 0; at = plain.indexOf(SEAM, at + 1)) {
+    const before = plain.slice(Math.max(0, at - reach), at).replaceAll(SEAM, "");
+    let [from, to] = [0, sought.length - 1];
+    while (from < to) {
+      const half = Math.ceil((from + to) / 2);
+      if (before.includes(sought.slice(0, half))) from = half;
+      else to = half - 1;
+    }
+    const after = plain.slice(at + 1, at + 1 + reach).replaceAll(SEAM, "");
+    if (from >= PART && sought.length - from >= PART && after.includes(sought.slice(from))) return true;
+  }
+  return false;
+}
+/** Whether all that the words give stands in the text in their order, where they say that they leave something out. */
+function isShortened(whole: string, sought: string): boolean {
+  const given = sought.split(/\.{3,}/u).filter((one) => one !== "");
+  let at = 0;
+  for (const one of given) {
+    const found = whole.indexOf(one, at);
+    if (found < 0) return false;
+    at = found + one.length;
+  }
+  return given.length > 0;
+}
+
+/** Whether a text has the words, `null` where it lacks them and wasn't read whole, or has them parted. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function hasWords({ pieces, isWhole }: Read, words: string): boolean | null {
-  const sought = plainly(words);
+  const sought = plainly(words).replace(/^["'.]+|(?:["']|\.{3,})+$/gu, "");
   if (sought === "") return null;
-  if (plainly(pieces.join("")).includes(sought)) return true;
-  return isWhole ? false : null;
+  const plain = plainly(pieces.join(SEAM));
+  const whole = plain.replaceAll(SEAM, "");
+  if (whole.includes(sought)) return true;
+  return !isWhole || isParted(plain, sought) || isShortened(whole, sought) ? null : false;
 }
 
 /** Whether a text names a month, by the words of a language, `null` where it holds none. A name in small letters that the
@@ -64,6 +132,25 @@ function daysOf({ value, precision }: DateTime): readonly string[] | null {
   return ends.every((end) => /^\d{4}-\d{2}-\d{2}$/u.test(end)) ? ends : null;
 }
 
+const DAY_LONG = 86_400_000;
+/** Whether a day may stand in words that no matcher takes, `rest` being the text with a seam in place of each date that one
+ *  took: its number by such a date or by its year, as in "14 and 15 September" or in another language; its number with an
+ *  ending; or its number and its month's, in either order. */
+function mayStand(rest: string, day: string): boolean {
+  const [year, month, date] = day.split("-").map(Number);
+  const own = `(?<!\\d)0?${date}(?!\\d)`;
+  const beside = `(?:${SEAM}|${year})`;
+  const [d, m] = [`0?${date}`, `0?${month}`];
+  const both = `(?:${d}\\s?[./-]\\s?${m}|${m}\\s?[./-]\\s?${d})`;
+  const forms = [
+    `${own}[^]{0,24}${beside}`,
+    `${beside}[^]{0,24}${own}`,
+    `(?<!\\d)${date}\\p{L}{1,3}(?!\\p{L})`,
+    `(?<![\\d./-])${both}(?!\\d)`,
+  ];
+  return new RegExp(forms.join("|"), "u").test(rest);
+}
+
 /** Whether a text gives the day of a date, in any form in which the language of the team's place writes one. It is found
  *  not to only where the text was read whole, every date in it is told surely, and nothing else there looks like one: a
  *  month's name beside a day in words is told as neither. */
@@ -80,23 +167,41 @@ export function givesDay({ pieces, isWhole }: Read, date: DateTime, view: View):
   if (isGiven(found)) return true;
   // A file may part a day between two pieces of its text, and two that it joins may look like one.
   if (pieces.length > 1 && isGiven(dates(pieces.join("")))) return null;
-  if (!isWhole || days.length > 1 || !DAY.test(days[0] ?? "") || found.some((one) => one.date === null)) return null;
-  // An instant's day depends on the place it is read in.
-  if (date.zone === "UTC" && date.precision !== "day") return null;
+  const [day = "", ...others] = days;
+  if (!isWhole || others.length > 0 || !DAY.test(day)) return null;
+  const [year, month, own] = day.split("-");
+  const isOther = ({ date: its, words }: DateMatched): boolean => {
+    if (its === null) return false;
+    // Another place writes the day before the month, or after it.
+    if (/^\d{1,2}[/-]\d/u.test(words) && its === `${year}-${own}-${month}`) return false;
+    // An instant's day depends on the place it is read in.
+    return date.precision === "day" || Math.abs(Date.parse(its) - Date.parse(day)) > DAY_LONG;
+  };
+  if (!found.every(isOther)) return null;
   let [rest, from] = ["", 0];
   for (const { start, end } of found) {
-    rest += `${apart.slice(from, start)} `;
+    rest += `${apart.slice(from, start)}${SEAM}`;
     from = end;
   }
   rest += apart.slice(from);
-  return namesMonth(view, rest) !== false || LIKE_A_DATE.test(rest) ? null : false;
+  return namesMonth(view, rest) !== false || LIKE_A_DATE.test(rest) || mayStand(rest, day) ? null : false;
 }
 
+/** The whole of a paper. */
+const WHOLE: Extent = { kind: "document", ref: "the whole document" };
+/** Words that stand elsewhere in a paper than at the passages cited are none that it lacks. */
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const clauseReader =
   (text: TextKeeping): TextReader =>
-  async (ctx, passages, words) =>
-    hasWords(textAt(text, ctx, passages), words);
+  async (ctx, passages, words) => {
+    const has = hasWords(textAt(text, ctx, passages), words);
+    if (has !== false) return has;
+    const papers = new Set(passages.flatMap(({ document, extent }) => (extent.kind === "document" ? [] : [document])));
+    const isElsewhere = [...papers].some(
+      (document) => hasWords(textAt(text, ctx, [{ document, extent: WHOLE as never }]), words) === true,
+    );
+    return isElsewhere ? null : false;
+  };
 
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export const dayReader =
