@@ -2,8 +2,6 @@
 
 **One pull request, never parted: what `followFlow` and the exploration answer (n5mvxefq5) goes with ui/subjects' and the screens' texts.** Alone, it would draw a price that was only committed or adopted as "Paid" between a government and a company.
 
-**Not ready to open: items 1 to 9 of left.md are still to build.**
-
 - **nyx6y9cwn.** Two readings are told as two amounts only where a member said so. Otherwise they are undetermined, with the reason: they may be one, or what is recorded of them tells them apart.
 - **n66rw123c.** Committed against paid names the figures committed on the contract that go with no award of it. A check that noticed something says the two sums it set side by side and which is higher.
 - **n5mvxefq5.** A flow is answered on its day whatever the milliseconds of the moment asked, from its day on as undetermined, and not before it. A period that can't be read is undetermined, never "outside".
@@ -17,7 +15,10 @@
 - **nzd3yqekz.** A rule is in force "from April 1, 2026 until November 9, 2026", an end that isn't stated said to be so; "Choose a day first." where none was chosen. An order's or an agency's decision is no longer said to bind the body that made it: a decision binds those it names, with the way to its case. A standard binds nobody by being issued. What a decision says of a rule stands on the pages of both, with its passage, grade, reason and withdrawal.
 - **n6djvgkq5.** A table says which column holds each row's day. A total or a count over it is then held to the dates it is worked out for, and names what it leaves out. Beside every result stands what of it lies beyond its dates, has no known day, or wasn't looked at (`heldTo`), older results and lists too. A column's two roles are told before and by name. A share's method shows a percent.
 - **n5mvxefq5, its words.** A step of money is "A figure of money", and in the picture of a person's connections its amount, stage and period. The sides of a figure are "From whom" and "To whom", for a commitment has paid nobody.
-- **nyx6y9cwn, its words.** "One amount, told more than once" and "separate amounts" in place of one payment or two.
+- **nyx6y9cwn, on the page.** "One amount, told more than once" and "separate amounts" in place of one payment or two. Of two set side by side the reason stands why nobody can say which they are, and both acts are offered. What they differ in reads "Committed; against no money moved: this is a plan", and a day as a day.
+- **n66rw123c, on the page.** Both sums by name, then one sentence, "By what your team has recorded, more was paid than was committed at its award and by changes to it.", in place of the program's notation; the same for a signed amount and for changes. Each figure committed on the contract that no award goes with is listed beneath by itself, with its stage and period, never added up, and with how to have it counted. "The event it comes from" offers the events of what the figure is about, of who paid and of who was paid, each once; one list that can't be read is said, and "none" only where all were read.
+- **nsexq9g6s.** "Bring in a figure you hold" takes a document too: every figure read in it that the member may see, also one that names nobody, each to be included, left out or opened. The list by whose money it is tells the period. A typed reading's letter says why it is C and what makes it B. The picture has one line for each pair and direction; several figures on it are counted, listed one by one on its card with from whom and to whom, with the weakest grade or none, and never added up.
+- **nbarsswsf, on the page.** "Recorded as holding it: Tobias Fenn since April 1, 2024 · Undetermined, because no end is stated, so it isn't known whether they still hold it", for one and for several, on People and on both pages of an office. Every other reason now follows "Who holds it:" (part 2 of na6e261gz, which stays open for the rest).
 
 ## Rulings (sessions', none of them Bob's words)
 
@@ -36,6 +37,11 @@
 12. **A share isn't held to its dates**, since its part is chosen from its whole; the form and the result say so.
 13. **The page of a decision doesn't list the parties of its case under "Whom it binds"**: an order may name one of three. Tradeoff: one press more.
 
+14. **To have a figure counted, its award is chosen; the form's help says so.** Tradeoff: a longer help beside a field that may be left out.
+15. **A line between two is told by how many figures it has, not by an amount.** Tradeoff: the amounts are a press away. A figure whose two sides are one and the same is no line, and the note that there are more figures than the picture shows now covers it.
+16. **The figures of a document are listed by amount, kind, stage and period, without their passages**, which each figure's own page has. Tradeoff: two lines of one amount and period are told apart only there.
+17. **The words of the Money trail stand in a file of their own**, `packages/edge/words/src/words/money-screens.ts`: with these words the one list of `screens.ts` went past what the compiler writes down (TS7056). They are moved as they stand.
+
 Nothing stored changes and there is no migration. A label held before as undetermined that now names a year is placed at the next read, with nothing written.
 
 ## Where the code asked for something else than the paper
@@ -50,17 +56,17 @@ Nothing stored changes and there is no migration. A label held before as undeter
 - money-sums `sums.cases.ts`: every pair from one document is `told_apart`, not `two`; one of two documents gains its `why`. `checks.cases.ts`: the one noticed answer compared whole gains `compared`.
 - money `flows.cases.ts`: after its day a payment is there, undetermined; the walk that reaches nothing is asked before the day, not after it.
 - organisations `structure.cases.ts`: an open end answers `end_unstated`.
-- ui/subjects `subjects.test.ts`: the form of a table with a column of days begins with its dates and not with the natural resolution, which the case now chooses; the answer for a day in force is told by another word; a pair compared has its `why`.
+- ui/subjects `subjects.test.ts`: the form of a table with a column of days begins with its dates and not with the natural resolution, which the case now chooses; the answer for a day in force is told by another word; a pair compared has its `why`; a check that noticed something has its `compared`.
 
-New cases stand in files of their own: money `years`, `flow-days`; money-sums `told`; organisations `open-end`; ui/subjects `decided`, `calculation-held`, `money-steps`.
+New cases stand in files of their own: money `years`, `flow-days`; money-sums `told`; organisations `open-end`; ui/subjects `decided`, `calculation-held`, `money-steps`, `money-compared`, `money-found`, `holders`.
 
 ## The screens that change
 
-ui/subjects: Standard, Calculation (a table, working out, a result, the lists of results), Money trail (words), Person (the picture of connections). ui/find's exploration and ui/home by words alone.
+ui/subjects: Standard, Calculation (a table, working out, a result, the lists of results), Money trail (the pair, the checks, reading a figure, bringing one in, the picture), Person (the picture of connections; who holds an office), People. ui/find's exploration and ui/home by words alone.
 
 ## Notices
 
-Met in full so far: nzd3yqekz, n6djvgkq5, n5mvxefq5, nzwzerbs6 and nvrp32m5c. Met beneath, and not yet on the screens: nyx6y9cwn, n66rw123c, nbarsswsf, nsexq9g6s (left.md says what each still needs). ngr6pbg2n stays open: which relation a source belongs to is told by substrate/ties alone, and the joining is ui/find's, in a unit of its own.
+Met in full: nyx6y9cwn, n66rw123c, n5mvxefq5, nzwzerbs6, nvrp32m5c, nzd3yqekz, nbarsswsf and n6djvgkq5, each beside a notice for what of it lies in another package or stays to be built: ui/find, ui/document, ui/shell, ui/settings, ui/entry, ui/action, ui/matter, substrate/datasets, slice/case-document. **nsexq9g6s** is met but for the three acts that the canon gives the Money trail ("Get the city's own copy", "Ask a member who knows budgets", "Keep my reading as a hunch"), and stays open for them: they were added to that notice itself. ngr6pbg2n stays open: which relation a source belongs to is told by substrate/ties alone, and the joining is ui/find's, in a unit of its own.
 
 No canon text is asked for. What an AI is told of its tools (`model-uses.ts`) is changed nowhere. The assistant's look at who holds an office does answer the new reason, as the op does.
 
