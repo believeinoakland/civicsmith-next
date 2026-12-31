@@ -618,9 +618,10 @@ export type SumsCompared = {
  *
  *  `untied` is of `committed_against_paid` alone, and there only where there are any: the facts committed on the contract
  *  that the call may see and that go with no award of it, nor with a change to one, that the call may see either, but for
- *  those whose figure counts by another of its states. They are in neither sum, whatever the check answers. One that the
- *  call may not see is left out of them and nothing tells of it; and there are none where the walk to the events was
- *  cut, since it can't be told then which go with one. */
+ *  those that state the figure of a fact which either side reads. They are in neither sum, whatever the check answers,
+ *  and are never added up here: two of them may state one figure. One that the call may not see is left out of them and
+ *  nothing tells of it; and there are none where the walk to the events was cut, since it can't be told then which go
+ *  with one. */
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:tnxf4b — The removal of cited material is never silent
