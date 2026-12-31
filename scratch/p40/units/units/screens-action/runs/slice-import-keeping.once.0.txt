@@ -1,0 +1,54 @@
+(node:2250) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/keeping.test.ts
+
+▶ files.cases.ts
+  ✔ a file put and never kept goes after a while, and one that is kept stands until every act has let it go (2588.317947ms)
+  ✔ bytes that are not a digest's are not held, nor one digest's for another that is held already (4601.669973ms)
+  ✔ a file broken off is taken up where it was put to, and is said to be as large as it is (3093.773241ms)
+✔ files.cases.ts (14638.860423ms)
+▶ keeping.cases.ts
+  ✔ an edition is kept whole in its caller's commit or not at all, and its files are its own from then on (2546.049689ms)
+  ✔ what an edition states of each act and rule is held with the act's details and what it rests on (1795.908762ms)
+  ✔ an edition that goes nowhere writes nothing, and its files wait for its act to say where (1726.611452ms)
+  ✔ the original of what a case only names is wanted by its digest, and a document of the team's own is filed already (1701.120257ms)
+  ✔ what a publisher's page only lists is said, moves nothing, and is told once (1796.612923ms)
+✔ keeping.cases.ts (12824.05828ms)
+▶ checking.cases.ts
+  ✔ a document that is not the one listed fails the findings that rest on it, and no other (2327.186703ms)
+  ✔ what a finding lacks takes in what lies beneath it, and one thing has one name for all (1920.651778ms)
+  ✔ a leg on what another case names as this team's own is a gap only where this team published it (1937.945981ms)
+  ✔ a check goes on where it stood, is begun anew by what changes what it is of, and answers the last asking (2684.66878ms)
+  ✔ whose an edition is changes with the keys read since, for a check asked for with them (2587.744282ms)
+✔ checking.cases.ts (13580.995529ms)
+▶ publisher.cases.ts
+  ✔ what a publisher did is kept and told once, and a document it deleted leaves the edition standing (2829.989426ms)
+  ✔ how the key of a move stands is worked out as it is read, and told of when a page or a check changes it (2764.923783ms)
+  ✔ the words of an entry go, whether or not it was read, and no page or entry brings them back (3961.787585ms)
+  ✔ a deletion says nothing of an edition made without the document, nor of what else its archive held (2618.273573ms)
+  ✔ what an entry taken back said is never told as what a later one says (2701.342906ms)
+  ✔ of what was read of a publisher's pages the later stands, in whatever order it is kept (2331.387379ms)
+  ✔ removing an edition tells of those whose publisher's key was known by it (3090.969718ms)
+✔ publisher.cases.ts (23707.504647ms)
+▶ removing.cases.ts
+  ✔ a document goes alone from every edition that holds it, in each form, and each says when, why and by whom (3051.308738ms)
+  ✔ what is being brought in goes by what it is known to carry, and nothing expunged since is kept (2058.549986ms)
+  ✔ a document expunged where it is filed goes from here in the same way, once no hold stops it (2532.188767ms)
+  ✔ an edition goes whole with what its text said had changed, and what was filed of it is known here still (2933.977528ms)
+✔ removing.cases.ts (13775.796142ms)
+▶ filing.cases.ts
+  ✔ the documents of a case shown to be its team's are filed by themselves, at B at most, open to all (2386.398724ms)
+  ✔ a document expunged while its file is being filed is not filed (2293.738219ms)
+  ✔ those of any other are filed in the name of the member who has them filed, or who takes it on (2293.288292ms)
+✔ filing.cases.ts (9235.845542ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88376.005547
+ran and passed: packages/slice/import-keeping/test/keeping.test.ts

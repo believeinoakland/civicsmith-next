@@ -1,0 +1,135 @@
+(node:27700) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/action.test.ts test/action-page.test.ts test/send.test.ts test/counsel.test.ts test/request.test.ts test/hold.test.ts
+
+✔ a date of theirs that passed leads to a question about the silence, and one of the team's own doesn't (57.116033ms)
+✔ a confidential action says so, with what ending that would do (1.282355ms)
+✔ a hold is told, and one that can't be told of is never told as none (4.013691ms)
+✔ what Civicsmith states in it stands whole with how that stands now, and nothing where it is withheld (9.994343ms)
+✔ a letter out of whose file a passage was removed since says so, with the fingerprint of what was sent (31.192997ms)
+✔ a silence is recorded only where a reply is owed, and only of what nobody answered (3.305395ms)
+✔ what recording a reply would start stands before it is recorded, and what it did start after (2.503533ms)
+✔ a legal threat stands apart from the other letters and leads to the hold (1.349072ms)
+✔ a proposal is shown whole and as nobody's decision, and only this action's are (9.218315ms)
+✔ a proposal set aside stands apart with its reason and can still be taken up, and one taken up since can't (5.106338ms)
+✔ whoever takes no part in its project reads it and is offered nothing (0.725191ms)
+✔ whoever is invited and has not joined finds it in short form, with joining (0.417347ms)
+✔ a part that somebody else changed since its form began is begun again before it can be recorded (6.262089ms)
+✔ one that has ended says what came of it, and can only be taken up again (0.777038ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1578.77172
+ran and passed: packages/ui/action/test/action-page.test.ts
+✔ what Civicsmith states in a letter stands beside what it states now, and words that accuse have no way of standing (24.904181ms)
+✔ where counsel files, nothing is prepared, approved or given to send, and what went before can still be recorded (3.372059ms)
+✔ a letter made from a starter template that no lawyer reviewed says so first, and can be approved all the same (1.957715ms)
+✔ a blank left open says what it is of and why, and keeps the letter from being approved (10.214418ms)
+✔ whoever approved it takes the file away and records that they sent it, and nobody else does (1.861743ms)
+✔ where something it rests on moved since, that is said, and the member may approve it anew or keep it anew (10.130442ms)
+✔ one that was sent says what the document sent shows, and is changed, approved and sent no more (1.57924ms)
+✖ an option of a plan says what its action will say, asks why it goes first, and can be started (0.804425ms)
+✔ what was said of a sentence goes on only while the words have it, and a reason that came since is looked at again (1.987263ms)
+✔ no member writes what Civicsmith states, in a blank or in an account begun from the record (8.213178ms)
+✔ a letter that rests on another team's finding says whether it is shown to be theirs, and that they declared no stake (0.512657ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1004.576163
+
+✖ failing tests:
+
+test at test/send.test.ts:167:1
+✖ an option of a plan says what its action will say, asks why it goes first, and can be started (0.804425ms)
+  TypeError: Cannot read properties of undefined (reading 'length')
+      at removedSaid (file:///home/user/ui-action/packages/ui/shell/src/kit/marks.ts:375:15)
+      at wentFrom (file:///home/user/ui-action/packages/ui/action/src/parts.ts:193:3)
+      at file:///home/user/ui-action/packages/ui/action/src/send-option.ts:357:11
+      at state (file:///home/user/ui-action/packages/ui/shell/src/kit/states.ts:96:45)
+      at startingOption (file:///home/user/ui-action/packages/ui/action/src/send-option.ts:344:3)
+      at Object.draw (file:///home/user/ui-action/packages/ui/action/src/send.ts:484:9)
+      at drawn (file:///home/user/ui-action/packages/ui/action/test/drawn.ts:24:23)
+      at at (file:///home/user/ui-action/packages/ui/action/test/send.test.ts:177:12)
+      at TestContext.<anonymous> (file:///home/user/ui-action/packages/ui/action/test/send.test.ts:193:17)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+FAILED: packages/ui/action/test/send.test.ts
+✔ each op is asked for by its own name (32.496148ms)
+✔ the dashboard says whose move an action is, and its next date as a sentence with the law it comes from (12.45137ms)
+✔ beside who holds an office and beside a date stands that something they were read in went, though nobody be named (30.46375ms)
+✔ a kind goes by what the team's places call it, and by the product's own word only where they call it nothing (0.775389ms)
+✔ a member is told what a court can reach before the record says that they were, as a reminder is asked for again (1.048588ms)
+✔ a date that passed is told as nothing recorded, and never as a rule broken (0.632124ms)
+✔ an action whose risk nobody stated reads undetermined, whatever its kind's is (4.974061ms)
+✔ what couldn't be read is never told as nothing (0.535534ms)
+✔ a records request is led to its own steps, and any other kind can be started here (2.504228ms)
+✔ whoever is only invited to the project, or may not contribute, is offered nothing (8.98162ms)
+✔ that the record names no office for something stands with what went of it (1.211197ms)
+✔ a statement of Civicsmith's is put on it whole or not at all, and one that can't go is told beforehand with every way on (8.824767ms)
+✔ once it is started, how careful to be and each date is the member's own act, and that nothing was sent is said (9.955329ms)
+✔ a day a member gives goes with the time zone of the team's place, and never without one (0.226393ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7884.234157
+✔ a packet can be put together with nothing determined, and at the third tier a lawyer has to be named (5.133712ms)
+✔ every part of a packet and of its file carries its marks, and a deadline whose day isn't known is said (4.470497ms)
+✔ what went is told to whoever reads the packet and stays out of its file, which names no member and no reason why nothing stands (20.271915ms)
+✔ a reader who may not see all of a packet takes no file of it, and writes no next version of one whose parts are kept from them (6.336098ms)
+✔ a packet whose ground moved says so, and a next version begun before another was made is begun again (8.950066ms)
+✔ nothing typed for one version of a packet stands in the next, which begins with what the last holds (0.551009ms)
+✔ the file says which name could not be read, how to reach the lawyer, the act a deadline is counted from, and a template's version (0.514068ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1185.588154
+ran and passed: packages/ui/action/test/action.test.ts
+ran and passed: packages/ui/action/test/counsel.test.ts
+✔ a request is started where records can be asked for, and which law's kind it is isn't chosen for the member (18.311253ms)
+✔ a law tells on what day it was read, as the kind is told and as it is offered to be put on (4.215025ms)
+✔ whoever was invited to the project joins it here, and starts nothing before that (1.060498ms)
+✔ what the places' rules don't say of the law and the time is said to be not known (1.145408ms)
+✔ a date that a letter sent has started is put on the request only once a law it cites is there (3.447879ms)
+✔ its letter is what it sends itself, and an action of another kind is led to its own steps (0.691763ms)
+✔ the line a records request begins with stands at the top of its file, above what is printed before the words (0.881137ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 736.252598
+✔ a legal threat that nobody answered can have a hold placed for it, or be said to need none (15.614565ms)
+✔ that there is no hold or no threat is said only of what was read whole, and always beside one that can't be seen (1.4624ms)
+✔ a hold is released only once what that lets go is shown, and a released one is offered nothing (2.151107ms)
+✔ whoever is only invited to the project joins it here, and places nothing before that (0.868221ms)
+✔ a notice is put together from a hold that stands, and its sending recorded; of one released there is none (23.046055ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 733.226874
+ran and passed: packages/ui/action/test/request.test.ts
+ran and passed: packages/ui/action/test/hold.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

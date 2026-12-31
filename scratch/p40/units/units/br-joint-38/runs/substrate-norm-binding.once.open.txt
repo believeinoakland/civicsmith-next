@@ -1,0 +1,42 @@
+(node:18639) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/open.test.ts
+
+▶ open.cases.ts
+  ✖ what a law imposes or takes in, in force by its own dates, isn't known to hold once a later version may have begun or its correction has it ended; another law's text is no sign (1021.090199ms)
+  ✔ an edition that the body's own letter says was followed by another isn't known to hold on any day once the meeting at which that one began counts for nothing (481.285712ms)
+  ✔ a policy, or a law that imposes a standard, isn't known to hold from the day on which a later vote reversed the one that enacted it; but where that vote enacted its next version, this tells (552.002961ms)
+  ✔ that a body is recorded as outside a norm doesn't free it where its adoption stands and only the event at which that starts counts for nothing (352.141356ms)
+  ✔ a line that says that an office left the body at an event of which nothing that counts gives the day leaves it open whether the office was part of it, though others show it before and after (307.843809ms)
+✖ open.cases.ts (3863.976352ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 4
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4406.893426
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ what a law imposes or takes in, in force by its own dates, isn't known to hold once a later version may have begun or its correction has it ended; another law's text is no sign (1021.090199ms)
+  Error [AssertionError]: refused with correction_refused
+      at test/workers/support.ts:161:27
+      at test/workers/support.ts:719:10
+      at test/workers/open.cases.ts:41:20
+      at test/workers/open.cases.ts:90:7
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/substrate/norm-binding/test/open.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

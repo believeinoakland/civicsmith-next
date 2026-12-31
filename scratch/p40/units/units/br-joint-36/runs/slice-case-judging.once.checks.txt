@@ -1,0 +1,229 @@
+(node:28155) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/checks.test.ts
+
+✔ a sound case has no fault, and the faults of an unsound one come in the order the checks are listed (54.316652ms)
+✖ the version names one set of checks, each once and in one of the two lists (1.577309ms)
+✔ a case relies on a finding, and each it relies on meets the bar on every axis the bar sets (47.258142ms)
+✔ a strength that is not what the facts give differs on each axis it is misstated on, and so does a signed text's digest (9.043277ms)
+✔ a finding, a question or a calculation that is not in the document leaves the chain incomplete (19.989448ms)
+✔ what no finding of the case comes to rest on is not in the document, whatever else names it (43.333204ms)
+✔ a set of reasons is declared once and holds a supporting leg, and no leg names one undeclared or cuts against in one (12.745175ms)
+✔ a hunch anywhere in the chain is uncleared, whatever finding holds it (4.317318ms)
+✔ an anonymous attestation, or a withheld source nobody named vouches for, needs independent evidence beside it at any depth (159.776862ms)
+✔ legs that share a document, a capture, an address, a calculation or one person's word are not independent evidence (44.220156ms)
+✔ a leg's document, and one that holds its standard, occurrence or connection, is listed and is the one it names (30.681408ms)
+✔ a leg on a document quotes the passage it is on, of the version it cites, at that passage's own address (27.001955ms)
+✔ what a relied-on finding rests on is presentable at any depth, and what only a supporting one does need not be (7.80976ms)
+✔ a document this team fetched and a member's account travel as themselves, and what is quoted with its text (29.92584ms)
+✔ a photo travels as its covered copy and a member's document as its cleaned one, never as they came (26.965776ms)
+✔ a calculation's input is carried unless it would publish what the case does not, and then named by what it was read from (176.249585ms)
+✔ a workbook's copy is another file than the one supplied, which no input is either (21.432618ms)
+✔ a calculation states all it needs to be made again: its recipe's inputs, their key, and what a workbook's cells are tied to (83.117357ms)
+✔ a calculation by either engine says in words what it works out and what it counts, and leaves no part of its terms blank (26.732087ms)
+✔ a method note has no part left blank, and the want of a note, a kind or a second check is no fault (26.368053ms)
+✔ a result by business days states its calendar and one joined through a space its readings, unless it came to nothing for want of them (27.896487ms)
+✔ a standard whose text is not known to be free travels as the passages relied on, and one whose text is free travels whole (95.650189ms)
+✔ no words of a standard that is not free are quoted but those a finding of the case relies on (18.55707ms)
+✔ nothing that rests on a standard that does not bind is called a violation, and what rests on one that does may be (245.318541ms)
+✔ a long line of findings that each claim a violation is judged in time that grows with the line (2604.733263ms)
+✔ each part of a finding against an office is in words and taken from legs of that finding (55.864808ms)
+✔ every document states a custody whose every hop says who, a name withheld with its reason among them (44.083391ms)
+✔ a document says where it came from in words: nothing it must give a name or a reason for is blank (108.543631ms)
+✔ what is said of how an unnamed source knows, and of what shows their document genuine, is not blank (22.761221ms)
+✔ a release from a hold leaves no reason, engine or name for what was found blank (24.115277ms)
+✔ an archived copy is given only where an archive's attestation names it (9.277706ms)
+✔ a leg states the letter its document does for how that was captured (8.592433ms)
+✔ a relied-on document lacking a timestamp, or an archive's copy of the address it came from, says that an owner relies on it, and why, and no other does (61.210517ms)
+✔ another team's finding says what was missing where it recreated in part, and nothing said of its acceptance is blank (28.092831ms)
+✔ a determination rests on a finding, says all it must, and shows what was asked, what was done and why (96.063461ms)
+✔ no act is found noncompliant with a norm that isn't shown to bind, and an unclear outcome alone names its questions (44.887625ms)
+✔ a cause is given only where an act was found to fall short of a norm (13.141418ms)
+✔ what an act was, in words, and what came of it call nothing a violation of a benchmark alone (46.572437ms)
+✔ an outcome is shown by something, a success by more than the team's own acts, and a harm or a cure is of a breach the case states (61.029324ms)
+✔ a cure is no act that came before the breach, by the dates of both (36.891058ms)
+✔ the words of an outcome and of a determination state nothing that what shows them lacks, but what only the record can bear out (29.476958ms)
+✖ a claim states no figure, date, name or quotation that its own legs lack, whatever its question says (15.176887ms)
+✔ the title, an exclusion, and words on a contradiction and on a calculation are held to what they speak of (38.450854ms)
+✔ what no program can tell is not borne out is told to the owner, and refuses nothing (39.975659ms)
+✔ a finding of a case, a supporting one too, has a leg for it that counts, with a bar and without (19.46959ms)
+✔ a calculation that differs or is unbound is refused, disclosed or not, and one not recomputed isn't (31.899516ms)
+✔ each level's outcome is the one its counts give (120.382964ms)
+✔ every statement applied is printed, and the fingerprint is of those printed (12.899344ms)
+✔ a part the assistant drafted is listed once, and a finding listed is one of the chain's (7.515617ms)
+✔ what a contradiction, a person's basis or the timeline names is in the document (61.24033ms)
+✔ a case has a title, someone it is addressed to for something, an area of government, and words for each stake declared and each outward act (25.297187ms)
+✔ nothing that is opened of the project's thinking is blank (19.330754ms)
+✔ every edition after the first states the one before it and what changed, and every edition its other statements (53.787797ms)
+✔ someone who signs attests to their ties (2.581885ms)
+✔ a sentence that cites a bias statement is framed by it, but for the acknowledgment's (7.455896ms)
+✔ every sentence of the account and of each statement is checked, and a reason in the account is a fact (65.637054ms)
+✔ a case given without what its parts name is judged and never throws (45.380127ms)
+✔ a stated strength that leaves out that its source is withheld is not what its facts give (3.534615ms)
+✔ a finding concluded under another declared bias, or where that cannot be told, blocks nothing (7.792375ms)
+✖ many legs on one calculation, and a long line of findings, are checked in time that grows with them (27730.450923ms)
+✔ a fact about people has a reason and a finding, and nobody is named beside one in a case that gives none (36.404191ms)
+ℹ tests 61
+ℹ suites 0
+ℹ pass 58
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34171.106436
+
+✖ failing tests:
+
+test at test/checks.test.ts:154:1
+✖ the version names one set of checks, each once and in one of the two lists (1.577309ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      'no_relied_on_finding',
+      'finding_below_bar',
+      'finding_unsupported',
+      'strength_differs',
+  ...
+      'acceptance_incomplete',
+  +   'left_out_inconsistent',
+      'determination_unsupported',
+      'determination_overstated',
+      'outcome_unsupported',
+      'hour_told',
+      'calculation_not_borne_out',
+  ...
+      'determination_misstated',
+  +   'left_out_misstated',
+  +   'conclusion_contradicted',
+      'outcome_misstated',
+      'lens_misstated',
+      'searched_misstated',
+      'machine_drafts_misstated',
+      'framing_carried'
+  
+      at TestContext.<anonymous> (file:///home/user/br-joint-36/packages/slice/case-judging/test/checks.test.ts:159:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'no_relied_on_finding',       'finding_below_bar',           'finding_unsupported',
+      'strength_differs',           'chain_incomplete',            'evidence_unreached',
+      'grounds_malformed',          'finding_text_differs',        'hunch_uncleared',
+      'anonymous_uncorroborated',   'independence_overstated',     'material_unlisted',
+      'passage_misstated',          'material_not_presentable',    'original_carried',
+      'original_fingerprint_told',  'cover_unexplained',           'private_list_told',
+      'extract_differs',            'standard_text_carried',       'standard_passage_unrelied',
+      'benchmark_called_violation', 'office_finding_unsupported',  'calculation_incomplete',
+      'custody_incomplete',         'withheld_source_unexplained', 'self_attested_undisclosed',
+      'capture_grade_differs',      'acceptance_incomplete',       'left_out_inconsistent',
+      'determination_unsupported',  'determination_overstated',    'outcome_unsupported',
+      'hour_told',                  'calculation_not_borne_out',   'searched_inconsistent',
+      'lens_inconsistent',          'machine_drafts_inconsistent', 'reference_unlisted',
+      'person_fact_not_quoted',     'metadata_missing',            'previous_edition_missing',
+      'statement_missing',          'tie_unattested',              'sentence_framed',
+      'claim_not_shown',            'words_not_shown',             'sentence_unsupported',
+      'sentence_fact_not_cited',    'sentence_contradicted',       'counsel_matter',
+      'finding_moved',              'contradiction_undisclosed',   'material_not_in_use',
+      'source_not_consented',       'withheld_source_misstated',   'self_attested_misstated',
+      'withdrawal_waiting',         'person_without_basis',        'acceptance_lapsed',
+      'statement_repeated',         'copy_outdated',               'home_details_unchecked',
+      'home_detail_told',           'person_fact_unsaid',          'unpublished_reference',
+      'independence_misstated',     'edition_misstated',           'tie_undisclosed',
+      'standard_misstated',         'stake_misstated',             'extract_misstated',
+      'calculation_misstated',      'actions_misstated',           'determination_misstated',
+      'left_out_misstated',         'conclusion_contradicted',     'outcome_misstated',
+      'lens_misstated',             'searched_misstated',          'machine_drafts_misstated',
+      'framing_carried'
+    ],
+    expected: [
+      'no_relied_on_finding',        'finding_below_bar',           'finding_unsupported',
+      'strength_differs',            'chain_incomplete',            'evidence_unreached',
+      'grounds_malformed',           'finding_text_differs',        'hunch_uncleared',
+      'anonymous_uncorroborated',    'independence_overstated',     'material_unlisted',
+      'passage_misstated',           'material_not_presentable',    'original_carried',
+      'original_fingerprint_told',   'cover_unexplained',           'private_list_told',
+      'extract_differs',             'standard_text_carried',       'standard_passage_unrelied',
+      'benchmark_called_violation',  'office_finding_unsupported',  'calculation_incomplete',
+      'custody_incomplete',          'withheld_source_unexplained', 'self_attested_undisclosed',
+      'capture_grade_differs',       'acceptance_incomplete',       'determination_unsupported',
+      'determination_overstated',    'outcome_unsupported',         'hour_told',
+      'calculation_not_borne_out',   'searched_inconsistent',       'lens_inconsistent',
+      'machine_drafts_inconsistent', 'reference_unlisted',          'person_fact_not_quoted',
+      'metadata_missing',            'previous_edition_missing',    'statement_missing',
+      'tie_unattested',              'sentence_framed',             'claim_not_shown',
+      'words_not_shown',             'sentence_unsupported',        'sentence_fact_not_cited',
+      'sentence_contradicted',       'counsel_matter',              'finding_moved',
+      'contradiction_undisclosed',   'material_not_in_use',         'source_not_consented',
+      'withheld_source_misstated',   'self_attested_misstated',     'withdrawal_waiting',
+      'person_without_basis',        'acceptance_lapsed',           'statement_repeated',
+      'copy_outdated',               'home_details_unchecked',      'home_detail_told',
+      'person_fact_unsaid',          'unpublished_reference',       'independence_misstated',
+      'edition_misstated',           'tie_undisclosed',             'standard_misstated',
+      'stake_misstated',             'extract_misstated',           'calculation_misstated',
+      'actions_misstated',           'determination_misstated',     'outcome_misstated',
+      'lens_misstated',              'searched_misstated',          'machine_drafts_misstated',
+      'framing_carried'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/checks.test.ts:1459:1
+✖ a claim states no figure, date, name or quotation that its own legs lack, whatever its question says (15.176887ms)
+  AssertionError [ERR_ASSERTION]: claim_not_shown
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     finding: 'lease'
+  -   }
+  - ]
+  
+      at has (file:///home/user/br-joint-36/packages/slice/case-judging/test/checks.test.ts:126:10)
+      at TestContext.<anonymous> (file:///home/user/br-joint-36/packages/slice/case-judging/test/checks.test.ts:1467:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { finding: 'lease' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/checks.test.ts:1856:1
+✖ many legs on one calculation, and a long line of findings, are checked in time that grows with them (27730.450923ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(spent() < 15_000)
+  
+      at TestContext.<anonymous> (file:///home/user/br-joint-36/packages/slice/case-judging/test/checks.test.ts:1880:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+FAILED: packages/slice/case-judging/test/checks.test.ts
+ ELIFECYCLE  Command failed with exit code 1.
