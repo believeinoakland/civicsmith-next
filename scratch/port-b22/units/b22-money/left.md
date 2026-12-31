@@ -1,18 +1,23 @@
-# After builder C (claude/sm-b22-money)
+# What is left of claude/sm-b22-money, after its first reader
 
-Items 1 to 9 of builder B's list are built, pushed and green in files of their own. Of the notices only the three acts of nsexq9g6s are left; the marks below are apart from them.
+Read whole and mended (read-1.md). Everything is pushed, types of edge/words and ui/subjects pass, `biome ci` has 0 errors, `package-keys --check` is right. **No suite has run on the reader's commits, and none of its new cases.** One step is left. It needs nobody who knows the branch.
 
-## Still to build
-**The marks "not found in the text", by mark.md**, only once claude/br-walk-words is on origin/main: take main in, then draw them. Not begun (it wasn't on main when builder C ended).
+## The last step (once claude/br-walk-words is on origin/main, by its joint)
 
-## Before the merge
-- The notices notice-*.md are to be raised by the coordinator before nbarsswsf, n5mvxefq5, nzd3yqekz and n6djvgkq5 close. notice-ui-subjects.md was raised and stands inside nsexq9g6s itself, not as a notice of its own: so nsexq9g6s stays open for the three acts, and isn't in ids.txt.
-- Whoever has words of `screen.money.*` in another branch: they stand in packages/edge/words/src/words/money-screens.ts now. No branch pushed by 31 December, 23:25 UTC, touches one.
-- screens.ts of main is near the compiler's limit (TS7056, "exceeds the maximum length the compiler will serialize"): this unit's 27 new words were enough. Moving the money words out gives room for the other branches, once this one is merged. A branch that adds many words and lands before it may meet the same error.
+1. `git fetch origin main`, merge it in. Tried beforehand against claude/br-walk-joint (d1297fee89): two conflicts, both in edge/words.
+   - `CLAUDE.md`: the row `screens.ts` of the table; keep both lists of files, then `biome check --write`.
+   - `src/words/screens.ts`, one block: the joint moves `screen.find.*`, `screen.find-in.*` and `screen.explore.*` to `find-screens.ts`. Take the joint's side (nothing stands there any more). **A trap: the old texts come back with that file**, "Paid" and "Who paid" among them. This branch changed five of them: `screen.explore.step-paid`, `.a-payment`, `.day-untold`, `screen.find-in.money-payer`, `.money-payee`. Write this branch's texts into `find-screens.ts`, then run `python3 r1-kept.py check` (this folder, in the worktree): it must say "0 not kept", and no TWICE.
+2. Draw the marks by mark.md, in ui/subjects alone. In `standard.ts`, `whyInForce` words "covered" by `heldFor` now, and `boundSaid(bound, names)` takes two arguments and answers `null` for a bound that isn't stated.
+3. A small test file of its own for the marks. Old cases of subjects.test.ts that name an adoption, a dated fact or `end-untold`: bring them up to date before anything runs.
+4. Types of ui/subjects, edge/words, ui/find, ui/home, ui/settings, ui/entry, ui/action, app/plane.
+5. Once: `pnpm check packages/substrate/money packages/substrate/money-sums packages/substrate/organisations packages/ui/subjects packages/edge/words`. Not ui/find, ui/home, ui/shell, slice/*: only texts of theirs changed, and no test names one. Read every failure before anything runs again.
+6. `biome ci --changed --since=origin/main --no-errors-on-unmatched`, `canon package-keys --check --since origin/main`, `canon merged --dry-run`.
+7. Correct pr.md by a line on the marks.
 
-## To run (once, by the last reader)
-packages/substrate/money, packages/substrate/money-sums, packages/substrate/organisations, packages/ui/subjects, packages/edge/words. Not needed: ui/find, ui/home (texts alone).
-Run already and green, the new files alone: years, flow-days, told, open-end; ui/subjects test/decided, calculation-held, money-steps, money-compared, money-found, holders. Old cases changed and not run: subjects.test.ts, "what was committed against what was paid" (`compared`), 2351, 3012, 2075.
+Old cases changed and never run: subjects.test.ts, "what was committed against what was paid" (`compared`), 2351, 3012, 2075.
+New or changed by the reader and never run: calculation-held (a calculation beneath), money-found (alike figures; the figure that another changes), money-compared (alike events).
 
-## Done at the end
-Types of ui/subjects, edge/words and app/plane; `canon package-keys --check`; `biome ci`; `canon merged --dry-run` (who must act: docs/engineering/slices/port/owed/sm-b22-money.md).
+## Before the merge, for the coordinator
+- Raise notice-*.md of this folder; notice-substrate-money.md is new. notice-ui-subjects.md was raised inside nsexq9g6s, which stays open for the three acts and isn't in ids.txt.
+- Whoever has words of `screen.money.*` in another branch: they stand in packages/edge/words/src/words/money-screens.ts now.
+- screens.ts of main is near the compiler's limit (TS7056). Moving the money words out gives room once this is merged.

@@ -1,6 +1,6 @@
 # substrate/norm-binding: having issued a standard, an order or a judgment binds nobody by that
 
-Meets nw8ate8de. A county court's own order was said to bind the court, and a port's own "pier code", which nobody had taken on, to bind the port, on the ground that each had issued it. Now only a law, a policy or a commitment binds the body that issued it. An order or a judgment binds whom it names, and a standard binds a body once it has taken it on.
+Meets nw8ate8de. A county court's own order was said to bind the court, and a port's own "pier code", which nobody had taken on, to bind the port, on the ground that each had issued it. Now only a law, a policy or a commitment binds the body that issued it. An order or a judgment binds whom it names, and a standard binds a body once it has taken it on, or a law or another norm holds it to it.
 
 ## Rulings
 1. **Issue is a ground for a law, a policy or a commitment alone.** `isCarried`, which said so of a body's parts, now says it of the body itself. The kind is the declared one. *Tradeoff:* a norm declared with the wrong kind gets the wrong ground, as its parts did before.
@@ -24,13 +24,15 @@ By reading the code, not by a run of these packages.
 | A person as obligor under their own order | bound | undetermined; the duty may still be recorded |
 | Limits (substrate/analysis), the edition in force (substrate/standards) | not reached by it | the same |
 
-What such a standard or order itself takes in is no longer carried to its maker either.
+What such a standard or order itself takes in is no longer carried to its maker either. Where a member declared a body's own standard a benchmark for it, that now shows; before, its issue outweighed it.
+
+The page of a norm (ui/subjects) asks none of this, and still tells of every kind that it binds its maker until claude/sm-b22-money lands, which mends it.
 
 ## For Arch, `m2h4y2`
-First line of the list: "the body issued it, where it is a law, a policy or a commitment;". After the list: "A decision or an order of a court or an agency binds whom it names, and a standard binds a body only once the body has taken it on. That a body issued one doesn't by itself bind it: until something else shows whether it does, that is undetermined." The title stays.
+First line of the list: "the body issued it, where it is a law, a policy or a commitment;". After the list: "A decision or an order of a court or an agency binds whom it names, and a standard binds a body only once the body, or one it is part of, has taken it on, or a law or another norm holds the body to it. That a body issued one doesn't by itself bind it: until something else shows whether it does, that is undetermined." The title stays.
 
 ## Tests
-New: `test/issued.test.ts`, three cases, passed. The types of the package and of the 34 that use it pass. No older case asked a standard, an order or a judgment of its own issuer, so none was changed.
+New: `test/issued.test.ts`, three cases, passed. The types of the package and of the 34 that use it pass. One older case, in slice/case-checks (`rule-not-shown`), had a sold standard bind the board because the board had issued it; there the board now adopts it by a resolution, and what the case proves is as it was.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

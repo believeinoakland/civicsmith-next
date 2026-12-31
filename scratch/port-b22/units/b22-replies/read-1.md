@@ -1,5 +1,7 @@
 # First reading of "replies" (31 December 2026)
 
+All suites, run once at the head after these mends: 8 packages passed, 0 failed, no run needless. Commit: 7c52c5538c.
+
 My view was formed from the whole diff before pr.md and left.md were opened. origin/main was taken in first (90ba3c1208).
 
 ## Found and mended
@@ -22,7 +24,7 @@ My view was formed from the whole diff before pr.md and left.md were opened. ori
 
 ## Left, and why
 
-- **ne0ck4bea B1 stays open.** `door` of ui/shell takes a listed word for its name, and a focus is the team's own text: it needs a change of ui/shell's contract, a memory of which focus was chosen, and the project's form filled from it. More than 20 lines, on five packages above.
+- **ne0ck4bea B1 stays open.** `door` of ui/shell takes a listed word for its name, and a focus is the team's own text: it needs a change of ui/shell's contract, a memory of which focus was chosen, and the project's form filled from it. That is more than 20 lines.
 - **The record of a pursuit** (slice/aspirations) still lists an adoption that was undone, and not that it was. It is a history of acts and none of them is untrue; `decisionsBy` says that it leaves the undoing out. Telling it needs a new act in that contract.
 - On an objective's page and in the team's list of what was put off, a detector or pattern stands by its id made of its name, as before.
 - "What you asked for here" has no case; read, and right.
