@@ -265,8 +265,8 @@ export type TwoEditions = {
   readonly first: readonly ({
     readonly quote: Quote;
     /** `null` where no usable answer came, or where the two texts refute the one that did: its faults say so. "gone" is said only
-     *  where every sentence of the second edition that has no answer was shown beside this one; else it is `null`, with the fault
-     *  `not_compared`. */
+     *  where every part came back (item 1344), and every sentence of the second edition that has no answer was shown beside this
+     *  one; else it is `null`, with the fault `not_compared`. */
     readonly label: Exclude<WhatWasDone, "new"> | null;
     /** The sentence of the second edition that stands for it. */
     readonly as: Quote | null;
@@ -281,8 +281,8 @@ export type TwoEditions = {
   readonly second: readonly ({
     readonly quote: Quote;
     /** `null` where it stands for one of the first, and also where that isn't known, so that `of` is `null` too. "new" is said
-     *  only where every sentence of the first edition that has no answer was shown beside this one, else it has the fault
-     *  `not_compared`. */
+     *  only where every part came back, and every sentence of the first edition that has no answer was shown beside this one;
+     *  else it has the fault `not_compared`. */
     readonly label: Extract<WhatWasDone, "new"> | null;
     /** The sentence of the first edition that it stands for. */
     readonly of: Quote | null;

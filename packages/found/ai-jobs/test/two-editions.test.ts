@@ -86,7 +86,7 @@ Answer with one JSON object and nothing else, with exactly these fields:
   );
   assert.deepEqual(
     [job.version, pinOf(job, new Map())],
-    ["1", "70de6d1d932aba37296d63c1c4b76b34f7daf6c31ac03fd67172d713203294be"],
+    ["2", "70de6d1d932aba37296d63c1c4b76b34f7daf6c31ac03fd67172d713203294be"],
   );
 });
 
@@ -265,7 +265,7 @@ test("no word of a reply is in the result but as the AI's own", () => {
   );
 });
 
-test("nobody is asked where the words settle all or an edition has none, and too much is refused", () => {
+test("nobody is asked where the words settle all or an edition has none", () => {
   const twice = ["Shut the door.", "The fee is $5.", "Shut the door."];
   const cases = [
     [twice, twice, ["same", "same", "same"], [null, null, null], []],
@@ -283,14 +283,6 @@ test("nobody is asked where the words settle all or an edition has none, and too
       [ofFirst, ofSecond, unread],
     );
   }
-  const long = edition(
-    "c",
-    "",
-    Array.from({ length: 121 }, () => "It rains."),
-  );
-  assert.deepEqual(twoEditions(HANDED, { first: OLD, second: long }), {
-    ...{ ok: false, code: "job_too_large", what: "parts", most: 1, many: 2 },
-  });
 });
 
 test("which sentences were moved, and which words differ between two", () => {
@@ -359,12 +351,9 @@ test("whatever an AI says of two sentences, every word that differs is shown, an
     ["Pay (once).", "Pay ( once ) ."],
   ] as const)
     assert.deepEqual(
-      wordsApart(first, second, false),
+      wordsApart(first, second),
       places.map(([was, now]) => ({ was, now })),
     );
-  // What a piece of a longer sentence lacks at its end may stand in the next.
-  assert.equal(wordsApart("one two three", "zero one two", true), null);
-  assert.deepEqual(wordsApart("one two three", "one six three", true), [{ was: "two", now: "six" }]);
 });
 
 test("labels that the two texts together refute go back", () => {
