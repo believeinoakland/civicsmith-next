@@ -19,7 +19,7 @@ As of 31 December 2026, 16:30 UTC, by **Arch #35**, for **Arch #36**, whom Bob s
 1. **This account is ready** (Arch #35, 30 December, 17:32 UTC): `bash docs/harvest/setup/check.sh` ends `READY`. Bob's private rules are in the environment's setup script and never go into this repository.
 2. **Look for new answers of Bob's:** `canon questions answered --json`, by `answered_at`. Recorded are all up to 31 December, 16:15 UTC. In that list stay, with nothing to fold, `qr107ezzv`, `qr4qt9eas`, `qdc4d3b34`, `qpaheapwz`, `qzecvm6qd`, `qgbzh60ca`, `qq1jwhbs1`, `q2p7brf62`, `qanphsb1e` and `q4htrq4a3`.
 3. **Item 1302,** the five mends of the AI tests: see "In hand" below.
-4. **Record what merges after 1353** (up to it nothing is owed), several in one pull request. **The next free item is 1314.** 1305 is Port B's: that a vote taken back, or two events merged, is told to what rests on it (`b18-votes/pr.md` on `claude/port-b18-scratch`). Write its page with the merge.
+4. **Record what merges after 1353** (up to it nothing is owed), several in one pull request. **The next free item is 1318.** 1305 is Port B's: that a vote taken back, or two events merged, is told to what rests on it (`b18-votes/pr.md` on `claude/port-b18-scratch`). Write its page with the merge.
 5. **Bob's two private pages** are made anew on this account: "Civicsmith port state", slug `30b62910-e888-4b13-be4e-1df08ef309ba` (how it is counted: [`port-state-notes.md`](port-state-notes.md)), and "Civicsmith AI model map", slug `34e44e0d-7556-4880-91fe-9e2e13ebfa36`. On another account they are made again, from the store's material (the table below).
 
 ## The AI tests
@@ -134,7 +134,7 @@ Port #38 and Port B #18 have stopped. **For whoever lands Port B's joint:** `nmh
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Open in the viewer:** nothing. `qnn2jttnj` was withdrawn on 31 December: the design of the exchange takes it in.
+**Open in the viewer:** nothing. The new words of the exchange are decided (items [1314](rulings/1314.md), [1315](rulings/1315.md)) and go into `claude/pensive-johnson-arf2kq-exchange-2`, with a first set of trial rules (item [1316](rulings/1316.md): tests may tell an AI other rules, and the approved 24 change once, at the end); then a run is asked for, with its cost. `qnn2jttnj` was withdrawn on 31 December: the design of the exchange takes it in.
 
 **Only he can do:** what [`setup/README.md`](setup/README.md) asks on the new account.
 
