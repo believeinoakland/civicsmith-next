@@ -269,3 +269,32 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 **Each `hard_sides` answer used more text than reckoned,** since Luna thinks longer over the new form: about 6,600 tokens out for an exchange, where 2,800 were expected.
 
 **After the mends,** the stored first tries of `hard_editions` come out right in all 40 (32 before), and nothing in `hard_sides` would go back any more. That shows that the known faults are gone, and no gain on new questions. **The records:** `hard_sides` `c5b6b9e4f0cf30f32de1e8eef038246ebc625f1230035bcbdeb5cbb1715b4b16`, `1b8b43cb4b95a0f98be4f0ce0ee22387a562e421fc0e75bf9b1cff23f1b295d3`, `44eff229c9dbfdb13c946d4409f5331bc4e953c282d4f2267c8333460632a4f0`; the other five `fa5452f2f2ec8c8330e2619ea8c7b33b147da9e76c0ad0ea263c3d4e0c23f64d`.
+
+## 16. What fresh questions showed (31 December 2026)
+
+`gpt-6-luna`, exchange-3, rules `trial-2`, by item [1323](../../../../harvest/rulings/1323.md): 50 questions on invented matters, written by workers who weren't shown this design and checked blind by others, and 20 on payments drawn anew. Once each.
+
+| Test | Right |
+|---|---|
+| `hard_sides` | 18 of 20; of 539 papers 534 |
+| `real_norm` | 7 of 10; of 68 rows 65 |
+| `hard_editions` | 9 of 10 |
+| `table_recipe` | 7 of 10 |
+| `investigate_no_account`, `investigate_account` | 20 of 20 |
+| **All** | **61 of 70** |
+
+**By the measure set beforehand:** 60 of 70 is reached, and wrong papers are 1 in 108 where 1 in 60 was allowed. `real_norm` and `table_recipe` fall below 8 of 10, so nothing is built on them until the reasons below are met. The other four go on.
+
+**Nothing went back:** code found no fault in any of the 70. So all nine misses are of the kind that code can't see:
+- **Three rows of `real_norm`.** Twice Luna answered "open", naming no sentence, where the rule and the record settle it. Once it named the right two sentences (the fee isn't charged in such a case; the fee was charged) and answered that they agree.
+- **Three recipes.** A sum of the wrong one of two columns whose headings are swapped; "party" for a school; the one row that comes first, where all were asked for in order.
+- **Three where the question is arguable:** two papers that tell of billing after the work, where the claim speaks of paying; three that tell of a gift or of nothing bought, where the claim says "bought under another body's contract"; and "denies that it was to blame" beside "says that it was not to blame". They are counted as wrong here all the same.
+
+**Asking twice found none of the five wrong papers:** both askings were wrong alike. It cost twice the calls. With §15: of 13 papers that one asking had wrong, in 1,355, the whole way of asking twice and a third time put 1 right and left 1 open; 11 stayed wrong. *Decided by the session (item 1317, reading 1): it is left out, and stays in the package as a choice for a kind of work where it shows a gain.*
+
+**To be tried next, for the two that fell short:**
+1. "Open" claims nothing, so nothing doubts it. Each row answered "open" is asked once more, afresh and by itself, with no word of the first answer.
+2. The program carries out a proposed recipe, which costs no AI, and shows the AI the question beside what came out: "Does this answer the question? If not, give the recipe anew."
+3. Of two sentences that Luna named and a label, ask nothing more: one such miss in 68 rows.
+
+**The records:** `1a009b605e684d3945696100ea7289ad9c99305717e71cc38510af54e5303ee4`; the scripts by which all three trials were read: `bb45b74b6a85ba03e0bf2d90d2b6b854b44c8da94c24883ed8f549d08e4484d1`.
