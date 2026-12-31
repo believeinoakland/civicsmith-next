@@ -4,7 +4,7 @@ import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-gramma
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import type { Table, TableKey } from "@civicsmith/substrate-datasets";
-import { documentUnder, factOf, type MoneyFact, type MoneyFactId } from "@civicsmith/substrate-money";
+import { documentUnder, factOf, type MoneyFact, type MoneyFactId, statesOf } from "@civicsmith/substrate-money";
 import type { FiguresChosen } from "../contract.ts";
 import { chosenHeld } from "./chosen.ts";
 import { heldAs, heldOrNone } from "./held.ts";
@@ -12,7 +12,7 @@ import { type Bound, bindInput, countedSeen, type InputGiven, inputsHeld } from 
 import type { EvaluationRead, FiguresJudged } from "./settings.ts";
 import { text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
-import { type AcrossInputs, acrossInputs, tableTold, type Wait, wholeOf } from "./states.ts";
+import { type AcrossInputs, acrossInputs, factsBeside, tableTold, type Wait, wholeOf } from "./states.ts";
 
 /** A money input as bound, by which its facts are judged. */
 type MoneyBound = Pick<Bound, "fingerprint" | "money">;
@@ -114,7 +114,10 @@ export const toldNow = (
 ): FiguresJudged["told"] => judgedNow(state, ctx, inputs, chosen).kept.told;
 
 /** That a call reads a held calculation's figures otherwise: the first input whose it does; and the documents by which it
- *  does, that is those that its own judgment names and that the calculation's didn't, none where an act alone did it. */
+ *  does, that is those that its own judgment names and that the calculation's didn't, with those of every payment that
+ *  members spoke of together with its own, by each of which it sees what they said. None where an act on its own payments
+ *  alone did it; nor is an event or a line named, since to see one more only tells payments apart, and a calculation isn't
+ *  made while two of its may be one. */
 export type ReadOtherwise = { readonly input: string; readonly papers: () => readonly string[] };
 
 /** Whether the call would now read a figure of a held calculation as judged otherwise, `null` where none: another
@@ -143,13 +146,16 @@ export function judgedOtherwise(state: AnalysisState, ctx: CallContext, row: Row
     const given = inputs.flatMap(({ ref }) => ("moneyFacts" in ref ? ref.moneyFacts : []));
     const before = new Set<string>([...held.saidIn, ...under([...given, ...Object.values(held.beside).flat()])]);
     const waiting = now.waits.flatMap(({ figures }) => figures.flatMap(({ fact }) => fact ?? []));
+    const inPlay = [...given, ...Object.values(now.kept.beside).flat(), ...waiting];
+    // A state of the very amount that counts is told nowhere, though it may be why that counts.
+    const states = statesOf(state.money, ctx, inPlay, "all").held.flatMap((one) => one?.states ?? []);
     const news = [
       ...now.kept.saidIn,
-      ...waiting.flatMap((id) => {
+      ...[...waiting, ...states.map(({ fact }) => fact)].flatMap((id) => {
         const fact = factOf(state.money, ctx, id, "all");
         return fact.ok ? saidIn(fact.value) : [];
       }),
-      ...under([...Object.values(now.kept.beside).flat(), ...waiting]),
+      ...under([...factsBeside(state, ctx, inPlay)]),
       ...inputs.flatMap((one) => {
         const by = passedBy(one);
         return by === null ? [] : (countedSeen(state, ctx, { table: by })?.document ?? []);

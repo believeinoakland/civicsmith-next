@@ -2,7 +2,7 @@
 // it reads otherwise to them. Ann is in project A, Bea in B, Carl in both, and Bo in none.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { type MoneyFactId, stateStanding } from "@civicsmith/substrate-money";
+import { type MoneyFactId, sayWhetherSame, stateStanding } from "@civicsmith/substrate-money";
 import {
   type EvidenceAsk,
   type ObligationId,
@@ -17,6 +17,7 @@ import {
   calculationForCase,
   createCalculation,
   gradeFactsOf,
+  markedStale,
   occurrenceEvidence,
   staleAgain,
   staleSince,
@@ -25,6 +26,7 @@ import {
   captured,
   day,
   entity,
+  event,
   fireOnce,
   heldDuty,
   later,
@@ -148,6 +150,42 @@ export const Cases = casesObject({
       await pass(w);
       assert.deepEqual(told(w, id, of), now);
     },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "two payments said to be one with a third are told of as that to nobody who can't see the paper of the third": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
+    const [spring, summer] = [
+      await event(w, "meeting", day("2025-04-01")),
+      await event(w, "meeting", day("2025-06-01")),
+    ];
+    const at = (concerns: string) => payment(w, town, vendor, "$900.00", false, { concerns: [concerns] });
+    const [first, second] = [await at(spring.id), await at(summer.id)];
+    const id = await total(w, { moneyFacts: [first, second] });
+    w.clock.set(Date.parse("2026-04-05T10:00:00Z"));
+    const letter = captured(w);
+    // Of the very same amount, so that the third is neither counted nor left out.
+    const third = await payment(w, town, vendor, "$900.00", false, { source: { passage: page(letter) } }, w.ctx.ada);
+    await wrote(w, sayWhetherSame, { facts: [first, second, third], same: true, reason: "One invoice." }, w.ctx.ada);
+    await pass(w);
+    const marked = () =>
+      readers.map((who) => [
+        value(gradeFactsOf(w.analysis, w.ctx[who], id)).status === "stale",
+        [...new Set(markedStale(w.analysis, w.ctx[who], id).map((one) => one.slice(5, 10)))],
+      ]);
+    const [stale, none] = [
+      [true, ["04-05"]],
+      [false, []],
+    ];
+    assert.deepEqual(marked(), [stale, stale, stale, stale]);
+    limitedSince(w, letter);
+    assert.deepEqual(marked(), [stale, none, none, stale], "before the pass");
+    await pass(w);
+    assert.deepEqual(marked(), [stale, none, none, stale]);
+  },
 
   // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
   "a calculation upon another is as made again with it, and both marks are lifted as the one above is asked anew":
