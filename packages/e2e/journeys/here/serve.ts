@@ -1,0 +1,184 @@
+// One copy of Civicsmith run on this machine from a release's own folder, at `https` addresses that a browser opens.
+// What each program is bound to is read from the settings the release gives it, as an installer reads them, so a release
+// made any other way runs the same. It knows nothing of what is walked: whoever starts it gives the copy's names, its
+// secrets, and what answers in place of whatever this machine can't run.
+import { extname } from "node:path";
+import {
+  filesIn,
+  type InstalledValue,
+  type ProgramBinding,
+  type ProgramName,
+  type ProgramSettings,
+  placesIn,
+} from "../../../dist/bundler/contract.ts";
+import { convertV4MiniflareOptions, Log, LogLevel, Miniflare } from "miniflare";
+
+export type Service = (request: Request) => Response | Promise<Response>;
+/** A line that a program logged: which level, and what it said. */
+export type Logged = { readonly level: string; readonly message: string };
+/** The copy's file store for captured bytes, as a program bound to it has it. */
+export type Store = Awaited<ReturnType<Miniflare["getR2Bucket"]>>;
+
+export type Copy = {
+  /** The release's folder. */
+  readonly release: string;
+  /** The folder the copy keeps everything in; a copy started over it again goes on where it was. */
+  readonly folder: string;
+  /** The port of this machine it answers at, for every address of the copy; 0 takes any that is free. */
+  readonly port: number;
+  /** The settings that differ from one copy to another. `address` and `keyholder_address` are among them. */
+  readonly values: Readonly<Partial<Record<InstalledValue, string>>>;
+  /** Gives the secret of a program's binding, the same at every start; `null` leaves an optional one out. */
+  readonly secret: (program: ProgramName, binding: string, kind: string) => string | null;
+  /** What answers for a program this machine can't run. Such a program with nothing here is not bound at all. */
+  readonly instead: Readonly<Partial<Record<ProgramName, Service>>>;
+  /** Answers every request that leaves the copy, so that none reaches the network. */
+  readonly outside: Service;
+  readonly logged: (line: Logged) => void;
+};
+
+export type Serving = {
+  readonly port: number;
+  /** Which programs of the release run here, and which are answered for or absent. */
+  readonly programs: Readonly<Record<ProgramName, "runs" | "answered_for" | "absent">>;
+  readonly captures: Store;
+  /** Runs the main program's schedule once. */
+  readonly tick: () => Promise<void>;
+  readonly stop: () => Promise<void>;
+};
+
+const TYPES: Readonly<Record<string, string>> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".json": "application/json",
+  ".webmanifest": "application/manifest+json",
+  ".txt": "text/plain; charset=utf-8",
+};
+
+/** The interface's files as the platform serves them: an address that holds no file gets the first page. */
+function interfaceOf(read: (place: string) => Promise<Uint8Array | null>, first: string): Service {
+  return async (request) => {
+    const place = decodeURIComponent(new URL(request.url).pathname).slice(1);
+    const found = place === "" ? null : await read(`main/interface/${place}`);
+    const [name, bytes] = found === null ? [first, await read(`main/interface/${first}`)] : [place, found];
+    if (bytes === null) return new Response(null, { status: 404 });
+    const type = TYPES[extname(name)] ?? "application/octet-stream";
+    return new Response(bytes as Uint8Array<ArrayBuffer>, { headers: { "content-type": type } });
+  };
+}
+
+/** Starts the copy, and answers once every program is up. */
+export async function serve(copy: Copy): Promise<Serving> {
+  const read = filesIn(copy.release);
+  const text = async (place: string): Promise<string> => {
+    const bytes = await read(place);
+    if (bytes === null) throw new Error(`the release has no ${place}`);
+    return new TextDecoder().decode(bytes);
+  };
+  const settings = await Promise.all(
+    (await placesIn(copy.release))
+      .filter((place) => /^[^/]+\/settings\.json$/.test(place))
+      .map(async (place) => JSON.parse(await text(place)) as ProgramSettings),
+  );
+  /** Whether a binding is to a class whose containers this machine can't start. */
+  const isContained = (of: ProgramSettings, one: ProgramBinding): boolean =>
+    one.is === "object" && of.containers.some((container) => container.class === one.class);
+  const runs = settings.filter((of) => !of.bindings.some((one) => one.needed && isContained(of, one)));
+  const isRun = (name: ProgramName): boolean => runs.some((of) => of.program === name);
+
+  const workers = await Promise.all(
+    runs.map(async (of) => {
+      const objects: Record<string, object> = {};
+      const buckets: Record<string, string> = {};
+      const services: Record<string, unknown> = {};
+      const given: Record<string, string> = {};
+      for (const one of of.bindings) {
+        const { name } = one;
+        if (one.is === "object" && !isContained(of, one)) objects[name] = { className: one.class, useSQLite: true };
+        if (one.is === "files") buckets[name] = one.store;
+        if (one.is === "text") given[name] = one.text;
+        if (one.is === "value") {
+          const value = copy.values[one.value];
+          if (value !== undefined) given[name] = value;
+          else if (one.needed) throw new Error(`${of.program} needs ${one.value}`);
+        }
+        if (one.is === "secret") {
+          const secret = copy.secret(of.program, name, one.secret);
+          if (secret !== null) given[name] = secret;
+          else if (one.needed) throw new Error(`${of.program} needs its ${name}`);
+        }
+        if (one.is === "program") {
+          const answers = copy.instead[one.program];
+          if (answers !== undefined) services[name] = answers;
+          else if (isRun(one.program))
+            services[name] = { name: one.program, ...(one.entrypoint !== null && { entrypoint: one.entrypoint }) };
+        }
+      }
+      if (of.interface !== null) services[of.interface.binding] = interfaceOf(read, "index.html");
+      const beside = (await placesIn(copy.release)).filter(
+        (place) => place.startsWith(`${of.program}/`) && /^[^/]+\/[^/]+\.(wasm|traineddata)$/.test(place),
+      );
+      const address = of.program === "main" ? copy.values.address : copy.values.keyholder_address;
+      return {
+        name: of.program,
+        modules: [
+          { type: "ESModule", path: of.module, contents: await text(`${of.program}/${of.module}`) },
+          ...(await Promise.all(
+            beside.map(async (place) => ({
+              type: place.endsWith(".wasm") ? "CompiledWasm" : "Data",
+              path: place.slice(of.program.length + 1),
+              contents: await read(place),
+            })),
+          )),
+        ],
+        compatibilityDate: of.compatibilityDate,
+        compatibilityFlags: [...of.compatibilityFlags],
+        durableObjects: objects,
+        r2Buckets: buckets,
+        serviceBindings: services,
+        bindings: given,
+        outboundService: copy.outside,
+        ...(of.hasAddress && address !== undefined && { routes: [`${new URL(address).host}/*`] }),
+      };
+    }),
+  );
+  // The first is asked where no other's address is.
+  workers.sort((a, b) => Number(b.name === "main") - Number(a.name === "main"));
+
+  const runtime = new Miniflare(
+    convertV4MiniflareOptions({
+      host: "127.0.0.1",
+      port: copy.port,
+      https: true,
+      cf: false,
+      log: new Log(LogLevel.NONE),
+      logRequests: false,
+      handleStructuredLogs: ({ level, message }) => copy.logged({ level, message }),
+      resourcePersistencePath: copy.folder,
+      workers,
+    } as never),
+  );
+  const at = await runtime.ready;
+  const main = settings.find((of) => of.program === "main");
+  return {
+    port: Number(at.port),
+    programs: Object.fromEntries(
+      settings.map(({ program }) => [
+        program,
+        copy.instead[program] !== undefined ? "answered_for" : isRun(program) ? "runs" : "absent",
+      ]),
+    ) as Serving["programs"],
+    captures: await runtime.getR2Bucket("CAPTURES", "main"),
+    tick: async () => {
+      const worker = await runtime.getWorker("main");
+      for (const cron of main?.schedules ?? []) await worker.scheduled({ cron } as never);
+    },
+    stop: () => runtime.dispose(),
+  };
+}
