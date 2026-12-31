@@ -76,6 +76,20 @@ The 21 journeys of the canon outside the case have 138 steps. Of the 21 wizards 
 
 Left out as the case's: the last step of `br52xt`, `hr9qj5` and `s51pvn`.
 
+**What was seen on 31 December 2026,** parts 1 to 4 being built (`claude/walk-here`, `packages/e2e/journeys/here/`; its README says how to start). The two halves fit at the first start. Each of the 87 screens was opened in Chromium at its address as Ann, 15 of them as Fay, 30 as Gil. All but these draw, on something the seed holds or on their own beginning:
+
+| Screen | | Why |
+|---|---|---|
+| `hold-notice` | stays "Still loading" for a hold on a project | flaw 3 of `found.md` |
+| `matter` | opens on the making of a determination (`/app/matter/new`), on no determination | one rests on a finding of a published, held or accepted case; none can be prepared (flaw 4), so **`fhbjq2`, an escalation (`dp99nh`), and any letter that states a determination can't be walked** until it is mended. Then the seed makes one by itself |
+| `case`, `publish`, `review-copy`, `imported-case`, `docket` | open empty or on a list | the case's, not walked. `case` answers 500 for one ask (flaw 2) |
+| `published-edition`, `docket-public` | their addresses give `published`, the list | nothing is published |
+| `review-outside`, `join`, `new-password` | draw what they say with no link; a walker makes the link | |
+| `ai-connected`, `connect-ai`, `test-ai`, `ai-results`, `your-ai`, `project-ai`, `ai-providers` | draw, with "There is no list of AIs" | part 5: until the stand-in and a signed list are there, group H can't be walked beyond looking |
+| `give` | draws its beginning | the browser tool's hand-over is left out, as below |
+
+What differs from the plan above: the town is **Port Ellery**, the product's own test place, so its rules, offices, days and wording are there; a member can't choose it in the interface, so in group A, on a copy that nobody has claimed, only the real place is offered (nothing leaves the machine). The bylaw's sections are clauses 5 and 5(a). Mail (`.eml`) is kept and not read ("no program here reads files of this kind"). No document has a timestamp, since no authority answers. Whether a watched page's change is noticed was not tried: the seed has the watch, and `website-turned` turns the page.
+
 **Where the AI's stand-in answers.** A to G are walked with no AI, which must lose nobody a step (`3f1ekm`). In H it answers, by the step asked and from what the run's own looks returned:
 1. A question about the vote: two sentences, each with its passage.
 2. A question the record can't answer: that nothing was found.

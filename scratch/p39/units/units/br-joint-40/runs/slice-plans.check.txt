@@ -6,3 +6,4 @@
 
 ran and passed: packages/slice/plans/test/days.test.ts
 ran and passed: packages/slice/plans/test/matters.test.ts
+ran and passed: packages/slice/plans/test/plans.test.ts
