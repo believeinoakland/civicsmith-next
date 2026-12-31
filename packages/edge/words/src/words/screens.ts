@@ -4256,7 +4256,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Sentences that could not become statements, each with why. You can still write your own from them.",
   },
   "screen.bias.left-out-yours": {
-    en: "A sentence whose words Civicsmith doesn't know may still say how to read a source. Then write it as a statement yourself, under “Sets”.",
+    en: "Civicsmith looks for certain words only, so a sentence here may still say how to read a source. If it does, write it as a statement yourself, under “Sets”.",
   },
   "screen.bias.lens": { en: "Lens" },
   "screen.bias.lens-says": {
