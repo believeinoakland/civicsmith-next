@@ -207,8 +207,10 @@ function suiteHash(turbo: string, folder: string, file: string): string | undefi
   if (folder === CANON) return canonHash();
   const part = partsOf(join(ROOT, folder)).find((name) => file === `test/${name}.test.ts`);
   const [name, task] = [nameIn(folder), part === undefined ? "test" : `test:${part}`];
-  writeBeneath(ROOT, beneathOf(ROOT, false, folder));
+  const replaced = writeBeneath(ROOT, beneathOf(ROOT, false, folder));
   const planned = plannedOf(turbo, [task, `--filter=${name}`], environment(ROOT, process.env));
+  // Another run in this checkout wrote its own list meanwhile: the hash may be of other contracts.
+  if (replaced().length > 0) return undefined;
   return planned.find((it) => it.package === name && it.task === task)?.hash;
 }
 
@@ -355,10 +357,13 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   if (!areInstalled()) return 1;
 
   const start = Date.now();
-  /** What changed since the watch began, with the lists (beneath.ts) that another run has written anew. */
-  const moved = (): string[] => [...touched(), ...replaced()];
   const reaches = undeclaredReaches(ROOT);
   const planned = plannedOf(turbo, args, own);
+  // The hashes hold the lists (beneath.ts) as they stood until now, and no test reads one: what another run in this
+  // checkout writes there from here on, as one that waits for its turn does, bears on none of what is planned.
+  const early = replaced();
+  /** What changed since the watch began, with the lists that another run wrote anew before the hashes were taken. */
+  const moved = (): string[] => [...touched(), ...early];
   const unknown = verb === "these" ? rest.filter((id) => !planned.some(({ taskId }) => taskId === id)) : [];
   if (unknown.length > 0) throw new Error(`no such task here: ${unknown.join(", ")}`);
   const byHash = new Map(planned.map((it) => [it.hash, it]));
@@ -366,7 +371,8 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
    *  since then, and any does. */
   const changed = (hash: string, now = moved()): boolean => {
     const it = byHash.get(hash);
-    return now.some((file) => it === undefined || bearing.onTask(it.directory, it.task, file));
+    if (it === undefined) return now.length > 0 || replaced().length > 0;
+    return now.some((file) => bearing.onTask(it.directory, it.task, file));
   };
   const barred = new Set(planned.flatMap((it) => (isTest(it.task) && reaches.has(it.package) ? [it.hash] : [])));
   const store = storeOf(process.env);
@@ -588,6 +594,8 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const file = createWriteStream(log);
   // Turborepo's own folder would take every pass, whatever the relay says of it.
   const flags = ["--cache=remote:rw", "--summarize", "--output-logs=new-only", "--log-order=grouped"];
+  // Turborepo takes the hashes anew: they are to be those planned, whatever another run wrote meanwhile.
+  writeBeneath(ROOT, beneath);
   const child = spawn(turbo, ["run", ...args, ...flags], {
     cwd: ROOT,
     env: { ...own, ...relay.env },
@@ -645,7 +653,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     for (const { taskId, hash, cache, execution, logFile } of summary.tasks)
       if (isTest(taskId.split("#")[1] ?? "") && cache.status !== "HIT" && !barred.has(hash)) {
         if (execution?.exitCode === 0 && !changed(hash, now)) failures.forget(hash);
-        if (!isFailure(execution?.exitCode ?? null) || now.length > 0) continue;
+        if (!isFailure(execution?.exitCode ?? null) || now.length > 0 || changed(hash, now)) continue;
         const text = readFileSync(join(ROOT, logFile), "utf8");
         if (saysFailed(text)) failures.keep(hash, { at: new Date().toISOString(), log, files: filesFailedIn(text) });
       }

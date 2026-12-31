@@ -68,7 +68,7 @@ A hash is taken when a run starts and the files are read later, so a pass is kep
 | ... its `contract.ts` or `package.json`, or a file of `src/` that a contract takes a type from | Those of the tests above it too. Other files of `src/` and `test/` count for none of them |
 | In a shared tool, but for its tests                                                            | Those of all that use it, at any depth                                                    |
 | One test file                                                                                  | Its own and its suite's; the package's other test files keep theirs                       |
-| Declared by a package outside itself                                                           | That package's                                                                            |
+| Declared by a package outside itself                                                           | That package's; the type checks of all above it                                           |
 | Of the root, `tools/canon` or this folder but for their tests, or in no package known          | All                                                                                       |
 | A document, or a package's `CLAUDE.md` or `README.md`, declared by nobody                      | None                                                                                      |
 
