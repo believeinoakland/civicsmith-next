@@ -20,6 +20,26 @@ const LIMIT = new RegExp(
 );
 const CONDITION = "if|where|when|whenever|unless|until|provided|except";
 
+const REST = "(?:saturday|sunday|weekend|holiday)s?";
+/** What leaves some days out of a count, as "excluding Saturdays and holidays" does. */
+const SKIPS = new RegExp(
+  `\\b(?:exclu\\w*|except\\w*|other than|not (?:count|includ)\\w*|omit\\w*)\\b.{0,60}\\b${REST}\\b|` +
+    `\\b${REST}\\b.{0,60}\\b(?:exclu\\w*|except\\w*|omitted|not (?:be )?(?:counted|included))\\b`,
+  "i",
+);
+/** What says of days alone, and not of business days, which days they are. */
+const MEANS =
+  /(?<!\b(?:business|working|calendar) )\bdays?\b["'”’]*,? (?:(?:shall )?means?|(?:shall )?refers? to|are (?:to )?(?:business|working)|(?:are|shall be|must be) (?:computed|counted|calculated|read|construed))\b/i;
+/** Whether a sentence says that days are counted otherwise than one by one, which may hold for each sentence that says "days"
+ *  alone. */
+export function countsOtherwise(sentence: string): boolean {
+  const text = inLine(sentence);
+  const isMeant = MEANS.test(text);
+  return SKIPS.test(text)
+    ? isMeant || /\b(?:comput|count|calculat|reckon)/i.test(text)
+    : isMeant && /\b(?:business|working) days?\b/i.test(text);
+}
+
 export type DayLimit = {
   readonly days: number;
   readonly kind: "calendar" | "business";
@@ -30,7 +50,8 @@ export type DayLimit = {
   readonly isExcepted: boolean;
 };
 /** The one number of days that a rule's sentence sets, or `null` where it sets none or several, or where it can't be told how
- *  many they are or whether they are the most or the least. Days with no word of their kind are calendar days. */
+ *  many they are, which days are counted, or whether they are the most or the least. Days with no word of their kind are
+ *  calendar days. */
 export function dayLimitIn(sentence: string): DayLimit | null {
   const text = inLine(sentence);
   const [one, other] = [...text.matchAll(LIMIT)];
@@ -40,6 +61,8 @@ export function dayLimitIn(sentence: string): DayLimit | null {
   // "One hundred twenty days" and "1,000 days" aren't twenty, and none.
   if (figure === undefined && /(?:\bhundred(?: and)?[ -]|\d[.,])$/i.test(lead)) return null;
   const before = lead.slice(-40);
+  // "Within ten days, excluding Sundays" is neither ten calendar days nor ten business days.
+  if (!/business|working/i.test(kind) && SKIPS.test(text)) return null;
   // "No later than five days before the opening" is a notice of five days at the least.
   const isNotice =
     /\b(?:no|not) later than\s*$/i.test(before) && /^\s*(?:prior|before|ahead|in advance)\b/i.test(after);

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { begin, type Message, next, outcomeOf, take } from "@civicsmith/found-ai-exchange";
 import { type DayKind, type Document, ruleBesideRecord } from "../contract.ts";
-import { dayLimitIn } from "../src/day-limit.ts";
+import { countsOtherwise, dayLimitIn } from "../src/day-limit.ts";
 import { HANDED, pinOf } from "./pin.ts";
 
 const RULES: Document = {
@@ -194,6 +194,20 @@ test("a sentence in the wrong list, a count of the wrong kind of days, and a day
     [[SENDING], [CLOSED, DONE], { from: "2042-03-14", to: "2042-03-20", days: 3, kind: "business" }],
   );
 });
+test("where the rule itself says which days it means, no count is changed or held against the label", () => {
+  const rule = { ...RULES, text: `${LIMIT.text}\n2. In these rules, "days" means business days.` };
+  const { sent, points } = driven(
+    { points: [DECIDED], rule: [rule] },
+    { R1: { label: "aligns", rule: ["P1.1"], record: ["P2.1", "P2.2"], count: "D2" } },
+  );
+  assert.equal(sent.length, 1);
+  assert.deepEqual(
+    [points[0]?.label, points[0]?.count, points[0]?.faults],
+    ["aligns", { from: "2042-03-03", to: "2042-03-14", days: 9, kind: "business" }, []],
+  );
+  const business = '"Business day" means a day other than a Saturday, a Sunday or a holiday.';
+  assert.deepEqual([countsOtherwise(business), countsOtherwise("Holidays are excluded in the count.")], [false, true]);
+});
 test("what the program proves of an answer, and what it leaves alone", () => {
   const { job } = made();
   const found = (label: string, rule: readonly string[], record: readonly string[], count: string | null) =>
@@ -229,6 +243,8 @@ test("the time in days that a sentence of a rule sets, where it can be told", ()
     ["No hearing shall be held within ten days after notice.", { ...usual, days: 10, isDuty: false }],
     ["The closure may not exceed ten days.", { ...usual, days: 10 }],
     ["Unless asked to wait, it shall decide within ten days.", { ...usual, days: 10, isExcepted: true }],
+    ["It shall decide within ten business days, excluding holidays.", { ...usual, days: 10, kind: "business" }],
+    ["It shall decide within ten days, excluding Saturdays, Sundays and holidays.", null],
     ["Within 5 days, or 10 days where asked.", null],
     ["It shall decide within one hundred twenty days.", null],
     ["It shall be kept for at least 1,000 days.", null],

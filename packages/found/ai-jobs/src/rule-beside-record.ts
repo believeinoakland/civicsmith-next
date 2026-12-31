@@ -13,7 +13,7 @@ import {
   type Shape,
 } from "@civicsmith/found-ai-exchange";
 import type { DayKind, DaysCounted, Document, Handed, Made, RuleBesideRecord, Stands } from "../contract.ts";
-import { type DayLimit, dayLimitIn, setsDays } from "./day-limit.ts";
+import { countsOtherwise, type DayLimit, dayLimitIn, setsDays } from "./day-limit.ts";
 import { daysIn } from "./days.ts";
 import { aiWords, Findings, faultsOf, listIn, textIn } from "./found.ts";
 import { around, beyond, laidOut, lengthOf, type Paper, shownPaper, withPointing } from "./laid.ts";
@@ -148,11 +148,16 @@ export function ruleBesideRecord(
   );
   /** The sentences of the rule, among these, that set a time in days. */
   const setBy = (rule: readonly string[]): readonly string[] => rule.filter((at) => setting.has(at));
-  /** The one limit in days that the rule's sentences set, or `null`. */
+  /** Whether the rule itself says somewhere which days "days" are. */
+  const isOtherwise = pages.some(({ sentences }) => sentences.some(({ line }) => countsOtherwise(line)));
+  /** The one limit in days that the rule's sentences set, or `null`, also where it isn't sure which days it counts. */
   const limitOf = (rule: readonly string[]): (DayLimit & { readonly at: string }) | null => {
     const [at, other] = setBy(rule);
-    const limit = at === undefined || other !== undefined ? null : dayLimitIn(laid.lineOf(at) ?? "");
-    return at === undefined || limit === null ? null : { at, ...limit };
+    const line = at === undefined || other !== undefined ? null : laid.lineOf(at);
+    const limit = line === null ? null : dayLimitIn(line);
+    if (at === undefined || line === null || limit === null) return null;
+    const isUnsure = isOtherwise && limit.kind === "calendar" && !/\b(?:calendar|consecutive) days?\b/i.test(line);
+    return isUnsure ? null : { at, ...limit };
   };
 
   /** Whether a label goes against its count, by the one time that the rule's sentences set, and whether that is a flaw: another
