@@ -2348,7 +2348,7 @@ test("whether it was in force on a day is said with its reason, and what can't b
   assert.ok(on("not_in_force", { excludedBy: "start", boundBy: null }).includes("screen.standard.before-start"));
   assert.ok(on("overridden", { overriddenBy: { norm: "STD-2", path: "1" } }).includes("screen.standard.overridden-by"));
   assert.ok(
-    on("in_force", { covered: { start: { stated: false }, end: { stated: false } } }).includes("screen.standard.began"),
+    on("in_force", { covered: { start: { stated: false }, end: { stated: false } } }).includes("screen.standard.covered"),
   );
 });
 

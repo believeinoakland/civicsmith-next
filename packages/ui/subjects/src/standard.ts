@@ -57,6 +57,7 @@ import {
   dateShown,
   ELSEWHERE,
   entityNamed,
+  fromUntil,
   gapless,
   gradeOf,
   inLine,
@@ -201,7 +202,7 @@ const askCited = (norm: string): Ask<Cited> =>
 const askParts = (norm: string): Ask<Named<NormRead>> =>
   named(askNorm(norm), ({ portions }) => ({ documents: portions.map(({ passage }) => passage.document) }));
 const otherEnd = ({ from, to }: Relation, norm: string): string => (from.norm === norm ? to.norm : from.norm);
-const askRelations = (norm: string, set: "temporal" | "referential", turned: Turned): Ask<Relations> =>
+const askRelations = (norm: string, set: "temporal" | "referential" | "court_link", turned: Turned): Ask<Relations> =>
   bundled(
     look(OPS.normRelationsOf, { norm, set, side: "both", withdrawn: false, after: after(turned), limit: RELATED }),
     ({ items }) => ({
@@ -534,12 +535,14 @@ const wentOf = ({ removed, period }: Norm): readonly RemovedFrom[] => [
   ...removed,
   ...[period.start, period.end].flatMap((bound) => (bound.stated ? [] : bound.removed)),
 ];
-/** When it was in force: from when, and until when. An end that isn't stated is said to be so. */
-const boundSaid = (bound: Bound, names: Names, which: "start" | "end"): View => {
-  if (!bound.stated) return said(which === "start" ? "screen.subject.no-start" : "screen.subject.no-end");
+const boundSaid = (bound: Bound, names: Names): View | null => {
+  if (!bound.stated) return null;
   if ("date" in bound) return dateShown(dateOf(bound.date as never) ?? bound.date.value);
   return eventNamed(names, bound.event);
 };
+/** When it was in force: from when, and until when. An end that isn't stated is said to be so. */
+const heldFor = ({ start, end }: Pick<Norm["period"], "start" | "end">, names: Names): View =>
+  fromUntil(boundSaid(start, names), boundSaid(end, names));
 // ---- in force on a day ----
 
 /** Why it was in force, or wasn't, or can't be told. */
@@ -553,11 +556,7 @@ function whyInForce(
   const each = (ids: readonly string[]): readonly View[] =>
     ids.map((id) => normIn({ is: "read", value: { more } }, id));
   const because = ((): View => {
-    if ("covered" in reason)
-      return inLine(
-        together(said("screen.standard.began"), gapless, boundSaid(reason.covered.start, names, "start")),
-        boundSaid(reason.covered.end, names, "end"),
-      );
+    if ("covered" in reason) return together(said("screen.standard.covered"), gapless, heldFor(reason.covered, names));
     if ("knownThrough" in reason) {
       const known = days.find(({ id }) => id === reason.knownThrough);
       // It may be a record of another version, or one made since this rule was read.
@@ -623,6 +622,7 @@ function onADay(view: StandardView, { given: { norm, portions, knownThrough } }:
     "screen.standard.in-force",
     together(
       field({ name, label: "screen.standard.day", help: "screen.standard.day-help", takes: "day" }),
+      memory.dayless ? note("screen.standard.day-first") : null,
       // Only a provision is ever overridden, so it is asked of each by itself.
       portions.length === 0
         ? null
@@ -641,7 +641,8 @@ function onADay(view: StandardView, { given: { norm, portions, knownThrough } }:
           key: "day",
           label: "screen.standard.check",
           means: "screen.standard.check-means",
-          does: ({ typed, chosen }) => remember({ day: typed(name), path: chosen(part) ?? "" }),
+          does: ({ typed, chosen }) =>
+            remember({ day: typed(name), dayless: typed(name) === "", path: chosen(part) ?? "" }),
         }),
       ),
       memory.day === ""
@@ -802,7 +803,10 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
   const issued = "entity" in norm.issuer ? norm.issuer.entity : null;
   // What holds for a body holds for its parts: by its issue but of a standard, by its adoption of any, and nothing decided.
   const isDecided = norm.kind === "court" || norm.kind === "agency";
-  const isMade = issued !== null && !isDecided && norm.kind !== "standard";
+  // Only where a body makes a rule does its issue bind it: a decision binds those it names, and a standard who takes it up.
+  const isStandard = norm.kind === "standard";
+  const isMade = issued !== null && !isDecided && !isStandard;
+  const { proceeding } = detailOf(norm.detail).madeIn ?? {};
   const isAdopted = !isDecided && standing(adoptions).length > 0;
   const links = atTimes(readings.referential);
   const takenIn =
@@ -818,7 +822,9 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
           key: "issued",
           mark: withIcon("standard"),
           words: together(said("screen.standard.issued-by"), gapless, entityNamed(names, issued)),
-          beneath: said("screen.standard.issued-binds"),
+          beneath: isDecided
+            ? null
+            : said(isStandard ? "screen.standard.issued-standard" : "screen.standard.issued-binds"),
         }),
     ...(links?.is === "read" ? takenIn : []).map(({ id, from, to, detail }) =>
       row({
@@ -846,14 +852,23 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
       ),
       known.length + byItself.length === 0 ? null : layout("sheet", ...byItself, ...known),
       isMade || isAdopted ? note(isMade ? "screen.standard.binds-parts" : "screen.standard.binds-parts-adopted") : null,
+      isDecided ? note("screen.standard.decided-binds") : null,
+      isDecided && proceeding !== undefined
+        ? layout(
+            "note",
+            said("screen.standard.decided-case"),
+            gapless,
+            link(proceedingAt(proceeding), said("screen.standard.the-case")),
+          )
+        : null,
       // That a law takes it in is a link, read apart: until it is read, nobody can say that nothing binds.
       links === undefined || links.is === "waiting"
         ? note("screen.shell.loading")
         : links.is !== "read"
           ? note("screen.standard.taken-in-unread")
-          : known.length + takenIn.length > 0
+          : isDecided || known.length + takenIn.length > 0
             ? null
-            : note(issued === null ? "screen.standard.whom-none" : "screen.standard.whom-none-else"),
+            : note(isMade ? "screen.standard.whom-none-else" : "screen.standard.whom-none"),
       under === null
         ? note("screen.standard.commitments-unread")
         : under.length === 0
@@ -925,15 +940,19 @@ function relationsOn(view: StandardView, whole: Told): View {
   const { norm, portions } = whole.given;
   const { readings, memory, remember } = view;
   const cited = atTimes(readings.cited) as Reading<Bundled> | undefined;
-  const [temporal, referential] = [atTimes(readings.temporal), atTimes(readings.referential)];
+  const { temporal, referential, court } = {
+    temporal: atTimes(readings.temporal),
+    referential: atTimes(readings.referential),
+    court: atTimes(readings.court),
+  };
   const versions = atTimes(readings.versions);
   const all = versions?.is === "read" ? versions.value.more.all : (versions ?? { is: "waiting" });
-  /** One set of links under its own name, since the two are never one list; nothing where it holds none. */
+  /** One set of links under its own name, since no two are ever one list; nothing where it holds none. */
   // canon:y2yw7h — Relations between norms are of two closed sets, never mixed in one list or one read
   const linesOf = (
     label: WordKey,
     reading: Reading<Relations> | undefined,
-    pages: "turnedTemporal" | "turnedReferential",
+    pages: "turnedTemporal" | "turnedReferential" | "turnedCourt",
   ): ViewPart =>
     reading?.is === "read" && reading.value.given.items.length === 0 && memory[pages].length === 0
       ? null
@@ -1006,8 +1025,10 @@ function relationsOn(view: StandardView, whole: Told): View {
               : note("screen.standard.versions-unread"),
       linesOf("screen.standard.relations-temporal", temporal, "turnedTemporal"),
       linesOf("screen.standard.relations-referential", referential, "turnedReferential"),
-      memory.turnedTemporal.length + memory.turnedReferential.length === 0 &&
-        [temporal, referential].every((one) => one?.is === "read" && one.value.given.items.length === 0)
+      // canon:zkmsah — The member links a decision to the provision it interprets; each citation shows "verified" or "not verified"
+      linesOf("screen.standard.relations-court", court, "turnedCourt"),
+      memory.turnedTemporal.length + memory.turnedReferential.length + memory.turnedCourt.length === 0 &&
+        [temporal, referential, court].every((one) => one?.is === "read" && one.value.given.items.length === 0)
         ? note("screen.standard.relations-none")
         : null,
       fold(`relate-${memory.made.relate}`, "screen.standard.relate", related(view, norm, portions)),
@@ -1016,10 +1037,17 @@ function relationsOn(view: StandardView, whole: Told): View {
   );
 }
 
+/** What a decision says of a rule, as it stands between the names of the two. */
+const DECIDES: Readonly<Record<string, WordKey>> = {
+  interprets: "screen.standard.link-interprets",
+  applies: "screen.standard.link-applies",
+  holds_invalid: "screen.standard.link-holds-invalid",
+  requires: "screen.standard.link-requires",
+};
 /** One rule linked to another by a kind of link, which carries its family before it: `law_amends`, `court_interprets`. */
 function linkSaid(kind: string, from: View, to: View): View {
   const [family, name] = [kind.split("_")[0], kind.slice(kind.indexOf("_") + 1)];
-  const word = wordFor(family === "court" ? "judgments" : "norms", name) ?? "screen.standard.relates";
+  const word = (family === "court" ? DECIDES[name] : wordFor("norms", name)) ?? "screen.standard.relates";
   return together(from, gapless, said(word), called(": "), to);
 }
 const effectiveSaid = (effective: Relation["effective"], names: Names): ViewPart =>
@@ -1414,6 +1442,7 @@ export const standard: Screen<Reads, Memory> = {
             acts: askActs(subject, memory.turnedActs),
             temporal: askRelations(subject, "temporal", memory.turnedTemporal),
             referential: askRelations(subject, "referential", memory.turnedReferential),
+            court: askRelations(subject, "court_link", memory.turnedCourt),
             versions: bundled(askNorm(subject), ({ norm: { instrument } }) =>
               "key" in instrument ? { all: look(OPS.versionsOf, { instrument: instrument.key }) } : {},
             ),
@@ -1474,13 +1503,7 @@ export const standard: Screen<Reads, Memory> = {
           : inLine(
               said(kind),
               issuerSaid(norm, told.names),
-              together(
-                said("screen.standard.in-force-from"),
-                gapless,
-                boundSaid(norm.period.start, told.names, "start"),
-                called(", "),
-                boundSaid(norm.period.end, told.names, "end"),
-              ),
+              together(said("screen.standard.in-force-from"), gapless, heldFor(norm.period, told.names)),
             ),
       ),
       state(read, (whole) =>

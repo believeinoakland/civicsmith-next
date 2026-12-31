@@ -804,6 +804,14 @@ export function periodSaid({ valid }: Valid): View {
     ? together(said("screen.subject.from"), gapless, dateShown(from), called(", "), said(end))
     : together(said("screen.subject.until"), gapless, dateShown(to as string), called(", "), said(start));
 }
+/** Two bounds within a sentence: from the one until the other; `null` for one that isn't stated, which is said. */
+export const fromUntil = (from: View | null, to: View | null): View => {
+  const start = from === null ? null : together(said("screen.subject.from"), gapless, from);
+  const end = to === null ? null : together(said("screen.subject.until"), gapless, to);
+  const [noStart, noEnd] = [said("screen.subject.no-start"), said("screen.subject.no-end")];
+  if (start === null) return together(end ?? noStart, called(", "), end === null ? noEnd : noStart);
+  return end === null ? together(start, called(", "), noEnd) : together(start, gapless, end);
+};
 const NO_DATES = "screen.subject.no-dates";
 /** Whether an event is stated to set a bound: where that event has no day, the bound is stated and its day isn't known. */
 const byEvent = (bound: Bound): boolean =>
