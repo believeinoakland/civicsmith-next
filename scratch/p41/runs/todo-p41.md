@@ -14,3 +14,11 @@
 - 21:42 ARCH #39: the mend 1399 = item 1340 (tell it when merged); next free 1341. STARTED walker E. Left to start: B, gatherer, re-walk of the add-a-file steps (new build), case readers.
 - 21:43 ARCH: gatherer marks each finding with cause 'a test's made-up program says of another package what the real one doesn't' (count to Arch); D17 + D20 (outsider told of a hidden project) judged FIRST and mended before the rest.
 - 21:43 C WALKED (50 min): 26 findings, 1 w1 (C7: a non-reader records a source's 'consent' and thereby opens the stored name to all), 7 w2. NEXT FREE SLOT: one worker for C7 D17 D20 (judge, mend: who learns what); then B; then gatherer.
+- 21:49 1399 ci RED once: the new test page's made-up op 'undoable' has no word, so its act needs a label (writer and Port #41 both missed it; AVOIDABLE: ui/shell's suite ran once for nothing). Mended, pushed, merge26 again.
+- 21:50 F WALKED (57 min): 25 findings, 5 w1 (F4 F5 F7 money, F18 F19 a power's words). STARTED claude/br-walk-told (C7 D17 D20). NEXT SLOTS: B, gatherer.
+- 21:53 1399 ON MAIN (item 1340), n577nt45d closed. The add-a-file steps: new build after more mends, or at the end.
+- 21:53 G WALKED (60 min): 19 findings, 1 w1 (G17). STARTED walker B. NEXT SLOT: gatherer (D C F G so far 104 findings), told: mark the made-up-program cause; C7 D17 D20 are br-walk-told's; F1 C11 G14 met by 1399.
+- 21:59 PORT B: 1400 ON MAIN (author out of covered copies); 1401 follows, then Port B #22 takes over.
+- 22:03 br-walk-told BUILT f6fc438f91 (n10mjx4cd n5mwcy4zt nctav6cmf; questions qxqcyc4vf, qgsnevytj; AVOIDABLE: test file asker ran twice, own wrong check). STARTED its first reader. NEXT SLOT: gatherer.
+- 22:03 PORT B #21: 1401 ON MAIN; it STOPS; Port B #22 is started by Bob, br-walk-told + walk's notices first in its prompt. If #22 isn't there once the walkers have ended, run br-walk-told's suites HERE.
+- 22:08 br-walk-told FIRST READING 1a03e3cdc3 (two weighed); Port #41 reads those three. STARTED gatherer.

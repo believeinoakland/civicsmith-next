@@ -22,3 +22,14 @@
 - b3e7h4 · ann · Start and send, action · done: "A chance to put it right" in own words, a day for the answer, approved by name, recorded as sent in an account on the action · g-demand-send.png · G13, G14
 - c05ghh · ann · plan, action · done by declining ("Not now: …", kept beside the option); advancing an escalation needs an act whose rule wasn't followed, which none of the papers can settle here (G3): Matter offered none · g-plan-later.png · -
 - 9setwz · ann · action, plan · done: resolved with how it ended, plan closed for good, stays readable · g-resolved.png, g-plan-closed.png · -
+- g2rnmv · - · add · NOT REACHED: the screen is group C's; only the wizard's step to it was opened · g-wiz-record.png · -
+
+Steps: 23. Done 20; in part 2 (2nbjma: no two candidate dates; c05ghh: declined, nothing could be advanced); not reached 1 (g2rnmv).
+
+## Screens (11 of 11 opened wide and on a phone; pictures ann-*.png, ph-*.png)
+Pressed or opened, and a wrong or empty value given: matter, plan, action, request, send, hold, hold-notice, brief-counsel. start-action and actions: opened and read, no form of theirs sent. due-date: "Work out a due date" by three rules, "Say what met this duty" opened.
+Not pressed: matter: the look through the minute book (no calendar of sittings among the papers), leaving out, the sums and what changed for the better were opened, not recorded; "Have the act compared" didn't answer to ben's press and wasn't tried again; no escalation, harm or cure (no rule settled). plan: pausing, a rhythm, a review, comments, removing words. action: promises, routes of the law, a proposed law, a look asked for, abandoning. hold: placing one and releasing one were opened, not done; a legal threat was recorded. request: comparing a copy, keeping as a template.
+Wizards: Get a record, Start and send, Comment for the team, Demand a correction, Refer it to an oversight body, Take an escalation to its next stage, Pick up a plan: each gone through by "Next" to its last step, its acts not done within it (those of the first two were done on their screens).
+Members: ann nearly all; ben on matter and due-date; fay not used.
+Gil and somebody with no account: 18 addresses, also of things made in the walk, each held against one that doesn't exist: the same page, but for the due date of a duty, which the whole team may see (Gil). On Home, Queue, Find, the question, the office and the rule Gil saw nothing of the project's plans, actions, holds or determination.
+Copy g ended 21:53 UTC.

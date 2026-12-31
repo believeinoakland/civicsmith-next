@@ -28,3 +28,7 @@ Journey 56qa64, as ann, from the page of Dray and Sons and of Tobias Fenn
 - Registers: named one, described, worked out, read ahead (5 rows), searched by name and amount (right), cite form; wrong values told | ann | F25 | s5-cols, t3-add, u2-search
 - Calculation, own spreadsheet: bound, made-how said, dan's check "Disagrees" kept; not worked out again here ("an administrator has not turned this program on") | ann, dan | v2, v4-done
 - Phone, 390 wide, each of the six and a table of acts: nothing cut off, no control out of reach | ann | ph-*
+- Standard, more: withdrawn provision entered again, benchmark, relied on (refused rightly: no document shows the decision) | ann | y1, y4-relied. Not done: a body's adoption sent, a law that makes it binding, an override of a provision (forms opened only)
+- Dan on Standard: not walked. Acts of the assistant's proposals (take up, set aside): nothing is proposed without an AI
+- Gil, and somebody with no account: the told-in-confidence table, a calculation of it, the document in Explore, and ids that don't exist read alike; a project's trails aren't listed to Gil. A trail started in Pier 7 opens for Gil by its address, its project withheld: so by 7gkfw3 (a trail is the team's), no finding | x1, x2-gil-trail
+Counted: 20 steps, 18 done, a0ngsg not by a file (F1), 3rfz9c left to the case. 6 of 6 screens. Both wizards.

@@ -32,3 +32,82 @@
 - `/app/people` › Add someone the record follows › Their name "Tobias Fenn", A person › Follow them, as ann. A second "Tobias Fenn" is there at once; neither the form nor the head of the new page says that the record follows somebody of that very name already. Only far down, under "Same person?", does the new page list the first.
 - Should: b2hfhj "A person is never created again per source or per role": say beforehand that the name is followed already, and offer that record (it may be another person, so the choice stays).
 - Picture: person-dup.png
+
+## E6 — "A street address is never recorded", and one is (weight 3, of a named person)
+- `/app/person/ENT-2026-0014` (Nell Achterberg) › Add a fact from a document › Town or area, as ann. Help under the field: "A town, a postal code or a neighborhood, as the document writes it. **A street address is never recorded.**"
+- "14 Capstan Street" is refused ("This holds what looks like a street address, which your team's record doesn't keep here"). "14 Ropewalk" (a street of the town, by its own pothole reports) is taken: "Town or area: 14 Ropewalk … Capture C", seen by the whole team.
+- Should: the promise is kept (n9s455 "never a street address", vkn739), or worded as what is tried: "one that Civicsmith recognizes is refused". Cause: `substrate/people/src/contacts.ts` finds by street words alone; a house number before a name with none passes.
+- Picture: achterberg3.png
+
+## E7 — A fact that the cited page doesn't hold is taken, and shown as the document's (weight 3, of a named person; to judge)
+- The same page › Death, "2026-09-20", passage minutes-2026-03-09.pdf page 1 (a page that says nothing of a death, and is six months older). Taken at once. Stands there: "Death: 2026-09-20 / Undetermined, because no dates are stated / minutes-2026-03-09.pdf, page 1 / Capture C". The same with "14 Ropewalk", which isn't on that page either.
+- The form says "The fact, as the document states it. Copy it as it is written there." Nobody is told that the words aren't in the passage, neither who enters it nor who reads it afterward, and the row names no member who entered it. A slip in choosing the passage makes a cited death of a living person.
+- Should: say that the passage doesn't hold these words (the words are held: the passage's text is shown in the form), and who recorded it.
+- Picture: achterberg3.png
+
+## E8 — "Claimed not the same person" is recorded, then shown nowhere under "Same person?" and can't be withdrawn (weight 2, of whether two people are one)
+- `/app/person/ENT-2026-0013` (the second Tobias Fenn), as ben: "Say whether they are the same" at the first Tobias Fenn › Claimed not the same person › Their names, in two passages (lease-pier-7.docx ¶6; contract-2026-14.pdf page 1) › grade C › why › Record what I say. It is held (`identity_claim`, `not_same_as`), and the picture of connections says "Claimed not the same person C".
+- Under "Same person?" stands, opened anew: "**No member has said that another record is this person. / Records that may be the same person / Tobias Fenn** … Say whether they are the same". Ben's word, his passages and his reason are nowhere on the page, on neither of the two records; the pair is still offered as if nobody had looked; and there is no "Withdraw this claim", so a wrong "not the same" stands for good. The same by the code for "Unsure".
+- Should: every claim on the record with its grade, why and a way to withdraw it (dk21v7 "same as", "not the same as", "unsure"; 27322k "Withdraw a same-person claim"; j4vmk8; c8rw4e).
+- Cause: the page lists only `identityOf`, whose cluster keeps a "not the same as" only where both records are already joined by "same as" (`substrate/people/src/identity.ts:441-462`), and never an "unsure"; `ui/subjects/src/person-same.ts` reads no other list of claims, and `samePersonCandidates` leaves none out.
+- Picture: dup-graph.png
+- Unsure tried too: the same, shown nowhere. Once somebody adds "same as" through a third record both are shown well ("Undetermined, because members said both …"), and can be withdrawn; with that claim withdrawn, they are gone from the page again.
+
+## E9 — In the picture of connections a power is called "something owed" (weight 3, of an office)
+- `/app/person/ENT-2026-0008` (Harbour Master) and `/app/person/ENT-2026-0007` (Tobias Fenn), as ann. The power "lease a pier" (Bylaw No. 1241, clause 5: "The Harbour Master **may** lease a pier") stands in the picture as "Holds the power to → **something owed** / something in the record".
+- The gap that powers and duties go without their own name is known (explore, plan §5); what it says instead isn't so: what an office may do is nothing it owes. Should: "a power", or the plain "something in the record".
+- Picture: office.png, person.png
+
+## E10 — An obligation is entered with "the words that ask it" that the rule doesn't hold, and nobody is shown them (weight 3, of an office)
+- `/app/person/ENT-2026-0008` › Enter an obligation: rule Bylaw No. 1241; "The words that ask it" ("Copy them from the rule, as they stand there"): "The Harbour Master shall burn every lease."; what has to be done: "publish every lease of a pier"; Signing; 30 days; passage bylaw-1241.docx, clause 6. Taken at once, with no word; the duty then stood among the office's obligations.
+- Neither on the office's page, on the duty's (`/app/due-date/…`) nor on the bylaw's does "the words that ask it" appear, so another member can't see that they are wrong. Withdrawn afterward by "Withdraw this duty", which works.
+- Should: say that the rule's text, which is held, doesn't have these words; or show them beside the obligation ("what is asked of them and by which rule", 27322k).
+
+## E11 — Where somebody is chosen, two people of one name can't be told apart (weight 3, of whether two people are taken for one)
+- `/app/timeline/ENT-2026-0005` › Add who took part › Who took part, "Fenn", as ann. Stands there: "Tobias Fenn · Person / T. Fenn · Person / **Tobias Fenn · Person**", nothing else, no link. One holds the post of Harbour Master, the other has none; members have even said that they aren't the same. Whoever chooses must guess, and what he "signed" goes to one of them. The same in every such list (`ui/subjects/src/choosing.ts`): "The other record", "With", "Whom or what it is with"; and once chosen, "Tobias Fenn / Choose another" doesn't tell which either.
+- Should: what People's own row says ("Harbour Master, from April 1, 2024"), or, with nothing known, when it was added and by whom.
+- Picture: part-look.png
+- Beside it (weight 4): "What says so" in the same form offers "from a date that a document states", without naming the document.
+
+## E12 — A hearing still to come stands under "What they did" with nothing to say so (weight 3, of a court)
+- `/app/timeline/ENT-2026-0011` (Orrin v. City of Port Ellery), as ann, 31 December 2026. A Hearing recorded from order-MC-26-0142.pdf ("is set for a hearing on 21 January 2027") with "It took place, or is still to come as planned".
+- Stands there: "WHAT THEY DID / … / **January 21, 2027 / Hearing** / Capture B · order-MC-26-0142.pdf". The same look as the filing and the order, which took place; no line for today, no "still to come". The one choice that a member has for a thing planned is worded so that it leaves open whether it took place, and what they chose isn't shown.
+- Should: what is planned isn't told as done (hr9qj5 "What happened, in order"; z972r0): a mark on what lies ahead.
+- Picture: tl-suit.png
+
+## E13 — An event can be recorded from a document only by a detour that nobody is led through (weight 2)
+- `/app/timeline/ENT-2026-0005` › Record an event › A document › passage from minutes-2026-09-14.pdf, as ann. Stands there: "No date is recorded from this document yet. Record the one it states, then choose it here. / Record a date this document states". That link opens Find in this, an empty form ("Pick what to look for"); what was filled in on the timeline is gone, and nothing leads back.
+- There, for "Record a dated fact": (1) "For which question" says "**You may leave this as it is**", and the act then refuses: "Choose a question above first. A date is taken from a document only for a question that cites it." (2) With a question: "Refused. No member has cited or asked for this document, so no dates are taken from it. Cite it first." (3) So the minutes must first be cited, as "Supports" or "Cuts against", in a question that they may have nothing to do with (a court's order had to be cited in "Did the Selectboard vote on the lower rent of Pier 7?" to date a hearing). (4) Then the date can be recorded, and one goes back to the timeline by oneself and fills the form in again. Ten presses over three forms for one event of the minutes; a member of a team with no question can't do it at all.
+- Among the kinds of date there is no "Filed": the complaint's "filed on 5 October 2026" had to be entered as "Received".
+- Should: dmcqcw "The member records an event from a cited passage", in one place; the date read there. (Beside `nn913fa1k`, which is another button; that one's mend may cover the first part.)
+- Pictures: ev-passage.png, ev-date.png, date-noq.png
+
+## E14 — What was recorded of an event can't be put right: who signed, a link, its status (weight 2, of a named person)
+- `/app/timeline/ENT-2026-0005`, `/app/timeline/EVT-…` (the event's own page, every fold open), `/app/person/ENT-2026-0007`, as ann. After "Signed it: Tobias Fenn" was added to the signing (of two people of that name, chosen by guess, E11), there is no act on any of these pages to take it back or correct it; likewise for "Authorizes" between the vote and the signing, and for what became of an event (a hearing that is postponed later, a meeting entered twice).
+- Should: a way to correct each, with a reason, as every statement on the person's page has "Withdraw this statement" (c8rw4e "corrects a wrong match going forward"; the ops are there: `correctParticipant`, `withdrawEventRelation`, `setStatus`, `mergeEvents` in `substrate/time/contract.ts:930-1020`; no interface package asks for them).
+
+## E15 — A link between two events is recorded and then not shown on the timeline (weight 3)
+- `/app/timeline/ENT-2026-0005` › Link events: "Vote · September 14, 2026" Authorizes "Signing · September 1, 2026", my own word. "Recorded by ann". The timeline, opened anew, shows nothing of it at either event; nor does the page of the event ("What belongs to this event"). Only "Connections to…" shows it: "Vote → Authorizes → Signing, D".
+- And nothing remarks that the vote said to authorize came thirteen days after what it authorizes, where the dates of both stand on the same page.
+- Should: wmnd97 "The member links events: this payment was made under that resolution", on the timeline itself (hr9qj5).
+- Pictures: tl-linked.png, ev-signing.png, explore-vote.png
+
+## E16 — "Is given as the cause of", on one's own word, is refused without the reason (weight 3)
+- Same form: Signing "Is given as the cause of" Vote, "My own word, from what I know". Stands there: "Refused. Something needed for this is missing or not in a form that can be read. Check what you entered. If everything looks right, reload the page and try again. Nothing was changed." Everything was filled in; reloading helps nothing. A cause may rest only on a document, which nothing on the form says. (That a hunch of a cause can't be kept is named already, ztzkjx.)
+- Should: not offer "My own word" there, or say that a cause needs a source that states it.
+
+## E17 — An office is "Undetermined", without saying what is (weight 3, of an office)
+- `/app/people` with Show "Offices" or "Everything", and each office's own page, as ann. Stands there: "Town Clerk, City of Port Ellery · Office · **Undetermined, because no record covers that day**"; "Harbour Master / Office · **Undetermined, because the record of it has no certain dates** · named in no document you can see". Neither says what is undetermined nor which day; a reader takes the office itself, or its clerk, for in doubt. Below, the same page has the office "Part of City of Port Ellery, from May 1, 2019".
+- Should: name it, such as "Whether the office exists today: undetermined, because …" (the rule of "undetermined, because" says of what).
+- Picture: office.png, people-holders.png
+
+## E18 — A project's page has no "Timeline" until its objective names a subject, and says nothing of it (weight 3)
+- `/app/project/PROJ-…` (Pier 7), as ann, owner. "This project's work" lists Money trail, Public registers, Leads, Calculations, Proceedings, Standards; no Timeline; the same on "This project at a glance". hr9qj5's front door is '"Timeline" on any project, person, proceeding or contract', its first step ncvm6t "opens the timeline for a project".
+- Cause: `ui/projects/src/project-ground.ts:236` leaves the way out where `objective.scope.about` is empty, without a word on what would bring it.
+- Picture: tl-project.png is of an address typed by hand; the page itself: proj-choose.png
+
+## E19 — One court case is registered twice, by the same court and number, without a word (weight 3, of a court case)
+- `/app/proceeding`, as ann: "Enter a proceeding" › "Orrin v. City of Port Ellery" (in the list above already) › its page: forum Marlow County Court, number MC-26-0142, caption complaint-MC-26-0142.pdf page 1 › Register. Taken. The list then holds two of the case; parties, orders and dates of the one are not on the other, and there is no way to withdraw or join either.
+- The page says only "Look at the list above first, so that no proceeding is entered twice." The court and the number, by which a case is one (9f155y "court, number"), are compared with nothing.
+- Picture: proc-dup.png
+- Beside it (weight 4): a party entered wrongly can't be taken back on the case's page, and nothing says that it is done on the party's page ("Withdraw this statement" there works); in the picture of connections the case is "Orrin v. City of Port Ell… / **an event**".
