@@ -5744,7 +5744,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.project-dashboard.who": { en: "Who works on it" },
   "screen.objective.a-flow": { en: "A progression: steps that are to follow one another" },
   "screen.objective.about-look": { en: "Words in a name to look for" },
-  "screen.objective.about-none": { en: "It names nobody and nothing it is about." },
+  "screen.objective.about-none": { en: "It names nobody and nothing that you can see." },
   "screen.objective.about-off": { en: "Take off" },
   "screen.objective.about-off-means": {
     en: "Takes this off what the objective is about. Nothing changes until you save the objective.",
@@ -6507,6 +6507,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Lists what members wrote in this project, older words too, the newest first.",
   },
   "screen.project.there-already": { en: "Here already" },
+  "screen.project.tie-close": { en: "Related or close to" },
   "screen.project.tie-of-project": { en: "somebody who worked on the project" },
   "screen.project.tie-of-team": { en: "a member of the team" },
   "screen.project.tie-taken-back": { en: "The member has taken this tie back since:" },
@@ -6517,7 +6518,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "A tie is a connection of a member's to somebody or something the work is about. Each member decides whether to tell the project, and how they are named here.",
   },
   "screen.project.timeline-needs": {
-    en: "A timeline opens from here once the objective says whom or what it is about.",
+    en: "A timeline opens from here once the objective names somebody or something that you can see.",
   },
   "screen.project.title": { en: "Project" },
   "screen.project.told": { en: "What members reported and recalled" },

@@ -86,9 +86,17 @@ test("where something of a list is withheld, it isn't said to hold nothing", () 
     on({
       ...{ cases: cases(withheld), milestones: yes(page([], withheld)), selection: beside(page([], withheld)) },
       ...{ reports: beside(page([], withheld)), accounts: yes(page([], withheld)) },
+      evidence: yes({ ...page([]), sourceWithheld: withheld }),
     });
   const [whole, less] = [lists(false), lists(true)];
-  for (const none of ["cases-none", "milestones-none", "documents-none", "reports-none", "recalled-none"])
+  for (const none of [
+    "cases-none",
+    "questions-none",
+    "milestones-none",
+    "documents-none",
+    "reports-none",
+    "recalled-none",
+  ])
     assert.ok(whole.says(`screen.project.${none}`) && !less.says(`screen.project.${none}`), none);
   assert.ok(less.says("screen.projects.some-withheld"));
 });
@@ -103,7 +111,7 @@ test("a tie that a member told the project of is shown to those in it, under the
   const told = (all: readonly object[], position = "joined") => on({ ties: beside(all, [names]) }, position);
   const unnamed = told([tie({ project: true })]);
   assert.ok(unnamed.says("screen.project.ties") && unnamed.says("screen.project.tie-of-project"));
-  assert.ok(unnamed.says(codeWord("organisations", "related_to")) && unnamed.text.includes("Tobias Fenn"));
+  assert.ok(unnamed.says("screen.project.tie-close") && unnamed.text.includes("Tobias Fenn"));
   const named = told([tie({ member: "ben" }, { tie: "LINE-1", kind: "holds", capacity: "employee", withdrawn: AT })]);
   for (const key of ["screen.project.tie-work", codeWord("organisations", "employee"), "screen.project.tie-taken-back"])
     assert.ok(named.says(key), key);

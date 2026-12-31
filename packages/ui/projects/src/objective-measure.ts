@@ -209,7 +209,9 @@ function earlier(view: ObjectiveView): View {
     : state(asked(readings.history), ({ items, next, withheld, sourceWithheld }) =>
         together(
           items.length === 0
-            ? layout("small", said("screen.objective.history-none"))
+            ? withheld || sourceWithheld
+              ? null
+              : layout("small", said("screen.objective.history-none"))
             : layout(
                 "sheet",
                 ...items.map((one) => {

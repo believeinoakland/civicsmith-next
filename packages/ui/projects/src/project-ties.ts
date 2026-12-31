@@ -31,7 +31,11 @@ const whose = ({ shownAs }: Tie): View =>
       : said("team" in shownAs ? "screen.project.tie-of-team" : "screen.project.tie-of-project");
 /** What the tie is, as it is said of somebody else. */
 const kindOf = ({ kind }: Tie): Phrase =>
-  kind === "holds" ? "screen.project.tie-work" : codeWord("organisations", kind);
+  kind === "holds"
+    ? "screen.project.tie-work"
+    : kind === "related_to"
+      ? "screen.project.tie-close"
+      : codeWord("organisations", kind);
 
 const tieRow = (one: Tie, at: number, names: Answer<"labelsOf">): View =>
   row({
