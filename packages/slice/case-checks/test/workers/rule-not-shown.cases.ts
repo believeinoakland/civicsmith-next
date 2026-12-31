@@ -19,7 +19,7 @@ import { lawsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import * as C from "../../contract.ts";
 import { findingKey } from "../../src/chain.ts";
 import { determinedOn, ruledBy } from "./ruled.ts";
-import { CODE, choosing, composed, drafted, finding, kept, normIn, pause, wants, worded } from "./support.ts";
+import { CODE, choosing, composed, drafted, finding, kept, normIn, pause, standard, wants, worded } from "./support.ts";
 import { checksOf, NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
 
 const reason = "It says so.";
@@ -241,36 +241,45 @@ export const Cases = casesObject({
 
   // canon:zpzwpr — A member may record that a held version is known to be in force through a date
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
-  "a leg says that a rule binds only where the paper by which it was known to be in force may go too": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const board = await office(w);
-    const { document: minutes } = await capture(w, "https://port.example.gov/minutes", "The pier went unseen.");
-    const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
-    const { document: gazette } = await capture(w, "https://port.example.gov/gazette", "The rules are in force.");
-    const { document: letter } = await bring(w, "They are in force, as I was told.", { limitedTo: [TIPS] });
-    const rule = async (citation: string, source: string) => {
-      const period = { start: bound("2019-01-01", code), end: { stated: false } };
-      const norm = await normIn(w, code, { kind: "policy", citation, issuer: { entity: board }, period });
-      await w.done("ann", recordKnownThrough, { norm, through: "2021-01-01", source: first(source), reason });
-      return norm;
-    };
-    const legs = [await rule("Harbour rules 6", gazette), await rule("Harbour rules 7", letter)].map(
-      (norm) => ({ target: { kind: "standard", norm, portion: null } }) as never,
-    );
-    const question = await finding(w, legs, { about: [{ entity: board }] as never });
-    const acted = { first: "2020-06-01", last: "2020-06-30", shownBy: [minutes] };
-    slotsOf(w).offices = () => [
-      ...[
-        { determination: "DTM-1" as Id<string>, office: board as EntityId, findings: [question as QuestionId], acted },
-      ],
-    ];
-    const made = await composed(w, await drafted(w, [question], [code]));
-    const answers = (made.evidence.facts.chain ?? assert.fail(wants(made).join())).flatMap((one) =>
-      one.legs.flatMap((leg) => ("standard" in leg ? [leg.standard.binding.answer] : [])),
-    );
-    assert.deepEqual([answers, disclosed(made)], [["binds", "undetermined"], []]);
-  },
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a leg says that a rule binds only where the paper by which it was known to be in force may go too, which the words of a standard that is sold may":
+    async (state, env) => {
+      const w = world(state, env);
+      const board = await office(w);
+      const { document: minutes } = await capture(w, "https://port.example.gov/minutes", "The pier went unseen.");
+      const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
+      const { document: gazette } = await capture(w, "https://port.example.gov/gazette", "The rules are in force.");
+      const { document: letter } = await bring(w, "They are in force, as I was told.", { limitedTo: [TIPS] });
+      const { document: own } = await capture(w, "https://port.example.gov/lamps", "PC 7 is in force. Lamps are lit.");
+      const issuer = { entity: board };
+      const known = async (norm: string, source: string) => {
+        await w.done("ann", recordKnownThrough, { norm, through: "2021-01-01", source: first(source), reason });
+        return norm;
+      };
+      const from = (document: string) => ({ start: bound("2019-01-01", document), end: { stated: false } });
+      const rule = async (citation: string, source: string) =>
+        known(await normIn(w, code, { kind: "policy", citation, issuer, period: from(code) }), source);
+      const legs = [
+        await rule("Harbour rules 6", gazette),
+        await rule("Harbour rules 7", letter),
+        await known(await normIn(w, own, { ...standard(), issuer, period: from(own) }, 1), own),
+      ].map((norm) => ({ target: { kind: "standard", norm, portion: null } }) as never);
+      const question = await finding(w, legs, { about: [{ entity: board }] as never });
+      const acted = { first: "2020-06-01", last: "2020-06-30", shownBy: [minutes] };
+      slotsOf(w).offices = () => [
+        ...[
+          {
+            determination: "DTM-1" as Id<string>,
+            office: board as EntityId,
+            findings: [question as QuestionId],
+            acted,
+          },
+        ],
+      ];
+      const made = await composed(w, await drafted(w, [question], [code]));
+      const answers = (made.evidence.facts.chain ?? assert.fail(wants(made).join())).flatMap((one) =>
+        one.legs.flatMap((leg) => ("standard" in leg ? [leg.standard.binding.answer] : [])),
+      );
+      assert.deepEqual([answers, disclosed(made)], [["binds", "undetermined", "binds"], []]);
+    },
 });

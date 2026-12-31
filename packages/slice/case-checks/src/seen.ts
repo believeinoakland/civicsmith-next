@@ -36,6 +36,16 @@ export const ownSight = ({ given }: State, project: Id<string>): CallContext =>
     sight: { projects: [project], skeleton: [], administers: false },
   }) as unknown as CallContext;
 
+/** The same sight as norms and whom they bind are asked with. It stays the scheduler's call, since of a text kept inside the
+ *  team only that call and a member's own are told of the portions, the overrides and what says that it was known to be in
+ *  force: by the sight above a rule of such a text would read as though a paper were hidden. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const ownSightOfRules = ({ given }: State, project: Id<string>): CallContext =>
+  ({
+    ...given.whole(),
+    sight: { projects: [project], skeleton: [], administers: false },
+  }) as unknown as CallContext;
+
 /** Whether a member limited a document to named projects, whoever asks. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const isLimited = ({ given }: State, document: string): boolean =>

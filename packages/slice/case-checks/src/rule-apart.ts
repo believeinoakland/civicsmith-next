@@ -19,7 +19,7 @@ import { lawApartStated } from "./conflicts.ts";
 import type { At } from "./legs.ts";
 import type { Making } from "./making.ts";
 import type { FindingPin, Pins } from "./pins.ts";
-import { ownSight } from "./seen.ts";
+import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
 
@@ -58,7 +58,7 @@ function turnsOf(state: State, sights: readonly CallContext[], { norm, path, bod
 }
 const DAY = 86_400_000;
 const dayBefore = (day: string): string => new Date(Date.parse(day) - DAY).toISOString().slice(0, 10);
-const sightsOf = (state: State, project: Id<string>) => [ownSight(state, project), state.given.whole()] as const;
+const sightsOf = (state: State, project: Id<string>) => [ownSightOfRules(state, project), state.given.whole()] as const;
 /** Whether, on one of the days at least by which the case tells it, the whole record tells otherwise how a rule stood than
  *  the project's own sight does: `null` where it doesn't, else what tells of another sight whether it sees that too. */
 function apartOn(state: State, project: Id<string>, rule: Rule, on: On) {
