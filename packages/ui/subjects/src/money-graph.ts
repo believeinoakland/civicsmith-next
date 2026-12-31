@@ -16,7 +16,18 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { amountOf, type Known, type MoneyView, partySaid, periodOf } from "./money-page.ts";
-import { atTimes, gapless, inLine, kindWord, labelSaid, type Named, type Names, note, removedSaid, UNTOLD } from "./parts.ts";
+import {
+  atTimes,
+  gapless,
+  inLine,
+  kindWord,
+  labelSaid,
+  type Named,
+  type Names,
+  note,
+  removedSaid,
+  UNTOLD,
+} from "./parts.ts";
 
 /** The most figures in one picture. */
 const LINES = 60;
@@ -100,6 +111,17 @@ function lineFor({ from, to, figures }: Between): Connection {
   };
 }
 
+/** The lines of the picture: one for each pair and direction, however many figures it stands for. */
+export function linesOf(figures: readonly Known[]): readonly Connection[] {
+  const between = new Map<string, Between>();
+  for (const one of figures) {
+    const [from, to] = [keyOf(one.fact, one.fact.payer, "payer"), keyOf(one.fact, one.fact.payee, "payee")];
+    const pair = `${from} > ${to}`;
+    between.set(pair, { from, to, figures: [...(between.get(pair)?.figures ?? []), one] });
+  }
+  return [...between.values()].map(lineFor);
+}
+
 /** The things the asks of a center's own figures go by: only somebody or something the record follows can be asked of. */
 export const followed = (trail: readonly string[]): readonly string[] => trail.filter((key) => key.startsWith("ENT-"));
 
@@ -118,18 +140,13 @@ export function pictureOn({ memory, remember, readings, liking }: MoneyView, own
   const shown = all.slice(0, LINES);
   const things = new Map<string, GraphThing>();
   const count = new Map<string, number>();
-  // One line for each pair and direction, however many figures it stands for.
-  const between = new Map<string, Between>();
-  for (const one of shown) {
-    const { fact, names } = one;
+  for (const { fact, names } of shown) {
     const [from, to] = [keyOf(fact, fact.payer, "payer"), keyOf(fact, fact.payee, "payee")];
     if (!things.has(from)) things.set(from, thingFor(from, fact.payer, names));
     if (!things.has(to)) things.set(to, thingFor(to, fact.payee, names));
     count.set(from, (count.get(from) ?? 0) + 1);
-    const pair = `${from} > ${to}`;
-    between.set(pair, { from, to, figures: [...(between.get(pair)?.figures ?? []), one] });
   }
-  const steps = [...between.values()].map(lineFor);
+  const steps = linesOf(shown);
   const center = [...count].toSorted(([, one], [, other]) => other - one)[0]?.[0];
   if (center === undefined) return note("screen.money.graph-none");
   // One that a later reading no longer has keeps its place, unnamed: the picture can't be drawn without it.
