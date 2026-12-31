@@ -57,7 +57,7 @@ export const Cases = casesObject({
       ];
       assert.deepEqual(await told(w, "bo"), his);
       // One he isn't told of is as one never held, wherever he names it.
-      assert.deepEqual(await told(w, "bo", false, whole), await told(w, "bo", false, "proposal-none"));
+      assert.deepEqual(await told(w, "bo", false, whole), await told(w, "bo", false, `proposal-${"0".repeat(32)}`));
       assert.deepEqual(await told(w, "bo", false, beside), his.slice(1));
       assert.equal(await w.refused("bo", C.acceptStep, { proposal: whole, ...AS_PROPOSED }), "proposal_unknown");
       assert.equal(await w.refused("bo", C.declineStep, { proposal: whole, reason: null }), "proposal_unknown");
