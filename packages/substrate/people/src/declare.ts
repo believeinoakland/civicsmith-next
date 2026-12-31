@@ -91,6 +91,7 @@ export const PEOPLE_EXPORT_CLASSES: typeof C.PEOPLE_EXPORT_CLASSES = Object.free
   contact: "never",
   source_link: "leaves_locked",
   source_link_removed: "leaves_locked",
+  source_link_read: "leaves_locked",
   person_removed: "administrators_only",
   contact_removed: "never",
 });
@@ -142,6 +143,9 @@ const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: 
 /** An act that another act of this package takes back. */
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
+/** An act that only notes what was read. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
 /** Declares an authored op, admitted in a member's own session. */
 function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
@@ -250,6 +254,11 @@ export const linkSourceToPerson: typeof C.linkSourceToPerson = authoredOp("link_
 
 export const parseSourceLinksOf = parser<Args<typeof C.sourceLinksOf>>({ source: "text?", person: "text?" });
 export const sourceLinksOf: typeof C.sourceLinksOf = lookOp("source_links_of", parseSourceLinksOf);
+
+/** It adds a line to the log of the link's readings, and changes nothing else. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+export const parseReadSourceLink = parser<Args<typeof C.readSourceLink>>({ link: "text" });
+export const readSourceLink: typeof C.readSourceLink = authoredOp("read_source_link", parseReadSourceLink, OBSERVATION);
 
 // ---- expunging ----
 

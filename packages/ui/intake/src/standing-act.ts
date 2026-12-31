@@ -404,7 +404,12 @@ export function sweepShown(view: Watching, sweep: Sweep, standings: Standings): 
       ),
       facts([
         ...sweepFields(sweep),
-        ["screen.watched.turn", turnOf(running).map((one) => (one === null ? null : [one, space]))],
+        // Of one that was taken out of force, `not_in_force` says no more than its state, and its word is of one that
+        // nobody ever put in force.
+        [
+          "screen.watched.turn",
+          stands === "out_of_force" ? op(stands) : turnOf(running).map((one) => (one === null ? null : [one, space])),
+        ],
         ["screen.watched.waiting", waiting === null ? op("backlog_unread") : called(String(waiting))],
         ["screen.watched.for", projectNamed(project, standings)],
         ["screen.watched.under", behind(sweep.behind)],

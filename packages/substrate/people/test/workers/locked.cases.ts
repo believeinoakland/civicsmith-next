@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type LockedRow, purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { expungeOfPerson, linkSourceToPerson, peopleLocked, type SourceLink, sourceLinksOf } from "../../contract.ts";
+import {
+  expungeOfPerson,
+  linkSourceToPerson,
+  peopleLocked,
+  type SourceLink,
+  type SourceLinkHeld,
+  sourceLinksOf,
+} from "../../contract.ts";
 import { entity, looked, type Options, TEAM, value, type World, world, wrote } from "./support.ts";
 
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
@@ -21,8 +28,23 @@ async function linking(s: DurableObjectState, options: Options = {}) {
   return { w, pat, link };
 }
 
-const linksOf = (w: World, person: string, ctx: World["ctx"]["ann"]) =>
-  looked<unknown, readonly SourceLink[], string>(w, sourceLinksOf, { source: null, person }, ctx);
+/** The links of a person that govern and that the member may read, as their part of a copy holds them, by their source:
+ *  by the op each would be read, which is written down. The op tells of as many. */
+async function linksOf(w: World, person: string, ctx: World["ctx"]["ann"]): Promise<readonly SourceLink[]> {
+  const rows = peopleLocked(w.people)
+    .seen(ctx)
+    .filter(({ table, row }) => table === "source_link" && row.person === person)
+    .map(({ row }) => ({ ...row, sight: JSON.parse(String(row.sight)) }) as unknown as SourceLink)
+    .sort((a, b) => (a.source < b.source ? -1 : 1));
+  const told = await looked<unknown, readonly SourceLinkHeld[], string>(
+    w,
+    sourceLinksOf,
+    { source: null, person },
+    ctx,
+  );
+  assert.equal(told.length, rows.length);
+  return rows;
+}
 
 const evidence = (rows: readonly LockedRow[]) => rows.map(({ table, row }) => [table, row.evidence]);
 

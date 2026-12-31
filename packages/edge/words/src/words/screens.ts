@@ -658,7 +658,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.add.account-is": {
     en: "Your account is testimony, always grade D: it rests on your word, which is hard for others to check and is no doubt of you. A document or another member's account that says the same makes the finding stronger. Its words are never changed.",
   },
+  "screen.add.account-kept": { en: "Kept to" },
   "screen.add.account-needed": { en: "Write down what you saw or heard first." },
+  "screen.add.account-open": { en: "The whole team can see it" },
+  "screen.add.account-taken-back": { en: "You took it back on" },
+  "screen.add.accounts": { en: "What you recorded" },
+  "screen.add.accounts-none": { en: "You have recorded nothing that you saw or heard yet." },
   "screen.add.add-file": { en: "Add this file" },
   "screen.add.address": { en: "Address" },
   "screen.add.address-help": {
@@ -790,7 +795,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.add.record": { en: "Record what you saw" },
   "screen.add.recorded": { en: "Your account is recorded." },
   "screen.add.recorded-says": {
-    en: "It stands under your name. If you find a mistake, you can take it back with a reason and record another.",
+    en: "It stands under your name, and below. If you find a mistake, you can take it back there with a reason and record another.",
   },
   "screen.add.registers": { en: "The public registers your team brings in and watches." },
   "screen.add.relays": { en: "Whose words are in it" },
@@ -984,6 +989,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.file.held-none": { en: "No file you can see is held back." },
   "screen.file.held-purpose": { en: "Here are the files a scanner found something in, until they are released." },
   "screen.file.held-title": { en: "Files held back" },
+  "screen.file.held-with": { en: "A file held with" },
   "screen.file.held-with-it": { en: "another file held with it" },
   "screen.file.high": { en: "High risk" },
   "screen.file.high-means": {
@@ -2515,7 +2521,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.intake.until": { en: "until" },
   "screen.intake.vouch-one": { en: "Vouch for it" },
   "screen.intake.vouch-several": { en: "Vouch for these" },
-  "screen.intake.waits-in-held": { en: "It waits among the held captures until a member vouches for it." },
+  "screen.intake.waits-in-held": {
+    en: "It waits among the held captures until a member vouches for it, which takes a copy graded B.",
+  },
   "screen.intake.what-next": { en: "What you can do:" },
   "screen.intake.which-demand": { en: "Which demand" },
   "screen.intake.which-kind": { en: "What kind of demand" },
@@ -2563,6 +2571,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.inbox.new": { en: "New" },
+  "screen.inbox.no-project": { en: "No project" },
   "screen.inbox.no-secret": {
     en: "The sender gave no secret phrase, so it can't be told whether anything else came from them.",
   },
@@ -2580,7 +2589,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.inbox.open-source": { en: "Open the source" },
   "screen.inbox.others": { en: "Other material from this sender" },
-  "screen.inbox.others-none": { en: "Nothing else is known to have come with this secret phrase." },
+  "screen.inbox.others-none": { en: "Nothing else that you can see came with this secret phrase." },
   "screen.inbox.purpose": {
     en: "Here is what people handed to your team. Look it over, then move it into the record or discard it with a reason.",
   },
@@ -2596,7 +2605,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.inbox.removed-by": { en: "Removed for good by {member}" },
   "screen.inbox.same-secret": {
-    en: "Whatever is listed here came with the same secret phrase. That says it is the same sender. It says nothing about who they are.",
+    en: "Whatever is listed here came with the same secret phrase. That shows only that whoever sent it had the phrase. It says nothing about who they are.",
   },
   "screen.inbox.secret": { en: "Called" },
   "screen.inbox.secret-of": { en: "Gave a secret phrase, and is called" },
@@ -2604,9 +2613,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Whatever comes with the same secret phrase has this same name, unless your team's record was moved in between. The same secret phrase was given, and that says nothing about who they are.",
   },
   "screen.inbox.see-doorbell": { en: "See that page" },
-  "screen.inbox.see-others": { en: "See this sender's other material" },
+  "screen.inbox.see-others": { en: "See what else came with this secret phrase" },
   "screen.inbox.see-others-means": {
-    en: "Lists what came with the same secret phrase, and how far its sender is known.",
+    en: "Lists what you can see that came with the same secret phrase, and how far its source is known.",
   },
   "screen.inbox.set-by": { en: "Set by {member}" },
   "screen.inbox.show": { en: "Show" },
@@ -2630,6 +2639,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.inbox.unnamed": { en: "A message, or a file with no name" },
   "screen.inbox.view-says": { en: "Read it here before you move it in. This view can't harm your device." },
   "screen.inbox.was-removed": { en: "Something that was removed for good" },
+  "screen.inbox.which-project": { en: "The project it is for" },
+  "screen.inbox.which-project-help": { en: "Leave it blank if it is for none. The inbox can be sorted by it." },
   "screen.inbox.words-alone": { en: "A message with no file" },
   "screen.source.a-detail": { en: "something about them" },
   "screen.source.agreed-public": { en: "They agreed that anyone may be told" },
@@ -2658,6 +2669,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.source.audience-needed": { en: "Choose who may be told first." },
   "screen.source.became-known": { en: "What became known" },
+  "screen.source.before-entry": { en: "a day before the detail itself was recorded" },
   "screen.source.by-secret": { en: "By their own secret phrase" },
   "screen.source.came": { en: "The one that came in" },
   "screen.source.claim-needed": { en: "Say who claims it, and on which day, first." },
@@ -2755,9 +2767,17 @@ const INSIDE_SCREEN_WORDS = {
     en: "Only the members you name can read this. Saying it again for the same person takes the place of what was said before, which is kept.",
     protected: true,
   },
+  "screen.source.person-card": { en: "A person your team's record is about." },
+  "screen.source.person-more": {
+    en: "More people have this in their name. Write more of the name if the right one isn't here.",
+  },
   "screen.source.person-name": { en: "Name" },
   "screen.source.person-needed": { en: "Choose the person first." },
-  "screen.source.person-none": { en: "Your team's record holds nobody by that name." },
+  "screen.source.person-none": {
+    en: "Your team's record holds nobody with this in their name. Try a part of it, as it is written there.",
+  },
+  "screen.source.person-reads": { en: "Who has read this" },
+  "screen.source.person-said": { en: "This source is said to be somebody your team's record is about." },
   "screen.source.person-says": { en: "If this source is somebody your team's record is about, you can say so." },
   "screen.source.pseudonym": { en: "Your team calls them" },
   "screen.source.public-at": { en: "Where anyone can already read it" },
@@ -2831,6 +2851,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.source.store": { en: "Store what it is, for the members I list" },
   "screen.source.stored": { en: "Whether to store it" },
   "screen.source.stored-needed": { en: "Say whether to store it first." },
+  "screen.source.that-person": { en: "That person" },
   "screen.source.title": { en: "A source" },
   "screen.source.to-everyone": { en: "for everyone" },
   "screen.source.to-team": { en: "for the team" },
@@ -2984,6 +3005,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Your team's Civicsmith held this look back, so as not to ask the site too often. It says nothing of the site.",
   },
   "screen.watched.how-often": { en: "How often" },
+  "screen.watched.https": { en: "Begin it with https://" },
   "screen.watched.is-held": { en: "Your team holds it" },
   "screen.watched.is-paused": { en: "Watching is paused." },
   "screen.watched.is-running": { en: "Watching is running." },
@@ -2999,6 +3021,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.watched.lede": {
     en: "Every address your team's Civicsmith checks for a new version, and when it will next look.",
   },
+  "screen.watched.look-again": { en: "This needs another look." },
   "screen.watched.looks": { en: "Every look" },
   "screen.watched.looks-none": { en: "Nobody has looked yet." },
   "screen.watched.may-need": { en: "Something about it may need a look" },
@@ -4133,6 +4156,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.again": { en: "{member} asked for it to be read again on" },
   "screen.document.against-the-reading-before": { en: "Against the reading before:" },
   "screen.document.another-team": { en: "another team" },
+  "screen.document.archive-failed": { en: "No web archive saved it:" },
   "screen.document.archive-held": { en: "A web archive saved a copy" },
   "screen.document.archive-says": {
     en: "A public web archive can visit this address and publish a copy. Anybody can then see that somebody was interested in this page.",
@@ -4165,7 +4189,6 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.asserted": { en: "Connections somebody states" },
   "screen.document.asserted-none": { en: "Nobody has stated a connection of this document." },
-  "screen.document.attest-failed": { en: "It could not be had:" },
   "screen.document.attest-later": { en: "Nobody could be asked just now. It is asked for by itself, at the latest at" },
   "screen.document.authority": { en: "Say who issued this document" },
   "screen.document.authority-act": { en: "Record who issued it" },
@@ -4484,13 +4507,22 @@ const INSIDE_SCREEN_WORDS = {
     en: "The page carried this address, and the record holds that. It doesn't hold what is there now: that may have changed, and nobody in your team has checked it.",
     protected: true,
   },
-  "screen.document.limit-from-project": { en: "To keep this document to one project, open it from that project." },
   "screen.document.limit-here": { en: "Keep it to this project" },
   "screen.document.limit-most": { en: "The most that is read is" },
+  "screen.document.limit-none": { en: "You have joined no project that it could be kept to." },
+  "screen.document.limit-public": {
+    en: "It came from a public address, or was published at one, so it can't be kept to certain projects.",
+  },
   "screen.document.limit-says": {
     en: "From then on only members of the project you came from would see it, and the administrators and the founder, unless the project is hidden. Others on your team may have read it already.",
   },
   "screen.document.limit-size": { en: "What was measured is" },
+  "screen.document.limit-to": { en: "Keep it to some projects" },
+  "screen.document.limit-to-means": { en: "Lets you pick the projects, before anything is done." },
+  "screen.document.limit-to-says": {
+    en: "From then on only members of the projects you pick would see it, and the administrators and the founder, unless the project is hidden. Others on your team may have read it already.",
+  },
+  "screen.document.limit-which": { en: "Projects to keep it to" },
   "screen.document.limited": {
     en: "It is kept to certain projects, and only whoever can see into one of them can see it. Those you can see:",
     protected: true,
@@ -4595,13 +4627,26 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.named-less": { en: "No longer read there: {count}" },
   "screen.document.named-no-longer": { en: "The document no longer names it" },
   "screen.document.names": { en: "People and organizations it names" },
+  "screen.document.names-as": { en: "The name, as it stands there" },
+  "screen.document.names-as-help": { en: "Write it as the document does." },
+  "screen.document.names-by-hand": { en: "Say whom a passage names" },
+  "screen.document.names-choose": { en: "Choose the passage in the text above first. Then say here whom it names." },
   "screen.document.names-grades": {
     en: "The grade on a name says how the match was made: A by an identifier the source itself uses, down to D, a member's word. It says nothing about how far to trust the document.",
   },
+  "screen.document.names-in-part": { en: "Names could not be looked for in all of it" },
   "screen.document.names-means": {
     en: "Whom and what your team follows that this document names, and how each was matched.",
   },
   "screen.document.names-none": { en: "No name in it was matched to somebody or something your team follows." },
+  "screen.document.names-none-in-parts": {
+    en: "Names were looked for in parts of it only, and none was matched to somebody or something your team follows.",
+  },
+  "screen.document.names-not-looked": { en: "Names could not be looked for in it" },
+  "screen.document.names-not-there": { en: "Write the name as it stands in the passage you chose." },
+  "screen.document.names-unasked": { en: "Nobody has had names looked for in it yet." },
+  "screen.document.names-waiting": { en: "Names are being looked for in it." },
+  "screen.document.names-who-needed": { en: "Look them up and choose them first." },
   "screen.document.newer-more": { en: "There are more newer copies than were compared." },
   "screen.document.newer-none": { en: "No newer copy is held that you can see." },
   "screen.document.newer-untold": { en: "because the history of the address could not be read" },
@@ -4638,6 +4683,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.not-read-says": {
     en: "These words can't be searched or cited yet. The file itself keeps everything.",
   },
+  "screen.document.origin-none": {
+    en: "The places your team works in name no records system yet, so there is none to choose.",
+  },
+  "screen.document.reader-refused": { en: "The program that reads pictures of pages refused it" },
   "screen.document.stated": { en: "What members state of it" },
   "screen.document.stated-back": { en: "Taken back" },
   "screen.document.stated-back-on": { en: "Taken back on" },
@@ -4647,6 +4696,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.stated-unread": {
     en: "Nothing is read at that place now, so it can't be told whether these words still stand there.",
   },
+  "screen.document.text-no-words": { en: "No words of it were read" },
   "screen.document.text-noted": { en: "What else to know of its text" },
   "screen.document.text-noted-says": { en: "No words are missing for any of this." },
   "screen.document.note-stayed-behind": {
@@ -4665,12 +4715,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.open-passage-means": { en: "Shows the words of the passage and what you can do with it." },
   "screen.document.optional": { en: "You can leave this empty." },
   "screen.document.origin-act": { en: "Say where this document came from" },
-  "screen.document.origin-help": { en: "For example, the city's records portal." },
-  "screen.document.origin-needed": { en: "Name the office or system it came from first." },
+  "screen.document.origin-help": { en: "The systems that the places your team works in name." },
+  "screen.document.origin-needed": { en: "Choose the system it came from first." },
   "screen.document.origin-says": {
     en: "A later statement is added beside an earlier one. Nothing said before is removed.",
   },
-  "screen.document.origin-system": { en: "The office or system it came from" },
+  "screen.document.origin-system": { en: "The system it came from" },
   "screen.document.origin-unseen": {
     en: "It was made from a document you can't see, so how that one came in is not told here.",
   },
@@ -4952,6 +5002,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.this-copy": { en: "This copy" },
   "screen.document.this-copy-means": { en: "What you can do with this copy itself, apart from reading and citing it." },
   "screen.document.timestamp": { en: "Get an independent timestamp" },
+  "screen.document.timestamp-failed": { en: "No timestamp could be had:" },
   "screen.document.timestamp-held": { en: "A timestamp service saw it" },
   "screen.document.timestamp-says": {
     en: "A timestamp from outside answers one question: did these exact bytes exist by then? It helps if somebody later says that the copy was changed. It doesn't show where the copy came from, or that what it states is true.",
@@ -5028,6 +5079,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Every copy your team holds of this address, newest first. A newer copy never replaces an older one.",
   },
   "screen.document.vouch": { en: "Vouch for this copy" },
+  "screen.document.vouch-not": {
+    en: "Only a copy graded B can be vouched for, and this one is graded lower. If whoever issued it has published it, capture it from there and vouch for that copy.",
+  },
   "screen.document.vouched-text": { en: "{member} confirmed that this matches the page, on" },
   "screen.document.watch-not-running": { en: "It is not looked at now." },
   "screen.document.watch-page": { en: "How to take the page each time" },
@@ -5157,6 +5211,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.contradiction.kind-unworded": { en: "because this kind of document has no word here yet" },
   "screen.contradiction.lies-elsewhere": { en: "It lies in more of your project's work than is listed here." },
   "screen.contradiction.limited": { en: "Not everybody may see both of these" },
+  "screen.contradiction.look-for-date": { en: "Look for its date in it" },
   "screen.contradiction.machine-judged": { en: "The assistant judged this. It is no finding:" },
   "screen.contradiction.member-raised": { en: "{member} set the two beside each other on" },
   "screen.contradiction.member-said": { en: "{member} said how they differ." },
@@ -5164,6 +5219,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.contradiction.names-persons-help": {
     en: "No public role is recorded for them, so naming them is your choice.",
   },
+  "screen.contradiction.no-date": { en: "because no date of it is recorded yet" },
   "screen.contradiction.no-falsifier": { en: "Nobody can say what would change it." },
   "screen.contradiction.no-responses": { en: "Nobody has answered yet." },
   "screen.contradiction.no-version": {

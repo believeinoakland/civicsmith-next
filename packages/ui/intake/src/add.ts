@@ -20,8 +20,8 @@ import { type Adding, filedFor, type Memory, openedFrom, type Reads, UNBEGUN, ty
 import { fromAddress } from "./address.ts";
 import { brokenOff, fromFile } from "./bring.ts";
 import { OPS } from "./ops.ts";
-import { AT, pageAt, standingOf, toRegisters } from "./parts.ts";
-import { whatISaw } from "./saw.ts";
+import { AT, pageAt, standingOf, toRegisters, withProjects } from "./parts.ts";
+import { accounts, whatISaw } from "./saw.ts";
 import { logins, requests } from "./standing.ts";
 
 const WAYS = [
@@ -29,7 +29,7 @@ const WAYS = [
   { value: "file", words: "screen.add.from-file" },
   { value: "saw", words: "screen.add.from-seeing" },
 ] as const satisfies readonly { readonly value: Way; readonly words: string }[];
-/** How many requests a page shows, and how many questions are offered to choose from. */
+/** How many requests, or accounts of the member's own, a page shows, and how many questions are offered to choose from. */
 const REQUESTS = 10;
 const QUESTIONS = 100;
 
@@ -60,7 +60,7 @@ function body(view: Adding): View {
     case "file":
       return together(fromFile(view), layout("sheet", toHeld), brokenOff(view));
     case "saw":
-      return whatISaw(view);
+      return together(whatISaw(view), accounts(view));
   }
 }
 
@@ -96,6 +96,12 @@ export const add: Screen<Reads, Memory> = {
       ...(memory.way === "file" && {
         uploads: look(OPS.openUploads, {}),
         parts: look(OPS.sourcePartStanding, {}),
+      }),
+      ...(memory.way === "saw" && {
+        accounts: withProjects(
+          look(OPS.myObservations, { after: pageAt(memory.turnedAccounts), limit: REQUESTS }),
+          ({ items }) => items.map(({ keptTo }) => keptTo),
+        ),
       }),
     };
     return asked as { readonly [K in keyof Reads]: Ask<Reads[K]> };

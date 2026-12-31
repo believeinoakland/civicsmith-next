@@ -187,13 +187,22 @@ export type SystemOfAddress = (address: string) => string | null;
 // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
 export type KnownSystem = (system: string) => boolean;
 
+/** A records system that the team's jurisdiction profiles name: the origin it is declared by, and what a person calls
+ *  it. */
+export type SystemNamed = { readonly system: string; readonly name: string };
+/** Answers the origin systems that the team's jurisdiction profiles name, each once, in their order: those that
+ *  `KnownSystem` knows. */
+// canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
+export type SystemsNamed = () => readonly SystemNamed[];
+
 /** What this package is given at startup: its store handle; its own space of the files the system derives from the
  *  captured ones (`kernel/store`'s `derived`); its holds on ops, the record (of no bundle type, to read by and to
  *  register its kind of edge) and the scheduler; the handles of provenance, fetch, attestations and the log of looks;
  *  the hold on the captured files (`fileHold` of `intake/captured-files`), capture's handle with its hold
  *  (`captureHold` of `intake/capture`), and gathering's handle; the edge kind of a link the source made
  *  (`substrate/ties`' `links_to`); the reader of the contribute capability; those of an address's origin system and of
- *  the systems there are; the clock and the randomness. */
+ *  the systems there are, and what they are called (none are offered where it is left out); the clock and the
+ *  randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
 export type ReviewStart = {
@@ -215,6 +224,7 @@ export type ReviewStart = {
   readonly contribute: ContributeReader;
   readonly systemOf: SystemOfAddress;
   readonly systemKnown: KnownSystem;
+  readonly systemsNamed?: SystemsNamed;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -1138,14 +1148,15 @@ export type OriginDeclared = {
   readonly reason: string;
 };
 /** Takes a document, and answers the origin system it stands under now, by a member's declaration or by its address,
- *  `null` where it is undetermined, as `originReader` reads it; and every declaration made of it, newest first.
- *  Admitted to a member's session. */
+ *  `null` where it is undetermined, as `originReader` reads it; every declaration made of it, newest first; and the
+ *  systems there are, by which `declareOrigin` takes one, the same for every document. Admitted to a member's session. */
 // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
 export const originsDeclared: Op<
   { readonly document: string },
   {
     readonly origin: { readonly system: string; readonly by: "declaration" | "address" } | null;
     readonly declared: readonly OriginDeclared[];
+    readonly systems: readonly SystemNamed[];
   },
   ArgumentsMalformed | NotASession | DocumentUnknown,
   "look"

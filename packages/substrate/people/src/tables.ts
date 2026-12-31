@@ -137,6 +137,21 @@ export const SOURCE_LINK_REMOVED = table(
   "exempt",
 );
 
+/** Each time a member was shown whom a link joins and what shows it: an opaque id of its own, the pair's id here (`link`),
+ *  by which it goes with the links and which no part holds, the link that was read, who read it and when. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const SOURCE_LINK_READ = table(
+  "source_link_read",
+  "leaves_locked",
+  "mutable",
+  ["link"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (read TEXT PRIMARY KEY, link TEXT NOT NULL, version TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_link ON ${t} (link)`,
+  ]),
+);
+
 /** The shape of a table of what is kept of things removed for good, each beside its tombstone: an opaque id of its own,
  *  the id the tombstone's key holds, what kind of thing it was, the person it is told of, how many documents it was
  *  seen by, and the events (as JSON). Who removed it, when and on what ground is the tombstone's to say; whom else it
@@ -202,6 +217,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SOURCE_LINK,
   SOURCE_LINK_REPLACED,
   SOURCE_LINK_REMOVED,
+  SOURCE_LINK_READ,
   PERSON_REMOVED,
   PERSON_REMOVED_DOCUMENT,
   CONTACT_REMOVED,

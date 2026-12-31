@@ -22,7 +22,7 @@ import { accept, must } from "./outcome.ts";
 import { namesReader, openedPrint, replaceLink } from "./people.ts";
 import { idText, json, keysAre, memberText, text } from "./shapes.ts";
 import { PeopleState, runIn } from "./state.ts";
-import { SOURCE_LINK, SOURCE_LINK_REMOVED, SOURCE_LINK_REPLACED } from "./tables.ts";
+import { SOURCE_LINK, SOURCE_LINK_READ, SOURCE_LINK_REMOVED, SOURCE_LINK_REPLACED } from "./tables.ts";
 
 /** Whose writes these are: no member's, since the member who opens their part made none of what is in it. */
 const ITSELF = must(parseActor(PACKAGE_NAME), "the package's name as an actor");
@@ -101,7 +101,12 @@ export function seenLocked(state: PeopleState, ctx: CallContext): readonly Locke
   });
   const locked = (table: TableDeclaration, rows: readonly Row[]): readonly LockedRow[] =>
     rows.map((row) => ({ table: table.name, key: text(row.version), row }));
+  const versions = new Set([...governing, ...(replaced as readonly Row[])].map((row) => text(row.version)));
+  const reads = state
+    .rows(sql`SELECT read, version, by_member, at FROM ${SOURCE_LINK_READ} ORDER BY at, read`)
+    .filter((row) => versions.has(text(row.version)));
   return [
+    ...reads.map((row) => ({ table: SOURCE_LINK_READ.name, key: text(row.read), row })),
     ...locked(SOURCE_LINK, governing),
     ...locked(SOURCE_LINK_REPLACED, replaced),
     ...locked(SOURCE_LINK_REMOVED, removed),
@@ -158,6 +163,33 @@ const removalFrom = (row: Row): HeldRemoval | null =>
   (row.print === null ? row.key === null : isHex(row.print, 68) && isHex(row.key, 64))
     ? (row as HeldRemoval)
     : null;
+
+/** That a link was read, as a part holds it. */
+type HeldReading = Readonly<Record<"read" | "version" | "by_member" | "at", string>>;
+const readingFrom = (row: Row): HeldReading | null =>
+  keysAre(row, ["read", "version", "by_member", "at"]) &&
+  isLinkId(row.read) &&
+  isLinkId(row.version) &&
+  isActor(row.by_member) &&
+  parseInstant(row.at).ok
+    ? (row as HeldReading)
+    : null;
+/** Puts a part's readings beside the links held once the rest of it is in; one of a link that isn't held is left out. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+function placeReadings(tx: Transaction, readings: readonly HeldReading[]): void {
+  for (const { read, version, by_member, at } of readings) {
+    if (runIn(tx, sql`SELECT 1 AS h FROM ${SOURCE_LINK_READ} WHERE read = ${read}`).length > 0) continue;
+    const [held] = [SOURCE_LINK, SOURCE_LINK_REPLACED].flatMap((table) =>
+      runIn(tx, sql`SELECT link FROM ${table} WHERE version = ${version}`),
+    );
+    if (held === undefined) continue;
+    known(tx, read);
+    runIn(
+      tx,
+      sql`INSERT INTO ${SOURCE_LINK_READ} (read, link, version, by_member, at) VALUES (${read}, ${text(held.link)}, ${version}, ${by_member}, ${at})`,
+    );
+  }
+}
 
 /** Records a link's id as one that was issued elsewhere; one that the ledger knows already stays as it is. */
 function known(tx: Transaction, version: string): void {
@@ -246,7 +278,7 @@ function takeOut(state: PeopleState, tx: Transaction, reaches: readonly Reach[])
   const take = (rows: readonly Row[]): void => {
     for (const row of rows as readonly (Removed & Pair)[]) {
       keepRemovedLink(state, tx, row);
-      for (const table of [SOURCE_LINK, SOURCE_LINK_REPLACED])
+      for (const table of [SOURCE_LINK, SOURCE_LINK_REPLACED, SOURCE_LINK_READ])
         runIn(tx, sql`DELETE FROM ${table} WHERE version = ${row.version}`);
       gone.push(row);
       remaining.push(row);
@@ -317,6 +349,7 @@ export function putBackLocked(state: PeopleState, rows: readonly LockedRow[]): n
   const governing = read(SOURCE_LINK, linkFrom);
   const replaced = read(SOURCE_LINK_REPLACED, replacedFrom);
   const removed = read(SOURCE_LINK_REMOVED, removalFrom);
+  const readings = read(SOURCE_LINK_READ, readingFrom);
   // A copy is put back only where nothing was ever purged. So a purge here came after it, and took every link of its
   // parts with the people they lead to: each is read and left out, and what was expunged stays out.
   const isPurged = lastWholePurge(state.store) !== null;
@@ -335,7 +368,8 @@ export function putBackLocked(state: PeopleState, rows: readonly LockedRow[]): n
     const gone = takeOut(state, tx, [...brought.reaches, ...reachedByPrint(state, tx, brought)]);
     const touched = new Map([...governed, ...gone].map((one) => [pairOf(one), one]));
     for (const pair of touched.values()) settle(tx, pair);
-    return accept(removed.length + governed.length + under.length);
+    placeReadings(tx, readings);
+    return accept(removed.length + governed.length + under.length + readings.length);
   });
   return rows.length - must(written, "a part of a copy");
 }

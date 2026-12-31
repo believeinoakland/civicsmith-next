@@ -38,6 +38,7 @@ type Owned = Pick<
   | "compareCaptures"
   | "declineReading"
   | "documentsNaming"
+  | "interpretedParts"
   | "interpretPart"
   | "openReadingProposals"
   | "statedReadings"
@@ -58,6 +59,7 @@ type Owned = Pick<
     | "linkVerdicts"
     | "linksOf"
     | "matchesRecorded"
+    | "originsDeclared"
     | "releaseDocuments"
     | "retireDocument"
     | "reviewForRelease"
@@ -142,6 +144,7 @@ type Owned = Pick<
     | "placeInTheme"
     | "readTheme"
     | "themes"
+    | "themesOf"
     | "withdrawConnection"
     | "withdrawFromTheme"
   >;
@@ -188,6 +191,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   handOver: opRef("hand_over_material"),
   heldAt: opRef("held_at"),
   heldDocument: opRef("held_document"),
+  interpretedParts: opRef("interpreted_parts"),
   interpretPart: opRef("interpret_part"),
   keepCited: opRef("keep_cited"),
   labelsOf: opRef("labels_of"),
@@ -209,6 +213,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   observationsOf: opRef("observations_of"),
   openReadingProposals: opRef("open_reading_proposals"),
   openToTeam: opRef("open_to_team"),
+  originsDeclared: opRef("origins_declared"),
   ownProjects: opRef("own_projects"),
   pagesOf: opRef("pages_of"),
   partsOf: opRef("parts_of"),
@@ -260,6 +265,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   testify: opRef("testify_resolution"),
   textOf: opRef("text_of"),
   themes: opRef("themes"),
+  themesOf: opRef("themes_of"),
   transcribePages: opRef("transcribe_pages"),
   transcriptionCost: opRef("transcription_cost"),
   translateContent: opRef("translate_content"),

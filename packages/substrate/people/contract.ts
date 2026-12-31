@@ -92,6 +92,7 @@ import {
   personAt as personAtImpl,
   personFactsOf as personFactsOfImpl,
   personFactsRemoved as personFactsRemovedImpl,
+  readSourceLink as readSourceLinkImpl,
   recordPersonFact as recordPersonFactImpl,
   removedOfPerson as removedOfPersonImpl,
   samePersonCandidates as samePersonCandidatesImpl,
@@ -525,16 +526,45 @@ export const linkSourceToPerson: Op<
   "authored"
 > = linkSourceToPersonImpl;
 
-/** Takes a source or a person (one of the two), and answers the links on it that name the caller among those who may
- *  read them; a caller of the assistant's class is answered none. */
+/** That such a link is held, as its readers alone are told it: the id it is read by (`readSourceLink`); the members who
+ *  may read it; who said it and when; and the latest 50 times it was read, newest first, those of a link of the same
+ *  pair that this one replaced included, where that one named the caller too. It names neither whom it joins nor what
+ *  shows it. An administrator who isn't named learns of none of it. */
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+export type SourceLinkHeld = {
+  readonly link: Id<string>;
+  readonly sight: readonly Actor[];
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reads: readonly { readonly by: Actor; readonly at: Instant }[];
+};
+
+/** Takes a source or a person (one of the two), and answers that links are held on it that name the caller among those
+ *  who may read them, and nothing more of them; to anybody else, and to a caller of the assistant's class, none. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export const sourceLinksOf: Op<
   { readonly source: string | null; readonly person: string | null },
-  readonly SourceLink[],
+  readonly SourceLinkHeld[],
   ArgumentsMalformed,
   "look"
 > = sourceLinksOfImpl;
+
+/** No link of that id governs now, or it doesn't name the caller among those who may read it; the two answer alike. */
+export type SourceLinkUnknown = "source_link_unknown";
+
+/** Takes a link's id, and answers its reader whom it joins and what shows it. That they were told is written down in the
+ *  commit without which nothing is answered. It carries no rung, on the ground of an observation. Admitted to a
+ *  member's own session. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+export const readSourceLink: Op<
+  { readonly link: string },
+  SourceLink,
+  ArgumentsMalformed | NotAMember | SourceLinkUnknown,
+  "authored"
+> = readSourceLinkImpl;
 
 // ---- what people answers to a search ----
 
@@ -636,8 +666,8 @@ export const peopleExpungedUnderHold: (
   peopleExpungedUnderHoldImpl;
 
 /** The kinds of record this package holds, each with its export class: identity claims and person facts but contacts
- *  are exported, each with its citation; contacts never; source links, those a later one replaced among them, and that
- *  one was expunged, only locked, as `peopleLocked` answers them; of whom something removed for good is told, to
+ *  are exported, each with its citation; contacts never; source links, those a later one replaced among them, that one
+ *  was read, and that one was expunged, only locked, as `peopleLocked` answers them; of whom something removed for good is told, to
  *  administrators alone, and of whom a contact removed is told, never. Read by the slice that exports or shares a pack.
  *  Contacts, and what is kept of one removed, are kept in tables apart from every other person fact's, so each table
  *  holds one class. */
@@ -651,6 +681,7 @@ export const PEOPLE_EXPORT_CLASSES: Readonly<
     | "contact"
     | "source_link"
     | "source_link_removed"
+    | "source_link_read"
     | "person_removed"
     | "contact_removed",
     ExportClass
@@ -660,7 +691,7 @@ export const PEOPLE_EXPORT_CLASSES: Readonly<
 /** Takes the handle, and returns what this package offers of its tables that leave locked, those of source links, for
  *  the package that makes the source part of a team's copy. A member's part holds each link that `sourceLinksOf` would
  *  answer them in a session of their own, whether or not they are away; of each such pair, the replaced links that
- *  named them too; and of each link expunged that ever named them its opaque id, whom it named, when it was made, and the
+ *  named them too; each time one of all these was read; and of each link expunged that ever named them its opaque id, whom it named, when it was made, and the
  *  fingerprint of the two with that fingerprint's own key, so that no part of an earlier copy brings it back once theirs
  *  is opened. To any other caller, one of the assistant's class among them, it answers nothing. Nothing in a part says
  *  that there were links which its member may not see.
