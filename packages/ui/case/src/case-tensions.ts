@@ -232,6 +232,10 @@ function ruleSide({ rule, at }: RuleToldOtherwise, unseen: boolean): View {
   );
 }
 
+/** Whether it is of a rule by which an act is judged, which the owners may leave out while the finding stays. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+const isOfAct = ({ end }: Conflict): boolean => end !== undefined && "rule" in end && !("leg" in end.at);
+
 function conflictRow(view: CaseView, draft: Draft, one: Conflict, words: View | null): View {
   const { acknowledged, shown } = one;
   return row({
@@ -242,7 +246,9 @@ function conflictRow(view: CaseView, draft: Draft, one: Conflict, words: View | 
     says: layout(
       "stack",
       // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-      one.stated === "record_not_shown" ? layout("note", said("screen.case.points-to-source")) : null,
+      one.stated === "record_not_shown"
+        ? layout("note", said(isOfAct(one) ? "screen.case.points-to-source-rule" : "screen.case.points-to-source"))
+        : null,
       sides(view, one),
       words,
       acknowledged !== null

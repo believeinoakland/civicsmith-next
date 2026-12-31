@@ -11,15 +11,15 @@ import type { RuleToldOtherwise, RuleUnshown } from "@civicsmith/slice-case-chec
 import type { CarriedSide, CaseDocument } from "@civicsmith/slice-case-document";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { binds, daysToAsk } from "@civicsmith/substrate-norm-binding";
+import { daysToAsk } from "@civicsmith/substrate-norm-binding";
 import { inForce, inForceTurns, type NormId } from "@civicsmith/substrate-norms";
-import { type Ask, answerOf, type On, turnsOn } from "./bound.ts";
+import { type Ask, boundTo, type On, turnsOn } from "./bound.ts";
 import type { ChainMade } from "./chain.ts";
 import { lawApartStated } from "./conflicts.ts";
 import type { At } from "./legs.ts";
 import type { Making } from "./making.ts";
 import type { FindingPin, Pins } from "./pins.ts";
-import { ownSight } from "./seen.ts";
+import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
 
@@ -30,10 +30,9 @@ export type MeasuredLeg = At & Rule & { readonly on: On };
 
 /** How a rule stands to a sight on a day, each `null` where that isn't known. */
 type Stood = { readonly force: "in_force" | "overridden" | "not_in_force" | null; readonly binds: string | null };
-function stoodTo({ given }: State, sight: CallContext, { norm, path, body }: Rule, date: string): Stood {
-  const force = inForce(given.norms, sight, { norm, path, date, asRule: path === null });
-  const bound = binds(given.bindings, sight, { norm, path, body, date });
-  const answer = bound.ok ? answerOf(bound.value, true) : "undetermined";
+function stoodTo(state: State, sight: CallContext, { norm, path, body }: Rule, date: string): Stood {
+  const force = inForce(state.given.norms, sight, { norm, path, date, asRule: path === null });
+  const answer = boundTo(state, sight, { norm, path, body, date }, true);
   return { force: force.ok ? forceOf(force.value, norm) : null, binds: answer === "undetermined" ? null : answer };
 }
 /** Of a day on which another version was in force this one wasn't. */
@@ -58,7 +57,7 @@ function turnsOf(state: State, sights: readonly CallContext[], { norm, path, bod
 }
 const DAY = 86_400_000;
 const dayBefore = (day: string): string => new Date(Date.parse(day) - DAY).toISOString().slice(0, 10);
-const sightsOf = (state: State, project: Id<string>) => [ownSight(state, project), state.given.whole()] as const;
+const sightsOf = (state: State, project: Id<string>) => [ownSightOfRules(state, project), state.given.whole()] as const;
 /** Whether, on one of the days at least by which the case tells it, the whole record tells otherwise how a rule stood than
  *  the project's own sight does: `null` where it doesn't, else what tells of another sight whether it sees that too. */
 function apartOn(state: State, project: Id<string>, rule: Rule, on: On) {

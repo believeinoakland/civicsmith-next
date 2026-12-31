@@ -6,64 +6,37 @@ import { openToTeam } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { drawCaseId } from "@civicsmith/slice-publication";
-import { createEntity, type EntityId } from "@civicsmith/substrate-entities";
-import { holdPortion, recordKnownThrough, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import { recordImposition } from "@civicsmith/substrate-norm-binding";
+import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { recordOverride } from "@civicsmith/substrate-policies";
-import { askForDate, holdEventFound, relateEvents } from "@civicsmith/substrate-time";
+import { askForDate, relateEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { DUES, SECOND, TIPS, value, type Who } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { publicationOf } from "@civicsmith/world/slice-publication";
-import { lawsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import * as C from "../../contract.ts";
 import { findingKey } from "../../src/chain.ts";
 import { determinedOn, ruledBy } from "./ruled.ts";
-import { CODE, choosing, composed, drafted, finding, kept, normIn, pause, wants, worded } from "./support.ts";
+import {
+  answersOf,
+  type By,
+  bound,
+  conflicts,
+  day,
+  disclosed,
+  eventOn,
+  first,
+  LAST,
+  office,
+  reason,
+  repeals,
+  stated,
+  theirs,
+} from "./rules-by.ts";
+import { CODE, choosing, composed, drafted, finding, kept, normIn, pause, standard, wants, worded } from "./support.ts";
 import { checksOf, NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
-
-const reason = "It says so.";
-const first = (document: string) => ({ document, extent: paragraph(0) });
-const day = (on: string) => ({ value: on, precision: "day", zone: "America/Halifax" });
-const bound = (on: string, document: string) => ({ stated: true, date: day(on), cites: first(document) });
-const LAST = "2090-12-31";
-const office = async (w: World) =>
-  (await w.done("ann", createEntity, { kind: "office", label: "Port Board", aliases: [] })).entity;
-
-/** An event that the first paragraph of a paper states, on the day it gives. */
-async function eventOn(w: World, document: string, on: string): Promise<string> {
-  const passage = first(document);
-  const { id } = await w.done("ann", holdEventFound, {
-    ...{ kind: "vote", status: "scheduled", passage, directness: "direct", where: null, concerns: [] },
-    ...{ within: null, date: { passage, kind: "meeting", value: day(on), method: "read" } },
-  } as never);
-  return String(id);
-}
-/** A policy that only the other project may see, in force from a day on. */
-async function theirs(w: World, citation: string, from: string) {
-  const { document } = await bring(w, `${citation}: it goes before what was the rule.`, { limitedTo: [DUES] });
-  const period = { start: bound(from, document), end: bound(LAST, document) };
-  const norm = await normIn(w, document, { kind: "policy", citation, period, restrictedTo: [DUES] }, 1);
-  return { document, norm };
-}
-/** Has one norm repeal another from a day on, by its own first paragraph. */
-async function repeals(w: World, by: { readonly norm: string; readonly document: string }, norm: string, date: string) {
-  const relation = {
-    ...{ kind: roleKinds(normsOf(w)).repeals, from: { norm: by.norm, path: null }, to: { norm, path: null } },
-    ...{ effective: { date }, cites: first(by.document), detail: null, reason, proposal: null },
-  };
-  value(await writeRelation(lawsOf(w), await w.as("ann"), relation as Parameters<typeof writeRelation>[2]));
-}
-type Conflict = Extract<C.CaseComposed["wants"][number], { readonly want: "conflict_acknowledged" }>;
-const conflicts = ({ wants: all }: C.CaseComposed): readonly Conflict[] =>
-  all.flatMap((one) => (one.want === "conflict_acknowledged" ? [one] : []));
-/** What a case states of a rule at one of its places, once `acknowledged` is left out. */
-const stated = (question: string, at: object, says: string) => ({
-  ...{ findings: [findingKey(question)], publisherSays: null, standing: "not_shown" },
-  sides: [{ at, says }],
-});
-const disclosed = ({ evidence }: C.CaseComposed) =>
-  (evidence.facts.contradictions ?? assert.fail("they can't be read")).map(({ acknowledged: _, ...one }) => one);
 
 export const Cases = casesObject({
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
@@ -148,13 +121,10 @@ export const Cases = casesObject({
           ]),
         );
         shown.push(all.map((one) => String(one.shown)));
-        const answers = (made.evidence.facts.chain ?? assert.fail(wants(made).join())).flatMap((one) =>
-          one.legs.flatMap((leg) => ("standard" in leg ? [leg.standard.binding.answer] : [])),
-        );
         assert.deepEqual(
-          [answers[2], answers[4]],
-          ["binds", "undetermined"],
-          "nothing is firm by a hidden paper alone",
+          answersOf(made),
+          ["binds", "binds", "binds", "undetermined", "undetermined"],
+          "by the papers that count alone, and nothing is firm by a hidden one",
         );
         for (const hidden of [repeal.document, order.document, letter, opening, DUES])
           assert.ok(!JSON.stringify([made.evidence.facts, made.pins]).includes(hidden), `${who}: ${hidden}`);
@@ -241,36 +211,70 @@ export const Cases = casesObject({
 
   // canon:zpzwpr — A member may record that a held version is known to be in force through a date
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
-  "a leg says that a rule binds only where the paper by which it was known to be in force may go too": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const board = await office(w);
-    const { document: minutes } = await capture(w, "https://port.example.gov/minutes", "The pier went unseen.");
-    const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
-    const { document: gazette } = await capture(w, "https://port.example.gov/gazette", "The rules are in force.");
-    const { document: letter } = await bring(w, "They are in force, as I was told.", { limitedTo: [TIPS] });
-    const rule = async (citation: string, source: string) => {
-      const period = { start: bound("2019-01-01", code), end: { stated: false } };
-      const norm = await normIn(w, code, { kind: "policy", citation, issuer: { entity: board }, period });
-      await w.done("ann", recordKnownThrough, { norm, through: "2021-01-01", source: first(source), reason });
-      return norm;
-    };
-    const legs = [await rule("Harbour rules 6", gazette), await rule("Harbour rules 7", letter)].map(
-      (norm) => ({ target: { kind: "standard", norm, portion: null } }) as never,
-    );
-    const question = await finding(w, legs, { about: [{ entity: board }] as never });
-    const acted = { first: "2020-06-01", last: "2020-06-30", shownBy: [minutes] };
-    slotsOf(w).offices = () => [
-      ...[
-        { determination: "DTM-1" as Id<string>, office: board as EntityId, findings: [question as QuestionId], acted },
-      ],
-    ];
-    const made = await composed(w, await drafted(w, [question], [code]));
-    const answers = (made.evidence.facts.chain ?? assert.fail(wants(made).join())).flatMap((one) =>
-      one.legs.flatMap((leg) => ("standard" in leg ? [leg.standard.binding.answer] : [])),
-    );
-    assert.deepEqual([answers, disclosed(made)], [["binds", "undetermined"], []]);
-  },
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a leg says that a rule binds only where the paper by which it, or the section of a law that imposes it, was known to be in force may go too, which the words of a standard that is sold may, and so may what gives the day of its repeal":
+    async (state, env) => {
+      const w = world(state, env);
+      const board = await office(w);
+      const { document: minutes } = await capture(w, "https://port.example.gov/minutes", "The pier went unseen.");
+      const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
+      const { document: gazette } = await capture(w, "https://port.example.gov/gazette", "The rules are in force.");
+      const { document: letter } = await bring(w, "They are in force, as I was told.", { limitedTo: [TIPS] });
+      const { document: own } = await capture(w, "https://port.example.gov/lamps", "PC 7 is in force. Lamps are lit.");
+      const issuer = { entity: board };
+      const known = async (norm: string, source: string) => {
+        await w.done("ann", recordKnownThrough, { norm, through: "2021-01-01", source: first(source), reason });
+        return norm;
+      };
+      const from = (document: string) => ({ start: bound("2019-01-01", document), end: { stated: false } });
+      const rule = async (citation: string, source: string) =>
+        known(await normIn(w, code, { kind: "policy", citation, issuer, period: from(code) }), source);
+      // One that a law's section imposes, of which a later repeal alone shows that it hadn't ended.
+      const { document: open } = await capture(w, "https://port.example.gov/order", "Order 9 ends section 1.");
+      const later = { start: bound("2023-01-01", open), end: bound(LAST, open) };
+      const seen = {
+        norm: await normIn(w, open, { kind: "policy", citation: "Order 9", period: later }, 1),
+        document: open,
+      };
+      const imposed = async (citation: string, by: By) => {
+        await pause();
+        const period = { start: bound("2019-01-01", code), end: bound(LAST, code) };
+        const norm = await normIn(w, code, { kind: "policy", citation, period });
+        const law = await normIn(w, code, { citation: `Harbour Act, on ${citation}`, period: from(code) });
+        await w.done("ann", holdPortion, { norm: law, path: "1", passage: first(code), requires: [] } as never);
+        await w.done("ann", recordImposition, {
+          ...{ norm, body: board, by: { norm: law, path: "1" }, takes: { whole: true }, cites: first(code), reason },
+        });
+        await repeals(w, by, law, "2023-01-01", "1");
+        return norm;
+      };
+      // One with a stated end of which an open order says that it was repealed, on a day that only the other paper gives.
+      const { document: vote } = await bring(w, "They voted on 1 January 2023.", { limitedTo: [TIPS] });
+      const until = { start: bound("2019-01-01", code), end: bound(LAST, code) };
+      const undated = await normIn(w, code, { kind: "policy", citation: "Harbour rules 10", issuer, period: until });
+      await repeals(w, seen, undated, await eventOn(w, vote, "2023-01-01"));
+      const legs = [
+        await rule("Harbour rules 6", gazette),
+        await rule("Harbour rules 7", letter),
+        await known(await normIn(w, own, { ...standard(), issuer, period: from(own) }, 1), own),
+        await imposed("Harbour rules 8", await theirs(w, "Order 8", "2023-01-01", TIPS)),
+        await imposed("Harbour rules 9", seen),
+        undated,
+      ].map((norm) => ({ target: { kind: "standard", norm, portion: null } }) as never);
+      const question = await finding(w, legs, { about: [{ entity: board }] as never });
+      const acted = { first: "2020-06-01", last: "2020-06-30", shownBy: [minutes] };
+      slotsOf(w).offices = () => [
+        ...[
+          {
+            determination: "DTM-1" as Id<string>,
+            office: board as EntityId,
+            findings: [question as QuestionId],
+            acted,
+          },
+        ],
+      ];
+      const made = await composed(w, await drafted(w, [question], [code]));
+      const told = ["binds", "undetermined", "binds", "undetermined", "binds", "undetermined"];
+      assert.deepEqual([answersOf(made), disclosed(made)], [told, []]);
+    },
 });

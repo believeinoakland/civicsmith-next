@@ -206,7 +206,7 @@ export const Cases = casesObject({
       await adopts(w, norm, of.office);
       assert.deepEqual(kinds(stood(w, of)), ["overridden"]);
       await repeals(w, { norm, path: "1" }, "Order 4 is repealed once the new hall opens.", await opened(w));
-      assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "noVersionDecides" });
+      assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "overriddenBy" });
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -216,7 +216,7 @@ export const Cases = casesObject({
     const { of, target } = await section(w, "2026-03-03");
     const end = { stated: true, ...(await opened(w)) };
     await adopts(w, await order(w, "Order 4", ["2020-01-01", "2027-12-31"], target, { end }), of.office);
-    assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "noVersionDecides" });
+    assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "overriddenBy" });
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -233,7 +233,7 @@ export const Cases = casesObject({
     const { document } = await bring(w, "Order 4, as revised, is in force once the new hall opens.");
     const start = { stated: true, ...(await opened(w)) };
     await declared(w, document, "2026-01-01", undefined, "Order 4", undefined, { start, supersedes: norm });
-    assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "noVersionDecides" });
+    assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "overriddenBy" });
   },
 
   // canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
@@ -254,6 +254,6 @@ export const Cases = casesObject({
       const end = { stated: true, ...(await opened(w)) };
       const norm = await declared(w, old, "2019-05-01", undefined, "P.E.B.L. § 23", undefined, { end });
       await declared(w, next, "2025-01-01", undefined, "P.E.B.L. § 23");
-      assert.deepEqual(stood(w, { ...of, norm }).inForce, { reads: "not_known", why: "not_recorded" });
+      assert.deepEqual(stood(w, { ...of, norm }).inForce, { reads: "not_known", why: "noVersionDecides" });
     },
 });

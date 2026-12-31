@@ -12714,7 +12714,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.case.rule-otherwise": {
-    en: "Something that not everyone in the project may see says otherwise of whether this rule was in force, or bound the office. The case says only that a record it doesn't show contradicts the finding.",
+    en: "Something that not everyone in the project may see says otherwise of whether this rule was in force, or bound the office. The case says only that a record it doesn't show disagrees.",
     protected: true,
   },
   "screen.case.side-unseen": {
@@ -12782,6 +12782,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.again": { en: "Say the same again" },
   "screen.case.points-to-source": {
     en: "This sentence could point to a source. You can leave the finding out instead.",
+  },
+  "screen.case.points-to-source-rule": {
+    en: "This sentence could point to a source. You can leave the rule out instead.",
   },
   "screen.case.title": { en: "Case" },
   "screen.case.to-bias": { en: "Read or change the declared bias" },
