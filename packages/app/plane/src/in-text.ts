@@ -1,5 +1,6 @@
 // Whether the text at the passages cited holds the words that a member entered as its own, and the day that they read in
-// it: what `substrate/obligations` and `substrate/time` ask as either is entered, and keep with it.
+// it: what `substrate/obligations` and `substrate/time` ask as either is entered, and keep with it; and what they read in it
+// of a person, which `substrate/people` asks.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { languageWords, type View } from "@civicsmith/found-jurisdictions";
 import { type DateMatched, matchersOf } from "@civicsmith/found-recognisers";
@@ -7,6 +8,7 @@ import { citedFacts, passageParts, type TextKeeping } from "@civicsmith/intake-t
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { TextReader } from "@civicsmith/substrate-obligations";
+import type { StatedInPassage, StatedReader } from "@civicsmith/substrate-people";
 import type { DayReader } from "@civicsmith/substrate-time";
 
 type Extent = Parameters<typeof passageParts>[3];
@@ -187,21 +189,74 @@ export function givesDay({ pieces, isWhole }: Read, date: DateTime, view: View):
   return namesMonth(view, rest) !== false || LIKE_A_DATE.test(rest) || mayStand(rest, day) ? null : false;
 }
 
+/** Words without the marks on their letters, which one paper prints and another leaves out. */
+const unmarked = (words: string): string => words.normalize("NFKD").replace(/\p{M}+/gu, "");
+const wordsIn = (words: string): readonly string[] =>
+  words
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word !== "");
+
+/** Whether a text has a few words, such as a name or a town: `null` where their letters stand only within others, as "Ely"
+ *  in "freely". */
+function hasFew(read: Read, words: string): boolean | null {
+  if (hasWords(read, words) !== true) return hasWords(read, words);
+  const parts = wordsIn(words);
+  const apart = new RegExp(`(?<![\\p{L}\\p{N}])${parts.join("[^\\p{L}\\p{N}]*")}(?![\\p{L}\\p{N}])`, "u");
+  return ["", " "].some((seam) => apart.test(read.pieces.join(seam).normalize("NFKC").toLowerCase())) ? true : null;
+}
+
+/** Whether a text has what a member read in it of a person. A name may be written there in another way, so it is found
+ *  missing only where none of its words is there; a birth or a death by its day, in any form, or by its year alone. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+export function hasStated(text: Read, { kind, value }: StatedInPassage, view: View): boolean | null {
+  const read = { ...text, pieces: text.pieces.map(unmarked) };
+  const has = hasFew(read, unmarked(value));
+  if (has === true || !text.isWhole) return has;
+  if (kind === "name") {
+    const words = wordsIn(unmarked(value)).filter((word) => word.length > 1);
+    return words.length > 0 && words.every((word) => hasWords(read, word) === false) ? false : null;
+  }
+  if (kind !== "birth" && kind !== "death") return has;
+  const year = /^\d{2}(\d{2})$/u.exec(value.trim())?.[1];
+  if (year !== undefined) return hasWords(read, year) === false ? false : null;
+  const made = matchersOf(view);
+  const [day, ...others] = made.ok ? made.matchers.dates(value) : [];
+  if (day === undefined || day.date === null || others.length > 0) return null;
+  return givesDay(text, { value: day.date, precision: "day", zone: "UTC" }, view);
+}
+
 /** The whole of a paper. */
 const WHOLE: Extent = { kind: "document", ref: "the whole document" };
-/** Words that stand elsewhere in a paper than at the passages cited are none that it lacks. */
+/** What is found of the text at the passages cited; what stands elsewhere in a paper than there is nothing that it
+ *  lacks. */
+function foundAt(
+  text: TextKeeping,
+  ctx: CallContext,
+  passages: readonly CitedPassage[],
+  has: (read: Read) => boolean | null,
+): boolean | null {
+  const found = has(textAt(text, ctx, passages));
+  if (found !== false) return found;
+  const papers = new Set(passages.flatMap(({ document, extent }) => (extent.kind === "document" ? [] : [document])));
+  const isElsewhere = [...papers].some(
+    (document) => has(textAt(text, ctx, [{ document, extent: WHOLE as never }])) === true,
+  );
+  return isElsewhere ? null : false;
+}
+
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const clauseReader =
   (text: TextKeeping): TextReader =>
-  async (ctx, passages, words) => {
-    const has = hasWords(textAt(text, ctx, passages), words);
-    if (has !== false) return has;
-    const papers = new Set(passages.flatMap(({ document, extent }) => (extent.kind === "document" ? [] : [document])));
-    const isElsewhere = [...papers].some(
-      (document) => hasWords(textAt(text, ctx, [{ document, extent: WHOLE as never }]), words) === true,
-    );
-    return isElsewhere ? null : false;
-  };
+  async (ctx, passages, words) =>
+    foundAt(text, ctx, passages, (read) => hasWords(read, words));
+
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+export const statedReader =
+  (text: TextKeeping, view: () => View): StatedReader =>
+  async (ctx, passage, stated) =>
+    foundAt(text, ctx, [passage], (read) => hasStated(read, stated, view()));
 
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export const dayReader =

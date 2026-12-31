@@ -22,7 +22,7 @@ type Cast = { readonly pat: string; readonly kim: string };
 
 const cast = async (w: World): Promise<Cast> => ({
   pat: await entity(w, "person", "Pat Lee"),
-  kim: await entity(w, "person", "Kim Ray"),
+  kim: await entity(w, "person", "P. Lee"),
 });
 
 const named = (c: Cast, a: unknown, b: unknown) => ({

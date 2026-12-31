@@ -8058,11 +8058,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.events-none": { en: "No event in the record is tied to this yet." },
   "screen.person.events-other": { en: "What happened with it" },
   "screen.person.fact-locality": {
-    en: "A town, a postal code or a neighborhood, as the document writes it. A street address is never recorded.",
+    en: "A town, a postal code or a neighborhood, as the document writes it. No street address belongs here. One that begins with a house number, or that Civicsmith knows by a word such as Street, is refused.",
   },
   "screen.person.fact-value": { en: "The fact, as the document states it" },
   "screen.person.fact-value-help": {
-    en: "Copy it as it is written there. A telephone number or a street address is never recorded.",
+    en: "Copy it as it is written there. No telephone number or street address belongs here. One that Civicsmith recognizes is refused.",
   },
   "screen.person.fact-value-needed": { en: "Write the fact first." },
   "screen.person.facts": { en: "Names, dates and places" },

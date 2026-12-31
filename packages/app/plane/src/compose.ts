@@ -818,13 +818,16 @@ import {
 } from "@civicsmith/substrate-organisations";
 import { PATTERNS_PACKAGE, startPatterns } from "@civicsmith/substrate-patterns";
 import {
+  PEOPLE_ITEMS,
   PEOPLE_PACKAGE,
   peopleLocked,
   peopleOutside,
   peopleResting,
   registerBindingReader,
   registerPeopleExpunged,
+  registerPeopleItems,
   registerSourceReader,
+  registerStatedReader,
   startPeople,
 } from "@civicsmith/substrate-people";
 import { POLICIES_PACKAGE, registerTextOriginCheck, startPolicies } from "@civicsmith/substrate-policies";
@@ -879,7 +882,7 @@ import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
 import { casesOf, holdFeeds, source } from "./holds.ts";
-import { clauseReader, dayReader } from "./in-text.ts";
+import { clauseReader, dayReader, statedReader } from "./in-text.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
@@ -1604,6 +1607,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerPeopleExpunged(people, peopleHolds.scheduler));
+  kept(registerPeopleItems(people, itemsOf(PEOPLE_PACKAGE, PEOPLE_ITEMS)));
+  kept(registerStatedReader(people, statedReader(text, common.view)));
   const parts = kept(
     startSourceParts({
       ...holds(SOURCE_PARTS_PACKAGE),
