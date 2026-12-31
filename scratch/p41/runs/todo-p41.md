@@ -58,3 +58,4 @@
 - 23:12 br-walk-people FIRST READING 516bda021f; Port #41 reads names.ts, items.ts, isShared, hasStated. ids-final: nj2a2vkye only.
 - 23:12 br-walk-people READ TO THE END 516bda021f; joined.
 - 23:25 HANDOVER: PR 1417 (claude/p41-handoff). JOINT claude/br-walk-joint d1297fee89 pushed, types pass; units/br-walk-joint/left.md says what is left: 4th reader of the words, main in, PR, ci. No worker runs any more. Then start Port #42 and STOP.
+- 23:27 HANDOVER ON MAIN (1417). Port #42 = session_01RAN5ekF5xozhH8J6vGDZy6 STARTED. Arch #39 and Port B #22 told. Port #41 STOPS; nothing runs, nothing is unpushed.
