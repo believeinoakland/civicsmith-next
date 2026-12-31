@@ -27,14 +27,14 @@ function endedFirst({ given }: State, sight: CallContext, asked: Asked, refused:
  *  only that call and a member's own are told of the sections, and so of when the law behind such a duty ended. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-const ownSight = ({ given }: State, project: Id<string>): CallContext =>
+export const ownSight = ({ given }: State, project: Id<string>): CallContext =>
   ({
     ...given.whole(),
     sight: { projects: [project], skeleton: [], administers: false },
   }) as unknown as CallContext;
 /** Whether a call sees all that a project does, so that whatever it has otherwise comes of something the project hasn't. The
  *  assistant doesn't, from whom a team may keep what is a project's. */
-const seesAllOf = ({ class: is, sight: { projects } }: CallContext, project: Id<string>): boolean =>
+export const seesAllOf = ({ class: is, sight: { projects } }: CallContext, project: Id<string>): boolean =>
   is !== "assistant" && (projects === "all" || projects.includes(project));
 type Day = OccurrenceRead["occurrence"]["derivation"]["triggerDate"];
 /** Whether the project's own papers give a day that can't be so where the call's is: a day that lies wholly before or after

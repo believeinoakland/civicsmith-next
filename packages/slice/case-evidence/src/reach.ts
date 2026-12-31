@@ -100,9 +100,10 @@ async function ofOccurrence(
 function ofConnection(
   state: State,
   who: CallContext,
+  project: Id<string>,
   target: Extract<LegTarget, { readonly kind: "derived_connection" }>,
 ): Behind | null {
-  const read = connectionIn(state, who, target);
+  const read = connectionIn(state, who, project, target);
   if (read.ok) return { documents: read.value.documents, unread: null };
   return read.code === "connection_underived" ? NOTHING : null;
 }
@@ -124,7 +125,7 @@ async function behindLeg(
 ): Promise<Behind | null> {
   if (target.kind === "calculation") return ofCalculation(state, who, target.calculation);
   if (target.kind === "occurrence") return ofOccurrence(state, who, project, target);
-  if (target.kind === "derived_connection") return ofConnection(state, who, target);
+  if (target.kind === "derived_connection") return ofConnection(state, who, project, target);
   // The text of a standard, a law or a policy, or the passage that cites it.
   const documents = normDocuments(state.given.norms, who, target.norm);
   return documents.ok ? { documents: documents.value, unread: null } : null;

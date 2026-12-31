@@ -493,7 +493,10 @@ export const materialBehind: (evidencing: Evidencing, material: Id<string>) => r
  *  the member who says so now, and which of the two stands, in whole or in part, in no document (`undocumented`): on
  *  somebody's word, or, for an event, in a source's own list. `target` is the connection as a case names it: a duty's or
  *  a power's as derived on the day it was cited as of, since a case takes that as a day alone, with the id made of it.
- *  `documents` are those that hold it and that the call may see, and `withheld` is whether others hold it. `removed`, of
+ *  `documents` are those that hold it and that the call may see, and `withheld` is whether others hold it. Of a duty or a
+ *  power whose own papers and whose event's the case's project has, all of these are as that project has them, to a call that
+ *  sees all it does (`ofProject`): a paper on the event that not all the project may see is in none of them, and what it
+ *  tells otherwise is for whoever states the leg to say. `removed`, of
  *  two that name one thing: at either end the mention that a member chose went with a passage removed from a letter since, or with
  *  its document, and the machine's stands in its place: which, and the day (`EndMentions` of `substrate/ties`). It is this call's
  *  alone: whoever keeps, publishes, digests or compares the rest leaves it out. What went of a duty or an event its own
@@ -517,6 +520,7 @@ export type ConnectionBehind = {
       readonly event: Id<string>;
       readonly by: Actor;
       readonly undocumented: readonly ("duty" | "event")[];
+      readonly ofProject: boolean;
     }
 );
 /** The record derives no such connection, for anybody, as of the day it is cited as of, or none now, as once whoever
@@ -527,13 +531,15 @@ export type ConnectionUnseen = "connection_unseen";
 /** Whether it is derived, or what holds it, can't be told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type ConnectionUnread = "connection_unread";
-/** Takes the handle, the call's context and a derived connection as a leg names it, and answers at once what stands
- *  behind it now, or refuses. `reachOf` goes by it, and so does whoever states the leg, asks whether a reader may be told
+/** Takes the handle, the call's context, the project of a case and a derived connection as a leg names it, and answers at
+ *  once what stands behind it now, or refuses. `reachOf` goes by it, and so does whoever states the leg, asks whether a reader may be told
  *  of it, or asks later whether it still stands; over the whole record's context it answers what no call may be told. */
 // canon:sxt8qr — What a leg may rest on, and nothing else
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const connectionBehind: (
   evidencing: Evidencing,
   ctx: CallContext,
+  project: Id<string>,
   target: ConnectionBehind["target"],
 ) => Outcome<ConnectionBehind, ConnectionUnderived | ConnectionUnseen | ConnectionUnread> = connectionBehindImpl;
 
