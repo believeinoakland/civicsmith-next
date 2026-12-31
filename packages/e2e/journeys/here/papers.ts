@@ -109,7 +109,7 @@ Order No. 14/26
 Concerning: Closing a pier to the public
 In force from: 1 April 2026
 Replaces: 3/19
-Authority: P.E.B.L. § 21
+Authority: Bylaw No. 1241
 Owner: Harbour Master
 Review by: 1 April 2028
 
@@ -182,6 +182,26 @@ ORDER, entered on 16 November 2026
 
 Judge Leopold Strand`,
   },
+  // The words of the made-up place's own list for this section, so that Civicsmith can look an act up against it.
+  "bylaw-1231": {
+    as: "docx",
+    words: `
+# Bylaw No. 1231: Contracts
+
+In force from 1 May 2019
+
+§ 21. Contracts over £50,000. No officer shall sign a contract for more than £50,000 unless the Selectboard has first approved it by a vote at a public sitting. This section does not apply to a contract that an emergency order of the Selectboard named before it was signed. The Town Clerk shall keep a copy of every contract so approved. [Bylaw 1231, 2019]`,
+  },
+  "clerks-certificate": {
+    as: "pdf",
+    words: `
+Office of the Town Clerk
+14 December 2026
+
+I certify that I have looked through the Selectboard's minute book from 1 May 2017 to 1 September 2026 for contract 2026-14 with Dray and Sons. No vote was taken on it before 1 September 2026, and no emergency order was made that names it.
+
+Hester Lund, Town Clerk`,
+  },
   "bylaw-1241": {
     as: "docx",
     words: `
@@ -198,6 +218,20 @@ Clause 5(a). The rent of a leased pier shall not be lowered without a vote of th
 Clause 6. The Harbour Master shall publish every lease of a pier within 30 days after it is signed.
 
 Adopted by the Selectboard on 6 May 2019`,
+  },
+  "reply-refusing-letter": {
+    as: "pdf",
+    words: `
+Office of the Town Clerk
+26 November 2026
+
+To Ann Teal
+
+We refuse your application of 9 November 2026 for the letters between the Harbour Master and Saltworks Boat Hire Ltd. They are private to the tenant.
+
+You may ask for an internal review within 30 days after the day of this notice.
+
+Hester Lund, Town Clerk`,
   },
   "letter-of-the-harbour-master": {
     as: "pdf",
@@ -306,6 +340,11 @@ const potholes = (share: string, day: string): string =>
     `<h1>Potholes</h1><p>The Town mends a pothole within 10 days after it is reported.</p>
 <p>In 2026, ${share} of potholes were repaired in time.</p><p>This page was last changed on ${day}.</p>`,
   )}`;
+const closings = (days: string, notice: string): string =>
+  `<!doctype html>${page(
+    "Closings",
+    `<h1>Closings of the piers in 2026</h1><p>Pier 7 was closed on 3 August 2026 and stayed closed for ${days}.</p><p>${notice}</p>`,
+  )}`;
 const HTML = "text/html; charset=utf-8";
 /** The town's website, by host and path; `then` is what a page says once it was changed. */
 export const SITE: Readonly<Record<string, { readonly type: string; readonly first: string; readonly then?: string }>> =
@@ -314,6 +353,11 @@ export const SITE: Readonly<Record<string, { readonly type: string; readonly fir
       type: HTML,
       first: potholes("90%", "1 December 2026"),
       then: potholes("62%", "30 December 2026"),
+    },
+    "www.port-ellery.example/harbour/closings": {
+      type: HTML,
+      first: closings("21 days", "Notice was not posted."),
+      then: closings("14 days", "Notice was posted at the gate."),
     },
     "www.port-ellery.example/": {
       type: HTML,

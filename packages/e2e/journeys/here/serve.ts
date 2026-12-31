@@ -64,6 +64,19 @@ const TYPES: Readonly<Record<string, string>> = {
   ".txt": "text/plain; charset=utf-8",
 };
 
+/** What Miniflare itself says went wrong, which is of no program: a program that ended, or one that threw past its own
+ *  care, whose asker is given a page of Miniflare's. */
+class Said extends Log {
+  readonly #logged: (line: Logged) => void;
+  constructor(logged: (line: Logged) => void) {
+    super(LogLevel.WARN);
+    this.#logged = logged;
+  }
+  override log(message: string): void {
+    this.#logged({ level: "error", message: `Miniflare: ${message.replaceAll(/\u001b\[\d+m/g, "")}` });
+  }
+}
+
 /** The interface's files as the platform serves them: an address that holds no file gets the first page. */
 function interfaceOf(read: (place: string) => Promise<Uint8Array | null>, first: string): Service {
   return async (request) => {
@@ -174,9 +187,9 @@ export async function serve(copy: Copy): Promise<Serving> {
       port: copy.port,
       https: true,
       cf: false,
-      log: new Log(LogLevel.NONE),
+      log: new Said(copy.logged),
       logRequests: false,
-      handleStructuredLogs: ({ level, message }) => copy.logged({ level, message }),
+      handleStructuredLogs: ({ level, message }: Logged) => copy.logged({ level, message }),
       resourcePersistencePath: copy.folder,
       workers: [...workers, ...standIns],
     } as never),

@@ -3,8 +3,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { ADDRESS, KEYHOLDER, PASSWORD } from "./copy.ts";
-import { copyAt, SHOTS } from "./places.ts";
+import { ADDRESS, copyAt, KEYHOLDER, PASSWORD, SHOTS } from "./places.ts";
 
 // Playwright is the machine's, and no package's here, so of its types the few that are used are stated.
 type Locator = {
@@ -27,9 +26,12 @@ export type Page = {
   setViewportSize(size: object): Promise<void>;
   waitForTimeout(ms: number): Promise<void>;
   waitForURL(address: RegExp, how?: object): Promise<void>;
+  close(): Promise<void>;
   on(what: string, told: (said: never) => void): void;
 };
 const { chromium } = createRequire(import.meta.url)("playwright");
+
+type Answer = { status(): number; url(): string; request(): { postData(): string | null } };
 
 export type Hand = {
   readonly page: Page;
@@ -61,28 +63,53 @@ export async function hands(name: string) {
     env: { ...process.env, no_proxy: "*", NO_PROXY: "*" },
     args: ["--no-proxy-server", `--host-resolver-rules=${[...to, "MAP * ~NOTFOUND"].join(",")}`],
   });
-  mkdirSync(SHOTS, { recursive: true });
+  // Each copy's pictures lie apart, so that two walkers who name theirs alike keep both.
+  const shots = join(SHOTS, name);
+  mkdirSync(shots, { recursive: true });
+  let told = 0;
+  /** Keeps what each member's browser holds, so that the next script goes on in it and signs in no more. */
+  const leaves: (() => Promise<unknown>)[] = [];
+  const browsers = join(folder, "browsers");
+  mkdirSync(browsers, { recursive: true });
 
   /** A browser of somebody's own, on a wide screen or on a phone. */
-  async function somebody(on: "wide" | "phone" = "wide"): Promise<Hand> {
+  async function somebody(on: "wide" | "phone" = "wide", kept: string | null = null): Promise<Hand> {
     const [width, height] = on === "wide" ? [1280, 900] : [390, 844];
     const context = await browser.newContext({
       viewport: { width, height },
       deviceScaleFactor: 1,
+      ...(kept !== null && existsSync(kept) && { storageState: kept }),
       hasTouch: on === "phone",
+      isMobile: on === "phone",
+      locale: "en-US",
+      timezoneId: "America/Halifax",
+      permissions: ["clipboard-read", "clipboard-write"],
       ignoreHTTPSErrors: true,
       reducedMotion: "reduce",
     });
-    const page: Page = await context.newPage();
-    page.on("pageerror", (error: Error) => void troubles.push(`threw: ${error.message}\n${error.stack ?? ""}`));
-    page.on("console", (line: { type(): string; text(): string }) => {
-      if (line.type() === "error" || line.type() === "warning") troubles.push(`${line.type()}: ${line.text()}`);
-    });
     let troubles: string[] = [];
+    // Of every page of theirs, one that a link opens beside the first too.
+    context.on("page", (one: Page) => {
+      one.on("pageerror", (error: Error) => void troubles.push(`threw: ${error.message}\n${error.stack ?? ""}`));
+      one.on("console", (line: { type(): string; text(): string }) => {
+        if (line.type() === "error" || line.type() === "warning") troubles.push(`${line.type()}: ${line.text()}`);
+      });
+      one.on("dialog", (dialog: { type(): string; message(): string; dismiss(): Promise<void> }) => {
+        troubles.push(`asked by the browser, and dismissed: ${dialog.type()}: ${dialog.message()}`);
+        void dialog.dismiss();
+      });
+      // An op that failed is named, since the browser says only that some request did.
+      one.on("response", (answer: Answer) => {
+        if (answer.status() < 500) return;
+        troubles.push(`${answer.status()} to ${answer.request().postData()?.slice(0, 200) ?? answer.url()}`);
+      });
+    });
+    const page: Page = await context.newPage();
     const quiet = async () => {
       // Quiet: nothing asked for a while, and no part of the page says that it is busy.
       let last = "";
-      for (let same = 0, turns = 0; same < 3 && turns < 40; turns++) {
+      let same = 0;
+      for (let turns = 0; same < 3 && turns < 100; turns++) {
         await page.waitForTimeout(150);
         const now = await page.evaluate<string>(
           `document.querySelectorAll('[aria-busy="true"]').length + " " + document.body.innerText`,
@@ -90,8 +117,13 @@ export async function hands(name: string) {
         same = now === last && now.startsWith("0 ") && !now.includes("Still loading") ? same + 1 : 0;
         last = now;
       }
+      if (same < 3) troubles.push(`still busy after 15 seconds, at ${page.url()}`);
     };
     const named = (words: string | RegExp) => ({ name: words, exact: typeof words === "string" });
+    if (kept !== null)
+      leaves.push(() =>
+        context.storageState({ path: kept, indexedDB: true }).catch(() => context.storageState({ path: kept })),
+      );
     return {
       page,
       quiet,
@@ -111,7 +143,7 @@ export async function hands(name: string) {
         await quiet();
       },
       shot: async (shot, part = false) => {
-        const path = join(SHOTS, `${shot}.png`);
+        const path = join(shots, `${shot}.png`);
         // A member's page scrolls within its frame, so the window is made as high as what it holds.
         const high = await page.evaluate<number>(
           `Math.max(...[...document.querySelectorAll('main, body')].map((one) => one.scrollHeight)) + 120`,
@@ -140,10 +172,14 @@ export async function hands(name: string) {
 
   return {
     somebody,
-    /** A member signed in, at the screen they come to. */
+    /** A member signed in, at their home. It is the browser they had in the script before, wide and phone apart, unless
+     *  they signed out in it. */
     async as(handle: string, on: "wide" | "phone" = "wide"): Promise<Hand> {
-      const hand = await somebody(on);
+      const hand = await somebody(on, join(browsers, `${handle}-${on}.json`));
+      await hand.go("/app/home");
+      if ((await hand.page.getByLabel("Your handle").count()) === 0) return hand;
       await hand.go("/");
+      hand.troubles();
       await hand.fill("Your handle", handle);
       await hand.fill("Password", PASSWORD);
       await hand.page
@@ -155,14 +191,27 @@ export async function hands(name: string) {
       await hand.quiet();
       return hand;
     },
-    /** The last lines that the copy's programs logged as errors. */
-    logged: (): readonly string[] =>
-      existsSync(join(folder, "log.txt"))
-        ? readFileSync(join(folder, "log.txt"), "utf8")
-            .split("\n")
-            .filter((line) => /^(error|warn)/.test(line) && !line.includes("CertificateUnknown"))
-            .slice(-20)
-        : [],
-    close: (): Promise<void> => browser.close(),
+    /** What the copy's programs logged as gone wrong since this was last asked. A line that is no program's own is one of
+     *  those: the runtime writes so when it ends. */
+    logged: (): readonly string[] => {
+      const lines = existsSync(join(folder, "log.txt"))
+        ? readFileSync(join(folder, "log.txt"), "utf8").split("\n")
+        : [];
+      const since = lines.slice(told);
+      told = lines.length - 1;
+      return since.filter(
+        (line) =>
+          !line.includes("CertificateUnknown") &&
+          // A copy that was stopped takes up its clock late: the runtime says so, and does it.
+          !line.includes("SQLite alarm overdue") &&
+          (/^(error|warn)/.test(line) ||
+            /^log (?!\{)/.test(line) ||
+            /"threw":\[[^\]]|"held":\[[^\]]|"admission":"/.test(line)),
+      );
+    },
+    close: async (): Promise<void> => {
+      for (const leave of leaves) await leave();
+      await browser.close();
+    },
   };
 }

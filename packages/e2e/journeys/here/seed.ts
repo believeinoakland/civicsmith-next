@@ -5,10 +5,12 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Person, until } from "../test/copy.ts";
-import { ADDRESS, CLAIM, PASSWORD, started } from "./copy.ts";
+import { begun } from "./begun.ts";
+import { started } from "./copy.ts";
 import { TYPES } from "./papers.ts";
-import { PAPERS, SEED } from "./places.ts";
-import { recorded } from "./record.ts";
+import { ADDRESS, CLAIM, PAPERS, PASSWORD, SEED } from "./places.ts";
+import { REFUSED, recorded } from "./record.ts";
+import { TURNED } from "./web.ts";
 
 rmSync(SEED, { recursive: true, force: true });
 const copy = await started(SEED);
@@ -26,6 +28,14 @@ async function signedIn(handle: string): Promise<Person> {
 await someone().does("claim", { oneTime: CLAIM, handle: "fay", password: PASSWORD });
 const fay = await signedIn("fay");
 await fay.does("choose_profiles", { profiles: ["test-port-ellery"] });
+// The offices that the town's profile names, looked over by the founder as the setup asks.
+const { created } = await fay.does<{ created: readonly { office: string; rule: { entry: string } }[] }>("seed_offices");
+await fay.does("confirm_offices", { offices: created.map(({ office }) => office) });
+const officeOf = (role: string): string => {
+  const found = created.find(({ rule }) => rule.entry.startsWith(`counterparties/${role}/`));
+  if (found === undefined) throw new Error(`the profile names no ${role}`);
+  return found.office;
+};
 await fay.does("set_team_zone", { zone: "America/Halifax" });
 await fay.does("set_display_name", { name: "Ellery Watch" });
 
@@ -94,6 +104,8 @@ async function fetched(address: string): Promise<string> {
   return document;
 }
 // First, since the work that the papers bring keeps the program busy for a minute.
+const CLOSINGS = "www.port-ellery.example/harbour/closings";
+documents["the closings' page"] = await fetched(`https://${CLOSINGS}`);
 documents["the minutes' page"] = await fetched("https://minutes.port-ellery.example/entry/914");
 documents["the potholes' page"] = await fetched("https://www.port-ellery.example/roads/potholes");
 for (const name of readdirSync(PAPERS).sort())
@@ -108,14 +120,33 @@ for (const [name, document] of Object.entries(documents)) {
     const said = await ann.asks({ op: "text_of", args: { document } });
     const now = said.ok ? (said.value as { readonly state: State }).state : { text: said.code };
     if ((now as { why?: unknown }).why === "awaiting_scan") return null;
-    return now.text === "waiting" || (now.text === "read" && now.complete !== "whole" && !name.endsWith("jpg"))
+    return now.text === "waiting" ||
+      now.text === "reading" ||
+      (now.text === "read" && now.complete !== "whole" && !name.endsWith("jpg"))
       ? null
       : now;
-  }).catch((late: Error) => ({ text: late.message }));
+  }).catch((late: Error) => {
+    REFUSED.push(late.message);
+    return { text: late.message };
+  });
   console.log(name, document, JSON.stringify(state));
 }
-const on = await recorded({ fay, ann, ben, stranger: someone() }, project, documents);
+const { on, things } = await recorded({ fay, ann, ben, stranger: someone() }, project, documents);
+await begun(
+  { ann, ben, stranger: someone() },
+  project,
+  documents,
+  { ...things, board: officeOf("Selectboard"), clerk: officeOf("Town Clerk") },
+  async () => {
+    writeFileSync(join(SEED, TURNED), `${CLOSINGS}\n`);
+    documents["the closings' page, as changed"] = await fetched(`https://${CLOSINGS}`);
+    return documents["the closings' page, as changed"];
+  },
+);
 writeFileSync(join(SEED, "subjects.json"), JSON.stringify(on, null, 2));
 writeFileSync(join(SEED, "documents.json"), JSON.stringify({ project, ...documents }, null, 2));
 void sol;
 await copy.stop();
+// Said last, where it isn't overlooked: each is something that a walker won't find.
+for (const one of REFUSED) console.log(`NOT IN THE SEED: ${one}`);
+if (REFUSED.length > 0) process.exitCode = 1;

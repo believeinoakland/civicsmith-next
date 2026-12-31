@@ -24,7 +24,7 @@ async function sent(line: Line): Promise<void> {
   const { address, method = "GET", headers = [] } = asked.request;
   const at = new Date().toISOString();
   const given = headers.map(({ name, value }): [string, string] => [name, value]);
-  const answer = await fetch(address, { method, headers: given, body: body as BodyInit | null, redirect: "manual" });
+  const answer = await fetch(address, { method, headers: given, body: body as never, redirect: "manual" });
   const bytes = new Uint8Array(await answer.arrayBuffer());
   const said = { ok: true, status: answer.status, headers: headersOf(answer), body: true, at } as const;
   await line.send({ t: "answer", answer: said });
@@ -39,10 +39,39 @@ async function visited(line: Line): Promise<void> {
   if (visit === undefined) return;
   const { address, what, locale = null } = visit;
   const at = new Date().toISOString();
-  const answer = await fetch(address);
+  const redirects: { from: string; to: string; status: number }[] = [];
+  let from = address;
+  let answer: Response;
+  // Each request is ruled on by the main program before it leaves, as the browser has it: those the site leads on to too.
+  for (;;) {
+    const leaving = {
+      address: from,
+      given: "whole",
+      for: what === "part" ? "part" : "document",
+      by: redirects.length > 0 ? "redirect" : "asked",
+      kind: "Document",
+    };
+    await line.send({ t: "rule", n: redirects.length, leaving } as never);
+    let ruled = await line.next();
+    while (ruled !== null && ruled.head.t !== "ruling") ruled = await line.next();
+    const ruling = ruled?.head.ruling as { readonly go: boolean; readonly to?: string | null } | undefined;
+    if (ruling?.go !== true) return line.send({ t: "answer", answer: { ok: false, code: "stopped" } });
+    answer = await fetch(ruling.to ?? from, { redirect: "manual" });
+    const { status } = answer;
+    await line.send({
+      t: "answered",
+      host: new URL(from).host,
+      status,
+      retryAfter: answer.headers.get("retry-after"),
+    });
+    const to = answer.headers.get("location");
+    if (status < 300 || status > 399 || to === null || redirects.length > 9) break;
+    redirects.push({ from, to: new URL(to, from).href, status });
+    from = new URL(to, from).href;
+  }
   const bytes = new Uint8Array(await answer.arrayBuffer());
   const observed = {
-    ...{ sent: [], redirects: [], servedFrom: address, status: answer.status, headers: headersOf(answer), at },
+    ...{ sent: [], redirects, servedFrom: from, status: answer.status, headers: headersOf(answer), at },
   };
   const isPage = answer.ok && what === "rendered";
   const seen = {
@@ -51,7 +80,7 @@ async function visited(line: Line): Promise<void> {
       window: { width: 1280, height: 900 },
       locale,
       timeZone: "America/Halifax",
-      origins: [new URL(address).origin],
+      origins: [new URL(from).origin],
     },
   };
   const said = what === "rendered" ? { ...seen, what } : { ok: true, what, observed, body: true };

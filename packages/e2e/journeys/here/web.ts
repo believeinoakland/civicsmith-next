@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { SITE } from "./papers.ts";
 import type { Service } from "./serve.ts";
 
-/** The file by which a walker turns the town's website over to its next version: any words in it do. */
+/** The file by which a walker turns pages of the town's website over to their next version: one address a line, without
+ *  its `https://`. */
 export const TURNED = "website-turned";
 
 export const webOf =
@@ -13,9 +14,14 @@ export const webOf =
   (request) => {
     const url = new URL(request.url);
     appendFileSync(join(folder, "left.txt"), `${new Date().toISOString()} ${request.method} ${url.href}\n`);
-    const isTurned = existsSync(join(folder, TURNED)) && readFileSync(join(folder, TURNED), "utf8") !== "";
-    const page = SITE[`${url.host}${url.pathname}`];
-    if (page === undefined || request.method !== "GET") return new Response("There is nothing here.", { status: 404 });
+    const at = `${url.host}${url.pathname}`;
+    const page = SITE[at];
+    if (page === undefined || !["GET", "HEAD"].includes(request.method))
+      return new Response("There is nothing here.", { status: 404 });
+    const kept = join(folder, TURNED);
+    const isTurned = existsSync(kept) && readFileSync(kept, "utf8").split(/\s+/).includes(at);
     const { type, first, then = first } = page;
-    return new Response(isTurned ? then : first, { headers: { "content-type": type } });
+    return new Response(request.method === "HEAD" ? null : isTurned ? then : first, {
+      headers: { "content-type": type },
+    });
   };
