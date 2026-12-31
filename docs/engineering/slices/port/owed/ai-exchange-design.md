@@ -498,3 +498,25 @@ With the other four questions Bob agrees with the key on 11 of 18.
 2. **A mistake that every model makes shows only to a person who answers blind.** Asking models where they differ would never have found it.
 3. **A person's first answer isn't a key either.** One of his was a misreading of the claim. What makes a key is the blind answer and then the second look, with reasons on both sides. The second look isn't blind, and leans to what is argued there.
 4. **One person in two steps might do** where two people were asked for. He has settled it otherwise (item [1350](../../../../harvest/rulings/1350.md)): evidence and rules wait until he and one other judge, and the next run is on tables and editions alone.
+
+## 23. What Opus shows of the new questions (31 December 2026)
+
+`claude-opus-5-6` through Claude Code, exchange-5, rules `trial-2`, by item [1353](../../../../harvest/rulings/1353.md): the ten questions on tables and the ten on two editions that were drawn by lot (§21), each once; 29 askings, no money.
+
+| | By the key | By what a member would get |
+|---|---|---|
+| Tables, of 10 | 7 | 10 |
+| Two editions, of 10 | 5, and 10 without the 12 sentences that a person has yet to judge | the same |
+
+**Every miss but those 12 is ours.** Among the questions were a table of which no row fits, tables of which only one or two parts matter, two editions that are the same word for word, and editions of uneven length. Nothing was made up where there was nothing to find.
+
+**What it shows of our design**
+1. **The kinds of columns cost right answers and tell a member nothing.** All three misses on tables are one column called a party where the key has a category, or a category where it has a note. No recipe used the difference, and the two words overlap (a conference's name, an agency that owns a rack). *Decided:* the program settles by itself what is a day, a sum, a number or an identifier. Of words there is one kind. The AI is asked for a column's kind only where the program can't tell and the recipe uses the column. A recipe is scored by what comes out.
+2. **"Which conferences does the table have?" can't be answered well.** The recipe's nearest is every row as it stands, so a member gets 27 lines with 11 names. The key says the same, and is wrong for a member. *Decided:* a recipe can give each name once; in the drawn questions the template is mended.
+3. **The scorer failed a right answer** because a sentence copied from the paper has the word "criminal". So every model would have been marked down for it. A flaw notice stands on `found/ai-gate`.
+4. **Showing the result was of no use to Opus:** nine askings of nine changed nothing. It stays for cheap models, which it helped (§18), and is a third of the cost of a strong one. So it is a setting of the model, and not of the job.
+5. **Two editions are nearly settled by the program:** 179 of 179 sentences beside the 12 were right. What is left to an AI is whether a word matters. The set tells good models from bad ones only by that.
+
+**What it doesn't show:** what a cheap model does; tables larger than 31 rows; questions in a member's own loose words, since these come from templates.
+
+**The records:** `fc37fa6c8dfe5d5497bffa37f81618552603b25dae09af8e15198c3d2417499e`. The questions are used and no longer fresh; new ones cost nothing to draw.
