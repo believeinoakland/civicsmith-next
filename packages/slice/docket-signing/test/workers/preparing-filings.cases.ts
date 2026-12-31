@@ -182,6 +182,10 @@ export const Cases = casesObject({
     assert.equal(await pointsAt(copy, `Its page:${page}`), true);
     assert.equal(await pointsAt(copy, `Its page—city.example.org/roll`), true);
     assert.equal(await pointsAt(copy, "the city's roll, as the clerk gave it"), false);
+    // The address at which a member says that anybody can get it is meant; one beside another place may be a private link.
+    const at = (where: Extract<HomeDetailsPrinted, { is: "public" }>["where"]) =>
+      pointsAt(copy, page, { is: "public", where, home: "covered" });
+    assert.deepEqual([await at({ address: page }), await at({ office: "The clerk's counter" })], [false, true]);
 
     // An archive's file is the team's own copy only where the original archive didn't hold it so.
     const files = { "same.txt": "Ten votes.\n", "roll.txt": "Pat lives at 14 Elm Street.\n" };

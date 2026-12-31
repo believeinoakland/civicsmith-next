@@ -638,12 +638,14 @@ function copyTold({ carries, entry, printed }: Composed): C.CarriedCopyTold | nu
   const { signedIn, supplied, publicBy } = carries;
   return { signedIn, supplied, cleaned: isOwnFile ? null : copy.as, publicBy, printed };
 }
-/** Whether an entry may lead to the original of a copy it carries, and isn't meant to: where a member said that anybody
- *  can get that, the entry says where on purpose. A response goes as it was sent, and a reaction carries
- *  nothing; a statement is a copy of the team's own only where it was, or may have been, fetched signed in. */
+/** Whether an entry may lead to the original of a copy it carries, and isn't meant to: the very address at which a member
+ *  said that anybody can get that, it gives on purpose, and any other may be a link that wasn't open to anybody. A
+ *  response goes as it was sent, and a reaction carries nothing; a statement is a copy of the team's own only where it
+ *  was, or may have been, fetched signed in. */
 function pointsBack(state: State, ctx: CallContext, { brings, carries, entry: { body } }: Composed): boolean {
   if (brings === null || carries === null || !("captured" in body) || body.captured === null) return false;
-  if (originalIn(body).length > 0) return false;
+  const { origin } = body.captured;
+  if (originalIn(body).some((where) => "address" in where && where.address === origin)) return false;
   if (body.kind === "response" || (body.kind === "statement" && !carries.signedIn)) return false;
   return pointsToOriginal(state, ctx, brings, body.captured);
 }
