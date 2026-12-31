@@ -1,6 +1,6 @@
 # The discussion session: handoff
 
-As of 31 December 2026, 18:40 UTC, by **Arch #36**, for **Arch #37**, on the same account. **You are the Arch session, and the lead Arch** (item [1134](rulings/1134.md)): what Bob answers, in chat or in the viewer, you record and fold at once. You have nothing but this repository, the canon and the tests' store. At work are Port #39 (`session_01RAN5eojtertuHKuD4GA4Ai`, joint 40 alone, then it stops), Port #40 (`session_01RAN5en3V25993cSKvoeRtB`) and Port B #20 (`session_01RAN5ek8AVt25ReHpwgwjcU`). One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the building stands, in [`HANDOFF.md`](HANDOFF.md) and [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md).
+As of 31 December 2026, 18:40 UTC, by **Arch #36**, for **Arch #37**, on the same account. **You are the Arch session, and the lead Arch** (item [1134](rulings/1134.md)): what Bob answers, in chat or in the viewer, you record and fold at once. You have nothing but this repository, the canon and the tests' store. At work are Port #40 (`session_01RAN5en3V25993cSKvoeRtB`) and Port B #20 (`session_01RAN5ek8AVt25ReHpwgwjcU`). One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the building stands, in [`HANDOFF.md`](HANDOFF.md) and [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md).
 
 **First: no test is run unnecessarily** (item [1191](rulings/1191.md)). Bob, 29 December: "What I care about is that it stop - to the point that when I ask in the future whether tests are being run unnecessarily that truthful answer must always be: NO." Put it at the head of every worker's prompt, in his words. A test or check runs only where something it rests on has changed since it last passed; there is no "full proof" after a join or before a handoff; a failed test isn't run again on the same code; a branch takes `main` in before its tests run. On `main` this is held by `pnpm once <file>`, `pnpm check <package>` and a hook (`tools/build-cache/README.md`; pull requests 1248 and 1250). **When he asks,** say what is true. On 29 December, 21:28 UTC, he was told that it isn't a flat no: a file that passed before the merge may run once more; what decides is the whole package, and nothing finer (item [1222](rulings/1222.md)); and the hook doesn't see a command put together from variables.
 
@@ -15,7 +15,7 @@ As of 31 December 2026, 18:40 UTC, by **Arch #36**, for **Arch #37**, on the sam
 2. `table_recipe`: the program carries out the proposed recipe and shows the AI what came out: "Does this answer the question?"
 3. The design is written out whole for the four that hold, for him to read before anything goes into the product. Then it is folded, and the hold of item 1313 on the Assistant's packages can end.
 
-**Instead of a yes or no he wrote,** typed in chat to Arch #36, 31 December, about 18:30 UTC (to be recorded as item 1325, with what comes of it):
+**Instead of a yes or no he wrote,** typed in chat to Arch #36, 31 December, about 18:30 UTC (recorded as item [1325](rulings/1325.md)):
 - "Civicsmith has a spreadhsheet-like construct that could do the adding of figures instead of relying on an AI to do it correctly, right?"
 - "What can be improved in those situations when our questions were arguable? Is there a way for Civicsmith to prepare those questions to be less arguable? If not, might it make sense to the AI to clean up the questions, get those cleaned up questions back, and then present those queries?"
 - "If asking a second time doesn't improve results (and might even result in worse answers) we need to ask ourselves whether the code can do a better job of reading the flawed earlier answers and improving the subsequent question to increase the opportunity for better results."
@@ -30,14 +30,14 @@ After 1 and 2 comes a small run on new questions, for which he is asked by itsel
 
 **The first walk** (items [1322](rulings/1322.md), [1324](rulings/1324.md)): no workflow is walked while a known flaw would affect what it shows; it runs on a fixed commit, workflows side by side. Port B #20's table (`scratch/port-b20/units/b20-flaws/table.md` on `claude/port-b20-scratch`) sorts the flaws by the groups A to H of Port's plan: A, B and C once `ui/assets` is mended, D to G with Port #40's landing, H later. Port #40 sends you the plan; **show Bob the order and the flaws still open before the first workflow is walked** (he was promised it), and tell him after.
 
-**Order of landings:** joint 40 (Port #39; `slice/assistant` runs again with a mend of the run's own id); then Port B's joint with 1304, by Port B #20, held by four suites that failed on storage timeouts and run two at a time now; the two changes to the test runner (item [1321](rulings/1321.md)), which must not touch `src/suite.ts` or `src/parts.ts`; then Port #40's one landing (provisions, letters, counsel packets, five flaws that the first real run found, `nsm09n3t9`); then 1301 (`claude/br-lasting-key`). Until joint 40 is in, no code goes onto `main` but by this order. The case (13 C, 6c, 1300) is built on branches alone and doesn't land before the walk.
+**Order of landings:** Port B's joint with 1304, by Port B #20, held by four suites that failed on storage timeouts and run two at a time now; then Port #40's one landing (provisions, letters, counsel packets, five flaws that the first real run found, `nsm09n3t9`); then 1301 (`claude/br-lasting-key`). No code goes onto `main` but by this order. The case (13 C, 6c, 1300) is built on branches alone and doesn't land before the walk.
 
 **The hold of item [1313](rulings/1313.md)** on `found/ai-gate`, `fleet/agent`, `fleet/ai-tester`, `slice/answer-check`, `slice/run-kinds`, `slice/assistant`, `dist/ai-*` is Arch's own. Released so far: the mend of the run's id, and two rows of `dist/ai-list/facts/plans.json` for `ndaa5cdqj` (Claude Code with a member's own key), whose mend begins in `fleet/provider-programs`. Waiting for its end: nine notices, `n7dwgtf13`, `nbtmhyvq1`.
 
 1. **This account is ready** (Arch #35, 30 December, 17:32 UTC): `bash docs/harvest/setup/check.sh` ends `READY`. Bob's private rules are in the environment's setup script and never go into this repository.
 2. **Look for new answers of Bob's:** `canon questions answered --json`, by `answered_at`. Recorded are all up to 31 December, 18:27 UTC. In that list stay, with nothing to fold, `qr107ezzv`, `qr4qt9eas`, `qdc4d3b34`, `qpaheapwz`, `qzecvm6qd`, `qgbzh60ca`, `qq1jwhbs1`, `q2p7brf62`, `qanphsb1e` and `q4htrq4a3`.
 3. **Item 1302,** the five mends of the AI tests: see "In hand" below.
-4. **Record what merges after 1371** (up to it nothing is owed), several in one pull request. **The next free item is 1325** (kept for his words above). 1305 is Port B's: that a vote taken back, or two events merged, is told to what rests on it (`b18-votes/pr.md` on `claude/port-b18-scratch`). Write its page with the merge.
+4. **Record what merges after 1374** (up to it nothing is owed), several in one pull request. **The next free item is 1326.** 1305 is Port B's: that a vote taken back, or two events merged, is told to what rests on it (`b18-votes/pr.md` on `claude/port-b18-scratch`). Write its page with the merge.
 5. **Bob's two private pages** are made anew on this account: "Civicsmith port state", slug `30b62910-e888-4b13-be4e-1df08ef309ba` (how it is counted: [`port-state-notes.md`](port-state-notes.md)), and "Civicsmith AI model map", slug `34e44e0d-7556-4880-91fe-9e2e13ebfa36`. On another account they are made again, from the store's material (the table below).
 
 ## The AI tests
@@ -88,16 +88,18 @@ The AI modules are on `main` (item [1210](rulings/1210.md)); the questions on re
 
 Who is at work on what, and the order: "To do first". **For whoever lands Port B's joint:** `nmhz80r4f` (`slice/assistant`) is open and not in its `ids.txt`; see whether it closes too.
 
-**Pull requests 1354 to 1371 are documents alone;** their items have their pages.
+**Pull requests 1354 to 1369 and 1371 to 1373 are documents alone;** their items have their pages. 1370 is joint 40: [1295](rulings/1295.md), [1298](rulings/1298.md), [1299](rulings/1299.md). 1374 is the test runner (item [1321](rulings/1321.md)).
+
+**Raised by Port #39:**
+- On `slice/citing`, `expungeFromQuestion` (`nd3fwv4gz`), for eight packages: what a hold kept should go by itself once the hold ends. After the walk, in one opening with 1297, and before any real team's papers are in.
+- For the design of the exchange: `nbbywq8as` (`slice/assistant`): an id that an AI names itself can be taken for a telephone number, and the proposal is sent back though nothing is wrong. And, unchecked: `byAi` writes a listed AI's version into a proposal, which is then judged like its words, so digits shaped like a telephone number in a version would fail each time.
 
 **Items given out that have no page yet:**
 
 | Item | What | State |
 |---|---|---|
-| 1295 | A due date by a doubtful line between offices | In joint 40 |
 | 1297 | One place judges who is told how a duty stands (`nrjqw7mwz`) | Designed, not built. After the first walk, and before any real team's papers are in (agreed by Arch #34) |
-| 1298, 1299 | An AI's own words in questions, steps, hypotheses, follows and guides | In joint 40 |
-| 1304 | Where only a hidden paper shows that a rule's law was repealed or its vote reversed, the case says "binds" with nothing beside it (`nc0vjnr8f`) | Not begun; first after joint 40 |
+| 1304 | Where only a hidden paper shows that a rule's law was repealed or its vote reversed, the case says "binds" with nothing beside it (`nc0vjnr8f`) | In Port B's joint |
 | 1305 | See "To do first", 4 | In Port B's joint |
 
 **Holds on publishing a first case:** [1300](rulings/1300.md) (addresses on a docket; Bob's) and 1304. And `n7dwgtf13` with `nbtmhyvq1` (`slice/assistant`): after a paper limited to several projects was expunged, an AI's suggestion against a claim isn't put to the owners before they sign; mended before a first case is signed with a real AI. `nj1rr41cy` (A) and what a hold kept: before any real team's papers. Also asked before one: 1297, `n8qqnrppr` (a passage's place can hold any text; after the walk, before a real AI works for a team), and the rest of the case's stack, unit 15 with it ([`HANDOFF.md`](HANDOFF.md), sections 4 and 5). Until a member compares a passage with its page, it counts for no finding ([1256](rulings/1256.md)).
@@ -124,13 +126,15 @@ Who is at work on what, and the order: "To do first". **For whoever lands Port B
 
 **With the pull request that carries this page (1284, 1287 to 1294, 1296):** `c8g2cbm74` (`gak90s`, `m1nrdd`, `m2h4y2`, `ts5qjh`, `nx4h7x`, `pex8b5`, `2mgj7s`, `7knp8b`, `m8xvcm`, `r2pxqg`, `kqg8pf`, `psn3md`, `9s14ee`, `b8a7g7`), `c81jj0de3` (`5sn82d`, `b386fv`, `1xppq4`, `yqwgxt`) and `c74333ram` (`5xtc28`). Of the 107 notices on them 91 asked for nothing and are closed. Sixteen stay: fifteen on `b386fv` and `5sn82d`, in packages that joint 40 and Port B's joint mend, and `n9405thrp` (`ui/subjects`), which Port B's joint closes.
 
+**With joint 40:** `cjrvrz11a` (`qe1kkf`, item 1295) and `cwfcb2sdf` (`5sn82d`, items 1298 and 1299).
+
 **Open from earlier folds, where the code must change:**
 - **1300** (`ct5t4ebc6`): `slice/docket` (`ngc74s9xm`, `nt9va2cse`, `nvwxgcbgs`), `slice/docket-signing` (`ny11qpbjf`, `ngzezq9mh`, `n9szgy5tx`), `slice/renditions` (`nvef8x1qg`), `slice/public-docket` (`nd9hgtg1y`), `ui/case` (`np5ktb3p1`, `n7d8neja5`, `nbbw27b74`), `edge/words` (`nfbd4kbjt`). Once built, "not built yet" goes from `6mfsp9`, `vkn739`, `k8jkfx` and `SUMMARY.md`.
 - **1301** (`c3me3pa5m`): `fleet/keyholder` (`nggfvbkkt`, `nrs4r6ptd`), `ui/ai` (`ndp5cf90a`, `nzxtcmm6s`), `slice/ai-accounts` (`nj1cb581b`). Then the same from its four entries.
 
 **To come:**
 - With Port B's joint: `5sn82d`, last paragraph (offices' acts and plans are built); `fgqh1e`, one sentence (`b18-votes/pr.md`); `b386fv` and `x6e7zq` (`b18-aside/pr.md`).
-- With joint 40: `5sn82d` (questions, steps, hypotheses, follows, guides), and what its `body.md` words. "Not built yet" goes from `5sn82d` once every package in [`b16-why.md`](../engineering/slices/port/owed/b16-why.md) asks.
+- "Not built yet" goes from `5sn82d` once every package in [`b16-why.md`](../engineering/slices/port/owed/b16-why.md) asks: left are office acts, plans, counsel packets, registers and wizards' scripts.
 - The last paragraph of `b386fv` and of `12mkqr` once the project's list has its three rows. `gb4xz2` still describes an AI credential bound to the main program, Port #38 says: read it against the code.
 - Some packages still cite the old titles of `5sn82d` and of five steps of wizards: whoever changes one mends it.
 
