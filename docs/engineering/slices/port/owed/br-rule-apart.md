@@ -6,7 +6,6 @@
 
 - `slice/filings`: a letter or a filing that places Civicsmith's statement of a rule says nothing of such a paper, nor is whoever sends it told (`g137f4`).
 - `slice/norm-answers`: which norms the other laws of a rule's list were read from is given to nobody, so a case can't tell of one of these what it now tells of the rule (`nzt3s5hmb`).
-- `slice/norm-answers`: that a rule was in force is told as certain where only a later repeal in such a paper shows it (raised on `stoodFor`).
 - `slice/success-records`: `offices` gives no event of an act, so a case can't tell where such a paper gives the act itself another day (`nts1wwfe5`).
 - `slice/case-evidence`: a duty from a section of a standard that is sold reads as in conflict though nothing is hidden (`nw02tnpp6`).
 
