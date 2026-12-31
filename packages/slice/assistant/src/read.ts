@@ -6,7 +6,7 @@
 // tell of anything that one had read. So the ids of that stand among what this run read too, each marked by the run it
 // was read in and with the instant at which that one read it.
 import type { Bound } from "@civicsmith/fleet-agent";
-import { documentFacts } from "@civicsmith/intake-capture";
+import { documentFacts, INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OpName, RunId } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
@@ -14,7 +14,7 @@ import { heldAndVisible, originalsOf } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import { INQUIRY_ID } from "@civicsmith/slice-inquiry";
-import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
+import { gate, type ThingSeen, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { WordsOf } from "@civicsmith/slice-run-kinds";
 import { overSeen, type Run, runAt } from "./runs.ts";
 import { spentBy } from "./spent.ts";
@@ -157,20 +157,28 @@ export function readingsOf(
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf | undefined) => boolean {
   const { stances } = state.given;
-  const things = new Map<string, boolean>();
+  /** How each thing stands, and not yet whether it may be told, which hangs on what it stands among. */
+  const known = new Map<string, ThingSeen>();
   const projects = new Map<string, "seen" | "opened" | null>();
   let over: boolean | null = null;
-  const thingSeen = (ids: readonly Id<string>[]): boolean => {
+  const standing = (ids: readonly Id<string>[]): readonly (ThingSeen | undefined)[] => {
     // A question is judged by the record alone. What an AI's words for it rest on stands among the run's own rows
     // (`carried.ts`); and who is told those words is asked of what runs had read, which is what is judged here, so that
     // a run which read a question it had raised itself would ask without end.
     for (const id of ids)
-      if (!things.has(id) && parseId(INQUIRY_ID, id).ok) things.set(id, heldAndVisible(state.given.record, ctx, id).ok);
-    const asked = ids.filter((id) => !things.has(id));
+      if (!known.has(id) && parseId(INQUIRY_ID, id).ok)
+        known.set(id, heldAndVisible(state.given.record, ctx, id).ok ? "seen" : "withheld");
+    const asked = ids.filter((id) => !known.has(id));
     if (asked.length > 0)
-      thingsSeen(stances, ctx, asked).forEach((stands, at) => void things.set(asText(asked[at]), stands === "seen"));
-    return ids.every((id) => things.get(id) === true);
+      thingsSeen(stances, ctx, asked).forEach((stands, at) => void known.set(asText(asked[at]), stands));
+    return ids.map((id) => known.get(id));
   };
+  // A document that stands among the things was gone before it was read, so no word of it is here: whoever could see it
+  // as it went sees what rests on it. Of anything else gone it can't be told whether it was held as it was read, when
+  // its words may stand here; and a document whose words were read stands among the documents.
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  const isTold = (thing: Id<string>, stands: ThingSeen | undefined): boolean =>
+    stands === "seen" || (stands === "gone" && parseId(INFORMATION_ID, thing).ok);
   const workSeen = ({ project, what }: WordsOf["work"][number]): boolean => {
     if (!projects.has(project)) {
       const answered = gate(stances, ctx, project);
@@ -184,7 +192,12 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
       over ??= overSeen(state, ctx, run.over) === "seen";
       return over;
     }
-    return thingSeen([...of.documents, ...of.things]) && of.work.every(workSeen);
+    const stand = standing([...of.documents, ...of.things]);
+    return (
+      of.documents.every((_, at) => stand[at] === "seen") &&
+      of.things.every((thing, at) => isTold(thing, stand[of.documents.length + at])) &&
+      of.work.every(workSeen)
+    );
   };
 }
 
