@@ -266,7 +266,7 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const one = await w.sourceBy((await w.knocked("a memo", { secret: { own: SECRET } })).receipt);
       const cited = { knownTo: "public", publicAt: { address: "https://news.example.com/staff" } };
-      const name = await w.disclosed("cy", one, { readers: ["cy"] });
+      const name = await w.disclosed("cy", one, { readers: ["ann", "cy"] });
       await w.disclosed("cy", one, { ...cited, revealed: role("a clerk"), readers: ["cy"] });
       await agrees(w, one, name.entry);
       const early = await w.part("cy");
