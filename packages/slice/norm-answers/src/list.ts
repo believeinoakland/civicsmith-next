@@ -318,7 +318,9 @@ function aloneCounts(
  *  by its own papers, an event by those that give its day. A version stands by those of its text: what alone gives its
  *  first day is named by itself, so that one whose text counts may have begun on any day. What gives the first day of one
  *  of these norms itself is named only where something else that counts gives it too: without either, that isn't told here
- *  at all (`startCounts`). */
+ *  at all (`startCounts`). A record that one of them was known to be in force is named by itself, or that it is held would
+ *  show in why nothing is known. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function uncountedOf(
   state: State,
   within: CallContext | null,
@@ -336,9 +338,16 @@ function uncountedOf(
           ...[...idsIn(one, "EVT")].map((id) => ({ id, documents: null })),
         ]);
   };
+  const known = (norm: NormId) => {
+    const held = knownHeld(state, norm);
+    return (held.ok ? held.value : [])
+      .filter(({ withdrawn }) => withdrawn === null)
+      .map(({ id, source }) => ({ id, documents: documentsIn(source) }));
+  };
   const all = norms.flatMap((norm) => [
     ...mayEndHeld(state, norm),
     ...started(norm),
+    ...known(norm),
     ...undoneHeld(state, norm).flatMap(({ relation, event, documents, next, link }) => [
       { id: relation, documents },
       { id: event, documents: null },
