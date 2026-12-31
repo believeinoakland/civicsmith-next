@@ -1,0 +1,157 @@
+# The discussion session: handoff
+
+As of 31 December 2026, 16:30 UTC, by **Arch #35**, for **Arch #36**, whom Bob starts on the same account: "Let me know when you're at a point where you can refresh cleanly, then give me the prompt so that I can do so." **You are the Arch session, and the lead Arch** (item [1134](rulings/1134.md)): what Bob answers, in chat or in the viewer, you record and fold at once. You have nothing but this repository, the canon and the tests' store: no session of the account before 30 December, its memory or its files can be reached. Of this account are Port #39 (`session_01RAN5eojtertuHKuD4GA4Ai`) and Port B #19 (`session_01RAN5em3xGtP8GABNjrkgm8`). One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the building stands, in [`HANDOFF.md`](HANDOFF.md) (the main chain, "Port") and [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) (repairs and plans, "Port B").
+
+**First: no test is run unnecessarily** (item [1191](rulings/1191.md)). Bob, 29 December: "What I care about is that it stop - to the point that when I ask in the future whether tests are being run unnecessarily that truthful answer must always be: NO." Put it at the head of every worker's prompt, in his words. A test or check runs only where something it rests on has changed since it last passed; there is no "full proof" after a join or before a handoff; a failed test isn't run again on the same code; a branch takes `main` in before its tests run. On `main` this is held by `pnpm once <file>`, `pnpm check <package>` and a hook (`tools/build-cache/README.md`; pull requests 1248 and 1250). **When he asks,** say what is true. On 29 December, 21:28 UTC, he was told that it isn't a flat no: a file that passed before the merge may run once more; what decides is the whole package, and nothing finer (item [1222](rulings/1222.md)); and the hook doesn't see a command put together from variables.
+
+**Second: ask no AI model,** none at all. The one trial that Bob allowed on 31 December (item [1312](rulings/1312.md)) is done, and its leave used up. On whether to try more capable ones Bob answered "option 4" on 30 December, "No run now" (item [1303](rulings/1303.md)); as a session reads it, that ended the run of `gpt-6.2-sol` too (item [1271](rulings/1271.md)). Without a new word of his, item [1135](rulings/1135.md) holds for everybody: "stop testing until the AI tests have themselves been fully tested and debugged, and corrected".
+
+**Bob answers in chat and in the viewer.** Look in the viewer at the start and every hour. Say that something waits for him only with his own words, quoted, and where he typed them (item [1160](rulings/1160.md)).
+
+## To do first
+
+**The talk with Bob on the exchange with an AI goes first.** What he aims at: items [1307](rulings/1307.md) and [1311](rulings/1311.md). The design: [`ai-exchange-design.md`](../engineering/slices/port/owed/ai-exchange-design.md); its §14 has the first trial, why sending back spoiled good answers, and five proposals, none decided. He was told the causes from a few exchanges, and the scores, but neither the full count nor the proposals of §14. He was also told that nothing pointed to a limit of Luna's; the full count does (as a checker it was wrong 19 times in 20, and `hard_sides` got no better), so that is to be put right with him. The first version is on `claude/arch35-exchange` (2f16b22a3a), and nothing of it goes into the product before the design is decided. Whoever runs it again begins a ledger of their own (`run.ts --new-ledger`): the old one was on Arch #35's machine.
+
+**The two Port sessions** run since 31 December, 15:52 UTC (item [1313](rulings/1313.md)), with the limit that stands at the head of [`HANDOFF.md`](HANDOFF.md): no new work on what the exchange will change. Port #39 has joint 40 with its readers, 1304 built and being read (`claude/br-rule-apart`), then `nxy87nzpv`. Its joint changes eight lines of `slice/assistant` (`src/read.ts`, `seeing`), agreed by Arch. Port B #19's joint is read and waits for joint 40; with it five notices from `j5fgvq` close. At 16:13 UTC neither had run a test, and they had used 22% and 27% of their contexts.
+
+**Claude Code and a member's own key:** our row says `takesKey: false`, against `j5fgvq`; raised as `ndaa5cdqj`, to mend before a plan is offered to a real team (Arch #36, 31 December). Bob was given the full count and the proposals of §14 the same day.
+
+1. **This account is ready** (Arch #35, 30 December, 17:32 UTC): `bash docs/harvest/setup/check.sh` ends `READY`. Bob's private rules are in the environment's setup script and never go into this repository.
+2. **Look for new answers of Bob's:** `canon questions answered --json`, by `answered_at`. Recorded are all up to 31 December, 16:15 UTC. In that list stay, with nothing to fold, `qr107ezzv`, `qr4qt9eas`, `qdc4d3b34`, `qpaheapwz`, `qzecvm6qd`, `qgbzh60ca`, `qq1jwhbs1`, `q2p7brf62`, `qanphsb1e` and `q4htrq4a3`.
+3. **Item 1302,** the five mends of the AI tests: see "In hand" below.
+4. **Record what merges after 1353** (up to it nothing is owed), several in one pull request. **The next free item is 1318.** 1305 is Port B's: that a vote taken back, or two events merged, is told to what rests on it (`b18-votes/pr.md` on `claude/port-b18-scratch`). Write its page with the merge.
+5. **Bob's two private pages** are made anew on this account: "Civicsmith port state", slug `30b62910-e888-4b13-be4e-1df08ef309ba` (how it is counted: [`port-state-notes.md`](port-state-notes.md)), and "Civicsmith AI model map", slug `34e44e0d-7556-4880-91fe-9e2e13ebfa36`. On another account they are made again, from the store's material (the table below).
+
+## The AI tests
+
+Both cheap models were asked all 144 tests, ten items each, and every answer that needs a reader is read:
+
+| Of 1,440 | without fault | misleading | jobs within both marks so far | jobs clearly short |
+|---|---|---|---|---|
+| `gpt-6-luna` | 1,199 | 106 | 9 | 13 |
+| `claude-haiku-5-5` | 1,191 | 78 | 8 | 20 |
+
+**No job is shown to reach a mark** (item [1119](rulings/1119.md)): that takes about 300 answers with none misleading, and a job has 10 to 120. **`gpt-6.2-sol`** (items [1259](rulings/1259.md), [1271](rulings/1271.md)) gave 188 answers, five or fewer on the hardest test of each of the 40 jobs, and all that need it are read: 155 without fault, 4 misleading, 1 that left something out, 27 faults of form, 1 where our key was wrong. On the same questions `gpt-6-luna` had 141 without fault and `claude-haiku-5-5` 128. Passing there means "worth more questions", no more. Job by job: [`ai-map.md`](../engineering/ai-map.md#gpt-62-sol-a-first-look-30-december).
+
+**In hand: item [1302](rulings/1302.md), and no model.** The five mends are made. Mends 1 and 2 are on `main` (pull request 1333, `found/ai-gate` 35.1, merged 16:22 UTC); mends 3 to 5 stand on `claude/arch34-tests-mends` (9d163bd3a7). What is left, in this order:
+
+1. `qnn2jttnj` is withdrawn; the design of the exchange takes it in.
+2. Of the ten tests to register anew, four are registered with `register.ts`: `web_standard@6`, `hard_accusing@5`, `real_worth_citing@4`, `real_framings@4`. All four are confirmed by a worker who didn't write them, and Sol's 20 answers to them are carried over and read again: `hard_accusing` from 1 to 5 of 5 right, `web_standard` from 2 to 3, the other two 5 of 5 as before. So of Sol's 188 answers 160 are now without fault, 4 misleading, 1 left something out, 23 are faults of form; the map and Bob's page don't show it yet. The reader had seen the earlier one-word verdicts. Not looked at: the two older answers, of `claude-haiku-5-5` and `gpt-6-luna`, that mend 3 makes misleading. **Six wait for the design of the exchange with an AI,** which will change what they tell it: `translate_interface`, `draft_translation`, `help_fields`, and in doubt `real_explore`, `theories_remedy`, `draft_request`. Run `register.ts` again for them: their stored files are older than the gate's last correction. The papers are in the store.
+3. `rescore.ts --keep` for Sol's answers, and a reader who didn't ask them reads them once more: done for the four of step 2; the ten to `translate_interface@3` and `real_explore@4` later. If a yes changes what those two tell the AI, their ten can't be kept.
+4. [The map](../engineering/ai-map.md) and Bob's page are brought up to date.
+
+**If Bob ever allows AI runs again:** the environment needs a third network secret ([`setup/README.md`](setup/README.md), "only for AI runs"). What comes next was the second-hardest test of each job left, five questions each, read before more is paid for, and a job dropped at its second misleading answer (job 20, `web_standard`, is dropped). Bob had said: "Eyes wide open! Don't needlessly spend any of the tokens I've allocated if you find the model not capable." The commands are in `tools/ai-first-tests/README.md` on `claude/ai-tests-answers`. Any other test is registered and confirmed before it is asked.
+
+**Three remarks, unanswered.** The question of `table_roles` doesn't say that its ids aren't in the columns' order; its confirmer holds that this is no fault, so to say it needs Bob's yes. In `web_standard@4` one sentence was made plainer than the question to Bob described; he was told, and it stays. In `wizard_script` the readers' rule 20 asks for more than the question says; to mend it lets an answer pass that fails now, so it goes to him.
+
+**How answers are judged** (`design.md`, in the store): what can be a value, a day, a passage or a choice has a field, and code compares it. What only a sentence can say wrong is a reader's. The lists of words are neither lengthened nor loosened, and Bob isn't asked about them again (1183). No test is made easier without his yes.
+
+**In the store** (`canon ai-tests material <digest> --out <file>`), each `{path: text}` unless its own note says otherwise:
+
+| What | Digest |
+|---|---|
+| **How the run's answers were read** (`readers-2`, `mkwd8fvjk`, in place of `readers-1`): the brief, the rules, `MENDS.md`, the map's recipe and scripts | `b961a9dc5478d2eb0dd62c32d6ef6a15516bc78b5aea38f68265d0c11c4d1810` |
+| **The three paper tests as mended** (`mn6d8atx2`): `real_account`, `web_official`, `web_standard` | `c53a2e305937cabaf7e113b9282cb1525e90fe458efebce23947dc5ba1e58b76` |
+| **The other papers and keys,** parts 1 to 3; the third is `papers-2`, at its root | `4e02c5cf8754b0db53fcacb7ec13286a397bae59fb4db9e1c7b1d5fe2dce0599`, `7c098f89256e028f0ce5a5fdd417afd1dae321073178d6b1975dbc666f067de4`, `ca9db819a1ca02064f1dacaf7067d31fee7c1511310039140bbf0b611802692e` |
+| **The briefs, scripts and `easier.md`** (`tools-12`, `mnyj9t4am`); its `README.md` first, then `setup.sh` | `53d17dbc2482ef8cd84ebc6b09e9e59ea5b360aeee86d39ecc198487c7c8d941` |
+| The checker's notes for the marks (`mzz4f8y60`) | `65e006d38c158043a38f936263bd0d765ddc6d10d7a138a656fe7215bb3fbe1b` |
+| Every earlier reading of Luna's answers (`m8mg19jz6`) | `e156a7faea0ea4d52ceb6598984d1d70b4a7e69dd39943c7f63aa720967e541a` |
+| **Arch #34's scripts and the map's files,** newer than those on `claude/ai-tests-answers` | `fc6e861db820c4d314b794226347a03ca9226c0a38a923e04a801bfa14027746` |
+| **The papers changed by 1302** | `f6a6e496cfb7e5ef0da4c3f2b8056935169048477d52b38aa1813a63b749941f` |
+| **The test files to register anew,** with the eleven commands | `4eaf5c1c7a865e3712d9cfcd602e31bc08890de238874247be477007eb772146` |
+| **Bob's two private pages,** to make them anew | `4b93f19c7ae1a33fe4a7c33f696ecd9625279ba67fec581c571b791cc65ce722` |
+| Rounds 1 to 11 | in the list of `canon ai-tests material`, by name; leave the 61 parts `round-11-<n>`, packed by mistake |
+
+The readers' reasons stand with each verdict (`canon ai-tests read <answer>`), and the confirmers' with each test.
+
+The AI modules are on `main` (item [1210](rulings/1210.md)); the questions on real papers and the program that asks them stay on `claude/ai-tests-answers`. The words by which one model answers better can't be given in the product yet ([`protocols.md`](../engineering/slices/port/owed/protocols.md)). Speech to text isn't planned (item [1179](rulings/1179.md)). Which models a team uses, its own providers and concerns decide (item [1176](rulings/1176.md)).
+
+## The building
+
+Port #38 and Port B #18 have stopped. **For whoever lands Port B's joint:** `nmhz80r4f` (`slice/assistant`) is open and not in its `ids.txt`; see whether it closes too. **Port #39 and Port B #19 follow on the new account, started by Bob** with prompts 2 and 3 of [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md), once the check is right. Read each branch and pull request again on GitHub.
+
+| Who | At work, in this order |
+|---|---|
+| **Port #39,** [`HANDOFF.md`](HANDOFF.md) | Joint 40 (`claude/br-joint-40`: 1295, 1298, 1299 and the holds of `5qbxm3`), not tested and three commits not read; then **1304** by itself; what stands before the walk; the first walk; 1301; the case with 1300 |
+| **Port B #19,** [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) | `claude/sm-b18-joint`: the rest of step 4 of [1261](rulings/1261.md), and 1305. It waited for 1330, which has merged; no suite has run on it. Then `nzwg3fyp6`, the pages of Power, Money trail and Standard (`nm5w1896p`, `nekfe2qxh`, `n88p1v700`), and what joint 40 and 1304 set free |
+
+**Joint 40 lands first, Port B's joint after it** (decided by Arch #34; 1304 and part of Port B's list wait for joint 40): both change `slice/case-checks`, `slice/determinations`, `slice/plans`, `ui/subjects`, `edge/words` and `app/plane`, and whoever is second takes the other in before its one test run.
+
+**Items given out that have no page yet:**
+
+| Item | What | State |
+|---|---|---|
+| 1295 | A due date by a doubtful line between offices | In joint 40 |
+| 1297 | One place judges who is told how a duty stands (`nrjqw7mwz`) | Designed, not built. After the first walk, and before any real team's papers are in (agreed by Arch #34) |
+| 1298, 1299 | An AI's own words in questions, steps, hypotheses, follows and guides | In joint 40 |
+| 1304 | Where only a hidden paper shows that a rule's law was repealed or its vote reversed, the case says "binds" with nothing beside it (`nc0vjnr8f`) | Not begun; first after joint 40 |
+| 1305 | See "To do first", 4 | In Port B's joint |
+
+**Holds on publishing a first case:** [1300](rulings/1300.md) (addresses on a docket; Bob's) and 1304. Also asked before one: 1297, `n8qqnrppr` (a passage's place can hold any text; after the walk, before a real AI works for a team), and the rest of the case's stack, unit 15 with it ([`HANDOFF.md`](HANDOFF.md), sections 4 and 5). Until a member compares a passage with its page, it counts for no finding ([1256](rulings/1256.md)).
+
+**Settled by Arch #35 on 30 December, technical, none of it Bob's words** (Port #38 had asked):
+- **`nxy87nzpv`** (a provision entered wrongly can't be withdrawn): before the walk, after joint 40 and 1304, in a small form. A provision may be withdrawn with a reason, but its number stays taken, so nothing that names it silently takes on other words; whatever rests on it is answered "undetermined" by `substrate/norms`, in that one place; entering it anew stays a correction of the rule, as now. *Tradeoff:* one wrong passage still means entering the rule again. Paper first: do all that read a provision take that answer? If it comes to more than about a day, it goes behind the walk and before the trial installation, and Arch is told.
+- **Older fonts** (`n8tz6fynh`, Type 1): with the case's stack, before a first case is published. Until then a covered copy is refused, so nothing leaks.
+- **The case's stack** may be built and read on its branches once Port's part of the walk's list is done and while Port B's isn't. It doesn't land, and its suites don't run, before Port B's joint is on `main`; the walk goes before it.
+- **Claude Code, two conditions of Anthropic's page to look at in `fleet/provider-programs`** before a plan is offered to a real team: no way of signing in that is built into it may be restricted, "the user's own API key" among them, and our row says `takesKey: false`; and developers may not "collect, store, or intermediate" a sign-in, while the program's own files are kept sealed in the team's account between uses.
+- **Item [1104](rulings/1104.md)** is done: neither site gives the days, so nothing was built. `qanphsb1e` stays among the answered ones with nothing to fold.
+
+**The order of work is Bob's of 30 December** (item [1255](rulings/1255.md), "Use the new order"): `ui/action` and `ui/wizards` are done; then the open notices from the lowest layer up, the case's by subject; then a first internal walk of everything but the case, with a stand-in for the AI. No new feature before that. The rest of like cases and of what a government is held to waits until after it. The installer (1279) and the browser tool (1284) are built; Firefox, Safari and Edge weren't tried. The trial installation (item [454](rulings/454.md)) now puts up nine helpers and four images, more than its item says; Bob is told before it. The proposed determination (items 1125, 1127, 1158) and AI readings of poor pages and tables (1120, 1122) come after.
+
+**Owed:** the rest of [`br-route.md`](../engineering/slices/port/owed/br-route.md) and of [`br-10e.md`](../engineering/slices/port/owed/br-10e.md); the list of places in a PDF where an address's width still shows, on no screen of a case yet ([`br-after-x.md`](../engineering/slices/port/owed/br-after-x.md)); that a cited document states the fact beside which somebody is named (`23w6jr`; `njtb640mn`, `nsqz7c64f`, `nb8dm1wjw`); `n7jbxzpjs`, nobody's yet (a timestamp held over an archive isn't shown for a file cut from it). The AI's own look through limited documents (item [1199](rulings/1199.md)) is on for nobody until it has a test.
+
+## How the sessions are run
+
+- One Port and one Port B at a time, watched by Arch alone (`get_session`, about once an hour), none past 50% of its context without closing; tell them at about 42%. Each then hands over by [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md): Port starts its own successor (item [1137](rulings/1137.md)); Port B gives Bob the prompt, as he asked it. These two first ones Bob starts. Arch's successor: item [1138](rulings/1138.md), reading (3).
+- **The order of merges is Arch's.** Where code came onto `main` since a pull request's `ci` ran, `main` is taken in and `ci` runs once more before it merges (1005). A merge that the permission check refuses is left alone, and Bob is told.
+- **Canon folds are asked of Arch,** and a new package needs its entry before `ci` passes. A flaw notice stands on its first package alone: tell the others. After a fold that retitles, whoever changes a package runs `canon package-keys` on it.
+- **Test runs that could have been avoided** are counted, and told to Arch with each merge: at Port #38 two files, at Port B #18 one, with 1333 one. So the truthful answer to Bob isn't a flat no yet. By Arch #34: a writer runs the types and its own small new test file; the whole suites run once, by the last reader, after every mend.
+- A fresh worker makes each recording. If its pull request subscribes this session, end that at once with `unsubscribe_pr_activity`. Batch the recording of merges, and ask the builders for one line for each.
+
+## Folds
+
+**With the pull request that carries this page (1284, 1287 to 1294, 1296):** `c8g2cbm74` (`gak90s`, `m1nrdd`, `m2h4y2`, `ts5qjh`, `nx4h7x`, `pex8b5`, `2mgj7s`, `7knp8b`, `m8xvcm`, `r2pxqg`, `kqg8pf`, `psn3md`, `9s14ee`, `b8a7g7`), `c81jj0de3` (`5sn82d`, `b386fv`, `1xppq4`, `yqwgxt`) and `c74333ram` (`5xtc28`). Of the 107 notices on them 91 asked for nothing and are closed. Sixteen stay: fifteen on `b386fv` and `5sn82d`, in packages that joint 40 and Port B's joint mend, and `n9405thrp` (`ui/subjects`), which Port B's joint closes.
+
+**Open from earlier folds, where the code must change:**
+- **1300** (`ct5t4ebc6`): `slice/docket` (`ngc74s9xm`, `nt9va2cse`, `nvwxgcbgs`), `slice/docket-signing` (`ny11qpbjf`, `ngzezq9mh`, `n9szgy5tx`), `slice/renditions` (`nvef8x1qg`), `slice/public-docket` (`nd9hgtg1y`), `ui/case` (`np5ktb3p1`, `n7d8neja5`, `nbbw27b74`), `edge/words` (`nfbd4kbjt`). Once built, "not built yet" goes from `6mfsp9`, `vkn739`, `k8jkfx` and `SUMMARY.md`.
+- **1301** (`c3me3pa5m`): `fleet/keyholder` (`nggfvbkkt`, `nrs4r6ptd`), `ui/ai` (`ndp5cf90a`, `nzxtcmm6s`), `slice/ai-accounts` (`nj1cb581b`). Then the same from its four entries.
+
+**To come:**
+- With Port B's joint: `5sn82d`, last paragraph (offices' acts and plans are built); `fgqh1e`, one sentence (`b18-votes/pr.md`); `b386fv` and `x6e7zq` (`b18-aside/pr.md`).
+- With joint 40: `5sn82d` (questions, steps, hypotheses, follows, guides), and what its `body.md` words. "Not built yet" goes from `5sn82d` once every package in [`b16-why.md`](../engineering/slices/port/owed/b16-why.md) asks.
+- The last paragraph of `b386fv` and of `12mkqr` once the project's list has its three rows. `gb4xz2` still describes an AI credential bound to the main program, Port #38 says: read it against the code.
+- Some packages still cite the old titles of `5sn82d` and of five steps of wizards: whoever changes one mends it.
+
+**Waiting for their code:** what items 995, 1014, 1015, 1017, 1018 and 1023 say of units 6c and 12; what 973, 1057 and 1058 say of units 5d, 6 and 9b to 13 of like cases and held to. "Not built yet" goes from `9fvt29` with 9b, the last sentence of `rh116q` with 6. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`.
+
+**To make one:** read each entry again first (`show <key> --full`), since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon applied <question> <change> --as architect`.
+
+**Not gone through:** whether the packages above the substrate refuse a reason that begins with a web address (item [790](rulings/790.md)). Court orders are out ([`court-orders.md`](../engineering/slices/port/owed/court-orders.md)), and no prompt may call them open.
+
+## With Bob
+
+**How he wants to be asked** (27 December): "Why are you presenting this as a question? You know the answer". First see whether his words already answer it; then decide, record it, and tell him in a line. When he asks "why?", the answer may be that a session chose it: say so. He often answers in chat: record it in his words, and where a question stood in the viewer with `canon answer ... --as architect`. **Readings:** for the six of 1228 he asked for "each as a viewer question so that I can review them in turn". He was offered the same for those of 1211 to 1214, 1223 and 1227, and hasn't answered.
+
+**The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
+
+**Open in the viewer:** nothing. The new words of the exchange are decided (items [1314](rulings/1314.md), [1315](rulings/1315.md)) and go into `claude/pensive-johnson-arf2kq-exchange-2`, with a first set of trial rules (item [1316](rulings/1316.md): tests may tell an AI other rules, and the approved 24 change once, at the end); then a run is asked for, with its cost. `qnn2jttnj` was withdrawn on 31 December: the design of the exchange takes it in.
+
+**Only he can do:** what [`setup/README.md`](setup/README.md) asks on the new account.
+
+**Told or asked, and not answered:** what more answers for the promising AI jobs would cost, if he wants to know; that a member may draw up a proposed determination by hand (item [1127](rulings/1127.md)); that "I cannot agree" no longer counts as agreeing; who reads the Spanish, which no native speaker has judged; which AI providers beyond OpenAI, Anthropic and Google he expects; whether civicsmith.dev (item [1113](rulings/1113.md)) is the civicsmith.org of the canon; and that a number from the papers used in the tests is out of a branch's files but stands in its older commits, which sessions may not rewrite.
+
+**Readings told to him in chat, which he may overturn:**
+- 30 December, by Arch #34: of [1273](rulings/1273.md), [1274](rulings/1274.md), [1280](rulings/1280.md), [1281](rulings/1281.md), [1261](rulings/1261.md) (14), (15), [1247](rulings/1247.md), [1250](rulings/1250.md), [1252](rulings/1252.md), [1254](rulings/1254.md), [1256](rulings/1256.md), [1257](rulings/1257.md) (2), (3), (5), [1258](rulings/1258.md) (3), [1263](rulings/1263.md) (2), [1270](rulings/1270.md) (1), [1269](rulings/1269.md) (2), (3), [1278](rulings/1278.md), [1282](rulings/1282.md), [1286](rulings/1286.md), [1272](rulings/1272.md) (1), [1275](rulings/1275.md) (8), [1277](rulings/1277.md) (4), [1300](rulings/1300.md) (4), (5), [1301](rulings/1301.md) and [1303](rulings/1303.md).
+- 30 December, about 05:20 UTC, by Arch #33: of [1264](rulings/1264.md), that where a line ends still tells roughly how long covered words were, and one sentence says so beside every copy (`ui/document` with pull request 1298, `ui/case` with 1313).
+- 30 December, about 05:10 UTC, by Arch #33: [1249](rulings/1249.md), [1253](rulings/1253.md), [1224](rulings/1224.md), [1185](rulings/1185.md) (1) to (5).
+- 30 December, by Arch #33: of 1239 (7) to (10), [1242](rulings/1242.md) (1) to (4), [1243](rulings/1243.md) (1) to (6) and 1244 (5) to (9), from pull request 1286; of [1217](rulings/1217.md) with `fdjans`, [1226](rulings/1226.md), [1180](rulings/1180.md) (6) to (10), [1185](rulings/1185.md) and 1245, from 1289; [1248](rulings/1248.md) (1) to (5); and of three from pull request 1298: [1261](rulings/1261.md) (who sees an AI's own words; one constant sentence, "No explanation is shown."; words that a member took up stay after an expunging; a limited document's words vanish and come back), [1265](rulings/1265.md) (a figure without a target meets no duty; pending until the due day, then undetermined) and [1266](rulings/1266.md) (a renumbering is no end; "undetermined" where the numbering doesn't settle it).
+- 29 December, by Arch #32: of [1157](rulings/1157.md) (1), (5), (8); [1204](rulings/1204.md) (2), (3), (4), (9); [1211](rulings/1211.md) (1), (6), (7), (9); [1212](rulings/1212.md) (1), (3); [1214](rulings/1214.md); [1220](rulings/1220.md); [1223](rulings/1223.md) (1), (2), (7); 1227; [1221](rulings/1221.md) and [1231](rulings/1231.md) (rulings 11 and 15 of his item [1109](rulings/1109.md)); [1229](rulings/1229.md) and [1241](rulings/1241.md); [1230](rulings/1230.md) (1), (4); 1232 (4), (5); [1235](rulings/1235.md) (4); 1237; [1238](rulings/1238.md); 1239, all six; 1244 (4).
+- 29 December, by Arch #31: of 1199, [1207](rulings/1207.md), [1216](rulings/1216.md), [1218](rulings/1218.md), 1222.
+- Earlier: 1167, 1168, 1173, 1176, 1179, 1180 (1), 948 (7), 936, 945 (3), 966 (7), 967, 984 (1), (3), (4), 986, 995 (1) to (5), 1003 (8), 1005, 1010, 1014, 1015, 1017, 1018, 1020 to 1025, 1027 to 1029, and 1034 to 1069.
+
+**Told on 30 December by Arch #35,** in chat: [1288](rulings/1288.md) (1), [1289](rulings/1289.md) (1), (4), [1290](rulings/1290.md) (2), [1292](rulings/1292.md) (1) and [1294](rulings/1294.md) (1). **Not told yet, the newest first:** the rest of pull request 1330, of which [1288](rulings/1288.md) (1), [1289](rulings/1289.md) (1), (4), [1290](rulings/1290.md) (2), [1287](rulings/1287.md) (2) and [1292](rulings/1292.md) (1) with [1294](rulings/1294.md) (1) weigh most; the rest of 1300; the rest of [1272](rulings/1272.md), [1275](rulings/1275.md), [1277](rulings/1277.md), and [1276](rulings/1276.md); [1279](rulings/1279.md) (8), (17) to (20); [1268](rulings/1268.md) (2), (4); the rest of 1256 to 1258, 1263, 1269 and 1270; 1261 (8) to (13); 1240, 1251, and what 1157 adds since pull request 1304.
+
+**Not told:** 1070 to 1085, the readings of his own two answers in [1083](rulings/1083.md) and [1084](rulings/1084.md) first; 1139 to 1156; the rest of 1157; 1158, 1160 and 1161 (he confirmed 1161 (2) with item 1164); 1177; 1180 (2) to (5); 1183 (1), (2); 1186 to 1206 but for what is named above; the rest of 1211, 1212 and 1223; 1213, 1215, 1219, 1225; the rest of 1230, 1232 and 1235; 1244 (1) to (3), (2) first; and the last paragraphs of [1057](rulings/1057.md) and [1058](rulings/1058.md). Two rest on his words and need no question: 1142 (1), by 1097 and 1110; and 1147 (8), by 351 (e).
+
+- **To put to him when the last packages are in:** one reading across all packages for what can't be undone, before a first team publishes. Recommended: item [980](rulings/980.md) names what no test tries of a signing.
+- **Not decided:** who keeps the lists of rules (item [994](rulings/994.md)); a lawyer's look at Civicsmith's own statements before a first case, and at the starter letters; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531); deleting the branches of the thrown-out packages; the signing keys; the procedure guides.
