@@ -1095,7 +1095,8 @@ function closed(memory: Memory): Memory {
 }
 /** The view with the open form forgotten where its proposal can be taken up no more: it was taken up, or is as unknown to
  *  the member now. The program's answer about that one alone says so; while it is waited for or can't be read, the form
- *  stays. Drawing remembers nothing, so what is forgotten here is remembered with whatever the member does next. */
+ *  stays. A list read before then offers it no more: its way to the form would lead nowhere. Drawing remembers nothing,
+ *  so what is forgotten here is remembered with whatever the member does next. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 function withoutGone(view: StandardView): StandardView {
   const open = atTimes(view.readings.taking);
@@ -1104,8 +1105,20 @@ function withoutGone(view: StandardView): StandardView {
       ? open.value.given.taken !== null
       : open?.is === "refused" && open.refusal.code === "proposal_unknown";
   if (!isGone) return view;
+  const without = (which: "proposals" | "proposalsAside"): Partial<StandardView["readings"]> => {
+    const read = atTimes(view.readings[which]);
+    if (read?.is !== "read") return {};
+    const { given, more } = read.value;
+    const items = given.items.filter(({ id, taken }) => id !== view.memory.proposal || taken !== null);
+    return { [which]: { is: "read", value: { given: { ...given, items }, more } } };
+  };
   const memory = closed(view.memory);
-  return { ...view, memory, remember: (some) => view.remember({ ...memory, ...some }) };
+  return {
+    ...view,
+    readings: { ...view.readings, ...without("proposals"), ...without("proposalsAside") },
+    memory,
+    remember: (some) => view.remember({ ...memory, ...some }),
+  };
 }
 /** Those set aside, with the one whose form stands open where a member set it aside and it is on another page of them. */
 function asideRead({ readings, memory }: StandardView): Reading<Proposed> {

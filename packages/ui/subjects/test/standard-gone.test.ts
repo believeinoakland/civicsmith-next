@@ -74,6 +74,18 @@ test("a form whose proposal can be taken up no more gives way to entering a rule
   }
 });
 
+// canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+test("a list read before that offers it no more, and offers the others still", () => {
+  for (const gone of [alone({ ...open("p1"), taken: DECIDED }), refused("proposal_unknown")]) {
+    const still = drawn(gone, page(open("p1"), open("p2"))).of(OPS.setAsideNormsProposal);
+    assert.deepEqual(
+      still.map(({ key }) => key),
+      ["p2"],
+    );
+    assert.equal(drawn(gone, page(), page(aside("p1"), aside("p3"))).says("screen.shell.aside-by"), 1);
+  }
+});
+
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 test("a proposal that is merely on no page shown, or can't be read now, keeps its form", () => {
   const kept: readonly Reading<Taking>[] = [
