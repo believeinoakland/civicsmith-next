@@ -1,0 +1,187 @@
+// What a case says of a cited duty where only a paper limited to another project shows that the law behind it began after the
+// day that set it running, or that the event which did was on another day: the duty as the project's own papers have it, and
+// that a record not shown disagrees, whoever composes it; and nothing of the kind where everybody
+// may see that a law whose text is sold had ended.
+import assert from "node:assert/strict";
+import { openToTeam } from "@civicsmith/intake-withholding";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { drawCaseId } from "@civicsmith/slice-publication";
+import { createEntity } from "@civicsmith/substrate-entities";
+import { holdPortion } from "@civicsmith/substrate-norms";
+import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
+import { askForDate, attest, chooseGoverning, holdEvent, holdEventFound } from "@civicsmith/substrate-time";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { bring, capture } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
+import { publicationOf } from "@civicsmith/world/slice-publication";
+import * as C from "../../contract.ts";
+import { findingKey } from "../../src/chain.ts";
+import { pinsOf } from "../../src/pins.ts";
+import type { OnDuty } from "./ended-duty.ts";
+import { lookedAt } from "./judged-act.ts";
+import { conflicts, disclosed, stated } from "./rules-by.ts";
+import { CODE, composed, drafted, finding, kept, normIn, pause, standard, wants, worded } from "./support.ts";
+import { world } from "./world.ts";
+
+const day = (on: string) => ({ value: on, precision: "day", zone: "America/Halifax" });
+/** An event that a public page dates, of the office given or of nobody. */
+async function dated(w: World, kind: string, on: string, concerns: readonly string[] = []) {
+  const { document } = await capture(w, `https://port.example.gov/${kind}-${on}`, `The ${kind} of ${on}.`);
+  const passage = { document, extent: paragraph(0) };
+  const { id } = await w.done("ann", holdEventFound, {
+    ...{ kind, status: "scheduled", passage, directness: "direct", where: null, concerns, within: null },
+    date: { passage, kind: "meeting", value: day(on), method: "typed" },
+  } as never);
+  return { event: String(id), document };
+}
+/** One that a member's own word dates, which everybody may see. */
+const known = async (w: World, on: string): Promise<string> => {
+  const attestation = { testimony: { basis: "The clerk said so.", date: day(on) } };
+  const its = { kind: "meeting", status: "scheduled", where: null, concerns: [], within: null, attestation };
+  return String((await w.done("ann", holdEvent, its as never)).id);
+};
+/** A paper, of one project alone, gives an event another day, and governs. */
+async function saysIt(w: World, event: string, on: string, only: Id<string>) {
+  const { document } = await bring(w, `It was on ${on}, as I was told.`, { limitedTo: [only] });
+  const passage = { document, extent: paragraph(0) };
+  const read = { passage, kind: "meeting", value: day(on), method: "typed" };
+  const { id: datedFact } = await w.done("ann", askForDate, read as never);
+  const { attestations } = await w.done("ann", attest, { event, attestation: { datedFact, passage } } as never);
+  const attestation = String(attestations.at(-1)?.id);
+  await w.done("ann", chooseGoverning, { event, attestation, reason: "It was written later." });
+  await w.settle();
+  return document;
+}
+const port = async (w: World) =>
+  (await w.done("ann", createEntity, { kind: "office", label: "Port Office", aliases: [] })).entity;
+/** A finding that rests on a duty of the office under a law, and its case, composed as often as is asked. */
+async function onDuty(
+  w: World,
+  obligor: string,
+  {
+    period = {},
+    by,
+    isSold = false,
+    looked = [],
+  }: {
+    readonly period?: { readonly start?: string; readonly end?: string };
+    readonly by: object;
+    readonly isSold?: boolean;
+    readonly looked?: readonly string[];
+  },
+) {
+  const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
+  const bound = (event: string | undefined) => (event === undefined ? { stated: false } : { stated: true, event });
+  const over = { start: bound(period.start), end: bound(period.end) };
+  const norm = await normIn(w, code, { ...(isSold ? standard() : {}), period: over });
+  const path = isSold ? "4" : null;
+  const passage = { document: code, extent: paragraph(1) };
+  if (path !== null) await w.done("ann", holdPortion, { norm, path, passage, requires: [] } as never);
+  const { obligation } = await w.done("ann", declareObligation, {
+    clause: "each year",
+    fields: {
+      ...{ modality: "duty", obligor, obligee: null, actingFor: null, commitsTo: null },
+      performance: { act: "Inspect every pier", moneyFacts: [], reaches: [] },
+      source: { kind: "norm", norm, path },
+      trigger: by,
+      due: { basis: "window", date: "date" in by ? day("2026-12-01") : null },
+      ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [] },
+      ...{ delegation: null, reviews: null, focus: null },
+    },
+  } as never);
+  const asOf = `${new Date(w.clock.now()).toISOString().slice(0, 19)}Z`;
+  const { occurrences } = await w.done("ann", occurrencesOf, { obligation, asOf, from: null, to: null });
+  const occurrence = occurrences[0]?.key ?? assert.fail("the duty has no occurrence");
+  const question = await finding(w, [{ target: { kind: "occurrence", obligation, occurrence } } as never]);
+  const draft = await drafted(w, [question], [code, ...looked]);
+  const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+  const compose = async (who: Who = "ann") => {
+    await pause();
+    await w.pass(SECOND);
+    return composed(w, draft, { as }, who, worded(question));
+  };
+  return { question, draft, compose };
+}
+/** Of a duty on which a paper of the other project disagrees, by what each owner is told: one conflict at the leg, of no end;
+ *  and that it is void once that paper is open. */
+async function disagrees(w: World, { question, draft, compose }: Awaited<ReturnType<typeof onDuty>>, hidden: string) {
+  const told = [stated(question, { to: "leg", finding: findingKey(question), leg: 0 }, "Inspect every pier")];
+  const shown: string[] = [];
+  for (const [who, unseen] of [
+    ["ann", false],
+    ["bo", true],
+  ] as const) {
+    const made = await compose(who);
+    assert.deepEqual(disclosed(made), told, who);
+    assert.deepEqual(
+      conflicts(made).map((one) => [one.stated, one.unseen, one.end]),
+      [["record_not_shown", unseen, { leg: 0, last: null }]],
+      who,
+    );
+    assert.ok(!wants(made).includes("cited_again") && !wants(made).includes("in_your_sight"), who);
+    assert.ok(!JSON.stringify([made.evidence.facts, made.pins]).includes(hidden), who);
+    shown.push(...conflicts(made).map((one) => String(one.shown)));
+  }
+  assert.equal(shown[0], shown[1], "what is acknowledged is the same whatever an owner sees");
+  const [one] = conflicts(await compose());
+  const of = { conflict: String(one?.conflict), finding: question };
+  await w.done("ann", C.acknowledgeForCase, { project: TIPS, draft, shown: String(shown[0]), of });
+  await w.settle();
+  const made = await compose();
+  assert.deepEqual([wants(made), disclosed(made)], [[], told]);
+  assert.deepEqual(lookedAt(w, kept(made)), [[], false]);
+  await w.done("ann", openToTeam, { documents: [hidden], reason: "They let me." });
+  await w.settle();
+  const [causes] = lookedAt(w, kept(made));
+  assert.ok((causes as readonly string[]).includes("conflict_moved"));
+}
+const onLeg = (made: C.CaseComposed) => (made.evidence.facts.chain?.[0]?.legs[0] as unknown as OnDuty).occurrence;
+
+export const Cases = casesObject({
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a law that began, by a paper limited to another project alone, only after the day that set the duty running is a conflict with a record not shown, and the duty and the day it was due stand":
+    async (state, env) => {
+      const w = world(state, env);
+      const begins = await known(w, "2020-01-01");
+      const by = { kind: "date", date: day("2026-11-01") };
+      const on = await onDuty(w, await port(w), { period: { start: begins }, by });
+      const before = await on.compose();
+      assert.deepEqual([wants(before), disclosed(before)], [[], []]);
+      const hidden = await saysIt(w, begins, "2026-11-20", DUES);
+      assert.deepEqual(lookedAt(w, kept(before)), [[], true], "only whoever prepared it can read the duty again");
+      assert.equal(onLeg(await on.compose("bo")).due?.value, "2026-12-01");
+      await disagrees(w, on, hidden);
+    },
+
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "another day of the event that set the duty running, by such a paper, is the same conflict": async (state, env) => {
+    const w = world(state, env);
+    const office = await port(w);
+    const award = await dated(w, "award", "2026-12-01", [office]);
+    const by = { kind: "event", eventKind: "award", entity: office };
+    const on = await onDuty(w, office, { by, looked: [award.document] });
+    assert.deepEqual(disclosed(await on.compose()), []);
+    const hidden = await saysIt(w, award.event, "2026-12-15", DUES);
+    await disagrees(w, on, hidden);
+  },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  "a duty from a section of a standard that is sold, which everybody may see to have ended before it fell due, is told so, and is no conflict with a record not shown":
+    async (state, env) => {
+      const w = world(state, env);
+      const ends = await known(w, "2026-11-15");
+      const by = { kind: "date", date: day("2026-11-01") };
+      const on = await onDuty(w, await port(w), { period: { end: ends }, by, isSold: true });
+      for (const who of ["ann", "bo"] as const) {
+        const made = await on.compose(who);
+        assert.deepEqual(conflicts(made), [], who);
+        const [its] = (pinsOf(made.pins) ?? assert.fail("no pins")).derived;
+        assert.equal(its?.ended, true, who);
+      }
+    },
+});

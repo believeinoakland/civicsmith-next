@@ -42,7 +42,7 @@ export const Cases = casesObject({
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  "a law imposes a rule still where another project's papers alone tell of its repeal and of what replaced it, or how long its copy is current, with the conflict beside it; and it isn't known to where only a paper that may not go out tells when an order or a later version began or ended, nor where a repeal's own letter counts; and a case is void once the vote at which an open later version was to begin is called off, though not where only another project's paper says so":
+  "a law imposes a rule still where another project's papers alone tell of its repeal and of what replaced it, or how long its copy is current, with the conflict beside it; and it isn't known to where only a paper that may not go out tells when an order or a later version began or ended, nor where a repeal's own letter counts; and a case is void once the vote at which an open later version was to begin is called off, and where only another project's paper says so for a conflict that it doesn't state":
     async (state, env) => {
       const w = world(state, env);
       const board = await office(w);
@@ -139,7 +139,8 @@ export const Cases = casesObject({
       assert.deepEqual(wants(again), []);
       const prepared = kept(again);
       assert.deepEqual(C.whatMoved(checksOf(w), prepared, null).causes, []);
-      // What only another project's paper says of that vote is no cause: the case is judged again, and no more.
+      // By what only another project's paper says of that vote the last rule may bind no more: a conflict, and no change of
+      // a standard.
       const { document: aside } = await bring(w, "It is off, on 1 March 2080.", { limitedTo: [DUES] });
       const read = { passage: first(aside), kind: "meeting", value: day("2080-03-01"), method: "read" };
       const { id: datedFact } = await w.done("ann", askForDate, read as never);
@@ -147,7 +148,7 @@ export const Cases = casesObject({
       await w.done("ann", setStatus, { event: vote, status: "canceled", attestation: byIt } as never);
       await w.settle();
       const { causes, untold } = C.whatMoved(checksOf(w), prepared, null);
-      assert.deepEqual([causes, untold], [[], true]);
+      assert.deepEqual([causes, untold], [["conflict_moved"], false]);
       const attestation = { testimony: { basis: "It was called off." } };
       await w.done("ann", setStatus, { event: vote, status: "canceled", attestation } as never);
       await w.settle();

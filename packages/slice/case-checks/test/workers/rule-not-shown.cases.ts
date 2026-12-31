@@ -149,7 +149,7 @@ export const Cases = casesObject({
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
-  "that another version of a rule set beside an act had taken its place, by papers limited to another project alone, is such a conflict too, though a version was in force by either; and a case prepared before is judged again":
+  "that another version of a rule set beside an act had taken its place, by papers limited to another project alone, is such a conflict too, though a version was in force by either; and a case prepared before is void":
     async (state, env) => {
       const w = world(state, env);
       const board = await office(w);
@@ -166,9 +166,12 @@ export const Cases = casesObject({
       const determined = determinedOn(question, ruledBy(norm, citation));
       const determination = determined.determination as Id<string>;
       const slots = slotsOf(w);
-      const acted = { first: "2020-06-01", last: "2020-06-30", shownBy: [minutes] };
+      const acted = { first: "2020-06-10", last: "2020-06-10", shownBy: [minutes] };
+      const { document: signed } = await capture(w, "https://port.example.gov/signed", "Signed on 10 June 2020.");
+      const event = (await eventOn(w, signed, "2020-06-10")) as Id<string>;
+      const acts = [{ determination, event, from: [], zone: null, fits: null }];
       slots.offices = () => [{ determination, office: board as EntityId, findings: [question as QuestionId], acted }];
-      slots.determined = { ...NOTHING_DETERMINED, determinations: [determined] };
+      slots.determined = { ...NOTHING_DETERMINED, determinations: [determined], acts };
       const draft = await drafted(w, [question], [minutes]);
       const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
       const words = choosing([{ determination, norm, portion: null }], worded(question));
@@ -187,7 +190,7 @@ export const Cases = casesObject({
 
       await theirs(w, citation, "2020-02-01");
       await w.settle();
-      assert.deepEqual(look(), [[], true], "what is told of names the other version alone");
+      assert.deepEqual(look(), [["conflict_moved"], false], "what is told of names the other version alone");
       await repeals(w, await theirs(w, "Order 1", "2020-02-01"), norm, "2020-02-01");
       await w.settle();
       const told = [stated(question, { to: "determination", item: 0 }, citation)];
