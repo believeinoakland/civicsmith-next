@@ -83,6 +83,12 @@ export function toldBy({ name, changes, lines: steps }: RuleSet, told: string, w
     })
     .join("\n");
 }
+/** Some of the rules alone, in the words of a set, for a short question that needs no more of them. */
+export function fewOf({ changes }: RuleSet, rules: readonly string[], work: readonly Work[]): string {
+  const words = rules.map((rule) => changes.find((one) => one.rule === rule && work.includes(one.for))?.words ?? approvedWords(rule));
+  if (words.includes(null)) throw new Error("there is no rule of that name");
+  return `The rules:\n${words.map((one) => `- ${one}`).join("\n")}`;
+}
 /** What a run's record says of its rules. Results under different rules are never added up together. */
 export const recordOf = ({ name, version, changes, lines, hasFacts = false }: RuleSet) => ({
   ...{ name, version, hasFacts },

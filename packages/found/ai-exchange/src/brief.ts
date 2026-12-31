@@ -1,7 +1,7 @@
 // What code can say of papers from their own words alone, to be put beside them for an AI: the days that stand in them, what
 // the cells of a table hold, which sentences two editions share, which numbers and names a paper has. Nothing here judges;
 // where a paper doesn't settle a thing, nothing is said of it.
-import { inLine } from "./sentences.ts";
+import { inLine, type Sentence } from "./sentences.ts";
 
 // ---- Days
 
@@ -75,6 +75,36 @@ export function dayLimitIn(sentence: string): DayLimit | null {
 }
 /** Whether a sentence sets a time in days at all. */
 export const setsDays = (sentence: string): boolean => inLine(sentence).search(LIMIT) >= 0;
+
+// ---- Which sentences are nearest to some words
+
+/** The words of a text by their first letters, so that "purchase" and "purchasing" are one. */
+const stemsOf = (text: string): ReadonlySet<string> =>
+  new Set((text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((word) => word.slice(0, 6)));
+/** The numbers of the sentences that share the most with some words, the nearest first. A word counts the more the fewer
+ *  sentences have it, and by the weight of the text that it comes from (`like`). */
+export function nearestTo(
+  sentences: readonly Sentence[],
+  like: readonly { readonly text: string; readonly weight: number }[],
+  many: number,
+): readonly string[] {
+  const all = sentences.map(({ at, text }) => ({ at, stems: stemsOf(text) }));
+  const weights = new Map<string, number>();
+  for (const { text, weight } of like)
+    for (const stem of stemsOf(text)) weights.set(stem, Math.max(weight, weights.get(stem) ?? 0));
+  const known = [...weights].flatMap(([stem, weight]) => {
+    const having = all.filter(({ stems }) => stems.has(stem)).length;
+    return having === 0 ? [] : [{ stem, worth: weight * Math.log((all.length + 1) / having) }];
+  });
+  return all
+    .map(({ at, stems }) => ({
+      at,
+      near: known.reduce((sum, { stem, worth }) => sum + (stems.has(stem) ? worth : 0), 0),
+    }))
+    .sort((a, b) => b.near - a.near)
+    .slice(0, many)
+    .map(({ at }) => at);
+}
 
 // ---- Tables
 
@@ -163,6 +193,38 @@ export function totalsIn(table: Table): readonly Total[] {
     }
     return found;
   });
+}
+
+/** Whether a sum stands in a row that has nothing where each of its parts has something, as a line "in all" has. */
+export const lacksOfParts = (table: Table, { row, of }: Total): boolean =>
+  table.columns.some(
+    ({ letter }) => cellOf(table, row, letter) === "" && of.every((id) => cellOf(table, id, letter) !== ""),
+  );
+/** The rows that sum up others: by such a sum, by sums in two columns or more, or by a sum of such rows. One sum alone may
+ *  be chance. */
+export function sumRowsOf(table: Table, totals: readonly Total[]): ReadonlySet<string> {
+  const found = new Set<string>();
+  // The parts of a sum stand above it, and `totals` gives those of one column from the top.
+  for (const one of totals)
+    if (
+      lacksOfParts(table, one) ||
+      one.of.every((id) => found.has(id)) ||
+      totals.some(({ row, letter }) => row === one.row && letter !== one.letter)
+    )
+      found.add(one.row);
+  return found;
+}
+/** The smallest and the largest number of a column among some rows, as they are written, or `null` where there is none. */
+export function rangeOf(table: Table, letter: string, rows: readonly string[]): readonly [string, string] | null {
+  const cells = rows
+    .map((id) => cellOf(table, id, letter))
+    .flatMap((cell) => {
+      const amount = amountOf(cell);
+      return amount === null ? [] : [{ cell, amount }];
+    })
+    .sort((a, b) => a.amount - b.amount);
+  const [first, last] = [cells[0], cells.at(-1)];
+  return first === undefined || last === undefined ? null : [first.cell, last.cell];
 }
 
 // ---- Two editions of one text

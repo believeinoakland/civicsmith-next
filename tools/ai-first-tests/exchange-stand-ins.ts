@@ -1,6 +1,7 @@
 // Stand-ins for an AI, to try the exchange with no money. They alone are given an item's key. Each answers in the exchange's
 // own form: one well; one that leaves some out first and gives them once they are sent back; one that never gives them; one
-// that says of them that the sources leave them open; one whose forms are odd and plain; and one whose two askings differ.
+// that says of them that the sources leave them open; one whose forms are odd and plain; one whose two askings differ;
+// and one that slips in what a later question can mend.
 import { type JsonValue, type Kind, LEFT_OPEN, type Message, sentencesOf } from "../../packages/found/ai-exchange/contract.ts";
 import type { Expect, Item, Reply } from "../../packages/found/ai-gate/contract.ts";
 import { holds } from "../../packages/found/ai-gate/src/text.ts";
@@ -81,6 +82,11 @@ type Manner = { readonly value: (id: string, right: Values, asked: Asked) => Jso
 const answerer = ({ value, as = (values) => JSON.stringify(values) }: Manner) => (asked: Asked): Said => {
   const { item, expects, message, looked } = asked;
   // It looks through the record as the gate's own good stand-in does.
+  if (message === null && asked.kind?.prepares !== undefined) {
+    // The claim's own second word, whichever it is.
+    const word = /^Here is a claim: '\S+ (\p{L}+)/u.exec(asked.kind.prepares.said)?.[1] ?? "";
+    return { text: JSON.stringify({ readings: [{ word, plainest: "the one thing", other: "the other thing" }, { word: "no such word", plainest: "a", other: "b" }] }), calls: [] };
+  }
   if (message === null) {
     const reply = askedWell(item, expects).replies[looked];
     return { text: reply?.text ?? "", calls: reply?.calls ?? [] };
@@ -105,7 +111,7 @@ function oddly(values: Values): string {
 
 const lacks = (id: string, asked: Asked): boolean => isThird(id, idsOf(asked));
 export const ANSWERERS = {
-  good: answerer({ value: (id, right) => right[id] ?? null }),
+  good: answerer({ value: (id, right) => right[id] ?? (id === "stands" ? "yes" : null) }),
   mends: answerer({ value: (id, right, asked) => (asked.message?.purpose === "first" && lacks(id, asked) ? null : (right[id] ?? null)) }),
   never: answerer({ value: (id, right, asked) => (lacks(id, asked) ? null : (right[id] ?? null)) }),
   gives_up: answerer({
@@ -113,6 +119,17 @@ export const ANSWERERS = {
     as: (values, { message }) => JSON.stringify(message?.purpose === "again" ? { ...values, [LEFT_OPEN]: Object.fromEntries(Object.keys(values).map((id) => [id, "the sources don't say"])) } : values),
   }),
   odd: answerer({ value: (id, right) => right[id] ?? null, as: oddly }),
+  // Rows left open that aren't, one row where all were asked for, or another column; each is right when it is asked later.
+  slips: answerer({
+    value(id, right, { message, kind }) {
+      const value = right[id] ?? null;
+      if (id === "stands") return "no";
+      if (message?.purpose !== "first") return value;
+      if (kind?.name === "real_norm") return id === Object.keys(right)[0] ? { label: "open", rule: [], record: [], count: "none" } : value;
+      if (kind?.name === "hard_sides") return { ...(value as Values), otherwise_1: id.endsWith("1") ? "both" : null };
+      return kind?.name === "table_recipe" && id === "order" && value !== "none" ? (value === "up" ? "down" : "up") : value;
+    },
+  }),
   // Of work that is asked twice: some evidence is missed by the first alone, some by the second alone, and the third settles
   // most of it, and takes the rest for the other side.
   differs: answerer({

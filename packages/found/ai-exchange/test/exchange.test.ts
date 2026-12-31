@@ -11,16 +11,23 @@ import {
   figuresNotIn,
   inOtherOrder,
   type Kind,
+  type Later,
   type Limits,
   leadOf,
+  nearestTo,
   next,
+  otherwiseAt,
+  otherwiseOf,
   outcomeOf,
   outcomeOfTwice,
+  rangeOf,
+  readingsIn,
   type Shape,
   type State,
   sentencesOf,
   sharedBy,
   stagesOf,
+  sumRowsOf,
   type Twice,
   type TwiceKind,
   tableOf,
@@ -30,7 +37,7 @@ import {
   twoReadings,
   whatDiffers,
 } from "../contract.ts";
-import { readReply } from "../src/read.ts";
+import { type JsonValue, readReply } from "../src/read.ts";
 
 const SOURCES = new Map([
   ["S1.2", "The final report was delivered to the clerk on 26 February 2041."],
@@ -444,4 +451,102 @@ test("a table: what its cells are, and which are sums", () => {
       ["r7", ["r3", "r6"]],
     ],
   );
+});
+test("after the end one more question is asked, and its answers are taken one by one or together, never a faulty one", () => {
+  const isEmpty = (value: JsonValue | undefined) => JSON.stringify(value) === '{"for":[],"against":[]}';
+  const step = (takes: Later["takes"]): Later => ({
+    purpose: "open_again",
+    asks(values) {
+      const own = kind.elements.filter(({ id }) => isEmpty(values.get(id)));
+      return own.length === 0 ? null : { told: "The rules.", said: `Once more: ${own.length}`, elements: own };
+    },
+    takes,
+  });
+  const first = '{"S1":{"for":["S1.2"],"against":[]},"S2":{"for":[],"against":[]},"S3":{"for":[],"against":[]}}';
+  const later = '{"S2":{"for":["S2.9"],"against":[]},"S3":{"for":[],"against":["S3.1"]}}';
+  const stood = (takes: Later["takes"], again = later) => {
+    const { state, said } = driven(({ purpose }) => (purpose === "first" ? first : again), {
+      ...kind,
+      later: [step(takes)],
+    });
+    const { ended, rounds } = state;
+    return { said, ended, rounds, values: outcomeOf(kind, state)?.elements.map(({ value }) => JSON.stringify(value)) };
+  };
+  const [one, none, three] = [
+    '{"for":["S1.2"],"against":[]}',
+    '{"for":[],"against":[]}',
+    '{"for":[],"against":["S3.1"]}',
+  ];
+  // S2 names a sentence that there is none of: by itself it is refused, and S3 is taken.
+  const each = stood((_, given) => [...given.keys()].map((id) => [id]));
+  assert.deepEqual([each.said[1], each.ended], ["Once more: 2", "met"]);
+  assert.deepEqual(each.values, [one, none, three]);
+  assert.deepEqual(
+    each.rounds.map(({ purpose, better }) => [purpose, better]),
+    [
+      ["first", ["S1", "S2", "S3"]],
+      ["open_again", ["S3"]],
+    ],
+  );
+  // Together, none of the two is.
+  assert.deepEqual(stood((_, given) => [[...given.keys()]]).values, [one, none, none]);
+  // A reply without words leaves everything as it stood, and is no fault.
+  assert.deepEqual(stood((_, given) => [...given.keys()].map((id) => [id]), "").values, [one, none, none]);
+});
+test("readings of a claim: what can't be used is dropped, and a paper that falls otherwise stands beside its answer", () => {
+  const claim = "The council pays for work only after it is done.";
+  const given = [
+    { word: "Pays", plainest: "hands the money over.", other: "is billed" },
+    { word: "pays", plainest: "a", other: "b" },
+    { word: "money", plainest: "a", other: "b" },
+    { word: "done", plainest: "Finished", other: "finished." },
+    { word: "work", plainest: "labour" },
+  ];
+  const { readings, dropped } = readingsIn(JSON.stringify({ readings: given }), claim);
+  assert.deepEqual([readings, dropped], [[{ word: "Pays", plainest: "hands the money over", other: "is billed" }], 4]);
+  assert.deepEqual(readingsIn("None.", claim), { readings: [], dropped: 0 });
+  const side: Shape = { is: "choice", of: ["supports", "against"], orNone: true, isBeside: true };
+  const shape: Shape = { is: "parts", parts: { for: pointed("S1"), [otherwiseAt(0)]: side } };
+  const reply =
+    '{"S1":{"for":["S1.2"],"otherwise_1":"against"},"S2":{"for":[],"otherwise_1":"perhaps"},"S3":{"for":[]}}';
+  const { items } = readReply(
+    reply,
+    papers.map((id) => ({ id, shape })),
+    false,
+  );
+  assert.ok([...items.values()].every(({ findings }) => findings.length === 0));
+  const values = [...items].map(([id, { value }]) => [id, value] as const);
+  assert.deepEqual(otherwiseOf(readings, values)[0]?.otherwise, [{ id: "S1", side: "against" }]);
+});
+test("the sentences nearest to some words, and what the numbers of a column run from and to", () => {
+  const sentences = [
+    { at: "V1.1", text: "The clerk posts the agenda of each meeting." },
+    { at: "V1.2", text: "The clerk keeps the seal." },
+    { at: "V1.3", text: "A late fee is charged after five days." },
+  ];
+  assert.deepEqual(
+    nearestTo(
+      sentences,
+      [
+        { text: "Charging the late fees", weight: 1 },
+        { text: "the clerk", weight: 0.5 },
+      ],
+      2,
+    ),
+    ["V1.3", "V1.1"],
+  );
+  const lines = [
+    "a | x | 1,200 | 3",
+    "b | y | 40 | 9",
+    "c | (empty) | 1,240 | 12",
+    "d | z | 7 | 2",
+    "e | w | 5 | 1",
+    "f | (empty) | 12 | 3",
+    "g | (empty) | 1,252 | 15",
+  ];
+  const table = tableOf(["Id | A: Name | B: Paid | C: Hours", ...lines].join("\n"));
+  const rows = sumRowsOf(table, totalsIn(table));
+  assert.deepEqual([...rows].sort(), ["c", "f", "g"]);
+  assert.deepEqual(rangeOf(table, "B", ["a", "b", "d", "e"]), ["5", "1,200"]);
+  assert.equal(rangeOf(table, "A", ["a", "b"]), null);
 });
