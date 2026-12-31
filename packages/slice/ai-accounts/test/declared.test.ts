@@ -37,16 +37,18 @@ const ops = Object.values(contract as Record<string, unknown>).filter(
 );
 
 test("every op is a member's own session's to call, and no assistant's", () => {
-  assert.equal(ops.length, 26);
+  assert.equal(ops.length, 29);
   for (const op of ops) assert.deepEqual(describeOp(op).classes, ["interface"]);
 });
 
 // canon:7gsw18 — Connect an AI
-test("the acts that connect an account ask for the member's password again, and no other does", () => {
+test("the acts that connect an account, or the team's key store, ask for the member's password again, and no other does", () => {
   const asking = ops.map(describeOp).filter(({ asksPassword }) => asksPassword !== "never");
   assert.deepEqual(asking.map(({ name, asksPassword }) => [String(name), asksPassword]).sort(), [
+    ["begin_ai_key_store", "always"],
     ["begin_ai_sign_in", "always"],
     ["connect_ai_account", "always"],
     ["reconnect_ai_account", "always"],
+    ["remove_ai_key_store", "always"],
   ]);
 });

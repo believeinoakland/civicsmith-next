@@ -18,6 +18,7 @@ import { onPlans } from "./catalog.ts";
 import * as connecting from "./connect.ts";
 import { OPS } from "./declare.ts";
 import { heldOf } from "./held.ts";
+import { beginKeyStore, removeKeyStore, teamsKeyStore } from "./key-store.ts";
 import { endLoan, lendAccount } from "./loans.ts";
 import * as looks from "./looks.ts";
 import type { Declared } from "./ops.ts";
@@ -53,6 +54,9 @@ export function startAiAccounts(
     provide(OPS.connectAccount, connecting.connectAccount),
     provide(OPS.reconnectAccount, connecting.reconnectAccount),
     provide(OPS.confirmKeyEntered, connecting.confirmKeyEntered),
+    provide(OPS.teamsKeyStore, teamsKeyStore),
+    provide(OPS.beginKeyStore, beginKeyStore),
+    provide(OPS.removeKeyStore, removeKeyStore),
     provide(OPS.beginSignIn, connecting.beginSignIn),
     provide(OPS.finishSignIn, connecting.finishSignIn),
     provide(OPS.removeAccount, connecting.removeAccount),

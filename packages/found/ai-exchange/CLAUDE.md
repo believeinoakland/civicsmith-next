@@ -30,7 +30,9 @@ The driver's loop: `takenUp` or `begin`; `next`, whose message goes out; `take` 
 
 ## Replies are hostile text
 
-- Two answers that differ, in one reply or under one name spelled in two ways, are none. What stands further out goes before what stands within a field nobody asked for, such as a remark on it, unless that is another whole answer: then there are two. Of texts code can't tell, and the outer one stands. **The same key twice to the letter can't be seen:** `JSON.parse` keeps the last.
+- Two answers that differ, in one reply or under one name spelled in two ways, are none. What stands further out goes before what stands within a field nobody asked for, such as a remark on it, unless that is another whole answer: then there are two. Of texts code can't tell, and the outer one stands. So it is with a whole answer under a name that holds its element's ("P1 corrected"), and with another answer that can't be read.
+- An answer under a name that may say the opposite of it ("not", or "nothing" around it), or with one word alone after it ("accounts: no"), is none; and a list left out beside a field that could be it isn't taken as empty. In a language that nobody foresaw, only a remark of more words slips through.
+- **The same key twice to the letter can't be seen:** `JSON.parse` keeps the last.
 - Nothing taken from a reply is looked up in a plain object, or turned to text by itself: `{"toString": 1}` can't be. No pattern is run on a reply that goes over the same stretch again and again, as one that ends in `\s*$` would.
 - What was put right is counted, never listed, since a reply may hold 100,000 fields.
 - A value nested past 32 is no answer. No depth is walked by recursion without that bound.

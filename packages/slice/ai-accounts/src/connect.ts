@@ -36,7 +36,7 @@ import {
   worse,
 } from "./outside.ts";
 import { keyOf, maySet, memberOf } from "./owners.ts";
-import { emptyPlace, keepPlace, keyForm, newPlace } from "./places.ts";
+import { emptyPlace, keepPlace, keyForm, placeAtGateway } from "./places.ts";
 import { json, type Put } from "./running.ts";
 import { putChange } from "./settings.ts";
 import { said } from "./shapes.ts";
@@ -78,7 +78,8 @@ function planFor(
   return plan.ways.includes(way) ? accept(plan) : refuse("way_not_offered");
 }
 
-type GivenCode = C.KeyStoreUnavailable | C.FederationAbsent | C.FederationTaken | C.ReferenceUnreachable;
+type GivenCode =
+  C.KeyStoreUnavailable | C.KeyStoreNotSetUp | C.FederationAbsent | C.FederationTaken | C.ReferenceUnreachable;
 type Placed = { readonly presents: Presents; readonly give: Catalog.SecretForm | null };
 
 /** Readies what was given, and answers what the account will present and the form its key is entered in. */
@@ -96,10 +97,10 @@ async function placed(
       const made = await keyForm(state, by, plan);
       return made.ok ? accept({ presents: { way: "key", due: made.value.place }, give: made.value.give }) : made;
     }
-    case "key_at_gateway":
-      return state.given.reach.keys === null
-        ? refuse("key_store_unavailable")
-        : accept({ presents: { way: "key_at_gateway", due: await newPlace(state, by, plan.plan) }, give: null });
+    case "key_at_gateway": {
+      const made = await placeAtGateway(state, by, plan.plan);
+      return made.ok ? accept({ presents: { way: "key_at_gateway", due: made.value }, give: null }) : made;
+    }
     case "federated":
       return federatedAs(state, owner, given.name)?.provider === plan.provider
         ? accept({ presents: { way: "federated", federated: given.name }, give: null })
@@ -262,7 +263,9 @@ export async function confirmKeyEntered(
   state: AiState,
   ctx: CallContext,
   args: { readonly account: C.AiAccountId },
-): Promise<Outcome<C.AiAccount, C.AccountCode | C.WayNotOffered | C.KeyStoreUnavailable | C.KeyNotFound>> {
+): Promise<
+  Outcome<C.AiAccount, C.AccountCode | C.WayNotOffered | C.KeyStoreUnavailable | C.KeyStoreNotSetUp | C.KeyNotFound>
+> {
   const held = await accountToSet(state, ctx, args.account);
   if (!held.ok) return held;
   const { keyDue, dueWay, plan } = held.value;
@@ -272,7 +275,11 @@ export async function confirmKeyEntered(
   }
   const { keys } = state.given.reach;
   if (keys === null) return refuse("key_store_unavailable");
-  if ((await keys.held(keyDue)) !== true) return refuse("key_not_found");
+  const isHeld = await keys.held(keyDue);
+  // Nobody could look: that is never told as no key, which a member would enter again.
+  if (isHeld === null) return refuse("key_store_unavailable");
+  if (isHeld === "key_store_not_set_up") return refuse(isHeld);
+  if (!isHeld) return refuse("key_not_found");
   const now = await accountToSet(state, ctx, args.account);
   if (!now.ok) return now;
   // The account may have been connected otherwise, or waits for a key at another place now.

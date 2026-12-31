@@ -173,7 +173,7 @@ export const aiCatalogAtGatewayState = vocabulary<Codes<At<AiCatalog.AtGateway, 
 
 export const aiCatalogAtGatewayBecause = vocabulary<Codes<At<AiCatalog.AtGateway, "because">>>()({
   declined: "because your team has not given Civicsmith the permission to do it",
-  not_installed: "because this Civicsmith has nothing installed that may do it",
+  not_installed: "because it had no working key to your team's Cloudflare account",
   refused: "because your hosting provider did not take it",
   changed_there: "because somebody has changed there what Civicsmith added",
   put_back: "because this Civicsmith was made from your team's copy, and what the earlier one added is not in it",
