@@ -170,8 +170,12 @@ type Citing = {
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 export const isOfLaw = (
   { chain }: { readonly chain: readonly Citing[] },
-  { sides: [{ at, says }] }: { readonly sides: readonly [Pick<Carried, "at" | "says">, ...unknown[]] },
+  {
+    standing,
+    sides: [{ at, says }],
+  }: Pick<Stated, "standing"> & { readonly sides: readonly [Pick<Carried, "at" | "says">, ...unknown[]] },
 ): boolean => {
+  if (standing !== "not_shown") return false;
   if (at.to !== "leg") return at.to === "determination";
   const leg = chain.find(({ key }) => key === at.finding)?.legs[at.leg];
   return leg?.target.kind === "occurrence" || (leg?.target.kind === "standard" && leg.standard?.citedAs === says);
