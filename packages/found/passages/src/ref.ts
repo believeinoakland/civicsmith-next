@@ -21,12 +21,13 @@ const NAMES = [
 const SAYS = "notes|comment|picture|notes, picture|comment, picture|drawn text|drawing|description";
 /** A name as a reader gives it, with what it is of there, and which of several alike. */
 const NAMED = new RegExp(`^(?:${NAMES})(?: \\((?:${SAYS})\\)| deletion)?(?: #${N})?$`, "u");
-const TRACKED = new RegExp(`^tracked change (?:${NAMES})$`, "u");
-const COMMENT = new RegExp(`^comment ${N}(?: #${N})?$`);
 const SLIDE = new RegExp(`^slide ${N}$`);
-const SLIDE_NOTES = new RegExp(`^slide ${N} \\(notes\\)$`);
+/** A number that no field of the place holds, as a comment's own in a text or the slide that a comment's part hangs on:
+ *  four digits at most, so that it is no telephone number. */
+const FEW = String.raw`(?:0|[1-9]\d{0,3})`;
+const COMMENT = new RegExp(`^comment ${FEW}$`);
 /** A comment of a deck, by the slide it hangs on; the group is its own name. */
-const SLIDE_COMMENT = new RegExp(`^slide ${N} \\((comment ${N})\\)$`);
+const SLIDE_COMMENT = new RegExp(`^slide ${FEW} \\((comment ${N})\\)$`);
 /** What a run of a piece adds to its name. */
 const RUN = new RegExp(`, part ${N}$`);
 /** A picture in a file is named by its digest; anything else there is free text. */
@@ -49,14 +50,19 @@ function ofElement(ref: string, place: DocPartExtent): boolean {
   return (SLIDE.test(name) && said === `${name} (notes)`) || SLIDE_COMMENT.exec(said)?.[1] === name;
 }
 
-function ofEnvelope(ref: string, { item, at }: EnvelopeExtent): boolean {
+function ofEnvelope(ref: string, { item, at, n }: EnvelopeExtent): boolean {
   for (const named of [`envelope: ${item}`, `envelope: ${item.replace("-", " ")}`]) {
     if (ref === named) return true;
     if (at !== null && ref.startsWith(`${named} at `)) return isBorneOut(ref.slice(named.length + 4), at);
   }
-  if (item === "tracked-change") return TRACKED.test(ref);
-  if (item === "speaker-note") return SLIDE_NOTES.test(ref);
-  return item === "comment" && (COMMENT.test(ref) || SLIDE_COMMENT.test(ref));
+  if (item === "tracked-change") {
+    if (at?.kind !== "doc-para") return false;
+    const change = `tracked change ¶${at.para + 1}`;
+    return ref === change || (at.run !== undefined && ref === `${change} run ${at.run + 1}`);
+  }
+  if (item === "speaker-note") return at?.kind === "slide-shape" && ref === `slide ${at.slide} (notes)`;
+  if (item !== "comment") return false;
+  return COMMENT.test(ref) || (at?.kind === "slide-shape" && ref === `slide ${at.slide} (comment ${n + 1})`);
 }
 
 // ---- the forms of a place that its fields alone say ----
@@ -146,7 +152,7 @@ function workedOut(place: Extent): string {
       return DIGEST.test(part) ? `image ${part.slice(0, 12)}` : "image";
     }
     case "doc-part":
-      return cellIn(place) ?? "part";
+      return ofElement(place.element, place) ? place.element : (cellIn(place) ?? "part");
     case "envelope":
       return `envelope: ${place.item.replace("-", " ")}${place.at === null ? "" : ` at ${place.at.ref}`}`;
   }
