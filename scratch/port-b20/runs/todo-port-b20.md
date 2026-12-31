@@ -64,3 +64,4 @@
 - 1375: second red of the same kind, slice/aspirations removal.cases.ts copy put back 31.3 s: pauses added; both files pass here (kept). Pushed; reader of the two small commits going; then bg.sh 1375 again
 - HELD WORDS READ TO THE END 661a494105 (read by me). Suites by left.md AFTER Port's landing.
 - 19:12 1375 MERGED (5a38344821), 27 closed; Port + Arch told; nm3f4yw4a raised (Standard's form). HANDOVER: page by PR from claude/sm-b20-handover; prompt runs/PROMPT-PORT-B21.md. NEXT for #21: Port's landing, then sm-b20-lasting + sm-b20-kept, then n8qqnrppr step A.
+- 19:13 Arch #37, for #21: step A of n8qqnrppr may be built now; step B waits for the exchange's design (Bob has it: qp4ncvqsr). LAND IN THIS ORDER while Port runs the walk: the lasting key (claude/sm-b20-lasting) first, then claude/sm-b20-kept, each checked with canon merged --dry-run. This goes before "together" in the page.
