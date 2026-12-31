@@ -356,3 +356,28 @@ Of the 17:
 **The same evidence questions to `claude-haiku-5-5`,** asked alike (items [1331](../../../../harvest/rulings/1331.md), [1332](../../../../harvest/rulings/1332.md)): 17 of 20 right, and 3 of 537 papers wrong, 1 in 179. So evidence joins as the fifth job. Its three misses are papers that say nothing of the claim and were given a side; one of them Luna had wrong too. Asking "both" again mended 2 papers and spoiled none. It took the two questions with subtractions without a fault. At the other four jobs it hasn't been asked in the new way. The records of both: `3a4dd4409e1d30d8a1e9411a3b220efd81cb5667cf2944850724029d84ad464c`.
 
 **The records of Luna's run:** `9744e0d3f23b70c9ae78285c3f63a72dbdfcf9caaa453aeeb335b8c26e3b2e81`, with the digests of the questions, the briefs and the scripts. The driver's branch is `claude/arch38-exchange`.
+
+## 19. For the jobs that come next: faults of form, and one thing too many
+
+*Decided by the session (item [1315](../../../../harvest/rulings/1315.md)), 31 December 2026, by Arch #38, after Bob asked in chat what can be done about both. Nothing of it is tried yet, and a trial needs his yes. The first five jobs are built without it; it is taken up with the jobs that follow.*
+
+It rests on the readers' reasons for the 140 answers of `claude-haiku-5-5` that were right but not in the form asked for, and the 78 that misled, all got in the old way. The kinds are sorted by one reading of the first line of each reason, so the counts are rough.
+
+**Faults of form**
+
+| Kind | About | What meets it |
+|---|---|---|
+| A quote cut short, a word of it changed, or a day, name or figure in the sentence that its quote doesn't hold | 45 | Sentence numbers in place of quotes, for jobs that write prose too. The program looks for each day, name and figure of a sentence in the sentences it cites, and names what is missing |
+| A capture asked for an address that nobody found; a passage named as read that wasn't opened | 15 | The program drops such a request, and fills in by itself what was read |
+| A sentence too many, or something added that nobody asked for | 25 | One field for each thing asked; the program counts the sentences, and what is over goes back once, to be shortened. It cuts nothing by itself |
+| Slips in copying a page's picture, poor Spanish, unclear wording | 55 | No one means. Some is the question's fault and some the model's limit |
+
+**One thing too many:** something related is reported that doesn't meet the definition. In `link_case` a paper that only mentions the matter was called an answer to the case six times in ten. In this order:
+1. **Each report is borne out by a sentence,** and the program makes the label from it, as in evidence. The question isn't "is this an answer?" but "which sentence takes up what was said?" Where none is named, nothing is reported.
+2. **The exclusions stand beside the choice,** after the papers too, and "nothing" is said to be a whole and frequent answer.
+3. **The program rejects what it can prove wrong,** such as a passage set against itself where two are asked for.
+4. **Each report is asked about once more, alone and neutrally,** as with "open" and "both". It isn't told as a doubt (§14). Whether it does here what it did there isn't known.
+5. **Another model looks at the reports alone,** if 1 to 4 aren't enough: Luna leaves things out rather than invent them.
+6. **Words for one model** come last ([`protocols.md`](protocols.md)).
+
+*Tradeoff:* an AI held to report less misses more, and nobody sees what is missed. So a job is held strictly where a false report would mislead, and loosely where a member looks through suggestions anyway. Both faults are counted apart in every trial.
