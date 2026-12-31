@@ -93,6 +93,22 @@ export const ownFindings = (
     return chain.flatMap(({ inquiry, key }) => (inquiry === on.finding ? [key] : []));
   });
 
+/** An act that the office undid, as the case states it. */
+export type Undone = Extract<CaseDocument["outcomes"][number], { readonly is: "undone" }>;
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export const undoneIn = ({ outcomes }: CaseDocument): readonly Undone[] =>
+  outcomes.flatMap((one) => (one.is === "undone" ? [one] : []));
+/** The words by which a case shows an act undone: those that say so, and those that give their document's day. */
+export const wordsUndoing = ({ shows, dated }: Undone): readonly Read[] => [shows, dated];
+/** The rule with an outcome that a place names, `null` for none. */
+export function ruleAt(
+  { determinations }: CaseDocument,
+  { determination, norm }: Undone["breach"],
+): RuleWithOutcome | null {
+  const rule = determinations[determination]?.rules?.[norm];
+  return rule !== undefined && hasOutcome(rule) ? rule : null;
+}
+
 /** A fault, whatever it doesn't name being `null`. */
 export const statedFault = (check: StatedCheck, of: Partial<Omit<StatedFault, "check">>): StatedFault => ({
   check,

@@ -385,11 +385,15 @@ export type DocumentCheck =
    *  finds; or a cure is no other determination that an act of the same office complied with the same norm and
    *  portion, or its act came before the breach by the dates of both. A breach is a rule that reads `not_followed` too,
    *  and a cure one that reads `followed` on the part that was broken or on all of the rule (`coversPart` of
-   *  `found/rule-questions`). */
+   *  `found/rule-questions`). An act undone has no such breach; its words, or those of its day, are blank, a machine's
+   *  that nobody checked, of two documents, or of one that the case doesn't list, that is a member's own account or that
+   *  `shownBy` doesn't name; its day isn't after the last on which the act may have been (`by.act`), or the rule states
+   *  none; or the same document is given twice for one breach. */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
   // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
   // canon:gvzb94 — An action uses five kinds of link, from a closed list
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
   | "outcome_unsupported"
   /** Something tells the hour that material from an unnamed source came in, or narrows it. A day it may have come in is
    *  any that the material's receipts, its custody, the project's record of it or a member's word for it gives, or the
@@ -709,7 +713,7 @@ export type StatedCheck =
    *  machine read and nobody checked bear out no day of the act or of a document, nor do a member's own account and a
    *  copy without a letter; a document that gives its own day gives that one alone. A list of a record's days begins by
    *  the first that is read there, and reaches no further than the last, nor than the day it was made or, where it gives
-   *  none, than the last on which its copy may have been taken. Or words are given as a document's that are another's.
+   *  none, than the last on which its copy may have been taken. Or words are given as a document's that are another's. Of an act undone, the words of its document's day don't give that day alone.
    *  All but the days and that is told by stating it anew (`stateRule`), what an earlier edition read left aside. */
   // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
@@ -727,7 +731,8 @@ export type StatedCheck =
    *  term stands (`termStands`), or words that the list itself has it searched by; or a passage laid was cut out of its
    *  sentence (`wholeSentences`); or a document held for a day of a record names no such day, one that can't be told
    *  being that day only where its words may be for it; or what is carried as its text is no such text. A text is asked unit by unit, and joined: a place that runs over two units, which nothing
-   *  laid holds whole, in a document said to be read whole, is one not given. */
+   *  laid holds whole, in a document said to be read whole, is one not given. Or words by which an act is shown undone don't
+   *  stand in their document. A fault of an act undone names the document and no determination. */
   // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
   | "answer_words_differ"

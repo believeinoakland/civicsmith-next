@@ -63,7 +63,7 @@ import {
 import { hasNoWords, isOwnAddress, wholeAddress } from "./extracted-text.ts";
 import { isOfCells, unsoundExtracts } from "./extracts.ts";
 import { hourTold } from "./hour.ts";
-import { documentsLaid, hasOutcome, namedBy, ownFindings, restedOn } from "./of-rules.ts";
+import { documentsLaid, hasOutcome, namedBy, ownFindings, restedOn, undoneIn, wordsUndoing } from "./of-rules.ts";
 import { STATED_CHECKS } from "./rules.ts";
 import { checkSentences } from "./sentences.ts";
 import { blank, ownWords, plain } from "./stated.ts";
@@ -105,6 +105,7 @@ type LegAt = { readonly finding: ChainFinding; readonly leg: CaseLeg; readonly p
 /** One reading of a document, which every check is asked over. */
 class Reading {
   readonly doc: CaseDocument;
+  readonly #undone: ReturnType<typeof undoneIn>;
   readonly lists: CaseLists;
   /** The people the case names, each as `sameName` writes it. */
   readonly people: ReadonlySet<string>;
@@ -125,6 +126,7 @@ class Reading {
 
   constructor(doc: CaseDocument) {
     this.doc = doc;
+    this.#undone = undoneIn(doc);
     this.lists = listsOf(doc);
     this.people = new Set(doc.people.flatMap(({ name }) => (name === null ? [] : [sameName(name)])));
     this.facts = chainFacts(doc);
@@ -176,17 +178,23 @@ class Reading {
   }
 
   /** The documents that the rules of determinations name, by the determination: those that rest on one of some
-   *  findings, or that are of some places. */
+   *  findings, or that are of some places. What shows an act undone is a document of the breach that it undid, but where
+   *  only what the rules `named` is asked for (`ofRulesAlone`). */
   documentsOf(
     isOf: (determination: CaseDocument["determinations"][number], place: number) => boolean,
     named: (rule: CaseRule) => ReadonlySet<Material["sha256"]> = namedBy,
+    ofRulesAlone = false,
   ): readonly { readonly determination: number; readonly material: Material["sha256"] }[] {
+    // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+    const undoing = (determination: number) =>
+      this.#undone
+        .filter(({ breach }) => !ofRulesAlone && breach.determination === determination)
+        .flatMap((one) => wordsUndoing(one).map(({ passage }) => passage.document));
     return this.doc.determinations.flatMap((one, determination) =>
       isOf(one, determination)
-        ? [...new Set((one.rules ?? []).flatMap((rule) => [...named(rule)]))].map((material) => ({
-            determination,
-            material,
-          }))
+        ? [...new Set([...(one.rules ?? []).flatMap((rule) => [...named(rule)]), ...undoing(determination)])].map(
+            (material) => ({ determination, material }),
+          )
         : [],
     );
   }
@@ -1096,6 +1104,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       .documentsOf(
         (one) => !ownFindings(doc, one).some((key) => [...reached].some((finding) => finding.key === key)),
         ({ words, heldIn }) => new Set(blank(words ?? "") ? [] : heldIn.map(({ document }) => document)),
+        true,
       )
       .filter(({ material }) => paid.has(material));
     return [...unrelied, ...sides, ...ofRules];

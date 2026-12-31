@@ -10,7 +10,7 @@
 import type { Recipe, TableField } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type { ActNamed, Day, ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ActNamed, Day, ListPart, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type { Bar, ChainFacts, FrozenStrength, GradingVersion, LegRole, LegTarget } from "@civicsmith/slice-basis";
@@ -482,22 +482,27 @@ export const againstOfficePlaces: (
   document: Pick<CaseDocument, "chain" | "determinations">,
 ) => readonly AgainstOfficePlace[] = againstOfficePlacesImpl;
 
-/** One outcome that a member carried into this edition: the day it is dated; the words the member gave for a reader,
- *  which are held to what shows it as any sentence is; what shows it; and who carried it, credited as they chose, and
- *  when. It is one of three, and nothing else of the record behind it is stated: not a figure, an order of events, a
- *  cause or how much harm there was, which stay inside but for what the member's words say:
+/** One outcome that a member carried into this edition: the day it is dated (`on`), of a harm addressed or a cure that on
+ *  which a member recorded it; the words the member gave for a reader, which are held to what shows it as any sentence
+ *  is; what shows it; and who carried it, credited as they chose, and when. It is one of four, and nothing else of the
+ *  record behind it is stated: not a figure, an order of events, a cause or how much harm there was, which stay inside
+ *  but for what the member's words say:
  *
  *  - `success`: something changed for the better, by the record's id for it;
  *  - `harm_addressed`: one part of what a breach did was addressed, by the record's id for it, and how, in one of the
  *    offered words or `null`; never by how much of it;
  *  - `cure`: a later act by which the same rule reads followed, on the part that had read not followed or on all of it,
  *    each by the determination that states it. Where the dates stated do not show which came first, the page says that
- *    it is the team's word. */
+ *    it is the team's word;
+ *  - `undone`: the act itself undone by the office, never told as the rule followed: the words of the office's own document
+ *    that show it, and those of the same document that give its day, which is `on` and comes after the act. That the
+ *    document is the office's own, and is about this act, is the team's word, as the page says. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:fnwdmj — Success record
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
 // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 // canon:yvg4gd — Published text names a harmed person only with consent or where naming people is allowed, and a whistleblower source stays protected
 export type CaseOutcome = {
   readonly on: string;
@@ -514,6 +519,12 @@ export type CaseOutcome = {
       readonly how: "remedied" | "mitigated" | "compensated" | "acknowledged" | "cannot_be_undone" | null;
     }
   | { readonly is: "cure"; readonly breach: JudgedRef; readonly curedBy: JudgedRef }
+  | {
+      readonly is: "undone";
+      readonly breach: JudgedRef;
+      readonly shows: WordsRead<Sha256Hex>;
+      readonly dated: WordsRead<Sha256Hex>;
+    }
 );
 
 /** Takes a case document and a cure it states, and returns how the act that cured stands to the breach by the dates of

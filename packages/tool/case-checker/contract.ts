@@ -1062,6 +1062,7 @@ export type CheckerWordKey =
   | `engine.${EvaluationRefusalCode}`
   | `supplied.${UnusedFile["why"]}`
   | `stated.${StatedCheck}`
+  | `stated.undone.${"determination_overstated" | "answer_words_differ"}`
   | `rule.reads.${OutcomeKind}`
   | "rule.none"
   | "rule.case_states"

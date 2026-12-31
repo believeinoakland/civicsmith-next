@@ -117,7 +117,7 @@ import type {
   StatementWriter,
   TieAttestation,
 } from "../contract.ts";
-import { ruleShape, rulesNamed } from "./rule-shape.ts";
+import { ruleShape, rulesNamed, wordsIn } from "./rule-shape.ts";
 import {
   chosen,
   count,
@@ -783,6 +783,11 @@ const outcome: Shape<CaseOutcome> = tagged<CaseOutcome, "is">("is", {
     ),
   }),
   cure: object({ ...carriedFields, is: word("cure"), breach: judged, curedBy: judged }),
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  undone: object({
+    ...carriedFields,
+    ...{ is: word("undone"), breach: judged, shows: wordsIn(extent), dated: wordsIn(extent) },
+  }),
 });
 
 // ---- what the case discloses ----

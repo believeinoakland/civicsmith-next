@@ -173,8 +173,12 @@ function determinedOnTexts(
 
 /** The words of every passage that a rule gives of documents, but for what a machine read and nobody checked: as it
  *  counts for nothing in the outcome, it bears out no sentence. */
-const readIn = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] =>
-  passagesOf(rule).filter(({ text }) => text !== "machine");
+const readIn = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => passagesOf(rule).filter(isRead);
+const isRead = ({ text }: WordsRead<Sha256Hex>): boolean => text !== "machine";
+/** The same of what shows an act undone, and its day. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+const readOf = (one: CaseOutcome): readonly WordsRead<Sha256Hex>[] =>
+  one.is === "undone" ? [one.shows, one.dated].filter(isRead) : [];
 const passagesOf = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => [
   ...rule.answers.flatMap(({ laid, looks, keeper }) => [
     ...[...laid, ...keeper].flatMap(({ of, shows, day, votes, elsewhere, sums }) => [
@@ -327,6 +331,14 @@ function outcomeTexts(say: Say, document: CaseDocument, one: CaseOutcome): Evide
       ...judged(one.curedBy),
       cureStands(document, one) === "after" ? null : say("outcome.order_not_shown"),
     );
+  if (one.is === "undone")
+    return texts(
+      ...told,
+      ...judged(one.breach),
+      ...readOf(one).map(({ words }) => words),
+      say("outcome.undone_by"),
+      say("outcome.undone_is_not"),
+    );
   return texts(
     one.consequence,
     ...told,
@@ -369,13 +381,17 @@ function reading(document: CaseDocument) {
           if (held === undefined) quoted.set(passage.capture, [passage.quoted]);
           else held.push(passage.quoted);
         }
-  for (const rule of document.determinations.flatMap(({ rules = [] }) => rules))
-    if (!("none" in rule))
-      for (const { passage, words } of readIn(rule)) {
-        const held = quoted.get(passage.document);
-        if (held === undefined) quoted.set(passage.document, [words]);
-        else held.push(words);
-      }
+  const reads = [
+    ...document.determinations
+      .flatMap(({ rules = [] }) => rules)
+      .flatMap((rule) => ("none" in rule ? [] : readIn(rule))),
+    ...document.outcomes.flatMap(readOf),
+  ];
+  for (const { passage, words } of reads) {
+    const held = quoted.get(passage.document);
+    if (held === undefined) quoted.set(passage.document, [words]);
+    else held.push(words);
+  }
 
   // Any number of legs may rest on one finding or one calculation. Each is given the same list, which whoever checks
   // sentences then reads once.

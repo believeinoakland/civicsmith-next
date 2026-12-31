@@ -5,7 +5,7 @@ import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { CaseCalculation, CaseLeg } from "@civicsmith/slice-case-facts";
 import type { CaseFileEntry } from "@civicsmith/slice-case-judging";
 import type { Difference, Missing, SignedThing, Unconfirmed } from "../contract.ts";
-import { namedBy } from "./rules.ts";
+import { documentsUndoing, namedBy } from "./rules.ts";
 
 /** What stands against one thing: a finding, a calculation, or the case as a whole. */
 export type Said = { readonly differs: Difference[]; readonly missing: Missing[]; readonly unconfirmed: Unconfirmed[] };
@@ -43,7 +43,7 @@ export class Whose {
   readonly #determinations: CaseDocument["determinations"];
 
   constructor(document: CaseDocument) {
-    const { chain, calculations, determinations } = document;
+    const { chain, calculations, determinations, outcomes } = document;
     this.#determinations = determinations;
     for (const [place, { rules = [] }] of determinations.entries())
       for (const rule of rules) {
@@ -54,6 +54,10 @@ export class Whose {
             for (const file of [rule.list.sha256, rule.by.place.sha256]) add(this.#ofRules, file, key);
         }
       }
+    for (const one of outcomes)
+      if (one.is === "undone")
+        for (const key of this.determination(one.breach.determination))
+          for (const material of documentsUndoing(one)) add(this.#ofMaterial, material, key);
     this.#entries = new Set(chain.map(({ key }) => key));
     const readFrom = new Map(
       calculations.map(({ calculation, inputs }) => [calculation, inputs.flatMap((input) => input.readFrom)]),

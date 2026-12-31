@@ -62,7 +62,7 @@ const readAt = ({ say, document, place }: RuleTeller, { passage, words, text }: 
   });
 /** Words that stand by themselves, and not beneath a document laid, with whether its source is named. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-const readAlone = (teller: RuleTeller, read: Read): Item =>
+export const readAlone = (teller: RuleTeller, read: Read): Item =>
   item(
     readAt(teller, read),
     teller.unnamed(read.passage.document) ? [paragraph(teller.say("rule.source_unnamed"))] : [],

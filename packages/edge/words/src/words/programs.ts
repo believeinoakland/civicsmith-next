@@ -208,6 +208,10 @@ export const CHECKER = {
     "the words given of a rule in determination {determination} (rule {rule}) are not those its questions are about, or not where the case says they stand, or words said to be open don't stand in the rule",
   "stated.answer_words_differ":
     "the document {material} doesn't say what determination {determination} (rule {rule}) quotes of it, or says something else that the case leaves out, on the question, of a sum of money or of a record's days",
+  "stated.undone.determination_overstated":
+    "an act is said to have been undone on a day that the words shown of the document {material} don't give",
+  "stated.undone.answer_words_differ":
+    "the document {material} doesn't say what is quoted of it to show that an act was undone, or on what day",
   "stated.list_not_ours":
     "determination {determination} (rule {rule}) goes by a list of questions that Civicsmith is not known to have published",
   "stated.words_accuse":

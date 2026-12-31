@@ -13,7 +13,7 @@ import { type CaseDocument, type Cite, listsOf } from "@civicsmith/slice-case-do
 import type { Credit, RegisterExtract } from "@civicsmith/slice-case-facts";
 import type { StatedFault } from "../contract.ts";
 import { textsOf } from "./hour.ts";
-import { outcomesOf, rulesOf, statedFault, wordsOf } from "./of-rules.ts";
+import { outcomesOf, rulesOf, statedFault, undoneIn, wordsOf, wordsUndoing } from "./of-rules.ts";
 
 /** What holds no member's words of its own: a place, a time, a figure, a name a member is credited by, what a register
  *  states, and what Civicsmith works out. */
@@ -333,8 +333,10 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "materials[].title": "quoted",
   "materials[].travels.citedAs": "other",
   "materials[].travels.howToRead": "fact",
+  "outcomes[].dated.words": "quoted",
   "outcomes[].on": "other",
   "outcomes[].says": "fact",
+  "outcomes[].shows.words": "quoted",
   "people[].beside": "reason",
   "people[].name": "other",
   "people[].title": "fact",
@@ -413,6 +415,9 @@ function givenBy(document: CaseDocument): () => readonly string[] {
         .map(({ words }) => words),
       ...questions.flatMap(({ quotes }) => quotes),
     ]),
+    ...undoneIn(document)
+      .flatMap(wordsUndoing)
+      .map(({ words }) => words),
   ];
   const length = held.reduce((sum, one) => sum + one.length, 0);
   let left = LOOKED_THROUGH;

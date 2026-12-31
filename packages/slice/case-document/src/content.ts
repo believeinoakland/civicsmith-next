@@ -84,7 +84,16 @@ import { type Block, heading, type Item, item, list, listed, paragraph, quote } 
 import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
-import { againstBlocks, calledBy, leftOutItem, partLine, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
+import {
+  againstBlocks,
+  calledBy,
+  leftOutItem,
+  partLine,
+  type RuleTeller,
+  readAlone,
+  ruleItem,
+  sayInOneLine,
+} from "./rules.ts";
 
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
 
@@ -1225,17 +1234,30 @@ function outcomeLines(teller: Teller, one: CaseOutcome): readonly (string | Item
       return [
         judgedLine(teller, "outcome.breach", one.breach),
         ...(one.how === null ? [] : [say(`outcome.how.${one.how}`)]),
+        say("outcome.recorded", { on: one.on }),
       ];
     case "cure":
       return [
         judgedLine(teller, "outcome.breach", one.breach),
         judgedLine(teller, "outcome.cured_by", one.curedBy),
         ...(cureStands(teller.doc, one) === "after" ? [] : [say("outcome.order_not_shown")]),
+        say("outcome.recorded", { on: one.on }),
       ];
+    case "undone": {
+      const rules = ruleTeller(teller);
+      const isOnePlace =
+        canonicalJson(one.shows as unknown as JsonValue) === canonicalJson(one.dated as unknown as JsonValue);
+      return [
+        judgedLine(teller, "outcome.breach", one.breach),
+        item(say("outcome.undone_by"), [list([readAlone(rules, one.shows)])]),
+        ...(isOnePlace ? [] : [item(say("outcome.undone_dated"), [list([readAlone(rules, one.dated)])])]),
+        say("outcome.undone_is_not"),
+      ];
+    }
   }
 }
 
-/** The id of the record an outcome is of, which a cure, joining two determinations, has none of its own. */
+/** The id of the record an outcome is of; a cure of either kind has none of its own. */
 const recordOf = (one: CaseOutcome): readonly string[] =>
   one.is === "success" ? [one.success] : one.is === "harm_addressed" ? [one.consequence] : [];
 

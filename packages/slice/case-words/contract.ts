@@ -517,10 +517,14 @@ export type FixedWordKey =
   | `rule.left_out.${LeftOutTold["why"]}`
   | `against.${"had_to_follow" | "compared_with"}`
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-  | `outcome.${"success" | "harm_addressed" | "cure"}`
+  | `outcome.${"success" | "harm_addressed" | "cure" | "undone"}`
+  | "outcome.recorded"
   | "outcome.carried_by"
   | "outcome.breach"
   | "outcome.cured_by"
+  | "outcome.undone_by"
+  | "outcome.undone_dated"
+  | "outcome.undone_is_not"
   // canon:8ghvb1 — Undetermined is a first-class answer
   | "outcome.order_not_shown"
   | "outcome.judged"

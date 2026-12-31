@@ -118,7 +118,7 @@ const why = oneOf<NotReadCode>({
 const through = oneOf<ReadThrough>({ whole: true, unchecked: true, part: true });
 
 /** The shape of words read in a document, by the shape of an extent. */
-const wordsIn = (extent: Shape<Extent>): Shape<WordsRead<Sha256Hex>> =>
+export const wordsIn = (extent: Shape<Extent>): Shape<WordsRead<Sha256Hex>> =>
   object<WordsRead<Sha256Hex>>({
     passage: object({ document: digest, extent }),
     words: text,

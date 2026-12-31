@@ -13,13 +13,14 @@ import {
   fellShort,
   type JudgedRef,
   type LeftOutThing,
+  listsOf,
   type SaidAndShown,
   type ShownBy,
   statesNotFollowed,
 } from "@civicsmith/slice-case-document";
 import { type AcceptedWork, type CaseLeg, thingsUnnamed, type WhyUntold } from "@civicsmith/slice-case-facts";
 import type { CheckFault } from "../contract.ts";
-import { hasOutcome } from "./of-rules.ts";
+import { hasOutcome, ruleAt, type Undone, wordsUndoing } from "./of-rules.ts";
 import { blank, plain } from "./stated.ts";
 
 type Resolves = (cite: Cite) => boolean;
@@ -331,6 +332,27 @@ export const overstatedDeterminations = ({ determinations }: CaseDocument): read
 const isOwnActsAlone = (by: readonly ShownBy[]): boolean =>
   by.filter(isCarried).every((one) => one.to === "action" || (one.to === "timeline" && one.lane === "we_did"));
 
+/** Whether an act is shown undone: by words of one document that the case lists and names as what shows it, none of them
+ *  read by a machine alone nor a member's own account; and on a day after the last on which the act may have been, by the
+ *  rule that wasn't followed. That these words give that day is told with the files of the case (`checkStated`). */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isUndoneShown(doc: CaseDocument, one: Undone): boolean {
+  const { document } = one.shows.passage;
+  const material = listsOf(doc).materials.get(document);
+  const last = ruleAt(doc, one.breach)?.by.act?.last;
+  return (
+    wordsUndoing(one).every(
+      ({ passage, words, text }) => passage.document === document && !blank(words) && text !== "machine",
+    ) &&
+    material !== undefined &&
+    material.is !== "observation" &&
+    one.shownBy.some((by) => isCarried(by) && by.to === "material" && by.material === document) &&
+    last !== undefined &&
+    one.on > last
+  );
+}
+
 function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves): boolean {
   const judged = ({ determination, norm }: JudgedRef) => {
     const made = doc.determinations[determination];
@@ -354,6 +376,7 @@ function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves)
   const breach = judged(one.breach);
   if (breach?.isBreach !== true) return false;
   if (one.is === "harm_addressed") return true;
+  if (one.is === "undone") return isUndoneShown(doc, one);
   // canon:gvzb94 — An action uses five kinds of link, from a closed list
   const cure = judged(one.curedBy);
   return (
@@ -373,7 +396,9 @@ const outcomeKey = (one: CaseOutcome): string =>
     ? one.success
     : one.is === "harm_addressed"
       ? one.consequence
-      : JSON.stringify([one.breach.determination, one.breach.norm, one.curedBy.determination, one.curedBy.norm]);
+      : one.is === "undone"
+        ? JSON.stringify([one.breach.determination, one.breach.norm, one.shows.passage.document])
+        : JSON.stringify([one.breach.determination, one.breach.norm, one.curedBy.determination, one.curedBy.norm]);
 
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 export function unsupportedOutcomes(doc: CaseDocument, resolves: Resolves): readonly number[] {
