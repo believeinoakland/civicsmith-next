@@ -30,8 +30,8 @@ const layer = (words: string, kinds: readonly KindRegistration[], roles: LayerRe
 });
 
 /** Norms, whom they bind, standards and policies start together, since norms open only once every layer is registered. The layers
- *  of law and of judgments are stood in for by their kinds, and a repeal: `laws` is law's hold, by which a law's own detail and what
- *  repeals it are written. */
+ *  of law and of judgments are stood in for by their kinds, and what repeals, renumbers or recodifies a law: `laws` is law's hold,
+ *  by which that and a law's own detail are written. */
 const started = starter("substrate-policies", (w) => {
   const reading = readAsOf(w);
   const { norms, bindings } = startNormsFamily({
@@ -55,7 +55,7 @@ const started = starter("substrate-policies", (w) => {
       layer(
         "substrate-law",
         [kind("statute", true), kind("ordinance", true), kind("court")],
-        [{ role: "repeals", from: null, to: null }],
+        (["repeals", "renumbers", "recodifies"] as const).map((role) => ({ role, from: null, to: null })),
       ),
     ),
   );

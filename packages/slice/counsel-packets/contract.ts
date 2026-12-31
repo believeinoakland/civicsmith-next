@@ -34,7 +34,8 @@
 // showed of each norm (`reads`), the words in which Civicsmith states it with the documents and the passages laid that
 // these were worked out from, or why there are none; and an action's with each statement it carries and how that stands.
 // It is told of what the call may see alone: a part of it that something hidden from the call told of, then or now, is
-// passed over.
+// passed over. A law stands otherwise too once it, or a part of it, was renumbered or moved to another place; `moved` says
+// neither that this was it, nor where the law is now.
 //
 // Rule: whose words. What a member wrote, why the packet was made, counsel's name, a statement, a theory, a briefing,
 // is kept by the act that assembled that version, and is expunged with it, and so is what a proposal said that one of its

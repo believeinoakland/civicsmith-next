@@ -7,7 +7,7 @@ import { contentNamed } from "@civicsmith/slice-content";
 import { determinationOf, findingStands } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { pressureSeen } from "@civicsmith/slice-litigation-holds";
-import { type NormId, normOf, versionInForce } from "@civicsmith/substrate-norms";
+import { endOn, type NormId, normOf, relationsAt, takenBack } from "@civicsmith/substrate-norms";
 import { datedFactOf, dateGiven, type Event, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type { Eyes, Named } from "./eyes.ts";
 import type { State } from "./state.ts";
@@ -28,6 +28,9 @@ type PartOf = (part: string, is: unknown, by?: Part["by"]) => Part;
 const partUnder =
   (secret: string, named: Named): PartOf =>
   (part, is, by = []) => ({ part, is: sha256(`${secret}\n${keyOf([named, part, is])}`), by });
+/** How a part is that isn't there yet, as a renumbering whose day is still to come. It is kept for its `by` alone: were it
+ *  left out, whoever is kept from what put that day off would find it new, and learn that something is kept from them. */
+const NOT_THERE = "";
 
 /** The documents that an event's day, or that it has none, is read from. */
 function documentsOfDay(state: State, ctx: CallContext, event: Event): readonly Id<string>[] {
@@ -37,26 +40,56 @@ function documentsOfDay(state: State, ctx: CallContext, event: Event): readonly 
     return [stated?.passage.document, by.passage?.document].flatMap((document) => document ?? []);
   });
 }
-/** The norm that takes this one's place, the documents of its text, and whether it has ended by a day. Where another's
- *  fact ended it, nothing here says who may see what that was read in, and no answer of its owner does. */
+/** The norm that takes this one's place, the documents of its text, whether its stated end has come, and what each act
+ *  of another law had done to it, whole or in part, by today: ended it, or moved it to another number or place. Each is
+ *  read as though nothing else had ended or moved the norm: one that a call may not see would else hide another from the
+ *  packet, which would then be new to that call alone. */
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 function partsOfNorm(state: State, ctx: CallContext, partOf: PartOf, norm: NormId): readonly Part[] | null {
   const { norms, time } = state.given;
   const read = normOf(norms, ctx, norm);
-  const force = versionInForce(norms, ctx, { norm, date: state.instant().slice(0, 10) });
-  if (!read.ok || !force.ok) return null;
+  const related = relationsAt(norms, ctx, norm, "temporal");
+  if (!read.ok || !related.ok) return null;
   const { held, supersededBy, period } = read.value;
-  const { reason } = force.value.answer;
-  const ended = "excludedBy" in reason && reason.excludedBy === "end" ? reason : null;
-  const endedBy = (): Part["by"] => {
-    if (ended?.boundBy != null || !period.end.stated) return null;
-    if ("cites" in period.end) return [period.end.cites.document];
-    const documents = eventDocuments(time, ctx, period.end.event);
-    return documents.ok ? documents.value : null;
+  const { end } = period;
+  const acts = related.value.filter(({ to }) => to.norm === norm);
+  const date = state.instant().slice(0, 10);
+  const did = (uncounted: readonly string[]): "ended" | "moved" | null => {
+    // A packet rests on the whole law, so what moved a part of it counts.
+    const answer = endOn(norms, ctx, { norm, path: null, asRule: true, date, uncounted: new Set(uncounted) });
+    const reason = answer.ok ? answer.value?.reason : undefined;
+    if (reason === undefined) return null;
+    return "excludedBy" in reason ? "ended" : "movedBy" in reason ? "moved" : null;
   };
+  const undone = takenBack(norms, ctx, norm);
+  const documentsOf = (events: readonly string[]) => events.map((event) => eventDocuments(time, ctx, event));
+  /** What tells of an act, or of its day: those documents, those of the event that it goes by and, of an end, those by
+   *  which a later vote may have taken it back. */
+  const toldBy = (is: "ended" | "moved" | null, documents: readonly Id<string>[], event: string | null): Part["by"] => {
+    const back = is === "moved" ? [] : undone;
+    const read = documentsOf([...(event === null ? [] : [event]), ...back.map((one) => one.event)]);
+    if (!read.every((one) => one.ok)) return null;
+    return [...documents, ...back.flatMap((one) => one.documents), ...read.flatMap((one) => one.value)];
+  };
+  const [endPaper, endEvent] = !end.stated
+    ? [null, null]
+    : "cites" in end
+      ? [end.cites.document, null]
+      : [null, end.event];
+  const isEnded = did(acts.map(({ id }) => id));
   const documents = new Set(held.state === "text" ? held.text.map(({ document }) => document) : []);
   return [
     partOf("superseded", supersededBy, supersededBy === null ? [] : [supersededBy]),
-    partOf("ended", ended !== null, ended === null ? [] : endedBy()),
+    partOf("ended", isEnded !== null, toldBy(isEnded, endPaper === null ? [] : [endPaper], endEvent)),
+    ...acts.map(({ id, from, cites, effective }) => {
+      const event = effective !== null && "event" in effective ? effective.event : null;
+      // An event that doesn't count may have been on any day, so the one that this act goes by does.
+      const ofEnd = [endPaper, endEvent].flatMap((one) => (one === null || one === event ? [] : [one]));
+      const is = did([...acts.flatMap((one) => (one.id === id ? [] : [one.id])), ...ofEnd]);
+      const part = partOf(`act ${id}`, is, toldBy(is, [from.norm, cites.document], event));
+      return is === null ? { ...part, is: NOT_THERE } : part;
+    }),
     ...[...documents].map((document) => partOf(`text ${document}`, true, [document])),
   ];
 }
@@ -155,6 +188,7 @@ export function hasMoved(
   const parts = new Map(now.parts.map((one) => [one.part, one.is]));
   const were = new Set(before.map(({ part }) => part));
   return (
-    now.parts.some(({ part }) => !were.has(part)) || before.some((one) => parts.get(one.part) !== one.is && isTold(one))
+    now.parts.some(({ part, is }) => is !== NOT_THERE && !were.has(part)) ||
+    before.some((one) => (parts.get(one.part) ?? NOT_THERE) !== one.is && isTold(one))
   );
 }
