@@ -223,3 +223,7 @@ A test isn't asked where its material holds its form in two folders: take the ol
     node --no-warnings tools/ai-first-tests/model-checks.ts
 
 tries it over a store on this machine, with the store's own code and a stand-in: claiming, waiting for a place and for money, two sessions at once, a signal, `kill`, going on, answers sent later, a provider that answers nothing of use, and a store that refuses or is gone. It has twenty-seven parts, most of under a minute (`--part=<1-27>`), and runs two at once.
+
+## The trial of the exchange (`exchange.ts`)
+
+Item 1312: five tests asked by `packages/found/ai-exchange` in place of the old way, and scored by the same keys. `exchange-kinds.ts` makes each question's brief, form and checks, and is never given a key; `exchange-stand-ins.ts` holds the stand-ins, which are. One ceiling of $3 holds over all its runs in one ledger, those of `--way=plain` among them, which has `trial.ts` ask the same items. What each brief adds, and what it can't show: `packages/found/ai-exchange/NOTES.md`.

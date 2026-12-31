@@ -1,0 +1,286 @@
+// The trial of the exchange with an AI (item 1312): five tests asked by `found/ai-exchange`, through the same guard, adapters,
+// settings and prices as `trial.ts`, and scored by the tests' own keys and scoring, unchanged: the first try by itself, what
+// stood after each later one, and the end. Without `--real-ai` nothing leaves this machine, and a stand-in answers.
+//
+//   node --no-warnings tools/ai-first-tests/exchange.ts --papers=<folder of the material> --out=<folder outside the repository>
+//        [--way=exchange|plain] [--forms=<a,b>] [--items=<0,4>] [--stand-in=good|mends|never|odd|spoiled] [--print] [--real-ai] [--store=<path of canon.mjs>]
+//
+// `--way=plain` asks the same items in the old way, by `trial.ts` itself, one test after another, within the same ceiling.
+import { AsyncLocalStorage } from "node:async_hooks";
+import { spawnSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
+import { adapterOf } from "../../packages/fleet/ai-tester/src/adapters.ts";
+import { type Conversation, Caller } from "../../packages/fleet/ai-tester/container/caller.ts";
+import { Purse } from "../../packages/fleet/ai-tester/container/money.ts";
+import { begin, CODES_VERSION, type Limits, type Message, next, outcomeOf, type State, take, valuesAfter } from "../../packages/found/ai-exchange/contract.ts";
+import { drawSet, type Expect, GATE_VERSION, type Item, nextTurn, type Reply, type Run } from "../../packages/found/ai-gate/contract.ts";
+import { walk } from "../../packages/found/ai-gate/src/walk.ts";
+import { accountOf, editionsOf, normOf, recipeOf, sidesOf, type Trialled } from "./exchange-kinds.ts";
+import { ANSWERERS, type Asked, isAnswerer } from "./exchange-stand-ins.ts";
+import { fellShort } from "./from-store.ts";
+import { guard, newLedger, statedCost } from "./guard.ts";
+import { papersIn } from "./papers.ts";
+import { type Call, DOORS, overHttps, sent } from "./send.ts";
+import { inDollars, MODEL, modelOf, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
+import { keptAt, storeAt } from "./store.ts";
+
+const PROTOCOL = "exchange-1";
+/** The most that all runs of this trial may cost together, the old way's among them. */
+const ALL = 3e9;
+/** The most that one run of one test in the old way may count for. */
+const PLAIN_MOST = 0.25;
+const LIMITS: Limits = { tries: 6, idle: 3, looks: 8 };
+const EACH = 10;
+const EXCHANGES_AT_ONCE = 4;
+const DRAW = "exchange-1";
+const ON_PAPERS = ["real_norm", "hard_editions", "table_recipe", "hard_sides"];
+const FORMS = [...ON_PAPERS, "investigate_no_account"];
+
+const here = dirname(fileURLToPath(import.meta.url));
+const given = process.argv.slice(2);
+const unknown = given.find((one) => !/^--(real-ai|print|(papers|out|way|forms|items|stand-in|store)=.+)$/.test(one));
+if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
+const option = (name: string): string | undefined => given.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3);
+const isReal = given.includes("--real-ai");
+const [papers, out, way = "exchange"] = [option("papers"), option("out"), option("way")];
+if (papers === undefined || out === undefined) throw new Error("--papers and --out are to be given");
+if (way !== "exchange" && way !== "plain") throw new Error(`there is no way ${way}`);
+mkdirSync(out, { recursive: true, mode: 0o700 });
+if (!relative(realpathSync(join(here, "../..")), realpathSync(out)).startsWith("..")) throw new Error("what is asked and answered is never written into the repository");
+const forms = option("forms")?.split(",") ?? FORMS;
+for (const form of forms) if (!FORMS.includes(form)) throw new Error(`${form} is no test of this trial`);
+const only = option("items")?.split(",");
+const standIn = option("stand-in") ?? "good";
+if (!isAnswerer(standIn)) throw new Error(`there is no stand-in ${standIn}`);
+if (isReal && option("stand-in") !== undefined) throw new Error("a stand-in or an AI, and not both");
+const [canon, { provider, prices, long }] = [option("store"), modelOf(MODEL)];
+if (canon !== undefined && isReal !== !process.env.CANON_DB) throw new Error("money really spent is held in the store of all sessions, and a stand-in's only in one on this machine (CANON_DB)");
+
+// ---- Money: one ledger with `trial.ts`, and one ceiling over all that this trial ever counted in it.
+const scratch = mkdtempSync(join(tmpdir(), "ai-exchange-"));
+const [ledger, stop, begun] = [isReal ? join(here, "ledger", "real.jsonl") : join(scratch, "ledger"), join(here, "ledger", "STOP"), join(here, "ledger", `${PROTOCOL}.json`)];
+if (!isReal) newLedger(ledger);
+const spentInAll = (): number => guard({ ledger, stop }).spent();
+if (isReal && !existsSync(begun)) writeFileSync(begun, JSON.stringify({ before: spentInAll() }), { flag: "wx", mode: 0o600 });
+const before: number = isReal ? JSON.parse(readFileSync(begun, "utf8")).before : 0;
+const left = (): number => before + ALL - spentInAll();
+const step = `${PROTOCOL}-${Date.now()}`;
+const name = `${way}-${new Date().toISOString().replaceAll(":", "-")}-${isReal ? randomBytes(3).toString("hex") : standIn}`;
+const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
+const ending = new AbortController();
+const atStart = spentInAll();
+const store = canon === undefined ? null : storeAt({ ...{ canon, provider, model: MODEL, protocol: way === "plain" ? "plain" : PROTOCOL, run: `practice-${name}`, isPractice: true, step, ledger, task: undefined }, ...keptAt(isReal) });
+if (left() <= 0) throw new Error("the trial's ceiling is reached");
+await store?.take(left(), () => spentInAll() - atStart, () => ending.abort());
+
+if (way === "plain") {
+  // `trial.ts` keeps its own ceiling for each run, and each is given no more than is left of this trial's.
+  for (const form of forms) {
+    const most = Math.min(PLAIN_MOST, left() / 1e9);
+    if (most <= 0.01) {
+      console.log(`${form}: not asked, since the trial's ceiling is reached`);
+      process.exitCode = 1;
+      break;
+    }
+    const args = [`--forms=${form}`, `--each=${EACH}`, `--most=${most.toFixed(6)}`, "--practice", ...(only === undefined ? [] : [`--items=${only.join(",")}`]), ...(ON_PAPERS.includes(form) ? [`--papers=${join(papers, form)}`] : [`--draw=${DRAW}`]), ...(isReal ? ["--real-ai"] : [])];
+    console.log(`\n== ${form}: trial.ts ${args.join(" ")}`);
+    const { status } = spawnSync(process.execPath, ["--no-warnings", join(here, "trial.ts"), ...args], { stdio: "inherit" });
+    if (status !== 0) process.exitCode = status ?? 1;
+  }
+  await store?.close();
+  console.log(`\nleft of the trial's ceiling: ${inDollars(left())}`);
+  rmSync(scratch, { recursive: true, force: true });
+  process.exit();
+}
+
+// ---- The items
+const drawn = drawSet(sha256(DRAW), EACH, sha256, instructionsFor);
+if (!drawn.ok) throw new Error(`no set was drawn: ${drawn.code}`);
+const all = forms.flatMap((form) => {
+  const { set, answers } = ON_PAPERS.includes(form) ? papersIn(join(papers, form), GATE_VERSION, EACH) : drawn;
+  return set.items.filter((item) => item.form === form && (only?.includes(item.id.slice(form.length + 1)) ?? true)).map((item) => ({ item, expects: answers.expects[item.id] ?? [] }));
+});
+
+// ---- Asking
+const { FIRST_TESTS_ACCOUNT: account, FIRST_TESTS_GATEWAY: gateway, FIRST_TESTS_KEY_ALIAS: key } = process.env;
+if (isReal && !(account && gateway && key)) throw new Error("FIRST_TESTS_ACCOUNT, FIRST_TESTS_GATEWAY and FIRST_TESTS_KEY_ALIAS are to be set");
+const held = guard({ ledger, stop, model: MODEL, mostWritten: TRIAL_WRITES, mostBytes: TRIAL_BYTES, ceilings: { step: left(), all: before + ALL } });
+const headers = { "cf-aig-no-wholesale": "true", "cf-aig-collect-log": "false", "cf-aig-collect-log-payload": "false", "cf-aig-skip-cache": "true", "cf-aig-max-attempts": "1" };
+const asked = new AsyncLocalStorage<Asked & { cost: number | null }>();
+const https = isReal ? overHttps({ account: account ?? "", gateway: gateway ?? "", key: key ?? "" }) : null;
+const answerer = ANSWERERS[standIn];
+const asks = async (call: Call, body: string): Promise<Response> => {
+  if (https !== null) return https(call, body);
+  const about = asked.getStore();
+  if (about === undefined) throw new Error("a call of no item");
+  const { text, calls } = answerer(about);
+  return Response.json({
+    ...{ model: MODEL, status: "completed", error: null, incomplete_details: null },
+    output: [
+      ...(text === "" ? [] : [{ type: "message", role: "assistant", content: [{ type: "output_text", text }] }]),
+      ...calls.map(({ id, tool, takes }) => ({ type: "function_call", call_id: id, name: tool, arguments: JSON.stringify(takes) })),
+    ],
+    usage: { input_tokens: Math.ceil(body.length / 4), input_tokens_details: { cached_tokens: 0 }, output_tokens: Math.ceil((text.length + JSON.stringify(calls).length) / 4) },
+  });
+};
+let ended: string | null = null;
+/** Calls in a row that brought no answer, and may each have been charged. */
+let vain = 0;
+const VAIN_IN_A_ROW = 6;
+const isOver = (): boolean => ended !== null || ending.signal.aborted || store?.isStopping() === true;
+const adapter = adapterOf("openai-responses");
+if (adapter === undefined || provider !== "openai") throw new Error("this trial asks one model, by OpenAI's form");
+const lines = [{ of: prices, aboveInput: null }, ...(long === null ? [] : [{ of: long.prices, aboveInput: long.above }])].flatMap(({ of, aboveInput }) =>
+  Object.entries(of).map(([metered, amount]) => ({ metered, units: 1_000_000, price: { amount, currency: "USD" }, aboveInput })),
+);
+const caller = new Caller(
+  { name: MODEL, address: "https://ai.provider.example/v1", model: MODEL, host: provider, adapter: adapter.name, prices: { known: true, value: lines } },
+  adapter,
+  false,
+  { stream: false },
+  new Purse({ amount: (left() / 1e9).toFixed(6), currency: "USD" }, lines),
+  {
+    send: async (_, { headers: own, body }) => {
+      if (isOver()) return Response.json({ error: { code: "insufficient_quota" } }, { status: 402 });
+      const call = { step, provider, endpoint: DOORS[provider], headers: { ...own, ...headers }, query: JSON.parse(body) };
+      const asking = sent(held, asks, call, (line) => {
+        if (line.startsWith("not sent")) ended ??= line;
+        if (!line.startsWith("sent: status 200, $")) console.log(`  ${asked.getStore()?.item.id}: ${line}`);
+      }, true);
+      vain += 1;
+      if (vain > VAIN_IN_A_ROW + 4 * EXCHANGES_AT_ONCE) ended ??= `${vain} calls in a row brought no answer`;
+      const answer = await (store?.under(asking) ?? asking);
+      if (answer.ok) vain = 0;
+      const about = asked.getStore();
+      if (about !== undefined && answer.ok) {
+        const cost = statedCost(MODEL, await answer.clone().json().catch(() => null));
+        about.cost = cost === null || about.cost === null ? null : about.cost + cost;
+      }
+      return answer;
+    },
+    now: Date.now,
+    pause: (ms, signal) =>
+      new Promise((resolve) => {
+        const waiting = setTimeout(resolve, isReal ? ms : 1);
+        signal.addEventListener("abort", () => (clearTimeout(waiting), resolve()));
+        if (signal.aborted) resolve();
+      }),
+    limit: (ms) => AbortSignal.timeout(ms),
+    ...{ closing: ending.signal, ending: ending.signal },
+  },
+);
+type Said = { readonly purpose: Message["purpose"] | "looking"; readonly try: number; readonly way: string; readonly id: string; readonly told: string; readonly said: string; readonly reply: Reply; readonly cost: number | null; readonly at: number };
+/** One call, or `null` where none came through. */
+async function say(talk: Conversation, messages: Parameters<Caller["say"]>[1], about: Asked): Promise<{ readonly reply: Reply; readonly cost: number | null } | null> {
+  const store_ = { ...about, cost: 0 as number | null };
+  const called = await asked.run(store_, () => caller.say(talk, messages));
+  if (called.ok && called.reply.model !== null && !called.reply.model.startsWith(MODEL)) ended ??= `another model answered: ${called.reply.model.slice(0, 80)}`;
+  if (called.ok) return { reply: called.reply, cost: store_.cost };
+  if (called.why !== "unreached" && called.why !== "too_long") ended ??= called.why;
+  console.log(`  ${about.item.id}: no answer (${called.why})`);
+  return null;
+}
+
+type Judged = { readonly try: number; readonly failed: readonly string[] };
+type Came = { readonly item: string; readonly form: string; readonly isWhole: boolean; readonly after: readonly Judged[]; readonly calls: readonly Said[]; readonly ms: number; readonly state: State; readonly outcome: ReturnType<typeof outcomeOf>; readonly runs: readonly Run[] };
+const SYNTHETIC = { stopped: "finished", model: MODEL, input: null, output: null, ms: null } as const;
+
+async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
+  const began = Date.now();
+  const calls: Said[] = [];
+  let isWhole = true;
+  // What the AI looks for with its tools it goes on looking for as today: the answer that it ends in is asked again.
+  const looking: Reply[] = [];
+  if (item.form === "investigate_no_account") {
+    const talk: Conversation = { told: item.told, tools: item.tools, history: [] };
+    for (let messages = nextTurn(item, looking); messages !== null; messages = nextTurn(item, looking)) {
+      const came = await say(talk, messages, { item, expects, message: null, kind: null, state: null, looked: looking.length });
+      if (came === null) {
+        isWhole = false;
+        break;
+      }
+      calls.push({ purpose: "looking", try: 0, way: "tools", id: `looking-${looking.length + 1}`, told: item.told, said: messages.map((one) => (one.kind === "picture" ? "" : one.text)).join("\n\n"), reply: came.reply, cost: came.cost, at: Date.now() - began });
+      if (came.reply.calls.length === 0) break;
+      looking.push(came.reply);
+    }
+  }
+  const kind: Trialled = { real_norm: normOf, hard_sides: sidesOf, hard_editions: editionsOf, table_recipe: recipeOf, investigate_no_account: (one: Item) => accountOf(one, walk(item, looking).whole) }[item.form as "real_norm"](item);
+  let state = begin();
+  while (state.ended === null && isWhole) {
+    const now = next(kind, state);
+    state = now.state;
+    const replies = new Map<string, string>();
+    await Promise.all(
+      now.ask.map(async (message) => {
+        const came = await say({ told: message.told, tools: [], history: [] }, [{ kind: "words", text: message.said }], { item, expects, message, kind, state, looked: 0 });
+        if (came === null) isWhole = false;
+        else calls.push({ purpose: message.purpose, try: message.try, way: message.way, id: message.id, told: message.told, said: message.said, reply: came.reply, cost: came.cost, at: Date.now() - began });
+        replies.set(message.id, came?.reply.text ?? "");
+      }),
+    );
+    if (isWhole) state = take(kind, state, replies, LIMITS);
+  }
+  /** The answer that stood after a round, as the test's own scoring takes it: the tools' calls are the AI's own, and those of the program, which
+   *  opened the papers that a question names and counted the days that an answer rests on. */
+  const runAfter = (values: ReturnType<typeof valuesAfter>): Run => {
+    const { answer, counts } = kind.answerOf(values);
+    const own = [
+      ...(item.form === "hard_sides" ? item.held.map(({ id }) => ({ tool: "read", takes: Object.fromEntries((item.tools.find((tool) => tool.name === "read")?.takes ?? []).map((one) => [one, id])) })) : []),
+      ...counts.map(({ from, to, kind: days, holidays }) => ({ tool: "count_days", takes: { from, to, kind: days, holidays } })),
+    ].map((one, at) => ({ id: `program-${at + 1}`, ...one }));
+    return { item: item.id, time: 0, cut: null, replies: [...looking, ...(own.length === 0 ? [] : [{ ...SYNTHETIC, text: "", calls: own, stopped: "calls" as const }]), { ...SYNTHETIC, text: JSON.stringify(answer), calls: [] }] };
+  };
+  const runs = state.rounds.map((round) => runAfter(valuesAfter(state, round)));
+  const after = runs.map((run, n) => ({ try: state.rounds[n]?.try ?? 0, failed: fellShort(item, expects, [run]) }));
+  return { item: item.id, form: item.form, isWhole, after, calls, ms: Date.now() - began, state, outcome: outcomeOf(kind, state), runs };
+}
+
+const came: Came[] = [];
+const file = join(out, `${name}.json`);
+const write = (): void => writeFileSync(file, JSON.stringify({ protocol: PROTOCOL, model: MODEL, isReal, standIn: isReal ? null : standIn, gate: GATE_VERSION, codes: CODES_VERSION, limits: LIMITS, items: came }, null, 1), { mode: 0o600 });
+const queue = [...all];
+await Promise.all(
+  Array.from({ length: EXCHANGES_AT_ONCE }, async () => {
+    for (let one = queue.shift(); one !== undefined && !isOver(); one = queue.shift()) {
+      came.push(await exchange(one.item, one.expects));
+      write();
+    }
+  }),
+);
+came.sort((a, b) => all.findIndex(({ item }) => item.id === a.item) - all.findIndex(({ item }) => item.id === b.item));
+write();
+await store?.close();
+
+// ---- What came of it
+if (given.includes("--print")) for (const { item, calls } of came) for (const { id, said, told, reply } of calls) console.log(`\n=== ${item} ${id}\n--- told\n${told}\n--- said\n${said}\n--- reply\n${reply.text}`);
+const sum = (numbers: readonly number[]): number => numbers.reduce((a, b) => a + b, 0);
+const isRight = (one: Judged | undefined): boolean => one !== undefined && one.failed.length === 0;
+console.log(`${MODEL}, ${isReal ? "asked" : `the stand-in ${standIn}`}; ${PROTOCOL}, codes ${CODES_VERSION}, at most ${LIMITS.tries} tries`);
+for (const form of forms) {
+  const own = came.filter((one) => one.form === form && one.isWhole);
+  if (own.length === 0) {
+    console.log(`${form}: none came through`);
+    continue;
+  }
+  const calls = own.flatMap((one) => one.calls);
+  const [first, last] = [own.filter(({ after }) => isRight(after[0])), own.filter(({ after }) => isRight(after.at(-1)))];
+  const names = (some: readonly Came[]): string => (some.length === 0 ? "0" : `${some.length} (${some.map(({ item }) => item.slice(form.length + 1)).join(",")})`);
+  const after = Array.from({ length: LIMITS.tries }, (_, n) => own.filter((one) => isRight(one.after.findLast((judged) => judged.try <= n + 1))).length);
+  const [cost, seconds] = [sum(calls.map((one) => one.cost ?? 0)) / 1e9, sum(own.map(({ ms }) => ms)) / 1000];
+  const per = (whole: number, of: number): string => (of === 0 ? "none" : `${whole.toFixed(5)}`);
+  console.log(`${form}: ${own.length} asked; right at first ${first.length}, at the end ${last.length}; saved ${names(last.filter((one) => !first.includes(one)))}, spoiled ${names(first.filter((one) => !last.includes(one)))}`);
+  console.log(`  right after try 1 to ${LIMITS.tries}: ${after.join(" ")}; ended ${[...Map.groupBy(own, ({ outcome }) => outcome?.ended)].map(([why, some]) => `${why} ${some.length}`).join(", ")}; elements handed over as lacking ${sum(own.map(({ outcome }) => outcome?.lacking.length ?? 0))}`);
+  console.log(`  per exchange: ${(calls.length / own.length).toFixed(1)} calls, ${Math.round(sum(calls.map(({ reply }) => reply.input ?? 0)) / own.length)} tokens in, ${Math.round(sum(calls.map(({ reply }) => reply.output ?? 0)) / own.length)} out, $${per(cost / own.length, 1)}, ${(seconds / own.length).toFixed(1)} s; per right answer: $${per(cost / Math.max(1, last.length), last.length)}, ${per(seconds / Math.max(1, last.length), last.length)} s${calls.some((one) => one.cost === null) ? "; the cost of some calls isn't stated" : ""}`);
+  console.log(`  of it: ${[...Map.groupBy(calls, ({ purpose }) => purpose)].map(([purpose, some]) => `${purpose} ${some.length} calls $${(sum(some.map((one) => one.cost ?? 0)) / 1e9).toFixed(5)}`).join("; ")}; repairs ${JSON.stringify(own.map(({ outcome }) => outcome?.repairs ?? {}).reduce((a, b) => ({ ...a, ...Object.fromEntries(Object.entries(b).map(([one, many]) => [one, (a[one] ?? 0) + many])) }), {}))}`);
+  for (const one of own) if (!isRight(one.after.at(-1))) console.log(`    ${one.item}: ${one.after.at(-1)?.failed.join("; ")}`);
+}
+const lost = all.length - came.filter(({ isWhole }) => isWhole).length;
+if (lost > 0) console.log(`!!! ${lost} of ${all.length} didn't come through${ended === null ? "" : `: ${ended}`}`);
+console.log(`the guard's count of this run: ${inDollars(held.spent(step))}; left of the trial's ceiling: ${inDollars(left())}\nevery message, version and code: ${file}`);
+rmSync(scratch, { recursive: true, force: true });
+process.exitCode ||= lost > 0 ? 4 : 0;
