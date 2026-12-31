@@ -2169,6 +2169,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1311** [The exchange with an AI has four stages, and an answer gets codes](rulings/1311.md). 31 December, Bob
 - **1312** [A small first version of the exchange is built, and tried on Luna](rulings/1312.md). 31 December, Bob
 - **1313** [Both Port sessions run again, and keep off what the exchange with an AI will change](rulings/1313.md). 31 December, Bob
+- **1314** [What goes back to an AI is only what code can prove and can't mend](rulings/1314.md). 31 December, Bob
 
 ### Leaning, not yet firm
 
