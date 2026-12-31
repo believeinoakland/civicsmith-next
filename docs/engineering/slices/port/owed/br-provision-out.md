@@ -13,3 +13,4 @@
 - `substrate/norms` `forcesOf` -> none: a force withdrawn with its portion is told to whoever sees that portion; every reader takes what it is given.
 - `substrate/norms` * -> none: comments.
 - `substrate/norm-binding` `NormRead` -> none: `portions` holds those that stand, as before, and `ui/subjects` draws the others; the force that went with one is left out for all but a member's own call.
+- `substrate/analysis` * -> none: one that was measured against a portion withdrawn since is stale, by `threshold`, as where its target's norm stands no more; every reader takes that already.
