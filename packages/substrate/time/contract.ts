@@ -122,6 +122,7 @@ import {
   eventsListed as eventsListedImpl,
   eventsOfDays as eventsOfDaysImpl,
   eventsRemoved as eventsRemovedImpl,
+  isDayUnfound as isDayUnfoundImpl,
   limitedTo as limitedToImpl,
   noHypothesisCited as noHypothesisCitedImpl,
   ownDaysOf as ownDaysOfImpl,
@@ -474,8 +475,8 @@ export type DrawnFor =
  *  the happening it may attest. It is `stale` where a later reading of its document no longer gives it. `inText`: whether
  *  the passage's words, as last read when the date was given, give that day; `null` where that can't be told. Only where
  *  it is `true` may the day be told as the document's own; else it is as whoever gave it read it. `drawnFor` is
- *  each thing it was drawn for that the call may see, in the order drawn. A date is drawn only for something, so an
- *  empty list says that the call may see none of what that was, and never that it was for nothing. */
+ *  each thing it was drawn for that the call may see, in the order drawn: an empty list says that the call may
+ *  see none of these, and never that it was for nothing. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:ez06sk — Dated fact
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
@@ -1299,28 +1300,30 @@ export const eventOf: (
   id: unknown,
 ) => Outcome<Event, ArgumentsMalformed | EventUnknown | WhenStale> = eventOfImpl;
 
-/** Takes an event as a read gave it, and answers the when it gives to what is dated by it: a norm's bound, a post's, an
- *  amount's, what a duty is matched to. It gives none (`null`) while it is put off and its new day not known, and once
- *  canceled, since the day it holds is one it did not happen on; what it dated then has no date until a member says
- *  otherwise, and another event never stands in for it. Every package that dates something by an event asks this. */
+/** Takes an event as a read gave it, and answers the when it gives to what is dated by it. It gives none (`null`) while
+ *  it is put off and its new day not known, and once canceled, since the day it holds is one it did not happen on; what
+ *  it dated then has no date until a member says otherwise, and another event never stands in for it. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Event["when"] = dateGivenImpl;
+
+/** Whether the passage cited for an event's when was found not to give it (`inText`), and no other that attests it may. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "when" | "attestations">) => boolean =
+  isDayUnfoundImpl;
 
 /** Takes the handle and an event's id from outside, and answers the when the event gives to what is dated by it, as
  *  `dateGiven` does, by every attestation held; `null` where it gives none: put off with no new day known, canceled,
  *  stated by nobody, or not held. One merged into another answers as that one. The when is derived afresh, so it is
  *  never refused as stale. An attestation that rests on a document no longer held, or was read in a file that gave way,
- *  counts for nothing.
- *  For a package that must know it where no call asks. Internal: it takes no context and applies no sight, so what it
- *  tells is shown to nobody and counted for nobody but by the reads, under a call's sight. */
+ *  counts for nothing. Internal: it applies no sight, so what it tells is shown to nobody and counted for nobody but by
+ *  the reads, under a call's sight. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = eventDateHeldImpl;
 
 /** Takes the handle and an event's id, and answers, of each attestation it holds, the documents it rests on, none for
- *  one that rests on none; those deleted, expunged or purged since among them. For a package that tells of a change after
- *  the event's documents are gone, and judges by the record who could see each as it went. Internal: it applies no
- *  sight, and names no document to anybody. */
+ *  one that rests on none; those deleted, expunged or purged since among them. For telling of a change after they are gone.
+ *  Internal: it applies no sight, and names no document to anybody. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
   eventAttestedOnceImpl;
@@ -1334,7 +1337,7 @@ export type EventsAsked =
 
 /** Takes the handle, the call's context, the events asked of and what the note will stand on (`NotedField`), and answers
  *  what the call is told went of what attests them, or links them so, as `removed` of `Event` has it, though the event be
- *  gone with it. For a package whose answer stands on them. */
+ *  gone with it. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const eventsRemoved: (
   time: Time,
