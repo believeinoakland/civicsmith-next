@@ -1,4 +1,5 @@
 // A redacted copy: places flagged for it, the copy made and looked at, and its approval, by which it is a document.
+import { canonicalExtent, type Extent, readExtent } from "@civicsmith/found-passages";
 import {
   armCapture,
   type DocumentFiling,
@@ -16,12 +17,13 @@ import { type Actor, askHold, expunge, type Row, sql, type Transaction } from "@
 import { type FreeWords, proposalsTold, type WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { mayOpen } from "./confiding.ts";
+import { removals as fits } from "./declare.ts";
 import { itemsIn } from "./limiting.ts";
 import { copyFiled } from "./remains.ts";
 import { keepRemoval } from "./removing.ts";
 import { actRefused, addressIn, isSeen, isSession, nextNumber, runIn, type State } from "./state.ts";
 import { APPROVAL, CANDIDATE, COPY_REFUSED, REDACTION } from "./tables.ts";
-import { accept, bytesIn, isWords, refuse } from "./values.ts";
+import { accept, bytesIn, HIDDEN_FIELDS, isWords, refuse } from "./values.ts";
 
 type Document = Id<string>;
 type Seen = NonNullable<ReturnType<typeof documentsSeen>[number]>;
@@ -36,8 +38,27 @@ const areReasons = (state: State, ctx: CallContext, document: string, removals: 
   removals.every((one) => isKept(state, ctx, document, one.reason));
 /** A machine's flags alone may have no reason. */
 const isReasoned = ({ reason }: C.Removal): boolean => reason !== "";
-/** A place as it is compared with another. */
-const placeOf = (removal: C.Removal): string => canonicalJson(removal.place as unknown as JsonValue);
+/** A place as it is compared with another: a passage by its canonical form, whatever name it is told by. */
+const placeOf = ({ place }: C.Removal): string =>
+  canonicalJson(
+    (place.at === "extent"
+      ? { ...place, extent: canonicalExtent(place.extent as unknown as Extent) }
+      : place) as unknown as JsonValue,
+  );
+/** A removal, a passage at its place as `found/passages` reads it, since whoever sees the document is told of it and the
+ *  place's name may be no words of whoever sent it; `null` where that is no place. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+const removalRead = (one: C.Removal): C.Removal | null => {
+  const { place } = one;
+  if (place.at !== "extent") return one;
+  const at = readExtent(place.extent);
+  return at.ok ? { ...one, place: { ...place, extent: at.extent as unknown as JsonValue } } : null;
+};
+/** Removals, each as it is read; `null` where the place of one is none. */
+export function removalsRead(sent: readonly C.Removal[]): readonly C.Removal[] | null {
+  const read = sent.flatMap((one) => removalRead(one) ?? []);
+  return read.length === sent.length ? read : null;
+}
 
 // ---- places flagged ----
 
@@ -50,19 +71,28 @@ const candidatesOf = (state: State, document: string): readonly Candidate[] =>
     row,
   }));
 
+/** Whether a machine may name a place so: a hidden field by one of the formats' own names alone, since any other would be
+ *  words of its own, told to whoever sees the document. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+const isNamedByFormat = ({ place }: C.Removal): boolean =>
+  place.at !== "metadata" || HIDDEN_FIELDS.includes(place.field);
+
 /** A place that stands flagged is not flagged twice, and one that a member dealt with is not brought up again by a
  *  machine. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export async function flagRun(
   state: State,
   ctx: CallContext,
-  { document, removals }: { readonly document: string; readonly removals: readonly C.Removal[] },
+  { document, removals: sent }: { readonly document: string; readonly removals: readonly C.Removal[] },
 ) {
+  const removals = removalsRead(sent);
+  if (removals === null || !fits(removals)) return refuse("arguments_malformed");
+  const isMachine = ctx.class === "assistant";
+  if (isMachine && !removals.every(isNamedByFormat)) return refuse("arguments_malformed");
   return state.transact(ctx, (tx) => {
     const seen = seenOf(state, ctx, document);
     if (seen === null) return refuse("document_unknown");
     if (seen.heldFrom !== null) return notInUse(seen);
-    const isMachine = ctx.class === "assistant";
     if (!areReasons(state, ctx, document, isMachine ? removals.filter(isReasoned) : removals))
       return refuse("words_malformed");
     const held = candidatesOf(state, document);
@@ -265,8 +295,12 @@ type Made = {
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
-export async function redactRun(state: State, ctx: CallContext, args: Redacting) {
+export async function redactRun(state: State, ctx: CallContext, sent: Redacting) {
   const { given } = state;
+  // Of a copy made here the redactor refuses what is no place; of one that a member brings nobody else would.
+  if (sent.copy.made === "by_member" && removalsRead(sent.removals) === null) return refuse("arguments_malformed");
+  const args = { ...sent, removals: sent.removals.map((one) => removalRead(one) ?? one) };
+  if (!fits(args.removals)) return refuse("arguments_malformed");
   const judge = () => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);

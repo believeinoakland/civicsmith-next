@@ -32,6 +32,7 @@ import {
   logged,
   MINUTE,
   OPENED,
+  onPage,
   present,
   purgeDocument,
   purged,
@@ -67,12 +68,12 @@ export const Cases = casesObject({
       at: instant(OPENED - MINUTE),
       level: "content",
       authority: { kind: "sweep", act: id("SWP-1") },
-      subject: { kind: "passage", passage: { document: held.document, extent: { page: 2 } } },
+      subject: { kind: "passage", passage: { document: held.document, extent: onPage(2) } },
       state: "partial",
       governed: true,
       condition: code("two_pages_dark"),
       bound: { bound: code("page_limit"), limit: 40 },
-      result: { kind: "passage", passage: { document: held.document, extent: { page: 1 } } },
+      result: { kind: "passage", passage: { document: held.document, extent: onPage(1) } },
       change: "changed",
       detail: { code: code("text_tried"), values: { read: 1, whole: false, stands: code("part"), pagesUnread: null } },
     };
@@ -148,7 +149,15 @@ export const Cases = casesObject({
     const past: Readonly<Record<string, Partial<LookGiven>>> = {
       address: { subject: { kind: "address", address: long } },
       reference: { subject: { kind: "reference", reference: long, document: id("DOC-2026-0001") } },
-      extent: { subject: { kind: "passage", passage: { document: id("DOC-2026-0001"), extent: { part: long } } } },
+      extent: {
+        subject: {
+          kind: "passage",
+          passage: {
+            document: id("DOC-2026-0001"),
+            extent: { kind: "doc-part", ref: "part", part: long, element: "footnote 1" },
+          },
+        },
+      },
       result: { state: "partial", result: { kind: "address", address: long } },
       act: { authority: { kind: "sweep", act: id(long) } },
       derivation: {

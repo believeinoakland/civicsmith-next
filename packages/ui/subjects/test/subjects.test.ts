@@ -1178,7 +1178,7 @@ test("a day that a body states and the team's own are neither of them said to be
     withdrawn: null,
   };
   const said = yes({
-    words: { items: [{ text: "The City will do so by June.", place: { kind: "pdf-page", ref: "page 9" } }] },
+    words: { items: [{ text: "The City will do so by June.", place: { ...FROM.extent, ref: "page 9" } }] },
   });
   const none = { occurrences: [], undated: [], outside: [], notOwed: [], unread: [], removed: [] };
   const norm = yes({ norm: { norm: { citation: "Lease ordinance" } } });
@@ -2540,9 +2540,10 @@ test("the words of a rule that couldn't be read, or are only the beginning of it
   const read = (words: Reading<never>) =>
     rule({}, {}, {}, { words: yes({ given: {}, more: { "words 0": words } }) }).keys;
   assert.ok(read(UNREAD).includes("screen.subject.words-unread"));
-  const unit = (ref: string) => yes({ items: [{ text: "Repair within 24 hours.", place: { kind: "pdf-page", ref } }] });
-  assert.ok(!read(unit("page 1")).includes("screen.subject.words-begin"));
-  assert.ok(read(unit("page 1, first paragraph")).includes("screen.subject.words-begin"));
+  const unit = (place: object) => yes({ items: [{ text: "Repair within 24 hours.", place }] });
+  assert.ok(!read(unit(PASSAGE.extent)).includes("screen.subject.words-begin"));
+  const region = { ...PASSAGE.extent, ref: "page 1, region", rect: [0, 0, 5, 5] };
+  assert.ok(read(unit(region)).includes("screen.subject.words-begin"));
 });
 
 // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm

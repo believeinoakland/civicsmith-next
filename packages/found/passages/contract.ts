@@ -244,8 +244,12 @@ export interface ExtentRefMissing {
 }
 
 /** Takes a value from outside (a stored row, a request, a reader's output) and returns it as an extent of the grammar,
- *  its kind judged before its fields, or refuses it. Never throws. */
+ *  its kind judged before its fields, or refuses it. The form a person reads stays as it was sent where the extent's own
+ *  fields bear it out, being one of the forms that the readers write for just that place; else it is written anew from
+ *  them, and nothing of what was sent for it is in the answer. The names that a place holds in its fields, as a sheet's
+ *  or an element's, are held to its document by `checkExtentBounds`, as far as that is known. Never throws. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
 export const readExtent: (
   value: unknown,
 ) =>

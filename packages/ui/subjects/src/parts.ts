@@ -2,6 +2,7 @@
 // a document, a grade, a period and what something rests on are shown.
 
 import { codeWord, findWord, type WordKey } from "@civicsmith/edge-words";
+import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { UnitShown } from "@civicsmith/intake-text";
 import type { Grade } from "@civicsmith/kernel-dimension";
@@ -586,6 +587,11 @@ export function documentSaid(names: Names, id: string): View {
   const held = names.document(id);
   return typeof held === "string" ? documentUntold(held) : documentName(held);
 }
+/** Whether two places in one document are one, whatever name each is told by: several parts outside a body, as the headers
+ *  of two sections, may be told by one name. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export const isOnePlace = (one: unknown, other: unknown): boolean =>
+  canonicalExtent(one as Extent) === canonicalExtent(other as Extent);
 /** A passage as something cites it, with what was found of its place when that was recorded: whether it lies inside its
  *  document could not be told of those listed beside it. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
@@ -594,9 +600,7 @@ export function placed(
   untold: readonly (CitedPassage & NonNullable<Unchecked["unchecked"]>)[],
 ): CitedPassage & Unchecked {
   const { document, extent } = passage;
-  const one = untold.find(
-    (other) => other.document === document && other.extent.kind === extent.kind && other.extent.ref === extent.ref,
-  );
+  const one = untold.find((other) => other.document === document && isOnePlace(other.extent, extent));
   return one === undefined
     ? passage
     : { ...passage, unchecked: { within: one.within, level: one.level, why: one.why } };
@@ -627,7 +631,7 @@ export function wordsSaid({ extent }: CitedPassage, words: Reading<Words> | unde
   if (words.is !== "read") return undetermined(said("screen.subject.words-unread"));
   const [unit] = words.value.items;
   if (unit === undefined) return note("screen.subject.words-none");
-  const isWhole = unit.place.kind === extent.kind && unit.place.ref === extent.ref;
+  const isWhole = isOnePlace(unit.place, extent);
   return together(layout("passage", written(unit.text)), isWhole ? null : note("screen.subject.words-begin"));
 }
 
