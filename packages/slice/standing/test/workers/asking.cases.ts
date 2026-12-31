@@ -239,13 +239,11 @@ export const Cases = casesObject({
       await needs("bo"),
       Object.fromEntries(Object.keys(none).map((name) => [name, "standing_unknown"])),
     );
-    w.here.holds.set(TIPS, true);
     await w.done("ann", stopStanding, { question });
     assert.deepEqual(await needs("ann"), {
       ...none,
       change_standing: "standing_ended",
       read_standing: "standing_ended",
-      clear_standing: "hold_in_place",
     });
   },
 });

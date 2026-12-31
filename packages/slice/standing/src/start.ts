@@ -14,7 +14,6 @@ import {
   type StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
-import { askHold } from "@civicsmith/kernel-store";
 import { registerObservationForgetter } from "@civicsmith/slice-content";
 import type {
   RegistrationRefused,
@@ -130,7 +129,7 @@ function provide(state: StandingState): ProvisionCode | null {
     D.clearStanding,
     async (ctx, question) => {
       const found = acts.clearRefused(state, ctx, question);
-      return found.ok ? askHold(state.given.store, acts.holdOver(found.value), acts.heldBy) : found.code;
+      return found.ok ? null : found.code;
     },
     (ctx, args) => acts.clearStanding(state, ctx, args),
   );
