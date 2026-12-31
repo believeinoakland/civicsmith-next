@@ -300,3 +300,40 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 3. Of two sentences that Luna named and a label, ask nothing more: one such miss in 68 rows.
 
 **The records:** `1a009b605e684d3945696100ea7289ad9c99305717e71cc38510af54e5303ee4`; the scripts by which all three trials were read: `bb45b74b6a85ba03e0bf2d90d2b6b854b44c8da94c24883ed8f549d08e4484d1`.
+
+## 17. What the new steps showed (31 December 2026)
+
+`gpt-6-luna`, exchange-4, rules `trial-2`, by item [1326](../../../../harvest/rulings/1326.md): 60 new questions on invented matters, each answered blind by somebody who hadn't written it, with the same outcome as its key. Half of the claims have a word that can fairly be read in two ways.
+
+| Test | First answer | At the end | The new step | What was settled beforehand |
+|---|---|---|---|---|
+| `real_norm` | 15 of 20 | 19 of 20 | An "open" row asked again: 4 mended, 0 spoiled | The step stays, and the test joins the design |
+| `table_recipe` | 14 of 20 | 12 of 20 | What came out, beside the question: 4 mended, 6 spoiled | The step goes as it was tried, and nothing is built on the test |
+| `hard_sides` | 11 of 20 without the readings | 9 of 20 with them | The words with two readings asked first: 17 papers of 540 wrong without, 31 with | The step goes |
+
+**Why the first call on a claim did harm.** Luna finds second readings that nobody means, and then holds to them. "Held on a weekend" was read as "actually took place", so that all eight papers on planned events fell out. "The record in this matter" cost seven. It named the arguable word in 7 of the 10 claims that have one, and found one in each of the 10 claims that have none. Of 31 wrong papers 11 were named for the key's side.
+
+**Why showing the result did harm: our own words.** Each of the six spoiled recipes was right, and our message named its column by a heading that doesn't fit its cells ("in order by C, headed 'Licence'", where C holds the holders' names). So Luna changed to the column whose heading fits. All four mends were real. The step isn't refuted, and that wording is.
+
+**Evidence for and against is weaker than §16 had it.** 17 of 540 papers wrong is 1 in 32, where 1 in 60 was the measure. Both fresh sets together: 22 of 1,079, or 1 in 49.
+
+| Claims | Right | Papers wrong |
+|---|---|---|
+| With no arguable word | 7 of 10 | 4 of 270 |
+| With one | 4 of 10 | 13 of 270 |
+
+Of the 17:
+- **Seven are "against" by what a paper lets one suppose:** the nurse works 32 hours a week, so she hasn't left. The key says that it doesn't speak of it.
+- **Four are "both",** in claims with an arguable word: the paper fits by one reading and goes against it by the other. So "both" is itself a sign that a word is arguable, and costs no call.
+- **Two needed a sum:** 96 and 104 pupils in a building rated for 225. The rules tell an AI to do no sums, and nobody did this one for it.
+- **Four others** were misread: who paid whom, a principal for a parent, a post by its hours, snow for a season.
+
+**A flaw of our program, found before the run and mended:** it took the time of a condition ("whoever asks within seven days shall be given a pass") for the duty's own, and would have told Luna that five right answers contradict themselves.
+
+**What follows,** *decided by the session (item 1315):*
+1. `real_norm` joins the first jobs ([`ai-exchange-first-jobs.md`](ai-exchange-first-jobs.md)). Evidence for and against leaves them until its misses are met.
+2. For evidence: a line that only what a paper says counts, and not what it lets one suppose; the program adds up numbers of one kind that stand together in a paper, and shows the sum; and where an answer is "both", the paper is asked about once more by itself, with its two sentences, whether they speak of two things or read one word in two ways.
+3. For tables: columns are named by what they hold and by some of their cells, and the headings are said not to be trusted.
+4. These are built and tried on stored replies first, as far as that goes. A run needs new questions and Bob's yes.
+
+**The records:** `ed700608b1e2d80ccfd13fabcd78ba72ee9fda660c7ddbee68fcff1ae13199f3`, with the digests of the questions, which are used and no longer fresh.
