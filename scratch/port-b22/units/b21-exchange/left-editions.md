@@ -14,4 +14,4 @@ None.
 - An answer that the AI leaves out for a sentence that the program knows is still sent back: the exchange allows no other way (`mend` isn't asked of an answer that didn't come). The result is right either way.
 - The writer's own, not in the trial: `isRefuted` and `isLeft` in `resultOf`, `bound` and the check of copies.
 - Where an AI holds to it that two sentences became one, both have the same `as`, and `of` names the later of the two.
-- The throwaway comparison with the trial is /tmp/claude-0/s/967703725260/scratchpad/p19/ed-check/check.ts; it ran before the base's mends were taken in.
+- The throwaway comparison with the trial is /tmp/claude-0/s/175088647311/scratchpad/p19/ed-check/check.ts; it ran before the base's mends were taken in.

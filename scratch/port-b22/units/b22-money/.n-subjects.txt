@@ -1,0 +1,71 @@
+(node:18760) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+nnftbf9vv  requirement  vnn0g9  The records about norms are append-only, and a wrong one is withdrawn with a reason  (open)
+  change ch60729rz: Harvest map §6 item 1335 (sessions, under Bob's delegation of technical questions, items 208 and 243, 31 December 2026; none of it his words), as built in pull request 1386: a provision entered wrongly can be withdrawn; whoever approves a letter (item 1318) or opens a counsel packet is told where something that they may see says otherwise of a rule in it; and a calculation is told as stale only while it reads otherwise.
+    body before:
+      Declarations, supersessions, proposals, adoptions, relations, court links, treatments, forces and in-force-through records are append-only. A declaration is corrected only by supersession. A relation, link, treatment, force or in-force-through record that is wrong is withdrawn with a reason, kept with who, when and why.
+    body now:
+      Declarations, portions, supersessions, proposals, adoptions, relations, court links, treatments, forces and in-force-through records are append-only. A declaration is corrected only by supersession. A portion, relation, link, treatment, force or in-force-through record that is wrong is withdrawn with a reason, kept with who, when and why.
+      
+      A portion that is withdrawn keeps its number, and only the same words may be entered there again. What names it is undetermined, except on a day on which the whole norm wasn't in force. Its confirmed force is withdrawn with it.
+  cited at: packages/ui/subjects/src/standard-provisions.ts (provisionsWithdrawn), packages/ui/subjects/test/withdrawn-provisions.test.ts (each provision that stands can be withdrawn, and one that was is told apart and can be entered again as it was, once)
+
+nxhy21v7r  requirement  pex8b5  Standard  (open)
+  change ch60729rz: Harvest map §6 item 1335 (sessions, under Bob's delegation of technical questions, items 208 and 243, 31 December 2026; none of it his words), as built in pull request 1386: a provision entered wrongly can be withdrawn; whoever approves a letter (item 1318) or opens a counsel packet is told where something that they may see says otherwise of a rule in it; and a calculation is told as stale only while it reads otherwise.
+    body before:
+      A requirement the city set itself, held and searchable.
+      
+      **Acts:** Check a date; Hold this as a standard; Adopt a proposed standard; Relate to a law; Record a day it was still in force; Withdraw this, with a reason; Record that a body adopted it; Record a law that makes it binding; Record that an office is outside it; Record a decision in which an office relied on it; Hold it only as a benchmark for a body; Enter a provision; Record a policy that overrides a provision of this one; Take up what was set aside.
+      
+      **It must show:** each provision that was entered, with its number, its passage and what was done to it. Of each thing that one rule does to another it asks which provision does it, and to what of the other. A part that can't be named is never recorded as the whole.
+      
+      It must show too what was set aside of what was proposed, apart from what waits, with who set it aside, when, and the reason or that no explanation is shown; and of one taken up since, who took it up and when. The list of rules can be opened for one project, with what was proposed for it.
+    body now:
+      A requirement the city set itself, held and searchable.
+      
+      **Acts:** Check a date; Hold this as a standard; Adopt a proposed standard; Relate to a law; Record a day it was still in force; Withdraw this, with a reason; Record that a body adopted it; Record a law that makes it binding; Record that an office is outside it; Record a decision in which an office relied on it; Hold it only as a benchmark for a body; Enter a provision; Withdraw a provision, with a reason; Enter a withdrawn provision again as it was; Record a policy that overrides a provision of this one; Take up what was set aside.
+      
+      **It must show:** each provision that was entered, with its number, its passage and what was done to it; and apart from these each that was withdrawn, with who withdrew it, when and why. Of each thing that one rule does to another it asks which provision does it, and to what of the other. A part that can't be named is never recorded as the whole.
+      
+      It must show too what was set aside of what was proposed, apart from what waits, with who set it aside, when, and the reason or that no explanation is shown; and of one taken up since, who took it up and when. The list of rules can be opened for one project, with what was proposed for it.
+  cited at: packages/ui/subjects/CLAUDE.md (package), packages/ui/subjects/contract.ts ((file)), packages/ui/subjects/src/standard.ts ((file))
+
+nync9xtym  requirement  ca9j12  An extent names its kind and carries a form a person can read  (open)
+  change c33kw7yfz: Harvest map §6 item 1339 (31 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): the form a person reads of a place, and the name of a hidden field that a machine flags, as built in pull request 1397.
+    body before:
+      An extent names its kind and carries a form a person can read ("page 14", "cell C7"). Both are required. The human form is produced by the reader that knows the container.
+    body now:
+      An extent names its kind and carries a form a person can read ("page 14", "cell C7"). Both are required. The human form is produced by the reader that knows the container. A form that anybody else sends is kept only where the extent's own fields bear it out, and is otherwise worked out from them. Only the number of a comment, and of the slide it is on, may stand though no field holds it.
+  cited at: packages/ui/subjects/src/parts.ts ((file)), packages/ui/subjects/test/one-place.test.ts (a place is the same by its fields and not by the name it is told by)
+
+nfsry6s34  requirement  fahg3b  The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts  (open)
+  change cax66fdsm: Harvest map §6 item 1342 (31 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what a member sees of the five jobs asked through the exchange where an answer falls short or nothing fits, as built in pull request 1401.
+    body before:
+      The assistant may propose a recipe from a member's question, a table's types, or a table's structure, and may explain lint. Each is a proposal a member adopts.
+    body now:
+      The assistant may propose a recipe from a member's question, a table's types, or a table's structure, and may explain lint. Each is a proposal a member adopts. Where a member was shown what a recipe came to, one that is proposed comes out the same. What Civicsmith's recipes can't say by themselves, such as taking the first or the last row, putting words in order, or keeping rows that no column names, the member is told beside it.
+  cited at: packages/ui/subjects/src/calculation-asking.ts (askHow), packages/ui/subjects/src/calculation-proposed.ts (proposedOn)
+
+n6djvgkq5  flaw  calculation  (open)
+  from: report by vm:26625 2026-12-31T22:18:52.315Z
+      First internal walk, F7, F6, F14.
+      1. Weight 1: untrue of a government. Way: read payments-2026.csv in as a table, "Date" said to be days and each row of a day; "Work it out": From 2026-09-01, To 2026-09-30, the total of "Sum" where "Contract number" is 2026-14. Taken without a word. Stands there: "What was paid on contract 2026-14 in September 2026? A computed fact. Total. September 1, 2026 - September 30, 2026. 81,500.00 GBP." The paper has one payment in September, 36,000.00; the others are of 27 November and 4 December. The nearest to a warning is "with no exact days: 3", which isn't so either.
+      Should: a total for a stated period counts only rows that lie in it, and names what was left out; or, where the rows' days aren't known, says that they weren't looked at (55y2x9, avgcqd).
+      Cause: src/calculation-forms.ts, periodFields and periodGiven: From and To only become the calculation's `period`, a label; no step of the recipe leaves a row out, and the form doesn't say so. substrate/analysis (createCalculation) takes a period that the table's own rows lie outside of without telling it.
+      To do: where the table has a column of its rows' period, the form's recipe keeps the rows within From and To; and createCalculation tells the rows that lie outside the stated period, or refuses, so that no other way in states it either.
+      2. Weight 3. "Declare the table" with two columns that identify something (supplier number, contract number), as the form offers for every column: "The columns named do not match the cells. Field: What a column holds, given to two columns. Number: 4. Check the heading row." The names do match; what is meant is that one column alone may hold that role. Cause: substrate/datasets src/datasets.ts:195 answers `schema_refused` for several different faults, with one sentence. Should: say which column and why, and the form says beforehand that one column alone may identify the row.
+      3. Weight 4. "Draw a random sample", 500 of 200 rows: "Reason: draw_too_large." A code has no words. And a share's method shows "0.620000000000".
+
+nsexq9g6s  flaw  moneyTrail  (open)
+  from: report by vm:26765 2026-12-31T22:18:58.007Z
+      First internal walk, F12, F13, F9, F10.
+      1. Weight 2. Way: "Read a figure" of a budget line, "Who paid" and "Who was paid" left out as the form says ("Only where the source names them. Otherwise leave it out"). "Recorded by ann", and it stands in the list for that moment. Opened again, it is nowhere: "Bring in a figure you hold" asks "Whose money is it?" and knows only a figure that names somebody; no list, Find or the document's page has it. So it can be neither put in a trail nor withdrawn, and most lines of a budget are of that kind. Should: each figure read can be included or left out, with a reason (81va3k, tkg27c), later too. To do: list the figures read of a document, or those a member read lately, wherever one is brought in; and on the document's own page.
+      2. Weight 3. Acts that the canon gives this screen and that the walker found nowhere on it, nor named as owed: "Why B, and what would raise it", "Get the city's own copy", "Ask a member who knows budgets", "Keep my reading as a hunch" (ctghwy). A figure's "Capture C" can't be pressed, though its document reads "Capture B".
+      3. Weight 4. "Where the money went, as a picture" with six figures between the same two: two lines leave the frame at both sides, two amounts stand nowhere, the others can't be matched with their lines, and no line shows which way the money goes.
+      4. Weight 4. "Bring in a figure you hold" lists two payments of GBP 36,000.00 alike, with no day (4 September and 27 November).
+
+nzd3yqekz  flaw  standard  (open)
+  from: report by vm:26779 2026-12-31T22:18:58.547Z
+      First internal walk, F17 and part of F16. Weight 4.
+      Way: Standard, an order entered with a start and an end. Stands: "in force: April 1, 2026, November 9, 2026", and after "Check this date": "It began April 1, 2026. November 9, 2026". It reads as a list of days. Should: from April 1, 2026 until November 9, 2026 (pex8b5).
+      "Check this date" with no day chosen does nothing and says nothing.
