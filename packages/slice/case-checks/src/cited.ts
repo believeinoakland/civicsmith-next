@@ -296,7 +296,7 @@ export async function occurrenceStated(
   if (held === null || !read.ok || read.value.unread.length > 0) return null;
   const { obligor, obligee, performance } = held.fields;
   const { source, trigger } = read.value;
-  const { due, trigger: by, match, triggerRemoved, matchRemoved, derivation } = read.value.occurrence;
+  const { due, reason, trigger: by, match, triggerRemoved, matchRemoved, derivation } = read.value.occurrence;
   const amounts = amountsBehind(evidencing, making.ctx, read.value);
   if (amounts === null) return null;
   legLeft(making, at, [...triggerRemoved, ...matchRemoved, ...forceLeft(derivation.sourceInForce)]);
@@ -313,12 +313,15 @@ export async function occurrenceStated(
   if (by.kind === "event") making.eventsBehind.add(by.ref);
   if (match?.event != null) making.eventsBehind.add(match.event);
   const ended = own === null ? {} : endedStated(making, at, own, held.fields.source);
-  // An uncertain day, between several, is no one day.
+  // An uncertain day, between several, is no one day; and one that the passage cited for it was found not to give is no
+  // law's or order's, so a published case never tells it as the day on which something was due.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const isUnfound = held.versions.at(-1)?.dueInText === false || reason === "due_day_not_found";
   return {
     duty,
     owedBy,
     owedTo,
-    due: own === null && "due" in due && !("candidates" in due.due) ? due.due : null,
+    due: own === null && !isUnfound && "due" in due && !("candidates" in due.due) ? due.due : null,
     heldIn,
     ...ended,
   };

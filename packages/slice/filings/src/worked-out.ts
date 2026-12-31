@@ -67,8 +67,11 @@ export function calculationTexts(eyes: Eyes, id: Id<"CALC">): Texts | null {
 
 /** What an occurrence of a duty says as it stands now: what was owed, by whom and to whom, what set it running, when it
  *  fell due and when it was met. One whose event lies outside the duty's limits, by the amounts that the call sees, is none
- *  to it, and nothing is said to be withheld, which would tell of an amount that it may not see. */
+ *  to it, and nothing is said to be withheld, which would tell of an amount that it may not see. A day that the passage
+ *  cited for it was found not to give (`DueInText`) is none by which it was due, nor is one counted from such a day, and
+ *  no sentence rests on it. */
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
+// canon:8ghvb1 — Undetermined is a first-class answer
 export async function occurrenceTexts(
   eyes: Eyes,
   { obligation, occurrence }: { readonly obligation: Id<"DUT">; readonly occurrence: string },
@@ -85,11 +88,19 @@ export async function occurrenceTexts(
   const duty = obligationOf(obligations, eyes.ctx, obligation, asOf.slice(0, 10));
   if (held === null || !duty.ok) return null;
   const { trigger, met, derivation } = held.occurrence;
+  const version = duty.value.versions.find((one) => one.version === held.version);
+  const fields = version?.fields ?? duty.value.fields;
+  const isOwnUnfound = version?.dueInText === false;
+  const isUnfound = isOwnUnfound || held.occurrence.reason === "due_day_not_found";
   // One whose source ended before the day never fell due.
-  const due = derivation.sourceEnded === undefined ? dueOf({ due: held.occurrence.due }) : null;
-  const fields = duty.value.versions.find((one) => one.version === held.version)?.fields ?? duty.value.fields;
+  const due = derivation.sourceEnded === undefined && !isUnfound ? dueOf({ due: held.occurrence.due }) : null;
+  // Where the due date states no day of its own, that of the trigger is the very day that wasn't found.
+  const isTriggers =
+    trigger.kind === "date"
+      ? isOwnUnfound && "date" in fields.due && fields.due.date === null
+      : isUnfound && !isOwnUnfound && trigger.kind === "event";
   return [
     ...[fields.performance.act, labelOf(fields.obligor), labelOf(fields.obligee)],
-    ...[trigger.label, periodOf(trigger.when), periodOf(due), periodOf(met)],
+    ...[trigger.label, isTriggers ? null : periodOf(trigger.when), periodOf(due), periodOf(met)],
   ];
 }

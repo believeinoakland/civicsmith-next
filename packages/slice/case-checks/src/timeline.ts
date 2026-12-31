@@ -60,8 +60,8 @@ function eventsOf(making: Making, entity: string): readonly Event[] | null {
 
 /** The documents of the case by which an event is told: that by which it is dated, first, with each that gives its kind, how
  *  it stands, and that it concerns whom the case tells it of (`about`); and those of whom one of these tells it. `null`
- *  where no document of the case gives one of these, or the day was found not to be in its words: what only something outside the case says is not told by the case, nor
- *  what a copy leaves out. */
+ *  where no document of the case gives one of these, or the day was found not to be in its words: what only something
+ *  outside the case says is not told by the case, nor what a copy leaves out. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 function statedBy(
   making: Making,
