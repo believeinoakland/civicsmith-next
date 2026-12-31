@@ -316,6 +316,11 @@ test("days and limits, as they are written", () => {
     kind: "business",
     isMost: false,
   });
+  assert.deepEqual(dayLimitIn("It is sent no later than six (6) business days prior to the hearing."), {
+    days: 6,
+    kind: "business",
+    isMost: false,
+  });
   assert.equal(dayLimitIn("Within 5 days, or 10 days where asked."), null);
   assert.deepEqual(figuresNotIn("It moved from 9 August 2045 to 1,200.", ["on 9 August 2045 for 1200", "17"]), []);
   assert.deepEqual(figuresNotIn("It moved to 8 August 2045.", ["9 August 2045"]), ["8 August 2045"]);

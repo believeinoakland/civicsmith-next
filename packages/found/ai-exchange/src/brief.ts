@@ -61,8 +61,13 @@ export function dayLimitIn(sentence: string): DayLimit | null {
   });
   const [one] = found;
   if (one === undefined || found.length > 1) return null;
-  const isLeast = /\b(?:at least|not less than|no less than|no fewer than|minimum of|more than)\s*$/i.test(one.before);
+  // "No later than five days before the opening" is a notice of five days at the least.
+  const isNotice =
+    /\b(?:no|not) later than\s*$/i.test(one.before) && /^\s*(?:prior|before|ahead|in advance)\b/i.test(one.after);
+  const isLeast =
+    isNotice || /\b(?:at least|not less than|no less than|no fewer than|minimum of|more than)\s*$/i.test(one.before);
   const isMost =
+    !isNotice &&
     /\b(?:within|no later than|not later than|not more than|no more than|up to|exceed(?:s|ing)?)(?: \w+){0,2}\s*$/i.test(
       one.before,
     );
