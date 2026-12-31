@@ -19,9 +19,11 @@ function asBefore(pins: C.CasePins): C.CasePins {
     [part]: (rest[part] as readonly Written[]).map(over),
   });
   const mark = "0".repeat(64);
+  const { bodies: _bodies, ...grounds } = (rest.grounds ?? {}) as Written;
   return {
     ...rest,
     form: 9,
+    grounds: rest.grounds === null ? null : grounds,
     ...each("rulesStood", ({ norm, body, path }) => ({ norm, body, path, mark }) as Written),
     ...each("measured", (one) => ({ ...one, mark })),
     ...each("derived", ({ by: _by, apart: _apart, ...one }) => one),

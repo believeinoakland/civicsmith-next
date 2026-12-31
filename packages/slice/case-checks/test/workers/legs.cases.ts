@@ -23,7 +23,7 @@ import { confirmOffices, correctOffice, recordLine } from "@civicsmith/substrate
 import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { askForDate, holdEventFound, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, SECOND, TIPS, value, type World } from "@civicsmith/world";
+import { at, DUES, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { everyDimension } from "@civicsmith/world/kernel-dimension";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
@@ -248,6 +248,7 @@ export const Cases = casesObject({
   },
 
   // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "an occurrence says the duty, who owes it and when it fell due, and names what its rule is held in": async (
     state,
     env,
@@ -257,7 +258,7 @@ export const Cases = casesObject({
     const { document, norm } = await normOf(w, {});
     const obligation = await dutyOf(w, port, norm);
     const target = { kind: "occurrence", obligation, occurrence: await occurrenceOf(w, obligation) };
-    const { question, legs, materials } = await legsOf(w, [target], [document]);
+    const { legs, materials } = await legsOf(w, [target], [document]);
     assert.deepEqual((legs[0] as Leg<"occurrence">).occurrence, {
       duty: "Inspect every pier",
       owedBy: "Port of Port Ellery",
@@ -291,7 +292,11 @@ export const Cases = casesObject({
       "it was due all the same",
     );
 
-    // Whose legs share an origin no mark tells here: whatever that turns on is told as untold until the case is judged.
+    // Whose legs share an origin no mark tells here: whatever that turns on is told as untold until the case is judged,
+    // as a line above whoever issued a rule that one of them names.
+    const board = (await w.done("ann", createEntity, { kind: "body", label: "Harbor Board", aliases: [] })).entity;
+    const rule = await normIn(w, document, { kind: "policy", citation: "Harbor rules 1", issuer: { entity: board } });
+    const { question } = await legsOf(w, [target, { kind: "standard", norm: rule, portion: null }], [document]);
     const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
     const draft = await drafted(w, [question], [document]);
     await w.pass(SECOND);
@@ -302,16 +307,24 @@ export const Cases = casesObject({
       return { untold, mark };
     };
     assert.equal(look(null).untold, false);
-    const board = (await w.done("ann", createEntity, { kind: "body", label: "Harbor Board", aliases: [] })).entity;
-    const city = (await w.done("ann", createEntity, { kind: "institution", label: "Port City", aliases: [] })).entity;
-    const line = {
-      ...{ kind: "part_of", from: board, to: city, role: null, capacity: null, title: null },
-      ...{
-        valid: { valid: {} },
-        basis: { testimony: { author: "ann", statement: "I know." } },
-      },
+    const [pier, city] = [
+      (await w.done("ann", createEntity, { kind: "body", label: "Pier Board", aliases: [] })).entity,
+      (await w.done("ann", createEntity, { kind: "institution", label: "Port City", aliases: [] })).entity,
+    ];
+    const line = async (from: string, basis: object) => {
+      await w.done("ann", recordLine, {
+        ...{ kind: "part_of", from, to: city, role: null, capacity: null, title: null },
+        ...{ valid: { valid: {} }, basis },
+      } as never);
+      await w.settle();
     };
-    await w.done("ann", recordLine, line as never);
+    const known = { testimony: { author: "ann", statement: "I know." } };
+    await line(pier, known);
+    assert.equal(look(null).untold, false, "a line above a body that issued none of its rules");
+    const { document: letter } = await bring(w, "The Board is the City's.", { limitedTo: [DUES] });
+    await line(board, { passage: { document: letter, extent: paragraph(0) } });
+    assert.equal(look(null).untold, false, "one that only another project may see");
+    await line(board, known);
     const second = look(null);
     assert.deepEqual([second.untold, look(second.mark).untold], [true, false]);
   },

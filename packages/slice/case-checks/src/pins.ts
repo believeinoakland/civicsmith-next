@@ -52,11 +52,13 @@ export type MaterialPin = {
   readonly tells: boolean;
 };
 /** What tells whose legs share an origin where no mark can: each document the case reaches with the digest of its
- *  capture, veiled by the project's secret (`State.veiled`), and a mark over who issued each and every line between
- *  bodies. */
+ *  capture, veiled by the project's secret (`State.veiled`); each body that issued a law which a leg names, `null` in a
+ *  case of the form before, which doesn't say; and a mark over who issued each document and the lines above these bodies
+ *  (`groundsMark`). */
 export type Grounds = {
   readonly documents: readonly { readonly document: string; readonly veiled: Sha256Hex }[];
-  readonly mark: Sha256Hex;
+  readonly bodies: readonly string[] | null;
+  readonly mark: Sha256Hex | null;
 };
 export type Pins = {
   /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do; 4 since
@@ -269,7 +271,8 @@ export function pinsOf(kept: C.CasePins): Pins | null {
   return value.form === 9 ? fromBefore(value as unknown as Before) : null;
 }
 type Without<List extends readonly unknown[], Key extends string> = readonly Omit<List[number], Key>[];
-type Before = Omit<Pins, "form" | "calculations" | "derived" | "rulesStood" | "actsStood"> & {
+type Before = Omit<Pins, "form" | "calculations" | "derived" | "grounds" | "rulesStood" | "actsStood"> & {
+  readonly grounds: Omit<Grounds, "bodies"> | null;
   readonly calculations: Without<Pins["calculations"], "here">;
   readonly derived: Without<Pins["derived"], "by" | "apart">;
   readonly rulesStood: readonly (Pick<Pins["rulesStood"][number], "norm" | "body" | "path"> & object)[];
@@ -283,6 +286,7 @@ const fromBefore = (kept: Before): Pins => ({
   findings: kept.findings.map((one) => ({ ...one, origins: null })),
   calculations: kept.calculations.map((one) => ({ ...one, here: null })),
   derived: kept.derived.map((one) => ({ ...one, by: null, apart: null })),
+  grounds: kept.grounds === null ? null : { ...kept.grounds, bodies: null, mark: null },
   measured: kept.measured.map((one) => ({ ...one, mark: null })),
   rulesStood: kept.rulesStood.map(({ norm, body, path }) => ({
     ...{ finding: null, norm, body, path, on: null, outcomeOf: null, apart: null },
