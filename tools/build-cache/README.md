@@ -14,7 +14,7 @@ pnpm test:all                         # every package's tests, on all the code a
 pnpm walk                             # the walk of the whole program, once it is due: for a release, or when asked
 ```
 
-It prints the failures and the totals, and names the file that holds the rest. Every `pnpm turbo ...` that runs a task goes through it too, but `pnpm turbo watch`, which it refuses. **Nothing is run by hand past the record:** no `node --test`, no `pnpm test <file>`, no check program by `node`. Don't call `pnpm exec turbo` yourself: it knows none of these rules, and what it keeps, in a folder of its own, counts only for itself. Don't edit code while tests run: no pass made after a change is kept, here or for others. A run that is stopped says "CUT OFF" and fails. If a run says that the installed modules are not the lockfile's, run `pnpm install`.
+It prints the failures and the totals, and names the file that holds the rest. Every `pnpm turbo ...` that runs a task goes through it too, but `pnpm turbo watch`, which it refuses. **Nothing is run by hand past the record:** no `node --test`, no `pnpm test <file>`, no check program by `node`. Don't call `pnpm exec turbo` yourself: it knows none of these rules, and what it keeps, in a folder of its own, counts only for itself. A file may be edited while suites run (below, "Editing while suites run"). A run that is stopped says "CUT OFF" and fails. If a run says that the installed modules are not the lockfile's, run `pnpm install`.
 
 ## When it refuses to run
 
@@ -57,6 +57,26 @@ Neither the code behind a contract counts nor the items of it that a package doe
 The package is the smallest unit. A part of a slow package's tests rests on what the whole package uses, and not on what its own test file does, which mostly reaches the items through the package's code.
 
 **What this leaves open:** a change of behavior that no used item's type states, such as a promise that only its comment makes, the order of an answer, a value or a jurisdiction's data that its type doesn't tell, or a shared tool's own code, is met when the package itself next changes, when every test is run, or when the program is walked.
+
+## Editing while suites run
+
+A hash is taken when a run starts and the files are read later, so a pass is kept only where no file that bears on it changed meanwhile, came or went (`src/changes.ts`, `src/bears.ts`). One put back as it was has changed too. What an edit costs is the passes of what then runs, or waits to:
+
+| The file                                                                                       | Whose passes are dropped                                                                  |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| In a package                                                                                   | Its own; the type checks of all above it                                                  |
+| ... its `contract.ts` or `package.json`, or a file of `src/` that a contract takes a type from | Those of the tests above it too. Other files of `src/` and `test/` count for none of them |
+| In a shared tool, but for its tests                                                            | Those of all that use it, at any depth                                                    |
+| One test file                                                                                  | Its own and its suite's; the package's other test files keep theirs                       |
+| Declared by a package outside itself                                                           | That package's                                                                            |
+| Of the root, `tools/canon` or this folder but for their tests, or in no package known          | All                                                                                       |
+| A document, or a package's `CLAUDE.md` or `README.md`, declared by nobody                      | None                                                                                      |
+
+A failure is remembered only where nothing at all changed: it may come from code half written behind a contract, which no hash of the tests above counts. So finish an edit in a package beneath the suites that run, or a test may fail on half of it.
+
+## One group of suites at a time
+
+On a worker's machine a run that has a suite to run waits until no other does, in whichever worktree of the main checkout, and says once for whom (`src/turn.ts`); then it looks up everything anew. So wait `check`, `part`, `these`, `all`, `walk` and `turbo run test`. Not `once`, which runs two files at most at a time, nor a run that has only type checks to do, nor `ci`. The turn is a lock of the system on `.turbo/turn.db` of the main checkout, which ends with the process that has it, however that ends: there is nothing to clean up. Don't delete the file while suites run. What a runner killed by `SIGKILL` had started may go on for a while beside the next group; it keeps no pass.
 
 ## One test file, or one check program
 

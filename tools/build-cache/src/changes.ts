@@ -1,5 +1,5 @@
-// Whether the code changed while its tests ran. Turborepo takes a task's hash before it runs it, so a pass made while
-// someone was editing may belong to other code than its hash says.
+// Which files changed while tests ran. Turborepo takes a task's hash before it runs it, so a pass made while
+// someone was editing may belong to other code than its hash says. On which tasks such a file bears, bears.ts tells.
 
 import { execFileSync } from "node:child_process";
 import { statSync } from "node:fs";
@@ -8,7 +8,7 @@ import { declaredOutside } from "./reaches.ts";
 
 /** What no hash holds (turbo.json's inputs): a package's own words, and what lies outside the packages and is neither
  *  the root's settings nor declared by a package. A worker may write these while its tests run. */
-const WORDS = /^(?:(?:packages\/[^/]+|tools)\/[^/]+\/(?:CLAUDE|README)\.md|docs\/.*|\..+\/.*|[^/]+\.md)$/;
+export const WORDS = /^(?:(?:packages\/[^/]+|tools)\/[^/]+\/(?:CLAUDE|README)\.md|docs\/.*|\..+\/.*|[^/]+\.md)$/;
 
 /** Whether a task may rest on a file of the checkout at `root`, given by its path from there. */
 export function countsIn(root: string): (file: string) => boolean {
@@ -16,9 +16,10 @@ export function countsIn(root: string): (file: string) => boolean {
   return (file) => file !== "" && (!WORDS.test(file) || declared.some((pattern) => matchesGlob(file, pattern)));
 }
 
-/** Starts watching the checkout at `root`. What it returns says whether a file a task may rest on has changed since. */
+/** Starts watching the checkout at `root`. What it returns names the files a task may rest on that changed since,
+ *  came or went: also one that was put back as it was. */
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
-export function watchOf(root: string): () => boolean {
+export function watchOf(root: string): () => string[] {
   const counts = countsIn(root);
   const times = (): Map<string, number> => {
     const listed = execFileSync("git", ["ls-files", "-z", "-co", "--exclude-standard"], {
@@ -35,6 +36,6 @@ export function watchOf(root: string): () => boolean {
   const before = times();
   return () => {
     const now = times();
-    return now.size !== before.size || [...now].some(([file, time]) => before.get(file) !== time);
+    return [...new Set([...before.keys(), ...now.keys()])].filter((file) => before.get(file) !== now.get(file));
   };
 }

@@ -5,11 +5,13 @@
 import { spawn } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { bearingOn } from "./bears.ts";
+import { watchOf } from "./changes.ts";
 import { isFailure, saysFailed } from "./failures.ts";
 import { environment } from "./machine.ts";
 import { isHeld, keepIn } from "./once.ts";
 import { undeclaredReaches } from "./reaches.ts";
-import { packageOf, partsIn, restsOf } from "./rests.ts";
+import { knownOf, packageOf, partsIn, restsOf } from "./rests.ts";
 import { isMark, SOME_PASSED, type Store } from "./stores.ts";
 
 const TEST = /\.test\.(ts|mjs|js)$/;
@@ -49,6 +51,8 @@ export type Due = Job & {
   readonly isSure: boolean;
   /** When each file that counts last changed. */
   readonly times: string;
+  /** Those files. */
+  readonly files: readonly string[];
   /** Of a package's test file, the hash that tells whether any of the package has passed (rests.ts). */
   readonly common?: string | undefined;
 };
@@ -75,6 +79,9 @@ export async function runSingly(
   words: readonly string[],
   { stores, withAll, stops, failed = () => {}, passed = () => {} }: Ways,
 ): Promise<number> {
+  const touched = watchOf(root);
+  const known = knownOf(root);
+  const bearing = bearingOn(root, known.packages, known.beneath);
   const due: Due[] = [];
   for (const job of jobsOf(root, from, words)) {
     const { file, args, name } = job;
@@ -82,7 +89,7 @@ export async function runSingly(
     const undeclared = own === undefined ? [] : [...undeclaredReaches(root, own.folder).values()].flat();
     const isSure = undeclared.length === 0;
     if (!isSure) console.log(`never kept, since it reads what it doesn't declare: ${undeclared.join("; ")}`);
-    const { hash, times, common } = restsOf(root, file, args);
+    const { hash, times, files, common } = restsOf(root, file, args, undefined, known);
     const folder = folderOf(root, file);
     let isPassed = isSure && (await isHeld(hash, stores));
     // One kept before there were marks has none, and its package would run it again.
@@ -92,7 +99,7 @@ export async function runSingly(
       isPassed = true;
     }
     if (isPassed) console.log(`passed already, nothing it rests on has changed: ${name}`);
-    else due.push({ ...job, hash, times, common, isSure });
+    else due.push({ ...job, hash, times, files, common, isSure });
   }
   const { lines, out } = (due.length === 0 ? undefined : await stops?.(due)) ?? { lines: [], out: [] };
   for (const line of lines) console.error(line);
@@ -105,6 +112,7 @@ export async function runSingly(
         await keepFile(its, stores);
         passed(its);
       },
+      changed: (its) => touched().some((file) => bearing.onFile(its, file)),
     },
   );
   return Math.max(out.length > 0 ? 1 : 0, ...codes.map((code) => code ?? 1));
@@ -120,12 +128,19 @@ async function keepFile({ hash, common }: Pick<Due, "hash" | "common">, stores: 
   await keepIn(hash, stores);
 }
 
+type Told = {
+  readonly passed: (due: Due) => void | Promise<void>;
+  readonly failed: (due: Due, log: string) => void;
+  /** Whether something that it rests on beside the files it counts has changed since its hash was taken. */
+  readonly changed: (due: Due) => boolean;
+};
+
 /** Runs what is due, two at once, and answers each exit code: null where a signal ended it. `passed` is told of each that
  *  passed on code that stood still, to keep it. With `isQuiet` it shows only what one that didn't pass said. */
 export async function runDue(
   root: string,
   due: readonly Due[],
-  { passed, failed }: { passed: (due: Due) => void | Promise<void>; failed: (due: Due, log: string) => void },
+  { passed, failed, changed }: Told,
   isQuiet = false,
 ): Promise<(number | null)[]> {
   const logs = join(root, ".turbo");
@@ -155,7 +170,7 @@ export async function runDue(
     await new Promise<void>((done) => written.end(done));
     if (isQuiet && code !== 0) process.stdout.write(readFileSync(log, "utf8"));
     const now = restsOf(root, file, args);
-    if (now.hash !== hash || now.times !== times)
+    if (now.hash !== hash || now.times !== times || changed(its))
       console.log(`not kept, since something it rests on changed while it ran: ${name}`);
     else if (isSure && code === 0) await passed(its);
     else if (isSure && isFailure(code) && (!TEST.test(file) || saysFailed(readFileSync(log, "utf8")))) failed(its, log);
