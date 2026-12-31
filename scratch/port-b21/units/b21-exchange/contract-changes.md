@@ -6,3 +6,10 @@
 4. `Job.asks` gives a `string`. `Counts` is `{ made, ended, tries, codes, repairs }`. `kept_as_it_stood` is a `Repair`, but neither a `FormRepair` nor a `SourceRepair`. `CODES` isn't exported.
 5. Said of values, so that a check needs no guard: a `sentences` value is always a list, a `text` always a text (or `null` with `orNone`), a `parts` value always has all its parts; a `choice` is `null` where nothing usable came. An element without any usable answer isn't in `Values`.
 6. `known` and `cite` are asked of any text that a reply holds: look in a `Map` or a `Set`, never in a plain object.
+## After the first push (commit 2): comments only, no type changed
+1. `orNone` is for a part alone: an element that is `null` has no answer, and isn't in `Values`.
+2. `mend` is asked of the elements of a `Later` too, and an answer put right once comes back the same.
+3. A list that `Later.takes` gives with an id that this reply didn't answer isn't taken.
+4. `check` never gives `held_against_proof`.
+## What a job must keep to, and no type says
+`asks` and `check` are asked again and again of the same state, and must come out the same to the letter: the message that waits is made anew each time, and a state whose message comes out otherwise is begun anew. A `Later`'s own message ends in `formOf(elements, "first")` or a form of its own.
