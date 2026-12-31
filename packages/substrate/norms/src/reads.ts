@@ -10,7 +10,7 @@ import type { CitedPassage, DocumentId, PositionMalformed } from "@civicsmith/su
 import type * as C from "../contract.ts";
 import { NAMES_MAX, parseNamesOfNorms, parseNormsIn, parseVersionsOf } from "./declare.ts";
 import { forceFrom, knownFrom } from "./facts.ts";
-import { endedBy, inForceOf, versionRows } from "./inforce.ts";
+import { endedBy, inForceOf, supersededBy, versionRows } from "./inforce.ts";
 import {
   forceSeen,
   heldText,
@@ -26,9 +26,11 @@ import {
   withNewer,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
+import { WHOLE } from "./portions.ts";
 import { calendarDate, json, text } from "./shapes.ts";
 import { type Asker, madeAt, NO_SIGHT, NormsState, placeOf } from "./state.ts";
 import { FORCE, KNOWN, PORTION } from "./tables.ts";
+import { othersOf } from "./taken-back.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -250,6 +252,17 @@ export async function versionsOfRun(
   if (!args.ok) return args;
   return accept(versionRows(state, ctx, args.value.instrument).map((row) => normFrom(state, ctx, row)));
 }
+
+// canon:3nfd2b — Norms that share an instrument key are its versions
+export const versionsBeside = (
+  norms: C.Norms,
+  ctx: CallContext,
+  norm: C.NormId,
+): Outcome<readonly C.NormId[], C.NormUnknown> =>
+  ofNorm(norms, ctx, norm, (state, row) => {
+    const all = [...othersOf(state, ctx, row), ...supersededBy(state, ctx, row, WHOLE)];
+    return [...new Set(all.sort((a, b) => placeOf(a) - placeOf(b)).map(({ id }) => text(id) as C.NormId))];
+  });
 
 /** What each id's short name is made of, or `null` where it names no norm the call may see. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

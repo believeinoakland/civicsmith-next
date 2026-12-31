@@ -14,7 +14,7 @@ import type { AsJson } from "@civicsmith/substrate-entities";
 import { type EventId, eventKinds, eventOf, TIME_PACKAGE, type Time } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { basisSeen, boundSeen, type PeriodHeld, successorOf } from "./norms.ts";
-import type { Asked } from "./portions.ts";
+import { type Asked, isLeftOut, WHOLE } from "./portions.ts";
 import { dayBand, json, text } from "./shapes.ts";
 import { madeAt, type NormsState } from "./state.ts";
 import { NORM } from "./tables.ts";
@@ -92,7 +92,7 @@ export function enactmentTakenBack(state: NormsState, ctx: CallContext, row: Row
 
 /** The other versions of a norm that the call may see: what supersedes it, step after step, and those of its instrument. */
 // canon:3nfd2b — Norms that share an instrument key are its versions
-function othersOf(state: NormsState, ctx: CallContext, row: Row): readonly Row[] {
+export function othersOf(state: NormsState, ctx: CallContext, row: Row): readonly Row[] {
   const found = new Map<string, Row>();
   const take = (id: string): boolean => {
     const one = found.has(id) || id === row.id ? null : state.normRow(ctx, id);
@@ -106,10 +106,10 @@ function othersOf(state: NormsState, ctx: CallContext, row: Row): readonly Row[]
   return [...found.values()];
 }
 
-/** The first day by which a norm has surely started, `null` where its period gives none. */
-function startedBy(state: NormsState, ctx: CallContext, row: Row): string | null {
+/** The first day by which a norm has surely started, `null` where its period gives none, or only by what doesn't count. */
+function startedBy(state: NormsState, ctx: CallContext, row: Row, asked: Asked): string | null {
   const start = boundSeen(state, ctx, json<PeriodHeld>(row.period).start, madeAt(row));
-  if (!start.stated) return null;
+  if (!start.stated || isLeftOut(asked, "event" in start ? start.event : start.cites.document)) return null;
   const when = "event" in start ? state.whenOf(ctx, start.event) : (start.date as AsJson<DateTime>);
   return when === null ? null : dayBand(when).latest;
 }
@@ -119,13 +119,15 @@ function startedBy(state: NormsState, ctx: CallContext, row: Row): string | null
  *  the next after it, that next one tells: this one is over still. Where such a vote enacted any other version of the norm,
  *  that tells once it has started (`until`), and until then nothing does; nor once a still later vote took back the one
  *  that enacted it, which may have left the end undone and nothing in its place (`after`). The next version of another law
- *  that ended it tells nothing: it may repeal the norm no more. */
+ *  that ended it tells nothing: it may repeal the norm no more. Nor does a version whose first day is told only by what
+ *  doesn't count (`asked`), since no day is known from which it would. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function endTakenBack(
   state: NormsState,
   ctx: CallContext,
   row: Row,
   { event, by }: { readonly event: string | null; readonly by: string | null },
+  asked: Asked,
 ): readonly C.Undoing[] {
   const acting = by === null ? null : state.normRow(ctx, by);
   const events = [
@@ -151,7 +153,7 @@ export function endTakenBack(
       told === undefined
         ? (others.find(({ made }) => made.includes(undoing.event))?.one ?? null)
         : state.normRow(ctx, told.next);
-    const until = later === null ? null : startedBy(state, ctx, later);
+    const until = later === null ? null : startedBy(state, ctx, later, asked);
     if (told !== undefined) return [until === null ? told : { ...told, until }];
     if (later === null || until === null) return [undoing];
     const again = undoing.isCanceled === true ? [] : enactmentTakenBack(state, ctx, later);
@@ -165,7 +167,7 @@ export function endTakenBack(
 /** The same of the end that a norm states, where that is an event. */
 export function statedEndTakenBack(state: NormsState, ctx: CallContext, row: Row): readonly C.Undoing[] {
   const end = boundSeen(state, ctx, json<PeriodHeld>(row.period).end, madeAt(row));
-  return end.stated && "event" in end ? endTakenBack(state, ctx, row, { event: end.event, by: null }) : [];
+  return end.stated && "event" in end ? endTakenBack(state, ctx, row, { event: end.event, by: null }, WHOLE) : [];
 }
 
 const NONE: ReadonlySet<string> = new Set();
