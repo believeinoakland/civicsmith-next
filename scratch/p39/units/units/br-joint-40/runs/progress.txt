@@ -54,3 +54,11 @@
 17:13:52 slice/case-check-forms begins
 17:14:30 slice/case-check-forms check passed
 17:14:30 slice/case-checks begins
+17:24:07 slice/case-checks check passed
+17:24:07 slice/case-preparation begins
+17:26:36 slice/case-preparation check passed
+17:26:36 slice/determinations begins
+17:31:22 slice/determinations check passed
+17:31:22 slice/action-keeping begins
+17:33:12 slice/action-keeping check passed
+17:33:12 slice/action begins

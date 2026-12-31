@@ -5,7 +5,14 @@ Three units of the rebuild together, on joint 39: due dates by a line between of
 - *Where a member names their own words and an AI's lie beneath, the act is refused if they may be told these.* So nobody is told that words went which they can still read. Tradeoff: while any hold stands, a member can't remove their own confidential words there, though no hold covers them; the other three grounds go on. The other way is to let their words go and say that the AI's stay; it costs an answer of its own in each of these acts and on their pages.
 - *An AI's comparison is removed only by who may see all that it had read.* Tradeoff: somebody who sees it without its notes can't remove it.
 
-**Known, and not mended here:** in eight packages what a hold kept isn't removed by itself once the hold ends.
+**After the holds were built, six readings went over them** (31 December). What they changed that a member or another package meets:
+- *Whoever may not be told an AI's words can't tell from anything they still read that a hold kept some:* no flag, no emptied line in a list, no refusal, no other line in the history. What stays is told only to whoever may be told all of it. Tradeoff: they can't ask anybody to remove the rest.
+- *A member's own reason for setting an AI's proposal aside goes with what they remove,* whatever hold keeps the AI's words. An account that only a hold keeps counts no more against a claim.
+- `slice/steps`: a step whose words are kept from the caller is no place to read on from. `slice/project-stances` `thingsSeen` answers `withheld` for a question that stands in an AI's words which the caller may not be told, as for one limited to a project; whoever calls it gets that answer.
+- `slice/assistant` `src/read.ts` (`seeing`, eight lines): judges questions by the record alone, as it did. Without that a run that had read a question it raised itself would ask without end. Nothing changes in what an AI is told or answers.
+- `slice/action-dates` has a migration (step 3, `is_left`); `slice/review-copies` a new column `whole`.
+
+**Known, and not mended here:** in eight packages what a hold kept isn't removed by itself once the hold ends. That is to be built after the first walk, and before any real team's papers are in.
 
 # 1295. A due date by a line between offices that isn't known to hold is counted with it and without it
 Harvest map §6 item 1295, the second part of `nsb2171rz`. None of this is Bob's word.
@@ -116,4 +123,4 @@ docs/engineering/slices/port/owed/br-words-9.md: nobody.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_012hdw2SAo9v3jTJQdTHoPjC
+https://claude.ai/code/session_01RAN5eojtertuHKuD4GA4Ai
