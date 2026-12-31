@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
+import { setTimeout } from "node:timers/promises";
 import { beneathOf, writeBeneath } from "../src/beneath.ts";
 import { checkout, manifest, write } from "./support.ts";
 
@@ -127,10 +128,15 @@ test("what a shared tool's own dependencies rest on counts for whoever uses the 
   }
 });
 
-test("another run's lists in the same checkout are noticed", (t) => {
+test("another run's lists in the same checkout are noticed, also once put back", async (t) => {
   const root = checkout(t);
-  const stands = writeBeneath(root, beneathOf(root));
-  assert.equal(stands(), true);
+  const lists = beneathOf(root);
+  const replaced = writeBeneath(root, lists);
+  assert.deepEqual(replaced(), []);
   write(root, join("packages/x/top", ".turbo/beneath"), "other");
-  assert.equal(stands(), false);
+  assert.deepEqual(replaced(), ["packages/x/top/.turbo/beneath"]);
+  // Longer than the file system's clock takes to go on.
+  await setTimeout(20);
+  const again = writeBeneath(root, lists);
+  assert.deepEqual([replaced(), again()], [["packages/x/top/.turbo/beneath"], []]);
 });
