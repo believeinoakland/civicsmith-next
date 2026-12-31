@@ -241,48 +241,56 @@ export function projects(view: HomeView, all: readonly Own[]): ViewPart {
 // ---- starting one ----
 
 const SIGHTS = ["hidden", "discoverable"] as const;
-/** Starting a project: what it is about and who can find it. It opens on its own page once it is started. */
+/** Starting a project: what it is about and who can find it. It opens on its own page once it is started. Begun from
+ *  something the team looks into (`focus`: its words, and its place among them), its name starts as those words, for the
+ *  member to change. */
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
-export const starting = (view: HomeView): ViewPart =>
-  !mayStart(view)
-    ? null
-    : fold(
-        "start",
-        "screen.projects.start",
-        together(
-          courtBefore(view, [OPS.createProject]),
-          form(
-            field({
-              name: "project-name",
-              label: "screen.projects.name",
-              help: "screen.projects.name-help",
-              takes: "line",
-              ownWords: true,
-            }),
-            field({
-              name: "project-sight",
-              label: "screen.projects.sight",
-              help: "screen.projects.sight-help",
-              takes: { one: SIGHTS.map((value) => ({ value, words: said(codeWord("authority", value)) })) },
-              choices: "plain",
-            }),
-            layout("small", said("screen.projects.hidden-is-not-secret")),
-            layout(
-              "acts",
-              act(OPS.createProject, {
-                label: "screen.projects.start-it",
-                tone: "primary",
-                args: ({ typed, chosen }) => {
-                  const name = typed("project-name").trim();
-                  const sight = SIGHTS.find((one) => one === chosen("project-sight"));
-                  if (name === "") return { missing: "screen.projects.name-needed" };
-                  if (sight === undefined) return { missing: "screen.projects.sight-needed" };
-                  return { name, sight };
-                },
-                then: ({ written: { project } }) => view.go(`/app/project/${encodeURIComponent(project)}`),
-                ...toldOf(view, OPS.createProject),
-              }),
-            ),
-          ),
+export function starting(
+  view: HomeView,
+  focus: { readonly words: string; readonly at: number } | null = null,
+): ViewPart {
+  if (!mayStart(view)) return null;
+  // Each has a field of its own, so that what was typed under one isn't taken for another.
+  const nameField = focus === null ? "project-name" : `project-name-${focus.at}`;
+  return fold(
+    "start",
+    "screen.projects.start",
+    together(
+      courtBefore(view, [OPS.createProject]),
+      form(
+        field({
+          name: nameField,
+          label: "screen.projects.name",
+          help: "screen.projects.name-help",
+          takes: "line",
+          ownWords: true,
+          ...(focus !== null && { starts: focus.words }),
+        }),
+        field({
+          name: "project-sight",
+          label: "screen.projects.sight",
+          help: "screen.projects.sight-help",
+          takes: { one: SIGHTS.map((value) => ({ value, words: said(codeWord("authority", value)) })) },
+          choices: "plain",
+        }),
+        layout("small", said("screen.projects.hidden-is-not-secret")),
+        layout(
+          "acts",
+          act(OPS.createProject, {
+            label: "screen.projects.start-it",
+            tone: "primary",
+            args: ({ typed, chosen }) => {
+              const name = typed(nameField).trim();
+              const sight = SIGHTS.find((one) => one === chosen("project-sight"));
+              if (name === "") return { missing: "screen.projects.name-needed" };
+              if (sight === undefined) return { missing: "screen.projects.sight-needed" };
+              return { name, sight };
+            },
+            then: ({ written: { project } }) => view.go(`/app/project/${encodeURIComponent(project)}`),
+            ...toldOf(view, OPS.createProject),
+          }),
         ),
-      );
+      ),
+    ),
+  );
+}

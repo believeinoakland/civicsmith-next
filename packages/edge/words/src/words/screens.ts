@@ -11091,6 +11091,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.getting-in-says": {
     en: "Your team's work happens in projects, and you are in none yet. Join one you were invited to, or ask to join one that is listed.",
   },
+  "screen.home.focus": { en: "{focus}" },
+  "screen.home.focus-says": { en: "Your team looks at this. Start with it, or with anything below." },
   "screen.home.happened": { en: "What happened?" },
   "screen.home.happened-means": {
     en: "Begin with what you have. Each choice shows where it can go, and nothing is started until you say so.",
