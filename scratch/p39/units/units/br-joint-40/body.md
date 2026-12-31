@@ -12,6 +12,8 @@ Three units of the rebuild together, on joint 39: due dates by a line between of
 - `slice/assistant` `src/read.ts` (`seeing`, eight lines): judges questions by the record alone, as it did. Without that a run that had read a question it raised itself would ask without end. Nothing changes in what an AI is told or answers.
 - `slice/action-dates` has a migration (step 3, `is_left`); `slice/review-copies` a new column `whole`.
 
+**A request's id is no longer taken for a telephone number** (`slice/assistant` `src/composed.ts`, `wrongIn`; Arch #36 agreed to it in this pull request on 31 December). Code writes the id of the request a run was handed into the field `request` of what the run proposes, and that id was then judged as if it were the AI's words. About one id in 45 has ten digits in a row that read as a telephone number, so everything proposed for such a request was sent back. Now that id is left out of the judging, in that field alone; the same text anywhere else is judged as before. Nothing changes in what an AI is told or answers otherwise. That ids an AI names itself can be taken so too is a notice on the package, and waits for item 1313.
+
 **Known, and not mended here:** in eight packages what a hold kept isn't removed by itself once the hold ends. That is to be built after the first walk, and before any real team's papers are in.
 
 # 1295. A due date by a line between offices that isn't known to hold is counted with it and without it
@@ -120,6 +122,9 @@ docs/engineering/slices/port/owed/br-words-9.md: nobody.
 6. **What was taken up with a change before this stood is taken for the AI's words.** *Tradeoff:* too much hidden, never too little; no real AI has worked for a team.
 7. **Whoever removes the words of an act or a follow, which a hold on another project keeps in part, isn't told what stayed, where they aren't told those words.** *Tradeoff:* they may take it that all went.
 8. **That an AI's words alone were removed from beneath an act or a follow stands in no history.** *Tradeoff:* whoever could read them sees only that they are gone; the tombstone, and whoever placed a hold, have it.
+
+# Tests
+The 35 suites of this pull request's list each ran once, but for that of `slice/assistant`, which ran a second time because its code changed. Three test files ran twice: `slice/sweeps` declared, `slice/standing-acts` beneath and `slice/steps` free-words.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
