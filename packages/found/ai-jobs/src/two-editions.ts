@@ -18,7 +18,7 @@ import {
 import type { Document, Fault, Handed, Made, Quote, TwoEditions } from "../contract.ts";
 import { asItStands, cutOut, sharedBy, whatDiffers } from "./compare.ts";
 import { aiWords, Findings, faultsOf, textIn } from "./found.ts";
-import { around, beyond, laidOut, type Paper } from "./laid.ts";
+import { around, beyond, laidOut, lengthOf, type Paper } from "./laid.ts";
 
 const VERSION = "1";
 
@@ -291,6 +291,8 @@ export function twoEditions(
   const tooMany = beyond("sentences", Math.max(...papers.map(({ sentences }) => sentences.length)));
   if (tooMany !== null) return tooMany;
   const from = compared({ papers, lineOf });
+  const tooLong = beyond("text", laid.length + lengthOf([factsOf(from)]));
+  if (tooLong !== null) return tooLong;
   const { first, second, isFirst, copies, pairs, labels, owners, open, isAsked, wordsOf } = from;
 
   const text: Shape = { is: "text", orNone: true };
@@ -321,14 +323,10 @@ export function twoEditions(
     if (quote === null) throw new Error("a sentence has no words");
     return quote;
   };
-  /** The marks are the program's own, so that a fault has the sentences themselves in their place. */
+  /** The marks are the program's own, so that a fault has the sentence that an answer doesn't go with among its quotes. */
   const told = (findings: readonly Omit<Finding, "says">[]): readonly Fault[] =>
     faultsOf(
-      findings.map(({ ways, ...one }) => {
-        const named = [...(ways ?? []), one.other ?? ""].filter((mark) => lineOf(mark) !== null);
-        const isOfMarks = ways?.some((way) => lineOf(way) !== null) ?? false;
-        return { ...one, ...(ways === undefined || isOfMarks ? {} : { ways }), at: [...(one.at ?? []), ...named] };
-      }),
+      findings.map((one) => (one.other === undefined ? one : { ...one, at: [...(one.at ?? []), one.other] })),
       quoteOf,
       (mark) => quoteOf(mark)?.document ?? mark,
     );
