@@ -12,3 +12,6 @@
 - b19-versions PAPER ready: ONE change with half B of nb0k0387x, lands after 1304, nothing before. Port told what 1304 must compare. BLIND READER still to go (not urgent). READER of requirement notices of 30 Dec going -> p18/requirements-19.md
 - Port #39: b19-versions + nb0k0387x built by US over 1304's commit (it tells it), its nxy87nzpv lands in ONE JOINT with ours; whoever is second joins and runs; we may change norm-answers + case-checks as the paper says; free contract room only in items we change. So the BLIND READER of b19-versions should go next slot.
 - blind reader of b19-versions stopped at once (a fifth worker); RESUME agent aab2583553cfc9149 by SendMessage when one of: moved, aside reader, closed, requirements ends
+- b19-aside READ, ready; BUILDER going on claude/sm-b19-aside (also raises 7.7 a,b,c; mends a,b). Then a NEW code reader, then into the joint if joint 40 isn't landed yet
+- moved BUILT 20b0c4bb6d (tools/world line changes: must go INTO THE JOINT); READER 1 going -> b19-moved/read-1.md
+- COUNT avoidable runs: joint 1 (#18's) + 1 (moved: made-up law lacked a claim, one small file)
