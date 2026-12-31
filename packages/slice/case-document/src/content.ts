@@ -67,6 +67,7 @@ import type {
   CaseOutcome,
   Cite,
   DeterminedOn,
+  DisclosedContradiction,
   DraftablePart,
   EditionSection,
   JudgedRef,
@@ -2113,6 +2114,14 @@ function lens(teller: Teller): readonly Block[] {
   ];
 }
 
+/** By which word a contradiction's standing is said. A finding doesn't rest on a rule by which an act is judged on it, so
+ *  of a record not shown that disagrees with how such a rule stood the text says that. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+export const standingWord = (standing: DisclosedContradiction["standing"], at: Cite) =>
+  standing === "not_shown" && at.to === "determination"
+    ? ("contradiction.rule_not_shown" as const)
+    : (`contradiction.${standing}` as const);
+
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:kz6rn4 — The disclosure is stated and attributed
 // canon:dj60qc — A document's unseen side of a disclosed contradiction is a disclosure, not a basis, and stays out
@@ -2128,7 +2137,7 @@ function contradictions(teller: Teller): readonly Block[] {
         }),
         [
           list([
-            say(`contradiction.${standing}`),
+            say(standingWord(standing, one.at)),
             say("label.side", { at: teller.cite(one.at), says: one.says }),
             ...(other === null
               ? []
