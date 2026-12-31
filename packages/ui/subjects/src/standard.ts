@@ -1206,6 +1206,7 @@ function proposedOn(view: StandardView): ViewPart {
   const proposals = atTimes(readings.proposals);
   const asides: Reading<Proposed> = atTimes(readings.proposalsAside) ?? { is: "waiting" };
   const apart = new Set<string>(asides.is === "read" ? asides.value.given.items.map(({ id }) => id) : []);
+  const isNoneAside = asides.is === "read" && apart.size === 0 && memory.turnedAside.length === 0;
   const projects = atTimes(readings.projects);
   const mine = projects?.is === "read" ? projects.value.filter(({ position }) => SEES.includes(position)) : [];
   if (
@@ -1214,8 +1215,7 @@ function proposedOn(view: StandardView): ViewPart {
     proposals?.is === "read" &&
     proposals.value.given.items.length === 0 &&
     memory.turnedProposals.length === 0 &&
-    (asides.is === "waiting" || (asides.is === "read" && apart.size === 0)) &&
-    memory.turnedAside.length === 0
+    (asides.is === "waiting" || isNoneAside)
   )
     return null;
   return section(
@@ -1245,7 +1245,13 @@ function proposedOn(view: StandardView): ViewPart {
           ),
         {
           none: ({ given: { items } }) => items.length === 0 && memory.turnedProposals.length === 0,
-          empty: note("screen.standard.proposed-none"),
+          // Never above one that was set aside, to which a project's list leads.
+          empty:
+            asides.is === "waiting"
+              ? note("screen.shell.loading")
+              : isNoneAside
+                ? note("screen.standard.proposed-none")
+                : together(),
         },
       ),
       // Not lost with the open ones where those can't be read.
