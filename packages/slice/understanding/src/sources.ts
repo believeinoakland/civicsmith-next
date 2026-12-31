@@ -246,13 +246,14 @@ function dayDue({ due }: OverdueOccurrence["occurrence"]): string | null {
   const [day = null] = days;
   return days.size === 1 ? day : null;
 }
-/** What an overdue occurrence is of, by the version it was worked out by. */
+/** What an overdue occurrence is of, by the version it was worked out by. Of a prohibition it is `null`: its act is what
+ *  may not be done, which nobody owes, and whether it was done is another question. */
 function owedOf({ given }: State, ctx: CallContext, one: OverdueOccurrence): Owed | null {
   const day = dayDue(one.occurrence);
   const today = new Date(given.clock.now()).toISOString().slice(0, 10);
   const held = obligationOf(given.obligations, ctx, one.obligation, today);
   const fields = held.ok ? held.value.versions.find(({ version }) => version === one.version)?.fields : undefined;
-  if (day === null || fields === undefined) return null;
+  if (day === null || fields?.modality !== "duty") return null;
   const who = entityOf(given.entities, ctx, fields.obligor);
   return who.ok ? { act: fields.performance.act, who: who.value.label, day } : null;
 }

@@ -326,7 +326,7 @@ function subjectOf({ kind, subject, homes, summary, detail }: Item, within: stri
     .map((name) => summary.values[name] ?? detail.values[name])
     .filter((name) => typeof name === "string" && name !== "")
     .map((name) => called(String(name)));
-  return joined(names) ?? titled(subject) ?? said("screen.queue.with-no-name");
+  return joined(names) ?? titled(subject) ?? said("screen.queue.unnamed");
 }
 /** The kinds of thing that have no page: one whose title the sentence holds is named by that alone. */
 const PAGELESS = [

@@ -637,8 +637,8 @@ export type ResponseRefused = "response_refused";
 /** `none` is found, and it is not so as far as the caller may see: a reply waits (rule: which replies wait), which the
  *  items name; or of no sending of an attached action after which no reply came in the office's own words
  *  (`repliesAfter` of `slice/action-dates`), whichever letter one is said to answer, does a recorded silence, or a date
- *  the office owes that passed for certain (`overdue`), say that nothing came by the clock. One whose addressee owes no
- *  reply never counts. */
+ *  the office owes that passed for certain (`overdue`), say that nothing came by the clock. A date that
+ *  names no letter says so only where no such reply came at all. One whose addressee owes no reply never counts. */
 // canon:jd70fs — At stage 4 a member evaluates each response, with a reason, and evaluations are never edited
 // canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response
 export type NotUnanswered = "not_unanswered";

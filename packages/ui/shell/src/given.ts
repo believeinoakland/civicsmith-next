@@ -184,7 +184,10 @@ export class GivenHere {
         clearTimeout(this.#pauses.get(name));
         this.#pauses.set(
           name,
-          setTimeout(() => this.#paused.get(name)?.(value), PAUSED),
+          setTimeout(() => {
+            // One that has gone from the page tells nothing: its last drawing knows nothing of what took it away.
+            if (field.ownerDocument.getElementById(id) !== null) this.#paused.get(name)?.(value);
+          }, PAUSED),
         );
       }
       if (drafted) this.#redraw();

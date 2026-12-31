@@ -32,6 +32,10 @@ export const Cases = casesObject({
     assert.deepEqual([none.code, none.items ?? []], ["not_unanswered", []]);
 
     const last = await recorded(w, notice, "sent", "2026-12-21");
+    // A date that names no letter may be of the one that was answered.
+    await dated(w, notice, "2026-12-19");
+    at = await now(at);
+    assert.equal(await w.refused("ann", evaluateResponse, judging(at, "none", [])), "not_unanswered");
     await dated(w, notice, "2026-12-21", { entry: last });
     at = await judged(w, await now(at), "none", []);
     assert.equal(at.evaluations[0]?.found, "none");

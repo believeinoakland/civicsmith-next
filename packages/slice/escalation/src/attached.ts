@@ -96,7 +96,8 @@ export function waitingOf(
 
 /** What of an action attached says that nothing came by the clock, of the sendings after which no reply came in the
  *  addressee's own words, whichever letter that is said to answer: a silence recorded, and each date the office owes that
- *  passed for certain. Of one whose addressee owes no reply, nothing. */
+ *  passed for certain. A date that names no letter may be of one that was answered, so it says nothing once any reply came.
+ *  Of one whose addressee owes no reply, nothing. */
 // canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export function unansweredBy({ held, entries, dates }: AttachedSeen): readonly (EntryShown | ClockHeld)[] {
@@ -106,10 +107,12 @@ export function unansweredBy({ held, entries, dates }: AttachedSeen): readonly (
   );
   if (open.size === 0) return [];
   const of = (entry: EntryId | null) => entry !== null && open.has(entry);
+  const noneCame = !entries.some(isReply);
   return [
     ...entries.filter(({ is, stands, answers }) => is === "no_response" && stands && of(answers)),
     ...dates.filter(
-      ({ entry, owedBy, stands }) => owedBy === "them" && stands === "overdue" && (entry === null || of(entry)),
+      ({ entry, owedBy, stands }) =>
+        owedBy === "them" && stands === "overdue" && (entry === null ? noneCame : of(entry)),
     ),
   ];
 }
