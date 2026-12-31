@@ -8,6 +8,7 @@ import { browser } from "./fleet-browser.ts";
 import { fileScanner, fileScannerTargetCode, fileScannerUnmet } from "./fleet-file-scanner.ts";
 import { keyholder, keyholderKeyReturnedRefused, keyholderUnmet } from "./fleet-keyholder.ts";
 import { sheetWorker } from "./fleet-sheet-worker.ts";
+import { aiExchange, aiExchangeUnmet } from "./found-ai-exchange.ts";
 import { aiGate } from "./found-ai-gate.ts";
 import { calc, calcStanding, calcUnmet } from "./found-calc.ts";
 import { civilTime, civilTimePeriodUnit } from "./found-civil-time.ts";
@@ -327,6 +328,7 @@ export const VOCABULARIES = {
   keyholder,
   "keyholder.key-returned.refused": keyholderKeyReturnedRefused,
   "sheet-worker": sheetWorker,
+  "ai-exchange": aiExchange,
   "ai-gate": aiGate,
   calc,
   "calc.standing": calcStanding,
@@ -653,6 +655,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "fleet/agent": agentUnmet,
   "fleet/file-scanner": fileScannerUnmet,
   "fleet/keyholder": keyholderUnmet,
+  "found/ai-exchange": aiExchangeUnmet,
   "found/calc": calcUnmet,
   "found/formats-container": formatsContainerUnmet,
   "found/passages": passagesUnmet,

@@ -775,6 +775,9 @@ importers:
       '@civicsmith/fleet-keyholder':
         specifier: workspace:*
         version: link:../../fleet/keyholder
+      '@civicsmith/found-ai-exchange':
+        specifier: workspace:*
+        version: link:../../found/ai-exchange
       '@civicsmith/found-ai-gate':
         specifier: workspace:*
         version: link:../../found/ai-gate
