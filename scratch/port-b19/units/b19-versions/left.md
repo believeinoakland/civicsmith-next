@@ -3,7 +3,7 @@
 **Not merged before item 1304 is on main** (section 5 of paper-read.md lists what 1304 must hold; check it first). Until slice/case-checks is done, a case can say "binds" where only a hidden later version stood against it, with nothing beside.
 
 ## Done, a commit each, pushed
-substrate/norms (2.1), substrate/norm-binding (2.2), slice/norm-answers (2.3); and the first reader's mend, 1610588452 (norms, norm-binding); the second reader's, 1dddd7d6d0 (all three: a relation and an override go by their own letters). The three new test files passed by `pnpm once` on 1dddd7d6d0.
+substrate/norms (2.1), substrate/norm-binding (2.2), slice/norm-answers (2.3); and the first reader's mend, 1610588452 (norms, norm-binding); the second reader's, 1dddd7d6d0 (all three: a relation and an override go by their own letters). The third reader's: a day that a counted paper gives of a law left out counts (all three). The three new test files passed by `pnpm once` on that mend; after it only a comment of norm-binding's contract changed, so the cache may run them again with their packages.
 
 ## Not done
 1. **slice/case-checks/src/bound.ts** (Port's), over 1304:
