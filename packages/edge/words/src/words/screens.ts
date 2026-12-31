@@ -1084,9 +1084,12 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.find.browse-watched": { en: "See the watched addresses" },
   "screen.find.browse-says": {
-    en: "This lists the documents your team holds, who and what it follows, and what it wrote, as far as you can see them.",
+    en: "This lists the documents your team holds, the people, bodies and things it has named, what it follows, and what it wrote, as far as you can see them.",
   },
-  "screen.find.browse-questions": { en: "These are your team's questions that you can see, the last one asked first." },
+  "screen.find.browse-questions": { en: "These are your team's questions that you can see, the newest first." },
+  "screen.find.browse-questions-drawn": {
+    en: "These are the questions that this project draws on, as far as you can see them, the newest first. Choose “Everything your team holds” to see the others.",
+  },
   "screen.find.can-be": { en: "It can be:" },
   "screen.find.can-type": { en: "What you can type" },
   "screen.find.capture-it": { en: "Bring it in" },
@@ -1306,15 +1309,15 @@ const INSIDE_SCREEN_WORDS = {
   "screen.find.narrow-none": { en: "Nothing in this part can be narrowed by a list of values." },
   "screen.find.no-title": { en: "No title" },
   "screen.find.none-in-part": { en: "not all of it was looked through" },
-  "screen.find.none-of-all": { en: "Nothing holds all of these words." },
+  "screen.find.none-of-all": { en: "Nothing that was searched holds all of these words." },
   "screen.find.none-of-all-so-far": {
     en: "Nothing found so far holds all of these words, and not everything was looked through:",
   },
   "screen.find.none-whole": { en: "all of it was looked through" },
-  "screen.find.nor-any-of-them": { en: "Nothing holds even one of them." },
+  "screen.find.nor-any-of-them": { en: "Nothing that was searched holds even one of them." },
   "screen.find.nor-any-so-far": { en: "Nothing found so far holds even one of them." },
   "screen.find.not-the-internet": { en: "this search never looks on the internet" },
-  "screen.find.nothing": { en: "Nothing your team holds that you can see matches “{words}”." },
+  "screen.find.nothing": { en: "Nothing that was searched, and that you can see, matches “{words}”." },
   "screen.find.nothing-listed": { en: "Nothing here." },
   "screen.find.nothing-reads": {
     en: "Nothing reads the text of documents for your team just now, so their words can't be searched.",

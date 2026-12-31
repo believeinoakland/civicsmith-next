@@ -12,6 +12,7 @@ import {
   link,
   type Missing,
   moment,
+  origin,
   type Phrase,
   paragraph,
   row,
@@ -29,7 +30,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { whereTold } from "./find-results.ts";
-import { type Browsed, type FindView, listsQuestions, type Reads, setLookedIn } from "./find-seen.ts";
+import { type Browsed, type FindView, listsQuestions, type Reads, setLookedIn, within } from "./find-seen.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -195,18 +196,27 @@ const notInIt = (): View =>
 /** The team's questions, which their keeper lists. They can be narrowed to a project that draws on them, and by nothing
  *  else here: narrowed otherwise, none is listed, and that is said in place of there being none. */
 // canon:crnvxr — Find
+// canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 function questionsListed(view: FindView): View {
-  const { memory, readings, remember } = view;
+  const { address, memory, readings, remember } = view;
   if (memory.only !== null || setLookedIn(memory) !== null) return cannotNarrow(["inquiry"]);
   return state(asked(readings.asked), ({ items, next }) => {
-    const all = items.map(
-      ({ question, words, state: stands, at }): Listed => ({
-        ...{ kind: "inquiry" as Listed["kind"], id: question as unknown as Listed["id"], name: words },
-        ...{ state: stands as unknown as Listed["state"], changed: at, awaitsReview: false, marks: null, data: null },
-      }),
-    );
+    const all = items.map(({ question, words, state: stands, at, askedBy, origin: from }) => ({
+      ...{ kind: "inquiry" as Listed["kind"], id: question as unknown as Listed["id"], name: words },
+      ...{ state: stands as unknown as Listed["state"], changed: at, awaitsReview: false, marks: null, data: null },
+      // Until somebody takes one up that the machine raised, nobody has asked it.
+      isAsked: from.from !== "machine" || askedBy !== null,
+      isRaised: from.from === "machine" || (from.from === "package" && from.raised !== null),
+    }));
     return together(
-      layout("small", said("screen.find.browse-questions")),
+      layout(
+        "small",
+        said(
+          within(address, memory).in === "focus"
+            ? "screen.find.browse-questions-drawn"
+            : "screen.find.browse-questions",
+        ),
+      ),
       rows({
         name: "all",
         rows: all.map((item) => ({
@@ -215,7 +225,12 @@ function questionsListed(view: FindView): View {
           words: strong(named(item)),
           beneath: line(
             item.state === null ? null : stateOf(item.kind, item.state),
-            item.changed === null ? null : together(said("screen.find.asked"), space, moment(asText(item.changed))),
+            together(
+              said(item.isAsked ? "screen.find.asked" : "screen.question.surfaced"),
+              space,
+              moment(asText(item.changed)),
+            ),
+            item.isRaised ? origin({ by: "machine" }) : null,
           ),
         })),
         hold: { acts: (picked) => onPicked(view, all, picked) },
