@@ -51,6 +51,8 @@ const FORMS = [...ON_PAPERS, ...LOOKED_INTO];
 /** The materials that `hard_sides` may be asked from: that of its version 4, whose seventh question is mended (item 1315),
  *  and the fresh sets a and b on invented matters. */
 const SIDES_FROM = [
+  "966db8c3fe94b9d9d96f6f0e95522c1ce44290a535e31654b115aea18d42a3ca",
+  "5af5bd8b06025742e200abedf8b5aae3101f2e01f07a9c4458eaecdf2b8fb765",
   "d4ad39d60e5bc7ba2b999a3f780201649d8a434131e9ea486e29ef493e24b09f",
   "b8161a9e35705b860ec09c940c426d8b9e5a31b8958c88bdbd131ec154621f53",
   "aec322a6064e54b7d9cfd1c7ae555c7ea3e70628f3ea0d8747f6018788ac99fd",
