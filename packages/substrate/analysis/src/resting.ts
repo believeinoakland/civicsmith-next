@@ -20,6 +20,7 @@ import type { Analysis, InputRef, Threshold } from "../contract.ts";
 import { CALCULATION_ID } from "./declare.ts";
 import { heldAs, heldOrNone } from "./held.ts";
 import { inputsHeld } from "./inputs.ts";
+import { goneBehind } from "./noted.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { json, text } from "./shapes.ts";
 import { AnalysisState } from "./state.ts";
@@ -85,11 +86,14 @@ class Outside {
     return (this.#hidden(project)?.hidden ?? true) ? ["hidden"] : [];
   }
 
-  /** How what was read of an id at an instant stands: as `goneOutside` says once it stands no more. */
+  /** How what was read of an id at an instant stands: as `goneOutside` says once it stands no more. By a document that had
+   *  gone before (`gone`), nothing goes as another is expunged. */
   readonly #read =
-    (at: unknown) =>
-    (id: string): Told =>
-      restStands(this.#state, id, text(at) as Instant) ? this.id(id) : this.#gone([id]);
+    (at: unknown, gone: readonly string[] = []) =>
+    (id: string): Told => {
+      if (gone.includes(id) && this.#within.length === 0) return "apart";
+      return restStands(this.#state, id, text(at) as Instant) ? this.id(id) : this.#gone([id]);
+    };
 
   /** What values told rest on, each seen by any one of its statements; kept without it, they are seen by nobody. */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -127,7 +131,8 @@ class Outside {
       // A norm released is seen by whoever may not read its text, and a calculation resting on its target is not.
       on.push(...(read?.normText ?? []).map(this.id));
     }
-    if (row.target !== null) on.push(...this.#stated(read?.binding, how));
+    if (row.target !== null)
+      on.push(...this.#stated(read?.binding, this.#read(row.made_at, goneBehind(this.#state, id))));
     if (row.workbook !== null) {
       for (const held of this.#state.rows(sql`SELECT document FROM ${WORKBOOK} WHERE calculation = ${id}`))
         on.push(how(text(held.document)));
