@@ -1,0 +1,19 @@
+(node:4388) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/evidence.test.ts
+
+✔ each cite of a case holds what the document states of it and nothing further (44.435392ms)
+✔ a material holds the day it was relied on with nothing outside the team to vouch for it (0.647493ms)
+✔ a calculation holds how many rows a step left out of the periods asked for, as its page prints it (1.347637ms)
+✔ a calculation holds its result and what is printed with it, and no note of how it was worked out (1.252412ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 858.989822
+ran and passed: packages/slice/case-document/test/evidence.test.ts

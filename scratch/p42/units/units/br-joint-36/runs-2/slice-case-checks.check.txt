@@ -1,0 +1,29 @@
+(node:2844) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-checks
+
+ran and passed: packages/slice/case-checks/test/chosen.test.ts
+ran and passed: packages/slice/case-checks/test/against.test.ts
+ran and passed: packages/slice/case-checks/test/cut-rules.test.ts
+ran and passed: packages/slice/case-checks/test/composing.test.ts
+ran and passed: packages/slice/case-checks/test/late.test.ts
+ran and passed: packages/slice/case-checks/test/left-out.test.ts
+ran and passed: packages/slice/case-checks/test/documents.test.ts
+ran and passed: packages/slice/case-checks/test/named-in-accounts.test.ts
+ran and passed: packages/slice/case-checks/test/person-facts.test.ts
+ran and passed: packages/slice/case-checks/test/legs.test.ts
+ran and passed: packages/slice/case-checks/test/supported.test.ts
+ran and passed: packages/slice/case-checks/test/telling.test.ts
+ran and passed: packages/slice/case-checks/test/told-left-out.test.ts
+ran and passed: packages/slice/case-checks/test/settled.test.ts
+ran and passed: packages/slice/case-checks/test/turned.test.ts
+Passed: 153 tasks in 1.3 minutes
+  152 had passed before (0 from the shared cache, 152 from this machine's)
+  1 ran, 0 failed
+  slowest: @civicsmith/slice-case-checks#test:moved 76 s
+  19 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-case-checks#test:judging: 1 of 1 test files had passed before by themselves, 0 ran
+  @civicsmith/slice-case-checks#test: 3 of 18 test files had passed before by themselves, 15 ran
+  the whole output: .turbo/check-1798614555834.log

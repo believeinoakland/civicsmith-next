@@ -1,0 +1,22 @@
+(node:25546) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/moved.test.ts
+
+▶ moved.cases.ts
+  ✔ a case is told of what is carried to it and taken back, and of how what it is given stands (15961.039069ms)
+  ✔ a determination made between the two times a case asks is told as moved (6013.347454ms)
+  ✔ a case is told that words it states were removed for good, however what they are of stands by then, and of no others (9197.518ms)
+  ✔ a case is told where a determination that stands reads otherwise, one that only an outcome names too (21154.425944ms)
+  ✔ a success is told of whenever anything under a question that shows it moved (7770.520131ms)
+✔ moved.cases.ts (62932.289188ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63325.413702
+ran and passed: packages/slice/success-records/test/moved.test.ts

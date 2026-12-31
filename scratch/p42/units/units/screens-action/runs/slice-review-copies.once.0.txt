@@ -1,0 +1,41 @@
+(node:29927) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/review-copies.test.ts
+
+▶ states.cases.ts
+  ✔ a link is live until the first thing that ends it, for good, and what came through it is recorded whatever that was (2295.516366ms)
+  ✔ in a team's copy put back every live link has ended, and no owner is wanted for it, while one made since stays (1836.450298ms)
+✔ states.cases.ts (6965.726276ms)
+▶ covering.cases.ts
+  ✔ a telephone number or a street address in a draft's words is covered outside, unless a member wrote it down as an office's (2761.933553ms)
+  ✔ a statement of which a sentence is covered whole outside is acknowledged by nobody there (2473.385291ms)
+  ✔ a sentence that cites what may not be shown now is covered whole outside, and where that can't be told (2480.913082ms)
+  ✔ a sentence that cites the edition before is shown outside (2980.273666ms)
+  ✔ while nothing composes a case, a copy has its words alone, and outside no sentence that cites a thing (3595.776366ms)
+✔ covering.cases.ts (17831.756509ms)
+▶ removing.cases.ts
+  ✔ each thing expunged is gone from every read, which says that it went, on what ground, by whom and when (4123.979666ms)
+  ✔ a part goes only once a case was published from the draft, and nothing of it is begun again (3215.108142ms)
+  ✔ each ground is held to what it needs, and a litigation hold stops the confidential one alone (2826.220207ms)
+  ✔ what is expunged takes the evidence with it, which is drawn again for whoever did it (2485.813593ms)
+  ✔ words written as something is expunged beside them are drawn for whoever wrote them, and never for who expunged (1947.74549ms)
+  ✔ what a member may see is asked before an expunging takes anything (1862.631132ms)
+  ✔ a purge of one project leaves no draft of it, and every other project's (2258.650816ms)
+  ✔ it does not start where a package it registers with refuses, and says which (1797.700708ms)
+✔ removing.cases.ts (24892.894611ms)
+▶ keeping.cases.ts
+  ✔ making a link is no work on a draft, and recording an acknowledgment of an earlier statement is, though nothing joins (1987.331018ms)
+  ✔ an expunging that goes on under a hold reaches the versions kept, by themselves or with their part (1895.680748ms)
+  ✔ who wrote a statement is never told from a version kept (1667.175398ms)
+✔ keeping.cases.ts (7875.042216ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58036.004188
+ran and passed: packages/slice/review-copies/test/review-copies.test.ts

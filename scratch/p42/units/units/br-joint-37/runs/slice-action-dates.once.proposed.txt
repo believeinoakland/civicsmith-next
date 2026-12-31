@@ -1,0 +1,22 @@
+(node:18322) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/proposed.test.ts
+
+▶ proposed.cases.ts
+  ✔ each thing proposed is held apart, and is a member's once they take it up (5385.840374ms)
+  ✔ what the assistant proposes in a run over a project is told to those who see that project alone (4666.370644ms)
+  ✔ a proposal is held until it is taken up or set aside, each for good (4304.764666ms)
+  ✔ a reply's layout is proposed claim by claim, and is the member's once taken up (4201.108512ms)
+  ✔ before an action is started it is told what that would do (4749.430721ms)
+✔ proposed.cases.ts (26216.361557ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26595.573585
+ran and passed: packages/slice/action-dates/test/proposed.test.ts

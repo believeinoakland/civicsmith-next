@@ -1,0 +1,13 @@
+(node:14002) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-check-forms
+
+Passed: 145 tasks in 0.1 minutes
+  136 had passed before (0 from the shared cache, 136 from this machine's)
+  9 ran, 0 failed
+  8 new passes kept for everyone, by Cloudflare's API
+  no test file, so nothing was tested: @civicsmith/slice-case-check-forms
+  @civicsmith/dist-installer is never kept, since it reads what it doesn't declare: packages/dist/installer/test/dockerfile.test.ts reads packages/fleet: name it in the inputs of "test" in packages/dist/installer/turbo.json, as "$TURBO_ROOT$/packages/fleet"
+  the whole output: .turbo/check-1798737244997.log
