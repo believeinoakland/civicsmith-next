@@ -181,7 +181,8 @@ async function documentDate(state: PeopleState, ctx: CallContext, document: stri
   const read = await call(state.ops, ctx, datedFactsFor, { document });
   if (!read.ok) return null;
   for (const kind of DOCUMENT_DATES) {
-    const found = read.value.find((fact) => fact.kind === kind);
+    // One that its passage was found not to give is a member's reading, and not the document's own.
+    const found = read.value.find((fact) => fact.kind === kind && fact.inText !== false);
     if (found !== undefined) return found.value;
   }
   return null;

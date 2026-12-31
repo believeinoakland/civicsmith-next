@@ -14,6 +14,7 @@ From the first internal walk: findings F16, F18, F19, D30, E10 and E22, and part
 - `substrate/obligations` * -> none: comments made shorter, which promise the same.
 - `substrate/time` `DatedFact`, `Attestation` -> `ui/subjects`: draw `inText` in `doubtsOf`, and in the choice of a document's date (`screen.subject.day-not-found`, `screen.subject.day-untold`).
 - `substrate/time` `DatedFact` -> `ui/find`: say, as a date is recorded or right after, that the words cited weren't found to give it (`inText`).
+- `substrate/time` `DatedFact` -> none: `substrate/people`, `slice/breach-effects` and `slice/case-checks` take no day that was found not to be in its passage for a document's own, here.
 - `substrate/time` `DayReader`, `registerDayReader` -> none: `app/plane` fills the slot here.
 - `substrate/time` `ownDaysOf`, `statedOrder` -> none: a day that its passage was found not to give is none of its document's own, as one marked stale; whoever asks them takes the answer as it comes.
 - `substrate/time` * -> none: comments made shorter, which promise the same.
