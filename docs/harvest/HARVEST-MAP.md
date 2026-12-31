@@ -2167,6 +2167,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1309** [Nobody needs to contact Anthropic, or get anything in writing from it, to use a Claude subscription](rulings/1309.md). 30 December, Bob
 - **1310** [AI models are tested through the module that members' runs use for the exchange](rulings/1310.md). 30 December, Bob, and decided by the session at his word
 - **1311** [The exchange with an AI has four stages, and an answer gets codes](rulings/1311.md). 31 December, Bob
+- **1312** [A small first version of the exchange is built, and tried on Luna](rulings/1312.md). 31 December, Bob
 
 ### Leaning, not yet firm
 
