@@ -2175,6 +2175,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1317** [For evidence for and against a claim, an AI is asked twice and the answers are compared](rulings/1317.md). 31 December, Bob
 - **1318** [A letter to an authority doesn't say that a record not shown disagrees; only an approving member who may see it is warned](rulings/1318.md). 31 December, Bob
 - **1319** [The second version of the exchange is tried once on Luna](rulings/1319.md). 31 December, Bob
+- **1320** [Fresh questions are written for the test of the exchange, and Cloudflare's list of permissions is read once](rulings/1320.md). 31 December, Bob
 
 ### Leaning, not yet firm
 
