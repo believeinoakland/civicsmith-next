@@ -8,6 +8,7 @@ import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-
 import { type ClockHeld, courseOf, takeReminder } from "@civicsmith/slice-action-dates";
 import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
+import { eventOf as eventHeld, isDayUnfound } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import type { DateHeld, Named, OptionHeld, PlanRows, StatesHeld } from "./rows.ts";
@@ -27,6 +28,14 @@ function idAt(basis: unknown, ...path: readonly string[]): string | null {
 }
 /** The event a basis counts from or comes before. */
 export const eventOf = (basis: unknown): string | null => idAt(basis, "precedes") ?? idAt(basis, "anchor", "event");
+/** Whether the event that a date goes by holds a day that the passage cited for it was found not to give. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function isByUnfound({ eyes: { state, ctx } }: Door, { basis }: DateHeld): boolean {
+  const { time } = state.given;
+  const event = eventOf(basis);
+  const read = event === null ? null : eventHeld(time, ctx, event);
+  return read?.ok === true && isDayUnfound(time, ctx, read.value);
+}
 /** The document whose passage states the day, `null` for a basis that cites none. */
 export const citedBy = (basis: unknown): string | null => idAt(basis, "cites", "document");
 /** Everything a basis names that a call may not see. */
