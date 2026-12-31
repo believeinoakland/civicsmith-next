@@ -125,6 +125,8 @@ test("an element, a sheet or a picture's name that is no reader's word is not to
   ])
     assert.equal(refOf({ ...NOTE, element }, element), "part", element);
   assert.equal(refOf({ ...NOTE, element: "Jane Doe!C4" }, "Jane Doe!C4"), "C4");
+  // Neither is one past the last cell that a sheet can have.
+  assert.equal(refOf({ ...NOTE, element: "Jane!Bob5551234" }, "Bob5551234"), "part");
   assert.equal(refOf({ kind: "image", part: OWN }, `image ${OWN.slice(0, 12)}`), "image");
   assert.equal(refOf(envelope("comment"), "comment on Fees!B2"), "envelope: comment");
 });

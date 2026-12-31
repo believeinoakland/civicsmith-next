@@ -2,7 +2,7 @@
 // them. So whoever sends a place names it by no words of their own. No facts of the document are asked: a sheet's name
 // is compared with the one in the fields and not judged, and what no list bounds, as a part's name, is not told.
 import type { DocPartExtent, EnvelopeExtent, Extent, SheetRangeExtent } from "../contract.ts";
-import { isCell, letters, rangeCorners } from "./a1.ts";
+import { cellAt, letters, rangeCorners } from "./a1.ts";
 
 // ---- the names the readers give what stands outside a body ----
 
@@ -37,7 +37,9 @@ const DIGEST = /^[0-9a-f]{64}$/i;
  *  The sheet is not told: nothing here says that there is one. */
 function cellIn({ element }: DocPartExtent): string | null {
   const cell = element.slice(element.lastIndexOf("!") + 1).trim();
-  return element.includes("!") && isCell(cell) ? cell : null;
+  const at = element.includes("!") ? cellAt(cell) : null;
+  // The largest sheet there is ends at XFD1048576: past it, it is no cell.
+  return at !== null && at.row <= 1_048_576 && at.col <= 16_384 ? cell : null;
 }
 
 /** Whether a form is the name a reader gave a part's element, or, in a deck, that name with the slide it is on. */
