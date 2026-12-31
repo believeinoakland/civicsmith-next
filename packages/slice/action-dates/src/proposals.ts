@@ -39,7 +39,7 @@ import type * as C from "../contract.ts";
 import { namedIn } from "./basis.ts";
 import { ACTION_FREE_WORDS, ACTION_WORK, type CodesOf } from "./declare.ts";
 import { Eyes, isToldOf } from "./eyes.ts";
-import { readingAll, removedBy, wentTo } from "./gone.ts";
+import { isRemoved, readingAll, wentTo } from "./gone.ts";
 import { actionWhole } from "./page.ts";
 import { actRefused, isSession, runIn, type State } from "./state.ts";
 import { CLOCK, PROPOSAL, PROPOSED, TAKEN } from "./tables.ts";
@@ -273,8 +273,8 @@ const withoutSilent = (proposal: C.ActionProposal): C.ActionProposal =>
 /** What tells each proposal whose words are held, by its row, of one answer to a call: `null` where that may not be told of
  *  it, by the project of its run or since what the machine's words rest on is kept from the call and they are what is
  *  proposed; else as `proposalsTold` tells it, what a member left as it was in an edit being theirs only to whoever sees all
- *  that this names. What a hold kept as the call removed what it was told of one is as gone to it, until it may be told all
- *  of it. */
+ *  that this names. What a hold kept as somebody removed what they were told of one is as gone to the call, until it may be
+ *  told all of it. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function tellingTo(state: State, ctx: CallContext): (row: Row) => Held | null {
   const told = proposalsTold(state.given.work, ctx, ACTION_FREE_WORDS);
@@ -289,7 +289,7 @@ export function tellingTo(state: State, ctx: CallContext): (row: Row) => Held | 
   };
   return (row) => {
     if (!isToldOf(ctx, row)) return null;
-    if (Number(row.machine) === 1 && !readsAll(row) && removedBy(state, ctx, row)) return null;
+    if (Number(row.machine) === 1 && !readsAll(row) && isRemoved(state, row)) return null;
     const held = heldIn(row) as Held & { readonly proposal: JsonValue };
     const one = told(held, held, madeTo(row));
     return one === null ? null : { ...one, proposal: withoutSilent(one.proposal) };
