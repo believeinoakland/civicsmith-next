@@ -216,7 +216,7 @@ export const startTime: (
 
 // ---- the slots time declares ----
 
-/** A slot was filled after time served its first call, or a one-filler slot was filled twice. */
+/** A slot was filled after time served its first call, or a one-filler slot twice. */
 export type SlotClosed = "slot_closed";
 
 /** The timeline's two lanes: what the bodies and people the record is about did, and what the team and the record
