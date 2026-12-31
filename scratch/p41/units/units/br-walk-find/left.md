@@ -12,3 +12,10 @@ In others' packages (nothing changed there):
 - ui/question (Port B): D19's "Look for it" with nothing typed: `screen.find.look-words-needed` has the words.
 - Screens that choose a passage (ui/subjects, question, action, matter, projects) say `screen.find.look-none`, also where text is unread: the sentence itself is now true for all.
 - slice/standing: its own `isTextWhole` could be `TextTally.allSearched`.
+
+# Added by its first reader
+Notices that stay open, each with what is left of it (ids-final.txt names only nm7bztj1d and n1w2k56g9, which are met):
+- n5nfnn1eh: all but point 8's second half: "Look for it" on a question, pressed with nothing typed (ui/question, Port B). Point 4 is met by the address, which it allows; the page's own title is told of above.
+- n8rh445th: point 3, the picture as far as the chosen end (ui/shell, Port B). Beside it: /app/explore/ of a payment, rule, duty or question that isn't there still begins "From a payment ..."; hidden and absent read alike, so nothing is told, but it isn't said that there is none.
+- n6xsf3nf9: point 1, "Someone outside will see it" by the op alone (ui/shell, Port B); point 3 is by design of slice/register-list, and the refusal now says why.
+Nothing was run after the reader's mends: said.test.ts of ui/find has new lines in three older cases, and goes by the lander's check.
