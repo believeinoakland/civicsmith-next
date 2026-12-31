@@ -23,6 +23,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - Give costs as what a team would pay a month. Check them against the source first.
 - Judge every provider and engine by one test: which of its words forbid what Civicsmith does? Where they are silent, say so and don't count it. Offer no reading the words don't carry. Test before recommending.
 - Quote him only from where his words are recorded. Date both sides of a contradiction: the later governs.
+- Lead: with each result bring what it shows of the architecture and the next step, before he has to ask (1334): "you and I are supposed to both we working through this process to arrive at an optimal architecture".
 - He decides what is built first (item 313). Technical questions, and what his words already settle, are the session's (items 208, 243).
 - **Before raising a question,** ask whether his words already answer it. If they do, decide, record it and tell him in one line: "Why are you presenting this as a question? You know the answer" (993).
 - **While he is away** (494; again from 29 December 2026 until he is back, as a session reads 1138) no session stops to ask him. What is reserved to him waits for his answer (1138, reading 2), and the work that doesn't hang on it goes on. For the rest, follow your own recommendation, and in the same step raise a question in the viewer: the issue, the options, what was decided and why, how to undo it, and last "Do you agree, Bob?"
