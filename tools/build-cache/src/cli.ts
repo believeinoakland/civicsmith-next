@@ -19,6 +19,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { bearingOn } from "./bears.ts";
 import { programsBehind, suitesBehind } from "./behind.ts";
 import { beneathOf, writeBeneath } from "./beneath.ts";
 import { carryOver, commitsBefore, inCommit, isOfOldForm } from "./carry.ts";
@@ -27,6 +28,7 @@ import { passedIn, passOf, restsOfFiles, type TestFile } from "./counted.ts";
 import { type Failure, failuresOn, filesFailedIn, isFailure, saysFailed } from "./failures.ts";
 import { environment, hostOf, settingsChanged, toolchainOf } from "./machine.ts";
 import { hashOf, isHeld, ownPasses, runOnce } from "./once.ts";
+import { packagesOf } from "./packages.ts";
 import { partsOf } from "./parts.ts";
 import { type Patient, patiently } from "./patience.ts";
 import { partTasks, pastTheCache, restingOnMachine, undeclaredReaches, withoutTests } from "./reaches.ts";
@@ -36,6 +38,7 @@ import { knownOf } from "./rests.ts";
 import { sharesOf } from "./shares.ts";
 import { runDue, runSingly } from "./single.ts";
 import { FILE_PASS, isFilePass, isMark, isSuitePass, SOME_PASSED, type Store, storeOf } from "./stores.ts";
+import { takeTurn } from "./turn.ts";
 import { askCanon, notYet } from "./walk.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -204,8 +207,10 @@ function suiteHash(turbo: string, folder: string, file: string): string | undefi
   if (folder === CANON) return canonHash();
   const part = partsOf(join(ROOT, folder)).find((name) => file === `test/${name}.test.ts`);
   const [name, task] = [nameIn(folder), part === undefined ? "test" : `test:${part}`];
-  writeBeneath(ROOT, beneathOf(ROOT, false, folder));
+  const replaced = writeBeneath(ROOT, beneathOf(ROOT, false, folder));
   const planned = plannedOf(turbo, [task, `--filter=${name}`], environment(ROOT, process.env));
+  // Another run in this checkout wrote its own list meanwhile: the hash may be of other contracts.
+  if (replaced().length > 0) return undefined;
   return planned.find((it) => it.package === name && it.task === task)?.hash;
 }
 
@@ -268,14 +273,14 @@ async function checkCanon(base = ""): Promise<number> {
     console.log("The canon tool's tests did not run: they are left to ci. One file: pnpm once tools/canon/test/<file>");
     return 0;
   }
-  const changed = watchOf(ROOT);
+  const touched = watchOf(ROOT);
   const env = environment(ROOT, process.env);
   const npm = (args: readonly string[], given: NodeJS.ProcessEnv): number =>
     spawnSync("npm", args, { cwd: join(ROOT, CANON), stdio: "inherit", env: given }).status ?? 1;
   const code = await runOnce(
     canonHash(),
     stores,
-    changed,
+    () => touched().length > 0,
     () => npm(["ci", "--no-audit", "--no-fund"], process.env) || npm(["test"], env),
   );
   const said =
@@ -320,6 +325,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   // The watch begins before the contracts are read, so that no pass is kept under what one said before a change.
   const touched = watchOf(ROOT);
   const beneath = beneathOf(ROOT, relyingOnNone);
+  const bearing = bearingOn(ROOT, packagesOf(ROOT), (folder) => beneath.get(folder) ?? "", relyingOnNone);
   const asked =
     verb === "check"
       ? checkArguments(rest)
@@ -340,22 +346,35 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     const [name = "", task] = word.split("#");
     return task === "test" ? [word, ...(parts.get(name) ?? []).map((part) => `${name}#${part}`)] : [word];
   };
-  // One task for each processor: Turborepo's own ten at once, each running several files, slow a single step of a test
-  // past the 30 seconds the platform allows one storage operation.
-  const atOnce = asked.some((word) => word.startsWith("--concurrency")) ? [] : ["--concurrency=100%"];
+  // One task for each processor in `ci`, whose shares mix heavy suites with light ones, and one for two on a worker's
+  // machine: more at once, each running several files, slow a single step of a test past the 30 seconds the platform
+  // allows one storage operation.
+  const atOnce = asked.some((word) => word.startsWith("--concurrency")) ? [] : [`--concurrency=${inCi ? 100 : 50}%`];
   const args = [...asked.flatMap(withParts), ...atOnce];
   const own = environment(ROOT, process.env);
-  const listed = writeBeneath(ROOT, beneath);
+  let replaced = writeBeneath(ROOT, beneath);
   if (args.some((arg) => /^(--dry|--graph|--help$|-h$)/.test(arg))) return bare(["run", ...args], own);
 
   if (!areInstalled()) return 1;
 
   const start = Date.now();
-  const changed = () => touched() || !listed();
   const reaches = undeclaredReaches(ROOT);
   const planned = plannedOf(turbo, args, own);
+  // The hashes hold the lists (beneath.ts) as they stood until now, and no test reads one: what another run in this
+  // checkout writes there from here on, as one that waits for its turn does, bears on none of what is planned.
+  const early = replaced();
+  /** What changed since the watch began, with the lists that another run wrote anew before the hashes were taken. */
+  const moved = (): string[] => [...touched(), ...early];
   const unknown = verb === "these" ? rest.filter((id) => !planned.some(({ taskId }) => taskId === id)) : [];
   if (unknown.length > 0) throw new Error(`no such task here: ${unknown.join(", ")}`);
+  const byHash = new Map(planned.map((it) => [it.hash, it]));
+  /** Whether a file that changed since the watch began bears on the task of that hash; one that wasn't planned was hashed
+   *  since then, and any does. */
+  const changed = (hash: string, now = moved()): boolean => {
+    const it = byHash.get(hash);
+    if (it === undefined) return now.length > 0 || replaced().length > 0;
+    return now.some((file) => bearing.onTask(it.directory, it.task, file));
+  };
   const barred = new Set(planned.flatMap((it) => (isTest(it.task) && reaches.has(it.package) ? [it.hash] : [])));
   const store = storeOf(process.env);
   const tests = planned.filter((it) => isTest(it.task) && !barred.has(it.hash));
@@ -371,7 +390,15 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
           : [];
   const patient = patientStore(store);
   const stores = [ownPasses(ROOT), ...(patient === null ? [] : [patient])];
-  const { carried, lacking } = await carryOver(ROOT, turbo, commits, relyingOnNone ? [] : tests, stores, changed);
+  // This looks once, for all of them together and within seconds of the watch's beginning: any change stops it.
+  const { carried, lacking } = await carryOver(
+    ROOT,
+    turbo,
+    commits,
+    relyingOnNone ? [] : tests,
+    stores,
+    () => moved().length > 0,
+  );
   if (verb === "carry") {
     if (patient !== null && patient.gaveUp() !== null) {
       console.error(`The record of passes can't be reached (${patient.gaveUp()}).`);
@@ -436,7 +463,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     const files = filesIn.get(it.taskId) ?? [];
     const line = `${it.taskId}: ${files.length - ran} of ${files.length} test files had passed before by themselves, ${ran} ran`;
     byFiles.push(line);
-    if (changed()) return;
+    if (changed(it.hash)) return;
     const names = files.map(({ hash, name }) => `  ${name}, under ${hash}`).join("\n");
     await relay.give(it.hash, passOf(it, `Every test file passed by itself on this code:\n${names}\n`));
   };
@@ -504,13 +531,19 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
             ),
           ),
   );
-  for (const line of lines) console.error(line);
   // The files left of a suite of which some have passed, or failed, run by themselves, before Turborepo does the rest.
   const [apart, failedApart] = [new Set<string>(), [] as string[]];
   const leftIn = (id: string): readonly TestFile[] =>
     out.has(id)
       ? missingIn(id).filter((file) => badIn.get(id)?.length && !badIn.get(id)?.includes(file))
       : missingIn(id);
+  // Whoever had to wait looks everything up again: the run before it may have passed the same, or a file have changed.
+  if (!inCi && !isStopped && suites.some(({ taskId }) => !out.has(taskId) || leftIn(taskId).length > 0))
+    if (await takeTurn(ROOT, words.join(" "))) {
+      await relay.stop();
+      return main([verb, ...rest]);
+    }
+  for (const line of lines) console.error(line);
   const partly = isStopped
     ? []
     : suites.filter(({ taskId: id }) =>
@@ -529,8 +562,9 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
           await giveFile(file);
         },
         failed: ({ hash }, log) => {
-          if (!inCi) failures.keep(hash, { at: new Date().toISOString(), log });
+          if (!inCi && touched().length === 0) failures.keep(hash, { at: new Date().toISOString(), log });
         },
+        changed: (its) => touched().some((file) => bearing.onFile(its, file)),
       },
       true,
     );
@@ -539,7 +573,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
       const isPassed = own.every((code) => code === 0);
       if (!isPassed) failedApart.push(it.taskId);
       else if (!out.has(it.taskId)) await keepSuite(it, own.length);
-      if (!isPassed || changed()) apart.add(it.taskId);
+      if (!isPassed || changed(it.hash)) apart.add(it.taskId);
     }
   }
   const going = planned.filter((it) => !left.includes(it) && !out.has(it.taskId) && !apart.has(it.taskId));
@@ -561,6 +595,8 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const file = createWriteStream(log);
   // Turborepo's own folder would take every pass, whatever the relay says of it.
   const flags = ["--cache=remote:rw", "--summarize", "--output-logs=new-only", "--log-order=grouped"];
+  // Turborepo takes the hashes anew: they are to be those planned, whatever another run wrote meanwhile.
+  replaced = writeBeneath(ROOT, beneath);
   const child = spawn(turbo, ["run", ...args, ...flags], {
     cwd: ROOT,
     env: { ...own, ...relay.env },
@@ -610,25 +646,28 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   rmSync(written);
   const code = codeOf(summary, ending);
 
-  // A failure is remembered as a pass is kept: only of code that stood still, and of what is known to rest on no more.
-  if (!inCi && signal === null && !changed())
+  // What changes from here on, no test has read.
+  const now = moved();
+  // A failure is remembered only where all the code stood still: it may come from what no hash counts, such as code half
+  // written behind a contract, and would then keep the test from running on what is mended.
+  if (!inCi && signal === null)
     for (const { taskId, hash, cache, execution, logFile } of summary.tasks)
       if (isTest(taskId.split("#")[1] ?? "") && cache.status !== "HIT" && !barred.has(hash)) {
-        if (execution?.exitCode === 0) failures.forget(hash);
-        if (!isFailure(execution?.exitCode ?? null)) continue;
+        if (execution?.exitCode === 0 && !changed(hash, now)) failures.forget(hash);
+        if (!isFailure(execution?.exitCode ?? null) || now.length > 0 || changed(hash, now)) continue;
         const text = readFileSync(join(ROOT, logFile), "utf8");
         if (saysFailed(text)) failures.keep(hash, { at: new Date().toISOString(), log, files: filesFailedIn(text) });
       }
 
   // What a suite's run says of each of its files is kept too, so that a change to one runs that one again and no other.
-  if (signal === null && !changed()) {
+  if (signal === null) {
     const passed = summary.tasks.flatMap(({ taskId, cache, execution, logFile }) => {
       const suite = suites.find((it) => it.taskId === taskId);
       const files = filesIn.get(taskId) ?? [];
       if (suite === undefined || files.length < 2 || cache.status === "HIT" || execution === undefined) return [];
       return execution.exitCode === 0 ? files : passedIn(readFileSync(join(ROOT, logFile), "utf8"), suite, files);
     });
-    for (const each of passed) await giveFile(each);
+    for (const each of passed) if (!now.some((file) => bearing.onFile(each, file))) await giveFile(each);
   }
 
   await relay.stop();
@@ -641,7 +680,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
       `${carried.size} passes carried over from ${[...new Set([...carried.values()].map(({ commit }) => commit.slice(0, 8)))].join(" and ")}, each with a note that says so`,
     );
   if (withheld > 0)
-    notes.push(`${withheld} passes not kept: the code changed while they ran, or they rest on something undeclared`);
+    notes.push(`${withheld} passes not kept: something they rest on changed while they ran, or isn't declared`);
   if (left.length > 0) notes.push(leftLine);
   notes.push(...byFiles);
   if (failedApart.length > 0) notes.push(apartLine);
