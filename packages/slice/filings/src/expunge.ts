@@ -19,8 +19,9 @@ import {
   sql,
   type TableDeclaration,
   type Transaction,
+  tombstonesFor,
 } from "@civicsmith/kernel-store";
-import { type WordsForgetter, withoutFreeWords } from "@civicsmith/kernel-work";
+import { type LeftWordsTaker, type WordsForgetter, withoutFreeWords } from "@civicsmith/kernel-work";
 import { ACTION_TEXT_MAX, type WordsCopied } from "@civicsmith/slice-action";
 import { removeTemplateWords, templateWrote } from "@civicsmith/slice-filing-templates";
 import {
@@ -62,7 +63,7 @@ import {
 import { actOnText, textSeen, whyTold } from "./sight.ts";
 import { sentencesOf } from "./splitting.ts";
 import { versionSent } from "./standing.ts";
-import { add, keep, runIn, State, sessionRefused } from "./state.ts";
+import { add, ITSELF, keep, runIn, State, sessionRefused } from "./state.ts";
 import {
   APPROVAL,
   COVERED,
@@ -322,6 +323,15 @@ function restOf(
   const rest: FileRest = { language, lines, exhibits, statements: goes ? [] : statements };
   return [[act, JSON.stringify(rest)]];
 }
+type OfProposal = { readonly proposal: string; readonly outgoing: string };
+/** Puts back what is left of what a proposal says. */
+const putProposed = (tx: Transaction, { proposal, outgoing }: OfProposal, says: C.FilingsProposal): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${PROPOSED} (proposal, outgoing, says) VALUES (${proposal}, ${outgoing}, ${JSON.stringify(says)})`,
+  );
+/** What the key begins with of a sentence that is gone, while why a machine pointed it out is kept. */
+const OF_NONE = "expunged.";
 /** Takes out what was said of the sentences of a version that held words now removed: the key of each, a digest by which
  *  a short one could be guessed; why it was pointed out; and what a proposal says of it. What a member wrote of one, how
  *  they stated it and what it cites stay; and, with `stays`, why a machine would point a sentence out, though not of which.
@@ -349,18 +359,38 @@ function forgetSentences(
     if (says === null || one.version !== version) continue;
     const isKept = stays && isResting(one);
     const sentences = says.sentences.flatMap((said, at) =>
-      left.has(said.sentence) ? [said] : isKept ? [{ ...said, sentence: `expunged.${at}` }] : [],
+      left.has(said.sentence) ? [said] : isKept ? [{ ...said, sentence: `${OF_NONE}${at}` }] : [],
     );
     if (JSON.stringify(sentences) === JSON.stringify(says.sentences)) continue;
     isGone = take(tx, PROPOSED, { proposal, outgoing }, why) || isGone;
-    if (sentences.length > 0)
-      runIn(
-        tx,
-        sql`INSERT INTO ${PROPOSED} (proposal, outgoing, says) VALUES (${proposal}, ${outgoing}, ${JSON.stringify({ ...says, sentences })})`,
-      );
+    if (sentences.length > 0) putProposed(tx, { proposal, outgoing }, { ...says, sentences });
   }
   return isGone;
 }
+/** Takes for good why a machine pointed out sentences that are gone, which a hold kept as somebody removed those, once no
+ *  hold stands: in the name of whoever did, by the last tombstone. No letter or copy holds any of it. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const takeLeftWords =
+  (state: State): LeftWordsTaker =>
+  (hold, most) => {
+    const left = state.rows(
+      sql`SELECT * FROM ${PROPOSED} WHERE says LIKE ${`%"sentence":"${OF_NONE}%`} ORDER BY proposal LIMIT ${most}`,
+    );
+    if (left.length === 0) return 0;
+    state.transact(null, (tx) => {
+      for (const row of left) {
+        const key = { proposal: String(row.proposal), outgoing: String(row.outgoing) };
+        const asked = tombstonesFor(state.given.store, PROPOSED, key, 0, 1000);
+        const by = must(asked, "a proposal's tombstones").tombstones.at(-1)?.by ?? ITSELF;
+        const says = jsonOf<C.FilingsProposal>(row.says);
+        const sentences = says.sentences.filter(({ sentence }) => !sentence.startsWith(OF_NONE));
+        take(tx, PROPOSED, key, { ground: { ground: "confidential" }, by, hold });
+        if (sentences.length > 0) putProposed(tx, key, { ...says, sentences });
+      }
+      return accept(true);
+    });
+    return left.length;
+  };
 /** Whether an approved file is held with all that was in it. */
 function isFileWhole(state: State, { approval }: Pick<ApprovalHeld, "approval">): boolean {
   const file = said(state, approval, "file")?.words ?? null;
