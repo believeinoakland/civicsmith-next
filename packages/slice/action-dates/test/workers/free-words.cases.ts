@@ -295,18 +295,24 @@ export const Cases = casesObject({
       const aside = await sent(w, AI, tier(action, "They speak of a pier."));
       const dated = await sent(w, AI, date(action, "Ask about the lease"));
       const own = await sent(w, "ann", tier(action, "The clerk said so."));
+      const quay = await sent(w, AI, date(action, "Ask about the quay"));
       const custom = await sent(w, AI, tier(action, "It is their custom."));
+      await w.done("bo", setActionProposalAside, { proposal: quay, reason: "There is no berth." });
       await w.done("ann", setActionProposalAside, { proposal: custom, reason: "They speak of none." });
       const adopting = { proposal: custom, taken: AS_PROPOSED, reason: words("They are late.") };
       await w.done("ann", acceptForAction, { ...adopting, seen: (await shown(w, action)).seen });
       runsOf(w).seesAll = (caller) => caller === "ann";
       await w.done("bo", setActionProposalAside, { proposal: aside, reason: "There is no dock." });
       await w.done("ann", setActionProposalAside, { proposal: dated, reason: null });
-      const { seen } = await shown(w, action);
-      const taken = { uptake: "edited", content: date(action, "Ask about the child") } as const;
-      await w.done("ann", acceptForAction, { proposal: dated, taken, seen, reason: null });
+      const takes = async (proposal: Id, says: string) => {
+        const taken = { uptake: "edited", content: date(action, says) } as const;
+        await w.done("ann", acceptForAction, { proposal, taken, seen: (await shown(w, action)).seen, reason: null });
+      };
+      await takes(dated, "Ask about the child");
+      await takes(quay, "Ask about the harbor");
       const { items } = await w.done("ann", actionHistory, { action, after: null, limit: 50 });
       const wrote = items.find((one) => one.wrote?.words === "Ask about the child") ?? assert.fail();
+      const harbor = items.find((one) => one.wrote?.words === "Ask about the harbor") ?? assert.fail();
       const late = items.find((one) => one.wrote?.words === "They are late.") ?? assert.fail();
 
       w.here.hold = "elsewhere";
@@ -323,6 +329,9 @@ export const Cases = casesObject({
       assert.equal(await removes("ann", { act: wrote.act }), "hold_in_place");
       assert.equal(await removes("bo", { act: wrote.act }), "accepted");
       assert.deepEqual(kept("The clerk said so.", "the child", "the lease"), [false, false, true]);
+      // Why Bo had set one aside himself goes with the act on top of it, though he doesn't name it.
+      assert.equal(await removes("bo", { act: harbor.act }), "accepted");
+      assert.deepEqual(kept("berth", "the quay"), [false, true]);
       // What a member made theirs goes with their act, and why it was set aside before stays, untold.
       assert.deepEqual((await told(w, "bo", { aside: true })).at(-1), [custom, "It is their custom.", null]);
       assert.equal(await removes("bo", { act: late.act }), "accepted");
@@ -334,6 +343,7 @@ export const Cases = casesObject({
       assert.deepEqual(await told(w, "ann", { aside: true }), [
         [aside, "They speak of a pier.", null],
         [dated, "Ask about the lease", null],
+        [quay, "Ask about the quay", null],
         [custom, "", "They speak of none."],
       ]);
       w.here.hold = false;

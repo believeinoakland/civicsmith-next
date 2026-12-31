@@ -44,7 +44,7 @@ type Going = { readonly proposal: string; readonly action: string };
 type Under = { readonly ground: ExpungeGround; readonly hold: HoldAnswer; readonly staying: Staying };
 type Barred = "hold_in_place" | "hold_unknown" | "ground_incomplete";
 /** Takes the words of one proposal, named or beside something named, and returns who may be told that they went, `null`
- *  where none did. Where such words stay, those that a member made theirs go, and why whoever named it had set it aside; the
+ *  where none did. Where such words stay, those that a member made theirs go, and why the member had set it aside themselves; the
  *  rest stays in silence, told only to whoever may be told all of it (`is_left`). Where the member is told all of it, that
  *  is refused, so that nobody is told that words went which they can still read. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
@@ -69,7 +69,7 @@ export function takeWords(
   const audience = audienceOf(row);
   const content = jsonOf<JsonValue>(row.content);
   const left = isLeft ? withoutTheirs(content, madeOf(row)) : null;
-  const why = isNamed && audience.asideBy === ctx.caller ? null : (row.why ?? null);
+  const why = audience.asideBy === ctx.caller ? null : (row.why ?? null);
   const isStanding = left !== null && (why !== null || says(left, null));
   if (isStanding && row.made === null && why === row.why) {
     runIn(tx, sql`UPDATE ${PROPOSED} SET is_left = 1 WHERE proposal = ${proposal}`);
