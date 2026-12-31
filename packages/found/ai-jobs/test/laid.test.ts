@@ -38,6 +38,13 @@ test("a sentence longer than 1,500 characters is cut at a space, or within a wor
     [0, 1499, true],
     [1499, 1502, true],
   ]);
+  // A word put in early leaves the later pieces as they were.
+  const piecesOf = (lead: string) => {
+    const parts = Array.from({ length: 10 }, (_, n) => `zeta${n} ${"alpha ".repeat(80)}`);
+    return sentencesOf(lead + parts.join(""), String).map(({ line }) => line);
+  };
+  const [first, ...others] = piecesOf("");
+  assert.deepEqual([others.length, piecesOf("beta ")], [3, [`beta ${first}`, ...others]]);
 });
 
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word

@@ -65,8 +65,25 @@ function endsIn(text: string): readonly number[] {
 }
 
 type Run = Pick<Sentence, "from" | "to" | "isCut">;
-/** The run without the white space around it, cut where it is longer than an AI is shown under one number: at a space, or
- *  within a word that has none. */
+/** So many signs after a space say how high it sorts. */
+const NEXT = 30;
+/** Where a run that is too long is cut: at the space of its second half whose next words sort highest, the last of those alike.
+ *  So a word that was put into a long sentence moves the cuts near it, and those further on fall at the same words again. Where
+ *  that half has no space, at the last one before it, or within a word that has none. */
+function cutIn(text: string, from: number): number {
+  let [cut, words] = [-1, ""];
+  for (let at = from + LONGEST / 2; at <= from + LONGEST; at++) {
+    if (!/\s/.test(text[at] ?? "")) continue;
+    const next = text.slice(at + 1, at + 1 + NEXT).replace(/\s+/g, " ");
+    if (cut < 0 || next >= words) [cut, words] = [at, next];
+  }
+  if (cut >= 0) return cut;
+  const space = text.slice(from, from + LONGEST).search(/\s\S*$/);
+  if (space > 0) return from + space;
+  // Never between the two halves of one sign.
+  return from + (/[\uD800-\uDBFF]/.test(text[from + LONGEST - 1] ?? "") ? LONGEST - 1 : LONGEST);
+}
+/** The run without the white space around it, cut where it is longer than an AI is shown under one number. */
 function runsOf(text: string, begin: number, end: number): readonly Run[] {
   const whole = text.slice(begin, end);
   const to = begin + whole.trimEnd().length;
@@ -74,10 +91,7 @@ function runsOf(text: string, begin: number, end: number): readonly Run[] {
   const isCut = to - from > LONGEST;
   const runs: Run[] = [];
   while (to - from > LONGEST) {
-    const space = text.slice(from, from + LONGEST + 1).search(/\s\S*$/);
-    // Never between the two halves of one sign.
-    const word = /[\uD800-\uDBFF]/.test(text[from + LONGEST - 1] ?? "") ? LONGEST - 1 : LONGEST;
-    const next = from + (space > 0 ? space : word);
+    const next = cutIn(text, from);
     runs.push({ from, to: from + text.slice(from, next).trimEnd().length, isCut });
     for (from = next; /\s/.test(text[from] ?? ""); ) from++;
   }
