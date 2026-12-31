@@ -14,7 +14,9 @@ import {
   keyholderUnmet,
 } from "./fleet-keyholder.ts";
 import { sheetWorker } from "./fleet-sheet-worker.ts";
+import { aiExchange, aiExchangeUnmet } from "./found-ai-exchange.ts";
 import { aiGate } from "./found-ai-gate.ts";
+import { aiJobs } from "./found-ai-jobs.ts";
 import { calc, calcStanding, calcUnmet } from "./found-calc.ts";
 import { civilTime, civilTimePeriodUnit } from "./found-civil-time.ts";
 import { formats } from "./found-formats.ts";
@@ -337,7 +339,9 @@ export const VOCABULARIES = {
   "keyholder.lasting-give-code": keyholderLastingGiveCode,
   "keyholder.lasting-key-end": keyholderLastingKeyEnd,
   "sheet-worker": sheetWorker,
+  "ai-exchange": aiExchange,
   "ai-gate": aiGate,
+  "ai-jobs": aiJobs,
   calc,
   "calc.standing": calcStanding,
   "civil-time": civilTime,
@@ -665,6 +669,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "fleet/agent": agentUnmet,
   "fleet/file-scanner": fileScannerUnmet,
   "fleet/keyholder": keyholderUnmet,
+  "found/ai-exchange": aiExchangeUnmet,
   "found/calc": calcUnmet,
   "found/formats-container": formatsContainerUnmet,
   "found/passages": passagesUnmet,

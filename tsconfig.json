@@ -35,6 +35,12 @@
       "path": "packages/found/query/test"
     },
     {
+      "path": "packages/found/ai-exchange/test"
+    },
+    {
+      "path": "packages/found/ai-jobs/test"
+    },
+    {
       "path": "packages/found/ai-gate/test"
     },
     {

@@ -25,7 +25,13 @@
       "path": "../../fleet/keyholder"
     },
     {
+      "path": "../../found/ai-exchange"
+    },
+    {
       "path": "../../found/ai-gate"
+    },
+    {
+      "path": "../../found/ai-jobs"
     },
     {
       "path": "../../found/calc"
