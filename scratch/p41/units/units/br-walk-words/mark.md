@@ -16,3 +16,13 @@ A duty's or power's own answer (`forceSaid`) never carries `lastKnown`: nothing 
 The very first day of a version whose source states no end is now `in_force` with `covered`, its end not stated: `boundSaid` draws that as it is.
 
 Words that changed under the same key, true as they stand: `screen.due-date.part-named` "The part that says so, as it was entered"; `screen.standard.end-untold` "because its source states no end, and nobody has recorded that it was still in force on that day or later"; `screen.timeline.date-of` "The date read in it"; `screen.timeline.date-needed`; `screen.person.event-by-date` "from a date read in a document".
+
+## Since the first reading
+
+| Page, file | Field | Draw where | false | null |
+|---|---|---|---|---|
+| due date, `src/due-date.ts`; a case's duties | `versions.at(-1).dueInText?` (absent where no day is stated with a passage: draw nothing) | beside the due day, and beside "Stated in ..." under what started it where the trigger is a date | `said("screen.subject.day-not-found")`, and not "A law or an order says when this is due" without it | `undetermined(said("screen.subject.day-untold"))` |
+
+By `false` an occurrence that would be overdue, met or met late has the state `undetermined` with the reason `due_day_not_found`, whose words are in `obligations.*`; one still to come stays `pending`.
+`Adoption.inText` is null too once a revision names another source.
+Refusals of a duty: reasons `sector_not_recorded` and `acting_for_not_recorded` want a way to an act that records the organization's sector (`setSector` of substrate/organisations).

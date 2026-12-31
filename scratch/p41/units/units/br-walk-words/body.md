@@ -7,7 +7,12 @@ Four things that the first internal walk showed Civicsmith saying of a governmen
 - **substrate/norms:** past the last day on which a rule is recorded as known in force, the undetermined answer names that day; and on the one day that its source says it began, it is in force though no end is stated.
 - **edge/words:** the words for these, and older sentences that said too much. `app/plane` makes both readers; `ui/matter` draws the last day known.
 
-`ui/subjects` and `ui/find` still draw the mark itself: the page under `owed/` says where. Rows from before read "it can't be told". Migrations: one column in `obligation`, one new table in `substrate/time`.
+`ui/subjects` and `ui/find` still draw the mark itself: the page under `owed/` says where. Rows from before read "it can't be told". Migrations: one column in `obligation`, one in `version`, one new table in `substrate/time`.
+
+- **substrate/obligations, the due day** (E22): the day that a law, an order, a report or a contract is said to state is held against the passage cited, and the answer kept with the version (`dueInText`). By a day found not to be there nobody is told to be overdue, late or in time: the duty reads undetermined, with that reason.
+- **substrate/obligations, who owes** (part of E21): an organization of which nobody recorded whether it is government is told so, and no longer as "outside government".
+- **substrate/people, slice/breach-effects, slice/case-checks:** a day found not to be in its passage is no document's own there either; a published case's timeline leaves such an event out and counts it.
+- "Not found" is said only of a text read whole and by no machine; a line's hyphen, capitals, a page's foot between, words left out by "...", a day in a list of days, without its year or in another order make it "it can't be told", or found.
 
 Closes na6czhty1, nnrkmkajb, nn6yvdcws, n5mb7w1r2.
 

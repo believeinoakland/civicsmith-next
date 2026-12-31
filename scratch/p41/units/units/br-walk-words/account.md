@@ -10,3 +10,5 @@
 - tools/world-analysis: office-acts is given a text reader, else every made-up reason in the slices' worlds would read `not_checked`.
 - Older cases mended: norms inforce (lastKnown), turns (day after the first), find (in force on its first day); obligations acts (adoption). Read and found to hold: judgments standing, counsel-packets moved-law, determinations standing, norm-answers enough/between/own-policy, analysis calculations, case-checks adopted/rule-not-shown, obligations passed-over/condition/resting/force, plane program.
 - Runs: five new files by `once`, each once, all passed the first time (datasets in-text before main was taken in, which main hadn't changed). None failed. time's contract lost some words of a comment after its file had passed (the limit of 100,000 bytes, seen late): its `once` pass isn't kept by that, one avoidable run, made by the later check.
+
+First reading (31 December): mends in 5 commits after bc33af479a. An older case was missed (norms ended.cases.ts, turns of an open law). No test was run by the reader.
