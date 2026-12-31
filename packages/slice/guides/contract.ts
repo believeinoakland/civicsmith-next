@@ -9,9 +9,10 @@
 // on all that its run had read by then (rule: on what a machine's words rest, of `kernel/work`). So to a call that may not
 // see all of that there is no such proposal, in any list, act or refusal, whether its text stands or was expunged, but for
 // one that a member took up as it was, with every word left as it was: that is theirs. Why one was set aside is told as
-// the AI's words are, and always to whoever set it aside, wherever the proposal is told at all. Once something that the
-// run had read is expunged, the text goes for good, but for one that a member made theirs, and so does why it was set
-// aside, by a litigation hold on anything in the team. The guide that a member wrote of one stays.
+// the AI's words are, and always to whoever set it aside, wherever the proposal is told at all; but once its text is gone
+// to nobody who may not see all that the run had read, whoever wrote it. Once something that the run had read is expunged,
+// the text goes for good, but for one that a member made theirs, and so does why it was set aside, by a litigation hold on
+// anything in the team. The guide that a member wrote of one stays.
 
 import type { Conflict, ProfileId, View } from "@civicsmith/found-jurisdictions";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
