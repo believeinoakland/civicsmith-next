@@ -1,2 +1,12 @@
 # Port B #19, begun 31 December 2026, 15:52 UTC (main 6722acc5b)
 - READY by check.sh. No saved memories. Arch #35 (session_01RAN5ek4o6PLesUxCVvxF6w) and Port #39 (session_01RAN5eojtertuHKuD4GA4Ai) told. Waiting for joint 40 on main.
+- 16:0x main taken into claude/sm-b18-joint (3905f7837). Worktrees sm-b18-joint, sm-b19-{moved,aside,versions} (all on the joint). Conflicts with joint 40 to come: b16-why.md, app/plane src/tools.ts.
+- FOUR workers going: joint reader 2 -> b18-joint/read-2.md (+types); builder nzwg3fyp6 -> b19-moved; DRAWER nm5w1896p+nekfe2qxh+n88p1v700 -> b19-aside/paper.md; DRAWER npn2recxk -> b19-versions/paper.md
+- 16:2x asked Port #39: n8tz6fynh, nxy87nzpv ours? n3d4cwks4 + nrjqw7mwz after joint 40; a worker to sort the requirement notices of 30 Dec (list: S/now.txt, those not in p18/sorted-38.md). Its own: n3qcaj80g nc0vjnr8f nvbjty6hx
+- Arch #35: nnnrew9xp (closed days, found/jurisdictions, item 1104) is OURS, both hosts answer; see at landing whether nmhz80r4f (slice/assistant, 5sn82d) closes with the joint; next free item 1313, ask it
+- Port #39: joint 40 still read, 34 suites then lands, it tells; 1304 on claude/br-rule-apart lands after; mends stay in its packages
+- Port #39 answered: nxy87nzpv is ITS (leave substrate/norms: tell it before opening); n3d4cwks4 OURS after joint 40; nrjqw7mwz after the walk; n8tz6fynh later, ask Arch, walk's list first; requirement notices of 30 Dec: our one READER, reading only (ai-*, fleet/* read only); tell Port findings on docket, docket-signing, public-docket, renditions, ui/case (item 1300). Joint 40 changes ui/subjects src/due-working.ts.
+- QUEUE when a slot frees: (1) nnnrew9xp worker (2) requirement notices reader (3) blind reader of b19-aside (4) blind reader of b19-versions
+- b19-aside PAPER ready; BLIND READER going -> b19-aside/paper-read.md; then a NEW builder
+- joint READER 2: SOUND, types pass (223 tasks) at 3905f7837. closed-days BUILDER (nnnrew9xp) going on claude/sm-b19-closed -> b19-closed/
+- b19-versions PAPER ready: ONE change with half B of nb0k0387x, lands after 1304, nothing before. Port told what 1304 must compare. BLIND READER still to go (not urgent). READER of requirement notices of 30 Dec going -> p18/requirements-19.md
