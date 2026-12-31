@@ -2213,6 +2213,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1350** [Evidence and rules wait for people's judgments, and the next AI run is on tables and editions alone](rulings/1350.md). 31 December, Bob
 - **1351** [What rests on a paper that is gone is told to whoever could see the paper as it went](rulings/1351.md). 31 December, a session, under Bob's delegation
 - **1352** [A session is refreshed at 50% of its context](rulings/1352.md). 31 December, Bob
+- **1353** [Opus is asked the new test questions first, on the subscription](rulings/1353.md). 31 December, Bob
 
 ### Leaning, not yet firm
 
