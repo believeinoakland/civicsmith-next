@@ -24,3 +24,4 @@
 - moved READER 1: mended c9d03ebf5c; READER 2 going -> b19-moved/read-2.md (one narrow question)
 - Port: joint 40 also changes slice/assistant src/read.ts (seeing); thingsSeen of slice/project-stances answers 'withheld' for a question in an AI's words: AT MERGE look which of ours call thingsSeen. 1304 built at e116f7cda, not read: don't build versions on it till Port gives the commit.
 - b19-stale PAPER ready; BLIND READER going -> paper-read.md. Builds after joint 40; its +22 lines in substrate/obligations: agree with Port
+- versions READ (W1-W7); BUILDER of norms, norm-binding, norm-answers going (case-checks part waits for 1304's commit); its flaw 7 raised on slice/case-checks composeCase
