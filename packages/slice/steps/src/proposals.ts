@@ -265,10 +265,11 @@ export async function openRun(
   const tells = tellingTo(eyes);
   // One that the call isn't told of, taken for a place, is as one never held; one whose words went is a place still for
   // whoever would be told it, and for nobody else, to whom the id would else begin to say something then.
+  // Its step is judged as one that has words, since one of no words would be told to everybody.
   // canon:m3nb22 — A count is a disclosure
   const last = args.after === null ? null : state.row(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${args.after}`);
   const isPlace = (row: Row) =>
-    seesProposal(eyes, row) && tells(proposalOf({ ...row, work: "", why: "", reason: null })) !== null;
+    seesProposal(eyes, row) && tells(proposalOf({ ...row, work: "any", why: "", reason: null })) !== null;
   const after = last !== null && isPlace(last) ? last : null;
   const most = limitOf(args.limit, STEPS_PAGE_MAX);
   const found: OpenProposal<C.StepProposal>[] = [];

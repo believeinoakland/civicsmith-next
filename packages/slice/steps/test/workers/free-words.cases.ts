@@ -85,6 +85,23 @@ export const Cases = casesObject({
       assert.deepEqual([await told(w, "ann", true), await told(w, "bo", true)], [kept, others]);
     },
 
+  // canon:m3nb22 — A count is a disclosure
+  "a step in an AI's words is no place to read on from to whoever isn't told of it, held or gone": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const lease = await w.open(LEASE);
+    const own = await propose(w, step("Walk the harbor", lease, "It is near."), "bo");
+    const whole = await propose(w, step("Ask the clerk", lease));
+    w.here.blind.add("bo");
+    const his = [[own, "Walk the harbor", "It is near."]];
+    assert.deepEqual([await told(w, "bo", false, whole), await told(w, "ann", false, whole)], [his, []]);
+    const forgotten = await w.forget({ by: "ai-1", from: at(0) }, { ground: UNLAWFUL, by: actor("ann") });
+    assert.deepEqual(forgotten, { ok: true, value: true });
+    assert.deepEqual([await told(w, "bo", false, whole), await told(w, "ann", false, whole)], [his, []]);
+  },
+
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
   "what a member took as it was proposed, or left as it was in an edit, is theirs, and what they changed the AI's":
     async (state, env) => {
