@@ -398,6 +398,7 @@
 }
 .mk-graph .gwrap {
   display: flex;
+  position: relative;
   overflow-x: auto;
   border: var(--hair);
   background: var(--c-surface);
@@ -661,7 +662,10 @@
   grid-row: 3;
   min-height: 0;
 }
+/* Whatever scrolls is placed. A label hidden for the eye (`.sr`) hangs from the nearest box that is: from one farther out it
+   lies as far down as it stands in what scrolls, and that box scrolls too, all of Civicsmith with it. */
 .cs-frame .cs-main {
+  position: relative;
   overflow: auto;
 }
 .cs-frame .cs-dock {
@@ -679,6 +683,7 @@
   grid-template-columns: minmax(0, 1fr) var(--dock);
 }
 .mk-plainmain {
+  position: relative;
   overflow: auto;
   padding: 32px max(24px, calc((100% - 720px) / 2));
   display: grid;
@@ -688,6 +693,7 @@
   min-height: 0;
 }
 .mk-pubmain {
+  position: relative;
   overflow: auto;
   padding: 24px;
   display: grid;
@@ -1078,6 +1084,7 @@ ol.mk-lanes > li {
   align-content: start;
   max-height: calc(100vh - 2 * var(--s-4));
   max-height: calc(100dvh - 2 * var(--s-4));
+  position: relative;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1823,9 +1830,11 @@ fieldset.mk-checks .help {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   max-height: 16em;
+  position: relative;
   overflow: auto;
 }
 .tw {
+  position: relative;
   overflow-x: auto;
 }
 .cs-frame .cs-main,
@@ -2639,6 +2648,7 @@ body {
     margin: 0;
   }
   :root:root .cs-dock > footer {
+    position: relative;
     overflow: auto;
   }
 }
