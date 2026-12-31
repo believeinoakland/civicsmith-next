@@ -2,6 +2,7 @@
 // it reads otherwise to them. Ann is in project A, Bea in B, Carl in both, and Bo in none.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
+import { adoptBinding, readMoneyIngest, writeMoneyFromTable } from "@civicsmith/substrate-datasets";
 import { type MoneyFactId, sayWhetherSame, stateStanding } from "@civicsmith/substrate-money";
 import {
   type EvidenceAsk,
@@ -31,9 +32,11 @@ import {
   event,
   fireOnce,
   heldDuty,
+  identifier,
   later,
   limitedSince,
   looked,
+  PROJECT_A,
   PROJECT_B,
   page,
   payment,
@@ -137,6 +140,51 @@ const markedTo = (w: World, id: CalculationId) =>
 const MARKED = [true, ["04-05"]];
 const UNMARKED = [false, []];
 
+/** Whether a table that is stated again, in a project where one is named, is told of as the one that counts to nobody who
+ *  can't see that any more once it is hidden as given. */
+async function statedAgain(
+  s: DurableObjectState,
+  project: Id<string> | null,
+  hide: (w: World, document: string) => void,
+): Promise<void> {
+  const w = await world(s);
+  if (project !== null) w.fakes.discoverable.add(project);
+  const valid = { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: ZONE };
+  const states = async (csv: string, on: string, focus: string | null = null) => {
+    const address = capture(w, csv);
+    // Its day is the member's own word, since a finding would cite the paper, which then couldn't be limited alone.
+    const said = { standing: null, resolution: null, sourceDate: { date: day(on), reason: "Its cover says so." } };
+    const more = { vintage: { key: "paid", valid: { valid } }, capture: address, said, focus };
+    const { key } = value(await table(w, csv, [column("k")], more)).written;
+    return { key, document: w.fakes.captures.get(address)?.document ?? "" };
+  };
+  const [first, second] = [await states("k\r\na\r\n", "2025-02-03"), await states("k\r\na\r\nb\r\n", "2025-03-03")];
+  const figures = { states: { by: "latest" } };
+  const given = {
+    question: "How many were there?",
+    terms: { counts: "what was paid", population: null, definition: null, measuresOn: null, figures },
+    period: YEAR,
+    kind: "count",
+    inputs: [first, second].map(({ key }, nth) => ({ name: `t${nth}`, ref: { table: key } })),
+    recipe: null,
+    threshold: null,
+    methodNote: null,
+    evidenceOf: [],
+    focus: null,
+  };
+  const { id } = await wrote(w, createCalculation, given);
+  w.clock.set(Date.parse("2026-04-05T10:00:00Z"));
+  // Of the very same cells, so that it is the first table, and now the later one.
+  const again = await states("k\na\n", "2025-04-03", project);
+  assert.equal(again.key, first.key);
+  await pass(w);
+  assert.deepEqual(markedTo(w, id), [MARKED, MARKED, MARKED, MARKED]);
+  hide(w, again.document);
+  assert.deepEqual(markedTo(w, id), [MARKED, UNMARKED, UNMARKED, MARKED], "before the pass");
+  await pass(w);
+  assert.deepEqual(markedTo(w, id), [MARKED, UNMARKED, UNMARKED, MARKED]);
+}
+
 export const Cases = casesObject({
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
@@ -193,40 +241,57 @@ export const Cases = casesObject({
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
-  "a table that a later paper states again is told of as the one that counts to nobody who can't see that paper":
+  "a table that a later paper states again is told of as the one that counts to nobody who can't see that paper": (s) =>
+    statedAgain(s, null, limitedSince),
+
+  // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "nor is one that was stated again in a project, once that is hidden, to whoever isn't in it": (s) =>
+    statedAgain(s, PROJECT_A, (w) => w.fakes.discoverable.clear()),
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+  "a payment that a table's row states is told of to nobody who can't see the paper that says whom the row names":
     async (s) => {
       const w = await world(s);
-      const valid = { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: ZONE };
-      const states = async (csv: string, on: string) => {
-        const address = capture(w, csv);
-        // Its day is the member's own word, since a finding would cite the paper, which then couldn't be limited alone.
-        const said = { standing: null, resolution: null, sourceDate: { date: day(on), reason: "Its cover says so." } };
-        const more = { vintage: { key: "paid", valid: { valid } }, capture: address, said };
-        const { key } = value(await table(w, csv, [column("k")], more)).written;
-        return { key, document: w.fakes.captures.get(address)?.document ?? "" };
+      const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
+      await identifier(w, town, "vendor", "V-999");
+      await identifier(w, vendor, "vendor", "V-100");
+      const pairs = "local,official\r\nacme,V-100\r\n";
+      const names = capture(w, pairs);
+      const ends = [
+        column("local", "string", { role: "crosswalk_from" }),
+        column("official", "string", { role: "crosswalk_to", resolves: { space: "vendor" } }),
+      ];
+      const walk = value(await table(w, pairs, ends, { capture: names })).written.key;
+      const columns = [
+        column("vendor", "string", { role: "payee", resolves: { crosswalk: walk } }),
+        column("payer", "string", { role: "payer", resolves: { space: "vendor" } }),
+        column("amount", "number", { role: "amount", unit: "USD" }),
+        column("paid", "date", { role: "period" }),
+      ];
+      const final = { standing: "final", words: "As adopted", passage: page(captured(w)) };
+      const said = { standing: final, resolution: null, sourceDate: null };
+      const csv = "vendor,payer,amount,paid\r\nacme,V-999,1500.00,2025-03-15\r\n";
+      const { key } = value(await table(w, csv, columns, { said })).written;
+      const roles = {
+        ...{ amount: { column: "amount" }, payer: { column: "payer" }, payee: { column: "vendor" } },
+        ...{ period: { column: "paid" }, kind: { value: "payment" }, phase: { value: "actual" } },
+        ...{ stage: { value: "paid" }, basis: { value: "cash" }, currency: { value: "USD" } },
       };
-      const [first, second] = [await states("k\r\na\r\n", "2025-02-03"), await states("k\r\na\r\nb\r\n", "2025-03-03")];
-      const figures = { states: { by: "latest" } };
-      const given = {
-        question: "How many were there?",
-        terms: { counts: "what was paid", population: null, definition: null, measuresOn: null, figures },
-        period: YEAR,
-        kind: "count",
-        inputs: [first, second].map(({ key }, nth) => ({ name: `t${nth}`, ref: { table: key } })),
-        recipe: null,
-        threshold: null,
-        methodNote: null,
-        evidenceOf: [],
-        focus: null,
-      };
-      const { id } = await wrote(w, createCalculation, given);
+      const binding = await wrote(w, adoptBinding, { table: key, roles, reason: "It is so." });
+      const { ingest } = await wrote(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
+      await fireOnce(w);
+      const [row] = (await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 })).outcomes.items;
+      if (row === undefined || !("written" in row)) assert.fail("the row is written as a payment");
+      const paidOn = { period: day("2025-03-15"), fiscal: null };
+      const fact = await payment(w, town, vendor, "$900.00", false, { period: paidOn });
+      const id = await total(w, { moneyFacts: [fact] });
       w.clock.set(Date.parse("2026-04-05T10:00:00Z"));
-      // Of the very same cells, so that it is the first table, and now the later one.
-      const again = await states("k\na\n", "2025-04-03");
-      assert.equal(again.key, first.key);
+      await wrote(w, sayWhetherSame, { facts: [fact, row.written], same: true, reason: "One invoice." }, w.ctx.ada);
       await pass(w);
       assert.deepEqual(markedTo(w, id), [MARKED, MARKED, MARKED, MARKED]);
-      limitedSince(w, again.document);
+      limitedSince(w, w.fakes.captures.get(names)?.document ?? "");
       assert.deepEqual(markedTo(w, id), [MARKED, UNMARKED, UNMARKED, MARKED], "before the pass");
       await pass(w);
       assert.deepEqual(markedTo(w, id), [MARKED, UNMARKED, UNMARKED, MARKED]);

@@ -3,7 +3,7 @@
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
-import { type Table, type TableKey, tableSources } from "@civicsmith/substrate-datasets";
+import { countedThrough, type Table, type TableKey } from "@civicsmith/substrate-datasets";
 import { documentUnder, factOf, type MoneyFact, type MoneyFactId, statesOf } from "@civicsmith/substrate-money";
 import type { FiguresChosen } from "../contract.ts";
 import { chosenHeld } from "./chosen.ts";
@@ -11,7 +11,7 @@ import { heldAs, heldOrNone } from "./held.ts";
 import { type Bound, bindInput, type InputGiven, inputsHeld } from "./inputs.ts";
 import type { EvaluationRead, FiguresJudged } from "./settings.ts";
 import { text } from "./shapes.ts";
-import type { AnalysisState } from "./state.ts";
+import { type AnalysisState, asProject } from "./state.ts";
 import { type AcrossInputs, acrossInputs, factsBeside, tableTold, type Wait, wholeOf } from "./states.ts";
 
 /** A money input as bound, by which its facts are judged. */
@@ -114,11 +114,12 @@ export const toldNow = (
 ): FiguresJudged["told"] => judgedNow(state, ctx, inputs, chosen).kept.told;
 
 /** That a call reads a held calculation's figures otherwise: the first input whose it does; and the documents by which it
- *  does, that is those that its own judgment names and that the calculation's didn't, with those of every payment that
- *  members spoke of together with its own, by each of which it sees what they said, and each from which it sees declared
- *  a table that reads otherwise, or a state of the same. None where an act on its own payments alone did it; nor is an
- *  event or a line named, since to see one more only tells payments apart, and a calculation isn't made while two of its
- *  may be one. */
+ *  does, that is those that its own judgment names and that the calculation's didn't; every payment that members spoke of
+ *  together with its own, by each of which it sees what they said, by its own id, since money alone tells all that one is
+ *  seen by; and each from which it sees declared a table that reads otherwise, or a state of the same, with the project
+ *  that this was made in. None where an act on its own payments alone did it; nor is an event or a line named, since to
+ *  see one more only tells payments apart, and a calculation isn't made while two of its may be one. Nothing is named that
+ *  the call doesn't see, or no reading would be concerned by the mark. */
 export type ReadOtherwise = { readonly input: string; readonly papers: () => readonly string[] };
 
 /** Whether the call would now read a figure of a held calculation as judged otherwise, `null` where none: another
@@ -153,9 +154,8 @@ export function judgedOtherwise(state: AnalysisState, ctx: CallContext, row: Row
   };
   const papers = (): readonly string[] => {
     const given = inputs.flatMap(({ ref }) => ("moneyFacts" in ref ? ref.moneyFacts : []));
-    // Whoever can't see one of these sees no such calculation. A table's row may be read by another paper than it was then.
-    const those = [...given, ...Object.values(held.beside).flat()].filter((id) => !isOfRow(id));
-    const before = new Set<string>([...held.saidIn, ...under(those)]);
+    // Whoever can't see one of these sees no such calculation.
+    const before = new Set<string>([...held.saidIn, ...given, ...Object.values(held.beside).flat()]);
     const waiting = now.waits.flatMap(({ figures }) => figures.flatMap(({ fact }) => fact ?? []));
     const inPlay = [...given, ...Object.values(now.kept.beside).flat(), ...waiting];
     // A state of the very amount that counts is told nowhere, though it may be why that counts.
@@ -169,16 +169,22 @@ export function judgedOtherwise(state: AnalysisState, ctx: CallContext, row: Row
         ? [one.ref.table, passedBy(one) ?? []].flat()
         : [],
     );
-    const news = [
+    const facts = [...factsBeside(state, ctx, inPlay)];
+    const news: readonly string[] = [
       ...now.kept.saidIn,
       ...[...waiting, ...states.map(({ fact }) => fact)].flatMap((id) => {
         const fact = factOf(state.money, ctx, id, "all");
         return fact.ok ? saidIn(fact.value) : [];
       }),
-      ...under([...factsBeside(state, ctx, inPlay)]),
-      ...tables.flatMap((table) => tableSources(state.datasets)(ctx, table).map(({ passage }) => passage.document)),
+      ...facts,
+      // A table's row may be read by another paper now than it was then, and is seen by the first still.
+      ...under(facts.filter(isOfRow)),
+      ...tables
+        .flatMap((table) => countedThrough(state.datasets, table).flat())
+        .filter(({ project, ids }) => state.open(ctx, project) && ids.every((id) => state.sees(ctx, id)))
+        .flatMap(({ project, ids }) => [...ids, ...(project === null ? [] : [asProject(project)])]),
     ];
-    return [...new Set(news)].filter((one) => !before.has(one)).sort();
+    return [...new Set(news)].filter((one) => !before.has(one) && state.shows(ctx, one)).sort();
   };
   return { input, papers };
 }

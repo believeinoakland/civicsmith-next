@@ -40,6 +40,10 @@ import type { AnalysisStart, SheetEngine } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { EXPUNGED } from "./tables.ts";
 
+/** What stands before a project's id where a mark names it, since the record answers for no project. */
+const AS_PROJECT = "project:";
+export const asProject = (project: string): string => `${AS_PROJECT}${project}`;
+
 export class AnalysisState {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -188,6 +192,13 @@ export class AnalysisState {
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
   open(ctx: CallContext, focus: unknown): boolean {
     return focus === null || this.fence(ctx, String(focus) as Id<string>) === "open";
+  }
+
+  /** Whether the call sees one of what a mark names: a document or a row of the record; or the project that a table was
+   *  made in (`asProject`), which may be hidden afterwards. */
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  shows(ctx: CallContext, named: string): boolean {
+    return named.startsWith(AS_PROJECT) ? this.open(ctx, named.slice(AS_PROJECT.length)) : this.sees(ctx, named);
   }
 
   /** The present, to the millisecond. */
