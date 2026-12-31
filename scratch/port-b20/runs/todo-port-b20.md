@@ -47,3 +47,8 @@
 - Arch #37: third runner change recorded as a session's ruling. tools/world-drafts (tsconfig refers to 8 packages package.json lacks): mend with the next merge after the joint = with WHAT A HOLD KEPT (look first which of the two is wrong, and which suites it opens)
 - HELD WORDS half A BUILT 72f805b058 (0 needless); READER A going -> b20-kept/read-a.md. Half B still building.
 - n3d4cwks4 READER 4: SOUND, e794db4007 GIVEN TO PORT for its landing (Port closes it). All of ours for Port's landing is given.
+- n8qqnrppr (found/passages): DRAWER going -> b20-places/paper.md (reads /home/user/sm-b20-kept-b? no: /home/user/read-provision)
+- world-drafts gap mended: claude/sm-b20-drafts 2845741d48 (8 unused references out, types pass); opens the suites of the 8 packages that use the tool, so offered to PORT's landing
+- Port: n3d4cwks4 is IN br-provision-out ad1ae32fa1. sm-b20-drafts 2845741d48 waits for the CASE's landing (Port noted it). Port's list begins once 1375 is merged.
+- HELD WORDS half B BUILT 4dd0055a04 (0 needless); READER B going -> b20-kept/read-b.md. Then: merge sm-b20-kept-b into sm-b20-kept, a last reader where a mend weighed, suites of left-a + left-b once, joint pr.md; lands after Port's landing
+- half A READ, SOUND, 4cdc77c63b (comments alone mended); no more reader for A
