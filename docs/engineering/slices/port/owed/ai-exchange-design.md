@@ -397,7 +397,7 @@ It rests on the readers' reasons for the 140 answers of `claude-haiku-5-5` that 
 |---|---|---|---|
 | By the program's count, of 320 | 316 | 247 | 230 |
 
-**How far it can be trusted.** The questions and keys were written and checked by workers that are the same model, so its score is flattered. The old tests were chosen for where the other two were weak. Nobody has read Opus' sentences; reading took 17 answers from Luna and 32 from Haiku. Another account wasn't asked, since it needs tools. Luna's figures for a rule and for editions are from earlier versions of the exchange.
+**How far it can be trusted.** The questions and keys were written and checked by workers that are the same model, so its score is flattered. The old tests were chosen for where the other two were weak. Nobody has read Opus' sentences; reading took 20 answers from Luna and 32 from Haiku. Another account wasn't asked, since it needs tools. Luna's figures for a rule and for editions are from earlier versions of the exchange.
 
 **Its eight misses:**
 - **Three are a flaw of our form.** Every verdict on a rule was right, but where an exception decides, two facts of the record are needed: that the case is one of the exception, and what was done. The form asks for one sentence, Opus gave the first and the key wants the second. *Decided by the session (item 1315):* the form takes every sentence that the verdict rests on, and a member sees them all.
