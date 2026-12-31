@@ -2,9 +2,9 @@
 // sight of the question, of what was found, and of whatever the words of how it was judged may quote.
 // canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
 import type { Figure } from "@civicsmith/found-ai-gate";
-import { documentFacts } from "@civicsmith/intake-capture";
+import { documentFacts, INFORMATION_ID } from "@civicsmith/intake-capture";
 import { heldLater } from "@civicsmith/intake-gathering";
-import { composeId, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+import { composeId, type Id, type Instant, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { SetAside } from "@civicsmith/kernel-work";
@@ -79,7 +79,11 @@ export function findsIn(
   if (!Array.isArray(given)) return null;
   const read = new Set<string>();
   for (const { rows, old } of restsOf(state, run, run.work.answer, "read").values())
-    for (const id of old ? [] : readItself({ rows }, ["document", "thing"])) read.add(id);
+    if (!old) {
+      for (const id of readItself({ rows })) read.add(id);
+      // A document among the things was gone before the run read what rests on it: nobody can open it.
+      for (const id of readItself({ rows }, ["thing"])) if (!parseId(INFORMATION_ID, id).ok) read.add(id);
+    }
   if (run.over.kind !== "record") read.delete(run.over.item);
   const pass: Said[] = [];
   const failed: Json[] = [];
