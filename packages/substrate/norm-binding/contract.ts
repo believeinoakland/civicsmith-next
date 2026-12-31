@@ -1041,7 +1041,7 @@ export type MayEnd = { readonly id: Id<string>; readonly documents: readonly Id<
  *  step: every relation that ends, changes or moves it, with the documents of the norm that does; every override, and the
  *  norm that overrides, with all that may end that one; and every other version of the norm and of one that overrides it.
  *  Of each, and of the norm's own end, the event or the document that gives a day stands by itself; and what took back a
- *  vote behind one that supersedes or overrides it. What took back one behind the norm itself `takenBack` and
+ *  vote behind another version or one that overrides it. What took back one behind the norm itself `takenBack` and
  *  `BindingTurnsOn` tell, and its own first day and the days it was known in force aren't among these. Asked with the whole
  *  record's sight, for whoever leaves out what doesn't count: never kept, shown or counted. */
 // canon:3nfd2b — Norms that share an instrument key are its versions

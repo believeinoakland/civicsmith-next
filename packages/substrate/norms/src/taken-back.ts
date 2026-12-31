@@ -119,8 +119,8 @@ function startedBy(state: NormsState, ctx: CallContext, row: Row, asked: Asked):
  *  the next after it, that next one tells: this one is over still. Where such a vote enacted any other version of the norm,
  *  that tells once it has started (`until`), and until then nothing does; nor once a still later vote took back the one
  *  that enacted it, which may have left the end undone and nothing in its place (`after`). The next version of another law
- *  that ended it tells nothing: it may repeal the norm no more. Nor does a version whose first day is told only by what
- *  doesn't count (`asked`), since no day is known from which it would. */
+ *  that ended it tells nothing: it may repeal the norm no more. Nor does a version that doesn't count (`asked`), nor one
+ *  whose first day is told only by what doesn't, since no day is known from which it would. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function endTakenBack(
   state: NormsState,
@@ -137,10 +137,9 @@ export function endTakenBack(
   const all = events.length === 0 ? [] : ofEvents(state, ctx, events);
   if (all.length === 0) return [];
   const endedBy = standingOf(state, ctx, events);
-  const others = othersOf(state, ctx, row).map((one) => ({
-    one,
-    made: standingOf(state, ctx, enactedAt(state, ctx, one)),
-  }));
+  const others = othersOf(state, ctx, row)
+    .filter((one) => !isLeftOut(asked, text(one.id)))
+    .map((one) => ({ one, made: standingOf(state, ctx, enactedAt(state, ctx, one)) }));
   const inChain = others
     .filter(({ made }) => made.some((at) => endedBy.includes(at)))
     .flatMap(({ one }) =>

@@ -116,6 +116,12 @@ export const Cases = casesObject({
         [[...replaced, until, override.id], BINDS],
       ] as const)
         assert.equal(told(its, without), is, JSON.stringify(without));
+
+      const rule = await made("policy", "HSO 5/21", STANDS);
+      const enacted = { basis: { enactment: { event: enacting } } };
+      await made("policy", "HSO 5/21", ["2023-01-01", "2030-12-31"], enacted);
+      const named = mayEndBy(w.bindings, w.ctx.ann, [rule.norm.id]).map(({ id }) => String(id));
+      assert.ok(named.includes(String(undone.id)), "what took back the vote behind a version of its key alone");
     },
 
   // canon:m1nrdd — An imposition binds from the imposing law's own in-force date

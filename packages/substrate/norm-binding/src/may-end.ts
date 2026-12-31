@@ -60,7 +60,16 @@ export const mayEndBy: typeof C.mayEndBy = (bindings, ctx, asked) => {
       for (const one of [next, link ?? null]) if (one !== null) add(one, textOf(one));
     }
   };
-  const beside = (norm: NormId): readonly NormId[] => must(versionsBeside(norms, ctx, norm), "a norm's versions");
+  const named = new Set<NormId>();
+  /** The other versions of a norm but the one asked of, with what took back the votes behind them. */
+  const beside = (norm: NormId, but = norm): void => {
+    for (const version of must(versionsBeside(norms, ctx, norm), "a norm's versions")) {
+      if (version === but || named.has(version)) continue;
+      named.add(version);
+      other(version);
+      undone(version);
+    }
+  };
 
   const [steps, over] = [new Set<NormId>(), new Set<NormId>()];
   for (const norm of asked) {
@@ -69,11 +78,10 @@ export const mayEndBy: typeof C.mayEndBy = (bindings, ctx, asked) => {
     steps.add(norm);
     for (let one = state.norm(ctx, norm)?.supersededBy ?? null; one !== null; ) {
       steps.add(one);
-      undone(one);
-      for (const version of beside(one)) if (version !== norm) other(version);
+      beside(one, norm);
       one = state.norm(ctx, one)?.supersededBy ?? null;
     }
-    for (const version of beside(norm)) other(version);
+    beside(norm);
   }
   // Which overrides stand is the same on every day.
   const date = state.now().slice(0, 10);
@@ -90,7 +98,7 @@ export const mayEndBy: typeof C.mayEndBy = (bindings, ctx, asked) => {
     other(norm);
     actedOn(norm);
     undone(norm);
-    for (const version of beside(norm)) other(version);
+    beside(norm);
   }
   return [...found.values()];
 };

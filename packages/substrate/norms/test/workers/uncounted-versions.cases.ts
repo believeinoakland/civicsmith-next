@@ -205,6 +205,34 @@ export const Cases = casesObject({
       assert.deepEqual([on2([paper]).answer.reason, on2([paper]).ended], [{ takenBackBy: back.id }, OPEN]);
     },
 
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a version between, which the vote that ended the one before enacted, doesn't say that this one is over still where it counts for nothing, once the vote that enacted the next was taken back too":
+    async (s) => {
+      const w = await world(s);
+      const [ending, back, again] = [
+        await event(w, "2024-06-01", "vote"),
+        await event(w, "2025-01-01", "vote"),
+        await event(w, "2025-06-01", "vote"),
+      ];
+      const doc = captured(w);
+      const period = { start: on("2020-01-01", page(doc, 0)), end: { stated: true, event: ending.id } };
+      const old = await norm(w, { citation: "P.E.B.L. § 62", period }, doc);
+      const follows = (before: Norm, from: string, by: typeof ending) =>
+        held(w, "P.E.B.L. § 62", [from, null], { basis: { enactment: { event: by.id } }, supersedes: before.id });
+      const between = await follows(old, "2024-06-01", ending);
+      await follows(between, "2025-03-01", back);
+      const reverses = (from: typeof ending, to: typeof ending) => {
+        const attestation = { testimony: { basis: "The minutes say so.", date: null } };
+        return wrote(w, relateEvents, { from: from.id, to: to.id, kind: "reverses", attestation });
+      };
+      await reverses(back, ending);
+      const { id } = await reverses(again, back);
+      const told = (uncounted: readonly string[]) => alone(w, old, uncounted, "2026-01-01").answer;
+      assert.equal(told([]).answer, "not_in_force");
+      assert.deepEqual(told([between.id]).reason, { takenBackBy: again.id });
+      assert.equal(told([between.id, id]).answer, "not_in_force", "by the letter that counts, the next tells");
+    },
+
   // canon:3nfd2b — Norms that share an instrument key are its versions
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "the versions beside a norm are those of its key and those it is linked to, and none that only a hidden one leads to":
