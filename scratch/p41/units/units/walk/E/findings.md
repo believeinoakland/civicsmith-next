@@ -156,3 +156,27 @@
 - Pictures: prog-done.png, matter.png
 
 (E27 was withdrawn by the walker: "Follow from here" on that page does lead to the case.)
+
+## E28 — Two people of different names are "claimed the same person, because both have the same name", grade C (weight 1, of two named persons)
+- `/app/person/ENT-2026-0016` (Nell Orrin) › Say whether another record is this person › Nell Achterberg; "Claimed the same person"; "Their names, in two passages": told-in-confidence.csv, csv!A1:C3 (which names nobody) and minutes-2026-03-09.pdf page 1; grade C, as ann. Taken at once. Both pages then say: "Subject match **C** / Nell Achterberg · Claimed the same person, **because both have the same name**".
+- They don't: Nell Orrin sells fish and sues the City; Nell Achterberg is a Selectwoman. Neither record nor passage has a name in common. The sentence is Civicsmith's own, not the member's, and the letter C is what "a name alone" earns (ff5qgg), so it stands above a member's word (D).
+- Should: a claim on names refused, or held at D, where the two names aren't alike and the passages don't hold them; and words that say only what was compared, as "not the same" has them ("by their names, which were compared").
+- Cause of the words: `ui/subjects/src/person-same.ts:59-65` (`BECAUSE.name`).
+- Seen in the output of scripts/71.ts, both pages; no picture of ann's page.
+
+## E29 — A member's claim that is withdrawn by another leaves no trace and nobody is told (weight 3)
+- `/app/person/ENT-2026-0007`, as ben: "Withdraw this claim" at ann's "T. Fenn · Claimed the same person", with a reason. The page then: "No member has said that another record is this person." Ann had said so. No "Withdrawn: 1", as withdrawn facts and positions on the same page have, no reason, no name. Ann's queue has nothing of it.
+- Should: c8rw4e "corrects a wrong match going forward, **with notice**".
+- Picture: ben-withdrew.png
+
+## E30 — A row on People doesn't say what the canon's entry asks (weight 3)
+- `/app/people`, as ann. 3j471j: "each row with who they are today, how many documents, questions and projects name them and when the newest was added, those in the member's projects first", and a filter by project. There are the count of documents and the day it was added; nothing of questions or projects, no filter by project, and no order by the member's projects. (OWED.md:102 speaks of the count of documents alone.)
+
+## Small ones (weight 4)
+- E31: `/app/timeline/ENT-2026-0005` with "Add who took part" open has two fields of the same id (`field-whom-words`), that form's and that of "Show something else beside it": the second's label points at the first.
+- E32: `/app/timeline/…` › Show certain days only, from 2026-09-10 until 2026-09-01: "This could not be read. That is not a date that can be read." Both can be; they are in the wrong order.
+- E33: a passage of a table is named "csv!A1:C3" on a person's page (told-in-confidence.csv).
+- E34: on a person's page an event's source reads "from a date that a document states", with no link to the document (`/app/person/ENT-2026-0007`, "Signing · Signed it").
+
+## Seen as good, so that nobody looks again
+- Gil: 26 addresses of people, timelines and cases beside Ann's own view. The action of Pier 7 on the Town Clerk's timeline, a position, a name and a same-person claim that rest on told-in-confidence.csv, with their reasons, are not shown to him nor hinted at; Explore counts fewer chains for him. Somebody with no account gets the front page at every address, one that doesn't exist included.

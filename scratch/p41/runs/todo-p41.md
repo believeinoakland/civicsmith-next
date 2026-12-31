@@ -32,3 +32,8 @@
 - 22:22 PORT B #22 YES to the split: money (claude/sm-b22-money), replies (claude/sm-b22-replies): action-dates, filings, ui/action theirs. OWE it: the look of the mark 'not in the paper' for ui/subjects, before it lands that.
 - 22:23 1404 ON MAIN (ec5dece4cf, item 1343). Our 'keeping' may begin.
 - 22:24 ARCH: weight 1 first; it would give nyx6y9cwn n6djvgkq5 n99eszxb2 to us; ANSWERED: they stay with Port B, which began, unless told otherwise. nbmr4bwz5 (ui/wizards, words Bob approved): NOT built before Arch has told Bob; write Arch what changes. Weight 3+4 after, one landing a screen. Next free item 1346. Tell Arch at 42% of context.
+- 22:31 PORT B may change slice/action letters.ts, ui/shell given.ts; raises + perhaps mends slice/escalation evaluateResponse ('nothing came back' though a reply is held, w1).
+- 22:31 CASE hidden-record FIRST READING bb460f4f23 (weighed: several); needs a SECOND reader (moved.ts, dutyIn, origins.ts first). STARTED claude/br-walk-find (nm7bztj1d n5nfnn1eh n1w2k56g9 n8rh445th n6xsf3nf9). NEXT SLOTS: br-walk-keeping, case's second reader, gather E and B.
+- 22:33 B WALKED (40 min): 19 findings, w1 B18 (words met by 1404; the rest = qyfx52fbd), w2 B12. STARTED claude/br-walk-keeping. NEXT: case's second reader; gather E + B when E ends.
+- 22:34 ARCH: Bob answered qxqcyc4vf 'As recommended' (item 1346; nothing to change). The hold question is now qwpb2eabb: BUILD NOTHING MORE on what a hold covers or refuses (n02grms00 too) until he answers. So B18's rest waits.
+- 22:39 E WALKED (56 min): 33 findings, 3 w1 (E20 E21 E28), 7 w2; E22 likely w1 (typed day told as the order's, nn6yvdcws's cause). ALL SEVEN GROUPS WALKED 20:52-22:4x. Suites may run here again. STARTED gatherer of E + B.
