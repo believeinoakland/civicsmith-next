@@ -21,11 +21,11 @@ import { bindingChangesSeen } from "@civicsmith/substrate-norm-binding";
 import { normChangesSeen } from "@civicsmith/substrate-norms";
 import { lastOfficeAct, officeReadings, tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
-import { isStaleHere } from "./calculations.ts";
+import { calculationHere } from "./calculations.ts";
 import { counselIn, type Found, filesOutdated, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
 import { derivedMark } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
-import { dutyApart, endKey, isApartNoMore } from "./ended.ts";
+import { apartInNothing, dutyApart, endKey } from "./ended.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
@@ -267,13 +267,17 @@ const TOLD: Told = {
         ),
       );
     const isTexts = !isNamed && declared !== null && bearsOnText(state, declared, pins);
-    if (isNamed || isVersion || isTexts === true) {
+    const isOut = named.some((norm) => pins.out.includes(norm));
+    if (isNamed || isVersion || isTexts === true || isOut) {
       const own = ownSightOfRules(state, draft.project);
-      if (normChangesSeen(state.given.norms, own, [entry.position])[0] === "seen")
-        looking.move("standard_misstated", "standard_changed");
-      else hiddenMoved(looking, pins, named, isTexts === true);
+      if (normChangesSeen(state.given.norms, own, [entry.position])[0] !== "seen")
+        hiddenMoved(looking, pins, isTexts === true);
+      else {
+        if (isNamed || isVersion || isTexts === true) looking.move("standard_misstated", "standard_changed");
+        looking.untold ||= isOut;
+      }
     }
-    looking.untold ||= isTexts === null || named.some((norm) => pins.out.includes(norm));
+    looking.untold ||= isTexts === null;
   },
   bindings: (looking, { pins, draft }, entry, state) => {
     const isNamed = entry.norms.some((norm) => pins.norms.includes(norm));
@@ -281,7 +285,7 @@ const TOLD: Told = {
     const own = ownSightOfRules(state, draft.project);
     if (bindingChangesSeen(state.given.bindings, own, [entry.position])[0] === "seen")
       looking.move("standard_misstated", "standard_changed");
-    else hiddenMoved(looking, pins, entry.norms);
+    else hiddenMoved(looking, pins);
   },
   // From a position that was purged the feed begins again, and tells of acts that the case was composed after.
   lens: (looking, { pins, draft, at }, entry) => {
@@ -331,17 +335,15 @@ const TOLD: Told = {
     looking.moveAt(check, cause, material);
   },
 };
-/** Something recorded of a norm of the case by what not all the project may see. Of a rule by which the case measures or
- *  judges it is told by itself whether that makes a difference on the days by which the case tells it (`isRuleApart`), and
- *  where it makes none nobody is told that it came. Of any other, as one that only a duty rests on, or one whose text the
- *  case has, and in a case of the form before, which doesn't say by which days, only judging the case again tells. */
+/** Something recorded of a norm of the case, or of one that it names as left out, by what not all the project may see. Whether that makes a
+ *  difference to what the case says is asked by itself (`apartMoved`): of a rule by which the case measures or judges, on
+ *  the days by which it tells it, and of the law of a cited duty; of any other norm the case doesn't say whether it was in
+ *  force. Where it makes none nobody is told that it came. Of a norm whose text the case has, whether that may go, and in a
+ *  case of the form before, which doesn't say by which days, only judging the case again tells. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-function hiddenMoved(looking: Looking, pins: Pins, named: readonly string[], isTexts = false): void {
-  const isOfBefore = pins.rulesStood.some(({ on }) => on === null);
-  const isAsked = (norm: string): boolean =>
-    pins.rulesStood.some((one) => one.norm === norm) || pins.measured.some(({ norms }) => norms.includes(norm));
-  looking.untold ||= isTexts || isOfBefore || named.some((norm) => pins.norms.includes(norm) && !isAsked(norm));
+function hiddenMoved(looking: Looking, pins: Pins, isTexts = false): void {
+  looking.untold ||= isTexts || pins.rulesStood.some(({ on }) => on === null);
 }
 const EVIDENCE = {
   credit: ["person_without_basis", "credit_changed"],
@@ -556,15 +558,14 @@ function apartMoved(
     const finding = pins.findings.find((one) => one.question === question)?.key;
     const stated = document.chain.find((one) => one.key === finding)?.legs[leg];
     const due = stated !== undefined && "occurrence" in stated ? stated.occurrence.due : null;
-    const { obligation } = target;
-    const now = looking.ask(() => dutyApart(state, project, { obligation, by, due }, today), null);
+    const now = looking.ask(() => dutyApart(state, project, { ...target, by, due }, today), null);
     if (now === null) continue;
     const key = endKey(target);
     const isSaid = pins.conflicts.some((one) => one.candidate === key && one.finding === question);
     compared(`apart ${question} ${leg}`, apart, now);
     // Of a conflict that none of the three told as the case was prepared, only judging it again tells.
-    const wasTold = apart === null || !isApartNoMore(apart);
-    if (isSaid && wasTold && isApartNoMore(now)) moved(question);
+    const none = apartInNothing(state, project, target);
+    if (isSaid && apart !== none && now === none) moved(question);
   }
   for (const { finding, determination, ...act } of pins.actsStood)
     if (looking.ask(() => isActApart(state, project, act), act.apart) !== act.apart) moved(finding);
@@ -622,13 +623,17 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     looking.untold ||= now === null || now !== (after?.marks.grounds ?? mark);
     looking.marks.grounds = now;
   }
-  for (const { calculation, mark, staleHere } of pins.calculations) {
-    const now = looking.ask(() => standingMark(given.analysis, calculation as Id<"CALC">), null);
-    const isStale = staleHere === null ? null : looking.ask(() => isStaleHere(state, project, calculation), null);
-    if (
-      !markStands(looking, after, `calculation ${calculation}`, mark, now) ||
-      (isStale !== null && isStale !== staleHere)
-    )
+  for (const { calculation, mark, here } of pins.calculations) {
+    const key = `calculation ${calculation}`;
+    const now = looking.ask(
+      () =>
+        here === null
+          ? standingMark(given.analysis, calculation as Id<"CALC">)
+          : calculationHere(state, project, calculation),
+      null,
+    );
+    // Of one that the project's own sight has no more only judging the case again tells.
+    if (!markStands(looking, after, key, here ?? mark, now))
       looking.move("calculation_misstated", "calculation_changed", { calculation: calculation as Id<"CALC"> });
   }
   for (const { question, leg, target, ended, by, mark } of pins.derived) {

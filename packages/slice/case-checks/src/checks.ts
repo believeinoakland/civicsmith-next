@@ -380,13 +380,13 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     const marks = new Map(now.pins.calculations.map((one) => [one.calculation, one]));
     // How it is disclosed is the draft's to say, and whether it was made again alike was judged as it was prepared.
     const said = (one: CaseDocument["calculations"][number] | undefined) => ({ ...one, disclosed: null });
-    return kept.calculations.flatMap(({ calculation, mark, stale }) => {
+    return kept.calculations.flatMap(({ calculation, mark, stale, here }) => {
       const other = marks.get(calculation);
       if (other === undefined) return [];
       const [was, is] = [document, now.document].map(({ calculations }) =>
         calculations.find((one) => one.calculation === calculation),
       );
-      const isSame = mark === other.mark && stale === other.stale;
+      const isSame = here === null ? mark === other.mark && stale === other.stale : here === other.here;
       return isSame && (is === undefined || same(said(was), said(is))) ? [] : [{ calculation: calculation as never }];
     });
   },

@@ -435,10 +435,7 @@ function derivedPinned(
 ): void {
   const { state, project, rests } = making;
   const mark = derivedMark(state, project, { target, ended, by });
-  const apart =
-    target.kind === "occurrence"
-      ? dutyApart(state, project, { obligation: target.obligation, by, due }, dayOf(making))
-      : null;
+  const apart = target.kind === "occurrence" ? dutyApart(state, project, { ...target, by, due }, dayOf(making)) : null;
   rests.derived.push({ question, leg, target, ended, mark, by, apart });
 }
 /** A mark over all that a case states of a connection or an occurrence that can be told at once: another once it is

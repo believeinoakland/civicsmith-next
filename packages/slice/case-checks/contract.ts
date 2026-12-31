@@ -579,16 +579,20 @@ export type CaseMoved = {
  *  shipped no more (`ruleFiles`) is `determination_changed`.
  *
  *  An entry of a feed that names something the case states is a cause, without comparing whether it reads the same
- *  again. Six don't say so much:
+ *  again. Seven don't say so much:
  *  - *Who gave a document may be told otherwise* (`sources`), after the position of the mark: a cause where the case
  *    shows or withholds its source; of any other document it is `untold`.
  *  - *A conflict changed:* a cause where the case states it, or where it is a duty not resolved or one held irreconcilable
  *    and a finding of the case holds one of its sides; `untold` where a side stands in a document that a leg cites, at
  *    another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over a hidden
  *    project has judged is in no feed, and signing refuses no case for it. That something not open to all the project
- *    tells the end of a cited duty's law otherwise (`EndUnshown`), or how a rule stood (`RuleUnshown`), is in no feed
- *    either: `conflict_moved` once it does no more, and nothing where it only tells another day. Of a rule it is
- *    `untold` once the two differ otherwise than as the case was composed, since such a conflict may have come to be;
+ *    tells a cited duty otherwise (`EndUnshown`), or a rule or an act (`RuleUnshown`), is in no feed either:
+ *    of a rule or an act `conflict_moved` once it is told otherwise and wasn't as the case was composed, or is no more; of a duty
+ *    `conflict_moved` once nothing tells its law or its day otherwise any more, and `untold` at any other change of that,
+ *    since such a conflict may have come to be.
+ *  - *What was recorded of a standard that the project's own sight doesn't see:* nothing, since whether it makes a
+ *    difference is asked so; `untold` where it is a norm whose text the case may have. And of a calculation that the project
+ *    reads, only how it stands by that sight is asked: that something else moved it is told to nobody.
  *  - *Something of a document held back from a rule* (any feed, by its id, or by that of what it came in): `untold`,
  *    since the case might state more now.
  *    It is never a cause, nor `expunged`: the case says nothing of that document.

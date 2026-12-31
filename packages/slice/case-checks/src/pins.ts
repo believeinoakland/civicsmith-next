@@ -120,17 +120,18 @@ export type Pins = {
     readonly readInPart: boolean;
   }[];
   readonly acknowledged: readonly number[];
-  /** `stale`: an input read otherwise to its owner already as the case was composed; `staleHere`, the same by what is open
-   *  to all the project, `null` where that has no such calculation, or a case of the form before doesn't say. */
+  /** `mark`: how it stood by the whole record; `stale`: an input read otherwise to its owner already as the case was
+   *  composed; `here`, the mark of how it read by what is open to all the project, by which alone it is asked after
+   *  (`calculationHere`), `null` where that has no such calculation, or a case of the form before doesn't say. */
   readonly calculations: readonly {
     readonly calculation: string;
     readonly mark: string | null;
     readonly stale: boolean;
-    readonly staleHere: boolean | null;
+    readonly here: Sha256Hex | null;
   }[];
   /** Each connection and each occurrence that a leg names, whether the law or order of that had ended first, and the mark
    *  by which it stood (`derivedMark`), `null` where that couldn't be told. And of an occurrence what set it running, as
-   *  the project's own papers have it, and what something not open to all the project then told
+   *  the project's own papers have it, and the mark of what something not open to all the project then told
    *  otherwise of it (`dutyApart`); `null` for a connection, and where a case of the form before doesn't say. */
   readonly derived: readonly {
     readonly question: string;
@@ -139,7 +140,7 @@ export type Pins = {
     readonly ended: boolean;
     readonly mark: Sha256Hex | null;
     readonly by: SetRunning | null;
-    readonly apart: string | null;
+    readonly apart: Sha256Hex | null;
   }[];
   /** Each body or office it names from the record, with the one read in its place (`readAs` of `making.ts`): itself, but
    *  for an office that an administrator corrected. */
@@ -268,7 +269,7 @@ export function pinsOf(kept: C.CasePins): Pins | null {
 }
 type Without<List extends readonly unknown[], Key extends string> = readonly Omit<List[number], Key>[];
 type Before = Omit<Pins, "form" | "calculations" | "derived" | "rulesStood" | "actsStood"> & {
-  readonly calculations: Without<Pins["calculations"], "staleHere">;
+  readonly calculations: Without<Pins["calculations"], "here">;
   readonly derived: Without<Pins["derived"], "by" | "apart">;
   readonly rulesStood: readonly (Pick<Pins["rulesStood"][number], "norm" | "body" | "path"> & object)[];
 };
@@ -278,7 +279,7 @@ type Before = Omit<Pins, "form" | "calculations" | "derived" | "rulesStood" | "a
 const fromBefore = (kept: Before): Pins => ({
   ...kept,
   form: 10,
-  calculations: kept.calculations.map((one) => ({ ...one, staleHere: null })),
+  calculations: kept.calculations.map((one) => ({ ...one, here: null })),
   derived: kept.derived.map((one) => ({ ...one, by: null, apart: null })),
   measured: kept.measured.map((one) => ({ ...one, mark: null })),
   rulesStood: kept.rulesStood.map(({ norm, body, path }) => ({

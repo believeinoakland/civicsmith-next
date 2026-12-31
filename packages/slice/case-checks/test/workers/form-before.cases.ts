@@ -25,7 +25,7 @@ function asBefore(pins: C.CasePins): C.CasePins {
     ...each("rulesStood", ({ norm, body, path }) => ({ norm, body, path, mark }) as Written),
     ...each("measured", (one) => ({ ...one, mark })),
     ...each("derived", ({ by: _by, apart: _apart, ...one }) => one),
-    ...each("calculations", ({ staleHere: _here, ...one }) => one),
+    ...each("calculations", ({ here: _here, ...one }) => one),
   } as unknown as C.CasePins;
 }
 

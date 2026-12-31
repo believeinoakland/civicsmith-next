@@ -143,18 +143,22 @@ function rested(making: Making, { id, status }: Held, inputs: readonly Calculati
     if (digest !== null) making.files.push({ sha256: digest, calculation: id, is: "input" });
   making.places.set(citeKey({ to: "calculation", calculation: id }), { to: "calculation", calculation: id });
   const mark = standingMark(making.state.given.analysis, id);
-  const staleHere = isStaleHere(making.state, making.project, id);
-  making.rests.calculations.push({ calculation: id, mark, stale: status === "stale", staleHere });
+  const here = calculationHere(making.state, making.project, id);
+  making.rests.calculations.push({ calculation: id, mark, stale: status === "stale", here });
 }
 
-/** Whether a calculation reads otherwise than it was computed over by what is open to all the project; `null` where that has
- *  no such one. By its own mark alone, which comes and goes some time after, one that reads again as before would be told as
- *  it was. */
+/** The mark of how a calculation stands as the project's own sight reads it: its note, what its checks came to, whether it
+ *  reads otherwise than it was computed over, and its workbook's bindings and checks; `null` where that has no such one. By `standingMark`,
+ *  which goes by the whole record, some time after, an input that only a paper not open to all the project moves would be
+ *  told to its owners, and one that reads again as before wouldn't be. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export function isStaleHere(state: State, project: Id<string>, id: string): boolean | null {
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function calculationHere(state: State, project: Id<string>, id: string): Sha256Hex | null {
   const read = calculationForCase(state.given.analysis, ownSightOfRules(state, project), id);
-  if (read.ok) return read.value.calculation.status === "stale";
-  return read.code === "calculation_stale" ? true : null;
+  if (!read.ok && read.code !== "calculation_stale") return null;
+  const { calculation = null, workbook = null } = read.ok ? read.value : {};
+  const stands = calculation === null ? "calculation_stale" : [calculation.status, calculation.methodNote, workbook];
+  return state.under(project, `calculation ${id} ${canonicalJson(asJson(stands))}`);
 }
 
 /** The publisher's words on a workbook that wasn't recomputed, or that nobody could wholly. */
