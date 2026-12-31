@@ -250,6 +250,8 @@ export async function recorded(
   );
   on.plan = [plan];
   const finding = await heldFinding(ann, project, papers["the minutes' page"] ?? "");
+  // With no finding of a case, the screen opens on the making of a determination.
+  on.matter = ["new"];
   if (finding !== null) await determined(finding);
   async function determined(finding: object): Promise<void> {
     const determination = await done(
@@ -314,10 +316,11 @@ export async function recorded(
     new TextEncoder().encode("The gate of Pier 7 was locked on Tuesday, and nothing was posted on it.\n"),
     ["material", "file"],
   );
-  const waiting = await ann.does<{ items: readonly { item: string }[] }>("inbox", {
+  const waiting = await ann.does<{ items: readonly { item: string; source: string }[] }>("inbox", {
     ...{ kind: null, status: "new", order: "received", descending: true, after: null, limit: 10 },
   });
   on.inbox = [waiting.items[0]?.item ?? ""];
+  on.source = [waiting.items[0]?.source ?? ""];
 
   for (const id of [
     "project",
@@ -329,8 +332,17 @@ export async function recorded(
     "start-action",
   ])
     on[id] = [project];
-  for (const id of ["document", "find-in", "source"]) on[id] = [papers["minutes-2026-09-14.pdf"] ?? ""];
-  on.watched = [papers["the potholes' page"] ?? ""];
+  for (const id of ["document", "find-in"]) on[id] = [papers["minutes-2026-09-14.pdf"] ?? ""];
+  const watch = await done(
+    ann,
+    "watch_document",
+    {
+      document: papers["the potholes' page"],
+      ...{ project: null, page: "as_served", archiveSave: "declined", until: null },
+    },
+    (said) => (said.watch as Said).watch,
+  );
+  on.watched = [watch];
   on.archive = [papers["clerks-bundle.zip"] ?? ""];
   on.file = [papers["invoice-infected.txt"] ?? ""];
   on.members = ["ben"];
