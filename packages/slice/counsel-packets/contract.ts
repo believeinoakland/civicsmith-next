@@ -586,7 +586,7 @@ export const packets: Op<
 export type PacketWithheld = "packet_withheld";
 /** Takes a packet, a version, how the caller is credited and that they were told that what leaves can't be called back;
  *  and answers its file, for one who may see that version whole: the canonical JSON of the packet, its marks in it,
- *  but for `seen`, what is told of removals, why a blank has no value or a norm no statement, the proposals, and every member who wrote anything:
+ *  but for `seen`, whether something moved, what is told of removals, why a blank has no value or a norm no statement, the proposals, and every member who wrote anything:
  *  it names none, says that something is gone and never what, says of a theory only whether the machine proposed it, and of another team's finding whose it is and when it was accepted, as
  *  `FaceDisclosure` of `slice/filings` does; and the stamp over its bytes (`stampFor` of `slice/filings`), with the bar
  *  and the stake of its project. What its action says of itself is looked through once more (rule: words that accuse),

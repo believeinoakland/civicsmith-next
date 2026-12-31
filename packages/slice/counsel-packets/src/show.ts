@@ -363,12 +363,14 @@ const restsOutside = (rests: RestsOn): object => {
   const { team, case: of, edition, shown, says, accepted } = rests.work;
   return { ...rests, work: { team, case: of, edition, shown, says, acceptedAt: accepted.at } };
 };
-/** What the file of a version says: all that is read of it, but how it read, which is for an act over it, what is told of
- *  removals and why a blank has no value or a norm no statement, which are that call's, the proposals, and any member: who takes it out says
- *  how they are credited, and nobody else was asked. */
+/** What the file of a version says: all that is read of it, but how it read, which is for an act over it; whether
+ *  something moved, what is told of removals and why a blank has no value or a norm no statement, which are that call's,
+ *  and would tell others of what they may not see; the proposals; and any member: who takes it out says how they are
+ *  credited, and nobody else was asked. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function outsideOf(shown: C.PacketShown, holds: Holds): object {
   const { brief } = holds;
-  const { seen: _seen, by: _by, holds: _holds, ...head } = shown;
+  const { seen: _seen, moved: _moved, by: _by, holds: _holds, ...head } = shown;
   const { removed: _removed, ...said } = holds;
   return {
     ...head,

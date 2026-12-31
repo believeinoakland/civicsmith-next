@@ -63,6 +63,15 @@ export const Cases = casesObject({
       const hidden = await repealedUnseen(w, "Order 1", one.norm);
       const rule = [one.norm, null];
       assert.deepEqual([await told(w, packet, "ann"), await told(w, packet, "bo")], [[rule], []]);
+      // It moved the packet for the one alone, and no file tells the other of it.
+      const were = [await read(w, packet, 1, "ann"), await read(w, packet, 1, "bo")];
+      assert.deepEqual(
+        were.map((one) => one.packet.moved),
+        [true, false],
+      );
+      const before = await file("ann", 1);
+      assert.equal(before, await file("bo", 1));
+      assert.ok(!("moved" in JSON.parse(before)));
       // The assistant works by what the member who started it sees, and is told nothing.
       assert.deepEqual([await told(w, loose.packet, "ann"), await told(w, loose.packet, AI)], [[rule], []]);
 
