@@ -236,7 +236,7 @@ test("asked twice, and they differ: a third settles it that comes to one of the 
   const third = said.get("third") ?? "";
   assert.ok(
     third.startsWith(
-      `S2\nTwo readings of this passage were given: '{"for":[],"against":["S2.3"]}' and '{"for":[],"against":[]}'. Either may be right, or neither. Read the passage whole and answer for yourself, giving the sentences that show it.`,
+      `S2\nTwo readings of this passage were given: '{"for":[],"against":[]}' and '{"for":[],"against":["S2.3"]}'. Either may be right, or neither. Read the passage whole and answer for yourself, giving the sentences that show it.`,
     ),
   );
   assert.ok(!third.includes('"S1"'));

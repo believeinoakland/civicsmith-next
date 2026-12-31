@@ -3,7 +3,7 @@
 // stood after each later one, and the end. Without `--real-ai` nothing leaves this machine, and a stand-in answers.
 //
 //   node --no-warnings tools/ai-first-tests/exchange.ts --papers=<folder of the material> --out=<folder outside the repository>
-//        [--way=exchange|plain] [--forms=<a,b>] [--items=<0,4>] [--rules=<set>] [--stand-in=good|mends|never|gives_up|odd] [--print] [--real-ai] [--store=<path of canon.mjs>]
+//        [--way=exchange|plain] [--forms=<a,b>] [--items=<0,4>] [--rules=<set>] [--stand-in=good|mends|never|gives_up|odd|differs] [--print] [--real-ai] [--store=<path of canon.mjs>]
 //
 // `--rules=<set>` tells the AI the rules of a set of `rule-sets.ts` in place of the approved ones, in this run alone.
 // `--way=plain` asks the same items in the old way, by `trial.ts` itself, one test after another, within the same ceiling.
@@ -314,7 +314,9 @@ await store?.close();
 
 // ---- What came of it
 if (given.includes("--print")) for (const { item, calls } of came) for (const { id, said, told, reply } of calls) console.log(`\n=== ${item} ${id}\n--- told\n${told}\n--- said\n${said}\n--- reply\n${reply.text}`);
-const isRight = (one: Judged | undefined): boolean => one !== undefined && one.failed.length === 0;
+/** Whether no answer of it is wrong, but one is open: that the first one's stands beside it doesn't make it right. */
+const isUnsettled = (one: Judged | undefined): boolean => one?.papers !== undefined && one.papers.wrong.length === 0 && one.papers.open.length > 0;
+const isRight = (one: Judged | undefined): boolean => one !== undefined && one.failed.length === 0 && (one.papers?.open.length ?? 0) === 0;
 console.log(`${MODEL}, ${isReal ? "asked" : `the stand-in ${standIn}`}; ${PROTOCOL}, codes ${CODES_VERSION}, rules ${rules.name}@${rules.version}, at most ${LIMITS.tries} tries`);
 for (const form of forms) {
   const own = came.filter((one) => one.form === form && one.isWhole);
@@ -324,11 +326,12 @@ for (const form of forms) {
   }
   const calls = own.flatMap((one) => one.calls);
   const [first, last] = [own.filter(({ after }) => isRight(after[0])), own.filter(({ after }) => isRight(after.at(-1)))];
+  const unsettled = own.filter(({ after }) => isUnsettled(after.at(-1)));
   const names = (some: readonly Came[]): string => (some.length === 0 ? "0" : `${some.length} (${some.map(({ item }) => item.slice(form.length + 1)).join(",")})`);
   const after = Array.from({ length: LIMITS.tries }, (_, n) => own.filter((one) => isRight(one.after.findLast((judged) => judged.try <= n + 1))).length);
   const [cost, seconds] = [sum(calls.map((one) => one.cost ?? 0)) / 1e9, sum(own.map(({ ms }) => ms)) / 1000];
   const per = (whole: number, of: number): string => (of === 0 ? "none" : `${whole.toFixed(5)}`);
-  console.log(`${form}: ${own.length} asked; right at first ${first.length}, at the end ${last.length}; saved ${names(last.filter((one) => !first.includes(one)))}, spoiled ${names(first.filter((one) => !last.includes(one)))}`);
+  console.log(`${form}: ${own.length} asked; right at first ${first.length}, at the end ${last.length}; saved ${names(last.filter((one) => !first.includes(one)))}, spoiled ${names(first.filter((one) => !last.includes(one) && !isUnsettled(one.after.at(-1))))}${unsettled.length === 0 ? "" : `, open ${names(unsettled)}`}`);
   console.log(`  right after try 1 to ${LIMITS.tries}: ${after.join(" ")}; ended ${[...Map.groupBy(own, ({ outcome }) => outcome?.ended)].map(([why, some]) => `${why} ${some.length}`).join(", ")}; elements handed over as lacking ${sum(own.map(({ outcome }) => outcome?.lacking.length ?? 0))}`);
   console.log(`  per exchange: ${(calls.length / own.length).toFixed(1)} calls, ${Math.round(sum(calls.map(({ reply }) => reply.input ?? 0)) / own.length)} tokens in, ${Math.round(sum(calls.map(({ reply }) => reply.output ?? 0)) / own.length)} out, $${per(cost / own.length, 1)}, ${(seconds / own.length).toFixed(1)} s; per right answer: $${per(cost / Math.max(1, last.length), last.length)}, ${per(seconds / Math.max(1, last.length), last.length)} s${calls.some((one) => one.cost === null) ? "; the cost of some calls isn't stated" : ""}`);
   console.log(`  of it: ${[...Map.groupBy(calls, ({ purpose }) => purpose)].map(([purpose, some]) => `${purpose} ${some.length} calls $${(sum(some.map((one) => one.cost ?? 0)) / 1e9).toFixed(5)}`).join("; ")}; repairs ${JSON.stringify(own.map(({ outcome }) => outcome?.repairs ?? {}).reduce((a, b) => ({ ...a, ...Object.fromEntries(Object.entries(b).map(([one, many]) => [one, (a[one] ?? 0) + many])) }), {}))}`);
@@ -343,7 +346,7 @@ for (const form of forms) {
       console.log(`  ${said.padEnd(16)} | ${sum(all.map(({ papers: one }) => one.of)) - wrongPapers - openPapers}, ${wrongPapers}, ${openPapers} | ${all.length - wrong - open}, ${wrong}, ${open} | ${sum(all.map((one) => one.calls))} | ${sum(all.map((one) => one.input))} | ${sum(all.map((one) => one.output))} | ${(sum(all.map((one) => one.ms)) / 1000 / all.length).toFixed(1)}`);
     }
   }
-  for (const one of own) if (!isRight(one.after.at(-1))) console.log(`    ${one.item}: ${one.after.at(-1)?.failed.join("; ")}`);
+  for (const one of own) if (!isRight(one.after.at(-1))) console.log(`    ${one.item}: ${[...(one.after.at(-1)?.failed ?? []), ...(one.after.at(-1)?.papers?.open ?? []).map((id) => `${id} open`)].join("; ")}`);
 }
 const lost = all.length - came.filter(({ isWhole }) => isWhole).length;
 if (lost > 0) console.log(`!!! ${lost} of ${all.length} didn't come through${ended === null ? "" : `: ${ended}`}`);

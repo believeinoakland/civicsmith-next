@@ -1,6 +1,6 @@
 // Stand-ins for an AI, to try the exchange with no money. They alone are given an item's key. Each answers in the exchange's
 // own form: one well; one that leaves some out first and gives them once they are sent back; one that never gives them; one
-// that says of them that the sources leave them open; and one whose forms are odd and plain.
+// that says of them that the sources leave them open; one whose forms are odd and plain; and one whose two askings differ.
 import { type JsonValue, type Kind, LEFT_OPEN, type Message, sentencesOf } from "../../packages/found/ai-exchange/contract.ts";
 import type { Expect, Item, Reply } from "../../packages/found/ai-gate/contract.ts";
 import { holds } from "../../packages/found/ai-gate/src/text.ts";
@@ -106,5 +106,15 @@ export const ANSWERERS = {
     as: (values, { message }) => JSON.stringify(message?.purpose === "again" ? { ...values, [LEFT_OPEN]: Object.fromEntries(Object.keys(values).map((id) => [id, "the sources don't say"])) } : values),
   }),
   odd: answerer({ value: (id, right) => right[id] ?? null, as: oddly }),
+  // Of work that is asked twice: some evidence is missed by the first alone, some by the second alone, and the third settles
+  // most of it, and takes the rest for the other side.
+  differs: answerer({
+    value(id, right, asked) {
+      const [value, at, message] = [right[id] ?? null, idsOf(asked).indexOf(id), asked.message?.id ?? ""];
+      if (asked.kind?.twice === undefined || !lacks(id, asked)) return value;
+      if (message === "third") return at % 9 === 1 ? { for: (value as Values).against ?? [], against: (value as Values).for ?? [] } : value;
+      return message.startsWith(at % 2 === 0 ? "first/" : "second/") ? { for: [], against: [] } : value;
+    },
+  }),
 } as const;
 export const isAnswerer = (name: string): name is keyof typeof ANSWERERS => Object.hasOwn(ANSWERERS, name);

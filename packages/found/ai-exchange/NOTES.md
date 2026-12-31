@@ -26,15 +26,15 @@ Built for the trial of item 1312, by the draft design in `docs/engineering/slice
 
 For work that sorts evidence alone, since code proves no wrong label there (Bob, 31 December 2026: "Build it"). Two exchanges go out at once, the second with its papers in another order, made from a seed that the record keeps; what is proven at fault goes back in each before they are compared.
 
-| Decision | Tradeoff |
-| --- | --- |
-| Labels are compared, not sentences: where only the sentences differ, the first one's are kept and the others recorded. | Two that agree for different reasons pass as agreed. |
-| **What both miss, no comparing finds.** The other order is there for the misses that come from a paper's place. | |
-| The third message shows both readings in the order of their words, and says nothing of whose they are. | The order isn't by chance: the same pair always stands the same way. |
-| The third settles it only where it comes to one of the two; its own sentences are kept. If it leaves something open beside such an answer, both stand. Otherwise the paper is open (`readings_differ`), with the first one's answer beside that. | An AI that is swayed by what it is shown will settle too much. |
-| Of a paper that only one of the two answered, that answer stands. | It was read once. |
-| `tries` holds for all calls together, one of them kept for the third. | With faults in both, each is sent back less often. |
-| `stagesOf` reckons from one exchange what one asking, two, and three would have come to. | One asking alone is always the first one, in the question's own order. |
+| Decision                                                                                                                                                                                                                                                                              | Tradeoff                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Labels are compared, not sentences: where only the sentences differ, the first one's are kept and the others recorded.                                                                                                                                                                | Two that agree for different reasons pass as agreed.                   |
+| **What both miss, no comparing finds.** The other order is there for the misses that come from a paper's place.                                                                                                                                                                       |                                                                        |
+| The third message shows both readings in an order that the seed and the paper's id decide, and says nothing of whose they are. By their words alone the one that names more evidence would always stand first, and whether the third weighs them or takes the first couldn't be told. | Another run may show the same pair the other way round.                |
+| The third settles it only where it comes to one of the two; its own sentences are kept. If it leaves something open beside such an answer, both stand. Otherwise the paper is open (`readings_differ`), with the first one's answer beside that.                                      | An AI that is swayed by what it is shown will settle too much.         |
+| Of a paper that only one of the two answered, that answer stands.                                                                                                                                                                                                                     | It was read once.                                                      |
+| `tries` holds for all calls together, one of them kept for the third.                                                                                                                                                                                                                 | With faults in both, each is sent back less often.                     |
+| `stagesOf` reckons from one exchange what one asking, two, and three would have come to.                                                                                                                                                                                              | One asking alone is always the first one, in the question's own order. |
 
 ## What each brief adds, and why code in the product could know it
 
@@ -56,6 +56,6 @@ No second look; no second AI; no dialect; no pictures; no provider's strict form
 
 `tools/ai-first-tests/exchange.ts` drives it. With stand-ins:
 
-    node --no-warnings tools/ai-first-tests/exchange.ts --papers=<material's folder> --out=<folder outside the repository> --stand-in=good|mends|never|gives_up|odd
+    node --no-warnings tools/ai-first-tests/exchange.ts --papers=<material's folder> --out=<folder outside the repository> --stand-in=good|mends|never|gives_up|odd|differs
 
 Its one test: `pnpm once packages/found/ai-exchange/test/exchange.test.ts`.

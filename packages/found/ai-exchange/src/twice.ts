@@ -54,17 +54,18 @@ export type TwiceOutcome = Omit<Outcome, "elements" | "ended"> & {
  *  is settled, and the first one's stands beside that. */
 export type Stage = { readonly values: Values; readonly open: readonly string[]; readonly calls: readonly string[] };
 
+/** A number that a text alone decides, as good as by chance. */
+function markOf(text: string): number {
+  let hash = 0x811c9dc5;
+  for (const sign of text) hash = Math.imul(hash ^ (sign.codePointAt(0) ?? 0), 0x01000193);
+  hash = Math.imul(hash ^ (hash >>> 15), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  return (hash ^ (hash >>> 16)) >>> 0;
+}
 /** The same things in another order, which a seed alone decides. */
 export function inOtherOrder<T extends string>(all: readonly T[], seed: string): readonly T[] {
-  const mark = (text: string): number => {
-    let hash = 0x811c9dc5;
-    for (const sign of text) hash = Math.imul(hash ^ (sign.codePointAt(0) ?? 0), 0x01000193);
-    hash = Math.imul(hash ^ (hash >>> 15), 0x85ebca6b);
-    hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
-    return (hash ^ (hash >>> 16)) >>> 0;
-  };
   const other = all
-    .map((one, at) => ({ one, at, mark: mark(`${seed}/${one}`) }))
+    .map((one, at) => ({ one, at, mark: markOf(`${seed}/${one}`) }))
     .sort((a, b) => a.mark - b.mark || a.at - b.at)
     .map(({ one }) => one);
   return other.every((one, at) => one === all[at]) ? [...all].reverse() : other;
@@ -106,10 +107,11 @@ function compare(kind: TwiceKind, state: Twice): Twice {
   const differ = differing.map(([id]) => id);
   if (differ.length === 0) return { ...state, differ, waits: [], ended: true };
   const readings = new Map(
-    // In the order of their words, which tells nothing of whose each is.
+    // In an order that the seed decides, and that tells nothing of whose each is. By their words alone the one that names more
+    // would always stand first.
     differing.map(([id, pair]) => {
       const [one = "", two = ""] = BOTH.map((which) => kind.twice.sayOf(pair[which].value)).sort();
-      return [id, [one, two] as const];
+      return [id, markOf(`${state.seed}/${id}`) % 2 === 0 ? ([one, two] as const) : ([two, one] as const)];
     }),
   );
   const elements = kind.elements.filter(({ id }) => differ.includes(id));
@@ -184,7 +186,9 @@ export function outcomeOfTwice(kind: TwiceKind, state: Twice): TwiceOutcome | nu
     ended: isOpen ? "readings_differ" : lacking.length === 0 ? "met" : (ends.find((one) => one !== "met") ?? "met"),
     tries: state.first.try + state.second.try + (state.third === null ? 0 : 1),
     ...{ elements, lacking },
-    repairs: Object.fromEntries([...Map.groupBy(repairs, (one) => one)].map(([one, all]) => [one, all.length])),
+    repairs: Object.fromEntries(
+      [...new Set(repairs)].map((one) => [one, repairs.filter((each) => each === one).length]),
+    ),
   };
 }
 

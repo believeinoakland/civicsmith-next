@@ -553,7 +553,8 @@ export function accountOf(item: Item, read: ReadonlySet<string>, rules: RuleSet 
   const saidOf = (value: JsonValue | undefined): Said => value as unknown as Said;
   return {
     name: "investigate_no_account",
-    told: rulesOf(item, rules, ["numbered"]),
+    // It was looked for before this, and no tool is offered here.
+    told: swappedLine(rulesOf(item, rules, ["sorts", "numbered"]), LOOKS, SORTS),
     elements,
     asks(asked, way) {
       const isNarrow = asked !== null && way === "narrow" && !asked.includes("answer");
