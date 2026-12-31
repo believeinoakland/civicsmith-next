@@ -52,3 +52,11 @@
 - Port: n3d4cwks4 is IN br-provision-out ad1ae32fa1. sm-b20-drafts 2845741d48 waits for the CASE's landing (Port noted it). Port's list begins once 1375 is merged.
 - HELD WORDS half B BUILT 4dd0055a04 (0 needless); READER B going -> b20-kept/read-b.md. Then: merge sm-b20-kept-b into sm-b20-kept, a last reader where a mend weighed, suites of left-a + left-b once, joint pr.md; lands after Port's landing
 - half A READ, SOUND, 4cdc77c63b (comments alone mended); no more reader for A
+- Arch: before EVERY landing canon merged --dry-run must raise none 'who must act is not stated' (one package a line under Must act). 1375: raises none.
+- n8qqnrppr PAPER ready (A: ref worked out, 15 suites; B: element/name/part by slice/content + intake/text); BLIND READER going -> b20-places/paper-read.md (+ notice-looks.md)
+- half B READER: mended 759a88c988; JOINED into claude/sm-b20-kept with br-provision-out; LAST READER going -> b20-kept/read-2.md, writes pr.md (joined) and the page under owed/ with Must act lines. Then suites once, AFTER Port's landing
+- PORT GIVES US claude/br-lasting-key 9adb36c7eb (item 1301) to RUN and LAND, after Port's landing: papers p19/br-lasting-key/ ; begin its list once 1375 is on main. The walk runs at Port's.
+- lasting key: branch claude/sm-b20-lasting from br-lasting-key 9adb36c7eb; that last commit unread by left.md: READER going -> br-lasting-key/reading-4.md; then main in, list by left.md (dist/installer is ci's), land after Port's landing with ids-final.txt
+- lasting key READ: mended 641165c886 (masked in JSON's form too), read by me; head of claude/sm-b20-lasting; ready for its list once 1375 is on main
+- 1375 RED once: share 4, slice/case-evidence still.cases.ts "in a team's copy put back a level chosen stands" 30.3 s of 30 (never paused; package untouched by us): pause() x4 added (Port told). Push only once share 2 has ended; land6 restarted after
+- n8qqnrppr READ: step A ready under b20-places/paper-read.md (ten keepers, 18 suites, 110 lines), after Port's landing, base on sm-b20-kept (both change citing, plan-replies, action-dates) = FOR #21; step B is held (ask Arch); the notice stays open after A
