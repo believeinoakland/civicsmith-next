@@ -2202,6 +2202,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1339** [The name a person reads of a place is borne out by the place's own fields, or worked out from them](rulings/1339.md). 31 December, a session, under Bob's delegation
 - **1340** [A button may do reversible acts on the way to its own, and a press that breaks says so](rulings/1340.md). 31 December, a session, under Bob's delegation
 - **1341** [What a hold keeps of an AI's words in follows, letters and sweeps, and a file's property covered under every name it has](rulings/1341.md). 31 December, a session, under Bob's delegation
+- **1342** [What a member sees of the first five AI jobs where an answer falls short or nothing fits](rulings/1342.md). 31 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
