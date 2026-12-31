@@ -60,6 +60,7 @@ import {
   gapless,
   gradeOf,
   inLine,
+  isOnePlace,
   isProject,
   LABELS,
   labelIn,
@@ -479,7 +480,7 @@ function itsWords(view: StandardView, { given: { norm }, names }: Told): ViewPar
 
 /** Whether two passages are one place, which is then named once. */
 const isSamePlace = (one: CitedPassage, other: CitedPassage): boolean =>
-  one.document === other.document && one.extent.kind === other.extent.kind && one.extent.ref === other.extent.ref;
+  one.document === other.document && isOnePlace(one.extent, other.extent);
 /** What each of its provisions requires, in the rule's own words. */
 function provisionsOn(view: StandardView, { given, names }: Told): ViewPart {
   const { norm, portions } = given;
