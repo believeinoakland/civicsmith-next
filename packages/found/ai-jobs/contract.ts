@@ -52,7 +52,7 @@ export type Quote = { readonly document: string; readonly from: number; readonly
 /** Words that an AI wrote itself. They are `slice/answer-check`'s to judge before anybody sees them. */
 export type AiWords = { readonly byAi: string };
 /** What is said of an answer that stands: a flaw of it, or that the AI holds to it or leaves something open. `ways` are the two
- *  answers that it could be read as, `other` is the caller's id of what it doesn't go with, or the name of a part, and `quotes`
+ *  answers that it could be read as, but for sentences, which are among `quotes`, `other` is the caller's id of what it doesn't go with, or the name of a part, and `quotes`
  *  are the sentences that show it. */
 export type Fault = {
   readonly code: Exclude<CodeName, "says_it_directly" | "read_as_meant" | "no_check">;
@@ -63,8 +63,8 @@ export type Fault = {
 /** What every answer in a result has beside itself. `open`: what the AI says that the documents leave open. */
 export type Part = { readonly faults: readonly Fault[]; readonly open: AiWords | null };
 
-/** More was handed in than a job takes. `text` counts characters, of all that is handed in or, with the sentences' numbers,
- *  shown. The refusal says what was read, so it is told only to the member whose work it is. */
+/** More was handed in than a job takes. `text` counts characters, of all that is handed in or, with the sentences' numbers
+ *  and what the program adds up, shown. The refusal says what was read, so it is told only to the member whose work it is. */
 export type JobTooLarge = {
   readonly ok: false;
   readonly code: "job_too_large";

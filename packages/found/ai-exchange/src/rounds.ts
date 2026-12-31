@@ -279,13 +279,12 @@ function takeAnswers(
   const versions = { ...state.versions };
   const held = [...state.held];
   const [best, before] = [valuesOf(job, state), findingsOf(job, state)];
-  for (const [id, { value: given, repairs, findings, open, kept }] of read.items) {
+  for (const [id, { value: given, repairs, findings, open, kept, isSaid }] of read.items) {
     const all: Tally = { ...repairs };
     const former = way === "told" || way === "narrow" ? best.get(id) : undefined;
     const faults = toTell(state, best, id, before.get(id));
     let [value, found, keeps] = [given, findings, null as number | null];
-    const isUnsaid = value === null && findings.every(({ code }) => code === "left_out");
-    if (isUnsaid && kept.length > 0 && former !== undefined) {
+    if (value === null && !isSaid && kept.length > 0 && former !== undefined) {
       // It names what shows its answer, and doesn't write the answer again.
       keeps = state.chosen[id] ?? 0;
       [value, found] = [former, state.versions[id]?.[keeps]?.read ?? []];

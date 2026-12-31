@@ -38,10 +38,12 @@ export type Laid = {
   readonly papers: readonly Paper[];
   /** A sentence as an AI is shown it, by its number, or `null` where there is none of that number. */
   readonly lineOf: (at: string) => string | null;
+  /** How many characters of what was handed in are shown, with the sentences' numbers. */
+  readonly length: number;
   /** The same sentence in its document's own words, with the caller's id. */
   readonly quoteOf: (at: string) => Quote | null;
 };
-const lengthOf = (texts: readonly string[]): number => texts.reduce((all, { length }) => all + length, 0);
+export const lengthOf = (texts: readonly string[]): number => texts.reduce((all, { length }) => all + length, 0);
 /** Numbers the documents and their sentences: `P1`, and `P1.1` for its first, or as `atOf` says. `beside` is every other text
  *  that the AI is shown with them, for the length of it all. Two documents with one id are a fault of the caller's code. */
 export function laidOut(
@@ -59,11 +61,12 @@ export function laidOut(
   }));
   const all = papers.flatMap(({ document, sentences }) => sentences.map((one) => ({ ...one, document })));
   // A text of the shortest sentences grows by their numbers.
-  const shown = beyond("text", lengthOf([...beside, ...all.flatMap(({ at, line }) => [at, line])]));
+  const length = lengthOf([...beside, ...all.flatMap(({ at, line }) => [at, line])]);
+  const shown = beyond("text", length);
   if (shown !== null) return shown;
   const byNumber = new Map(all.map((one) => [one.at, one] as const));
   return {
-    ...{ ok: true, papers },
+    ...{ ok: true, papers, length },
     lineOf: (at) => byNumber.get(at)?.line ?? null,
     quoteOf(at) {
       const one = byNumber.get(at);

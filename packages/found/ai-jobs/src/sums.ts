@@ -12,14 +12,14 @@ const OF_A_TIME = new RegExp(
 );
 /** After the number, its unit (left out where it is that of the one before) and a small word that says where it belongs. */
 const PART =
-  /(?<![\w$.,/-])(\$)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?: ((?!in\b|at\b|from\b|for\b|to\b|on\b|and\b|or\b)[a-z]+(?:-[a-z]+)?(?: (?!in\b|at\b|from\b|for\b|to\b|on\b|and\b|or\b)[a-z]+)?))? (in|at|from|for|to|on)\b(?! (?:\$?\d|each\b|every\b|one\b|any\b))(?!(?<!\bfrom) an?\b)/g;
+  /(?<![\w$.,/−–-])(\$)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?: ((?!in\b|at\b|from\b|for\b|to\b|on\b|and\b|or\b)[a-z]+(?:-[a-z]+)?(?: (?!in\b|at\b|from\b|for\b|to\b|on\b|and\b|or\b)[a-z]+)?))? (in|at|from|for|to|on)\b(?! (?:\$?\d|each\b|every\b|one\b|any\b))(?!(?<!\bfrom) an?\b)/g;
 /** What is measured, and not counted, is seldom the same thing twice: hours a day, feet, shares. */
 const MEASURED =
   /\b(?:percent|points?|cents?|dollars?|degrees?|times|(?:second|minute|hour|day|night|week|month|year)s?|(?:mile|yard|inche|acre|gallon|pound|ton|liter|meter)s?|inch|foot|feet)\b/;
 type Together = { readonly parts: readonly string[]; readonly unit: string };
 /** The numbers of a sentence that count things of one kind, side by side, as in "96 pupils in the one school and 104 in the
  *  other", or `null`: only where the unit is written once or the same each time, the same small word follows each number, and
- *  nothing says that they are of two times, are limits, prices or a comparison, or that one is a part of another. Whether
+ *  nothing says that they are of two times, are limits, prices, denied or a comparison, or that one is a part of another. Whether
  *  something was counted twice, no form tells. */
 export function togetherIn(text: string): Together | null {
   const found = [...text.matchAll(PART)].map(
@@ -38,7 +38,7 @@ export function togetherIn(text: string): Together | null {
     return /(?:,|;|\band)(?: (?:and|\([a-z\d]\)))* $/.test(between) && !/\d/.test(between);
   });
   const isOther =
-    /\b(?:between|from|than|least|most|to|about|some|nearly|almost|over|under|within|of|or)\s*$/i.test(
+    /(?:\b(?:between|from|than|least|most|to|about|some|nearly|almost|over|under|within|of|or|not|no|without)|n['’]t)\s*$/i.test(
       text.slice(0, first.from),
     ) ||
     /\b(?:or|not|than|against|instead|includ\w+|among|of (?:whom|which|these|them|those))\b/i.test(
@@ -48,7 +48,7 @@ export function togetherIn(text: string): Together | null {
   return isListed && !isOther ? { parts: found.map(({ number }) => number), unit: first.unit } : null;
 }
 
-const UNSEEN = /(?!\s)[\p{Cc}\p{Cf}]/u;
+const UNSEEN = /\p{DI}|(?!\s)[\p{Cc}\p{Cf}]/u;
 export type Sum = Together & { readonly at: string; readonly sum: string };
 const decimalOf = (number: string): Decimal | null => parseDecimal(number.replace(/,/g, ""));
 const inThousands = (number: string): string => number.replace(/\B(?=(\d{3})+(?!\d))(?<!\.\d*)/g, ",");

@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/found-ai-exchange";
 import type { Document, ForAndAgainst, Handed, Made, Side } from "../contract.ts";
 import { aiWords, faultsOf, listIn, textIn } from "./found.ts";
-import { around, laidOut, type Paper, shownPaper, withPointing } from "./laid.ts";
+import { around, beyond, laidOut, lengthOf, type Paper, shownPaper, withPointing } from "./laid.ts";
 import { sumLine, sumsIn } from "./sums.ts";
 
 const VERSION = "1";
@@ -83,6 +83,9 @@ export function forAndAgainst(
   if (!laid.ok) return laid;
   const { papers, lineOf, quoteOf } = laid;
   const sums = new Map(papers.map(({ number, document, sentences }) => [number, sumsIn(document, sentences)] as const));
+  // A paper may be written so that its sums are longer than its sentences.
+  const isTooLarge = beyond("text", laid.length + lengthOf([...sums.values()].flat().map(sumLine)));
+  if (isTooLarge !== null) return isTooLarge;
   // Of a paper without a word nothing can be asked.
   const asked = papers.filter(({ sentences }) => sentences.length > 0);
   /** All that are asked about, or some of them, each with the sums of its numbers. Each is judged by itself, so that only those
