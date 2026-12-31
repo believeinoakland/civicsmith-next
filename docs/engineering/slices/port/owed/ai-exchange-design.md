@@ -169,7 +169,7 @@ If the answer to 2 is no, the brief, the generous reading and the look are still
 
 ## 13. For Bob
 
-- **New words that an AI is told** (the look's question, what each code says when it goes back) are approved by him before any AI is told them, as the 24 rules were (`mhtmea`). The drafts come with the plan for the first runs.
+- **How a task is worded** is the session's (item [1315](../../../../harvest/rulings/1315.md)); the 24 rules stay his (`mhtmea`).
 - **No AI is asked** before he allows those runs, with their cost before him (items [1135](../../../../harvest/rulings/1135.md), [1303](../../../../harvest/rulings/1303.md)).
 
 ## 14. What the first trial showed (31 December 2026)
@@ -198,12 +198,12 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 - **No sign that Luna judges better.** 28 of the old way's 33 faults are of kinds that the program now takes over: copying, identical sentences, columns, numbers. `hard_sides`, where judgment alone counts, isn't better (15 of 20 before, 18 of 30 now); why, see below.
 - The questions were known to whoever made the design; ten a test are few; and in `investigate_no_account` the right answer is always "none", to which brief and check lean. `investigate_account` has to be asked beside it.
 
-**Proposed, not decided:**
+**1 to 3 are decided by Bob (item [1314](../../../../harvest/rulings/1314.md)), and go before §5 to §7; 4 and 5 are proposed:**
 1. Code puts right what it can prove and mend; only what it can prove, but not mend, goes back.
 2. A doubt that no code can prove sends nothing back as a fact, changes no choice, and isn't shown to a member. If a look is tried again, then on `hard_sides` alone, with the question and the meaning of the labels before it, its doubt put as a question ("If your answer is right, keep it"), and another AI beside the same one.
 3. "Not settled" never takes the place of a written answer. It stands beside it.
 4. The gain is in the brief. So it is made for more kinds of work next, and `hard_sides` is looked into first: what in the brief or the form made it no better.
-5. New words that an AI is told, and another run, need Bob's yes. The leave of item 1312 is used up.
+5. Another run needs Bob's yes: the leave of item 1312 is used up. How a task is worded is the session's (item 1315). Tests may try other rules than the approved 24, which change once, at the end, with his yes (item [1316](../../../../harvest/rulings/1316.md)).
 
 **Why `hard_sides` got no better** (read from the records by a worker of Arch #36, 31 December; no AI was asked). A question holds 26 to 28 papers, and one wrong paper fails it.
 - **By paper the two ways are alike:** 22 of 816 wrong in the new, 14 of 544 in the old. Luna misses evidence, and never invented any. 15 of 20 against 18 of 30 is no more than chance (p = 0.37).
@@ -211,6 +211,25 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 - **In both ways** Luna misses some papers that speak for *and* against, and one firm that doesn't fit a claim about many.
 - **One question is arguable:** it doesn't say whether a cost that is paid back in full is a cost.
 
-*Proposed, each new word for Bob's yes:* (a) the claim and the labels' meaning before the papers and again after them, with the lost line back; (b) sentences numbered, and for each paper two lists asked for, those for the claim and those against, from which code makes the label; (c) "one case that doesn't fit a claim about many speaks against it"; (d) the arguable question mended. It is scored by paper too: at 2.6% wrong by paper about half of such questions fail, so ten questions can't show whether a change helps.
+*Decided by the session (item [1315](../../../../harvest/rulings/1315.md)); the words, and those of sending back, stand in `qhjhqt2se`:* (a) the claim and the labels' meaning before the papers and again after them, with the lost line back; (b) sentences numbered, and for each paper two lists asked for, those for the claim and those against, from which code makes the label; (c) "one case that doesn't fit a claim about many speaks against it"; (d) the arguable question mended. It is scored by paper too: at 2.6% wrong by paper about half of such questions fail, so ten questions can't show whether a change helps.
+
+**How the message itself worked** (counted from the stored replies by Arch #36, 31 December, after Bob asked in chat whether the codes sent back "are not specific enough about what actually needs improving" or "are too judgmental"). First replies to an answer sent back:
+
+| What was sent back | Of | Right afterwards | Gave up | Another wrong answer |
+|---|---|---|---|---|
+| A fault that code had proved | 14 | 14 | 0 | 0 |
+| A wrong answer that the look doubted | 8 | 3 | 5 | 0 |
+| A right answer, told "It says more than its source: '…'" | 87 | 26 | 52 | 9 |
+| A right answer, told "Its source says otherwise." | 50 | 6 | 23 | 21 |
+| A right answer, told "Its source doesn't speak of this." | 11 | 1 | 5 | 5 |
+
+- **Too vague: yes.** Nothing said what the source says instead. One right "neither", told "Its source says otherwise", became "supports", and then "against". Where the fault was plain beside the message (13 of the 14: the same sentence in both editions) Luna mended it each time.
+- **Too judgmental: likely.** The harder line made it change sides far more often (21 of 50 against 9 of 87; within `table_recipe` alone 7 of 35 against 1 of 60). The items differ, so this is no proof. The tone alone doesn't spoil: the 14 were told in the same words.
+- **It was invited to give up:** each message ended "If the sources don't settle it, say so", and 80 of the 148 right answers did.
+- **Context wasn't missing for the writer:** each message had the sources in it. It was missing for the look.
+
+**A message that goes back therefore** says what stands and stays; names the one fault, with both things that clash; asks for the smallest change; and lets the AI keep its answer with a reason. *Decided by the session (item 1315).*
+
+**Being built (item [1317](../../../../harvest/rulings/1317.md)): comparing in place of doubting.** On `hard_sides` the three first tries disagreed on 12 of 272 papers, and 19 of the 22 wrong answers lie there; one paper was wrong all three times. So asking twice, each afresh, and asking once more, neutrally, only where the two differ, would find most misses without a false doubt. Taking the majority of three alone would have gained nothing (6 of 10 questions). It roughly doubles the calls for that kind of work. Not tried.
 
 **The records** are in the tests' store (`canon ai-tests material <digest> --out <file>`; each has a README): run 1 `a73d0c9b0422d2827c08e0f9f801d27106d9d154d2d30d4a081dc92796138af5`, run 3 `b79be40f278e4ee4124e586d5e9b0c372ba44ca732506f40de0e7fe86caa3e91`, run 5 `e2da6abd6302773d58208f2855a8f7d061eaee1d2d57ea3810d9ec0d45d66d82`, the old way `0fb13bcab3a011e13961953a0f461b74ce2fc5a243b38800e4955558434c39a1`, notes, figures and scripts `706e5bbcd208a51ac64263ff2f15dbf97768cdfc1d5885b2b8ad6f8d473fd73d`.
