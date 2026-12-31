@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import { holdPortion, withdrawFact } from "@civicsmith/substrate-norms";
 import { recordOverride } from "@civicsmith/substrate-policies";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
+import { DUES, TIPS } from "@civicsmith/world";
+import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { stoodFor } from "../../contract.ts";
+import { aboveOf } from "@civicsmith/world-stances";
+import { normsRead, readNormAnswers, stoodFor } from "../../contract.ts";
 import { adopts, BYLAW, begun, certified, day, declared, laid, laying, type Of, read } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
@@ -34,7 +35,10 @@ export const Cases = casesObject({
 
       await w.done("ann", withdrawFact, { fact, reason: REASON });
       await w.settle();
-      const gone = await read(w, of);
+      // As a determination reads it: whoever names the provision anew is told that the rule has none.
+      const [still] = normsRead(answersOf(w), await w.as("ann"), [of]);
+      const gone = still?.ok === true ? still.value : assert.fail("it is held here");
+      assert.equal(await w.refused("ann", readNormAnswers, of), "portion_unknown");
       assert.deepEqual([gone.reads, gone.shows], [null, { none: "words_unread" }]);
       assert.equal(gone.had[0]?.outcome, "not_followed");
       assert.deepEqual(gone.inForce?.reason, { provisionWithdrawn: "21" });
@@ -110,4 +114,30 @@ export const Cases = casesObject({
       await w.done("ann", withdrawFact, { fact: nine, reason: REASON });
       assert.deepEqual(inForce(hidden, "9"), { reads: "not_known", why: "not_recorded" });
     },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "that a provision read here was withdrawn is told to nobody who may not see all that it names": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { of: act, text, contract: paper } = await begun(w);
+    const { document: annex } = await bring(w, "A list of the contracts that an order may name.");
+    const also = { also: first(annex) };
+    const norm = await declared(w, text, "2019-05-01", undefined, "P.E.B.L. §", undefined, also);
+    const provision = { norm, path: "21", passage: first(text), requires: [first(annex)] };
+    const { id: fact } = await w.done("ann", holdPortion, provision);
+    const of = { ...act, norm, portion: "21" as string | null } as Of;
+    await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
+    aboveOf(w).opened.set(TIPS, "team");
+    await limit(w, annex, [TIPS]);
+    const reads = async (who: string) => {
+      const [one] = normsRead(answersOf(w), await w.as(who), [of]);
+      return one?.ok === true ? "read" : one?.code;
+    };
+    const both = async () => [await reads("bo"), await reads("dee")];
+    assert.deepEqual(await both(), ["read", "portion_unknown"]);
+    await w.done("ann", withdrawFact, { fact, reason: REASON });
+    assert.deepEqual(await both(), ["read", "portion_unknown"]);
+  },
 });

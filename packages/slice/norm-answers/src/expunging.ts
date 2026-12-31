@@ -3,7 +3,7 @@
 import { expunge, joinTransaction, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { toldOf } from "./counts.ts";
-import { named } from "./named.ts";
+import { namedOrHeld } from "./named.ts";
 import { tell } from "./noted.ts";
 import { documentsOfOut } from "./reading.ts";
 import { type Pair, pairNamed, pairNow } from "./spelling.ts";
@@ -24,7 +24,7 @@ export const answersWrote: typeof C.answersWrote = (handle, ctx, act) => {
   const state = State.of(handle);
   const on = wroteOn(state, act);
   if (on === null) return null;
-  const read = named(state, ctx, on);
+  const read = namedOrHeld(state, ctx, on);
   const rows = rowsOf(state, on);
   if (!read.ok) return null;
   // To a call that may not be told of what was left out, or of the document whose sums these are, nothing was written.

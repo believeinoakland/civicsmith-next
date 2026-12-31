@@ -812,7 +812,8 @@ export const askForMissing: Op<
 
 /** Takes the handle, the call's context, and acts with norms from outside, and returns each as `readNormAnswers` does,
  *  or why it is refused, at once, so that it may be asked within a transaction. A portion held here that nobody finds in
- *  its norm any more is read all the same, as one whose words can't be (`words_unread`). What several share, as an act, its day,
+ *  its norm any more is read all the same, as one whose words can't be (`words_unread`), and so is one that was withdrawn,
+ *  by whoever may see all that it names. What several share, as an act, its day,
  *  an office or a norm, is worked out once. Where the context is the whole record's own, `within` is the call for which it
  *  is asked (rule: asked once): it says nothing of what is seen. */
 export const normsRead: (
