@@ -56,3 +56,6 @@
 - Arch YES to one landing (joint + 1304), conditions: a reader of where they meet; parse.mjs before the list (done: 13 old const-of files, none ours); send folds of both; if 1304 unclean 2h after joint 40 land ours alone. joint has 71f9e0ffc + br-joint-40 ceed8d6af5 (7b9bfe54aa)
 - joint pr.md remade with 1304's part + met.md; ids 27 (nc0vjnr8f). types1304.log running; READER of the meeting -> b18-joint/read-4.md (+ ec532cf74). Runs list of 1304: p39-apart/left.md
 - versions READ TO THE END acba3404f6; given to Port for its landing. joint+1304 types pass (7b9bfe54aa)
+- joint READER 4: SOUND at 7b9bfe54aa, ec532cf74 right; pr.md corrected. ONLY joint 40 on main is awaited. THEN: git merge origin/main; parse.mjs; types only if code differs; once the 5 files of 1304 + our new files are green already?; pnpm check of the list, two at a time
+- counsel READ (9b5a7b5ff4 by me), aabb28687d holds letters+versions+joint+1304: GIVEN TO PORT for its landing (it runs + lands + closes nhsgmck2h nyr6py0q8 nb0k0387x npn2recxk)
+- LEFT FOR US: land joint+1304; build stale (n3d4cwks4) after joint 40; raise b19-aside/notice-form.md after n88p1v700 closes

@@ -1,23 +1,24 @@
 # Left by the builder of claude/sm-b19-counsel
 
-**Base of the diff:** the merge you made is `67cae0db3b`; origin/main (`96473beaf5`) is merged over it, so read `git diff 6f94e31780 HEAD`.
+**Base of the diff:** claude/sm-b19-versions (`4614c2c6dd`) was merged in after the writer's last commit (`3ba2412a7b`). The writer's own diff is `git diff 6f94e31780 4489b6d52b`; the first reader's mend is the commit after the merge. claude/sm-b19-versions has two newer commits (`fcfe1de416`, `d6afefb3fc`, `slice/case-checks` and a comment of `substrate/norm-binding`) that aren't in here.
 
-## An old case fails, and not by this change
+## The case that failed passes now
 
-`packages/slice/filings/test/workers/told-otherwise.cases.ts`, the first case (Port's, of `756ef28869`: "that a rule in a letter had ended ... is told before each approval"). After the hidden repeal `beforeApproving` answers `statement_not_current` where the case expects no refusal. The cause is in `slice/norm-answers`, `src/list.ts` `aloneOn`, and `substrate/norms` `versionInForce`, neither changed here: `notice-untold.md`. So the notice's words, that the statement is worked out by the project's own papers alone, don't hold for a hidden repeal: the project's outcome turns undetermined for everybody. By reading, the same on Port's own branch. It has to be settled with Port: either norm-answers is mended (a real leak), or the case is written otherwise. Until then that file, and so the suite of `slice/filings`, is red. The warning itself works, and its cases pass.
+`packages/slice/filings/test/told-otherwise.test.ts` was red in its first case, by the flaw `nb0k0387x`: a hidden repeal turned the project's own outcome to undetermined. claude/sm-b19-versions mended it, and the whole file passed at the first reader's one run. `notice-untold.md` need not be raised.
 
-`nyr6py0q8`'s example (Bo's page has `moved: false`) is likewise true only of a packet about something else than a determination by that rule; the file's flaw was the same all the same, and is mended.
+`nyr6py0q8`'s example holds as written now, of a packet about a determination too: before, the hidden repeal moved it for Bo as well.
 
 ## To run (whole suites, once, by the last reader)
 
 - `packages/slice/norm-answers` (act.ts and counts.ts were touched; outcomes should read the same)
-- `packages/slice/filings` (after the matter above is settled)
+- `packages/slice/filings`
 - `packages/slice/counsel-packets`
 - `packages/ui/action`
 - `packages/edge/words`
+- what claude/sm-b19-versions lists in its own left.md, if it merges by this branch
 
 Types passed: slice/norm-answers, slice/filings, slice/counsel-packets, ui/action, ui/projects, edge/words, app/plane.
-Passed by `pnpm once`: counsel-packets `told-otherwise.test.ts`, ui/action `packet-otherwise.test.ts`. In filings `told-otherwise.test.ts` my two cases and Port's second passed; the file is red for the first.
+Passed by `pnpm once`: counsel-packets `told-otherwise.test.ts`, ui/action `packet-otherwise.test.ts`. By the first reader, over the merged versions branch: filings `told-otherwise.test.ts`, all four cases; and the types of slice/counsel-packets and all beneath it.
 
 ## Not tested
 
@@ -27,6 +28,6 @@ Passed by `pnpm once`: counsel-packets `told-otherwise.test.ts`, ui/action `pack
 
 - `nts1wwfe5` (cases) stays open: `slice/case-checks` was not touched.
 - For a letter and a packet too, nothing is said where a hidden paper gives another day on which the rule stood alike but the outcome might not (a vote that then came after the act, a limit of days), or shows that the act was called off. `nts1wwfe5` leaves that question open for cases, so it wants one answer for all three. No notice was raised.
-- A day that was put off, by a paper that the caller can't see, is left out of what they are told of (`actHeld`, `past`): they are then told nothing of that day. That is as the project's own days are read.
+- Which day an act was put off from goes only by papers open to every member (`putOffHeld`, `teamTime`), so it hides nothing by a paper kept from the caller. Such a day is left out, for the caller as for the project.
 - `merged --dry-run` names other packages, `slice/filings` among them, as "who must act is not stated": those come of what `claude/sm-b18-joint` brings, not of this diff.
-- `slice/filings` contract: 64 bytes from its limit. The next addition has to split it or shorten it.
+- `slice/filings` contract: 36 bytes from its limit. The next addition has to split it or shorten it.

@@ -14,7 +14,7 @@ Also: a leg no longer says that a rule binds where only such a paper shows it, a
 5. It holds for the case's own findings and not for those beneath them; a determination that rests on none of them, as of an act that cured a breach, has its statement with the findings of that breach, or else with the first finding the case relies on. *Tradeoff:* the text then says that it bears on a finding that may have little to do with it.
 6. An owner who may see the paper is told which rule, and reads the rest on the rule's own page; no words of the publisher stand beside it.
 7. The rule's force and whom it binds are both compared, whatever the case says of either. *Tradeoff:* a conflict may stand beside "undetermined", and beside a rule that was overridden by one that doesn't reach the office.
-8. A case already prepared is judged again once the hidden papers tell otherwise than before of one of its rules, whatever told of it. Its owners read only that something has to be looked at again.
+8. A case already prepared is judged again once the hidden papers tell otherwise than before of one of its rules, whatever told of it. Its owners read only that something has to be looked at again, or, of a leg on a standard, that a standard is held otherwise now.
 
 **Not built:** the same for the other laws that a rule's list asks of; a letter or filing (see `docs/engineering/slices/port/owed/br-rule-apart.md`); a rule that the case only names as left out.
 
