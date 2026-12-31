@@ -60,7 +60,7 @@ export const keyholderLastingGiveCode = vocabulary<Codes<Keyholder.LastingGiveCo
   "ticket-lapsed": "The time to give the key ran out.",
   "token-malformed": "What was entered can't be a key. Copy the whole key, with no spaces.",
   "key-not-accepted":
-    "Cloudflare doesn't know this as a working key of the account your team's Civicsmith runs in. Check that you chose that account, and made the key on the page that the button opens.",
+    "Cloudflare doesn't accept this as a working key of the account your team's Civicsmith runs in. Check that you chose that account, and made the key on the page that the button opens.",
   "no-right-to-store":
     "This key may not change the account's store of secrets. Make one with the permission “Secrets Store”, “Edit”.",
   "no-right-to-gateway":
