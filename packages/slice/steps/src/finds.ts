@@ -1,6 +1,7 @@
 // What a step looked for and what it brought: a member's look, kept here until the log has it; a look a run made for
 // the step; and the things tied to it. What stands here names what other packages hold, and is read through them.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
+import { readExtent } from "@civicsmith/found-passages";
 import { parseSearchLevel, type SearchLevel } from "@civicsmith/kernel-dimension";
 import {
   canonicalJson,
@@ -66,7 +67,7 @@ const nestsWithin = (value: unknown, most: number): boolean =>
   (typeof value !== "object" || value === null || Object.values(value).every((one) => nestsWithin(one, most - 1)));
 /** Whether a value written as JSON is within the bytes the log gives one part of a look. */
 function fits(value: unknown): boolean {
-  // An extent, which has a bound of its own, lies two levels down.
+  // An extent, which the log bounds by itself, lies two levels down.
   if (!nestsWithin(value, LOOK_DEPTH_MAX + 2)) return false;
   const text = JSON.stringify(value);
   const count = (units: RegExp): number => text.match(units)?.length ?? 0;
@@ -74,11 +75,12 @@ function fits(value: unknown): boolean {
 }
 
 type Read<T> = T | null;
-/** A passage with its own fields alone. */
+/** A passage with its place as it was read, so that no words of whoever sent it are kept beside it. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 function passageOf(value: unknown): Read<{ readonly document: Id<string>; readonly extent: JsonValue }> {
-  if (!isObject(value) || !said(value.document) || value.extent === undefined) return null;
-  if (!nestsWithin(value.extent, LOOK_DEPTH_MAX)) return null;
-  return { document: idOf(value.document), extent: plain(value.extent) };
+  if (!isObject(value) || !said(value.document)) return null;
+  const read = readExtent(value.extent);
+  return read.ok ? { document: idOf(value.document), extent: plain(read.extent) } : null;
 }
 
 /** What was looked for, with its own fields alone, where the log takes it for a look on a step and the call may see what
