@@ -41,7 +41,12 @@ const LIMIT = new RegExp(
   `\\b(${WORD})(?: \\((\\d+)\\))?[- ](?:(business|working|calendar|consecutive) )?days?\\b`,
   "gi",
 );
-export type DayLimit = { readonly days: number; readonly kind: "calendar" | "business"; readonly isMost: boolean };
+export type DayLimit = {
+  readonly days: number;
+  readonly kind: "calendar" | "business";
+  readonly isMost: boolean /** Whether it is the time of the duty itself, and not a condition of it. */;
+  readonly isDuty: boolean;
+};
 /** The one number of days that a rule's sentence sets, or `null` where it sets none or several, or where it can't be told
  *  whether it is the most or the least. Days with no word of their kind are calendar days. */
 export function dayLimitIn(sentence: string): DayLimit | null {
@@ -54,6 +59,7 @@ export function dayLimitIn(sentence: string): DayLimit | null {
           {
             days,
             kind: /business|working/i.test(kind) ? ("business" as const) : ("calendar" as const),
+            lead: text.slice(0, index),
             before: text.slice(Math.max(0, index - 40), index),
             after: text.slice(index + all.length, index + all.length + 20),
           },
@@ -71,7 +77,13 @@ export function dayLimitIn(sentence: string): DayLimit | null {
     /\b(?:within|no later than|not later than|not more than|no more than|up to|exceed(?:s|ing)?)(?: \w+){0,2}\s*$/i.test(
       one.before,
     );
-  return isLeast === isMost ? null : { days: one.days, kind: one.kind, isMost };
+  // "Whoever asks within seven days shall be given a pass": the time is the condition of a duty, and keeping it shows nothing
+  // of whether the duty was met. It is the duty's own only behind its "shall", with no condition begun between the two.
+  const isDuty =
+    /\b(?:shall|must|will|may not)\b(?!.*\b(?:if|where|when|whenever|unless|until|provided|except|who|whose|which|that)\b)/i.test(
+      one.lead,
+    );
+  return isLeast === isMost ? null : { days: one.days, kind: one.kind, isMost, isDuty };
 }
 /** Whether a sentence sets a time in days at all. */
 export const setsDays = (sentence: string): boolean => inLine(sentence).search(LIMIT) >= 0;

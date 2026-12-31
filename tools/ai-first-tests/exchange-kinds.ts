@@ -256,7 +256,7 @@ export function normOf(item: Item, rules: RuleSet = APPROVED, steps: Steps = USU
           continue;
         }
         const limit = limitOf(rule);
-        if (limit === null) continue;
+        if (limit === null || !limit.isDuty) continue;
         const isKept = limit.isMost ? Math.abs(given.days) <= limit.days : Math.abs(given.days) >= limit.days;
         if (limit.kind !== given.kind || isKept !== (label === "aligns")) found.put(id, { code: "contradicts_itself", other: "count", at: [limit.at, given.at], parts: ["label", "rule", "count"], says: `You gave "${label}", with the count ${given.at}.` });
       }
