@@ -19,7 +19,7 @@ import {
 import type { WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { recordOf } from "./bundle.ts";
-import { isResting, isToldToAll, isWordTold, leftOf, readsAllOf, restOf, tellingTo } from "./free-words.ts";
+import { isResting, isToldToAll, isWordTold, leftOf, readsAllOf, restFor, tellingTo } from "./free-words.ts";
 import { type HeldProposal, heldIn, proposalSeen } from "./proposals.ts";
 import { actRefused, enter, type KeptFollow, runIn, State, seenBy } from "./state.ts";
 import { DECIDED, OPEN, REASON, UNDER_HOLD } from "./tables.ts";
@@ -98,7 +98,7 @@ function followGone(of: Expunging, kept: KeptFollow) {
   // What an AI wrote beneath of its own goes by itself (`restGone`), what a member made theirs of it here.
   let isTaken = isAny;
   for (const held of beneath) {
-    const rest = isResting(held) ? restOf(held, false) : null;
+    const rest = held.machine ? restFor(state, ctx, held) : null;
     if (rest !== null && isSame(rest, held)) continue;
     const from = replaced(of, held, rest);
     if (!from.ok) return from;
@@ -121,14 +121,15 @@ function replaced(of: Removing, { id, isOpen }: HeldProposal, left: HeldProposal
   return gone;
 }
 /** Whether a member names a follow that was taken up from an AI's words all of which they may be told: a hold anywhere in
- *  the team bars what is confidential then, so that nobody is told that words went which they can still read. */
+ *  the team bars what is confidential then, so that nobody is told that words went which they can still read. One that
+ *  names what they may not see, or whose words are shown to nobody any more, is as one not there. */
 const isBeneathTold = (state: State, ctx: CallContext, item: C.FollowWordsItem): boolean =>
   "follow" in item &&
   seenBy(state, ctx, item.follow) !== null &&
   state
     .rows(sql`SELECT * FROM ${DECIDED} WHERE bundle = ${item.follow}`)
     .map((row) => heldIn(row, false))
-    .some((held) => isResting(held) && readsAllOf(state, ctx, held));
+    .some((held) => isResting(held) && readsAllOf(state, ctx, held) && proposalSeen(state, ctx, held.id) !== null);
 /** What is left of proposals to go by the hold's answer for the whole team, since it rests on what an AI's run had read:
  *  the row whole where the member may be told all of it, and else the words alone. Whoever isn't told them then finds the
  *  same whether they went or a hold keeps them. */
@@ -164,7 +165,7 @@ function proposalGone(of: Expunging, held: HeldProposal) {
   const { project } = held.proposal;
   const run = isAsRun(of.state, of.ctx, held);
   if (run === "beneath") {
-    const done = replaced(of, held, restOf(held, held.aside?.by === of.ctx.caller));
+    const done = replaced(of, held, restFor(of.state, of.ctx, held));
     if (!done.ok) return done;
     noteHold(of, project, over);
     return accept({ isTaken: true, left: [{ id, isWhole: false }], remains: followed });
@@ -176,9 +177,10 @@ function proposalGone(of: Expunging, held: HeldProposal) {
   else noteHold(of, project, over);
   return accept({ isTaken: true, left: [], remains: followed });
 }
-/** Whether an AI's own words stand in a proposal, and the call may be told them all, or some lie beneath what it is told. */
+/** Whether an AI's own words stand in a proposal of which the call may be told all, or may lie beneath what it is told;
+ *  whether they do is told to nobody. */
 const isAsRun = (state: State, ctx: CallContext, held: HeldProposal): "told" | "beneath" | null =>
-  !isResting(held) ? null : readsAllOf(state, ctx, held) ? "told" : "beneath";
+  !held.machine ? null : !readsAllOf(state, ctx, held) ? "beneath" : isResting(held) ? "told" : null;
 
 /** What the call names, as it stands now, with what the hold is asked of: a follow, or what else its rows go with;
  *  `null` where any hold in the team covers it. */

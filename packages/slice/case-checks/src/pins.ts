@@ -61,8 +61,9 @@ export type Pins = {
    *  `heldBack`, `judgedAlone`, `givenAlone`, `rules`, `named`, `rowed` and `namedTexts` do; 5 since `actsBy` does, and
    *  `measured` has what leads up from the body; 6 since `against`, `out` and `said` do; 7 since `eventsOut` does, and each
    *  of `derived` says whether its duty had ended, by a mark that only the project's secret makes; 8 since the `norms` of
-   *  `measured` name the acts of adoption too, and what displaces the section of one or of a law. */
-  readonly form: 8;
+   *  `measured` name the acts of adoption too, and what displaces the section of one or of a law; 9 since `rulesStood`
+   *  does. */
+  readonly form: 9;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
   readonly checks: string;
@@ -152,6 +153,16 @@ export type Pins = {
     /** The mark of all that leads up from it (`measuredMark`), `null` where that couldn't be told. */
     readonly mark: Sha256Hex | null;
   }[];
+  /** Each rule, or portion of one, that a finding of the case is measured by or an act is judged by, beside the office, with
+   *  the mark of how the project's own papers and the whole record tell otherwise how it stood, if they do (`ruleMark`),
+   *  `null` where that couldn't be told. */
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  readonly rulesStood: readonly {
+    readonly norm: string;
+    readonly body: string;
+    readonly path: string | null;
+    readonly mark: Sha256Hex | null;
+  }[];
   /** The place of the last act on any office by then (`lastOfficeAct`). */
   readonly officeAct: number;
   /** Every office whose act a determination of the case is of, on a finding of it or not, as it is read; `null` where
@@ -227,5 +238,5 @@ export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
 /** What a case keeps, read back; `null` for a form this program doesn't write. */
 export function pinsOf(kept: C.CasePins): Pins | null {
   const value: unknown = kept;
-  return isObject(value) && value.form === 8 ? (value as unknown as Pins) : null;
+  return isObject(value) && value.form === 9 ? (value as unknown as Pins) : null;
 }

@@ -12,7 +12,6 @@ import {
   newProposalId,
   type OpenProposal,
   type ProposalSetAside,
-  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposalsTold,
@@ -41,6 +40,7 @@ import {
   oneOf,
   PHASES,
   parseAcceptMoneyProposal,
+  parseOpen,
   STAGES,
 } from "./declare.ts";
 import { seenRow } from "./facts.ts";
@@ -268,7 +268,7 @@ function proposalTold(state: MoneyState, ctx: CallContext, proposal: MoneyPropos
 const madeBy = (row: Row) => ({ by: text(row.proposer), project: textOrNull(row.project) });
 
 /** A page of the proposals not yet decided, or of those set aside, oldest first, each only where the call may see all
- *  it names. */
+ *  it names. A proposed fact is of no trail, so `of` finds inclusions alone. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export async function openMoneyProposalsRun(
@@ -276,9 +276,9 @@ export async function openMoneyProposalsRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<Page<OpenProposal<MoneyProposal>>, "arguments_malformed" | "position_malformed"> {
-  const args = parseProposalsAsked(given);
+  const args = parseOpen(given);
   if (!args.ok) return args;
-  const { request, after, limit, aside, about } = args.value;
+  const { request, after, limit, aside, about, of } = args.value;
   const told = toldTo(state, ctx);
   let position = 0;
   if (after !== null) {
@@ -287,7 +287,7 @@ export async function openMoneyProposalsRun(
     position = Number(row.seq);
   }
   const rows = state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq > ${position} AND (${request} IS NULL OR request = ${request}) AND (${of} IS NULL OR money_set = ${of}) ORDER BY seq`,
   );
   const items: OpenProposal<MoneyProposal>[] = [];
   for (const row of rows) {

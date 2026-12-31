@@ -53,7 +53,8 @@ export const dueDate: AnyScreen = defineScreen(dueDateImpl);
  *  the power: the acts that used it, each with what documents say the office decided and why, whose document says so, or
  *  that somebody read one that states none, or that nobody has looked yet. A member states there what a document says or
  *  that it says nothing, takes a statement back, says that an act used the power or didn't, makes a table of all these acts, and withdraws the power. They ask there for what one document says of acts that they tick,
- *  and take up, change or set aside what is proposed, which stands apart from what is stated. It says nothing of whether an
+ *  and take up, change or set aside what is proposed, which stands apart from what is stated, and take up all the same
+ *  what was set aside, at its foot. It says nothing of whether an
  *  act was within the power. It opens what a view names as a `power`; How this date was worked out leads to it too, and so
  *  does the page of the office. */
 // canon:a1s848 — Power
@@ -69,6 +70,7 @@ export const proceeding: AnyScreen = defineScreen(proceedingImpl);
 /** The money that one question needs, at `/app/money/<id>`. The id of a trail: its figures, as a picture and as a table,
  *  each with who paid whom, when it moved, how far it had gone, its period and its source, and why it is in the trail or
  *  left out; a member reads a figure in there, brings in one already held, compares two, and asks what authorized one.
+ *  Beneath stands each figure that was proposed for the trail and set aside, for a member to include all the same.
  *  What a source doesn't state is said to be undetermined, with what would help, and nothing is ever added up. The id of
  *  one figure opens that one; of somebody or something the record follows, every figure of theirs, and of a contract also
  *  what was committed against what was paid; of a project, the trails begun in it. `/app/money` begins a trail. It opens
@@ -82,7 +84,8 @@ export const moneyTrail: AnyScreen = defineScreen(moneyTrailImpl);
  *  other rules; and the acts of offices that were set beside it, as far as the member may see them, each with the outcome in
  *  a word or two and the way to Matter (`ui/matter`), where Civicsmith's statement stands whole. A member records there what
  *  the documents show of the rule, and takes one back with a reason; nobody is asked whether it was followed.
- *  `/app/standard` lists every rule held and those proposed, and enters one. It opens what a view names as a `norm`. */
+ *  `/app/standard` lists every rule held, those proposed and, apart, those proposed that were set aside, for a member to
+ *  take up, and enters one; `/app/standard/<project>` is the same, with what was proposed for that project. It opens what a view names as a `norm`. */
 // canon:pex8b5 — Standard
 export const standard: AnyScreen = defineScreen(standardImpl);
 

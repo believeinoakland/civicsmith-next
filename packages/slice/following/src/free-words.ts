@@ -52,17 +52,19 @@ export const readsAllOf = (state: State, ctx: CallContext, held: HeldProposal): 
 /** Whether it holds words that rest on what an AI's run had read: its own that no member made theirs, or why it was set
  *  aside. */
 export const isResting = (held: HeldProposal): boolean => held.machine && leftOf(held) !== held;
-/** Such words alone: without those that a member made theirs, nor why it was set aside where that goes too; `null` where
- *  none is left. */
-export function restOf(held: HeldProposal, isReasonGone: boolean): HeldProposal | null {
+/** What is left of an AI's as the call removes it: such words alone, without those that a member made theirs, nor why the
+ *  call set it aside itself; `null` where nothing is. Where no word is, it stays without any for whoever may not be told
+ *  all of it, as one whose words are kept from them does, or that it went would tell the two apart. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function restFor(state: State, ctx: CallContext, held: HeldProposal): HeldProposal | null {
   const { aside, how, proposal } = held;
   const at = (beside: readonly string[]) => ({ whole: [], beside });
   const every = [...FOLLOW_FREE_WORDS.whole, ...FOLLOW_FREE_WORDS.beside];
   const made = how as Uptake<C.FollowProposal> | null;
   const theirs = made === null ? [] : every.filter((one) => withoutFreeWords(at([one]), proposal, made) === proposal);
   const left = withoutFreeWords(at(theirs), proposal) ?? proposal;
-  const rest = { ...held, proposal: left, aside: aside === null || !isReasonGone ? aside : { ...aside, reason: null } };
-  return isWordTold(rest) ? rest : null;
+  const rest = { ...held, proposal: left, aside: aside?.by === ctx.caller ? { ...aside, reason: null } : aside };
+  return isWordTold(rest) || (!isBare(left) && !readsAllOf(state, ctx, held)) ? rest : null;
 }
 /** Whether any word stands in a proposal as it is told: what the proposer wrote, or why it was set aside. */
 export const isWordTold = ({ aside, proposal }: HeldProposal): boolean =>

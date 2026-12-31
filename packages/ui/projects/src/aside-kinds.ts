@@ -26,7 +26,20 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, CALCULATION, documentAmong, line, pageAt, sentences, space, subjectAmong, type Turned } from "./parts.ts";
+import {
+  AT,
+  CALCULATION,
+  documentAmong,
+  line,
+  POWER,
+  pageAt,
+  STANDARD,
+  STANDARD_OF,
+  sentences,
+  space,
+  subjectAmong,
+  type Turned,
+} from "./parts.ts";
 import { type Beside, from, type Named, namesOf } from "./project-seen.ts";
 
 /** The most of one kind that is asked for at a time. */
@@ -278,6 +291,26 @@ function ofPlans({ given: { next }, each: plans }: Planned): Page<Optioned> {
   };
 }
 
+type Rules = Answer<"proposals">;
+type RuleProposed = { readonly rule: Rules["items"][number]["proposal"]; readonly isOfProject: boolean };
+/** What was proposed of rules, each with whether it was proposed for the project itself (`each`, where that was asked) and
+ *  not over one of its questions, which is for no project. Of a rule itself alone its proposal says for which. */
+function ofRules({ given: { items, next }, each: [own] }: Beside<Rules, Rules>): Page<RuleProposed> {
+  const ids = new Set(own?.is === "read" ? own.value.items.map(({ id }) => id) : []);
+  return {
+    next,
+    isUnread: own?.is === "refused" || own?.is === "unreached",
+    isWaiting: own?.is === "waiting",
+    items: items.map(({ setAside: aside, proposal: rule, ...one }) => ({
+      ...{ ...one, aside },
+      proposal: { rule, isOfProject: ids.has(one.id) },
+    })),
+  };
+}
+/** The list of rules on which one proposed is taken up: a project's, or that of what was proposed for none. */
+const rulesOf = (project: string | null): string =>
+  project === null ? STANDARD : screenAddress(STANDARD_OF, { subject: project });
+
 // ---- the table ----
 
 /** Every kind, in the order of the list. `to` stands only where a page has the act that takes up one set aside: it shows
@@ -408,10 +441,15 @@ export const KINDS: readonly Kind[] = [
     heading: "screen.project-aside.figures",
     ask: (asked) => look(OPS.openMoneyProposals, asked),
     names: (one) => ("fact" in one ? [one.fact.passage.document] : []),
-    told: (one, { document }) =>
+    // A proposed figure is of no trail, and no page takes one up.
+    told: (one, { document }, by) =>
       "fact" in one
         ? { words: line(written(one.fact.figure), document(one.fact.passage.document)) }
-        : { words: said("screen.project-aside.inclusion"), says: explained(one.inclusion.reason) },
+        : {
+            words: said("screen.project-aside.inclusion"),
+            says: explained(one.inclusion.reason),
+            to: from("money", by.project, one.inclusion.set),
+          },
   }),
   proposed("dates", {
     heading: "screen.project-aside.dates",
@@ -456,13 +494,18 @@ export const KINDS: readonly Kind[] = [
   }),
   kind("rules", {
     heading: "screen.project-aside.rules",
-    ask: (by) => {
+    ask: (by): Ask<Beside<Rules, Rules>> => {
       const { about: ids, after, limit } = asideAbout(by);
-      return look(OPS.proposals, { project: null, about: ids, state: "set_aside", after, limit });
+      const asked = { state: "set_aside", after, limit };
+      // By the same place and no more: each of the project's own on this page is among its own then.
+      return each(look(OPS.proposals, { project: null, about: ids, ...asked }), () =>
+        by.isFirst ? [look(OPS.proposals, { project: by.project, ...asked })] : [],
+      );
     },
-    page: ({ items, next }) => ({ next, items: items.map(({ setAside: aside, ...one }) => ({ ...one, aside })) }),
-    told: (one) => {
-      if ("norm" in one) return { words: called(one.norm.citation), says: explained(one.norm.why) };
+    page: ofRules,
+    told: ({ rule: one, isOfProject }, _known, by) => {
+      if ("norm" in one)
+        return { words: called(one.norm.citation), says: explained(one.norm.why), to: rulesOf(one.norm.project) };
       const { why } =
         "force" in one
           ? one.force
@@ -471,16 +514,22 @@ export const KINDS: readonly Kind[] = [
             : "adoption" in one
               ? one.adoption
               : one.imposition;
-      return { words: said("screen.project-aside.of-a-rule"), says: explained(why) };
+      return {
+        words: said("screen.project-aside.of-a-rule"),
+        says: explained(why),
+        to: rulesOf(isOfProject ? by.project : null),
+      };
     },
   }),
   proposed("offices", {
     heading: "screen.project-aside.offices",
     ask: (asked) => look(OPS.openOfficeActsProposals, asked),
     names: ({ cites }) => [cites.document],
-    told: ({ words, cites, why }, { document }) => ({
+    // What is proposed of a time that a duty fell due is shown on no page.
+    told: ({ act, words, cites, why }, { document }) => ({
       words: line(written(words), document(cites.document)),
       says: explained(why),
+      to: "power" in act ? screenAddress(POWER, { subject: act.power }) : null,
     }),
   }),
   proposed("bias", {

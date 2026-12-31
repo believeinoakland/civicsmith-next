@@ -11,7 +11,7 @@ const legs = [
 ];
 const edition = { chain: [{ key: "lease", legs }] };
 const side = (at: Parameters<typeof isOfLaw>[1]["sides"][0]["at"], says = "Every pier is inspected each year.") =>
-  isOfLaw(edition, { sides: [{ at, says }] });
+  isOfLaw(edition, { standing: "not_shown", sides: [{ at, says }] });
 
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 test("a record not shown that tells otherwise whether a duty's law had ended, or how a rule stood, is no conflict that a docket may owe", () => {

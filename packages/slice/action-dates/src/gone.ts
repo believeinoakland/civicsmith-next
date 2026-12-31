@@ -43,7 +43,7 @@ export function wentTo(state: State, ctx: CallContext): (row: Row) => boolean {
 /** What tells how a call is told of a line of the history, by its row and that of the proposal it names: `whole`; `act`,
  *  without why it was done; or `null`, not at all. That a machine's words were removed is told whole to whoever would be
  *  told them, and to whoever did it; and without the reason, which may quote them, to whoever had written why the proposal
- *  was set aside, since that went too. To any other it would tell that something was hidden. */
+ *  was set aside, since they read that no more. To any other it would tell that something was hidden. */
 // canon:m3nb22 — A count is a disclosure
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export function removalTo(state: State, ctx: CallContext): (line: Row) => "whole" | "act" | null {

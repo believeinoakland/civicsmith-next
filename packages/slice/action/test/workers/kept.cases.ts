@@ -28,6 +28,10 @@ export const Cases = casesObject({
     const { action } = await started(w, await entity(w, "office", "Harbour Master"));
     const { entry } = await received(w, action);
     await w.done("ann", linkArisen, { entry, arisen: { question: linked } });
+    // Bo sees the reply, and isn't told that a question arose from it which stands in words that he may not be told.
+    w.here.seesRuns = ({ caller }) => caller !== "bo";
+    const his = entryOf(actionsOf(w), await w.as("bo"), entry);
+    assert.deepEqual(his.ok ? his.value.arisen : his.code, []);
 
     const { caller: by } = await w.as("ann");
     const forget = w.forgetterOf(packageName("slice-question-keeping"));

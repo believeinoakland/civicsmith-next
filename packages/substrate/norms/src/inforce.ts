@@ -285,19 +285,23 @@ export function endedBy(state: NormsState, row: Row, date: string): boolean {
   return seen.every((one) => isStanding(one) || one.undone !== null) && (seen.length === 0 || seen.some(isStanding));
 }
 
-/** The standing known-through records of the version the call may see, by `knownSeen`, the latest date first. */
-const knownRows = (state: NormsState, ctx: CallContext, norm: Row): readonly Row[] =>
+/** The standing known-through records of the version that the call may see, by `knownSeen`, and that count, the latest date
+ *  first. */
+const knownRows = (state: NormsState, ctx: CallContext, norm: Row, asked: Asked): readonly Row[] =>
   state
     .rows(sql`SELECT * FROM ${KNOWN} WHERE norm = ${text(norm.id)} ORDER BY through DESC, write_order DESC`)
-    .filter((row) => notWithdrawn(state, row.id) && knownSeen(state, ctx, norm, row));
+    .filter(
+      (row) => notWithdrawn(state, row.id) && !isLeftOut(asked, text(row.id)) && knownSeen(state, ctx, norm, row),
+    );
 
-/** The latest date a standing known-through record of the version names, with the record. */
+/** The latest date a standing known-through record of the version that counts names, with the record. */
 function knownThrough(
   state: NormsState,
   ctx: CallContext,
   norm: Row,
+  asked: Asked,
 ): { readonly id: string; readonly through: string } | null {
-  const [row] = knownRows(state, ctx, norm);
+  const [row] = knownRows(state, ctx, norm, asked);
   return row === undefined ? null : { id: text(row.id), through: text(row.through) };
 }
 
@@ -330,7 +334,8 @@ function laterVersions(state: NormsState, ctx: CallContext, row: Row, asked: Ask
   });
 }
 
-/** The date a codifier's copy is current through, by a document that counts, where the date asked is past it; else `null`. */
+/** The date a codifier's copy is current through, where the date asked is past it; else `null`, as where only a document
+ *  that counts for nothing gives that date. */
 // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
 function pastThrough(state: NormsState, ctx: CallContext, row: Row, asked: Asked, date: string): string | null {
   const { declared, currentThrough: through } = copySeen(state, ctx, row);
@@ -400,7 +405,7 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
   if (answer === null && (ending.open || (first !== null && date > first)))
     answer = decided("undetermined", { boundNotStated: "end" }, null);
   if (answer === null && first === null) {
-    const known = knownThrough(state, ctx, row);
+    const known = knownThrough(state, ctx, row, asked);
     answer =
       known !== null && date <= known.through
         ? decided("in_force", { knownThrough: known.id as C.FactId }, id)
@@ -588,7 +593,7 @@ export function versionInForce(
     answer: withRemoved(state, ctx, () => bearingOn(state, ctx, [row], asked, ask.date), answer),
     ended: endedOf(state, ctx, row, asked, ask.date),
     knownThrough: isKnown
-      ? knownRows(state, ctx, row)
+      ? knownRows(state, ctx, row, asked)
           .filter((one) => text(one.through) >= ask.date)
           .map((one) => knownFrom(state, ctx, one))
       : [],
@@ -621,7 +626,7 @@ function turns(state: NormsState, ctx: CallContext, row: Row, asked: Asked): rea
     captured?.after ?? null,
     ...("days" in end ? [end.days.earliest, end.days.latest] : []),
     ...[...relations, ...doubts].flatMap((one) => ("first" in one ? [one.first, one.last] : [])),
-    ...knownRows(state, ctx, row).map((one) => text(one.through)),
+    ...knownRows(state, ctx, row, asked).map((one) => text(one.through)),
     copySeen(state, ctx, row).currentThrough?.date ?? null,
   ];
   return [...begins, ...lasts.map((day) => (day === null ? null : addDays(day, 1)))].filter((day) => day !== null);

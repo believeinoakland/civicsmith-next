@@ -3,6 +3,7 @@
 import type { PortionPath } from "@civicsmith/found-passages";
 import { textsHeld } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { openToAll, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import {
@@ -14,12 +15,14 @@ import {
   bindsWithout,
   bodiesAbove,
   daysToAsk,
+  type MayEnd,
+  mayEndBy,
 } from "@civicsmith/substrate-norm-binding";
-import { type NormId, normDocuments, normOf, takenBack } from "@civicsmith/substrate-norms";
+import { knownThroughOf, type NormId, normDocuments, normOf, takenBack } from "@civicsmith/substrate-norms";
 import { lineSeenBy, officeReadAs } from "@civicsmith/substrate-organisations";
 import { eventDocuments, limitedTo } from "@civicsmith/substrate-time";
 import type { Making } from "./making.ts";
-import { ownSight } from "./seen.ts";
+import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
 
 /** Whether a document counts in a project: it is held and in use, and every member may see it, or it is limited to projects of which
@@ -33,13 +36,26 @@ function countsIn({ state: { given }, project }: Making, document: Id<string>): 
   return openToAll(given.stances, document) || (to.length > 0 && to.every((one) => one.includes(project)));
 }
 
-type Is = (document: Id<string>) => boolean;
-/** What puts the norm in force for the body and rests on a document of which something isn't so. Each document is asked
- *  of, also after one was refused. */
-function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsOn[], is: Is): ReadonlySet<string> {
+/** Whether a thing is so that rests on several documents, or on none. */
+type Are = (documents: readonly Id<string>[]) => boolean;
+/** The norms that lead to an answer: the one asked about, those that take it in, and the laws and the acts behind these. */
+export const onWay = (leads: readonly BindingTurnsOn[]): readonly NormId[] => [
+  ...new Set(leads.flatMap(({ norm, laws, provisions }) => [norm, ...laws, ...provisions.map((one) => one.norm)])),
+];
+/** What bears on whether the norm binds the body and rests on documents that aren't so, as `bindsWithout` takes it: what
+ *  puts it in force, by which each norm on the way was in force, and all by which one may have ended, moved or given way
+ *  (`may`). A norm goes by the documents of its text alone: what gives its first day is named by itself, so that one whose
+ *  text is so may have begun on any day. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+function restingElse(
+  { state: { given } }: Making,
+  leads: readonly BindingTurnsOn[],
+  may: readonly MayEnd[],
+  are: Are,
+): ReadonlySet<string> {
   const whole = given.whole();
   const isLost = (documents: readonly string[] | null) =>
-    documents === null || documents.filter((one) => !is(one as Id<string>)).length > 0;
+    documents === null || !are(documents as readonly Id<string>[]);
   const ofNorm = (norm: NormId) => {
     const read = normDocuments(given.norms, whole, norm);
     return read.ok ? read.value : null;
@@ -48,34 +64,38 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
     const read = eventDocuments(given.time, whole, event as Id<string>);
     return read.ok ? read.value : null;
   };
-  const ofStart = (norm: NormId) => {
-    const read = normOf(given.norms, whole, norm);
-    const start = read.ok ? read.value.period.start : null;
-    if (start === null || !start.stated) return null;
-    return "event" in start ? ofEvent(start.event) : [start.cites.document];
-  };
   const ofLine = (line: string) => lineSeenBy(given.organisations, line as Id<string>);
-  return new Set(
-    leads.flatMap(({ norm, facts, lines, laws, events, reversals }): string[] => [
+  /** What gives a norm's own first day, and the records that it was known to be in force. */
+  const lostOf = (norm: NormId): readonly string[] => {
+    const [read, known] = [normOf(given.norms, whole, norm), knownThroughOf(given.norms, whole, norm)];
+    if (!read.ok || !known.ok) return [];
+    const { basis, period } = read.value;
+    const { start } = period;
+    const captures = basis !== null && "captures" in basis ? basis.captures.map(({ document }) => document) : [];
+    const cited = start.stated && "cites" in start ? [start.cites.document] : [];
+    return [
+      ...(start.stated && "event" in start && isLost(ofEvent(start.event)) ? [start.event] : []),
+      ...[...cited, ...captures].filter((document) => isLost([document])),
+      ...known.value.filter((one) => one.withdrawn === null && isLost([one.source.document])).map(({ id }) => id),
+    ];
+  };
+  return new Set([
+    ...onWay(leads).flatMap(lostOf),
+    ...may.filter(({ id, documents }) => isLost(documents ?? ofEvent(id))).map(({ id }) => id),
+    ...leads.flatMap(({ norm, facts, lines, laws, events, reversals }): string[] => [
       ...facts.filter(({ document }) => isLost([document])).map(({ fact }) => fact),
       // Of a line whose event is lost, and not the document it was read in, only the day isn't known.
       ...lines.filter((line) => isLost(ofLine(line)?.documents ?? null)),
       ...lines.flatMap((line) => ofLine(line)?.events ?? []).filter((event) => isLost(ofEvent(event))),
-      ...laws.filter((law) => isLost(ofNorm(law))),
+      ...[norm, ...laws].filter((one) => isLost(ofNorm(one))),
       ...[...events, ...reversals.map(({ event }) => event)].filter((event) => isLost(ofEvent(event))),
       ...reversals.filter(({ documents }) => isLost(documents)).map(({ relation }) => relation),
       ...reversals.flatMap(({ next }) => (next !== null && isLost(ofNorm(next)) ? [next] : [])),
       ...[norm, ...laws]
         .flatMap((one) => takenBack(given.norms, whole, one))
-        .flatMap(({ next, until, link }): readonly string[] => {
-          const isLinked = link !== undefined && !isLost(ofNorm(link));
-          // One that tells only once it has started tells by what gives that day too.
-          const isUntold = next !== null && until !== undefined && !isLinked && isLost(ofStart(next));
-          return [...(isUntold ? [next] : []), ...(link === undefined || isLinked ? [] : [link])];
-        }),
-      ...(isLost(ofNorm(norm)) ? [norm] : []),
+        .flatMap(({ link }) => (link !== undefined && isLost(ofNorm(link)) ? [link] : [])),
     ]),
-  );
+  ]);
 }
 
 /** Whether something in the record puts a norm in force for the body, if not on the day asked about: as of a policy it
@@ -87,7 +107,7 @@ const isAnotherDays = (basis: BindingBasis): boolean =>
 const isOutside = ({ restsOn }: BindingRead): boolean => restsOn.some((one) => "outside" in one);
 /** What a leg may say of a read: of what binds the body on another day it isn't said that it is a benchmark, but where, on
  *  the day of its act, the record shows the body to be outside it. */
-export const answerOf = (read: BindingRead, isActs: boolean): BindingRead["answer"] =>
+const answerOf = (read: BindingRead, isActs: boolean): BindingRead["answer"] =>
   read.answer === "benchmark" && read.restsOn.some(isAnotherDays) && !(isActs && isOutside(read))
     ? "undetermined"
     : read.answer;
@@ -95,13 +115,17 @@ export const answerOf = (read: BindingRead, isActs: boolean): BindingRead["answe
 export type Ask = { readonly norm: NormId; readonly body: EntityId };
 /** The acts over which something is measured, or the one day. */
 export type On = { readonly acts: readonly Span[] } | { readonly day: string };
-/** What it turns on whether a norm binds a body, whatever counts; `null` where it can't be read. */
-export function turnsOn({ given }: State, { norm, body }: Ask): readonly BindingTurnsOn[] | null {
-  const { bindings, organisations, whole } = given;
-  const above = bodiesAbove(bindings, whole(), { body, date: null });
+/** What it turns on whether a norm binds a body, whatever counts, by all that a sight sees, the whole record's unless given; `null` where it can't be read. */
+export function turnsOn(
+  { given }: State,
+  { norm, body }: Ask,
+  sight: CallContext = given.whole(),
+): readonly BindingTurnsOn[] | null {
+  const { bindings, organisations } = given;
+  const above = bodiesAbove(bindings, sight, { body, date: null });
   if (!above.ok) return null;
   const isBody = (one: EntityId) => officeReadAs(organisations, one) === body;
-  const leads = bindingTurnsOn(bindings, whole(), norm, isBody, above.value.above);
+  const leads = bindingTurnsOn(bindings, sight, norm, isBody, above.value.above);
   return leads.ok ? leads.value : null;
 }
 /** Of the grounds that an answer of one day names, those that make it: where it binds the last alone, since those before
@@ -113,6 +137,20 @@ function groundsMaking({ answer, restsOn }: BindingRead): readonly BindingBasis[
   const isOwn = (one: BindingBasis): boolean => "outside" in one && one.outside.lines.length === 0;
   const hasOwn = restsOn.some(isOwn);
   return restsOn.filter((one) => "benchmark" in one || isOwn(one) || ("outside" in one && !hasOwn));
+}
+
+/** How a norm, or a portion of it, binds a body on a day to a sight, `undetermined` where it isn't told: the one place where
+ *  the project's own sight and the whole record are asked, for a leg here and for what a case says of a rule
+ *  (`rule-apart.ts`). */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function boundTo(
+  { given }: State,
+  sight: CallContext,
+  ask: Parameters<typeof binds>[2],
+  isActs: boolean,
+): BindingRead["answer"] {
+  const read = binds(given.bindings, sight, ask);
+  return read.ok ? answerOf(read.value, isActs) : "undetermined";
 }
 
 /** The days of an act, by what may go. */
@@ -136,21 +174,25 @@ export function boundOver(
   on: On,
 ): Bound | null {
   const { bindings, whole } = making.state.given;
-  const counts: Is = (document) => countsIn(making, document);
-  const goes: Is = (document) => counts(document) && making.mayGo(document);
-  const [lost, lostGoing] = [restingElse(making, leads, counts), restingElse(making, leads, goes)];
+  const own = ownSightOfRules(making.state, making.project);
+  const counts: Are = (documents) => documents.every((one) => countsIn(making, one));
+  // Which may go is asked of a thing alone that counts, and then of each of its documents, also after one was refused: the
+  // case keeps which were asked of, and of one that another project's paper is part of nothing may tell.
+  const goes: Are = (documents) => counts(documents) && documents.filter((one) => !making.mayGo(one)).length === 0;
+  const may = mayEndBy(bindings, whole(), onWay(leads));
+  const [lost, lostGoing] = [restingElse(making, leads, may, counts), restingElse(making, leads, may, goes)];
   const isActs = "acts" in on;
   const days = isActs ? on.acts.flatMap((act) => daysToAsk(act, leads)) : [on.day];
   const reads: BindingRead[] = [];
   for (const date of new Set(days)) {
-    const [all, going] = [lost, lostGoing].map((without) => bindsWithout(bindings, whole(), { ...ask, date }, without));
-    if (all?.ok !== true || going?.ok !== true) return null;
+    const asked = { ...ask, date };
+    const all = bindsWithout(bindings, whole(), asked, lost);
+    const going = bindsWithout(bindings, whole(), asked, lostGoing);
+    if (!all.ok || !going.ok) return null;
     const answer = answerOf(going.value, isActs);
     if (answer !== answerOf(all.value, isActs)) return UNTOLD;
-    // Whatever the project's own papers leave open is as open here: a paper of another project may give the day on which a
-    // law began, or say that it was known to be in force, and its text alone is asked of above.
-    const own = binds(bindings, ownSight(making.state, making.project), { ...ask, date });
-    if (!own.ok || own.value.answer === "undetermined") return UNTOLD;
+    // Nothing firm is said here that the project's own papers leave open, or tell otherwise, as by one out of use since.
+    if (boundTo(making.state, own, asked, isActs) !== answer) return UNTOLD;
     reads.push({ ...going.value, answer } as BindingRead);
   }
   const [first] = reads;

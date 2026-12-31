@@ -61,7 +61,7 @@ function located(eyes: Eyes, what: readonly Named[]): ReadonlyMap<string, Of> | 
   for (const one of what) {
     if ("proposal" in one) {
       const [row] = state.rows(
-        sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${one.proposal}`,
+        sql`SELECT p.*, d.content, d.why, d.made, d.is_left FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${one.proposal}`,
       );
       if (row === undefined) return { nothing: one.proposal };
       // One of which the call is told no word has none to remove, whether the machine gave none or it is kept from the call.
@@ -109,7 +109,7 @@ function anyRests(state: State, ctx: CallContext | null, proposals: Iterable<str
   const readsAll = ctx === null ? () => true : readingAll(state, ctx);
   return state
     .rows(
-      sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal IN (SELECT value FROM json_each(${JSON.stringify([...proposals])}))`,
+      sql`SELECT p.*, d.content, d.why, d.made, d.is_left FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal IN (SELECT value FROM json_each(${JSON.stringify([...proposals])}))`,
     )
     .some((row) => isResting(row) && readsAll(row));
 }
@@ -292,7 +292,8 @@ export const forgetActionWords = (state: State): WordsForgetter =>
           held,
           row.made === null ? null : jsonOf<Uptake<JsonValue>>(row.made),
         );
-        if (left === null) rows.take(PROPOSED, key);
+        // Of one that is left all else was a member's, and went.
+        if (left === null || Number(row.is_left) === 1) rows.take(PROPOSED, key);
         else if (left !== held || row.why !== null)
           rows.put(PROPOSED, key, row, { content: canonicalJson(left), why: null });
       }

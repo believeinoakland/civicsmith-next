@@ -221,7 +221,7 @@ export const suggestionGone: typeof C.suggestionGone = (writing, open, question,
   const tx = joined(Writing.of(writing), open);
   runIn(
     tx,
-    sql`UPDATE ${ACT} SET stands = 0, limited = ${JSON.stringify(limited)} WHERE question = ${question} AND proposal = ${proposal}`,
+    sql`UPDATE ${ACT} SET stands = 0, limited = ${JSON.stringify(limited)} WHERE question = ${question} AND proposal = ${proposal} AND stands = 1`,
   );
 };
 

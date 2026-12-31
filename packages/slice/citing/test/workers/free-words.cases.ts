@@ -11,14 +11,17 @@ import {
   openSuggestedVersions,
   questionsExpungedUnderHold,
   readVersion,
+  sayWhetherAgainst,
   setAsideSuggestedVersion,
+  suggestionsAgainst,
   suggestVersion,
   type VersionProposal,
   versionsOf,
+  writeVersion,
 } from "../../contract.ts";
 import { TABLES } from "../../src/tables.ts";
-import { asked, paragraph, proposed, type World } from "./support.ts";
-import { MINE, world } from "./world.ts";
+import { asked, cited, paragraph, proposed, type World, writing } from "./support.ts";
+import { MINE, TIPS, world } from "./world.ts";
 
 const LETTER = "The port paid Harbor Freight twice.\n\nHarbor Freight sent one invoice.\n\nNobody asked why.";
 const AS_PROPOSED = { uptake: "as_proposed" } as const;
@@ -211,9 +214,80 @@ export const Cases = casesObject({
       assert.deepEqual(kept("The mayor", "Taken", "Zanzibar"), [false, false, true]);
       assert.deepEqual(await told(w, "ann", question), [["Open", "Zanzibar wrote it."]]);
       assert.deepEqual(await told(w, "ann", question, true), [["", "Zanzibar wrote it.", null]]);
+      assert.deepEqual(await told(w, "bo", question, true), [], "nothing tells him that something stays");
       w.here.hold = false;
       assert.equal(await removes(open), "accepted");
       assert.equal(await removes(), "accepted");
       assert.deepEqual(kept("Zanzibar"), [false]);
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:m3nb22 — A count is a disclosure
+  "an account that a member took in part, removed by its proposal's id by whoever isn't told its notes, leaves them to a hold elsewhere":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.document(LETTER);
+      const question = await asked(w, "Was the port billed once?");
+      const [supports] = legsOn(document, "Zanzibar wrote it.");
+      assert.ok(supports !== undefined);
+      const against = { ...supports, rests: { document, place: paragraph(0) }, role: "cuts_against" } as const;
+      const proposal = await suggested(w, "ai", question, [supports, against], { name: "Part" });
+      const { proposal: content } = proposed(question, legsOn(document, "The clerk wrote it."), { name: "Part" });
+      await w.done("ann", acceptSuggestedVersion, { proposal, taken: { uptake: "edited", content } });
+      w.here.blind.add("bo");
+      assert.deepEqual(await told(w, "bo", question), [["Part", null]]);
+
+      const removes = async (who: "ann" | "bo", ...versions: readonly string[]) =>
+        w.refused(who, expungeFromQuestion, {
+          ...{ question, seen: (await w.read(question)).seen, reason: "It is secret." },
+          places: versions.map((version) => ({ at: "version", version }) as const),
+          ground: { ground: "confidential" },
+        });
+      const isKept = () => JSON.stringify(TABLES.map(w.rows)).includes("Zanzibar");
+      w.here.hold = "elsewhere";
+      assert.equal(await removes("ann", proposal), "hold_in_place");
+      assert.equal(await removes("bo", proposal), "accepted");
+      assert.deepEqual([await told(w, "bo", question), isKept()], [[], true]);
+      assert.equal(await removes("bo", proposal), `nothing_there, version ${proposal}`);
+      w.here.hold = false;
+      assert.equal(await removes("ann"), "accepted");
+      assert.equal(isKept(), false);
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:m3nb22 — A count is a disclosure
+  "why a member set an AI's account aside themselves goes with the version that they expunge, they still read that they did, and it counts no more":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.document(LETTER);
+      const question = await asked(w, "Was the port billed once?");
+      const ours = await cited(w, question, { document, place: paragraph(1) });
+      await w.done("ann", writeVersion, await writing(w, question, "Ours", [ours]));
+      const given = { name: "Taken", claim: "The port was billed twice." };
+      const proposal = await suggested(w, "ai", question, legsOn(document, "Zanzibar wrote it."), given);
+      await w.done("bo", setAsideSuggestedVersion, { proposal, reason: "The mayor denies it." });
+      const finding = { question, version: "Ours" };
+      await w.done("bo", sayWhetherAgainst, { project: TIPS, version: "Ours", proposal, against: true });
+      const { proposal: content } = proposed(question, legsOn(document, "The clerk wrote it."), given);
+      await w.done("ann", acceptSuggestedVersion, { proposal, taken: { uptake: "edited", content } });
+      const against = async () =>
+        suggestionsAgainst(w.citing, await w.as("ann"), TIPS, [finding]).flatMap(({ takenUp }) =>
+          takenUp.map(({ id }) => id),
+        );
+      assert.deepEqual(await against(), [proposal]);
+      w.here.blind.add("bo");
+      w.here.hold = "elsewhere";
+      await w.done("bo", expungeFromQuestion, {
+        ...{ question, seen: (await w.read(question)).seen, reason: "It is secret." },
+        places: [{ at: "version", version: "Taken" }],
+        ground: { ground: "confidential" },
+      });
+      assert.deepEqual(await told(w, "bo", question, true), []);
+      assert.deepEqual(await told(w, "ann", question, true), [["", "Zanzibar wrote it.", null]]);
+      assert.equal(JSON.stringify(TABLES.map(w.rows)).includes("The mayor"), false);
+      assert.deepEqual(await against(), [], "as one that went with its version");
+      const { items } = await w.done("bo", questionHistory, { question, after: null, limit: 10 });
+      const his = items.filter(({ by }) => by === "bo").map(({ did }) => did);
+      assert.deepEqual(his, ["expunged", "suggestion_set_aside"]);
     },
 });

@@ -581,8 +581,8 @@ export type CaseMoved = {
  *    another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over a hidden
  *    project has judged is in no feed, and signing refuses no case for it. That something not open to all the project
  *    tells the end of a cited duty's law otherwise (`EndUnshown`), or how a rule stood (`RuleUnshown`), is in no feed
- *    either: `conflict_moved` once it does no more, and nothing where it only tells another day. What is told since of a
- *    rule set beside an act, or of a norm that leads to it, is `untold`, since such a conflict may have come to be;
+ *    either: `conflict_moved` once it does no more, and nothing where it only tells another day. Of a rule it is
+ *    `untold` once the two differ otherwise than as the case was composed, since such a conflict may have come to be;
  *  - *Something of a document held back from a rule* (any feed, by its id, or by that of what it came in): `untold`,
  *    since the case might state more now.
  *    It is never a cause, nor `expunged`: the case says nothing of that document.

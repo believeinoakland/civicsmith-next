@@ -21,10 +21,12 @@ const shown = (where: RuleToldOtherwise["at"], unseen: boolean) =>
 test("each owner is warned and may acknowledge it; what it is of is told to one who may see it", () => {
   const [sees, not] = [shown({ leg: 0 }, false), shown({ determination: id("DETR-1") }, true)];
   for (const one of [sees, not]) {
-    assert.ok(one.says("screen.case.points-to-source") && one.says("screen.case.acknowledge-conflict"));
+    assert.ok(one.says("screen.case.acknowledge-conflict"));
     assert.ok(!one.says("screen.case.explain"), "no words of the team's stand beside it");
     assert.ok(!one.says("screen.case.duty-otherwise"));
   }
+  assert.ok(sees.says("screen.case.points-to-source") && !sees.says("screen.case.points-to-source-rule"));
+  assert.ok(not.says("screen.case.points-to-source-rule"), "it is the rule by which the act is judged");
   assert.ok(sees.says("screen.case.rule-otherwise") && !sees.says("screen.case.side-unseen"));
   assert.ok(not.says("screen.case.side-unseen") && !not.says("screen.case.rule-otherwise"));
   assert.ok(sees.says("screen.published.leg-of") && !not.says("screen.published.leg-of"));

@@ -169,7 +169,8 @@ export const Cases = casesObject({
       w.blind.add(actor(w, "ann"));
       await act(w, "ann", expungeGuideWords, removal(quoted));
       assert.deepEqual([holdsText(w, "The mayor was late."), holdsText(w, SECRET)], [false, true]);
-      await refuses(w, "ann", expungeGuideWords, removal(ais), "proposal_unknown");
+      // As of one that was never there: the hold on the whole team stands of any.
+      await refuses(w, "ann", expungeGuideWords, removal(ais), "proposal_unknown", "hold_in_place");
       w.blind.clear();
       isElsewhere = false;
       await act(w, "ann", expungeGuideWords, removal(ais));

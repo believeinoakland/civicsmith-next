@@ -44,9 +44,9 @@ type Going = { readonly proposal: string; readonly action: string };
 type Under = { readonly ground: ExpungeGround; readonly hold: HoldAnswer; readonly staying: Staying };
 type Barred = "hold_in_place" | "hold_unknown" | "ground_incomplete";
 /** Takes the words of one proposal, named or beside something named, and returns who may be told that they went, `null`
- *  where none did. Where such words stay, those that a member made theirs go, and why whoever named it had set it aside; the
- *  rest stays in silence, but where the member is told all of it: that is refused, so that nobody is told that words went
- *  which they can still read. */
+ *  where none did. Where such words stay, those that a member made theirs go, and why the member had set it aside themselves; the
+ *  rest stays in silence, told only to whoever may be told all of it (`is_left`). Where the member is told all of it, that
+ *  is refused, so that nobody is told that words went which they can still read. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function takeWords(
   state: State,
@@ -58,7 +58,7 @@ export function takeWords(
 ): Outcome<Audience | null, Barred> {
   const [row] = runIn(
     tx,
-    sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${proposal}`,
+    sql`SELECT p.*, d.content, d.why, d.made, d.is_left FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${proposal}`,
   );
   if (row === undefined) return accept(null);
   const isToldAll = readingAll(state, ctx)(row);
@@ -67,22 +67,27 @@ export function takeWords(
   const isLeft = staying !== null && isResting(row);
   if (isLeft && isToldAll) return refuse(staying);
   const audience = audienceOf(row);
+  // Whoever wrote why it was set aside is told once that it went, as they would be where nothing is kept of it: not again
+  // as the rest goes.
+  const told = Number(row.is_left) === 1 ? { ...audience, asideBy: null } : audience;
   const content = jsonOf<JsonValue>(row.content);
   const left = isLeft ? withoutTheirs(content, madeOf(row)) : null;
-  const why = isNamed && audience.asideBy === ctx.caller ? null : (row.why ?? null);
+  const why = audience.asideBy === ctx.caller ? null : (row.why ?? null);
   const isStanding = left !== null && (why !== null || says(left, null));
-  if (isStanding && row.made === null && why === row.why) return accept(null);
+  if (isStanding && row.made === null && why === row.why) {
+    runIn(tx, sql`UPDATE ${PROPOSED} SET is_left = 1 WHERE proposal = ${proposal}`);
+    return accept(null);
+  }
   const gone = expunge(tx, PROPOSED, { proposal, action }, ground, ctx.caller, hold);
   if (!gone.ok) {
     const { code } = gone;
     if (code === "hold_in_place" || code === "hold_unknown" || code === "ground_incomplete") return refuse(code);
     throw new TypeError(`action-dates: an expunging was refused (${code})`);
   }
-  if (!isStanding) return accept(audience);
+  if (!isStanding) return accept(told);
   runIn(
     tx,
-    sql`INSERT INTO ${PROPOSED} (proposal, action, content, why) VALUES (${proposal}, ${action}, ${canonicalJson(left)}, ${why})`,
+    sql`INSERT INTO ${PROPOSED} (proposal, action, content, why, is_left) VALUES (${proposal}, ${action}, ${canonicalJson(left)}, ${why}, 1)`,
   );
-  // Whoever wrote why it was set aside is told that this went only where it did.
-  return accept(why === null ? audience : { ...audience, asideBy: null });
+  return accept(told);
 }

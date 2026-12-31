@@ -296,7 +296,9 @@ async function composedOn(
   const timeline = await making.part("timeline", () => timelineStated(making, chain));
   const slots: SlotsRead = await slotsStated(making, chain, of);
   // What a case says of a rule stands at a leg, or in what was determined, which is read by now.
-  const ofRules = () => rulesApartStated(making, chain, slots.determinations ?? []);
+  const { determinations, outcomes } = slots;
+  const ofRules = () =>
+    rulesApartStated(making, chain, { determinations: determinations ?? [], outcomes: outcomes ?? [] });
   const contradictions = await making.part("contradictions", () => inRecord && [...inRecord, ...ofRules()]);
   // canon:8wzbyj — A case's statement of what was searched is computed when it is written, before it is signed, and never moves
   const searched =
@@ -374,7 +376,7 @@ async function composedOn(
   const evidencePins: readonly EvidencePins[] = [told.pins, creditOf(given.evidencing, draft, credited.of).pins];
   const all: Omit<Pins, "namedTexts"> = {
     ...making.rests,
-    form: 8,
+    form: 9,
     ...(making.judged?.pins(making) ?? { heldBack: [], judgedAlone: [], givenAlone: [] }),
     format: CASE_FORMAT,
     checks: CHECKS_VERSION,

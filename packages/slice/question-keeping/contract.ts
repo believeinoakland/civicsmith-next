@@ -1284,7 +1284,8 @@ export type NothingThere = "nothing_there";
 export type ChangedFirst = "changed_first";
 /** Takes the writing handle, the open transaction of the act, which it joins, a question, and the proposal's id of a
  *  suggestion for it that is expunged in that act, or with what its AI had read, with to whom what it names is limited
- *  as it goes (`legsLimit`), and keeps that with every earlier line about it, since nothing says so once it is gone. */
+ *  as it goes (`legsLimit`), and keeps that with every earlier line about it, since nothing says so once it is gone. A
+ *  line that it was said of before stays as it is. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export const suggestionGone: (
   writing: HeldQuestionsWriter,

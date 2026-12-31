@@ -26,6 +26,7 @@ import {
 import {
   declareWorkKind,
   freeWordsOf,
+  type ProposalsAsked,
   type Proposed,
   parseAcceptance,
   parseProposalsAsked,
@@ -427,7 +428,17 @@ export const proposeToMoney: typeof C.proposeToMoney = must(
   "the op propose_to_money",
 );
 
-export const openMoneyProposals: typeof C.openMoneyProposals = lookOp("open_money_proposals", parseProposalsAsked);
+/** Reads what a page of proposals is asked, and the trail whose inclusions alone are asked for, `null` for all. */
+export function parseOpen(
+  input: unknown,
+): Outcome<Required<ProposalsAsked> & { readonly of: string | null }, "arguments_malformed"> {
+  if (!isObject(input)) return { ok: false, code: "arguments_malformed" };
+  const { of = null, ...rest } = input;
+  if (of !== null && typeof of !== "string") return { ok: false, code: "arguments_malformed" };
+  const read = parseProposalsAsked(rest);
+  return read.ok ? { ok: true, value: { ...read.value, of } } : read;
+}
+export const openMoneyProposals: typeof C.openMoneyProposals = lookOp("open_money_proposals", parseOpen);
 
 /** Reads an acceptance, and the member's reason beside it. */
 export function parseAcceptMoneyProposal(

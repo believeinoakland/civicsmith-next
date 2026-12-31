@@ -834,8 +834,7 @@ export const askForVersions: Op<
 
 /** Takes a question, or `null` for any, and what is asked of proposals, and answers those of its suggested versions that
  *  no member has decided on, or with `aside` those set aside, that the call may see, as `versionsOf` says. One set
- *  aside is left out once a document it names is expunged. `about` names projects that a run was over, and questions.
- *  */
+ *  aside is left out once a document it names is expunged. `about` names projects that a run was over, and questions. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const openSuggestedVersions: Op<
@@ -902,9 +901,9 @@ export const setAsideSuggestedVersion: Op<
 // is held where such a leg is on any part of it. A thing held as support alone doesn't end it. It is open while no
 // member has decided on it, and then taken up, which ends it once the question holds each such leg so, or set aside. Of
 // the open ones only an AI's are told, since a member's own holds nothing up. A question that the call may not see is
-// left out, and so, without a word or a number, is a suggestion that rests on anything the call may not see: a thing it
-// names, a hidden project it was made for, or what its AI had read, or was at work on, as it made it; and so is one that
-// rests on a document expunged since.
+// left out, and so, untold, is a suggestion that rests on anything the call may not see: a thing it names, a hidden
+// project it was made for, or what its AI had read or was at work on; and so is one that rests on a document expunged
+// since, or was removed and a hold keeps it.
 //
 // Rule: another answer. A version that an AI suggested and nobody took up, open or set aside, is another answer than a
 // finding's where its claim isn't word for word that of the version the finding stands on (one without a claim is

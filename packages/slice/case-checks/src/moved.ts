@@ -31,7 +31,7 @@ import { bearsOnMeasured, isTurned, isVersionOf, measuredMark } from "./measured
 import { observedOf } from "./observed.ts";
 import { contactsObserved, contactsTold, factStood } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
-import { bearsOnRules, isRuleStillApart, ruleOfKey } from "./rule-apart.ts";
+import { isRuleStillApart, ruleMark, ruleOfKey } from "./rule-apart.ts";
 import { isLimited, maySeeAll, versionHeld } from "./seen.ts";
 import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
@@ -265,13 +265,11 @@ const TOLD: Told = {
     const isTexts = !isNamed && declared !== null && bearsOnText(state, declared, pins);
     if (isNamed || isVersion || isTexts === true) looking.move("standard_misstated", "standard_changed");
     looking.untold ||= isTexts === null || named.some((norm) => pins.out.includes(norm));
-    looking.untold ||= bearsOnRules(state, pins, named);
   },
   bindings: (looking, { pins }, entry, state) => {
     const isNamed = entry.norms.some((norm) => pins.norms.includes(norm));
     if (isNamed || pins.measured.some((one) => bearsOnMeasured(state, one, entry)))
       looking.move("standard_misstated", "standard_changed");
-    looking.untold ||= pins.rules.length > 0 && (entry.norms.length === 0 || bearsOnRules(state, pins, entry.norms));
   },
   // From a position that was purged the feed begins again, and tells of acts that the case was composed after.
   lens: (looking, { pins, draft, at }, entry) => {
@@ -570,8 +568,15 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
   }
   for (const { candidate, finding } of pins.conflicts) {
     const rule = ruleOfKey(candidate);
-    if (rule !== null && !looking.ask(() => isRuleStillApart(state, project, rule, today), true))
+    if (rule !== null && !looking.ask(() => isRuleStillApart(state, project, rule), true))
       looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
+  }
+  // What came in since may have such a conflict come to be, or stand on other days: only judging the case again tells.
+  for (const { mark, ...rule } of pins.rulesStood) {
+    const key = `rule ${rule.norm} ${rule.body} ${rule.path ?? ""}`;
+    const now = looking.ask(() => ruleMark(state, project, rule), null);
+    looking.untold ||= now === null || now !== (after?.marks[key] ?? mark);
+    looking.marks[key] = now;
   }
   // An office corrected since, or whose correction was taken back, is another than the case names, though that was undone
   // since; and so may whether a standard binds the body measured be (`isTurned`).

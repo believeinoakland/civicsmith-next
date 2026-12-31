@@ -204,7 +204,8 @@ export type EndToldOtherwise = {
 
 /** The same of a rule that a finding of the case is measured by, or that the case sets beside an act: something that not
  *  all the project may see says otherwise than the project's own papers whether the rule was in force on the day by which
- *  the case tells it, or whether it bound the office. One for a finding, a rule, with its portion, and an office. */
+ *  the case tells it, or whether it bound the office. One for a finding, a rule, with its portion, and an office, whichever
+ *  of its legs name the rule; and one for each act that is judged by it. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export type RuleUnshown = Branded<string, "RuleUnshown">;

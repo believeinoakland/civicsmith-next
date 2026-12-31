@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import { surfaceQuestion, takeUpQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { TIPS, type Who } from "@civicsmith/world";
+import { id, TIPS, type Who } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
-import { drawOn, thinkingOf } from "../../contract.ts";
+import { drawOn, thingsSeen, thinkingOf } from "../../contract.ts";
 import { on } from "./support.ts";
 import { aboveOf, stancesOf, world } from "./world.ts";
 
@@ -30,4 +30,24 @@ export const Cases = casesObject({
     const [first] = opened();
     assert.equal(first !== undefined && "words" in first ? first.words : null, "Who told Mrs Vole?");
   },
+
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "a question in an AI's words is withheld from whoever may not see all that its run had read, until a member takes it up":
+    async (state, env) => {
+      const w = world(state, env);
+      w.here.seesRuns = ({ caller }) => caller !== "bo";
+      const { document } = await bring(w, "The minutes of the Port Board.\n");
+      const from = { instances: [document], why: "" };
+      const { question } = await w.done(AI, surfaceQuestion, { question: "Who told Mrs Vole?", about: [], from });
+      const seen = async (who: Who) => thingsSeen(stancesOf(w), await w.as(who), [id(question), id(document)]);
+      assert.deepEqual(
+        [await seen("ann"), await seen("bo")],
+        [
+          ["seen", "seen"],
+          ["withheld", "seen"],
+        ],
+      );
+      await w.done("ann", takeUpQuestion, { question, words: null, acknowledged: [] });
+      assert.deepEqual(await seen("bo"), ["seen", "seen"]);
+    },
 });

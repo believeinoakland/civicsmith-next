@@ -2,12 +2,14 @@
 // body otherwise since: also by what the body is part of, by a record that one is outside, and by a correction of any body
 // that bears on it. No feed tells of a line, or of the day of an event, so these have a mark.
 import { canonicalJson, type Id, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import {
   type BindingChanged,
   type BindingTurnsOn,
   bodiesAbove,
   bodiesBound,
+  mayEndBy,
   outsideAll,
 } from "@civicsmith/substrate-norm-binding";
 import { type NormId, normOf, overridesAt, relationsAt } from "@civicsmith/substrate-norms";
@@ -19,8 +21,9 @@ import {
   officesReadAlikeSince,
 } from "@civicsmith/substrate-organisations";
 import { eventListed, ownDaysOf } from "@civicsmith/substrate-time";
-import { turnsOn } from "./bound.ts";
+import { type Ask, onWay, turnsOn } from "./bound.ts";
 import type { Pins } from "./pins.ts";
+import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
 
@@ -39,7 +42,7 @@ const alikeOf = ({ given }: State, bodies: readonly string[]): readonly string[]
 const ANY_DAY = "2000-01-01";
 /** The norms by whose own force it is told whether the standard binds: each that leads to it, each law that imposes one of
  *  them and each act by which one was adopted; and each that displaces the section by which one of these does so. */
-export function normsBehind({ given }: State, leads: readonly BindingTurnsOn[]): readonly NormId[] {
+function normsBehind({ given }: State, leads: readonly BindingTurnsOn[]): readonly NormId[] {
   const over = leads
     .flatMap(({ provisions }) => provisions)
     .flatMap((one) => {
@@ -64,6 +67,13 @@ function eventsBehind({ given }: State, norms: readonly NormId[]): readonly Id<s
     ];
   });
 }
+/** The events by which one of the norms on the way may have ended, moved or given way, as a later version that starts at one,
+ *  by what the project's own sight (`own`) sees alone. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function eventsEnding(state: State, own: CallContext, ask: Ask): readonly Id<string>[] {
+  const all = mayEndBy(state.given.bindings, own, onWay(turnsOn(state, ask, own) ?? []));
+  return all.flatMap(({ id, documents }) => (documents === null ? [id] : []));
+}
 /** Whether a norm declared since is another version of one of these: one that begins later leaves it open whether the
  *  section of a law, or of an act of adoption, says still what it said. */
 // canon:3nfd2b — Norms that share an instrument key are its versions
@@ -77,9 +87,10 @@ export function isVersionOf({ given }: State, norm: string, norms: readonly stri
 }
 
 /** A mark over what leads up from the body, by the lines of each office kept (`from`), with the days that their papers and
- *  events give, the days of the events by which the standard holds, or a norm by whose force it does, and each relation by
- *  which a vote behind either was taken back, with the version that the later vote enacted: another once a line there was recorded, corrected
- *  or withdrawn, though it was put back. That an office came to be read as one of these is told apart (`isTurned`).
+ *  events give, the days of the events by which the standard holds, or a norm by whose force it does, or by which one of
+ *  these may have given way (`eventsEnding`), and each relation by which a vote behind either was taken back, with the
+ *  version that the later vote enacted: another once a line there was recorded, corrected or withdrawn, though it was put
+ *  back. That an office came to be read as one of these is told apart (`isTurned`).
  *  Under the project's secret, since by a plain digest whoever has a body's id could find by trial whether it has a line;
  *  `null` where that can't be told. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -90,18 +101,23 @@ export function measuredMark(
 ): Sha256Hex | null {
   const { organisations, time, whole } = state.given;
   const above = aboveOf(state, body);
-  const leads = turnsOn(state, { norm: norm as NormId, body: body as EntityId });
+  const ask = { norm: norm as NormId, body: body as EntityId };
+  const leads = turnsOn(state, ask);
   if (above === null || leads === null) return null;
   const marks = from.map((one) => [one, linesAboveMark(organisations, one as Id<string>)]);
   const by = [...new Set(above.flatMap(({ lines }) => lines))].sort().map((line) => lineSeenBy(organisations, line));
   const papers = [...new Set(by.flatMap((one) => one?.documents ?? []))].sort();
+  const own = ownSightOfRules(state, project as Id<string>);
   const events = new Set<Id<string>>([
     ...by.flatMap((one) => one?.events ?? []),
     ...leads.flatMap((one) => one.events),
     ...eventsBehind(state, normsBehind(state, leads)),
+    ...eventsEnding(state, own, ask),
   ]);
+  // Each as the project's own sight has it: that a paper it may not see gives another day is told to nobody as a change. A
+  // rule by which that makes a difference is judged again (`ruleMark`).
   const stands = [...events].sort().map((event) => {
-    const { status, putOff, when } = eventListed(time, whole(), event) ?? {};
+    const { status, putOff, when } = eventListed(time, own, event) ?? {};
     return [event, status, putOff, when];
   });
   // Only where there are any, so that no other mark made before differs.

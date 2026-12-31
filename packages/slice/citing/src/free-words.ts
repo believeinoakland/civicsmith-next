@@ -73,7 +73,7 @@ const withWords = (one: Suggested, sent: JsonValue): Suggested => {
 
 /** What tells each account of one answer to a call that sees all it names: `null` where it is an AI's own words and the
  *  call may not see all that these rest on, and to it there is none; and without why another member set it aside, which
- *  may quote them. */
+ *  may quote them. One that is left (`isLeft`) is there only for whoever may see all that its words rest on. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function tellingTo(
   state: State,
@@ -87,6 +87,7 @@ export function tellingTo(
   };
   return (question, one) => {
     const { by, machine, at, sent, aside } = one;
+    if (one.isLeft === true && !readsAllOf(state, ctx, one)) return null;
     const told = tells({ by, machine, at }, { proposal: plain(sent), aside }, takenHow(question, one, notesSeen));
     return told === null ? null : { ...withWords(one, told.proposal), aside: told.aside };
   };
@@ -117,8 +118,8 @@ export function ofTheAi(question: HeldQuestion, one: Suggested, isNotesAlone = f
 }
 /** Writes the row of an account again, once it was expunged, with what is left of its words. */
 export function putAgain(tx: Transaction, row: Row, { proposal, sent, aside, taken, ...one }: Suggested): void {
-  const { name, description, claim, derivedFrom, drafted, legs } = one;
-  const account = JSON.stringify({ name, description, claim, derivedFrom, drafted, legs });
+  const { name, description, claim, derivedFrom, drafted, legs, isLeft } = one;
+  const account = JSON.stringify({ name, description, claim, derivedFrom, drafted, legs, isLeft });
   const { n, question, request, run, over_project, held_to, by_actor, at } = row;
   const { aside_by, aside_at } = row;
   runIn(
@@ -159,7 +160,8 @@ export const forgetVersionWords =
               return refuse(code);
             throw new TypeError(`citing: the removal of an AI's words was refused (${code})`);
           }
-          if (left === null || row === undefined) {
+          // Of one that is left all else was a member's, who removed it.
+          if (left === null || row === undefined || one.isLeft === true) {
             forgetSaidOf(tx, proposal);
             suggestionGone(state.given.writing, tx, id, proposal, lineOf(state, one).limited);
           } else {

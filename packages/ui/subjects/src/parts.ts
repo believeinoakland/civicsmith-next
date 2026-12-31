@@ -22,6 +22,9 @@ import {
   day,
   each,
   field,
+  fold,
+  form,
+  type Given,
   grade,
   identifier,
   itemClass,
@@ -86,6 +89,8 @@ export const calculationAt = (id: string): string => screenAddress(AT.calculatio
 export const tableAt = (key: string): string => calculationAt(`table-${key}`);
 export const drawAt = (key: string): string => calculationAt(`draw-${key}`);
 export const standardAt = (id: string): string => screenAddress(AT.standard, { subject: id });
+/** Whether an address names a project, whose trails or proposed rules the page then lists. */
+export const isProject = (id: string): boolean => id.startsWith("PROJ-");
 /** What an office may decide, with the acts that used it, by the id it is held under. */
 export const powerAt = (id: string): string => screenAddress(AT.power, { subject: id });
 /** A document's own page. */
@@ -443,6 +448,29 @@ export const thisMinute = (now: () => number): string =>
 
 // ---- forms ----
 
+/** Setting a proposal aside, folded: why, where the member wants to say, and the act, which is given what reads that:
+ *  `null` where they said nothing. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function settingAside(id: string, doing: (reasonIn: (given: Given) => string | null) => View): View {
+  const why = `aside-${id}`;
+  return fold(
+    why,
+    "screen.power.aside",
+    form(
+      field({
+        name: why,
+        label: "screen.power.aside-why",
+        help: "screen.power.aside-help",
+        takes: "line",
+        ownWords: true,
+      }),
+      layout(
+        "acts",
+        doing(({ typed }) => typed(why).trim() || null),
+      ),
+    ),
+  );
+}
 /** Opens a form, or closes the one that stands open: one form stands open at a time, and closing it drops what was
  *  written in it. */
 export const formButton = <F extends string>(
