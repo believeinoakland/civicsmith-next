@@ -6,6 +6,7 @@ import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmit
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { bundleHeld } from "@civicsmith/kernel-record";
 import { type ClauseRef, type ContractRead, clauseAt, readContract } from "@civicsmith/substrate-contracts";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
 import { type NormId, normOf, portionOf, withdrawnPapers } from "@civicsmith/substrate-norms";
 import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
@@ -73,6 +74,44 @@ function normsIn(state: ObligationsState, ctx: CallContext, fields: ObligationFi
   return [...(portion?.ok ? [portion.value.passage.document] : []), ...texts].filter((document) =>
     bundleHeld(state.record, document as Id<string>),
   );
+}
+
+/** The passages of the text that a source is adopted from: the portion's, or the norm's; the clause's; or those cited. */
+function textOf(state: ObligationsState, ctx: CallContext, { source }: ObligationFields): readonly CitedPassage[] {
+  switch (source.kind) {
+    case "norm":
+    case "court": {
+      if (source.path !== null) {
+        const portion = portionOf(state.norms, ctx, source.norm, source.path);
+        return portion.ok ? [portion.value.passage] : [];
+      }
+      const norm = normOf(state.norms, ctx, source.norm);
+      return norm.ok ? norm.value.passages.map(({ passage }) => passage) : [];
+    }
+    case "clause": {
+      const found = clauseAt(state.contracts, ctx, source.clause);
+      return found.ok ? [found.value.clause.passage] : [];
+    }
+    case "recommendation":
+      return [source.cites];
+    case "practice":
+      return source.cites;
+    default:
+      return [];
+  }
+}
+
+/** Whether the text that an obligation is adopted from holds the clause as it was given; `null` where that can't be told,
+ *  as where there is no such text. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export async function clauseInText(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: ObligationFields,
+  clause: string,
+): Promise<boolean | null> {
+  const passages = textOf(state, ctx, fields);
+  return state.slots.texts === null || passages.length === 0 ? null : state.slots.texts(ctx, passages, clause);
 }
 
 /** The document a money fact was read from, or the fact it was taken from; none for one of a table, whose document only

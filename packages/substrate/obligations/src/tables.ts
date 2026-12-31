@@ -25,7 +25,8 @@ const table = (
   );
 
 /** Every obligation: its id; its current version; the columns its reads look it up by (modality, obligor, obligee,
- *  enforcer, the matter and the norm it commits its obligor to, kept to the current version); who adopted it, when and the clause they named; the
+ *  enforcer, the matter and the norm it commits its obligor to, kept to the current version); who adopted it, when and the clause they named, with whether
+ *  its source's text had it (`in_text`, `NULL` where that can't be told, as of one held before it was asked); the
  *  proposal it was adopted from, with who proposed it, whether the machine did and why; its withdrawal; the documents
  *  its versions rest on without naming them (`behind`, as `Behind` of `behind.ts` in JSON); and whether the feed told that
  *  nobody is answered it any more (`gone`). */
@@ -48,6 +49,7 @@ export const OBLIGATION = table(
       sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`,
       sql`ALTER TABLE ${t} ADD COLUMN gone INTEGER NOT NULL DEFAULT 0`,
     ]),
+    adding(3, (t) => [sql`ALTER TABLE ${t} ADD COLUMN in_text INTEGER`]),
   ),
 );
 
