@@ -1,0 +1,7 @@
+(node:6902) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/norm-answers
+
+Suites run one group at a time on this machine. This one waits for /home/user/br-provision-out/, which runs `check packages/slice/case-evidence` (pid 6928).

@@ -21,3 +21,11 @@ ran and passed: packages/substrate/obligations/test/seen.test.ts
 ran and passed: packages/substrate/obligations/test/source-said.test.ts
 ran and passed: packages/substrate/obligations/test/taken-back.test.ts
 ran and passed: packages/substrate/obligations/test/words.test.ts
+ran and passed: packages/substrate/obligations/test/workers.test.ts
+Passed: 37 tasks in 0.0 minutes
+  37 had passed before (0 from the shared cache, 37 from this machine's)
+  0 ran, 0 failed
+  19 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/substrate-obligations#test: 2 of 19 test files had passed before by themselves, 17 ran
+  @civicsmith/dist-installer is never kept, since it reads what it doesn't declare: packages/dist/installer/test/dockerfile.test.ts reads packages/fleet: name it in the inputs of "test" in packages/dist/installer/turbo.json, as "$TURBO_ROOT$/packages/fleet"
+  the whole output: .turbo/check-1798745840599.log
