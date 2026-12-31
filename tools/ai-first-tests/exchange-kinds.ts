@@ -13,6 +13,7 @@ import {
   figuresNotIn,
   idsIn,
   inLine,
+  inOtherOrder,
   type JsonValue,
   type Kind,
   leadOf,
@@ -33,6 +34,8 @@ import {
   standsIn,
   tableOf,
   totalsIn,
+  type TwiceKind,
+  twoReadings,
   type Values,
   whatDiffers,
 } from "../../packages/found/ai-exchange/contract.ts";
@@ -229,11 +232,12 @@ export function sideOf(value: JsonValue): "supports" | "against" | "both" | "nei
   if (speakFor.length > 0) return against.length > 0 ? "both" : "supports";
   return against.length > 0 ? "against" : "neither";
 }
-export function sidesOf(item: Item, rules: RuleSet = APPROVED): Trialled {
+/** `seed`: of the second asking, whose papers stand in another order. */
+export function sidesOf(item: Item, rules: RuleSet = APPROVED, seed?: string): Trialled & TwiceKind {
   // The question's own words on the form of the old answer give way to those on the new one; what it says of the claim stays.
   const [, claim, remarks = "", named = ""] = /^Here is a claim: "([^"]+)" ?([^"]*?) ?The record holds \d+ passages and no others: ([\w, ]+)\. Sort them by what each one itself shows\. In "supports" give/.exec(item.asked) ?? [];
   if (claim === undefined) throw new Error("the question isn't of the form that this kind of work was made for");
-  const ids = named.split(", ");
+  const ids = seed === undefined ? named.split(", ") : inOtherOrder(named.split(", "), seed);
   // The question names every paper of the record, so the program opens them all.
   const papers = ids.map((id) => {
     const paper = item.held.find((one) => one.id === id);
@@ -257,6 +261,20 @@ export function sidesOf(item: Item, rules: RuleSet = APPROVED): Trialled {
     cite: (at) => words.get(at) ?? null,
     // What a sentence means for a claim, code can't prove.
     check: () => new Map(),
+    twice: {
+      inOrder: (other) => sidesOf(item, rules, other),
+      labelOf: sideOf,
+      sayOf(value) {
+        const { for: speakFor, against } = value as unknown as Sides;
+        const list = (some: readonly string[]): string => (some.length === 0 ? "none" : some.join(", "));
+        return `for: ${list(speakFor)}; against: ${list(against)}`;
+      },
+      asksThird: (readings) =>
+        around(question, papers.flatMap((paper) => {
+          const both = readings.get(paper.id);
+          return both === undefined ? [] : [`${shown(paper, shownAs(paper.sentences))}\n${twoReadings(...both)}`];
+        })),
+    },
     answerOf(values) {
       const of = (side: string): string[] => [...values].filter(([, value]) => sideOf(value) === side).map(([id]) => id);
       return { answer: { supports: of("supports"), against: of("against"), labels: of("both").map((id) => ({ id, label: "both" })) }, counts: [] };

@@ -4,21 +4,29 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   begin,
+  beginTwice,
   dayLimitIn,
   daysIn,
   figuresNotIn,
+  inOtherOrder,
   type Kind,
   type Limits,
   leadOf,
   next,
   outcomeOf,
+  outcomeOfTwice,
   type Shape,
   type State,
   sentencesOf,
   sharedBy,
+  stagesOf,
+  type Twice,
+  type TwiceKind,
   tableOf,
   take,
+  takeTwice,
   totalsIn,
+  twoReadings,
   whatDiffers,
 } from "../contract.ts";
 import { readReply } from "../src/read.ts";
@@ -180,6 +188,79 @@ test("an answer that the AI holds to isn't sent back for the same fault: what co
       ["figure_not_read", "held_against_proof"],
     ],
   );
+});
+const labelOf = (value: unknown): string => {
+  const sides = value as { for: readonly string[]; against: readonly string[] };
+  return `${sides.for.length > 0}/${sides.against.length > 0}`;
+};
+/** The same papers, asked of twice. The order in which they stand is told. */
+const twiceOf = (order: readonly string[]): TwiceKind => ({
+  ...kind,
+  asks: () => `The papers ${order.join(", ")}.`,
+  twice: {
+    inOrder: (seed) => twiceOf(inOtherOrder(papers, seed)),
+    labelOf,
+    sayOf: (value) => JSON.stringify(value),
+    asksThird: (readings) => [...readings].map(([id, both]) => `${id}\n${twoReadings(...both)}`).join("\n\n"),
+  },
+});
+/** Drives it with a reply for each message, by its id. */
+function twice(replies: { readonly [id: string]: string }): { state: Twice; said: ReadonlyMap<string, string> } {
+  const of = twiceOf(papers);
+  const said = new Map<string, string>();
+  let state = beginTwice(of, "a seed");
+  while (!state.ended) {
+    for (const one of state.waits) said.set(one.id, one.said);
+    state = takeTwice(of, JSON.parse(JSON.stringify(state)), new Map(Object.entries(replies)), LIMITS);
+  }
+  return { state, said };
+}
+const ONE = '{"S1":{"for":["S1.2"],"against":[]},"S2":{"for":[],"against":["S2.3"]},"S3":{"for":[],"against":[]}}';
+const OTHER = '{"S1":{"for":["S1.2"],"against":[]},"S2":{"for":[],"against":[]},"S3":{"for":[],"against":[]}}';
+test("asked twice, and both agree: two calls that don't know of each other, a fault sent back before the comparing", () => {
+  const { state, said } = twice({
+    "first/try-1": ONE,
+    "second/try-1": '{"S1":{"for":["S1.2"],"against":[]},"S2":{"for":[],"against":["S2.3"]}}',
+    "second/try-2": '{"S3":{"for":[],"against":[]}}',
+  });
+  assert.deepEqual([...said.keys()], ["first/try-1", "second/try-1", "second/try-2"]);
+  assert.ok(!said.get("second/try-1")?.startsWith("The papers S1, S2, S3."));
+  const outcome = outcomeOfTwice(twiceOf(papers), state);
+  assert.deepEqual([outcome?.ended, outcome?.tries, outcome?.lacking], ["met", 3, []]);
+});
+test("asked twice, and they differ: a third settles it that comes to one of the two", () => {
+  const { state, said } = twice({
+    ...{ "first/try-1": OTHER, "second/try-1": ONE },
+    third: '{"S2":{"for":[],"against":["S2.3"]}}',
+  });
+  const third = said.get("third") ?? "";
+  assert.ok(
+    third.startsWith(
+      `S2\nTwo readings of this passage were given: '{"for":[],"against":["S2.3"]}' and '{"for":[],"against":[]}'. Either may be right, or neither. Read the passage whole and answer for yourself, giving the sentences that show it.`,
+    ),
+  );
+  assert.ok(!third.includes('"S1"'));
+  const outcome = outcomeOfTwice(twiceOf(papers), state);
+  const [, second] = outcome?.elements ?? [];
+  assert.deepEqual([outcome?.ended, second?.chosen, second?.value], ["met", "third", { for: [], against: ["S2.3"] }]);
+  const stages = stagesOf(twiceOf(papers), state);
+  assert.deepEqual(
+    [stages?.one.calls.length, stages?.two.calls.length, stages?.three.calls.length, stages?.two.open],
+    [1, 2, 3, ["S2"]],
+  );
+  assert.deepEqual([stages?.one.values.get("S2"), stages?.three.open], [{ for: [], against: [] }, []]);
+});
+test("asked twice, and the third says something else or leaves it open: all are handed over beside the first", () => {
+  for (const third of ['{"S2":{"for":["S2.3"],"against":[]}}', '{"S2":"not settled","left_open":{"S2":"whose"}}']) {
+    const { state, said } = twice({ "first/try-1": ONE, "second/try-1": OTHER, third });
+    assert.equal(said.size, 3);
+    const outcome = outcomeOfTwice(twiceOf(papers), state);
+    const second = outcome?.elements[1];
+    assert.deepEqual([outcome?.ended, outcome?.lacking], ["readings_differ", ["S2"]]);
+    assert.deepEqual([second?.chosen, second?.value], ["first", { for: [], against: ["S2.3"] }]);
+    assert.equal(second?.findings[0]?.code, "readings_differ");
+    assert.equal(Object.keys(second?.readings ?? {}).length, 3);
+  }
 });
 test("two readings and a word not offered are not guessed at", () => {
   const shape: Shape = { is: "choice", of: ["aligns", "diverges"] };

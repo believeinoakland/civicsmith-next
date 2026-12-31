@@ -2,7 +2,7 @@
 // place in the order, who gives it, what the AI is told when its answer goes back, and what a member is told.
 
 /** Counted up with every change of the list, of its order or of what a code is given for. */
-export const CODES_VERSION = 3;
+export const CODES_VERSION = 4;
 
 export type Rank = "exceptional" | "acceptable" | "not_judged" | "falls_short" | "unacceptable";
 export type CodeName = keyof typeof CODES;
@@ -42,6 +42,8 @@ export const CODES = {
     null,
     "The program found a clash, and the AI holds to its answer by a sentence that it names.",
   ),
+  // Of work that is asked twice.
+  readings_differ: code("falls_short", 35, null, "It was read more than once, and the readings differ."),
   // Beside the flaw that it holds to.
   held_against_proof: code("falls_short", 36, null, "The AI holds to its answer, and what it names doesn't show it."),
   unclear: code(
@@ -119,7 +121,7 @@ export type Finding = {
 };
 export const orderOf = ({ code: name }: Finding): number => CODES[name].order;
 /** Whether an answer with it doesn't meet the grade. */
-export const isFlaw = (finding: Finding): boolean => orderOf(finding) >= CODES.held_against_proof.order;
+export const isFlaw = (finding: Finding): boolean => orderOf(finding) >= CODES.readings_differ.order;
 
 /** How bad an answer is: by its worst code, and then by the number of its flaws, so that no merits outweigh one false figure. */
 export type Weight = readonly [worst: number, flaws: number];

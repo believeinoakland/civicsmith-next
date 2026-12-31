@@ -33,6 +33,10 @@ export const OF_MANY =
 export const READ_WHOLE =
   "Read each passage whole before you sort it. What decides may stand in its last sentence, or in one item of several.";
 
+/** Beside a passage of which two readings differ. It says of neither whose it is, or that it is at fault. */
+export const twoReadings = (one: string, two: string): string =>
+  `Two readings of this passage were given: '${one}' and '${two}'. Either may be right, or neither. Read the passage whole and answer for yourself, giving the sentences that show it.`;
+
 /** What was found, in the most exact words that there are for it. `answers`: this answer and the other, as they were given. */
 export function toldOf(finding: Finding, answers: { readonly value?: string; readonly otherValue?: string }): string {
   const { told } = CODES[finding.code];

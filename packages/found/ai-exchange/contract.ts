@@ -22,4 +22,15 @@ export {
 } from "./src/exchange.ts";
 export { type JsonValue, LEFT_OPEN, type Repair, type Shape } from "./src/read.ts";
 export { inLine, leadOf, type Sentence, sentencesOf, shownAs } from "./src/sentences.ts";
-export { claimed, LOOKS, OF_MANY, POINTING, READ_WHOLE, SIDES, SORTS } from "./src/words.ts";
+export {
+  beginTwice,
+  inOtherOrder,
+  outcomeOfTwice,
+  type Stage,
+  stagesOf,
+  type Twice,
+  type TwiceKind,
+  type TwiceOutcome,
+  takeTwice,
+} from "./src/twice.ts";
+export { claimed, LOOKS, OF_MANY, POINTING, READ_WHOLE, SIDES, SORTS, twoReadings } from "./src/words.ts";

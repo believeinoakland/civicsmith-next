@@ -39,6 +39,17 @@ export type Kind = {
   /** What code proves, for each element that has an answer: a flaw, or that the source says it directly. A doubt isn't given.
    *  A flaw that lies between two answers names the other (`other`). */
   readonly check: (values: Values) => ReadonlyMap<string, readonly Finding[]>;
+  /** Of work that is asked twice and compared (`twice.ts`). */
+  readonly twice?: {
+    /** The same work with its papers in another order. */
+    readonly inOrder: (seed: string) => Kind;
+    /** What code makes of an answer. Two that come to the same agree. */
+    readonly labelOf: (value: JsonValue) => string;
+    /** An answer in words, to be shown as a reading. */
+    readonly sayOf: (value: JsonValue) => string;
+    /** The papers on which two readings differ, each with both, and the question. */
+    readonly asksThird: (readings: ReadonlyMap<string, readonly [string, string]>) => string;
+  };
 };
 
 export type Limits = {
@@ -76,7 +87,7 @@ export type Round = {
 };
 export type Message = {
   readonly id: string;
-  readonly purpose: "first" | "again";
+  readonly purpose: "first" | "again" | "third";
   readonly try: number;
   readonly way: Way | "first";
   readonly told: string;
@@ -118,7 +129,7 @@ export type Outcome = {
 
 const JSON_ALONE = "Answer with one JSON object and nothing else, with";
 /** The form of an answer to these elements, those with the same form told of together. */
-function formOf(elements: readonly Element[], way: Way | "first"): string {
+export function formOf(elements: readonly Element[], way: Way | "first"): string {
   const forms = [...new Set(elements.map(({ form }) => form))].map(
     (form) => [form, elements.filter((one) => one.form === form)] as const,
   );
