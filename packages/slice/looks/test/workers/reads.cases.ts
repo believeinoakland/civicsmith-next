@@ -35,6 +35,7 @@ import {
   logged,
   MINUTE,
   OPENED,
+  onPage,
   present,
   purgeDocument,
   purged,
@@ -72,7 +73,7 @@ function textOf(w: World, held: Pick<Captured, "capture">, who: CallerName = "an
 /** Records a reading of a capture's text, or its indexing. */
 function text(w: World, held: Captured, what: "extraction" | "derivation", given: Partial<LookGiven>): LookId {
   w.clock.advance(MINUTE);
-  const passage = { document: held.document, extent: { page: 1 } };
+  const passage = { document: held.document, extent: onPage(1) };
   const found = given.state === "present" || given.state === "partial";
   return logged(
     w,
@@ -214,10 +215,10 @@ export const Cases = casesObject({
     show(w, "sweep SWP-1", "ann");
     const held = capture(w, "minutes");
     const passage = (page: number) =>
-      ({ kind: "passage", passage: { document: held.document, extent: { from: page, kind: "page" } } }) as const;
+      ({ kind: "passage", passage: { document: held.document, extent: onPage(page) } }) as const;
     const swapped = {
       kind: "passage",
-      passage: { extent: { kind: "page", from: 1 }, document: held.document },
+      passage: { extent: { page: 0, ref: "page 1", kind: "pdf-page" }, document: held.document },
     } as const;
     const reference = (document: typeof held.document) =>
       ({ kind: "reference", reference: "the clerk", document }) as const;

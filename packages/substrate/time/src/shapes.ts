@@ -78,15 +78,16 @@ export function idText(value: unknown): string | null {
 /** Whether a caller's mark, or `null` for none, may be kept: any text within the limit on an id, since it is opaque. */
 export const markFits = (mark: string | null): boolean => mark === null || (mark.length > 0 && mark.length <= ID_MAX);
 
-/** A passage from outside, or `null`: a document's id and an extent of the passage grammar, kept as given. Whether the
- *  call may see the document is asked of the record. */
+/** A passage from outside, or `null`: a document's id and an extent of the passage grammar, kept as it was read. Whether
+ *  the call may see the document is asked of the record. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
 export function passage(value: unknown): CitedPassage | null {
   if (!isObject(value) || !keysAre(value, ["document", "extent"])) return null;
   const document = idText(value.document);
-  if (document === null || !readExtent(value.extent).ok) return null;
-  const json = asJson(value.extent);
+  const read = readExtent(value.extent);
+  if (document === null || !read.ok) return null;
+  const json = asJson(read.extent);
   return json === undefined ? null : ({ document, extent: json } as unknown as CitedPassage);
 }
 

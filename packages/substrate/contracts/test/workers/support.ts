@@ -535,7 +535,7 @@ export const page = (document: string, n: number): CitedPassage =>
 export const region = (document: string, n: number): CitedPassage =>
   ({
     document,
-    extent: { kind: "pdf-page", ref: `page ${n + 1}, top`, page: n, rect: [0, 600, 612, 792], space: "user" },
+    extent: { kind: "pdf-page", ref: `page ${n + 1}, region`, page: n, rect: [0, 600, 612, 792], space: "user" },
   }) as unknown as CitedPassage;
 
 /** A stated bound: a calendar day in the port's zone, with the clause that states it (`{ version, path }`). */

@@ -36,7 +36,7 @@ import { dueDate, progressionOf } from "@civicsmith/substrate-calendar";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { namedIn } from "./basis.ts";
+import { citesRead, namedIn } from "./basis.ts";
 import { ACTION_FREE_WORDS, ACTION_WORK, type CodesOf } from "./declare.ts";
 import { Eyes, isToldOf } from "./eyes.ts";
 import { readingAll, wentTo } from "./gone.ts";
@@ -233,7 +233,16 @@ const actionSeen = (eyes: Eyes, id: string) => {
   return action === null ? refuse("action_unknown") : accept(action);
 };
 
-export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<C.ActionProposal>) {
+/** What is proposed, with the passage that a date's basis cites as its place was read. */
+const placed = (proposal: C.ActionProposal): C.ActionProposal =>
+  proposal.propose === "clock" ? { ...proposal, basis: citesRead(proposal.basis) } : proposal;
+
+export async function proposeRun(
+  state: State,
+  ctx: CallContext,
+  { request, proposal: given }: Proposed<C.ActionProposal>,
+) {
+  const sent = { request, proposal: placed(given) };
   return state.transact(ctx, (tx) => {
     const could = judged(new Eyes(state, ctx), sent.proposal, ctx.class === "assistant");
     if (!could.ok) return could;
@@ -409,7 +418,8 @@ type Accepting = {
 };
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:6yerxn — A member takes every act that commits the team
-export async function acceptRun(state: State, ctx: CallContext, { proposal, taken, seen, reason }: Accepting) {
+export async function acceptRun(state: State, ctx: CallContext, { proposal, taken: given, seen, reason }: Accepting) {
+  const taken = "content" in given ? { ...given, content: placed(given.content) } : given;
   const done = state.transact(ctx, (tx) => {
     if (!isSession(ctx)) return refuse("not_a_session");
     if (!state.given.contribute(ctx)) return refuse("capability_missing");

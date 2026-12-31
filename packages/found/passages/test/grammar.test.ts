@@ -24,7 +24,7 @@ const canon = (value: unknown): string => canonicalExtent(extentOf(value));
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 test("every one of the ten kinds reads, with its fields and its human form", () => {
   const good: readonly Record<string, unknown>[] = [
-    { kind: "document", ref: "the whole" },
+    { kind: "document", ref: "the whole document" },
     { kind: "pdf-page", ref: "page 1", page: 0 },
     { kind: "pdf-page", ref: "page 1", page: 0, rect: [0, 0, 1, 1], space: "user", run: 2 },
     { kind: "sheet-cell", ref: "S!B2", sheet: "S", cell: "B2" },
@@ -34,8 +34,16 @@ test("every one of the ten kinds reads, with its fields and its human form", () 
     { kind: "doc-table", ref: "table 1", table: 0, cell: "B3" },
     { kind: "image", ref: "image", part: H, citedAs: "bytes" },
     { kind: "image", ref: "image on page 1", page: 0, rect: [0, 0, 5, 5], citedAs: "text" },
-    { kind: "doc-part", ref: "footnote 3", part: "word/footnotes.xml", element: "fn:3" },
-    { kind: "envelope", ref: "a comment", item: "comment", part: "word/comments.xml", at: null, name: null, n: 0 },
+    { kind: "doc-part", ref: "footnote 3", part: "word/footnotes.xml", element: "footnote 3" },
+    {
+      kind: "envelope",
+      ref: "envelope: comment",
+      item: "comment",
+      part: "word/comments.xml",
+      at: null,
+      name: null,
+      n: 0,
+    },
   ];
   const kinds = new Set<ExtentKind>();
   for (const value of good) {

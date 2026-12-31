@@ -126,6 +126,7 @@ type Owned = Pick<
     | "outsideOf"
     | "proposals"
     | "readNorm"
+    | "readProposal"
     | "recordAdoption"
     | "recordImposition"
     | "recordOutside"
@@ -351,6 +352,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   readOfficeActs: opRef("read_office_acts"),
   readProceeding: opRef("read_proceeding"),
   readProgression: opRef("read_progression"),
+  readProposal: opRef("read_norm_proposal"),
   readSet: opRef("read_money_set"),
   readTable: opRef("read_table"),
   readText: opRef("read_text"),

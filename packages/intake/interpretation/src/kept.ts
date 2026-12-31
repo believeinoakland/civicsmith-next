@@ -37,6 +37,29 @@ export function placesIn(content: C.ReadingProposal["proposes"]): readonly (Exte
   if (content.of === "parts") return content.parts.map(({ part }) => read(part));
   return [read(content.place)];
 }
+const asRead = (given: JsonValue): JsonValue => {
+  const one = readExtent(given);
+  return one.ok ? (one.extent as unknown as JsonValue) : given;
+};
+const saidRead = <S extends C.SaidAt>(said: S | null): S | null =>
+  said === null ? null : { ...said, place: asRead(said.place) };
+export const nameRead = (name: C.NameStated): C.NameStated => ({ ...name, place: asRead(name.place) });
+export const datumRead = (one: C.DataStated): C.DataStated => ({
+  part: one.part === null ? null : asRead(one.part),
+  measures: saidRead(one.measures),
+  period: saidRead(one.period),
+  standing: saidRead(one.standing),
+});
+/** What a reading holds, each place in it as it was read: the form a person reads is the place's own, never words of
+ *  whoever sent it. One that can't be read stays as it is, to be refused as the reading is judged. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export function placesRead(content: C.ReadingProposal["proposes"]): C.ReadingProposal["proposes"] {
+  if (content.of === "names") return { ...content, names: content.names.map(nameRead) };
+  if (content.of === "data") return { ...content, data: content.data.map(datumRead) };
+  if (content.of === "parts")
+    return { ...content, parts: content.parts.map((one) => ({ ...one, part: asRead(one.part) })) };
+  return { ...content, place: asRead(content.place) };
+}
 /** Whether a reading holds words that a test says are kept. */
 export const holdsKept = (
   isKept: ((place: Extent) => boolean) | null,
