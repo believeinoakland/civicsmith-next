@@ -21,7 +21,7 @@ As of 31 December 2026, 16:30 UTC, by **Arch #35**, for **Arch #36**, whom Bob s
 1. **This account is ready** (Arch #35, 30 December, 17:32 UTC): `bash docs/harvest/setup/check.sh` ends `READY`. Bob's private rules are in the environment's setup script and never go into this repository.
 2. **Look for new answers of Bob's:** `canon questions answered --json`, by `answered_at`. Recorded are all up to 31 December, 16:15 UTC. In that list stay, with nothing to fold, `qr107ezzv`, `qr4qt9eas`, `qdc4d3b34`, `qpaheapwz`, `qzecvm6qd`, `qgbzh60ca`, `qq1jwhbs1`, `q2p7brf62`, `qanphsb1e` and `q4htrq4a3`.
 3. **Item 1302,** the five mends of the AI tests: see "In hand" below.
-4. **Record what merges after 1353** (up to it nothing is owed), several in one pull request. **The next free item is 1319.** 1305 is Port B's: that a vote taken back, or two events merged, is told to what rests on it (`b18-votes/pr.md` on `claude/port-b18-scratch`). Write its page with the merge.
+4. **Record what merges after 1353** (up to it nothing is owed), several in one pull request. **The next free item is 1320.** 1305 is Port B's: that a vote taken back, or two events merged, is told to what rests on it (`b18-votes/pr.md` on `claude/port-b18-scratch`). Write its page with the merge.
 5. **Bob's two private pages** are made anew on this account: "Civicsmith port state", slug `30b62910-e888-4b13-be4e-1df08ef309ba` (how it is counted: [`port-state-notes.md`](port-state-notes.md)), and "Civicsmith AI model map", slug `34e44e0d-7556-4880-91fe-9e2e13ebfa36`. On another account they are made again, from the store's material (the table below).
 
 ## The AI tests
@@ -136,7 +136,7 @@ Port #38 and Port B #18 have stopped. **For whoever lands Port B's joint:** `nmh
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Open in the viewer:** `qv2gsa8mm`, whether the second trial of the exchange may run on `gpt-6-luna`. It is built and read on `claude/pensive-johnson-arf2kq-exchange-2` (e7417fcf2e; items [1314](rulings/1314.md) to [1317](rulings/1317.md)), whose `tools/ai-first-tests/README.md` has the commands. Its limit (`ALL` in `exchange.ts`) stays 0 until he says yes.
+**Open in the viewer:** nothing. The second trial of the exchange is done (item [1319](rulings/1319.md); the design, §15), and its leave used up. Its mends go on on `claude/pensive-johnson-arf2kq-exchange-2`.
 
 **Only he can do:** what [`setup/README.md`](setup/README.md) asks on the new account.
 
