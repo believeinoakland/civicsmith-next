@@ -39,6 +39,7 @@ import type {
 } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
+  EndUnknown,
   NotAMember,
   NotThePlacer,
   OpenThemeProposal,
@@ -63,6 +64,7 @@ import {
   THEME_ID,
   THEME_PLACEMENT_WORK,
   type ThemesArgs,
+  type ThemesOfArgs,
   type WithdrawPlacementArgs,
 } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -675,4 +677,20 @@ export async function readThemeRun(
     },
     removed: membersRemoved(state, ctx, args.theme),
   });
+}
+
+/** The themes that a document was placed in or proposed for by a placement that nobody ended, by the first of each. One
+ *  whose place went with a passage counts, since its theme alone tells that. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export async function themesOfRun(
+  state: TiesState,
+  ctx: CallContext,
+  { document }: ThemesOfArgs,
+): Answer<{ readonly themes: readonly ThemeId[] }, ArgumentsMalformed | EndUnknown> {
+  if (!state.sees(ctx, document, new Map())) return refuse("end_unknown");
+  const placed = state
+    .rows(sql`SELECT * FROM ${PLACEMENT} WHERE document = ${document} AND ended IS NULL ORDER BY seq`)
+    .filter((row) => isToldOf(ctx, row));
+  return accept({ themes: [...new Set(placed.map((row) => text(row.theme) as ThemeId))] });
 }

@@ -87,6 +87,7 @@ import {
   placeInTheme as placeInThemeImpl,
   proposeForTheme as proposeForThemeImpl,
   readTheme as readThemeImpl,
+  themesOf as themesOfImpl,
   recordFileMemberships as recordFileMembershipsImpl,
   setAsideThemeProposal as setAsideThemeProposalImpl,
   systemRules as systemRulesImpl,
@@ -1028,6 +1029,18 @@ export const readTheme: Op<
   ArgumentsMalformed | ThemeUnknown,
   "look"
 > = readThemeImpl;
+
+/** Takes a document, and answers the themes that it, or a passage of it, is placed in or proposed for, each once, by the
+ *  first placement: only of placements that the call may be told of. One that went with a passage counts, and
+ *  `readTheme` tells that it went. `connectionsOf` lists no theme. Admitted to a member's session. */
+// canon:a91wgz — Document
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export const themesOf: Op<
+  { readonly document: string },
+  { readonly themes: readonly ThemeId[] },
+  ArgumentsMalformed | EndUnknown,
+  "look"
+> = themesOfImpl;
 
 // ---- reads ----
 

@@ -112,7 +112,7 @@ export type Reads = {
   readonly datesWent: Answer<"datesRemoved">;
   readonly asserted: With<Answer<"asserted">, HeldDocument>;
   readonly drawn: With<Answer<"connectionsOf">, HeldDocument>;
-  readonly placed: With<Answer<"connectionsOf">, Answer<"readTheme">>;
+  readonly placed: With<Answer<"themesOf">, Answer<"readTheme">>;
   /** The matches with a posted copy that members recorded of it, on either side, those taken back too. */
   readonly matched: With<Answer<"matchesRecorded">, HeldDocument>;
   readonly redactions: Answer<"redactionsOf">;

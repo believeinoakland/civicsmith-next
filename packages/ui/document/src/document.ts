@@ -50,13 +50,13 @@ import {
 } from "./seen.ts";
 import { atItsHead, howItStands, senderWrote } from "./standing.ts";
 import { type ReadOfIt, subjectsMeasured } from "./stating.ts";
-import { connections, documentsAt, drawnHere, inThemes, themesAt } from "./tied.ts";
+import { connections, documentsAt, drawnHere, inThemes } from "./tied.ts";
 import { versions } from "./versions.ts";
 
 /** The most items of a list shown at once; and of one whose items are each asked about. */
 const PAGE = 50;
 const ASKED_ABOUT = 25;
-/** The most ids whose names are asked for at once, and the most connections looked through for themes. */
+/** The most ids whose names are asked for at once, and the most placements of a theme looked through for its own. */
 const LABELS = 500;
 
 /** Asks for readings, and for what the entities are called that the figures they tell of are of. */
@@ -195,8 +195,8 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     asserted: each(look(OPS.asserted, { document, limit: PAGE }), ({ member, source, containment }) =>
       others(documentsAt([...member, ...source, ...containment], document)),
     ),
-    placed: each(look(OPS.connectionsOf, { of: document, after: null, limit: LABELS }), ({ items }) =>
-      themesAt(items, document).map((theme) => look(OPS.readTheme, { theme, limit: LABELS })),
+    placed: each(look(OPS.themesOf, { document }), ({ themes }) =>
+      themes.slice(0, ASKED_ABOUT).map((theme) => look(OPS.readTheme, { theme, limit: LABELS })),
     ),
     matched: each(look(OPS.matchesRecorded, listed("matched", ASKED_ABOUT)), ({ items }) =>
       others([...new Set(items.map((one) => matchedWith(one, document)))]),

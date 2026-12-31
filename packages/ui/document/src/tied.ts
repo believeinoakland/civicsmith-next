@@ -55,9 +55,6 @@ export const drawnHere = (all: readonly Connection[]): readonly Connection[] =>
 /** The documents at the other ends, whose names are asked for. */
 export const documentsAt = (all: readonly Connection[], document: string): readonly string[] =>
   [...new Set(all.map((one) => otherEnd(one, document)).filter(isDocument))].slice(0, 25);
-/** The themes a document stands in, by its connections. */
-export const themesAt = (all: readonly Connection[], document: string): readonly string[] =>
-  [...new Set(all.filter(({ kind }) => kind === "theme_member").map((one) => otherEnd(one, document)))].slice(0, 25);
 
 type Named = readonly Reading<HeldDocument>[];
 const endShown = (id: string, named: Named, view: DocumentView): View =>
@@ -341,9 +338,10 @@ export function inThemes(view: DocumentView, document: string): View {
   return section(
     "screen.document.themes",
     together(
-      state(view.readings.placed, ({ given, each }) => {
+      state(view.readings.placed, ({ each }) => {
         // Of what went from a theme, only what was placed of this document is missing here.
-        const went = [given, ...each.flatMap((read) => (read.is === "read" ? [read.value] : []))]
+        const went = each
+          .flatMap((read) => (read.is === "read" ? [read.value] : []))
           .flatMap(({ removed }) => removed)
           .filter((one) => one.document === document);
         const rows = each.flatMap((read) =>

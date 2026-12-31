@@ -1225,7 +1225,7 @@ test("a letter's own page says that something read from it went, leading nowhere
   const read = told({ figuresWent: yes(of("INFO-1")), tablesWent: refused("failed"), datesWent: yes(of("INFO-1")) });
   assert.equal(read.keys.filter((key) => key === SAID).length, 1);
   assert.ok(read.keys.includes("screen.shell.could-not-read"));
-  const placed = (letter: string) => told({ placed: yes({ given: { removed: of(letter) }, each: [] }) }).keys;
+  const placed = (letter: string) => told({ placed: yes({ given: { themes: ["THEME-1"] }, each: [yes({ members: [], hunches: [], removed: of(letter) })] }) }).keys;
   assert.ok(placed("INFO-1").includes(SAID) && !placed("INFO-9").includes(SAID));
 });
 

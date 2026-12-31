@@ -142,6 +142,7 @@ type Owned = Pick<
     | "placeInTheme"
     | "readTheme"
     | "themes"
+    | "themesOf"
     | "withdrawConnection"
     | "withdrawFromTheme"
   >;
@@ -260,6 +261,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   testify: opRef("testify_resolution"),
   textOf: opRef("text_of"),
   themes: opRef("themes"),
+  themesOf: opRef("themes_of"),
   transcribePages: opRef("transcribe_pages"),
   transcriptionCost: opRef("transcription_cost"),
   translateContent: opRef("translate_content"),

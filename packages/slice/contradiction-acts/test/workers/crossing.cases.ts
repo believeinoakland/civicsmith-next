@@ -68,7 +68,7 @@ export const Cases = casesObject({
       assert.deepEqual([w.keeps(second), w.keeps(question)], [[], ["held_leg"]]);
       // Its members conclude it now as they would any other, on a version without what is gone.
       const { basis } = await w.done("ann", readQuestion, { question });
-      const gone = basis.legs.find((leg) => leg.note === (pair.a.document?.id === second ? "A" : "B"));
+      const gone = basis.legs.find((leg) => leg.role === (pair.a.document?.id === second ? "supports" : "cuts_against"));
       if (gone === undefined) assert.fail("no leg");
       const withdrawing = { question, leg: gone.leg, reason: "What it cites is gone." };
       await w.done("ann", withdrawLeg, withdrawing);

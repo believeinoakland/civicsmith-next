@@ -157,8 +157,9 @@ export async function takeUpRun(
     (name): LegOpened => ({
       target: targets[name],
       role: roleOf(name, around),
-      // The note says which side it is by the letter alone: words are the member's to add.
-      note: name.toUpperCase(),
+      // Nothing is written there for the member, who wrote nothing: which side it is, the candidate keeps.
+      // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+      note: null,
       drafted: null,
       limited: args.limited,
     }),
@@ -502,6 +503,7 @@ export async function questionRun(
       explored: exploredFor(state, ctx, question, respect).map((each) => ({
         question: each.id,
         state: each.state,
+        words: each.words,
         claim: each.conclusion?.claim ?? null,
       })),
     };

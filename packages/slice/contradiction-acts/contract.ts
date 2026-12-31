@@ -1062,7 +1062,7 @@ export const concludeCandidate: Op<
 
 /** How far one respect has been looked into, for a question opened of a candidate: that a recommendation names it,
  *  with the machine's reason; that a member said the two differ in it, and whether that is shown; and the questions
- *  that explored it, newest first, each with where it stands and its claim. With none of these nobody has looked. */
+ *  that explored it, newest first, each with where it stands, its words and its claim. With none of these nobody has looked. */
 // canon:7016j9 — Six forms present a contradiction, one per purpose
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
 export type RespectLookedInto = {
@@ -1072,6 +1072,7 @@ export type RespectLookedInto = {
   readonly explored: readonly {
     readonly question: QuestionId;
     readonly state: QuestionState;
+    readonly words: string;
     readonly claim: string | null;
   }[];
 };

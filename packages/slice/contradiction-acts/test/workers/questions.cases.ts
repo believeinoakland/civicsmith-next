@@ -37,8 +37,8 @@ export const Cases = casesObject({
     assert.deepEqual(
       basis.legs.map((leg) => [leg.role, leg.note]),
       [
-        ["supports", "A"],
-        ["cuts_against", "B"],
+        ["supports", null],
+        ["cuts_against", null],
       ],
     );
     const read = await w.done("ann", C.contradictionQuestion, { question });
