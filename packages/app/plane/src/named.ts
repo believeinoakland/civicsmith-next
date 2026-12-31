@@ -6,13 +6,15 @@ import { type Id, type JsonValue, parseAnnotationId, parseId, type Sha256Hex } f
 import type { WordsOf } from "@civicsmith/slice-run-kinds";
 
 /** What the root knows of an id: whether the shared record holds it; whose work it is, where a project's; the
- *  documents removed within the last hour, whose words an op that was answering meanwhile may still have given; what
- *  each table, set or draw of a key is seen by, as ids with the project it was made in, nothing where the digest is no
- *  such key; and the documents that hold a file. */
+ *  documents removed within the last hour, whose words an op that was answering meanwhile may still have given; the
+ *  projects that a thing held no more was limited to as it went, `null` where it was limited to none or nothing tells;
+ *  what each table, set or draw of a key is seen by, as ids with the project it was made in, nothing where the digest
+ *  is no such key; and the documents that hold a file. */
 export type Known = {
   readonly isHeld: (id: Id<string>) => boolean;
   readonly workOf: (id: Id<string>) => Id<string> | null;
   readonly goneLately: () => ReadonlySet<string>;
+  readonly limitAsGone: (id: Id<string>) => readonly Id<string>[] | null;
   readonly behindKey: (digest: Sha256Hex) => readonly Way[];
   readonly holding: (file: Sha256Hex) => readonly Id<string>[];
 };
@@ -21,7 +23,7 @@ export type Known = {
 export type Way = { readonly project: Id<string> | null; readonly ids: readonly Id<string>[] };
 /** How an id stands: a document open to everybody, with all that was ever read in it, or another thing that the record
  *  holds, which is named and so judged by itself; one that is held otherwise, or of which that can't be told; or a
- *  document held no more. */
+ *  document held no more, by which whoever could see it as it went still sees what rests on it. */
 export type IdStands = "open" | "held" | "gone";
 /** The ways that count, of several to see one thing. One that is open to the team is given alone, as anybody sees the
  *  thing by it; where there is none, all that still stand are, since it isn't known by which of them it was seen. */
@@ -56,7 +58,7 @@ const isObject = (value: unknown): value is { readonly [key: string]: JsonValue 
  *  of it, whatever the answer says. */
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 export const named =
-  ({ isHeld, workOf, goneLately, behindKey }: Known) =>
+  ({ isHeld, workOf, goneLately, limitAsGone, behindKey }: Known) =>
   (asked: JsonValue, answered: JsonValue = null): WordsOf => {
     const documents = new Set<Id<string>>();
     const things = new Set<Id<string>>();
@@ -69,10 +71,17 @@ export const named =
       if (isProject) return;
       const isDocument = parseId(INFORMATION_ID, id).ok;
       if (isHeld(id)) (isDocument ? documents : things).add(id);
-      // One removed long ago is named by its id alone, and no word of the answer is of it.
-      else if (isDocument) {
-        gone ??= goneLately();
-        if (gone.has(id)) documents.add(id);
+      else {
+        // No word of one removed long ago is in the answer, but what rests on it is told to those alone who could see
+        // it as it went. So the projects it was limited to are kept with the words, each of them, whatever project the
+        // thing is of: one of several may be kept from AI, and then the thing is too. The document itself is named only
+        // where it has just gone, since words that are of one held no more are refused to every AI.
+        // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+        for (const one of limitAsGone(id) ?? []) work.set(`${one} ${id}`, { project: one, what: id });
+        if (isDocument) {
+          gone ??= goneLately();
+          if (gone.has(id)) documents.add(id);
+        }
       }
     };
     const walks = (value: JsonValue, outer: Id<string> | null): void => {

@@ -14,7 +14,7 @@ import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import { setTeamDescription } from "@civicsmith/kernel-instance";
 import { type CallContext, type Ops, registerAssistantGate } from "@civicsmith/kernel-ops";
 import { type Provenance, registerActReader } from "@civicsmith/kernel-provenance";
-import { heldAndVisible, originalsGone, type RecordHold } from "@civicsmith/kernel-record";
+import { heldAndVisible, originalsGone, type RecordHold, wholeRestriction } from "@civicsmith/kernel-record";
 import type { Clock } from "@civicsmith/kernel-store";
 import { registerRoute, registerRunReads, type WorkKernel } from "@civicsmith/kernel-work";
 import { correspondence, createAction } from "@civicsmith/slice-action";
@@ -366,6 +366,7 @@ export function knownIds(read: Read): Known {
       }
       return late;
     },
+    limitAsGone: (id) => wholeRestriction(record, id),
   };
 }
 
