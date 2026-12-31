@@ -7,7 +7,7 @@
 //
 // `--way=plain` asks the same items in the old way, by `trial.ts` itself, one test after another, within the same ceiling.
 import { AsyncLocalStorage } from "node:async_hooks";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -60,6 +60,9 @@ if (!isAnswerer(standIn)) throw new Error(`there is no stand-in ${standIn}`);
 if (isReal && option("stand-in") !== undefined) throw new Error("a stand-in or an AI, and not both");
 const [canon, { provider, prices, long }] = [option("store"), modelOf(MODEL)];
 if (canon !== undefined && isReal !== !process.env.CANON_DB) throw new Error("money really spent is held in the store of all sessions, and a stand-in's only in one on this machine (CANON_DB)");
+// Before any money is held.
+const { FIRST_TESTS_ACCOUNT: account, FIRST_TESTS_GATEWAY: gateway, FIRST_TESTS_KEY_ALIAS: key } = process.env;
+if (isReal && !(account && gateway && key)) throw new Error("FIRST_TESTS_ACCOUNT, FIRST_TESTS_GATEWAY and FIRST_TESTS_KEY_ALIAS are to be set");
 
 // ---- Money: one ledger with `trial.ts`, and one ceiling over all that this trial ever counted in it.
 const scratch = mkdtempSync(join(tmpdir(), "ai-exchange-"));
@@ -74,7 +77,7 @@ const name = `${way}-${new Date().toISOString().replaceAll(":", "-")}-${isReal ?
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 const ending = new AbortController();
 const atStart = spentInAll();
-const store = canon === undefined ? null : storeAt({ ...{ canon, provider, model: MODEL, protocol: way === "plain" ? "plain" : PROTOCOL, run: `practice-${name}`, isPractice: true, step, ledger, task: undefined }, ...keptAt(isReal) });
+const store = canon === undefined ? null : storeAt({ ...{ canon, provider, model: MODEL, protocol: way === "plain" ? "plain" : PROTOCOL, run: `practice-${name}`, isPractice: true, step, ledger, ...(way === "plain" ? { before: atStart } : {}), task: undefined }, ...keptAt(isReal) });
 if (left() <= 0) throw new Error("the trial's ceiling is reached");
 await store?.take(left(), () => spentInAll() - atStart, () => ending.abort());
 
@@ -82,6 +85,7 @@ if (way === "plain") {
   // `trial.ts` keeps its own ceiling for each run, and each is given no more than is left of this trial's.
   for (const form of forms) {
     const most = Math.min(PLAIN_MOST, left() / 1e9);
+    if (ending.signal.aborted || store?.isStopping() === true) break;
     if (most <= 0.01) {
       console.log(`${form}: not asked, since the trial's ceiling is reached`);
       process.exitCode = 1;
@@ -89,7 +93,10 @@ if (way === "plain") {
     }
     const args = [`--forms=${form}`, `--each=${EACH}`, `--most=${most.toFixed(6)}`, "--practice", ...(only === undefined ? [] : [`--items=${only.join(",")}`]), ...(ON_PAPERS.includes(form) ? [`--papers=${join(papers, form)}`] : [`--draw=${DRAW}`]), ...(isReal ? ["--real-ai"] : [])];
     console.log(`\n== ${form}: trial.ts ${args.join(" ")}`);
-    const { status } = spawnSync(process.execPath, ["--no-warnings", join(here, "trial.ts"), ...args], { stdio: "inherit" });
+    // By the channel it knows that this program is gone, and ends too; told to stop, this one ends it.
+    const asking = spawn(process.execPath, ["--no-warnings", join(here, "trial.ts"), ...args], { stdio: ["inherit", "inherit", "inherit", "ipc"] });
+    ending.signal.addEventListener("abort", () => asking.kill());
+    const status = await new Promise<number | null>((resolve, reject) => asking.on("error", reject).on("exit", resolve));
     if (status !== 0) process.exitCode = status ?? 1;
   }
   await store?.close();
@@ -107,8 +114,6 @@ const all = forms.flatMap((form) => {
 });
 
 // ---- Asking
-const { FIRST_TESTS_ACCOUNT: account, FIRST_TESTS_GATEWAY: gateway, FIRST_TESTS_KEY_ALIAS: key } = process.env;
-if (isReal && !(account && gateway && key)) throw new Error("FIRST_TESTS_ACCOUNT, FIRST_TESTS_GATEWAY and FIRST_TESTS_KEY_ALIAS are to be set");
 const held = guard({ ledger, stop, model: MODEL, mostWritten: TRIAL_WRITES, mostBytes: TRIAL_BYTES, ceilings: { step: left(), all: before + ALL } });
 const headers = { "cf-aig-no-wholesale": "true", "cf-aig-collect-log": "false", "cf-aig-collect-log-payload": "false", "cf-aig-skip-cache": "true", "cf-aig-max-attempts": "1" };
 const asked = new AsyncLocalStorage<Asked & { cost: number | null }>();
@@ -242,12 +247,15 @@ async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
 
 const came: Came[] = [];
 const file = join(out, `${name}.json`);
-const write = (): void => writeFileSync(file, JSON.stringify({ protocol: PROTOCOL, model: MODEL, isReal, standIn: isReal ? null : standIn, gate: GATE_VERSION, codes: CODES_VERSION, limits: LIMITS, items: came }, null, 1), { mode: 0o600 });
+const write = (): void => writeFileSync(file, JSON.stringify({ protocol: PROTOCOL, model: MODEL, isReal, standIn: isReal ? null : standIn, draw: DRAW, gate: GATE_VERSION, codes: CODES_VERSION, limits: LIMITS, items: came }, null, 1), { mode: 0o600 });
 const queue = [...all];
 await Promise.all(
   Array.from({ length: EXCHANGES_AT_ONCE }, async () => {
     for (let one = queue.shift(); one !== undefined && !isOver(); one = queue.shift()) {
-      came.push(await exchange(one.item, one.expects));
+      const { item, expects } = one;
+      // What fails in one takes nothing from the others, which are paid for.
+      const done = await exchange(item, expects).catch((failure: unknown) => console.error(`!!! ${item.id} broke off: ${failure instanceof Error ? failure.stack : "unknown"}`));
+      if (done !== undefined) came.push(done);
       write();
     }
   }),

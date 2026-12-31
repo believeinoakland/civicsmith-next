@@ -65,7 +65,14 @@ const dollars = (billionths: number): string => (billionths / 1e9).toFixed(9);
 /** What this machine knows of a run's hold, from before it is asked for until it is settled: by the run's name it stands in
  *  the store, and by its step in the ledger. */
 type Program = { readonly pid: number; readonly born: string | null };
-type Known = Program & { readonly run: string; readonly step: string; readonly ledger: string };
+type Known = Program & {
+  readonly run: string;
+  readonly step: string;
+  readonly ledger: string;
+  /** Where a run's calls are of other steps than its own, as those of programs that it starts: what the ledger counted before
+   *  it. All that was counted since is then taken for its own, and never less than was spent. */
+  readonly before?: number;
+};
 type OpenHold = { readonly id: string; readonly what: string; readonly by: string; readonly provider: string };
 /** When a program began, by which it is told from a later one with its number, or `null` where it is gone. A system that
  *  doesn't tell says "there" of one that is. */
@@ -95,7 +102,7 @@ export async function settleLeft(command: ReturnType<typeof commandOf>, holds: s
   let open: readonly OpenHold[] | null = null;
   for (const file of files) {
     try {
-      const { run, step, ledger, pid, born }: Known = JSON.parse(readFileSync(file, "utf8"));
+      const { run, step, ledger, before, pid, born }: Known = JSON.parse(readFileSync(file, "utf8"));
       if (run !== own && runsOn({ pid, born })) continue;
       left += 1;
       if (open === null) {
@@ -110,7 +117,8 @@ export async function settleLeft(command: ReturnType<typeof commandOf>, holds: s
         continue;
       }
       if (hold !== undefined) {
-        const took = guard({ ledger, stop: "" }).spent(step);
+        const counted = guard({ ledger, stop: "" });
+        const took = before === undefined ? counted.spent(step) : counted.spent() - before;
         const { code, why } = await command("settle", hold.id, dollars(took));
         if (code !== 0 && !/settled already/.test(why)) throw new Error(`${hold.id}: ${why}`);
         console.log(`the hold ${hold.id} that ${run} left open is settled with ${inDollars(took)}, by the ledger`);
@@ -124,7 +132,7 @@ export async function settleLeft(command: ReturnType<typeof commandOf>, holds: s
   return left;
 }
 
-export function storeAt({ canon, provider, model, protocol, run, isPractice, folder, holds, ledger, step, task }: {
+export function storeAt({ canon, provider, model, protocol, run, isPractice, folder, holds, ledger, step, before, task }: {
   /** The path of `canon.mjs`. */
   readonly canon: string;
   readonly provider: Provider;
@@ -140,6 +148,8 @@ export function storeAt({ canon, provider, model, protocol, run, isPractice, fol
   readonly holds: string;
   readonly ledger: string;
   readonly step: string;
+  /** As in `Known`. */
+  readonly before?: number;
   /** The claimed task that this run is of, where it is of one. */
   readonly task: string | undefined;
 }) {
@@ -294,7 +304,7 @@ export function storeAt({ canon, provider, model, protocol, run, isPractice, fol
     });
     await settleLeft(command, holds);
     mkdirSync(holds, { recursive: true, mode: 0o700 });
-    writeFileSync(record, JSON.stringify({ run, step, ledger, ...self } satisfies Known), { mode: 0o600 });
+    writeFileSync(record, JSON.stringify({ run, step, ledger, ...(before === undefined ? {} : { before }), ...self } satisfies Known), { mode: 0o600 });
     holding = command("hold", NAMED[provider], dollars(ceiling), "--for", `${run}: ${model}`).then((told) => {
       if (told.code === 0) hold = /^h\w+/.exec(told.out)?.[0] ?? null;
       return told;
