@@ -229,6 +229,7 @@ function partOf(shape: Shape, given: JsonValue | undefined, repairs: Tally): Par
     case "sentences":
       return sentencesIn(shape, given, repairs);
     case "text":
+      if (shape.atWill === true && typeof given !== "string") return good("");
       if (given === undefined || given === null) {
         if (given === undefined) count(repairs, "empty_read");
         return good(nothingOf(shape));
@@ -298,7 +299,11 @@ function partsOf(parts: Extract<Shape, { is: "parts" }>["parts"], given: JsonVal
     ([name, shape]) =>
       [
         name,
-        unclear.has(name) ? bad(nothingOf(shape), { code: "left_out" }) : partOf(shape, taken.get(name), repairs),
+        !unclear.has(name)
+          ? partOf(shape, taken.get(name), repairs)
+          : shape.is === "text" && shape.atWill === true
+            ? good("")
+            : bad(nothingOf(shape), { code: "left_out" }),
       ] as const,
   );
   const value = Object.fromEntries(read.map(([name, part]) => [name, part.value]));

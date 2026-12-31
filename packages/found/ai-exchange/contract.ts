@@ -123,7 +123,7 @@ export type Repairs = { readonly [R in Repair]?: number };
  *    at all that a reply holds. None is a bare decimal: JSON makes 3.1 of 3.10. `of` is the one document whose sentences they
  *    are, where there is one: "12" is then `P3.12`.
  *  - `text`: the AI's own words, which nothing here judges or shortens; in a part `""` where none came, or `null` with
- *    `orNone`.
+ *    `orNone`. With `atWill`, in a part, nothing hangs on it: whatever came that is no one text is `""`, and no fault.
  *  - `parts`: each part by its name, all of them there, each by its own shape. Where the reply gives one text in place of the
  *    parts, it is the first part's, unless it could be another's too. */
 export type Shape =
@@ -134,7 +134,7 @@ export type Shape =
       readonly orNone?: true;
     }
   | { readonly is: "sentences"; readonly known: (at: string) => boolean; readonly of?: string }
-  | { readonly is: "text"; readonly orNone?: true }
+  | { readonly is: "text"; readonly orNone?: true; readonly atWill?: true }
   | { readonly is: "parts"; readonly parts: { readonly [name: string]: Shape } };
 
 /** One thing to be answered. What holds only together, as a label with its sentences, is one element. Two ids of a job differ

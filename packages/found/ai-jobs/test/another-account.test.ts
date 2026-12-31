@@ -128,14 +128,21 @@ test("nothing is said to be found only where every document was read, and none h
   const alone = driven([LEDGER, MINUTES]);
   assert.deepEqual([alone.sent, alone.result], [[], { ...empty, outcome: null, looked: [], unread: ["led", "min"] }]);
 });
-test("a figure that the sentences named don't have goes back, and an account at fault isn't told", () => {
-  const { sent, result } = driven(READ, {
-    ...{ P2: "accounts", P4: "nothing" },
-    answer: { outcome: "answered", text: "A note says that $166,072 was paid.", at: ["P2.2"] },
-  });
-  assert.ok(sent[1]?.said.includes("You wrote '166,072', which the sentences that you named don't have."));
-  assert.deepEqual([result.outcome, result.account, result.quotes], [null, null, [PAID]]);
-  assert.deepEqual(result.faults, [{ code: "figure_not_read", ways: null, other: null, quotes: [PAID] }]);
+// The sentences named are what a member counts on; nothing hangs on the AI's own.
+test("an answer without its own sentence is whole, and one that has a figure of its own isn't told", () => {
+  const figure = { text: "A note says that $166,072 was paid." };
+  for (const own of [{}, { text: "" }, { text: { is: "zebra" } }, { text: "One.", Text: "Two." }, figure]) {
+    const { sent, result } = driven(READ, {
+      ...{ P2: "accounts", P4: "nothing" },
+      answer: { outcome: "answered", at: ["P2.2"], ...own },
+    });
+    assert.equal(sent.length, 1);
+    assert.deepEqual(
+      [result.outcome, result.account, result.quotes, result.faults],
+      ["answered", null, [PAID], []],
+      JSON.stringify(own),
+    );
+  }
 });
 test("no word of a reply is in the result but as the AI's own", () => {
   const answer = { outcome: "answered", text: "zebra text", at: ["P2.2"] };

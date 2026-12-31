@@ -174,13 +174,14 @@ export const ruleBesideRecord: (
 export type AccountOutcome = "answered" | "not_in_record" | "for_a_member" | "for_the_evidence";
 /** Its faults are those of the answer, and then of what was said of each document, which has that document as `other`. */
 export type AnotherAccount = {
-  /** `null` where nobody was asked, or where no usable answer came or stands: "answered" has its words and a sentence, and
+  /** `null` where nobody was asked, or where no usable answer came or stands: "answered" has a sentence that shows it, and
    *  "not_in_record" is told only where every document was read, at least one beside those that the claim rests on, and none is
    *  said to hold such a thing. */
   readonly outcome: AccountOutcome | null;
-  /** What else could account for it, in one sentence. */
+  /** The AI's own sentence on what else could account for it, for a member only beside `quotes`. Nothing hangs on it: `null`, and no
+   *  fault, where none came, or where it has a figure or a day that those sentences don't have. */
   readonly account: AiWords | null;
-  /** The sentences that the AI named for its answer. */
+  /** The sentences that the AI named for its answer, as they stand in the documents: what a member counts on. */
   readonly quotes: readonly Quote[];
   /** The documents that the AI says hold such a thing. `account` may tell of one alone. */
   readonly accounts: readonly string[];

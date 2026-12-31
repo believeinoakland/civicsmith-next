@@ -1,17 +1,9 @@
 // Whether anything else in what was read could also account for what a claim rests on. The AI says of each paper whether it
-// holds such a thing, and then in one sentence what it is; the program tells it which numbers and names each paper has, and
-// holds its figures to the sentences that it names. The words are those that were tried (items 1312 to 1332): a change of one is
+// holds such a thing, and names the sentences that show it, which are what a member counts on; the program tells it which numbers
+// and names each paper has. Nothing hangs on the sentence of its own that it is asked for. The words are those that were tried (items 1312 to 1332): a change of one is
 // a change of what was tested, and of `VERSION`.
 
-import {
-  type Element,
-  inLine,
-  isFlaw,
-  type Job,
-  type JsonValue,
-  type Shape,
-  type Values,
-} from "@civicsmith/found-ai-exchange";
+import { type Element, inLine, type Job, type JsonValue, type Shape, type Values } from "@civicsmith/found-ai-exchange";
 import type { AccountOutcome, AnotherAccount, Document, Handed, Made } from "../contract.ts";
 import { aiWords, Findings, faultsOf, listIn, textIn } from "./found.ts";
 import { around, beyond, laidOut, lengthOf, type Paper, shownPaper, withPointing } from "./laid.ts";
@@ -97,7 +89,7 @@ export function anotherAccount(
     is: "parts",
     parts: {
       outcome: { is: "choice", of: OUTCOMES },
-      text: { is: "text" },
+      text: { is: "text", atWill: true },
       at: { is: "sentences", known: (at) => lineOf(at) !== null },
     },
   };
@@ -148,26 +140,17 @@ export function anotherAccount(
     },
     check(values) {
       const found = new Findings();
-      const { outcome, text, at } = saidOf(values.get(ANSWER) ?? null);
+      const { outcome, at } = saidOf(values.get(ANSWER) ?? null);
       if (outcome === null) return found;
       if (outcome !== "answered") {
         for (const { number } of accounting(values)) found.between([ANSWER, number], [], { isFirm: true });
         return found;
       }
-      const isUntold = inLine(text) === "";
-      if (isUntold || at.length === 0)
+      // What it says in its own words is its own to give or not (item 1338): the sentences that it names are what is told.
+      if (at.length === 0)
         found.put(ANSWER, {
           code: "left_out",
-          says: `You gave "answered", and no ${isUntold ? "text" : "sentence that shows it"}.`,
-        });
-      const [missing] = figuresNotIn(
-        text,
-        at.map((one) => lineOf(one) ?? ""),
-      );
-      if (missing !== undefined)
-        found.put(ANSWER, {
-          ...{ code: "figure_not_read", words: missing, at, parts: ["text", "at"] },
-          says: `You wrote '${missing}', which the sentences that you named don't have.`,
+          says: `You gave "answered", and no sentence that shows it.`,
         });
       const quoted = new Set(at.map((one) => paperOf.get(one)));
       for (const paper of others)
@@ -189,8 +172,8 @@ export function anotherAccount(
         sentences.filter(({ at }) => named.has(at)).flatMap(({ at }) => quoteOf(at) ?? []),
       );
       const isTold = said.outcome === "answered" && quotes.length > 0;
-      const isAtFault = findings.some(({ code, parts }) => isFlaw(code) && parts?.includes("text"));
-      const account = isTold && !isAtFault ? aiWords(said.text) : null;
+      const lines = said.at.map((one) => lineOf(one) ?? "");
+      const account = isTold && figuresNotIn(said.text, lines).length === 0 ? aiWords(said.text) : null;
       // Where nobody was asked, or nothing usable came, nothing was looked in.
       const isAnswered = outcome.elements.some(({ value: one }) => one !== null);
       const isRead = (paper: Paper): boolean =>
@@ -199,7 +182,7 @@ export function anotherAccount(
       const accounts = accounting(values);
       const unread = papers.filter((paper) => !isRead(paper));
       const isNothing = others.length > 0 && unread.length === 0 && accounts.length === 0;
-      const isBorneOut = said.outcome === "answered" ? account !== null : said.outcome !== "not_in_record" || isNothing;
+      const isBorneOut = said.outcome === "answered" ? isTold : said.outcome !== "not_in_record" || isNothing;
       const idOf = (number: string): string => papers.find((one) => one.number === number)?.document.id ?? number;
       const ofPapers = others.flatMap(({ number, document }) => {
         const { open: left = null, findings: all = [] } = came.get(number) ?? {};
