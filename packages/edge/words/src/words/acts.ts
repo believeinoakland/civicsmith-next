@@ -1327,8 +1327,8 @@ export const ACTS = {
   ],
   set_fund_type: ["Say what kind of fund this is", "It holds from now on. Earlier entries are kept."],
   say_whether_money_is_same: [
-    "Say whether these figures state one payment",
-    "If they do, it is counted once from now on; if not, each is. Each stays as its source gives it.",
+    "Say whether these figures are one amount",
+    "If they are, it is counted once from now on; if not, each is. Each stays as its source gives it.",
   ],
   state_check_parameter: ["Set this check", "It holds from now on."],
   state_money_standing: [
