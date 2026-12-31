@@ -336,7 +336,7 @@ export const Cases = casesObject({
       assert.deepEqual(during("2019-01-01", "2020-01-01"), ["Notice 1"]);
       assert.deepEqual(during("2023-12-31", "2023-12-31"), ["Notice 1", "Notice 3 ? on"]);
       assert.deepEqual(during("2024-01-01", "2024-01-01"), ["Notice 2", "Notice 3 ? on"]);
-      assert.deepEqual(during("2021-06-01", "2022-01-01"), ["Notice 1", "Notice 3 ? on"]);
+      assert.deepEqual(during("2021-06-01", "2022-01-01"), ["Notice 1", "Notice 3"], "in force the day it starts");
       assert.deepEqual(during("2031-01-01", "2031-12-31"), ["Notice 3 ? on"]);
       assert.deepEqual(count(w, { on: { from: "2024-01-01", to: "2024-01-01" } }), {
         n: 1,

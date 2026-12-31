@@ -25,11 +25,17 @@
 // | `subject_class` | the class picked (`ClassBy`), or `NOT_STATED` where nothing held states one | no class was picked, or what is held doesn't agree |
 // | `relationship` | the kinds of line held between a subject and a decider, or the office, that day, or `NONE_HELD` | it can't be told whether a line held that day, and no other did |
 // | `date`, `month`, `year` | the act's day, or a date less exact as the record states it, undetermined; the month and the year that lies whole in | not known |
-// | `reason_said` | of the office's reason: `stated` in a document of its own, `reported` by another's alone, `none_stated` or `not_looked_for` | `covered` is `no`, of a duty's act; or two offices differ |
-// | `reason` | its words, each once: the office's own, or, where it is `reported`, those of whoever tells it | none is stated, nobody looked, or two offices differ |
-// | `decision_said`, of uses alone | of the decision, the same four | two offices differ |
-// | `decision`, of uses alone | what the office decided, by the codes of `substrate/office-acts` | nobody looked, none is stated, or two statements or offices differ |
+// | `reason_said` | of the office's reason: `stated` in a document of its own, `reported` by another's alone, `not_found` or `not_checked` (below), `none_stated` or `not_looked_for` | `covered` is `no`, of a duty's act; or two offices differ |
+// | `reason` | its words, each once: the office's own, or, where it is `reported`, those of whoever tells it | none is stated or found, nobody looked, or two offices differ |
+// | `decision_said`, of uses alone | of the decision, the same six | two offices differ |
+// | `decision`, of uses alone | what the office decided, by the codes of `substrate/office-acts` | nobody looked, none is stated or found, or two statements or offices differ |
 // | `state`, of a duty's acts alone | the occurrence's own (`OccurrenceState`) | `covered` is `no` |
+//
+// Of the statements of one office, those whose words their document's text was found to hold tell (`SourceWords.inText` of
+// `substrate/office-acts`), its own before another's. With none of these it is `not_checked` where that couldn't be told
+// of one, and else `not_found`: a member entered the words, and the paper isn't shown to have them, so they are no reason
+// or decision stated, and the cell beside is not settled. The same is said where a statement of its own couldn't be
+// checked and only another's was found.
 //
 // Several values in one cell stand each once, in the order of their text, joined by `; `, and are one value: what two
 // decided together is not counted with what either decided alone. Of an act that used powers of several offices, what

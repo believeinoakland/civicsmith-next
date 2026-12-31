@@ -8,6 +8,7 @@ import type {
   AttestationId,
   DatedFact,
   DatedFactId,
+  DayReader,
   Event,
   EventDetails,
   EventId,
@@ -85,6 +86,14 @@ export function registerHypothesisTest(time: Time, test: HypothesisTest): Outcom
   const state = TimeState.of(time);
   return fillOnce(state, state.slots.hypothesis !== null, () => {
     state.slots.hypothesis = test;
+  });
+}
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function registerDayReader(time: Time, reader: DayReader): Outcome<true, SlotClosed> {
+  const state = TimeState.of(time);
+  return fillOnce(state, state.slots.days !== null, () => {
+    state.slots.days = reader;
   });
 }
 

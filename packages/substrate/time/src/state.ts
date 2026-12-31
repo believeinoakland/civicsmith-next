@@ -26,7 +26,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { WorkHold } from "@civicsmith/kernel-work";
 import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
-import type { EventRelationKind, FollowReader, HypothesisTest, Role, TimelineSource } from "../contract.ts";
+import type { DayReader, EventRelationKind, FollowReader, HypothesisTest, Role, TimelineSource } from "../contract.ts";
 
 /** The names `kernel/dimension` gave time's kinds. */
 export type KindNames = {
@@ -40,6 +40,7 @@ export type Slots = {
   readonly sources: Map<string, TimelineSource>;
   hypothesis: HypothesisTest | null;
   follows: FollowReader | null;
+  days: DayReader | null;
 };
 
 /** What a read that no call asks is given in place of a call's context: it applies no sight, and is told of whatever is
@@ -66,6 +67,7 @@ export class TimeState {
     sources: new Map(),
     hypothesis: null,
     follows: null,
+    days: null,
   };
 
   constructor(given: {

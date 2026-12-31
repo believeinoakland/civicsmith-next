@@ -22,6 +22,7 @@ import type {
   ProceedingReader,
   SlotClosed,
   SourceNameTaken,
+  TextReader,
   TriggerSource,
 } from "../contract.ts";
 import { clauseKey } from "./behind.ts";
@@ -100,6 +101,14 @@ export function registerProceedingReader(
   const state = ObligationsState.of(obligations);
   return fillOnce(state, state.slots.proceedings !== null, () => {
     state.slots.proceedings = reader;
+  });
+}
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function registerTextReader(obligations: Obligations, reader: TextReader): Outcome<true, SlotClosed> {
+  const state = ObligationsState.of(obligations);
+  return fillOnce(state, state.slots.texts !== null, () => {
+    state.slots.texts = reader;
   });
 }
 
