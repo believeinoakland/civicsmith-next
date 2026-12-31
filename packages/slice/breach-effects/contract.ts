@@ -112,7 +112,7 @@ import type { ProjectStances } from "@civicsmith/slice-project-stances";
 import type { Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
-import type { Time } from "@civicsmith/substrate-time";
+import type { DatedFact, Time } from "@civicsmith/substrate-time";
 import * as above from "./src/above.ts";
 import * as bundles from "./src/bundles.ts";
 import * as curing from "./src/curing.ts";
@@ -528,6 +528,16 @@ export const outcomeStands: (
   readonly stands: boolean | null;
   readonly mark: DeterminationMark | null;
 } | null = above.outcomeStands;
+
+/** Takes the handle and a cure, and returns, of an act undone, the piece of the office's document that shows it, the
+ *  passage of that document that gives its day, and the day as it is written there; `null` for none such, for a later act,
+ *  and where the day can't be told now. It says nothing of whether the cure stands (`outcomeStands`). It answers at once.
+ *  Internal: it applies no sight. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export const undoingOf: (
+  effects: BreachEffects,
+  cure: DeterminationActId,
+) => { readonly shows: PieceNamed; readonly dated: DatedFact["passage"]; readonly on: string } | null = above.undoingOf;
 
 /** What settles a norm that an escalation pursues: `determination`, that the evidence now shows no breach: the newest
  *  determination of the line is live, and the norm reads `followed` or `asked_nothing` for the act, whether or not that one
