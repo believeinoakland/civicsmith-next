@@ -1139,7 +1139,7 @@ export type StalePosition = Branded<string, "StalePosition">;
 
 /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input
  *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they are;
- *  and `threshold` is named where it would now be told otherwise whether a target's norm binds the body and stands for it. Of one that went with a document or a letter's old file, `removed` tells which; else it is empty. */
+ *  and `threshold` is named where a target's norm would now be told otherwise to bind the body or stand for it, or its portion was withdrawn. Of one that went with a document or a letter's old file, `removed` tells which; else it is empty. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type Staled = {
   readonly calculation: CalculationId;

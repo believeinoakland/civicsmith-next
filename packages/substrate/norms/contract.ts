@@ -817,7 +817,7 @@ export const declareNorm: Op<
 // ---- portions ----
 
 /** A portion of a norm as held: the passage it points at and what it requires, each a quoted passage of the norm's held
- *  text; who held it and when, each `null` for a portion held before they were kept; and its withdrawal, if any. */
+ *  text; who held it and when, each `null` where not kept yet; and its withdrawal, if any. */
 // canon:xhmky6 — Portion, of an instrument
 // canon:z0gcss — Requirement, of a norm
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
@@ -1182,7 +1182,6 @@ export const recordKnownThrough: Op<
 
 /** Answers every day through which a norm was recorded as known in force: the latest day first, withdrawn records
  *  included; one whose source the call may not see, or lies in a text kept from it (`portionOf`), is left out. */
-// canon:zpzwpr — A member may record that a held version is known to be in force through a date
 export const knownThroughOf: (
   norms: Norms,
   ctx: CallContext,
@@ -1550,9 +1549,8 @@ export const portionsOf: (
   norm: NormId,
 ) => Outcome<readonly HeldPortion[], NormUnknown> = reads.portionsOf;
 
-/** Answers a norm's provisions' forces whose passage the call may see,
- *  withdrawn ones too, each marked, one gone with its portion if that is seen, whatever the call's class: none where the norm's text is kept from the caller
- *  (`portionOf`). */
+/** Answers the forces of a norm's provisions whose passage the call may see, withdrawn ones marked, one gone with its
+ *  portion where that is seen too: none where the norm's text is kept from the caller (`portionOf`). */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 export const forcesOf: (
   norms: Norms,
@@ -1563,7 +1561,6 @@ export const forcesOf: (
 /** Answers the norms of a layer's kinds that the call may see, in the
  *  order they were declared, after a position, at most 500, for a layer's own listings. A position is the id of one of
  *  these; any other is `position_malformed`, a hidden norm's as one never issued. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const normsOfKinds: (
   norms: Norms,
   ctx: CallContext,

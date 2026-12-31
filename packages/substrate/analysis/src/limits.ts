@@ -23,6 +23,7 @@ import type { CALCULATION_ID } from "./declare.ts";
 import { behindOf } from "./documents.ts";
 import { heldAs, heldOrNone } from "./held.ts";
 import { inputsHeld, targetCites } from "./inputs.ts";
+import { withdrawnBy } from "./otherwise.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { json, textOrNull } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -103,7 +104,8 @@ export function limitsUnder(state: AnalysisState, whole: CallContext, calculatio
   };
   /** What a calculation is seen by beside its inputs: its project; what states whether its target binds, asked by its own
    *  ids, since who made it may not have been shown all that an event is seen by; and its threshold's passage, or its norm
-   *  with what that norm's target rests on, and all by which it may be read otherwise whether it stands for the body. */
+   *  with what that norm's target rests on, and all by which it may be read otherwise whether it stands for the body, or
+   *  whether the portion named was withdrawn. */
   const ofCalculation = (id: string): readonly string[] => {
     const [one] = state.rows(sql`SELECT focus, threshold, target, period FROM ${CALCULATION} WHERE id = ${id}`);
     if (one === undefined) return [];
@@ -118,6 +120,7 @@ export function limitsUnder(state: AnalysisState, whole: CallContext, calculatio
     return [
       ...[...binding, norm, ...(targetCites(state, whole, norm) ?? []).map(({ document }) => document)],
       ...(target === null ? [] : [target.body, ...limitTurnsOn(state, whole, target, json(one.period))]),
+      ...withdrawnBy(state, whole, threshold),
     ];
   };
   const seenBy: { readonly [Prefix in Kind]: SeenBy } = {
