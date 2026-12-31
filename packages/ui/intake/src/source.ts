@@ -611,7 +611,7 @@ const openNow = ({ readings }: Told, { history }: Source): View =>
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 function inDoubt(
   { source }: Source,
-  { consent }: ConsentEntry,
+  { consent, of: to, mayRead }: ConsentEntry,
   { withdrawal, given, source: whose, settled }: ConsentDoubt,
   writes: boolean,
 ): View {
@@ -636,6 +636,9 @@ function inDoubt(
       args: ({ reason }) => ({ source, consent, withdrawal, holds, reason }),
       label: codeWord("sources.consent-doubt.holds", holds),
     });
+  // That an agreement holds shows its detail again, so only one of its readers says it.
+  // canon:zy2aav — A stored detail names who may read it, and every read is logged
+  const mayHold = mayRead || typeof to === "string" || !("detail" in to) || to.detail === PSEUDONYM;
   return layout(
     "box",
     paragraph(
@@ -650,7 +653,8 @@ function inDoubt(
     whose === null || whose === source
       ? null
       : paragraph(link(screenAddress(AT.source, { subject: whose }), said("screen.source.in-doubt-whose"))),
-    writes ? layout("acts", settle("consent"), settle("withdrawal")) : null,
+    writes ? layout("acts", mayHold ? settle("consent") : null, settle("withdrawal")) : null,
+    writes && !mayHold ? layout("small", said("screen.source.agreement-readers")) : null,
   );
 }
 
@@ -763,6 +767,11 @@ function agreeing(view: Told, about: Source): View {
           args: (given) => {
             const to = consentOf(view, about, given);
             if ("missing" in to) return to;
+            // canon:zy2aav — A stored detail names who may read it, and every read is logged
+            const unread = about.history.some(
+              ({ entry, mayRead }) => !mayRead && given.chosen(of(view, "consent-to")) === entry,
+            );
+            if (unread && "detail" in to) return { missing: "screen.source.agreement-readers" };
             const at = whenGiven(view, given, "consent");
             if (typeof at !== "string") return at;
             const rests = evidenceOf(view, "agreement", given);

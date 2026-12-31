@@ -137,7 +137,7 @@ const item = (over: object) => ({
   case: { kind: "project", id: "PROJ-1" },
   homes: { cases: [TIPS], installation: false, unknown: [] },
   summary: { code: "asked", values: { by: "bo", expertise: "law", note: "Clause 4" } },
-  detail: { code: "from_owner", values: { by: "bo" } },
+  detail: { code: "asked_by", values: { by: "bo" } },
   basis: { rests: [{ kind: "document", id: "INFO-1" }], derivation: null },
   door: [{ op: { name: "take_check" }, on: { kind: "task", id: "t-1" } }],
   options: [],

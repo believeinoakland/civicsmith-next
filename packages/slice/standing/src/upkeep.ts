@@ -1,11 +1,11 @@
 // The upkeep of standing questions: settling those whose last day has passed, closing the runs of those that ended, and
 // clearing what ended long ago, but for what a litigation hold keeps.
 import { askHold, sql } from "@civicsmith/kernel-store";
-import { endQuestion, heldBy, holdOver, removeQuestion } from "./acts.ts";
+import { endQuestion, holdOver, isKept, keepQuestion, removeQuestion } from "./acts.ts";
 import { daysLater } from "./days.ts";
 import { endOf, isGone, questionNow, questionOf } from "./question.ts";
 import { closeReading } from "./reading.ts";
-import { runIn, type StandingState } from "./state.ts";
+import type { StandingState } from "./state.ts";
 import { CLOSING, QUESTION } from "./tables.ts";
 import { DAY, STANDING_KEPT_DAYS, UPKEEP_AT_ONCE } from "./values.ts";
 
@@ -22,7 +22,7 @@ export function nextUpkeep(state: StandingState): number | null {
   const again = state.reader === null ? null : state.row(sql`SELECT MIN(again) AS again FROM ${CLOSING}`)?.again;
   if (typeof again === "number") when.push(again);
   const clear = state.row(
-    sql`SELECT MIN(max(ended + ${KEPT}, kept)) AS clear FROM ${QUESTION} WHERE ended IS NOT NULL`,
+    sql`SELECT MIN(iif(kept > 0, kept, ended + ${KEPT})) AS clear FROM ${QUESTION} WHERE ended IS NOT NULL`,
   );
   if (typeof clear?.clear === "number") when.push(clear.clear);
   return when.length === 0 ? null : Math.max(now, Math.min(...when));
@@ -51,12 +51,13 @@ async function close(state: StandingState): Promise<number> {
   return owed.length;
 }
 
-/** Clears what ended long ago. A hold is asked of at each, and what one keeps, or may, is asked of again a day later. */
+/** Clears what ended long ago, or was cleared while a hold kept it. A hold is asked of at each, and what one keeps, or
+ *  may, is asked of again a day later. */
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 async function clear(state: StandingState): Promise<number> {
   const now = state.now();
   const old = state.rows(
-    sql`SELECT question FROM ${QUESTION} WHERE ended IS NOT NULL AND max(ended + ${KEPT}, kept) <= ${now} ORDER BY ended LIMIT ${UPKEEP_AT_ONCE}`,
+    sql`SELECT question FROM ${QUESTION} WHERE ended IS NOT NULL AND iif(kept > 0, kept, ended + ${KEPT}) <= ${now} ORDER BY ended LIMIT ${UPKEEP_AT_ONCE}`,
   );
   for (const { question } of old) {
     const id = String(question);
@@ -66,8 +67,8 @@ async function clear(state: StandingState): Promise<number> {
       state.write((tx) => {
         const q = questionNow(state, id);
         if (q === null || !isGone(state, q)) return;
-        if (heldBy(hold) === null) removeQuestion(state, tx, q);
-        else runIn(tx, sql`UPDATE ${QUESTION} SET kept = ${now + DAY} WHERE question = ${id}`);
+        if (!isKept(hold)) removeQuestion(state, tx, q);
+        else keepQuestion(tx, q, now + DAY);
       }),
     );
   }

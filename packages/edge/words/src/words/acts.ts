@@ -208,7 +208,10 @@ export const ACTS = {
     "It locks what you may see of your team's sources, and of who gave something, in the copy, and only it opens that again. Nobody can replace it if you lose it. Until choosing ends you can choose another instead.",
   ],
   record_answer: ["Record the source's answer", "What the source answered becomes part of the source's history."],
-  record_consent: ["Record that the source agreed", "What the source agreed to is recorded, with what shows it."],
+  record_consent: [
+    "Record that the source agreed",
+    "What the source agreed to is recorded, with what shows it. From then on whoever they agreed to can be told it. Where it is a stored detail, the other members who may read it are told of this.",
+  ],
   record_disclosure: [
     "Record what became known",
     "What was revealed about the source is recorded, for those who may read it.",
@@ -1998,7 +2001,7 @@ export const WARNED_ACTS = {
   show_account: ["Show this about your team", "Everybody can read it, those your team examines too."],
   clear_standing: [
     "Clear this question",
-    "Its words, its search and what it found are destroyed. This can never be undone.",
+    "You no longer find it, and nobody reads it any more. Its words, its search and what it found are destroyed: at once, or, where your team may have to keep them for a while, as soon as it no longer has to. You aren't told which. This can never be undone.",
   ],
   delete_step: [
     "Delete this step here",
