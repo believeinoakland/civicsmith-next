@@ -1,0 +1,29 @@
+# What a litigation hold kept of an AI's words in a follow or a letter goes for good once the hold has ended
+
+What 1393 built for six packages (item 1336, `5qbxm3`), for two more by the same item, `registerLeftWords` of `kernel/work`. `slice/litigation-holds` asks each package a day after the last hold in the team ended.
+
+- **`slice/following`**: why an AI proposed a follow, the address or identifier it proposed, and why another member set that aside, where a member who isn't told all of it removed the rest.
+- **`slice/filings`**: why an AI pointed a sentence out, where a member who isn't told that removed the version with the sentence.
+
+No new contract item, table, column or migration. `nd3fwv4gz` stays open for `slice/case-drafts` and `slice/review-copies`.
+
+## Rulings (a session's, under Bob's delegation; none of it Bob's words)
+
+The fourteen of 1393 hold here unchanged. What these two packages add:
+
+1. **`slice/following` finds what is left by the last tombstone of the proposal's row.** No word is written into a decided proposal after an expunging, so whatever AI's words it still holds that expunging left. It goes in the name and on the ground of that tombstone. *Tradeoff:* what an act on another ground left, stopped between its two commits, goes this way too, a day after a hold's release or by the daily look.
+2. **A removal that names a follow leaves a tombstone on each AI's proposal beneath of which the member isn't told all, also where a hold keeps the whole of it:** the row is taken and put back as it was. The history says nothing there, since a line would tell of the words. *Tradeoff:* one tombstone more for each such act, with no hold too; and a proposal kept whole beneath a follow by an act from before this change has none, so it stays until it is removed by name or what its run had read is expunged.
+3. **Whoever wrote why they set an AI's proposal aside, and isn't told its words, reads that as gone once another member removed the rest,** as in the six (ruling 8 of 1393). *Tradeoff:* they no longer read their own reason, nor remove it by name, while a hold keeps it for those who are told all.
+4. **What a member made theirs since the removal stays, in the proposal too;** only what is still the AI's goes. *Tradeoff:* the row shows part of what was proposed.
+5. **`slice/filings` finds what is left by the key that a removed sentence has** (`expunged.`), which only what a hold kept has in a proposal. *Tradeoff:* a search through the text of the proposals' rows at each pass.
+6. **No letter changes.** Why an AI pointed a sentence out was never copied into a version, an approved file or the letter as sent, so what was sent or approved keeps its text to the letter. What a member who isn't told the reason reads was the same already, so nothing of who reads what changes in `slice/filings`.
+
+## Who must act
+Nobody: [sm-b21-left.md](docs/engineering/slices/port/owed/sm-b21-left.md).
+
+## Tests
+One new case in each package, `test/left-words.test.ts`; both passed at their first run. The whole suites run once, after the reader.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01RAN5emLqXA4pxo2NbwYpqX

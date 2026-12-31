@@ -1,4 +1,5 @@
 # Port B #21, begun 31 December 2026, 20:05 UTC (main d7a88c96c)
+- ARCH is now #39: session_01RAN5eorBB2rWE1yLod85f6 (from 21:10 UTC; told of everything up to here)
 - PORT is now #41: session_01RAN5emKvT8Q7vMy4fiw4ew (walks from 20:48 UTC on a fixed commit of claude/walk-here; no suite runs there). Name each landing and its screens to it.
 - READY by check.sh. Bob's saved rules are loaded. Arch #38 (session_01RAN5enBp51PUcpZwEeX536) and Port #40 (session_01RAN5en3V25993cSKvoeRtB) told. Port's landing runs its list (14 of 25 at 19:53), lands by itself (land-one.sh), then starts Port #41.
 - Order by Arch #37 (19:13): claude/sm-b20-lasting first, then claude/sm-b20-kept.
@@ -34,3 +35,11 @@
 - places READ TO THE END (my reading of c8eae284f4, 75ca1795c0; nv39mc0m0 raised on found/redaction: PDF creator/Author, ours to look at). main in; ITS ONE LIST RUNS (types-places.log, places-check.log: 22 suites). Then open21.sh places, bg.sh <pr> nvm8dm6fc,nm3f4yw4a,nnyvf4vgz (n8qqnrppr stays open)
 - exchange dea73464ba, jobs 0425409d6d READ + mended; three writers told (base-changes.md). Before landing: ONE MORE reader of ai-exchange's reading of replies (two readings in a row found replies turned round), on the joined branch
 - unit 6 table WRITER going. nd3fwv4gz for following + filings: BUILDER going on claude/sm-b21-left -> p19/b21-left/
+- unit 5 editions BUILT 3991dc854; READER going -> b21-exchange/read-editions-1.md
+- unit 4 rule + account BUILT fdfc2dcaf7; READER going -> read-rule-1.md. FOR ARCH: the wording that asks for EVERY sentence was never tried on an AI (lines SENTENCES)
+- 21:15 Arch #39: Bob typed in chat to Arch #39 (31 December): "Additional rounds aren't justified until we've refined the sample questions to be non-biased." = item 1337: no AI is asked anything; go on building; JOBS_OFFERED empty. Every trial question had exactly one "both", one "open", one moved/gone/new: code and tests must take none and several as ordinary: told to the readers of editions and rule; the LAST reader checks evidence ("both") for it.
+- nd3fwv4gz following + filings BUILT 423f5e36d; READER 1 going (with filingsExpunged's missing stays) -> b21-left/read-1.md; suites following + filings once after
+- unit 4 READ + mended a57d5053a0 (days beside the wrong sentences, "no hearing within ten days" turned round). The LAST reader on the joined branch reads a57d5053a0 (mend, check, resultOf), the "about 25 days" limit, evidence for none/several "both", and ai-exchange's reading of replies.
+- unit 9 (slice/assistant + run-kinds): DRAWER going -> b21-assistant/paper.md; then a blind reader; build after units 7+8
+- unit 5 READ + mended 4a5c569663 (differ = every place; hidden second changes); the LAST reader on the join reads wordsApart, fewer, isAcross, and runsOf's cuts over 1,500 characters (sketch in read-editions-1.md). JOIN rule + editions + table into sm-b21-jobs once table is built (JobName, imports, edge/words lines, CLAUDE.md line in left-editions.md)
+- nv39mc0m0 (found/redaction: a PDF's creator covered can leave Author): BUILDER going on claude/sm-b21-hidden -> p19/b21-hidden/
