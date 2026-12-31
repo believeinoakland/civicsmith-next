@@ -10,6 +10,8 @@ import type {
   Held,
   KeyGiveCode,
   KeyStoreAt,
+  LastingGiveCode,
+  LastingKeyAbsent,
   NotRegistered,
   OtherProvider,
   ProgramSignInName,
@@ -44,9 +46,9 @@ export type Settings = {
   /** Where a browser is sent on to, in the main program. */
   readonly returnTo: string;
   readonly registrations: ReadonlyMap<string, Registered>;
-  /** The gateway's store and the credential that writes to it, and to the account's gateways where the team granted that,
-   *  or `null` where the installation gave none. */
-  readonly keyStore: (KeyStoreAt & { readonly token: string }) | null;
+  /** The installation's account and gateway, or `null` where it has no gateway. The key to them is the team's
+   *  (`LastingKeyObject`). */
+  readonly keyStore: KeyStoreAt | null;
   readonly sealer: Sealer;
 };
 
@@ -136,6 +138,32 @@ export type PlaceObject = {
   give(ticket: Fields, key: string): Promise<{ readonly ok: true } | Refused<KeyGiveCode>>;
 };
 
+/** Where the team's key to its Cloudflare account stands, as its object answers it: `LastingKeyState` without its name. */
+export type LastingKeyStanding =
+  | { readonly state: "none" }
+  | {
+      readonly state: "held";
+      readonly since: string;
+      readonly endsAt: string | null;
+      readonly gateways: "every" | "one";
+    }
+  | { readonly state: "ended"; readonly why: "refused" | "lapsed" | "unreadable" };
+
+/** The team's one key to its own Cloudflare account, kept by an object of its own. No answer of it holds the key opened. */
+export type LastingKeyObject = {
+  /** Makes the ticket of a form for it. One made earlier serves no more; the key held serves on. */
+  begin(): Promise<{ readonly ticket: string; readonly lapsesAt: string }>;
+  /** Tries a key that came by a form, and keeps it in place of the one before. */
+  give(ticket: string, key: string): Promise<{ readonly ok: true } | Refused<LastingGiveCode>>;
+  state(): Promise<LastingKeyStanding>;
+  /** Lends the key, still sealed. `serial` changes with every key that is given. */
+  lend(): Promise<{ readonly ok: true; readonly sealed: string; readonly serial: string } | Refused<LastingKeyAbsent>>;
+  /** Asks Cloudflare whether the key of a serial has ended, once it was refused, and answers whether that is so. */
+  doubt(serial: string): Promise<boolean>;
+  /** Forgets the key and any form begun for one. */
+  drop(): Promise<void>;
+};
+
 /** One sign-in in a provider's own program, kept by an object of its own. `owner` is a digest of all that opens its files.
  *  What it answers is still sealed. */
 export type ProgramSignInObject = {
@@ -181,5 +209,6 @@ export type Deps = {
   readonly connection: (name: ConnectionName) => ConnectionObject;
   readonly testKey: (name: TestName) => TestKeyObject;
   readonly place: (name: StorePlace) => PlaceObject;
+  readonly lastingKey: () => LastingKeyObject;
   readonly programSignIn: (name: ProgramSignInName) => ProgramSignInObject;
 } & Outside;

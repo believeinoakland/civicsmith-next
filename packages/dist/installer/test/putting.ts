@@ -75,7 +75,6 @@ export const MORE: Partial<Record<ProgramName, Stated>> = {
       { name: "PROGRAMS", needed: false, is: "object", class: "Programs" },
       { name: "INSTALLED", needed: false, is: "value", value: "installed_programs" },
       { name: "KEY_STORE", needed: false, is: "value", value: "key_store" },
-      { name: "KEY_STORE_TOKEN", needed: false, is: "secret", secret: "given" },
     ],
     containers: [{ class: "Programs", images: [], shell: false, logs: false, policy: "durable-object" }],
     images: [{ ...image, name: "codex", supplied: false, version: "0.1.0" }],

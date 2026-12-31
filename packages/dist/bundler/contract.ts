@@ -57,7 +57,7 @@ export const PROGRAM_NAMES: readonly ProgramName[] = PROGRAM_NAMESImpl;
  *  - `federated_accounts`, `accounts`, `registrations`: the team's own arrangements with AI providers, each as the
  *    contract of the program that takes it says.
  *  - `ai_gateway` and `search_gateway`: the names of the account's two gateways (`GatewaySettings`); `key_store`, the
- *    first with the account's secret store, as `KeyStoreAt` of `fleet/keyholder` has it.
+ *    first with the account it is in, as `KeyStoreAt` of `fleet/keyholder` has it.
  *  - `installed_programs`: a JSON object of the version of each AI provider's program whose image was made.
  *  - `sheet_recompute`: whether an administrator turned the spreadsheet worker on. */
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file

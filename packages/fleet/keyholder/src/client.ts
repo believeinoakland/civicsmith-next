@@ -17,6 +17,10 @@ import type {
   KeyBegun,
   Keyholder,
   KeyholderBinding,
+  LastingKeyAbsent,
+  LastingKeyBegun,
+  LastingKeyEnd,
+  LastingKeyState,
   NotRegistered,
   OtherProvider,
   OwnAiNameMalformed,
@@ -79,7 +83,7 @@ const SETTINGS: Table<SettingName> = {
   CLIENT_SECRETS: true,
   CONNECTIONS: true,
   KEY_STORE: true,
-  KEY_STORE_TOKEN: true,
+  LASTING_KEYS: true,
   PLACES: true,
   PROGRAM_SIGN_INS: true,
   REGISTRATIONS: true,
@@ -87,26 +91,40 @@ const SETTINGS: Table<SettingName> = {
   SEALING_KEY: true,
   TEST_KEYS: true,
 };
-const PLACE: Table<PlaceMalformed | StoreNotInstalled> = { "place-malformed": true, "store-not-installed": true };
-const BEGIN_KEY: Table<PlaceMalformed | GatewayProviderMalformed | StoreNotInstalled> = {
+const PLACE: Table<PlaceMalformed | StoreNotInstalled | LastingKeyAbsent> = {
+  "place-malformed": true,
+  "store-not-installed": true,
+  "lasting-key-absent": true,
+};
+const BEGIN_KEY: Table<PlaceMalformed | GatewayProviderMalformed | StoreNotInstalled | LastingKeyAbsent> = {
   ...PLACE,
   "gateway-provider-malformed": true,
 };
-const STORE: Table<PlaceMalformed | StoreNotInstalled | StoreCode> = {
+const STORE: Table<PlaceMalformed | StoreNotInstalled | LastingKeyAbsent | StoreCode> = {
   ...PLACE,
   "store-unavailable": true,
   "store-refused": true,
 };
-const FORGET: Table<OwnAiNameMalformed | StoreNotInstalled | GatewayNotGranted | GatewayCode> = {
+const FORGET: Table<OwnAiNameMalformed | StoreNotInstalled | LastingKeyAbsent | GatewayNotGranted | GatewayCode> = {
   "own-ai-name-malformed": true,
   "store-not-installed": true,
+  "lasting-key-absent": true,
   "gateway-not-granted": true,
   "gateway-unavailable": true,
   "gateway-refused": true,
 };
 const TELL: Table<
-  OwnAiNameMalformed | AddressNotPublic | StoreNotInstalled | GatewayNotGranted | GatewayCode | GatewayChanged
+  | OwnAiNameMalformed
+  | AddressNotPublic
+  | StoreNotInstalled
+  | LastingKeyAbsent
+  | GatewayNotGranted
+  | GatewayCode
+  | GatewayChanged
 > = { ...FORGET, "address-not-public": true, "gateway-changed": true };
+const BEGIN_LASTING: Table<StoreNotInstalled> = { "store-not-installed": true };
+const LASTING_ENDS: Table<LastingKeyEnd> = { refused: true, lapsed: true, unreadable: true };
+const REACHED: Table<"every" | "one"> = { every: true, one: true };
 const END_TEST: Table<TestMalformed> = { "test-malformed": true };
 const BEGIN_TEST: Table<TestMalformed | AddressNotPublic | TestTaken> = {
   ...END_TEST,
@@ -171,6 +189,24 @@ function keyBegunOf({ lapsesAt, give }: Fields): KeyBegun | null {
   return isText(lapsesAt) && form !== null ? { ok: true, lapsesAt, give: form } : null;
 }
 const done = () => ({ ok: true }) as const;
+
+function lastingBegunOf(answer: Fields): LastingKeyBegun | null {
+  const begun = keyBegunOf(answer);
+  const { pages, gateway, name } = answer;
+  if (begun === null || !isFields(pages) || !isText(gateway) || !isText(name)) return null;
+  const { every, one } = pages;
+  return isText(every) && isText(one) ? { ...begun, pages: { every, one }, gateway, name } : null;
+}
+
+function lastingKeyOf(answer: Fields): ({ readonly ok: true } & LastingKeyState) | null {
+  const { state, name, since, endsAt, gateways, why } = answer;
+  if (state === "no-gateway" || state === "none") return { ok: true, state };
+  if (!isText(name)) return null;
+  if (state === "ended") return among(LASTING_ENDS, why) ? { ok: true, state, name, why } : null;
+  return state === "held" && isText(since) && isTextOrNull(endsAt) && among(REACHED, gateways)
+    ? { ok: true, state, name, since, endsAt, gateways }
+    : null;
+}
 
 function begunOf(answer: Fields): Begun | null {
   const { lapsesAt, way, page, ends } = answer;
@@ -284,6 +320,9 @@ export function keyholder(binding: KeyholderBinding | null | undefined): Keyhold
         isText(gateway) ? { ok: true as const, gateway: gateway as GatewayProvider } : null,
       ),
     forgetAtGateway: async (name) => own(await ask("forget-at-gateway", { name }), FORGET, done),
+    lastingKey: async () => own(await ask("lasting-key", {}), {}, lastingKeyOf),
+    beginLastingKey: async () => own(await ask("begin-lasting-key", {}), BEGIN_LASTING, lastingBegunOf),
+    dropLastingKey: async () => own(await ask("drop-lasting-key", {}), {}, done),
     beginTest: async ({ test, address, credential }) =>
       own(await ask("begin-test", { test, address, credential }), BEGIN_TEST, keyBegunOf),
     endTest: async (test) => own(await ask("end-test", { test }), END_TEST, done),

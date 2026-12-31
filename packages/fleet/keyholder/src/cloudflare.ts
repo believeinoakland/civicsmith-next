@@ -1,16 +1,17 @@
-// Requests to Cloudflare's own service with the installation's credential. What Cloudflare says of a failure is dropped,
+// Requests to Cloudflare's own service with the team's own key to its account. What Cloudflare says of a failure is dropped,
 // and only its status is judged: its words may quote what it was sent.
 
-import type { Refused } from "../contract.ts";
-import type { Outside, Settings } from "./deps.ts";
+import type { KeyStoreAt, Refused } from "../contract.ts";
+import type { Outside } from "./deps.ts";
 import { STORE_WAIT_MS } from "./limits.ts";
 import { type Fields, fieldsOf, isFields } from "./wire.ts";
 
-export type At = NonNullable<Settings["keyStore"]>;
+/** Where the installation is at Cloudflare, with the team's key to it, opened. */
+export type At = KeyStoreAt & { readonly token: string };
 type Asked<T, Code extends string> = { readonly ok: true; readonly value: T } | Refused<Code>;
 
 const SERVICE = "https://api.cloudflare.com/client/v4/accounts";
-export const accountOf = ({ account }: At): string => `${SERVICE}/${account}`;
+export const accountOf = ({ account }: KeyStoreAt): string => `${SERVICE}/${account}`;
 
 /** The most entries a page of a list has, and the most pages read: more than the store has room for. */
 const PAGE = 100;
@@ -31,9 +32,9 @@ export function cloudflare<Code extends string>(codeOf: (status: number | null) 
   async function ask(
     { fetch, limit }: Outside,
     { token }: At,
-    method: "GET" | "POST" | "DELETE",
+    method: "GET" | "POST" | "PUT" | "DELETE",
     url: string,
-    { body, nullAt }: { readonly body?: Fields; readonly nullAt?: number } = {},
+    { body, nullAt }: { readonly body?: Fields | readonly Fields[]; readonly nullAt?: number } = {},
   ): Promise<Asked<unknown, Code>> {
     const headers = new Headers({ authorization: `Bearer ${token}` });
     if (body !== undefined) headers.set("content-type", "application/json");
@@ -82,5 +83,8 @@ export function cloudflare<Code extends string>(codeOf: (status: number | null) 
       ? ask(outside, at, "DELETE", `${url}/${encodeURIComponent(id)}`, { nullAt: 404 })
       : Promise.resolve(refused(null));
 
-  return { ask, listed, removed };
+  return { ask, listed, removed, unreadable: codeOf(null) };
 }
+
+/** The requests made for one purpose, and its code for an answer that could not be read. */
+export type Service<Code extends string> = ReturnType<typeof cloudflare<Code>>;
