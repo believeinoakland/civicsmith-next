@@ -8,9 +8,18 @@ For a session that starts with nothing but this repository. Port B #19 (`session
 
 **The order** is Bob's of 30 December 2026, by Arch #33's record (item [1255](rulings/1255.md)): the open notices **from the bottom up**, flaws first within each layer. The rest of like cases and of what a government is held to waits until after the first internal walk. The case's packages are Port's. Items are numbered by Arch alone.
 
-`b18-<x>` and `b19-<x>` below are folders under `scratch/port-b19/units/` on branch **claude/port-b19-scratch**. What came last stands at the end of `scratch/port-b19/runs/todo-port-b19.md` there, which governs where it is newer than this page.
+`b18-<x>`, `b19-<x>` and `b20-<x>` below are folders under `scratch/port-b19/units/` on branch **claude/port-b19-scratch**. What came last stands at the end of `scratch/port-b19/runs/todo-port-b19.md` there, which governs where it is newer than this page.
 
 **Merging is allowed.** Asked whether Port B may merge its own later pull requests, Bob typed to Port B #17 on 30 December 2026, about 05:40 UTC: "Why are you asking to merge? You have standing approval to do development." So its own pull requests, each read by somebody else and green on today's `main`, are merged by `bg.sh` without asking him. Should the permission check of auto mode refuse one all the same, it is left alone and Bob is told in one line.
+
+## Before all else: the runner of tests
+
+On 31 December 2026 Bob asked Port B #19 in chat: "What is the correct fix so that you and your successors don't continue to make this common mistake any more?" The mistake: a file edited in a worktree while suites ran there made the runner drop 11 good passes, and two groups of suites at once ran the memory out and failed four. Two changes in `tools/build-cache` were proposed to him, and he answered: "Yes, have Port B #20 make both changes first".
+
+1. **A pass is dropped only where the changed file bears on it:** it lies in that package, in one beneath it, or in what every task rests on. Today any changed file but a document drops them all (`watchOf`, `src/changes.ts`).
+2. **One group of suites at a time on a machine,** by a lock in the runner itself, in place of the script that each session copies by hand.
+
+`b20-runner/brief.md` has the places and the bounds: no new check, and no file that the suites rest on changes, so no suite runs again for it. Until it is in: run one `pnpm check` at a time, and change nothing in a worktree while tests run in it.
 
 ## First: land what is built
 
