@@ -16,14 +16,14 @@ import {
 } from "@civicsmith/kernel-ops";
 import { registerActReader } from "@civicsmith/kernel-provenance";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
-import { registerWordsForgetter } from "@civicsmith/kernel-work";
+import { registerLeftWords, registerWordsForgetter } from "@civicsmith/kernel-work";
 import { registerAuthority } from "@civicsmith/slice-looks";
 import { fieldFaults, projectJoined } from "@civicsmith/slice-standing-acts";
 import type { RegistrationRefused, Sweeps, SweepsStart } from "../contract.ts";
 import { consumersOf } from "./consuming.ts";
 import * as D from "./declare.ts";
 import { forgetterOf } from "./forget.ts";
-import { forgetProposedWords } from "./free-words.ts";
+import { forgetProposedWords, takeLeftWords } from "./free-words.ts";
 import { producerOf } from "./items.ts";
 import { registerKind } from "./kinds.ts";
 import { PACKAGE_NAME } from "./names.ts";
@@ -61,6 +61,7 @@ function register(state: SweepsState): Detail | null {
     ["slice-looks", () => registerAuthority(looks, "sweep", sweepSeen(state))],
     ...consumersOf(state).map((one) => ["kernel-scheduler", () => registerConsumer(scheduler, one)] as const),
     ["kernel-work", () => registerWordsForgetter(work, forgetProposedWords(state))],
+    ["kernel-work", () => registerLeftWords(work, takeLeftWords(state))],
     ["kernel-notice", () => registerItemProducer(items, producerOf(state))],
   ];
   for (const [name, attempt] of each) {

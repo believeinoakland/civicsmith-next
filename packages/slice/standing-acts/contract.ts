@@ -84,6 +84,7 @@ import {
   takeOverAct as takeOverActImpl,
 } from "./src/declare.ts";
 import { standingWordsExpungedUnderHold as standingWordsExpungedUnderHoldImpl } from "./src/expunge.ts";
+import { wordsExpungedBy as wordsExpungedByImpl } from "./src/history.ts";
 import {
   NAMED_REQUEST_ID as NAMED_REQUEST_IDImpl,
   OPERATIONS_BUNDLES as OPERATIONS_BUNDLESImpl,
@@ -1037,7 +1038,8 @@ export type StandingWordsExpunged = { readonly expunged: true; readonly remains:
  *  its history, to which this act is then added. The proposal it was taken up from goes with it. It runs on as it did,
  *  and stands for whom it stood for; a run of a sweep under way is cut where `instead` is given, as at any change.
  *  A proposal of which the caller is told no word, since it is an AI's whose run had read what they may not see, is never
- *  all that there is to take; and where it goes with other words, but a hold keeps it, it stays and nothing says so.
+ *  all that there is to take; and where it goes with other words, but a hold keeps it, it stays until no hold stands in
+ *  the team, and nothing says so.
  *  Where all that went was a proposal's words that not everybody is told, the act's history says nothing, since it would
  *  tell of them.
  *  Whether `instead` may stand is judged by the act's kind, as any title or description of its is
@@ -1107,6 +1109,12 @@ export const standingWordsExpungedUnderHold: (
   }[];
   readonly next: StandingWordsPosition | null;
 } = standingWordsExpungedUnderHoldImpl;
+
+/** Takes the handle, an act and an instant, and returns the member who first had its words expunged as confidential from
+ *  then on (`words_expunged` of its history), or `null` for none, for the package that holds what the act was taken up
+ *  from: by that it finds what a hold kept there. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const wordsExpungedBy: (acts: StandingActs, act: ActId, since: Instant) => Actor | null = wordsExpungedByImpl;
 
 /** Words that another package holds, as an expunging finds them: the project whose hold covers them, `null` for none,
  *  when any hold in the team does; the act taken up from them, `null` for none; and `take`, which takes them out of

@@ -103,7 +103,14 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, registerRunReads, wordsForgetters } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  leftWordsTakers,
+  registerRoute,
+  registerRunReads,
+  wordsForgetters,
+} from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import {
   OPERATIONS_ITEMS,
@@ -906,6 +913,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     forgets:
       wordsForgetters(work).find(({ owner }) => owner === SWEEPS_PACKAGE.name)?.forget ??
       assert.fail("nothing was given that removes an AI's words"),
+    /** What it gave to take what a hold kept of them. */
+    takeLeft:
+      leftWordsTakers(work).find(({ owner }) => owner === SWEEPS_PACKAGE.name)?.take ??
+      assert.fail("nothing was given that takes what is left"),
     fetched,
     pages,
     asked,

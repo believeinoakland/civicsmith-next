@@ -2,9 +2,10 @@
 // that the AI's run had read is expunged.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { askHold, expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, askHold, expunge, type Row, sql, type Transaction, tombstonesFor } from "@civicsmith/kernel-store";
 import {
   freeWordsOf,
+  type LeftWordsTaker,
   proposalsTold,
   type Uptake,
   type WordsForgetter,
@@ -19,10 +20,10 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { forgetSaidOf, keepUnderHold } from "./said.ts";
-import { runIn, type State } from "./state.ts";
+import { ITSELF, runIn, type State } from "./state.ts";
 import { lineOf, rowsOf, type Suggested } from "./suggested.ts";
 import { SUGGESTED } from "./tables.ts";
-import { accept, refuse } from "./values.ts";
+import { accept, must, refuse } from "./values.ts";
 
 /** What the account is called, what it is and what it claims are the account itself; the note on a leg stands beside.
  *  What each leg rests on is looked up as it is sent, and so is the version it is derived from. */
@@ -174,3 +175,40 @@ export const forgetVersionWords =
         return accept(went.size > 0);
       }),
     );
+
+/** Whose act left an account so, by the tombstone it has of that; this package's own name for one left before each had
+ *  one. */
+function leftBy(state: State, proposal: string): Actor {
+  let by: Actor = ITSELF;
+  for (let after = 0; ; ) {
+    const { tombstones, next } = must(
+      tombstonesFor(state.given.store, SUGGESTED, { proposal }, after, 200),
+      "an account's tombstones",
+    );
+    by = tombstones.findLast(({ ground }) => ground.ground === "confidential")?.by ?? by;
+    if (tombstones.length < 200) return by;
+    after = next;
+  }
+}
+/** Takes for good the accounts that a hold alone kept (`isLeft`), whole: of one of which a version was made since, that
+ *  version holds what a member made theirs. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const takeLeftWords =
+  (state: State): LeftWordsTaker =>
+  (hold, most) => {
+    const left = sql`SELECT * FROM ${SUGGESTED} WHERE json_extract(account, '$.isLeft') = 1 ORDER BY n LIMIT ${most}`;
+    if (state.rows(left).length === 0) return 0;
+    const taken = state.transact(null, (tx) => {
+      const ones = rowsOf(tx, left);
+      for (const one of ones) {
+        const { proposal, question } = one;
+        const by = leftBy(state, proposal);
+        must(expunge(tx, SUGGESTED, { proposal, question }, { ground: "confidential" }, by, hold), "what a hold kept");
+        forgetSaidOf(tx, proposal);
+        suggestionGone(state.given.writing, tx, question, proposal, lineOf(state, one).limited);
+      }
+      return accept(ones.length);
+    });
+    return must(taken, "a transaction");
+  };

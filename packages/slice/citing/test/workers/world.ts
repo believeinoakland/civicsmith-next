@@ -99,6 +99,7 @@ import {
 import {
   bindWorkPackage,
   createWork,
+  leftWordsTakers,
   registerRoute,
   registerRunReads,
   type WorkRequest,
@@ -1190,6 +1191,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     forgetterOf: (of: PackageDeclaration) =>
       wordsForgetters(work).find(({ owner }) => owner === of.name)?.forget ??
       assert.fail("nothing was given that removes them"),
+    /** What this package gave to take what a hold kept of them. */
+    takeLeft:
+      leftWordsTakers(work).find(({ owner }) => owner === CITING_PACKAGE.name)?.take ??
+      assert.fail("nothing was given that takes what is left"),
     own: { name: CITING_PACKAGE.name, store: own.store },
     store,
     publish,
