@@ -1,0 +1,21 @@
+(node:16152) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/stating.test.ts
+
+▶ stating.cases.ts
+  ✔ what starting would come to is told whole, and is what starting then does (5052.931884ms)
+  ✔ an act is for whoever takes part, and tells anybody else no more than they may know (2060.988992ms)
+  ✔ each thing named is of its place's kind, and one the member may see (1964.649659ms)
+  ✔ an action is started for a step that somebody started (2051.661199ms)
+✔ stating.cases.ts (15052.067812ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15589.597778
+ran and passed: packages/slice/action/test/stating.test.ts

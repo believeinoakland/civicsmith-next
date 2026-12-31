@@ -1,0 +1,119 @@
+06:18:32 slice/case-document once rules passed
+06:18:38 slice/case-document once evidence passed
+06:18:54 slice/case-judging once checks passed
+06:19:07 slice/case-judging once sentences passed
+06:19:32 slice/case-judging once rules passed
+06:19:40 slice/case-judging once told-by-title passed
+06:19:54 tool/case-checker once calculations passed
+06:19:54 slice/case-document begins
+06:22:57 slice/case-document check passed
+06:22:57 slice/case-judging begins
+06:26:01 slice/case-judging check passed
+06:26:01 slice/publication begins
+06:26:01 tool/case-checker begins
+06:30:29 slice/publication check passed
+06:30:29 slice/question-reading begins
+06:30:54 slice/question-reading once reads passed
+06:33:26 tool/case-checker check FAILED 1
+06:35:18 slice/question-reading check passed
+06:35:18 stopped
+06:36:04 tool/case-checker once check FAILED 1
+06:40:50 tool/case-checker once check passed
+06:40:50 slice/case-drafts begins
+06:40:50 tool/case-checker begins
+06:41:03 slice/case-drafts once inside passed
+06:41:16 slice/case-drafts once letting-out passed
+06:41:44 tool/case-checker check passed
+06:41:44 slice/docket begins
+06:42:13 slice/case-drafts once writing passed
+06:43:40 slice/case-drafts once case-drafts passed
+06:44:51 slice/docket check passed
+06:45:46 slice/case-drafts check passed
+06:45:46 slice/review-copies begins
+06:46:02 slice/review-copies once word-alone passed
+06:46:38 slice/review-copies once copies passed
+06:48:18 slice/review-copies check passed
+06:48:18 slice/case-evidence begins
+06:48:34 slice/case-evidence once reach-amounts passed
+06:48:49 slice/case-evidence once hidden-limit passed
+06:51:11 slice/case-evidence check passed
+06:51:11 slice/case-check-forms begins
+06:51:32 slice/case-check-forms check passed
+06:51:32 slice/case-checks begins
+06:51:50 slice/case-checks once turned passed
+06:52:12 slice/case-checks once telling passed
+06:52:30 slice/case-checks once told-left-out passed
+06:52:50 slice/case-checks once named-in-accounts passed
+06:53:26 slice/case-checks once left-out passed
+06:53:43 slice/case-checks once supported passed
+06:54:25 slice/case-checks once chosen passed
+06:55:49 slice/case-checks once moved passed
+06:57:21 slice/case-checks once judging FAILED 1
+06:57:21 stopped
+07:05:17 slice/case-checks begins
+07:06:54 slice/case-checks once judging passed
+07:07:30 slice/case-checks once told passed
+07:08:24 slice/case-checks once after passed
+07:09:05 slice/case-checks once beneath passed
+07:15:14 slice/case-checks check passed
+07:15:14 slice/case-preparation begins
+07:16:12 slice/case-preparation once agreeing passed
+07:18:14 slice/case-preparation check passed
+07:18:14 slice/success-records begins
+07:19:34 slice/success-records once act-told FAILED 1
+07:19:34 stopped
+07:22:09 slice/success-records begins
+07:22:46 slice/success-records once uncarried passed
+07:24:27 slice/success-records once act-told passed
+07:26:11 slice/success-records once for-cases passed
+07:27:33 slice/success-records once moved passed
+07:28:55 slice/success-records once outcomes passed
+07:30:36 slice/success-records once whole passed
+07:35:08 slice/success-records check passed
+07:35:08 slice/litigation-holds begins
+07:36:03 slice/litigation-holds check FAILED 1
+07:36:03 stopped
+07:45:44 slice/litigation-holds begins
+07:48:04 slice/litigation-holds check passed
+07:48:04 slice/action-dates begins
+07:55:42 slice/action-dates check passed
+07:55:42 slice/escalation begins
+07:55:42 slice/case-signing begins
+07:57:39 slice/case-signing once signing passed
+08:02:47 slice/case-signing check FAILED 1
+08:06:04 slice/escalation check FAILED 1
+08:06:04 stopped
+08:08:00 slice/escalation begins
+08:08:00 slice/case-signing begins
+08:10:48 slice/case-signing once beside passed
+08:14:14 slice/escalation check passed
+08:14:14 slice/filings begins
+08:14:25 slice/case-signing check passed
+08:23:27 slice/filings check passed
+08:23:27 slice/plans begins
+08:23:27 slice/counsel-packets begins
+08:27:30 slice/counsel-packets check passed
+08:30:48 slice/plans check passed
+08:30:48 slice/plan-replies begins
+08:32:57 slice/plan-replies check passed
+08:32:57 edge/words begins
+08:33:55 edge/words check FAILED 1
+08:33:55 stopped
+08:36:24 edge/words begins
+08:37:21 edge/words check passed
+08:37:21 ui/case begins
+08:37:21 ui/published begins
+08:37:29 ui/published once left-out passed
+08:37:31 ui/case once looked-before passed
+08:37:39 ui/published once published passed
+08:37:41 ui/case once person-told passed
+08:37:51 ui/case once against passed
+08:38:01 ui/case once case passed
+08:38:10 ui/case once ceremony passed
+08:38:22 ui/case once ops FAILED 1
+08:38:56 ui/published check passed
+08:38:56 stopped
+08:39:29 ui/case begins
+08:39:43 ui/case once ops passed
+08:40:38 ui/case check passed
+08:40:38 ended

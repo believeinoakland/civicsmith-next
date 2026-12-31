@@ -1,0 +1,14 @@
+(node:4143) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/review-copies
+
+ran and passed: packages/slice/review-copies/test/declared.test.ts
+Passed: 115 tasks in 1.1 minutes
+  112 had passed before (0 from the shared cache, 112 from this machine's)
+  3 ran, 0 failed
+  slowest: @civicsmith/slice-review-copies#test:copies 67 s, @civicsmith/slice-review-copies#test:readers 64 s, @civicsmith/slice-review-copies#test:moving 34 s
+  6 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-review-copies#test: 1 of 2 test files had passed before by themselves, 1 ran
+  the whole output: .turbo/check-1798600758873.log

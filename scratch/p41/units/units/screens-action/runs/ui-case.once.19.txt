@@ -1,0 +1,89 @@
+(node:2632) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/docket.test.ts test/ceremony.test.ts test/case.test.ts
+
+✔ an owner is told what the docket owes and how to do it, and nobody else is (6.245961ms)
+✔ what is not known is never told as nothing (1.750076ms)
+✔ what was sent to this case is filed by any member, and a claim set aside by an owner alone (4.445695ms)
+✔ a response suggested and set aside stands apart and can still be filed, and one filed since can't (9.270805ms)
+✔ an entry is offered to be taken back only where one can be (1.534208ms)
+✔ a filing is listed whole, as received, or as withdrawn, as it stands (3.241795ms)
+✔ a filing changed while it is stated anew says so before it is saved over (8.520731ms)
+✔ what is done in one form empties that form alone, and its document is chosen in no other (0.520809ms)
+✔ whoever may not see the case's project is told nothing of that (2.698038ms)
+✔ a filing whose words are gone says what is kept of it, and is stated anew or declined on its own page (1.764189ms)
+✔ what is owed is taken back by an owner alone, and nothing is changed while it is being published (1.195247ms)
+✔ a prepared entry is shown whole, says what is final, and is signed by its own act (1.617456ms)
+✔ a deletion is signed only once what it does and doesn't reach is told (1.244426ms)
+✔ in a copy put back an owner says what was published last (8.352163ms)
+✔ where the check or the signing was overtaken the checks are run again, and what the docket settles leads there (8.112514ms)
+✔ an observation is no document of the case (2.086598ms)
+✔ of a photo that was public the Photos step says why nothing is asked, and of any other it asks both things (4.537955ms)
+✔ what only a reader can judge names what is to be read (6.593577ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 891.673236
+✔ what rests on what is left is named, with the letter it was read in (21.210017ms)
+✔ a hunch nobody cleared is told before all else that refuses the case, and then the case can't be prepared (1.659482ms)
+✔ a missing key is told before the first step, with making one here, and one kept elsewhere is told as that (4.878567ms)
+✔ a member who is no owner is offered to ask one, and nothing that prepares or signs (0.700299ms)
+✔ a case nothing stands against is prepared by its owner's word on their ties, and is signed only once it is held (2.713907ms)
+✔ a held case shows each text the key signs and the last warning before it is signed (2.658982ms)
+✔ a prepared case that holds no more, that can't be told or that is another owner's isn't offered for signing (7.292018ms)
+✔ a signed case that is still being published is gone on with by whoever signed it, and stopped by any owner (1.698169ms)
+✔ a stopped signing says why, by what had changed and what failed; a published one leads to its public page (5.528257ms)
+✔ where the case opens the project's thinking, only what was stamped before it was read can be judged (1.881131ms)
+✔ the prepared text says what the case states of each rule, to every member, and the warnings go to the owners alone (7.855605ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 907.67194
+ran and passed: packages/ui/case/test/docket.test.ts
+ran and passed: packages/ui/case/test/ceremony.test.ts
+✔ a finding the case rests on says on which axis it falls short, and a supporting one never says that it meets the bar (12.588198ms)
+✔ what isn't drawn, or couldn't be checked, is never told as nothing (3.006569ms)
+✔ that nobody but its author acknowledged what is left out is said, and its author isn't asked to (5.770508ms)
+✔ an owner acknowledges each contradiction, one whose other side they can't see among them, and nobody else can (19.111899ms)
+✔ a calculation the case has to explain is explained once, whichever findings rest on it (2.011525ms)
+✔ each citation says that it is pinned, that it names a copy alone, or that its version can't be told (2.346236ms)
+✔ the words on a contradiction stay with it, are any writer's, and are read by an owner whose draft is set aside (9.927719ms)
+✔ what the case says of how a source knows is shown, and an owner alone says it otherwise or removes it (2.843834ms)
+✔ an address that names a thing of another kind says so, and leads to a case's docket (0.878967ms)
+✔ a machine's draft is labeled and offered for the account alone, and an owner alone writes the acknowledgment of bias (3.223284ms)
+✔ a draft that was set aside stands apart and can still be taken up, and what was said of a sentence only read (5.504041ms)
+✔ what was suggested for a draft is asked again as time passes, those set aside too (0.699409ms)
+✔ every suggestion that names something gone can be removed at once, and that nobody is shown one is said (1.400848ms)
+✔ what somebody else changed since the member began to write is said, before anything is written over it (6.465713ms)
+✔ a detail being typed when somebody else writes it first keeps its form, and says so (4.014803ms)
+✔ a cite that its member can't see is given back by where its sentence stands now (0.675768ms)
+✔ nothing is written in a draft that was published or set aside, nor by whoever takes no part (2.740261ms)
+✔ a draft that somebody outside can read is set aside by an owner alone, and says first that their links end (1.782054ms)
+✔ a draft opened by its own id is found among the member's projects, and one not found is told by how far was looked (0.944111ms)
+✔ a document nothing confirms is asked for again before an owner can rely on it all the same (2.851534ms)
+✔ what was found of where a person lives says that it stays covered, and what can't be covered by itself says so (4.071918ms)
+✔ a member chooses how they are named for what is theirs alone, and nobody chooses for another (2.352467ms)
+✔ whoever is asked how a case names them is told nothing of the project, and chooses until it is published (0.536248ms)
+✔ an owner chooses the rules and is warned of each, and another member sees only what the case says of those chosen (5.877779ms)
+✔ a rule out of the reader's sight stays as it was, and only an owner is told that one is there (1.755797ms)
+✔ a fault names its rule only where the check speaks of the very rules that are drawn (2.762609ms)
+✔ a rule chosen that isn't drawn yet is told as that, and never as one with no outcome (0.738256ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 791.558816
+ran and passed: packages/ui/case/test/case.test.ts

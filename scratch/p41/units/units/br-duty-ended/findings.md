@@ -1,0 +1,7 @@
+# Blind reading of br-duty-ended (55bdf3d48, merge 36f181aca)
+1. MENDED. An excused duty lost its due day in a case (`state !== "discharged"`). No canon entry takes the day away: xpbt1b speaks of a law that ended, 0sqc31 of a canceled event, qv9g37 only says the exception is held with the duty, and dcj59h always names the due date. With no day, the case's own document says "Fell due: undetermined", which is untrue. slice/filings keeps the day. Now `derivation.sourceEnded` alone takes it away; one assertion added.
+2. NOTICE npbea1tyq (substrate/obligations Occurrence): excused and law ended reads without sourceEnded, against its contract; so a case still gives a day for that one rare duty.
+3. NOTICE njgrz556e (slice/case-evidence CaseReach): an end that only a document out of the preparing owner's sight says is not counted as withheld, so the case gives the day in silence. By the code, no test. It stood before this branch.
+4. NOTICE nqm1bkcbw (ui/question): the choice of a duty's time shows the state without saying the law ended. It stood before this branch.
+Found right: pending ("Due"), met, late, overdue; canceled event and uncertain day give null; exact and not exact both worded; ui/subjects shows only what the call itself reads of the end; no other checker reads the day; a case prepared before the end is found to differ when judged again (derivedIn); an imported case shows its own `due`.
+nymfre95t's second point names an excused duty too: that no longer comes with `due: null`.

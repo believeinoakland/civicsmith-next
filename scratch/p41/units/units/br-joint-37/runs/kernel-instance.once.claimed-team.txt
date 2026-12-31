@@ -1,0 +1,18 @@
+(node:31470) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/claimed-team.test.ts
+
+▶ claimed-team.cases.ts
+  ✔ the team is recorded with the transaction it is given or not at all, and one recorded stays (30.889821ms)
+✔ claimed-team.cases.ts (499.654929ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 829.08055
+ran and passed: packages/kernel/instance/test/claimed-team.test.ts
