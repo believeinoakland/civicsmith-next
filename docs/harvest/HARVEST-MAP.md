@@ -2164,6 +2164,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1301** [The team itself makes the lasting Cloudflare key by which its AI keys are stored, when it first pastes one](rulings/1301.md). 30 December, Bob
 - **1302** [Five flaws of the AI tests are mended, although some answers then count as right that didn't](rulings/1302.md). 30 December, Bob
 - **1303** [No AI model is tried now](rulings/1303.md). 30 December, Bob
+- **1304** [A case says beside a rule that a record not shown is in conflict with how the rule stood](rulings/1304.md). 31 December, a session, under Bob's delegation
+- **1305** [That a vote was taken back, or two events merged, is told at once to what rests on it](rulings/1305.md). 31 December, a session, under Bob's delegation
 - **1306** [No Port session starts until the protocol with the Assistant's AIs is settled](rulings/1306.md). 30 December, Bob
 - **1307** [What the talk on the protocol with the Assistant's AIs aims at](rulings/1307.md). 30 December, Bob
 - **1308** [Anthropic allows Civicsmith's members to sign in directly with their own Claude subscription](rulings/1308.md). 30 December, Bob
