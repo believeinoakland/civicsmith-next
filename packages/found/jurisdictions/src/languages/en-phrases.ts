@@ -68,6 +68,22 @@ const DISTANCE = R`(?:\d|half|halfway|mid|midway|equal|equally|evenly|as\b|${NUM
 const TELLS_FALSEHOODS = R`(?=\s*(?:$|[.;:,!?])|\s+(?:about\s+(?!${DISTANCE})\S|to\s+(?!(?:the\s+)?(?:north|south|east|west|left|right|rear|front|one\s+side)|be\b)\S|and\b|but\b|because\b|when\b|whenever\b|under\s+oath\b|repeatedly\b|constantly\b|habitually\b|routinely\b|again\b|all\s+the\s+time\b))`;
 const HABITUALLY = R`(?:always|habitually|invariably|systematically|constantly|repeatedly|routinely)`;
 
+/** What may stand before "lying": that somebody always is, or plainly is. */
+const HOW = R`(?:\s+(?:${HABITUALLY}|simply|just|plainly|clearly|obviously|entirely|completely|totally|all))?`;
+/** A verdict on whoever a clause already speaks of, which follows what else is said of them. */
+const AND_VERDICT = R`,?\s+(?:and|or|but)\s+(?:${[
+  R`${BE}${PLAINLY}\s+${LIAR}`,
+  R`(?:(?:is|are|was|were)(?:n['’]t|\s+not|\s+never)|(?:has|have)\s+never\s+been|cannot|can['’]t)\s+(?:be\s+believed\b|${DISBELIEVED})`,
+  R`(?:(?:has|have)\s+)?never\s+(?:tells?|told|speaks?|spoken)\s+the\s+truth\b`,
+  R`(?:is|are|was|were|keeps?)${HOW}\s+lying\b${TELLS_FALSEHOODS}`,
+  R`${HABITUALLY}\s+(?:lies?|lied)\b${TELLS_FALSEHOODS}`,
+].join("|")})`;
+/** What a plain subject is said to be or do before that verdict: with no doubt, no question, no other subject's clause. */
+const SAID_FIRST = within(
+  80,
+  R`(?!\b(?:whether|if|unless|until|because|so|that|which|who|whom|whose|what|when|where|how|why|may|might|could)\b)`,
+);
+
 /** The words that call something from a source false wholesale, or its speaker a liar. */
 const verdictPhrases: readonly Phrase[] = [
   phrase(
@@ -82,8 +98,9 @@ const verdictPhrases: readonly Phrase[] = [
   phrase(R`${SUBJECT}\s+(?:(?:has|have)\s+)?never\s+(?:tells?|told|speaks?|spoken)\s+the\s+truth\b`),
   phrase(R`${SUBJECT}(?<!\b${THING_THAT_LIES})\s+${HABITUALLY}\s+(?:lies?|lied)\b${TELLS_FALSEHOODS}`),
   phrase(
-    R`${SUBJECT}(?<!\b(?:${THING_THAT_LIES}|${NOUN_LIE}))\s+(?:lies?|lied|(?:has|have)\s+lied|(?:is|are|was|were|keeps?)\s+lying)\b${TELLS_FALSEHOODS}`,
+    R`${SUBJECT}(?<!\b(?:${THING_THAT_LIES}|${NOUN_LIE}))\s+(?:lies?|lied|(?:has|have)\s+lied|(?:is|are|was|were|keeps?)${HOW}\s+lying)\b${TELLS_FALSEHOODS}`,
   ),
+  phrase(R`${SUBJECT}(?<!\b${THING_THAT_LIES})\s+(?=\w)${SAID_FIRST}${AND_VERDICT}`),
 ];
 
 // ---- thresholds ----
