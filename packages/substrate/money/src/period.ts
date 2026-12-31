@@ -9,8 +9,9 @@ import {
   fiscalPeriod,
   type Jurisdiction,
   type Validity,
+  validAt,
 } from "@civicsmith/found-civil-time";
-import type { Refused } from "@civicsmith/kernel-grammar";
+import type { Instant, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
@@ -388,6 +389,25 @@ export function rowNow(state: MoneyState, ctx: CallContext, row: Row): Row {
 
 /** Whether a fact's row, as read afresh, holds its period undetermined. */
 export const rowUndetermined = (row: Row): boolean => isUndetermined(json<AccountingPeriod>(row.period));
+
+/** How a flow over an accounting period stands at a moment (or at any), or `null` where its period begins only after it.
+ *  A flow whose period lies before the moment is followed from its first day on, with no end stated: what its period says
+ *  of the money doesn't say that nothing holds of it since. Its validity is undetermined then; and so is that of a period
+ *  that isn't known, or can't be read, which states no bound. A moment is read to its second, as civil time reads one. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
+export function heldAt(
+  period: DateTime | null,
+  at: Instant | null,
+): { readonly valid: Validity; readonly undetermined: boolean } | null {
+  const valid = validityOf(period !== null && spanOf(period) !== null ? period : null);
+  if (at === null) return { valid, undetermined: false };
+  const moment = at.replace(/\.\d+Z$/, "Z");
+  const stands = validAt(valid, moment);
+  if (stands !== "out") return { valid, undetermined: stands !== "in" };
+  const begun: Validity = { valid: { ...valid.valid, to: null } };
+  return validAt(begun, moment) === "out" ? null : { valid: begun, undetermined: true };
+}
 
 /** A fact holds over its accounting period; one whose period is undetermined states no bound. */
 // canon:8ghvb1 — Undetermined is a first-class answer

@@ -276,7 +276,8 @@ export const MONEY_WORK_KINDS: readonly [WorkKind<JsonValue, MoneyProposal>, Wor
 
 /** Takes what money is given; registers its facts as a row kind with `kernel/record` (so a fact's id resolves as a
  *  citation's target), the flow kind (`money_flow`, payer to payee, graded, hub bound 1,000, each flow holding over its
- *  fact's accounting period, and never one from a withdrawn fact or one the call's sight may not see) and its read with
+ *  fact's accounting period; at a moment after it the flow is answered with its start alone, undetermined, and at one
+ *  before it not at all; and never one from a withdrawn fact or one the call's sight may not see) and its read with
  *  `kernel/dimension`, with what money answers to a search; provides every op below; and returns the handle, or
  *  refuses. Called once, at startup. */
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
@@ -1620,8 +1621,10 @@ export const authorityChain: Op<{ readonly fact: string }, AuthorityChain, Argum
   authorityChainImpl;
 
 /** Takes the entity a flow is followed from, the entity it must reach (or `null` for every flow within the depth), a
- *  moment within the accounting period followed, and a depth (or `null` for traverse's default), and answers traverse's
- *  `walk` over the flow kind alone, as of then: the one exploration, preset, each hop a money fact cited and graded. The
+ *  moment, and a depth (or `null` for traverse's default), and answers traverse's
+ *  `walk` over the flow kind alone, as of then: the one exploration, preset, each hop a money fact cited and graded. A fact
+ *  whose period lies before that moment is a hop of it, undetermined then; one whose period begins later is none; and a
+ *  hop is of any stage or phase, so that following one never says that money was paid. The
  *  flow kind's only read is money's own, which refuses nothing, so a walk refused with a foreign code or as
  *  nonconforming is a defect and throws. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception

@@ -60,7 +60,10 @@ export const Cases = casesObject({
         valid: { from: "2026-03-01", to: "2026-03-01", precision: "day", zone: "America/Los_Angeles" },
       });
       const later = value(neighbours(w.reader, w.ctx.ann, MONEY, { ...ask, at: "2026-04-02T00:00:00Z" as Instant }));
-      assert.deepEqual(later.items, []);
+      assert.deepEqual(
+        later.items.map((one) => [one.id, one.undeterminedAt, one.valid.valid.from, one.valid.valid.to]),
+        [[flow, true, "2026-03-01", null]],
+      );
       const any = value(neighbours(w.reader, w.ctx.ann, MONEY, { ...ask, at: null }));
       assert.equal(any.items.length, 1);
     },
@@ -104,7 +107,7 @@ export const Cases = casesObject({
         walked.paths.at(-1)?.hops.map((hop) => hop.id),
         [first, second],
       );
-      const outside = await looked(w, followFlow, { from: city, to: vendor, at: "2027-01-01T00:00:00Z", depth: null });
+      const outside = await looked(w, followFlow, { from: city, to: vendor, at: "2026-02-01T00:00:00Z", depth: null });
       assert.equal(outside.reached, false);
       refusedWith(await act(w, followFlow, { from: "ENT-2026-9999", to: null, at: AT, depth: null }), "entity_unknown");
       refusedWith(await act(w, followFlow, { from: city, to: "ENT-2026-9999", at: AT, depth: null }), "entity_unknown");
