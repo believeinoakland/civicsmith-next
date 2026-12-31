@@ -5,6 +5,7 @@ import { type Id, instantAt } from "@civicsmith/kernel-grammar";
 import { type Calculation, type CalculationForCase, calculationForCase } from "@civicsmith/substrate-analysis";
 import { whatItTells } from "@civicsmith/substrate-like-cases";
 import { obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
+import { eventOf, isDayUnfound } from "@civicsmith/substrate-time";
 import { dayOf, dueOf } from "./blanks.ts";
 import type { Eyes } from "./sight.ts";
 
@@ -68,8 +69,8 @@ export function calculationTexts(eyes: Eyes, id: Id<"CALC">): Texts | null {
 /** What an occurrence of a duty says as it stands now: what was owed, by whom and to whom, what set it running, when it
  *  fell due and when it was met. One whose event lies outside the duty's limits, by the amounts that the call sees, is none
  *  to it, and nothing is said to be withheld, which would tell of an amount that it may not see. A day that the passage
- *  cited for it was found not to give (`DueInText`) is none by which it was due, nor is one counted from such a day, and
- *  no sentence rests on it. */
+ *  cited for it was found not to give is none by which it was due (`isDueUnfound`), or that set it running, however it
+ *  stands, and no sentence rests on it. */
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:8ghvb1 — Undetermined is a first-class answer
 export async function occurrenceTexts(
@@ -78,7 +79,7 @@ export async function occurrenceTexts(
   labelOf: (entity: Id<string> | null) => string | null,
 ): Promise<Texts | null> {
   if (!eyes.sees(obligation)) return null;
-  const { obligations, whole, clock } = eyes.state.given;
+  const { obligations, time, whole, clock } = eyes.state.given;
   const asOf = instantAt(clock.now(), "second");
   const read = (ctx: Eyes["ctx"]) => occurrenceAt(obligations, ctx, { obligation, occurrence, asOf });
   const mine = await read(eyes.ctx);
@@ -90,17 +91,17 @@ export async function occurrenceTexts(
   const { trigger, met, derivation } = held.occurrence;
   const version = duty.value.versions.find((one) => one.version === held.version);
   const fields = version?.fields ?? duty.value.fields;
-  const isOwnUnfound = version?.dueInText === false;
-  const isUnfound = isOwnUnfound || held.occurrence.reason === "due_day_not_found";
   // One whose source ended before the day never fell due.
-  const due = derivation.sourceEnded === undefined && !isUnfound ? dueOf({ due: held.occurrence.due }) : null;
+  const isDue = derivation.sourceEnded === undefined && held.occurrence.isDueUnfound !== true;
+  const due = isDue ? dueOf({ due: held.occurrence.due }) : null;
   // Where the due date states no day of its own, that of the trigger is the very day that wasn't found.
-  const isTriggers =
-    trigger.kind === "date"
-      ? isOwnUnfound && "date" in fields.due && fields.due.date === null
-      : isUnfound && !isOwnUnfound && trigger.kind === "event";
+  const event = trigger.kind === "event" ? eventOf(time, eyes.ctx, trigger.ref) : null;
+  const isTriggerUnfound =
+    event === null
+      ? trigger.kind === "date" && version?.dueInText === false && "date" in fields.due && fields.due.date === null
+      : !event.ok || isDayUnfound(time, eyes.ctx, event.value);
   return [
     ...[fields.performance.act, labelOf(fields.obligor), labelOf(fields.obligee)],
-    ...[trigger.label, isTriggers ? null : periodOf(trigger.when), periodOf(due), periodOf(met)],
+    ...[trigger.label, isTriggerUnfound ? null : periodOf(trigger.when), periodOf(due), periodOf(met)],
   ];
 }

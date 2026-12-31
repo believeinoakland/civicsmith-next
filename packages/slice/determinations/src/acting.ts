@@ -27,6 +27,7 @@ import {
   eventListed,
   eventsConcerning,
   eventsOfDays,
+  isDayUnfound,
 } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { daysCalled } from "./called.ts";
@@ -96,13 +97,16 @@ class Showing {
     return all.flatMap((one) => (this.may(one) ? (this.#on.get(one) ?? []).map(({ document }) => document) : []));
   }
   /** The kind and the when as whoever is told nothing of the rest reads them; outside the team, no when that its passage
-   *  was found not to give. */
+   *  was found not to give, but where another that may be told does. */
   told(as: As): Told {
     const { kind, kindBy, attestations } = this.event;
     const governing = attestations.find(({ governs }) => governs);
     const isKind = kindBy === null ? attestations.every(({ id }) => this.may(id)) : this.may(kindBy);
     // canon:8ghvb1 — Undetermined is a first-class answer
-    const isUnfound = as === "outside" && governing?.inText === false;
+    const telling = attestations.filter(({ id }) => this.may(id));
+    const isUnfound =
+      as === "outside" &&
+      isDayUnfound(this.#state.given.time, this.#ctx, { when: this.event.when, attestations: telling });
     const isWhen = governing !== undefined && this.may(governing.id) && !isUnfound;
     return { kind: isKind ? kind : null, when: isWhen ? dateGiven(this.event) : null };
   }

@@ -24,7 +24,7 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { type BindingBasis, binds } from "@civicsmith/substrate-norm-binding";
 import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { dutyEnded, type Obligation, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
-import { dateGiven, eventListed } from "@civicsmith/substrate-time";
+import { dateGiven, eventListed, isDayUnfound } from "@civicsmith/substrate-time";
 import { boundOver, type Span, turnsOn } from "./bound.ts";
 import { endedStated, endOwn } from "./ended.ts";
 import type { At } from "./legs.ts";
@@ -296,7 +296,7 @@ export async function occurrenceStated(
   if (held === null || !read.ok || read.value.unread.length > 0) return null;
   const { obligor, obligee, performance } = held.fields;
   const { source, trigger } = read.value;
-  const { due, reason, trigger: by, match, triggerRemoved, matchRemoved, derivation } = read.value.occurrence;
+  const { due, isDueUnfound, trigger: by, match, triggerRemoved, matchRemoved, derivation } = read.value.occurrence;
   const amounts = amountsBehind(evidencing, making.ctx, read.value);
   if (amounts === null) return null;
   legLeft(making, at, [...triggerRemoved, ...matchRemoved, ...forceLeft(derivation.sourceInForce)]);
@@ -316,12 +316,11 @@ export async function occurrenceStated(
   // An uncertain day, between several, is no one day; and one that the passage cited for it was found not to give is no
   // law's or order's, so a published case never tells it as the day on which something was due.
   // canon:8ghvb1 — Undetermined is a first-class answer
-  const isUnfound = held.versions.at(-1)?.dueInText === false || reason === "due_day_not_found";
   return {
     duty,
     owedBy,
     owedTo,
-    due: own === null && !isUnfound && "due" in due && !("candidates" in due.due) ? due.due : null,
+    due: own === null && isDueUnfound !== true && "due" in due && !("candidates" in due.due) ? due.due : null,
     heldIn,
     ...ended,
   };
@@ -400,12 +399,15 @@ export function daySaid(making: Making, when: When): string | null {
   return isTime(when) ? (daysGiven(when, zoneOf(making) ?? when.zone)?.first ?? null) : when.value;
 }
 /** An event by its kind, its day and the bodies it concerns, and never by a person, as the timeline tells one, and
- *  whether it was canceled or put off; `null` for one whose standing isn't known. */
+ *  whether it was canceled or put off; `null` for one whose standing isn't known. A day that the passage cited for it was
+ *  found not to give isn't known. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 function eventSaid(making: Making, id: string, at: At): { readonly words: string; readonly isUnheld: boolean } | null {
-  const event = eventListed(making.state.given.time, making.ctx, id as Id<string>);
+  const { time } = making.state.given;
+  const event = eventListed(time, making.ctx, id as Id<string>);
   legLeft(making, at, event?.removed);
   if (event === null || event.status === null) return null;
-  const when = dateGiven(event);
+  const when = isDayUnfound(time, making.ctx, event) ? null : dateGiven(event);
   const on = when === null ? null : daySaid(making, when);
   const day = on === null ? UNDATED : ` of ${on}`;
   const bodies = event.concerns.flatMap((one) => {
@@ -467,7 +469,9 @@ export function derivedMark(
   }
   const event = eventListed(given.time, whole, read.value.event);
   const { kind, status, putOff, when, concerns } = event ?? {};
-  return marked([read.value, dutyStands(read.value.obligation), [kind, status, putOff, when, concerns]]);
+  // Only where it is so, so that no other mark made before differs.
+  const isUnfound = event !== null && isDayUnfound(given.time, whole, event) ? ["day not found"] : [];
+  return marked([read.value, dutyStands(read.value.obligation), [kind, status, putOff, when, concerns, ...isUnfound]]);
 }
 /** What a case calls a document in a sentence: its title; else the address its site served it from; else, as of one
  *  that somebody gave, the fingerprint it is stated by. */
