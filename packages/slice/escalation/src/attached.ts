@@ -2,7 +2,7 @@
 // that wait to be judged (rules: what is withheld; which replies wait).
 import { sql } from "@civicsmith/kernel-store";
 import { type ActionHeld, type ActionId, actionOf, type EntryId, type EntryShown } from "@civicsmith/slice-action";
-import type { ClockHeld } from "@civicsmith/slice-action-dates";
+import { type ClockHeld, repliesAfter } from "@civicsmith/slice-action-dates";
 import type * as C from "../contract.ts";
 import { courseSeen, wasSent } from "./courses.ts";
 import { actionSeen, type Seen, tells } from "./eyes.ts";
@@ -94,14 +94,16 @@ export function waitingOf(
 
 // ---- silence ----
 
-/** What of an action attached says that nothing came by the clock, of the sendings that nobody answered: a silence
- *  recorded, and each date the office owes that passed for certain. Of one whose addressee owes no reply, nothing. */
+/** What of an action attached says that nothing came by the clock, of the sendings after which no reply came in the
+ *  addressee's own words, whichever letter that is said to answer: a silence recorded, and each date the office owes that
+ *  passed for certain. Of one whose addressee owes no reply, nothing. */
 // canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export function unansweredBy({ held, entries, dates }: AttachedSeen): readonly (EntryShown | ClockHeld)[] {
   if (held.replyOwed === false) return [];
-  const answered = new Set(entries.filter(isReply).map(({ answers }) => answers));
-  const open = new Set(entries.filter((one) => wasSent(one) && !answered.has(one.entry)).map(({ entry }) => entry));
+  const open = new Set(
+    entries.filter((one) => wasSent(one) && !repliesAfter(entries, one.entry).some(isReply)).map(({ entry }) => entry),
+  );
   if (open.size === 0) return [];
   const of = (entry: EntryId | null) => entry !== null && open.has(entry);
   return [
