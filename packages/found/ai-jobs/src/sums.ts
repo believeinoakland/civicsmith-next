@@ -49,12 +49,19 @@ export function togetherIn(text: string): Together | null {
 }
 
 const UNSEEN = /\p{DI}|(?!\s)[\p{Cc}\p{Cf}]/u;
-export type Sum = Together & { readonly at: string; readonly sum: string };
+/** A sum with the number of its sentence, and where that stands in its document. */
+export type Sum = Together & {
+  readonly at: string;
+  readonly from: number;
+  readonly to: number;
+  readonly sum: string;
+};
 const decimalOf = (number: string): Decimal | null => parseDecimal(number.replace(/,/g, ""));
 const inThousands = (number: string): string => number.replace(/\B(?=(\d{3})+(?!\d))(?<!\.\d*)/g, ",");
 /** The numbers that a sentence of a document sets side by side, added up. None where the document gives the sum itself, where
  *  one of the numbers is the sum of the others, where the sentence was cut, so that a number may be missing, or where it has
- *  signs that nobody sees, which may stand within a number. */
+ *  signs that nobody sees, which may stand within a number. The sentences are those of the whole document, also where an AI is
+ *  shown a piece of it. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export function sumsIn({ text }: Document, sentences: readonly Sentence[]): readonly Sum[] {
   const written = new Set(
@@ -69,7 +76,7 @@ export function sumsIn({ text }: Document, sentences: readonly Sentence[]): read
     if (found === null || first === undefined || numbers.length < found.parts.length) return [];
     const sum = decimalText(others.reduce(addDecimals, first));
     if (written.has(Number(sum)) || numbers.some((one) => 2 * Number(decimalText(one)) === Number(sum))) return [];
-    return [{ ...found, at, sum: inThousands(sum) }];
+    return [{ ...found, at, from, to, sum: inThousands(sum) }];
   });
 }
 /** A sum as an AI is told it, under its document. */

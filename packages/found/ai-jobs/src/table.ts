@@ -143,22 +143,23 @@ export function totalsIn({ columns, rows }: Table): readonly Total[] {
   });
 }
 /** Which of these rows a sum adds up, by itself or by the sums that it is made of, and by which sums. A sum that is among the
- *  rows is one of them, and isn't taken apart. */
+ *  rows is one of them, and isn't taken apart. `lacks`: what it adds up besides, which is neither among them nor a sum. */
 export function beneath(
   totals: readonly Total[],
   total: Total,
   among: ReadonlySet<string>,
-): { readonly rows: readonly string[]; readonly by: readonly Total[] } {
+): { readonly rows: readonly string[]; readonly by: readonly Total[]; readonly lacks: readonly string[] } {
   const sums = new Map(totals.flatMap((one) => (one.letter === total.letter ? [[one.row, one] as const] : [])));
-  const [rows, by] = [new Set<string>(), new Set([total])];
+  const [rows, by, lacks] = [new Set<string>(), new Set([total]), new Set<string>()];
   // What is put in while it is gone through is gone through too, and once.
   for (const { of } of by)
     for (const row of of) {
       const own = sums.get(row);
       if (among.has(row)) rows.add(row);
       else if (own !== undefined) by.add(own);
+      else lacks.add(row);
     }
-  return { rows: [...rows], by: [...by] };
+  return { rows: [...rows], by: [...by], lacks: [...lacks] };
 }
 /** Whether a sum stands in a row that has nothing where each of its parts has something, as a line "in all" has. */
 export const lacksOfParts = ({ columns, cellOf }: Table, { row, of }: Total): boolean =>

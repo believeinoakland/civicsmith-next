@@ -74,18 +74,20 @@ test("a fault names sentences by their words, and never by the program's numbers
 });
 test("more than a job takes is refused, and a text of any signs is gone through", () => {
   const one = (id: string, text = "") => ({ id, title: "", text });
-  const refused = (what: string, most: number) => ({ ok: false, code: "job_too_large", what, most });
+  const refused = (what: string, most: number, many: number) => ({
+    ...{ ok: false, code: "job_too_large", what, most, many },
+  });
   assert.deepEqual(
     laidOut(
       Array.from({ length: 41 }, (_, n) => one(String(n))),
       [],
     ),
-    refused("documents", 40),
+    refused("documents", 40, 41),
   );
-  assert.deepEqual(laidOut([one("a", "x".repeat(60_000))], ["y".repeat(60_001)]), refused("text", 120_000));
+  assert.deepEqual(laidOut([one("a", "x".repeat(60_000))], ["y".repeat(60_001)]), refused("text", 120_000, 120_001));
   // 80,000 characters, which the numbers of 20,000 sentences make too long.
-  assert.deepEqual(laidOut([one("a", "Ab. ".repeat(20_000))], []), refused("text", 120_000));
-  assert.deepEqual([beyond("counts", 300), beyond("counts", 301)], [null, refused("counts", 300)]);
+  assert.deepEqual(laidOut([one("a", "Ab. ".repeat(20_000))], []), refused("text", 120_000, 208_894));
+  assert.deepEqual([beyond("counts", 300), beyond("counts", 301)], [null, refused("counts", 300, 301)]);
   for (const sign of ["A. ", "shall ", "(", ". ", "\n"]) {
     const laid = laidOut([one("a", sign.repeat(119_000 / sign.length))], []);
     assert.ok(laid.ok, sign);
