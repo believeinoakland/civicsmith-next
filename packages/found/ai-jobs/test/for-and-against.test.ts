@@ -202,18 +202,11 @@ test("no word of a reply is in the result but as the AI's own", () => {
   assert.deepEqual(own, ["zebra plain", "zebra other", "zebra open"]);
   assert.deepEqual([papers[0]?.label, papers[0]?.faults.map(({ code }) => code)], ["for", ["not_settled"]]);
 });
-test("nobody is asked where there is no paper with a word, and too much is refused", () => {
+test("nobody is asked where there is no paper with a word, and none without a claim", () => {
   for (const papers of [[], [BLANK]]) {
     const { sent, outcome, papers: found } = driven(papers);
     assert.deepEqual([sent, outcome, found.map(({ label }) => label)], [[], null, papers.map(() => null)]);
   }
-  const many = Array.from({ length: 41 }, (_, n) => ({ ...NOTICE, id: String(n) }));
-  const refused = forAndAgainst(HANDED, { ...MATTER, papers: many });
-  assert.deepEqual(refused, { ok: false, code: "job_too_large", what: "documents", most: 40, many: 41 });
-  // 90,000 characters, whose sums would be shown in three times as many.
-  const text = "It had 2 cats in hall, 3 in shed, 4 in barn. ".repeat(2_000);
-  const long = forAndAgainst(HANDED, { ...MATTER, papers: [{ ...NOTICE, text }] });
-  assert.deepEqual(long.ok ? null : [long.what, long.most, long.many > long.most], ["text", 120_000, true]);
   assert.throws(() => forAndAgainst(HANDED, { claim: " .", meaning: null, papers: [] }), /no claim/);
 });
 

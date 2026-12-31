@@ -165,11 +165,15 @@ test("what can't be asked, and what is more than a job takes", () => {
   assert.throws(() => asked({ claim: " " }), /no claim/);
   assert.throws(() => asked({ rests: [] }), /rests on nothing/);
   assert.throws(() => asked({ rests: ["min", "other"] }), /wasn't handed in/);
-  // The numbers of the claim's own papers are told with each paper, and would make more of the message than the papers do.
+  // The numbers of the claim's own papers are told with each paper, and would make more of a message than the papers do.
   const text = Array.from({ length: 3000 }, (_, n) => `AG-${1000 + n}`).join(" ");
   const others = Array.from({ length: 9 }, (_, n) => ({ ...NOTICE, id: String(n) }));
   const refused = asked({ read: [{ ...LEDGER, text }, MINUTES, ...others] });
-  assert.deepEqual(refused.ok ? null : [refused.what, refused.many > refused.most], ["text", true]);
+  assert.deepEqual(refused.ok ? null : [refused.what, refused.most, refused.many > refused.most], [
+    "claim",
+    32_000,
+    true,
+  ]);
 });
 test("figures and days that no source has, and the numbers that stand in a text", () => {
   assert.deepEqual(figuresNotIn("It moved from 9 August 2045 to 1,200.", ["on August 9, 2045 for 1200", "17"]), []);
