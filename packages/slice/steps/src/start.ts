@@ -5,6 +5,7 @@ import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import { registerAuthority } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { alikeRun } from "./alike.ts";
@@ -16,6 +17,7 @@ import { asideRun, endRun, judgeRun, startRun } from "./doing.ts";
 import { expungeProposalRun, expungeRun } from "./expunge.ts";
 import { behindRun, findsRun, recordRun, tieRun, untieRun } from "./finds.ts";
 import { choicesRun, followRun } from "./following.ts";
+import { forgetStepWords } from "./free-words.ts";
 import { stepReader } from "./handle.ts";
 import { STEP_ID } from "./ids.ts";
 import { producer } from "./items.ts";
@@ -40,6 +42,7 @@ export const startSteps: typeof C.startSteps = (start) => {
     ["kernel/record", () => registerRowKind(start.record, STEP_ID, (id, ctx) => seen(ctx, id))],
     ["slice/looks", () => registerAuthority(start.looks, "step", seen)],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
+    ["kernel/work", () => registerWordsForgetter(start.work, forgetStepWords(state))],
     ...consumersOf(state).map((spec) => ["kernel/scheduler", () => registerConsumer(start.scheduler, spec)] as const),
   ];
   for (const [name, register] of registrations) {

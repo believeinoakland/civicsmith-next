@@ -509,8 +509,9 @@ export type ThingSeen = "seen" | "gone" | "withheld" | "untold";
  *  record holds, and answers how each stands to the call, in the order given. Every read, count, flag, item and refusal
  *  that names such a thing, in the three packages of a project's, asks it, so that no two of them answer otherwise.
  *
- *  What is held is asked of its owner (`heldAndVisible` of `kernel/record`). Of a bundle held no longer the record
- *  still says to whom it was limited, in a team's copy put back too (`wholeRestriction`), and whether a purge cleared
+ *  What is held is asked of its owner (`heldAndVisible` of `kernel/record`); a question that still stands in an AI's
+ *  words is withheld from whoever may not be told them (`questionSeen` of `slice/inquiry`). Of a bundle held no
+ *  longer the record still says to whom it was limited, in a team's copy put back too (`wholeRestriction`), and whether a purge cleared
  *  it (`purgedBundle`). In a copy put back that last is told by the record having nothing at all of a bundle, neither
  *  itself nor that it was deleted: what a project's work names was held when it was named. So such an id is `untold`
  *  too, one that never named anything among them, and an act given it refuses it as unknown. A passage is seen as its
@@ -524,7 +525,8 @@ export const thingsSeen: (
 ) => readonly ThingSeen[] = thingsSeenImpl;
 
 /** Takes the handle and a thing the record holds, and answers whether every member may see it, so that what names it
- *  may be told outside the project and the team: `false` for one limited to projects now, or as it went; for a row,
+ *  may be told outside the project and the team: `false` for one limited to projects now, or as it went; for a
+ *  question that still stands in the words an AI raised it in; for a row,
  *  held or not, whose owner says who sees it of a caller alone, so that its documents are asked in its place; and for
  *  one purged. It asks no caller. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen

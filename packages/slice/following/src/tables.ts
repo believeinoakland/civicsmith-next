@@ -68,7 +68,8 @@ export const OPEN = table(
 );
 /** A proposal taken up or set aside, whole, with who decided it, when, how it was taken up (`null` for set aside), the
  *  reason a member gave for setting it aside, and the follow it was taken up as; and in `aside`, of one taken up after it
- *  was set aside, who had done that, when and why, as JSON. It keeps its number `n` from among the
+ *  was set aside, who had done that, when and why, as JSON. `theirs` says which of the words proposed whoever took it up
+ *  left as they were, as JSON (`theirsIn`), so that those are theirs. It keeps its number `n` from among the
  *  open ones, so that a list read as far as it goes on. A hold is asked of `bundle`, that follow or else the
  *  project it was made for; and of the whole team where it was made for none. */
 export const DECIDED = table(
@@ -78,7 +79,7 @@ export const DECIDED = table(
     sql`CREATE INDEX ${t}_by_bundle ON ${t} (bundle)`,
   ],
   { key: ["proposal"], bundleColumn: "bundle" },
-  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN aside TEXT`]],
+  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN aside TEXT`], (t) => [sql`ALTER TABLE ${t} ADD COLUMN theirs TEXT`]],
 );
 
 /** The acts that expunged words while a hold stood or couldn't be told, for the package that keeps the holds. A

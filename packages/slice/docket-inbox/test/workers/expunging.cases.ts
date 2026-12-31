@@ -99,17 +99,20 @@ export const Cases = casesObject({
   "a hold on one document stops the confidential ground for all that is named, and any other goes on and is told of":
     async (state, env) => {
       const w = await world(state, env);
-      const { claim, document, open, elsewhere, asked, why } = await heldIn(w);
+      const { of, claim, document, other, open, elsewhere, asked, why } = await heldIn(w);
       const places = [at.claim(claim), at.suggestion(open)];
       w.here.hold = document;
       const all = { places, ground: CONFIDENTIAL, reason: REASON };
       const kept = { ok: false, code: "hold_in_place", items: [open] };
       assert.deepEqual(await w.ask("dee", expungeFromDocketInbox, all), kept, "only what is held is named");
       assert.equal(await why(), "It is a sales letter.");
-      assert.equal(await asked({ places: [at.suggestion(elsewhere)] }), "accepted", "the hold isn't on this one");
+      const own = await suggested(w, "bo", reaction(of, other));
+      assert.equal(await asked({ places: [at.suggestion(own)] }), "accepted", "the hold isn't on this one");
+      // An AI's own words may rest on what is held.
+      assert.equal(await asked({ places: [at.suggestion(elsewhere)] }), "hold_in_place");
       assert.equal(await asked({ places, ground: UNLAWFUL }), "accepted");
       assert.equal(await why(), null);
-      const told = { project: TIPS, over: document, ground: "unlawful_to_hold", by: "dee", hold: "in_place" };
+      const told = { project: TIPS, over: null, ground: "unlawful_to_hold", by: "dee", hold: "in_place" };
       assert.deepEqual(underHold(w), [{ what: { suggestion: open }, ...told }]);
       const { next } = docketInboxExpungedUnderHold(w.docketInbox, null, 1);
       assert.deepEqual(docketInboxExpungedUnderHold(w.docketInbox, next, 1), { expunged: [], next });

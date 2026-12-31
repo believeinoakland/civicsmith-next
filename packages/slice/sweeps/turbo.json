@@ -19,7 +19,7 @@
         "$TURBO_ROOT$/tools/world-acquisition/src/**",
         "$TURBO_ROOT$/tools/world-capture/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{declared,enduring,expunging,matching,proposing,shapes,sweeps,telling,term}.{test,cases}.ts"
+        "!test/**/{declared,enduring,expunging,free-words,matching,proposing,shapes,sweeps,telling,term}.{test,cases}.ts"
       ]
     },
     "test:matching": {
@@ -30,7 +30,7 @@
         "$TURBO_ROOT$/tools/world-acquisition/src/**",
         "$TURBO_ROOT$/tools/world-capture/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{declared,enduring,expunging,proposing,shapes,sweeping,sweeps,telling,term}.{test,cases}.ts"
+        "!test/**/{declared,enduring,expunging,free-words,proposing,shapes,sweeping,sweeps,telling,term}.{test,cases}.ts"
       ]
     }
   }

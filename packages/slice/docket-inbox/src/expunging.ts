@@ -19,9 +19,9 @@ import type { WordsForgetter } from "@civicsmith/kernel-work";
 import { DOCKET_TEXT_MAX, type FilingExpunged } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import type { ArgsOf, Result } from "./declare.ts";
-import { leftOf } from "./free-words.ts";
+import { isResting, leftOf, ofTheAi, readsAll } from "./free-words.ts";
 import { actRefused, add, caseOf, keepSession, projectOf, runIn, State } from "./state.ts";
-import { holdOpen, isWordTold, suggestedBy } from "./suggestions.ts";
+import { heldOf, holdOpen, isWordTold, suggestedBy } from "./suggestions.ts";
 import {
   BUT_SOME,
   CLAIM_REASON,
@@ -37,7 +37,9 @@ import { accept, naming, refuse, textRefused, wrongField } from "./values.ts";
 
 /** Something whose words are held: its id; when it was suggested, for a suggestion; the bundle its rows go with, of which
  *  the hold is asked; the project of its case; the one table its words are in; and what of them stays, as its row there, `null`
- *  where all go. */
+ *  where all go. `rests` where words in it rest on what an AI's run had read, so that the hold is asked of the whole team.
+ *  `but` where such words lie beneath what whoever removes it is told: they stay as the rest goes, with why it was set
+ *  aside unless `reason`, and then go by themselves. */
 type Held = {
   readonly what: "suggestion" | "claim";
   readonly thing: string;
@@ -46,7 +48,8 @@ type Held = {
   readonly project: string;
   readonly words: typeof SUGGESTION;
   readonly stays: Row | null;
-};
+} & Beneath;
+type Beneath = { readonly rests?: true; readonly but?: { readonly reason: boolean } };
 /** By what act words go. `session` is the one that delivered a member's act on them, `null` where they go with something
  *  else. */
 type Removal = {
@@ -55,7 +58,11 @@ type Removal = {
   readonly by: Actor;
   readonly at: Instant;
   readonly session: CallContext["session"];
-};
+} & Beneath;
+/** What the hold is asked of, of one thing. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+const overOf = ({ bundle, rests }: Pick<Held, "bundle" | "rests">) =>
+  rests === true ? ({ form: "whole" } as const) : ({ form: "bundle", bundle } as const);
 
 // ---- what is held ----
 
@@ -112,8 +119,30 @@ const heldAt = (state: State, ctx: CallContext | null, place: C.DocketInboxPlace
   );
   if (ctx !== null && !isWordTold(state, ctx, suggestion)) return null;
   const [one] = [...suggestionsHeld(state, SUGGESTION, open), ...suggestionsHeld(state, DECIDED_WORDS, decided)];
-  return one ?? null;
+  const its = ctx === null || one === undefined ? undefined : heldOf(state, suggestion);
+  if (one === undefined || ctx === null || its === undefined || !isResting(its)) return one ?? null;
+  if (readsAll(state, ctx, its)) return { ...one, rests: true };
+  return withStays(state, { ...one, but: { reason: its.aside?.by === ctx.caller } });
 };
+/** The same with what stays of it as the rest goes (`but`); without, where nothing does. */
+const withStays = (state: State, { but, ...one }: Held): Held => {
+  const stays = but === undefined ? null : beneathOf(state, one, but.reason);
+  return stays === null || but === undefined ? one : { ...one, but, stays };
+};
+/** What stays of a suggestion for the answer of the whole team, as its row, where the rest goes: what the AI wrote that no
+ *  member made theirs, and why it was set aside, but where that goes too; `null` where nothing does. */
+function beneathOf(state: State, { thing, words }: Held, isReasonGone: boolean): Row | null {
+  const its = heldOf(state, thing);
+  if (its === undefined) return null;
+  const { name, why, summary } = ofTheAi(its);
+  const reason = isReasonGone ? null : (its.aside?.reason ?? null);
+  if (name === null && (why ?? WENT) === WENT && summary === null && reason === null) return null;
+  const [row = {}] = state.rows(sql`SELECT * FROM ${words} WHERE suggestion = ${thing}`);
+  const { write_order: _, ...kept } = row;
+  const left = { ...kept, why: why ?? WENT, summary };
+  if (words !== SUGGESTION) return { ...left, from_name: name ?? WENT, reason };
+  return { ...left, from_json: JSON.stringify({ ...its.proposal.from, name: name ?? WENT }) };
+}
 const idAt = (place: C.DocketInboxPlace): string => (place.at === "claim" ? place.item : place.suggestion);
 
 // ---- removing ----
@@ -178,7 +207,9 @@ export function removeWords(tx: Transaction, all: readonly Held[], removal: Remo
 
 /** What the docket calls as it expunges a filing: the words of the suggestion it was taken up from go in that commit, by
  *  the hold's answer that the filing goes by. That was asked of the suggestion's own document, on which the filing was
- *  filed, or of the whole store. Of one whose words went before nothing is said again. */
+ *  filed, or of the whole store. What rests in it on what an AI's run had read is kept for the answer of the whole team,
+ *  where that wasn't asked and the ground is confidentiality: the consumer removes it once no hold stands there. Of one
+ *  whose words went before nothing is said again. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const filingExpunged =
   (state: State): FilingExpunged =>
@@ -187,11 +218,17 @@ export const filingExpunged =
     const rows = state.rows(
       sql`SELECT d.* FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE d.filing = ${filing} OR d.suggestion IN (SELECT suggestion FROM ${TAKEN} WHERE filing = ${filing})`,
     );
-    for (const one of suggestionsHeld(state, DECIDED_WORDS, rows)) {
+    for (const held of suggestionsHeld(state, DECIDED_WORDS, rows)) {
+      const its = heldOf(state, held.thing);
+      const isKept = ground.ground === "confidential" && hold.over.form === "bundle" && its !== undefined;
+      const one = { ...held, stays: isKept && isResting(its) ? beneathOf(state, held, false) : null };
+      const removal: Removal = { ground, reason: null, by, at, session: null };
+      if (one.stays !== null) keepToExpunge(tx, one, { ...removal, rests: true }, at);
       const left = expunge(tx, DECIDED_WORDS, { suggestion: one.thing }, ground, by, hold);
       // The docket judged the ground and the hold; what the store refuses all the same undoes the whole act.
       if (!left.ok) throw new TypeError(`docket-inbox: an expunging with a filing was refused (${left.code})`);
-      tell(tx, one, { ground, reason: null, by, at, session: null }, "with_filing", null);
+      if (one.stays !== null) add(tx, DECIDED_WORDS, one.stays);
+      tell(tx, one, removal, "with_filing", null);
     }
   };
 
@@ -265,20 +302,25 @@ export async function expungeRun(
   const removal: Removal = { ground, reason, by: ctx.caller, at, session: ctx.session };
   // No answer of the hold's check covers two bundles, but one of the whole store, which tells nothing of either. So the
   // first goes in a commit that also keeps what is still to go, and from there on the act stands: nothing is judged
-  // again but the hold.
-  const begun = await askHold(store, { form: "bundle", bundle: begins.bundle }, (hold) =>
+  // again but the hold. What an AI wrote beneath words that the member is told is of what is still to go, by the answer
+  // of the whole team, and nothing says where it stays.
+  const begun = await askHold(store, overOf(begins), (hold) =>
     state.transact(ctx, (tx): Result<typeof C.expungeFromDocketInbox> => {
       const now = judge();
       if (!now.ok) return now;
-      const isFirst = ({ bundle }: Held) => bundle === begins.bundle;
+      const isFirst = isWith(begins);
       const removed = removeWords(tx, now.value.filter(isFirst), removal, hold);
       if (!removed.ok) return removed;
-      for (const one of now.value) if (!isFirst(one)) keepToExpunge(tx, one, removal, at);
+      for (const one of now.value) {
+        const { rests, but } = one;
+        if (!isFirst(one)) keepToExpunge(tx, one, { ...removal, ...(rests && { rests }), ...(but && { but }) }, at);
+        else if (but !== undefined) keepToExpunge(tx, one, { ...removal, session: null, rests: true }, at);
+      }
       return accept({ at });
     }),
   );
   if (!begun.ok) return begun;
-  const rest = first.value.filter(({ bundle }) => bundle !== begins.bundle);
+  const rest = first.value.filter((one) => !isWith(begins)(one) || one.but !== undefined);
   let gone = 0;
   try {
     for (const one of rest) if (await expungeLeft(state, one)) gone += 1;
@@ -288,13 +330,20 @@ export async function expungeRun(
   return begun;
 }
 
+/** What tells whether a thing goes in the commit in which that one does. */
+const isWith =
+  ({ bundle, rests }: Held) =>
+  (one: Held): boolean =>
+    one.bundle === bundle && one.rests === rests;
+
 /** Refuses, by those of what is named that a hold covers or may cover; `null` where none does. */
 async function keptByHold(state: State, all: readonly Held[]) {
-  const stood = new Map<Id<string>, boolean | null>();
-  for (const bundle of new Set(all.map((one) => one.bundle)))
-    stood.set(bundle, await askHold(state.given.store, { form: "bundle", bundle }, (hold) => hold.stands));
+  const stood = new Map<string, boolean | null>();
+  const asked = (one: Held) => JSON.stringify(overOf(one));
+  for (const one of new Map(all.map((each) => [asked(each), each])).values())
+    stood.set(asked(one), await askHold(state.given.store, overOf(one), (hold) => hold.stands));
   for (const [stands, code] of [[true, "hold_in_place"] as const, [null, "hold_unknown"] as const]) {
-    const covered = all.filter(({ bundle }) => stood.get(bundle) === stands);
+    const covered = all.filter((one) => stood.get(asked(one)) === stands);
     if (covered.length > 0) return refuse(code, naming(...covered.map(({ thing }) => thing)));
   }
   return null;
@@ -323,17 +372,33 @@ export const leftToExpunge = (state: State, limit: number): readonly (Left & { r
 /** Removes one that an act named and left, as that act said, or has it wait for the hold that keeps it; answers whether
  *  it is gone. Another run may have removed it meanwhile. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export const expungeLeft = (state: State, { what, thing, bundle }: Left): Promise<boolean> =>
-  askHold(state.given.store, { form: "bundle", bundle }, (hold) => {
+export async function expungeLeft(state: State, { what, thing, bundle }: Left): Promise<boolean> {
+  const removal = (): Removal | null => {
+    const [row] = state.rows(sql`SELECT removal_json FROM ${TO_EXPUNGE} WHERE thing = ${thing}`);
+    return row === undefined ? null : (JSON.parse(String(row.removal_json)) as Removal);
+  };
+  const { rests } = removal() ?? {};
+  let isLeft = false;
+  const isDone = await askHold(state.given.store, overOf({ bundle, ...(rests && { rests }) }), (hold) => {
     const done = state.transact(null, (tx) => {
-      const [row] = state.rows(sql`SELECT removal_json FROM ${TO_EXPUNGE} WHERE thing = ${thing}`);
-      if (row === undefined) return accept(true);
+      const its = removal();
+      // What another run made of it since is of another answer of the hold's, which is asked next.
+      if (its !== null && its.rests !== rests) isLeft = true;
+      if (its === null || its.rests !== rests) return accept(true);
       const place: C.DocketInboxPlace =
         what === "claim" ? { at: "claim", item: thing } : { at: "suggestion", suggestion: thing };
-      const one = heldAt(state, null, place);
-      if (one !== null) return removeWords(tx, [one], JSON.parse(String(row.removal_json)) as Removal, hold);
-      runIn(tx, sql`DELETE FROM ${TO_EXPUNGE} WHERE thing = ${thing}`);
-      return accept(true);
+      const held = heldAt(state, null, place);
+      if (held === null) {
+        runIn(tx, sql`DELETE FROM ${TO_EXPUNGE} WHERE thing = ${thing}`);
+        return accept(true);
+      }
+      const { but, ...rest } = its;
+      const one = withStays(state, { ...held, ...(but && { but }) });
+      const removed = removeWords(tx, [one], rest, hold);
+      if (!removed.ok || one.stays === null) return removed;
+      isLeft = true;
+      keepToExpunge(tx, one, { ...rest, session: null, rests: true }, state.instant());
+      return removed;
     });
     if (!done.ok)
       state.transact(null, (tx) => {
@@ -342,6 +407,8 @@ export const expungeLeft = (state: State, { what, thing, bundle }: Left): Promis
       });
     return done.ok;
   });
+  return isDone && isLeft ? expungeLeft(state, { what, thing, bundle }) : isDone;
+}
 
 // ---- for the package that keeps the holds ----
 

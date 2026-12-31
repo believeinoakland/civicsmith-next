@@ -24,6 +24,7 @@ const AI = aiIn(TIPS as Id<string>);
 function read(w: World, cut: ReadonlySet<string>): void {
   const { given } = citingOf(w) as unknown as { readonly given: { proposalsRead: ProposalsReadReader } };
   given.proposalsRead = (_, proposals) => proposals.map((one) => ({ read: [], cut: cut.has(one) }));
+  w.here.seesRuns = () => true;
 }
 /** Has somebody suggest what speaks against the claim, by the first paragraph of a document, and Ann set it aside. */
 async function setAside(w: World, who: Who, question: string, document: string, name: string, limited = false) {

@@ -3,7 +3,7 @@ import type { PositionCode } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
+import { type QuestionId, questionOf, questionWorkedOn } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { type ActRefused, act } from "./acting.ts";
 import { alikeTo } from "./alike.ts";
@@ -111,8 +111,10 @@ export function planIn(eyes: Eyes, tx: Transaction, given: Planned): Judged<C.St
     tx,
     sql`INSERT INTO ${STEP} (step, bundle, place, planned_by, at, work_act, state, started, costed, machine, uptake) VALUES (${id}, ${project}, ${on}, ${ctx.caller}, ${at}, ${planned}, 'planned', 0, 0, ${proposed === null ? null : proposed.machine ? 1 : 0}, ${proposed?.taken ?? null})`,
   );
-  for (const question of questions)
+  for (const question of questions) {
     runIn(tx, sql`INSERT INTO ${REFERENCE} (step, question, at) VALUES (${id}, ${question}, ${at})`);
+    questionWorkedOn(state.given.inquiries, tx, question);
+  }
   const taken = project ?? given.project;
   if (taken !== null) runIn(tx, sql`INSERT INTO ${TAKEN_IN} (step, project) VALUES (${id}, ${taken})`);
   const step = { id, bundle: project };
@@ -159,6 +161,7 @@ export function referIn(eyes: Eyes, tx: Transaction, step: Step, question: strin
   // A step for the team is seen by everybody, so a limited question's work never shows there.
   if (step.place === "team" && limitedTo(state, ctx, id) !== null) return refuse("seen_apart");
   runIn(tx, sql`INSERT INTO ${REFERENCE} (step, question, at) VALUES (${step.id}, ${id}, ${state.instant()})`);
+  questionWorkedOn(state.given.inquiries, tx, id);
   keepAct(state, tx, step, { did: "referred", doing: asMember(ctx), question: id });
   return accept(step.id);
 }

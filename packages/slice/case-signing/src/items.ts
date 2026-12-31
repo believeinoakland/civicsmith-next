@@ -48,6 +48,7 @@ const STOPPED_BY: Readonly<Record<C.StoppedBy, true>> = {
   edition_held: true,
   edition_stale: true,
   finding_edition_differs: true,
+  question_unworded: true,
   material_unlawful: true,
   numbers_unsure: true,
   signing_misdated: true,

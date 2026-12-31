@@ -7,12 +7,13 @@
 // was read in and with the instant at which that one read it.
 import type { Bound } from "@civicsmith/fleet-agent";
 import { documentFacts } from "@civicsmith/intake-capture";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OpName, RunId } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
-import { originalsOf } from "@civicsmith/kernel-record";
+import { heldAndVisible, originalsOf } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
+import { INQUIRY_ID } from "@civicsmith/slice-inquiry";
 import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { WordsOf } from "@civicsmith/slice-run-kinds";
 import { overSeen, type Run, runAt } from "./runs.ts";
@@ -160,6 +161,11 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
   const projects = new Map<string, "seen" | "opened" | null>();
   let over: boolean | null = null;
   const thingSeen = (ids: readonly Id<string>[]): boolean => {
+    // A question is judged by the record alone. What an AI's words for it rest on stands among the run's own rows
+    // (`carried.ts`); and who is told those words is asked of what runs had read, which is what is judged here, so that
+    // a run which read a question it had raised itself would ask without end.
+    for (const id of ids)
+      if (!things.has(id) && parseId(INQUIRY_ID, id).ok) things.set(id, heldAndVisible(state.given.record, ctx, id).ok);
     const asked = ids.filter((id) => !things.has(id));
     if (asked.length > 0)
       thingsSeen(stances, ctx, asked).forEach((stands, at) => void things.set(asText(asked[at]), stands === "seen"));

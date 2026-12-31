@@ -59,7 +59,7 @@ const OFFERED = must(
     ...NOTICED,
     name: "hypothesis_offered",
     id: "understanding-2",
-    says: [...KINDS, "worked_out_from"],
+    says: [...KINDS, "worked_out_from", "no_explanation"],
   }),
   "the kind of item for a hypothesis of the system's",
 );
@@ -184,6 +184,7 @@ export const noticedProducer = (state: State): ItemProducerSpec => ({
 
 function offeredItem({ at, falseAlarms, id, keptTo, kind, named, question, words }: ProposalSeen) {
   const about = { kind: "hypothesis_proposal", id };
+  const how = words?.get("how") ?? "";
   const said = { code: kind, values: { statement: words?.get("statement") ?? "" } };
   const of = (one: Named) => refOf(one.record);
   const rests = [...new Map(named.map((one) => [one.record, of(one)])).values()];
@@ -199,7 +200,10 @@ function offeredItem({ at, falseAlarms, id, keptTo, kind, named, question, words
       rests: rests.length === 0 ? [refOf(question)] : rests,
       derivation: {
         shown: true,
-        how: { code: "worked_out_from", values: { how: words?.get("how") ?? "", false_alarms: falseAlarms } },
+        how:
+          how === ""
+            ? { code: "no_explanation", values: { false_alarms: falseAlarms } }
+            : { code: "worked_out_from", values: { how, false_alarms: falseAlarms } },
       },
     },
     door:

@@ -636,7 +636,7 @@ export const FORESEEN_VOIDS: {
         ? "preparer_changed"
         : R extends "bytes_unknown"
           ? "material_removed"
-          : R extends "case_not_drawn" | "case_other_project"
+          : R extends "case_not_drawn" | "case_other_project" | "question_unworded"
             ? "check_fails"
             : null;
 } = FORESEEN_VOIDSImpl;

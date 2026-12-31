@@ -75,7 +75,14 @@ import {
   parseStoreName,
   registerHoldCheck,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRoute,
+  registerRunReads,
+  type WorkRequest,
+  wordsForgetters,
+} from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
 import { receiveDrawings } from "@civicsmith/slice-inquiry";
@@ -296,6 +303,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     parted: new Set<string>(),
     /** The question the run of the caller `asking` is over. */
     question: null as string | null,
+    /** Who may not see all that the assistant's runs had read. */
+    blind: new Set<string>(),
   };
   value(
     registerHoldCheck(store, async (target) =>
@@ -442,6 +451,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
+  value(
+    registerRunReads(work, {
+      seen:
+        ({ caller }) =>
+        () =>
+          !here.blind.has(caller),
+    }),
+  );
   const requests: WorkRequest[] = [];
   value(
     registerRoute(work, {
@@ -972,6 +989,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     entities,
     catalog,
     requests,
+    /** What steps gave to remove an AI's words, once something the run had read is expunged. */
+    forget:
+      wordsForgetters(work).find(({ owner }) => owner === STEPS_PACKAGE.name)?.forget ??
+      assert.fail("nothing was given that removes them"),
     scheduler,
     draw,
     as,

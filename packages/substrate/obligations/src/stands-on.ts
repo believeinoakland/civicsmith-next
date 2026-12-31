@@ -74,7 +74,7 @@ export function standsOnRead(
     const found = linesFound(state, ctx, fields, trigger);
     if (found === null) return;
     for (const line of found) take(documentsOfLine(state, ctx, line));
-    [...found.flatMap(({ dated }) => dated), ...linesPassed(state, ctx, fields, found)].forEach(takeDated);
+    [...found.flatMap(({ dated }) => dated), ...linesPassed(state, ctx, fields, trigger, found)].forEach(takeDated);
   };
   const sourceInForce = forceReader(state, ctx, fields)(days).read;
   takeAnswer(sourceInForce, days, false);

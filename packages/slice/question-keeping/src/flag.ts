@@ -17,6 +17,7 @@ import { CASE_KIND } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { INQUIRY_ID } from "./declare.ts";
 import { tell } from "./effects.ts";
+import { isMembersCall, keepWork } from "./raised.ts";
 import { joined, keep, runIn, State, viewOf } from "./state.ts";
 import { CHANGE, EDITION_MOVED } from "./tables.ts";
 import { must } from "./values.ts";
@@ -168,5 +169,6 @@ export const settleHeldFlag: typeof C.settleHeldFlag = (held, open, ctx, questio
   const view = viewOf(state, ctx, question);
   if (view === null) throw new Error("question-keeping: the flag of a question not held is settled");
   tellOwed(state, tx, question);
+  if (isMembersCall(ctx)) keepWork(tx, view.id);
   must(recordReevaluation(state.given.record, tx, ctx, view.id, view.version, reevaluation), "a re-evaluation");
 };
