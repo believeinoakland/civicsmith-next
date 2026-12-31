@@ -28,7 +28,7 @@ import type { ArgsOf } from "./declare.ts";
 import { ofTheAi, putAgain, readsAllOf } from "./free-words.ts";
 import { forgetSaidOf, forgetSaidOn, keepUnderHold } from "./said.ts";
 import { actRefused, isEarlier, isLegHeld, onQuestion, runIn, State } from "./state.ts";
-import { forgetOrigins, isToldAll, keptSince, leaveSuggested, lineOf, rowsOf, type Suggested } from "./suggested.ts";
+import { forgetOrigins, isToldAll, keptSince, lineOf, rowsOf, type Suggested } from "./suggested.ts";
 import { PAIRED, SUGGESTED, TO_INTERPRET, UNDER_HOLD } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 import { versionNamed } from "./versions.ts";
@@ -191,7 +191,9 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
       if (kept !== null && left !== null && (made !== undefined || isNoted) && isTold) return refuse(kept);
       suggestionGone(state.given.writing, tx, before.id, one.proposal, legsLimit(state.given.held, one.legs));
       if (left === one) {
-        leaveSuggested(tx, one.proposal);
+        // All of it is what a hold keeps. It is put back as it was, so that its tombstone says whose act left it.
+        const marked = one.isLeft === true ? null : goesBut(tx, one, undefined, hold);
+        if (marked?.ok === false) return marked;
         continue;
       }
       const gone = left === null ? goes(tx, one.proposal, before.id, hold) : goesBut(tx, left, made, hold);

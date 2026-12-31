@@ -64,7 +64,7 @@ import { KEPT, PAIRED, TO_INTERPRET } from "./tables.ts";
 import { accept, must, refuse, refuseOver } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
-const ITSELF = must(parseActor("citing"), "the package's own name as an actor");
+export const ITSELF = must(parseActor("citing"), "the package's own name as an actor");
 
 export class State {
   readonly given: C.CitingStart;
