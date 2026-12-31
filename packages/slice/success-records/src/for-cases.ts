@@ -4,11 +4,17 @@
 // first, the case is then answered at once from what the record holds, and where that needs something not gathered it is
 // gathered and answered anew.
 import { coversPart, type ListPart } from "@civicsmith/found-rule-questions";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { ActFits, RuleOf } from "@civicsmith/slice-case-check-forms";
-import type { DeterminationsForCases, RulesAsked, RulesHad, StatedInCase } from "@civicsmith/slice-case-checks";
+import type {
+  CarriedInCase,
+  DeterminationsForCases,
+  RulesAsked,
+  RulesHad,
+  StatedInCase,
+} from "@civicsmith/slice-case-checks";
 import type { CaseOutcome, JudgedRef, MachineDraft, ShownBy } from "@civicsmith/slice-case-document";
 import type { RuleEvidence } from "@civicsmith/slice-case-evidence";
 import type { DeterminationHeld, Evidence } from "@civicsmith/slice-determinations";
@@ -58,6 +64,7 @@ import {
   workOf,
 } from "./stating.ts";
 import { dayOf, successHeld } from "./successes.ts";
+import { type Undoing, undoingHeld, undoingIn } from "./undone.ts";
 import { maySeeBehind, whyUnstated } from "./unstated.ts";
 import { must } from "./values.ts";
 import { writtenIn } from "./words.ts";
@@ -74,20 +81,21 @@ type Waited = { readonly shown: Map<string, Gathered>; readonly works: Map<strin
 /** One norm of a determination, as an outcome names it. */
 type NormOf = { readonly determination: Id<string>; readonly norm: string | null; readonly portion: string | null };
 const normKeyOf = ({ determination, norm, portion }: NormOf): string => JSON.stringify([determination, norm, portion]);
-/** What an outcome is of: the breach, and what cured it by following the rule; or `null` where that can't be told, as of
- *  an act undone, for which the form of a case has no words yet. */
+/** What an outcome is of: the breach, and what cured it by following the rule, or whether the act itself was undone; or
+ *  `null` where that can't be told. */
 function subjectOf({ given: { effects, whole } }: State, { kind, id }: Carried["of"]) {
-  if (kind === "success") return { breach: null, curedBy: null };
+  if (kind === "success") return { breach: null, curedBy: null, isUndone: false };
   if (kind === "addressed") {
     const part = consequenceOf(effects, whole(), id);
-    return part.ok ? { breach: part.value as NormOf, curedBy: null } : null;
+    return part.ok ? { breach: part.value as NormOf, curedBy: null, isUndone: false } : null;
   }
   const cure = cureOf(effects, whole(), id);
-  if (!cure.ok || "undone" in cure.value.by) return null;
+  if (!cure.ok) return null;
   const { breach, by, norm, portion } = cure.value;
   return {
     breach: { determination: breach, norm, portion } as NormOf,
-    curedBy: { determination: by.followed, norm, portion } as NormOf,
+    curedBy: "undone" in by ? null : ({ determination: by.followed, norm, portion } as NormOf),
+    isUndone: "undone" in by,
   };
 }
 /** What becomes of an outcome carried to a case, whoever asks: its words are gone or it is refused, so that it is over;
@@ -108,8 +116,9 @@ const namingOf = (state: State, project: Id<string>, of: string | null) =>
   (of === null ? [] : waitingFor(state, project, of)).flatMap((one) => {
     if (one.of.kind === "success" || carriedAs(state, project, one, new Map()) !== "goes") return [];
     const named = subjectOf(state, one.of);
-    return named === null || named.breach === null ? [] : [{ one, breach: named.breach, curedBy: named.curedBy }];
+    return named === null || named.breach === null ? [] : [{ ...named, one, breach: named.breach }];
   });
+type Naming = ReturnType<typeof namingOf>[number];
 /** The rules that are the case's, of those that its owners put into it: of a determination on its findings that stands,
  *  or that an outcome carried to it names; `unread` where that can't be told. An outcome brings none in by itself. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
@@ -153,6 +162,25 @@ function isOfBreach(determining: Determining, breach: NormOf, curedBy: NormOf | 
   return each.every((one) => one === true) && (curedBy === null || coversPart(later, broken));
 }
 
+/** What becomes of a harm or a cure in a case whose papers `can` tells of: it is of no breach that the case states as one,
+ *  or the case can't show that the act was undone (`not`); it can't be told; or it goes, with what shows the act undone, for
+ *  which it may have to wait. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+function standsIn(
+  state: State,
+  determining: Determining,
+  can: CarriedInCase,
+  { one, breach, curedBy, isUndone }: Naming,
+): "not" | "unread" | { readonly undoing: ReturnType<typeof undoingIn> } {
+  const isOf = isOfBreach(determining, breach, curedBy);
+  if (isOf !== true) return isOf === null ? "unread" : "not";
+  if (!isUndone) return { undoing: null };
+  const made = determining.of(breach.determination);
+  const statement = isMade(made) ? (readsIn(made, breach)?.statement ?? null) : null;
+  const undoing = undoingIn(undoingHeld(state, one.of.id), can, statement);
+  return undoing === null ? "not" : { undoing };
+}
+
 // ---- what its rules bring ----
 
 /** The findings of the case that a determination rests on. */
@@ -176,7 +204,14 @@ function together(all: readonly (Brought & { readonly findings: readonly Questio
     }));
 }
 
-/** Every document that an outcome of a chosen rule could be worked out from, by what is stated inside. */
+/** What an act undone brings: the document that shows it, for the findings that its breach is on. */
+function undoingBrings(state: State, of: OfCase, { determination }: NormOf, { document }: Undoing) {
+  const breach = heldWhole(state, determination);
+  return { document, rows: [], findings: breach === null ? [] : findingsOf(breach, of) };
+}
+
+/** Every document that an outcome of a chosen rule could be worked out from, and each that shows an act of one undone, by
+ *  what is stated inside. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 const bringing =
   (given: State): DeterminationsForCases["couldBring"] =>
@@ -195,7 +230,13 @@ const bringing =
       const findings = findingsOf(read, of);
       return stated === null ? [] : broughtBy(state, norm, stated).map((one) => ({ ...one, findings }));
     });
-    return together(all.filter(({ document }) => !isKeptFrom(state, ctx, project, [document])));
+    const rules = new Set(chosen.rules.map(ruleKey));
+    // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+    const undoings = namingOf(state, project, of.case).flatMap(({ one, breach, isUndone }) => {
+      const held = isUndone && rules.has(normKeyOf(breach)) ? undoingHeld(state, one.of.id) : null;
+      return held === null ? [] : [undoingBrings(state, of, breach, held)];
+    });
+    return together([...all, ...undoings].filter(({ document }) => !isKeptFrom(state, ctx, project, [document])));
   };
 
 const settling =
@@ -206,29 +247,54 @@ const settling =
     const chosen = chosenIn(state, project, of, isStated);
     if (chosen === "unread") return null;
     const determining = new Determining(state, can, chosen.rules);
-    const named = new Set<Id<string>>(
-      chosen.on.flatMap(({ determination, is }) => (is === "live" ? [determination] : [])),
-    );
-    const asked = new Set<Id<string>>();
-    for (const { breach, curedBy } of namingOf(state, project, of.case)) {
-      const isOf = isOfBreach(determining, breach, curedBy);
-      if (isOf === null) return null;
-      for (const one of [breach, curedBy]) if (one !== null) (isOf ? named : asked).add(one.determination);
+    const live = chosen.on.flatMap(({ determination, is }) => (is === "live" ? [determination] : []));
+    const asked = new Set<Id<string>>(live);
+    type Going = { readonly naming: Naming; readonly of: readonly Id<string>[]; readonly undoing: Undoing | null };
+    let going: readonly Going[] = [];
+    for (const naming of namingOf(state, project, of.case)) {
+      const is = standsIn(state, determining, can, naming);
+      if (is === "unread") return null;
+      const its = [naming.breach, naming.curedBy].flatMap((one) => (one === null ? [] : [one.determination]));
+      for (const one of its) asked.add(one);
+      if (is !== "not") going = [...going, { naming, of: its, undoing: is.undoing?.its ?? null }];
     }
     const made = (ids: Iterable<Id<string>>): readonly Determined[] | null => {
       const all = [...ids].map((id) => determining.of(id));
       return all.includes("unread") ? null : all.filter(isMade);
     };
-    const [brings, holds] = [made(named), made(new Set([...named, ...asked]))];
-    if (brings === null || holds === null) return null;
+    const bringing = (these: readonly Determined[]): readonly RuleEvidence[] =>
+      together([
+        ...these.flatMap(({ held, rules }) =>
+          rules.flatMap((one) => one.brings.map((its) => ({ ...its, findings: findingsOf(held, of) }))),
+        ),
+        ...going.flatMap(({ naming, undoing }) =>
+          undoing === null ? [] : [undoingBrings(state, of, naming.breach, undoing)],
+        ),
+      ]);
+    // An outcome that nothing the case then carries shows isn't stated, so it brings nothing either, by which another may
+    // be shown by nothing in turn.
+    // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+    let brings: readonly Determined[] | null;
+    let brought: readonly RuleEvidence[];
+    for (;;) {
+      brings = made(new Set([...live, ...going.flatMap((one) => one.of)]));
+      if (brings === null) return null;
+      brought = bringing(brings);
+      const isBrought = new Set<string>(brought.map(({ document }) => document));
+      const isShown = ({ naming: { one } }: Going): boolean =>
+        [...outcomeShownBy(state, one.of), ...cureLaid(state, one.of)].some(
+          (by) => can.shows(by) || ("piece" in by && isBrought.has(by.piece.document)),
+        );
+      const left = going.filter(isShown);
+      if (left.length === going.length) break;
+      going = left;
+    }
+    const holds = made(asked);
+    if (holds === null) return null;
     // What was left out and points the other way is asked about by the same `can`, holds nothing back and brings nothing.
     if (leftOutIn(state, project, of, isStated, can, brings) === "unread") return null;
     return {
-      brings: together(
-        brings.flatMap(({ held, rules }) =>
-          rules.flatMap((one) => one.brings.map((its) => ({ ...its, findings: findingsOf(held, of) }))),
-        ),
-      ),
+      brings: brought,
       holdBack: holds.flatMap(({ rules }) =>
         rules.flatMap(({ of: rule, holdBack }) => holdBack.map((document) => ({ ...rule, document }))),
       ),
@@ -534,7 +600,7 @@ class Answering {
     return { determination: place, norm: at };
   }
   /** What an outcome says beyond its words, `null` where the case can't state what it is of. */
-  #what(one: Carried) {
+  #what(one: Carried, undone: Pick<Extract<CaseOutcome, { is: "undone" }>, "shows" | "dated"> | null) {
     const { effects, whole } = this.state.given;
     const { kind, id, statement } = one.of;
     if (kind === "success") return { is: kind, success: id as Id<"GAIN"> } as const;
@@ -543,12 +609,34 @@ class Answering {
     // What left it out was noted where it was found: out of sight, not told, or still to be waited for.
     const [breach, curedBy] = [this.#judged(named.breach), named.curedBy === null ? null : this.#judged(named.curedBy)];
     if (breach === null) return null;
+    if (named.isUndone) return undone === null ? null : ({ is: "undone", breach, ...undone } as const);
     if (kind === "cure") return curedBy === null ? null : ({ is: "cure", breach, curedBy } as const);
     const part = must(consequenceOf(effects, whole(), id), "a harm carried");
     const how = part.addressed.find(({ why }) => why.act === statement)?.how ?? null;
     return { is: "harm_addressed", consequence: part.consequence, breach, how } as const;
   }
-  /** The day that an outcome is dated by. */
+  /** The words that show an act undone, by the digest that the case lists their document by. */
+  #undoneBy({ document, shows, dated }: Undoing) {
+    const listed = this.stated.listed(document);
+    if (listed === null) return null;
+    const by = ({ words, text, passage: { extent } }: Undoing["shows"]) => ({
+      ...{ passage: { document: listed.sha256, extent }, words, text },
+    });
+    return { shows: by(shows), dated: by(dated) };
+  }
+  /** Whether a breach is unstated for that alone, that nothing the case carries shows the outcome that names it, so that
+   *  it brought none of its papers: judged as though these were there. */
+  // canon:tnxf4b — The removal of cited material is never silent
+  #isUncarriedAlone(naming: Naming): boolean {
+    if (this.#shown(naming.one, outcomeShownBy(this.state, naming.one.of)).length > 0) return false;
+    const { stated } = this;
+    const listed = (document: Id<string>) => stated.listed(document)?.sha256 ?? sha256(document);
+    const chosen = chosenIn(this.state, this.project, this.of, this.#isStated);
+    if (chosen === "unread") return false;
+    const determining = new Determining(this.state, stated, chosen.rules, listed);
+    return typeof standsIn(this.state, determining, stated, naming) === "object";
+  }
+  /** The day that an outcome is dated by, but for an act undone, which its document dates. */
   #dayOf(one: Carried): string {
     const { effects, whole } = this.state.given;
     const { kind, id, statement } = one.of;
@@ -627,20 +715,30 @@ class Answering {
     const { state, stated } = this;
     const { carried } = one;
     const named = one.of.kind === "success" ? null : subjectOf(state, one.of);
+    let undoing: Undoing | null = null;
     if (named?.breach != null) {
-      const isStated = isOfBreach(this.#determining, named.breach, named.curedBy);
-      if (isStated === null) this.unread = true;
-      if (isStated === false && isSeen()) this.#unbroken.push(carried);
+      const naming: Naming = { ...named, one, breach: named.breach };
+      const is = standsIn(state, this.#determining, stated, naming);
+      if (is === "unread") this.unread = true;
+      // No case states it now, whoever prepares it, so it is named only to who may see it with all that it rests on.
+      if (is === "not" && this.#isUncarriedAlone(naming)) {
+        if (isSeen() && !this.#isKept(one, outcomeShownBy(state, one.of), showing)) {
+          this.#uncarried.push(carried);
+          this.#speaksOf(one);
+        }
+      } else if (is === "not" && isSeen()) this.#unbroken.push(carried);
+      if (typeof is === "string") return;
       // While a copy is still to come the case waits for it, and nothing is stated of what it may show.
       const isWaiting = [named.breach, named.curedBy].some((of) => {
         const made = of === null ? null : this.#determining.of(of.determination);
         return made !== null && isMade(made) && of !== null && readsIn(made, of)?.waits === true;
       });
-      if (isStated === true && isWaiting) {
+      if (isWaiting || is.undoing?.waits === true) {
         this.#namesOf(one);
         this.#speaksOf(one);
+        return;
       }
-      if (isStated !== true || isWaiting) return;
+      undoing = is.undoing?.its ?? null;
     }
     const shownBy = outcomeShownBy(state, one.of);
     if (this.#isKept(one, shownBy, showing)) {
@@ -657,13 +755,13 @@ class Answering {
       return;
     }
     this.#namesOf(one);
-    const what = this.#what(one);
+    const what = this.#what(one, undoing === null ? null : this.#undoneBy(undoing));
     const says = writtenIn(state, carried)("says");
     if (what === null || says === null || says.words === null) return;
     this.#began("outcomes", says.drafted);
     this.#carried.push(carried);
     this.#outcomes.push({
-      on: this.#dayOf(one),
+      on: undoing?.on ?? this.#dayOf(one),
       says: says.words,
       shownBy: shown,
       carriedBy: stated.credit(one.by),

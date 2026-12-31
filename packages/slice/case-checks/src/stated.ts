@@ -26,7 +26,7 @@ export function namesAny(value: unknown, is: (text: string) => boolean): boolean
   return isObject(value) && Object.values(value).some((one) => namesAny(one, is));
 }
 
-/** Each document that a rule of the case names, held by the text it travels with to what the rules give of it. `null`
+/** Each document that a rule of the case names, or that shows an act undone, held by the text it travels with to what the rules give of it. `null`
  *  stands for one whose text couldn't be read, so that nothing is known of it. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -34,7 +34,11 @@ export async function answerWordsRead(
   { making }: Composition,
   document: CaseDocument,
 ): Promise<readonly (StatedFault | null)[]> {
-  const rules = document.determinations.flatMap(({ rules: its }) => its ?? []);
+  const rules = [
+    ...document.determinations.flatMap(({ rules: its }) => its ?? []),
+    // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+    ...document.outcomes.flatMap((one) => (one.is === "undone" ? [one.shows, one.dated] : [])),
+  ];
   const named = document.materials.filter(({ sha256 }) => namesAny(rules, (text) => text === sha256));
   if (named.length === 0) return [];
   const parts = statedParts(document);

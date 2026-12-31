@@ -928,7 +928,7 @@ export type CaseNotice =
   | ({ readonly notice: "act_fits_another" } & ActFits)
   /** An outcome that a member carried to this case is left out, by the act that carried it: it holds no more (`over`),
    *  until whoever carried it withdraws it or it holds again; or the case doesn't state that the rule was not followed, or,
-   *  of a cure, that the later act followed it on every part that was broken (`breach_not_stated`), and it stays carried: so it is too where the owners
+   *  of a cure, that the later act followed it on every part that was broken, or can't show that the act was undone (`breach_not_stated`), and it stays carried: so it is too where the owners
    *  put that rule into no case, since an outcome brings none in by itself; or
    *  nothing that the case carries shows it, or of a success only the team's own acts do, though the record holds what does (`not_carried`), and it stays carried: a
    *  finding of the case that cites one of the papers that show it brings it in. That what showed it was removed for good is

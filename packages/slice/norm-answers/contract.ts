@@ -190,7 +190,7 @@
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { View } from "@civicsmith/found-jurisdictions";
-import type { PortionPath } from "@civicsmith/found-passages";
+import type { Passage, PortionPath } from "@civicsmith/found-passages";
 import type {
   Asked,
   ListPart,
@@ -875,6 +875,16 @@ export const documentsCount: (
   of: readonly (readonly Id<string>[])[],
   within?: CallContext,
 ) => readonly boolean[] = above.documentsCount;
+
+/** Takes the handle and a passage, and returns the words that stand there as its document reads now, with whether a machine
+ *  read them and a member checked them since; `null` where they can't be read whole. Internal: it applies no sight. It is
+ *  for `slice/success-records`, so that whose reading words are is told in one place. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const wordsHeld: (
+  answers: NormAnswers,
+  passage: Passage<Id<string>>,
+  within?: CallContext,
+) => WordsRead<Id<string>> | null = above.wordsHeld;
 
 /** What a norm and an act come to, for the project: how it `reads` now, `null` where none is stated; `part`, the
  *  part of the norm that this speaks of, `null` for all of it and where nothing is stated; `broken`, each part of it on

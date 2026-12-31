@@ -200,6 +200,9 @@ export function determinationCut(cutting: Cutting, one: CaseDetermination, isAct
     ...(effect === undefined ? {} : { effect: effect === null ? null : saidCut(cutting, effect) }),
   };
 }
-/** The words in which a member carried an outcome, cut as a cause is. */
+/** The words in which a member carried an outcome, cut as a cause is, and those of the document that shows an act undone. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export const outcomeCut = (cutting: Cutting, one: CaseOutcome): CaseOutcome => saidCut(cutting, one);
+export function outcomeCut(cutting: Cutting, one: CaseOutcome): CaseOutcome {
+  const its = saidCut(cutting, one);
+  return its.is === "undone" ? { ...its, shows: readCut(cutting, its.shows), dated: readCut(cutting, its.dated) } : its;
+}

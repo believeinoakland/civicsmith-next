@@ -10,6 +10,7 @@ import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actHeld } from "./act.ts";
 import { allCount, isGone, tellsProject } from "./counts.ts";
+import { textAt } from "./found.ts";
 import {
   boundOn,
   daysBinding,
@@ -118,6 +119,10 @@ export const documentsCount: typeof C.documentsCount = (handle, project, of, wit
   const state = State.of(handle).during(within ?? null);
   return of.map((documents) => allCount(state, state.within, project, documents));
 };
+
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const wordsHeld: typeof C.wordsHeld = (handle, passage, within) =>
+  textAt(State.of(handle).during(within ?? null), passage);
 
 const BROKEN = "not_followed";
 type Read = { readonly outcome: string | null; readonly part: ListPart | null };

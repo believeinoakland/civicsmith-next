@@ -317,6 +317,7 @@ export function carriedIn(
       if (its !== null && its !== "waits") gives(read.passage);
       return its;
     },
+    shows: (one) => isShowing(making, one),
     toldAs: (person) => making.telling.as(person),
     ruleWords: (norm, portion) => {
       const held = normOf(given.norms, given.whole(), norm as NormId);
@@ -351,6 +352,22 @@ export function carriedIn(
       return { words: whole, heldIn };
     },
   };
+}
+/** Whether a case carries what shows something for its own findings, whatever its rules bring (`CarriedInCase.shows`). */
+// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+function isShowing(making: Making, one: C.RecordEvidence): boolean {
+  if ("question" in one) return making.places.has(JSON.stringify(["finding", one.question]));
+  if ("calculation" in one)
+    return [...making.reach.chains.values()].some(({ findings }) =>
+      [...findings.values()].some(({ legs }) =>
+        legs.some(({ target }) => target.kind === "calculation" && target.calculation === one.calculation),
+      ),
+    );
+  const { document } = one.piece;
+  const isCited = making.reach.materials.some(
+    ({ material, by }) => material === document && by.some((its) => its !== "determination"),
+  );
+  return isCited && making.stated(document) !== null;
 }
 /** The passages that hold a norm's words, or its portion's; none where they aren't held. */
 function passagesOf({ state: { given } }: Making, norm: Norm, portion: string | null): readonly Passage<Id<string>>[] {

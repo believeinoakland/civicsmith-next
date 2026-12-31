@@ -829,7 +829,8 @@ export const registerOutwardActs: (
 export type RecordEvidence =
   { readonly piece: PieceNamed } | { readonly question: QuestionId } | { readonly calculation: Id<"CALC"> };
 /** What of the record may carry a rule's outcome into this case, asked at once.
- *  - `mayGo`: `false` for a document held back from that rule, or from all; `true` for one that wasn't reached yet, which
+ *  - `mayGo`: `false` for a document held back from that rule, or from all, by which alone it is asked of what shows an act
+ *    undone (`null`), since that holds back nothing of the breach; `true` for one that wasn't reached yet, which
  *    is reached and judged before anything is composed.
  *  - `listed`: the fingerprint by which the case lists a document and the letter that its `Material` states of its
  *    capture, not lowered where its source is withheld; `null` where the case doesn't list it.
@@ -841,6 +842,8 @@ export type RecordEvidence =
  *    are of a text not known to be free and no finding relies on that passage, or they have what may be an address or a
  *    telephone number, in a document that the case doesn't carry and nobody looked through. It asks of their documents as
  *    `mayGo` does.
+ *  - `shows`: whether the case carries something that shows it for its own findings, whatever its rules bring: a document
+ *    that a finding cites or rests on, or a finding of its own.
  *  - `toldAs`: how the case tells of a person whom its draft lists, by any name the record holds of them: their name, the
  *    title its owners chose, or both; `null` for anybody it doesn't list, who stands by the record's own name. It tells
  *    nothing of whether the case has a basis for them.
@@ -850,7 +853,8 @@ export type RecordEvidence =
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export type CarriedInCase = {
-  readonly mayGo: (document: Id<string>, of: RuleOf) => boolean;
+  readonly mayGo: (document: Id<string>, of: RuleOf | null) => boolean;
+  readonly shows: (evidence: RecordEvidence) => boolean;
   readonly listed: (
     document: Id<string>,
   ) => { readonly sha256: Sha256Hex; readonly copy: "A" | "B" | "C" | null } | null;
@@ -907,11 +911,12 @@ export type RulesHad = {
  *  - `couldBring` gives every document that the chosen rules could bring, by which `registerDeterminations` fills the slot of
  *    `slice/case-evidence` (`registerRuleEvidence`).
  *  - `settles` answers at once, and alike for whoever prepares the case, of each rule that it would state: `brings`, the
- *    documents that the statement of an outcome names and, beside an outcome, those of the rule's own words; and
+ *    documents that the statement of an outcome names and, beside an outcome, those of the rule's own words, and the document that shows an act undone; and
  *    `holdBack`, those by which it can't be stated as they travel (rule: the rules of a case). It asks `mayGo` of every
  *    document that the outcome, how the rule stood, of which bodies the office is part, or what is said of the act rests
  *    on. Of a determination that no finding of the case rests on, and that only an outcome carried names, it answers only
- *    while that outcome goes: where the breach, or the later act of a cure, isn't chosen or doesn't read so as stated,
+ *    while that outcome goes: where the breach, or the later act of a cure, isn't chosen or doesn't read so as stated, where the case can't show the
+ *    act of one undone, or where it would carry nothing that shows the outcome (`shows`, and what is brought),
  *    nothing of it is stated or brought. `states` is as `offices` takes it. `null` where something can't be told, when
  *    the part is unread. Beside these, where the case states of an act that a rule was followed or not followed, it asks
  *    `mayGo` and `asCarried` of the papers of each rule of that act that isn't chosen and points the other way; they hold
@@ -944,7 +949,7 @@ export type RulesHad = {
  *    its outcome was worked out from;
  *    `unmentioned`, what was left out of a question and is not mentioned in the case;
  *    `unbroken`, the outcomes carried whose breach the case doesn't state as one, and the cures whose later act it doesn't
- *    state as having followed the rule;
+ *    state as having followed the rule, or of which it can't show that the act was undone;
  *    `unshown`, the outcomes left out since the case carries nothing that shows them, though the record holds what does;
  *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
  *    whoever has a document's words left out of a copy; the event that its act is, by which one left out of the timeline
