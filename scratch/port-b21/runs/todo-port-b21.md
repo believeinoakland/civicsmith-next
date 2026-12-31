@@ -59,3 +59,4 @@
 - NOTICES raised for the three missing acts (kind flaw, the tool knows no other; built after the walk's findings): nhgvqx727 slice/determinations proposeComparison (Port's), nyb9fd0xk substrate/analysis-proposals proposeToAnalysis, nr48trbre slice/citing citeLeg (must also count in suggestedAgainst/suggestionsAgainst/undecidedAgainst, q0306b)
 - step B's five reasons put on n8qqnrppr. FOR #22: readExtent's contract (found/passages) should say that a comment's number and its slide's may stand though no field holds them, with the next landing that touches that package
 - HANDOVER drafted: /home/user/sm-b21-handover (claude/sm-b21-handover) + runs/PROMPT-PORT-B22.md; [FILL]s left: hour, left PR, jobs PR, prompt step 4 + work A
+- JOBS JOINED 05b400e2e, sound after mends, suites green; LAST READER going -> b21-jobs/read-last.md; then open21.sh jobs + bg.sh <pr> (no ids)

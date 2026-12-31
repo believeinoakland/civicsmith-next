@@ -98,8 +98,7 @@ The first messages were held against those stored from the trial: the same to th
 The suites of both packages pass, by replies written by hand, and `edge/words`, which has words for the codes that a member meets, passed before the last change of the two (it brought no code). The types of everything above them pass.
 
 ## Notices
-- **Met whole:** `qgtb4y7hc`, by item 1333: an answer whose form was put right has no flaw (`read_as_meant`), and `putRight.form` gives the count to show beside the result.
-- **Met partly:** none. None is open on either package.
+None is open on either package, none is met, and none is met in part. Bob's answer to `qgtb4y7hc` (item 1333) is carried out: an answer whose form was put right has no flaw (`read_as_meant`), and `putRight.form` gives the count to show beside the result.
 
 What others owe stands in `docs/engineering/slices/port/owed/b21-exchange.md` and `b21-jobs.md`.
 
