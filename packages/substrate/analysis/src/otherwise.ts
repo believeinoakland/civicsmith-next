@@ -4,7 +4,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { portionsOf } from "@civicsmith/substrate-norms";
+import { withdrawnPapers } from "@civicsmith/substrate-norms";
 import type { TargetReading, Threshold } from "../contract.ts";
 import { limitStanding, limitTurnsOn } from "./compute.ts";
 import { heldAs, heldOrNone } from "./held.ts";
@@ -14,15 +14,12 @@ import type { EvaluationRead } from "./settings.ts";
 import { json, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 
-/** The documents of the portion that a threshold names, where the call sees that it was withdrawn and that none stands in its
- *  place; none otherwise. */
-export function withdrawnBy(state: AnalysisState, ctx: CallContext, threshold: Threshold): readonly string[] {
-  if (!("norm" in threshold) || threshold.path === null) return [];
-  const read = portionsOf(state.norms, ctx, threshold.norm);
-  const there = read.ok ? read.value.filter(({ path }) => path === threshold.path) : [];
-  if (there.some(({ withdrawn }) => withdrawn === undefined)) return [];
-  return there.flatMap(({ passage, requires }) => [passage, ...requires].map(({ document }) => document));
-}
+/** The documents of the portion that a threshold names, where the call is told that it was withdrawn, one gone since among
+ *  them; none otherwise. */
+export const withdrawnBy = (state: AnalysisState, ctx: CallContext, threshold: Threshold): readonly string[] =>
+  "norm" in threshold && threshold.path !== null
+    ? (withdrawnPapers(state.norms, ctx, threshold.norm, threshold.path) ?? [])
+    : [];
 
 /** Whether the call would now be told otherwise whether a target could be met, or missed, by the body: its norm binds it
  *  and stands no more, or does by now, or is a benchmark; or the portion that it was measured against was withdrawn, so

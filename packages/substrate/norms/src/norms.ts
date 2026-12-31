@@ -15,6 +15,7 @@ import { undeterminedOf } from "./cited.ts";
 import type { FactKind } from "./facts.ts";
 import { normDetailSeen } from "./named.ts";
 import { boundRemoved, normRemoved } from "./removed.ts";
+import { seenOnce } from "./seen-once.ts";
 import { json, text, textOrNull, within } from "./shapes.ts";
 import { type Asker, isMember, madeAt, NO_SIGHT, type NormsState } from "./state.ts";
 import { FACT, NORM, PORTION, WITHDRAWAL } from "./tables.ts";
@@ -287,20 +288,34 @@ export const portionsWithdrawn = (
     sql`SELECT p.* FROM ${PORTION} p JOIN ${WITHDRAWAL} w ON w.fact = p.id WHERE p.norm = ${norm} AND p.path = ${path}`,
   );
 
-/** The path asked about where the portion that the call may see there was withdrawn, and none stands in its place; else
- *  `null`. Whoever may not see it is told nothing of it. */
+/** The portion that was withdrawn at a path, where nothing was held there since; else `null`. That its passages went doesn't
+ *  bring back what was withdrawn, so whoever could see them as they went is told still; and whoever may not, nothing. */
+// canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function withdrawnRow(state: NormsState, ctx: CallContext, norm: Row, path: string): Row | null {
+  const id = text(norm.id);
+  const all = portionsWithdrawn(state, id, path);
+  if (all.length === 0 || !textKnown(state, ctx, norm) || portionRow(state, id, path) !== null) return null;
+  const sees = seenOnce(state, ctx);
+  const others = state
+    .rows(
+      sql`SELECT p.* FROM ${PORTION} p WHERE p.norm = ${id} AND p.path = ${path} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = p.id)`,
+    )
+    .map(madeAt);
+  const isLast = (row: Row): boolean => {
+    const at = withdrawalOf(state, text(row.id))?.at;
+    return at !== undefined && others.every((one) => one < at);
+  };
+  const isSeen = (row: Row) => portionPassages(row).every((one) => sees.passage(one, madeAt(row)));
+  return all.find((row) => isLast(row) && isSeen(row)) ?? null;
+}
+/** The path asked about where the portion there was withdrawn, as `withdrawnRow` has it; else `null`. */
 export const withdrawnAt = (
   state: NormsState,
   ctx: CallContext,
   norm: Row,
   path: PortionPath | null,
-): PortionPath | null =>
-  path !== null &&
-  portionsWithdrawn(state, text(norm.id), path).some((row) => portionSeen(state, ctx, norm, row)) &&
-  portionRow(state, text(norm.id), path) === null
-    ? path
-    : null;
+): PortionPath | null => (path !== null && withdrawnRow(state, ctx, norm, path) !== null ? path : null);
 
 /** A portion as held, with its withdrawal, where it was withdrawn. */
 export function portionFrom(state: NormsState, ctx: CallContext, row: Row): C.HeldPortion {

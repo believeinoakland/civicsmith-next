@@ -169,6 +169,7 @@ export const Cases = casesObject({
 
       const [portion] = value(portionsOf(w.norms, w.ctx.ann, pledge.id));
       await wrote(w, withdrawFact, { fact: portion?.id, reason: "That is the passage of the next section." });
+      assert.deepEqual(await says(), [false, true, null], "a duty is told so at once");
       await pass(w);
       assert.deepEqual(await says(), [true, true, null]);
       await assert.rejects(measured(pledge, { path: "2" }), /threshold_refused/);

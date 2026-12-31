@@ -440,12 +440,14 @@ function aloneOn(
   rule: Omit<Judged, "office">,
   date: string,
 ): InForceAnswer | null {
-  const gone = rule.portion === null ? null : withdrawnHeld(state, rule.norm, rule.portion);
-  if (gone !== null) {
+  const path = rule.portion as PortionPath | null;
+  const gone = path === null ? null : withdrawnHeld(state, rule.norm, path);
+  if (path !== null && gone !== null) {
     const whole = aloneOn(state, within, { project: rule.project, norm: rule.norm, portion: null }, date);
     if (whole === null || whole.answer === "not_in_force") return whole;
-    const isTold = allCount(state, within, rule.project, documentsIn([gone.passage, gone.requires]));
-    return isTold ? { answer: "undetermined", reason: { provisionWithdrawn: gone.path }, version: null } : null;
+    return allCount(state, within, rule.project, gone)
+      ? { answer: "undetermined", reason: { provisionWithdrawn: path }, version: null }
+      : null;
   }
   const uncounted = uncountedOf(state, within, rule.project, [rule.norm]);
   const alone = versionHeld(state, { norm: rule.norm, path: null, date }, uncounted);
@@ -784,7 +786,8 @@ function holdingLaw(
   const { norms, whole } = state.given;
   return lawsCited(state, law.citation).flatMap(({ id }) => {
     const portions = portionsHeld(state, id);
-    return [null, ...(portions.ok ? portions.value.map(({ path }) => path) : [])]
+    // One that was withdrawn and entered again is listed twice.
+    return [null, ...new Set(portions.ok ? portions.value.map(({ path }) => path) : [])]
       .map((portion) => ({ project, norm: id, portion, office }) as Rule)
       .filter((rule) => {
         const read = ruleWords(state, within, rule);

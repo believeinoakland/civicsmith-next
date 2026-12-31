@@ -11,6 +11,7 @@ import {
   portionsOf,
   type VersionInForce,
   versionInForce,
+  withdrawnPapers,
 } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { must } from "./outcome.ts";
@@ -26,7 +27,7 @@ type Provision = C.BindingTurnsOn["provisions"][number];
 const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
 export const isLaw = (kind: Norm["kind"]): boolean => LAWS.includes(kind);
 
-/** The portions by which a norm says it: the one named, where the call is told that it is held, or was withdrawn, of which
+/** The portions by which a norm says it: the one named, where the call is told that it is held, or was withdrawn, though its words went since, of which
  *  the norm's owner tells how it stood; else each that stands and whose passage
  *  covers the one cited, but any within which another of these lies whose passage is the narrower; and where none does, the
  *  whole, for `null`, by which what was done to any part of it bears. That one was found by its passage doesn't show that it
@@ -37,7 +38,9 @@ export function provisionsOf(state: BindingState, ctx: CallContext, said: Said):
   const { norm, path, cites } = said;
   const read = portionsOf(state.given.norms, ctx, norm);
   const portions = read.ok ? read.value : [];
-  if (path !== null && portions.some((one) => one.path === path)) return [{ norm, path }];
+  const isListed = portions.some((one) => one.path === path);
+  if (path !== null && (isListed || withdrawnPapers(state.given.norms, ctx, norm, path) !== null))
+    return [{ norm, path }];
   const kind = state.norm(ctx, norm)?.kind;
   const law = kind !== undefined && isLaw(kind);
   // One that was withdrawn pointed at words that aren't its own, so where they stand tells nothing of what lies there.

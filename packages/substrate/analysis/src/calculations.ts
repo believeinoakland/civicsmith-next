@@ -94,7 +94,7 @@ import {
 import { judgedHeld, judgedOtherwise, toldNow } from "./judged.ts";
 import { calculationTold, isRowsKept } from "./kept.ts";
 import { notedBy } from "./noted.ts";
-import { readOtherwise } from "./otherwise.ts";
+import { readOtherwise, withdrawnBy } from "./otherwise.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
 import { areAllConcerned, type Concerned, figuresMarked, isConcerned, seesMark } from "./read-apart.ts";
@@ -885,12 +885,14 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       const meets = meetsRule(row, ask.rule);
       // One by which the rule wasn't met leaves the duty as without it, and a doubt about the rule takes nothing from that.
       const isDoubted = meets !== false && isLimitAlone(state, ctx, text(row.id));
+      // Nor does the pass have to come first where the portion that it was measured against was withdrawn.
+      const isWithdrawn = meets === true && withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0;
       evidence.push({
         calculation: text(row.id) as Id<string>,
         when: json<Terms>(row.terms).measuresOn,
         grade: gradeSeen(state, ctx, row).grade,
         current: isDoubted || statusSeen(state, ctx, row) !== "stale",
-        meets: isDoubted ? null : meets,
+        meets: isDoubted || isWithdrawn ? null : meets,
         ...stalingsTold(state, ctx, text(row.id), meets),
       });
     }

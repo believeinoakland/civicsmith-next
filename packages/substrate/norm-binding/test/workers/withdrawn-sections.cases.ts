@@ -4,18 +4,19 @@ import assert from "node:assert/strict";
 import { holdPortion, recordForce, withdrawFact } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { binds, readNorm, recordImposition } from "../../contract.ts";
-import { act, captured, entity, norm, on, page, value, type World, world, wrote } from "./support.ts";
+import { act, captured, entity, expunged, norm, on, page, value, type World, whole, world, wrote } from "./support.ts";
 
 const REASON = "That is the passage of the next section.";
-/** A law through 2030 with section 5 on its fifth page and 6 on its sixth, and the id of the first. */
-async function law(w: World) {
+/** A law through 2030 with section 5 on its fifth page and 6 on its sixth, and the id of the first; that one requires what an
+ *  annex says, where one is given. */
+async function law(w: World, citation = "By-law 4", annexes: readonly string[] = []) {
   const doc = captured(w);
   const period = { start: on("2010-01-01", page(doc, 0)), end: on("2030-12-31", page(doc, 0)) };
-  const held = await norm(w, { citation: "By-law 4", period }, doc);
-  const section = async (path: string, at: number) =>
-    (await wrote(w, holdPortion, { norm: held.id, path, passage: page(doc, at), requires: [] })).id;
-  const five = await section("5", 4);
-  await section("6", 5);
+  const held = await norm(w, { citation, period, held: { state: "text", text: [doc, ...annexes].map(whole) } }, doc);
+  const section = async (path: string, at: number, requires: readonly unknown[]) =>
+    (await wrote(w, holdPortion, { norm: held.id, path, passage: page(doc, at), requires })).id;
+  const five = await section("5", 4, annexes.map(whole));
+  await section("6", 5, []);
   return { doc, norm: held.id, five };
 }
 
@@ -27,13 +28,13 @@ export const Cases = casesObject({
       const w = await world(s);
       const board = await entity(w);
       const by = await law(w);
-      const imposed = async (citation: string, path: string | null) => {
+      const imposed = async (citation: string, path: string | null, its = by) => {
         const doc = captured(w);
         const period = { start: on("2010-01-01", page(doc, 0)), end: on("2040-12-31", page(doc, 0)) };
         const code = await norm(w, { kind: "standard", citation, period }, doc);
         await wrote(w, recordImposition, {
-          ...{ takes: { whole: true }, norm: code.id, body: board, by: { norm: by.norm, path } },
-          ...{ cites: page(by.doc, 4), reason: "It says so." },
+          ...{ takes: { whole: true }, norm: code.id, body: board, by: { norm: its.norm, path } },
+          ...{ cites: page(its.doc, 4), reason: "It says so." },
         });
         return (date: string) => {
           const read = value(binds(w.bindings, w.ctx.ann, { norm: code.id, path: null, body: board, date }));
@@ -46,6 +47,15 @@ export const Cases = casesObject({
       await wrote(w, withdrawFact, { fact: by.five, reason: REASON });
       assert.deepEqual(both("2024-05-01"), ["in_force_undetermined", "binds"]);
       assert.deepEqual(both("2031-01-01"), ["not_recorded", "not_recorded"]);
+
+      // That words of the section are expunged after it was withdrawn makes it no part that speaks again.
+      const annex = captured(w);
+      const annexed = await law(w, "By-law 9", [annex]);
+      const third = await imposed("Harbor code 3", "5", annexed);
+      assert.equal(third("2024-05-01"), "binds");
+      await wrote(w, withdrawFact, { fact: annexed.five, reason: REASON });
+      await expunged(w, annex, { ground: "confidential" });
+      assert.equal(third("2024-05-01"), "in_force_undetermined");
     },
 
   // canon:qczjb6 — What members read of a norm

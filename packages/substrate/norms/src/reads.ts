@@ -18,11 +18,13 @@ import {
   knownSeen,
   normFrom,
   portionFrom,
+  portionPassages,
   portionRow,
   portionSeen,
   successorOf,
   textKnown,
   textReadable,
+  withdrawnRow,
   withNewer,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -108,6 +110,15 @@ export const portionsOf = (
       .filter((one) => portionSeen(state, ctx, held, one))
       .map((one) => portionFrom(state, ctx, one)),
   );
+
+// canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const withdrawnPapers: typeof C.withdrawnPapers = (norms, ctx, norm, path) => {
+  const state = NormsState.of(norms).serve();
+  const held = state.normRow(ctx, norm);
+  const row = held === null ? null : withdrawnRow(state, ctx, held, path);
+  return row === null ? null : [...new Set(portionPassages(row).map(({ document }) => document))];
+};
 
 /** The norm's provisions' forces the call may see, by `forceSeen`, withdrawn ones marked. */
 export const forcesOf = (

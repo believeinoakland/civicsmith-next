@@ -17,6 +17,7 @@ import {
   recordForce,
   versionInForce,
   withdrawFact,
+  withdrawnPapers,
   writeOverride,
 } from "../../contract.ts";
 import {
@@ -125,7 +126,7 @@ export const Cases = casesObject({
     },
 
   // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
-  "the path of one withdrawn takes the same passages again, by which what names it stands as before, and no others, nor any once its own were expunged":
+  "the path of one withdrawn takes the same passages again, by which what names it stands as before, and no others; and it stays withdrawn once its own were expunged":
     async (s) => {
       const w = await world(s);
       const { n, doc, idOf } = await held(w, "Harbour notice 2", ["5"]);
@@ -153,11 +154,22 @@ export const Cases = casesObject({
       });
       const wrong = await wrote(w, holdPortion, { norm: law.id, path: "7", passage: whole(gone), requires: [] });
       await wrote(w, withdrawFact, { fact: wrong.id, reason: REASON });
+      const twice = { norm: law.id, path: "8", passage: whole(gone), requires: [] };
+      await wrote(w, withdrawFact, { fact: (await wrote(w, holdPortion, twice)).id, reason: REASON });
+      await wrote(w, holdPortion, twice);
+      const papers = (path: string) => withdrawnPapers(w.norms, w.ctx.ann, law.id, at(path));
+      assert.deepEqual([papers("7"), papers("8"), papers("9")], [[gone], null, null]);
       await expunged(w, gone, { ground: "confidential" });
-      await w.fireOnce();
-      assert.deepEqual((await readOf(w, law.id)).portions, []);
-      const asked = { norm: law.id, path: at("7"), date: "2024-05-01" };
-      refusedWith(inForce(w.norms, w.ctx.ann, asked), "portion_unknown");
+      for (const isCut of [false, true]) {
+        if (isCut) await w.fireOnce();
+        assert.deepEqual((await readOf(w, law.id)).portions, []);
+        assert.deepEqual(says(w, law, "7", "2024-05-01"), withdrawn("7"));
+        assert.deepEqual([papers("7"), papers("8")], [[gone], null]);
+        refusedWith(
+          inForce(w.norms, w.ctx.ann, { norm: law.id, path: at("8"), date: "2024-05-01" }),
+          "portion_unknown",
+        );
+      }
       const other = { norm: law.id, path: "7", passage: whole(kept), requires: [] };
       refusedWith(await act(w, holdPortion, other), "portion_held");
     },
@@ -245,6 +257,10 @@ export const Cases = casesObject({
       ),
     );
     assert.deepEqual(seen, [["seen"], ["withheld"]]);
+    await expunged(w, hidden, { ground: "confidential" });
+    const papers = [w.ctx.ann, w.ctx.bo].map((ctx) => withdrawnPapers(w.norms, ctx, n.id, at("2")));
+    assert.deepEqual(papers, [[hidden], null]);
+    assert.equal(await reads(), before);
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility

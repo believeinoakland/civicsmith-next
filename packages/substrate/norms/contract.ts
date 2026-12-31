@@ -1549,6 +1549,15 @@ export const portionsOf: (
   norm: NormId,
 ) => Outcome<readonly HeldPortion[], NormUnknown> = reads.portionsOf;
 
+/** Answers the documents of the portion withdrawn at a path, where none was held since, to whoever sees them, or could as
+ *  one went; else `null`. */
+export const withdrawnPapers: (
+  norms: Norms,
+  ctx: CallContext,
+  norm: NormId,
+  path: PortionPath,
+) => readonly DocumentId[] | null = reads.withdrawnPapers;
+
 /** Answers the forces of a norm's provisions whose passage the call may see, withdrawn ones marked, one gone with its
  *  portion where that is seen too: none where the norm's text is kept from the caller (`portionOf`). */
 // canon:rf0twj — Every read of a norm carries who declared it and when
