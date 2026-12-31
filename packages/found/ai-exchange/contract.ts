@@ -23,7 +23,6 @@ export {
   type Way,
 } from "./src/exchange.ts";
 export { type JsonValue, LEFT_OPEN, type Repair, type Shape } from "./src/read.ts";
-export { otherwiseAt, otherwiseOf, type Reading, readingsIn } from "./src/readings.ts";
 export { inLine, leadOf, type Sentence, sentencesOf, shownAs } from "./src/sentences.ts";
 export {
   beginTwice,
@@ -37,13 +36,13 @@ export {
   takeTwice,
 } from "./src/twice.ts";
 export {
-  asksReadings,
+  BOTH_WAYS,
   claimed,
   LOOKS,
   OF_MANY,
   POINTING,
   READ_WHOLE,
-  readAs,
+  SAYS_ITSELF,
   SIDES,
   SORTS,
   twoReadings,

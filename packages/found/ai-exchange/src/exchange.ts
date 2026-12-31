@@ -5,7 +5,6 @@
 import { standsIn } from "./brief.ts";
 import { CODES, type CodeName, type Finding, isBetter, isFlaw, orderOf, type Weight, weightOf } from "./codes.ts";
 import { type JsonValue, KEPT, KNOWN, LEFT_OPEN, type Repair, readReply, type Shape } from "./read.ts";
-import { otherwiseOf, type Reading } from "./readings.ts";
 import { inLine } from "./sentences.ts";
 import { AGAIN, changeOf, HOLD, OTHERS_STAND, STANDS, toldOf } from "./words.ts";
 
@@ -27,7 +26,7 @@ const WAYS: readonly Way[] = ["told", "narrow", "afresh"];
 /** A question more, once an answer has come to its end: made from the answers that stand, with a purpose of its own, asked
  *  once, and saying nothing of a fault (Bob, 31 December 2026, item 1325). */
 export type Later = {
-  readonly purpose: "open_again" | "result";
+  readonly purpose: "open_again" | "both_again" | "result";
   /** The whole message, or `null` where there is nothing to ask. Its elements may be others than those of the kind, which
    *  then only steer what is taken. */
   readonly asks: (
@@ -57,10 +56,6 @@ export type Kind = {
   readonly check: (values: Values) => ReadonlyMap<string, readonly Finding[]>;
   /** What is asked after the end, one after another. */
   readonly later?: readonly Later[];
-  /** One call before the work, with what it makes of the kind. Whoever puts the state away keeps the reply with it. */
-  readonly prepares?: { readonly told: string; readonly said: string; readonly made: (reply: string) => Kind };
-  /** By which readings of a claim the work is done. Each paper named for the other one stands in the outcome. */
-  readonly readings?: readonly Reading[];
   /** Of work that is asked twice and compared (`twice.ts`). */
   readonly twice?: {
     /** The same work with its papers in another order. */
@@ -155,8 +150,6 @@ export type Outcome = {
   /** Those that don't meet the grade, for a member's answer. */
   readonly lacking: readonly string[];
   readonly repairs: { readonly [kind: string]: number };
-  /** By which readings it was done, each with the papers that fall otherwise by the other one. */
-  readonly readings?: ReturnType<typeof otherwiseOf>;
 };
 
 const JSON_ALONE = "Answer with one JSON object and nothing else, with";
@@ -516,9 +509,7 @@ export function outcomeOf(kind: Kind, state: State): Outcome | null {
       versions,
     };
   });
-  const values = elements.map(({ id, value }) => [id, value] as const);
   return {
-    ...(kind.readings === undefined ? {} : { readings: otherwiseOf(kind.readings, values) }),
     ...{ ended: state.ended, tries: state.try, elements },
     lacking: elements.filter((one) => one.findings.some(isFlaw)).map(({ id }) => id),
     repairs: Object.fromEntries(

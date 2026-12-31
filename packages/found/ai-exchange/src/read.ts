@@ -38,8 +38,6 @@ export type Shape =
       readonly of: readonly string[];
       readonly also?: { readonly [said: string]: string };
       readonly orNone?: true;
-      /** It only stands beside an answer: what isn't one of these is dropped, and is no fault. */
-      readonly isBeside?: true;
     }
   /** Numbers of sentences, of those that there are. */
   | {
@@ -131,13 +129,6 @@ const good = (value: JsonValue): Part => ({ value, findings: [] });
 const bad = (value: JsonValue, finding: Finding): Part => ({ value, findings: [finding] });
 
 function choiceOf(shape: Extract<Shape, { is: "choice" }>, given: JsonValue | undefined, repairs: Repair[]): Part {
-  const { isBeside, ...own } = shape;
-  if (isBeside === true) {
-    const read = choiceOf(own, given, repairs);
-    if (read.findings.length === 0) return read;
-    if (!isEmpty(given)) repairs.push("field_dropped");
-    return good(null);
-  }
   let value = given;
   if (isList(value) && value.length === 1) {
     repairs.push("list_as_one");

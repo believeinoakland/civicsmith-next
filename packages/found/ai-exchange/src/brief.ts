@@ -118,6 +118,50 @@ export function nearestTo(
     .map(({ at }) => at);
 }
 
+// ---- Numbers of one kind that stand together
+
+const TIMES = `(?:(?:19|20)\\d\\d|${MONTH}|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|(?:spring|summer|autumn|fall|winter|morning|afternoon|evening|night|noon|day|week|month|quarter|year|season|term|time)s?)`;
+/** After the number, its unit (left out where it is that of the one before) and a small word that says where it belongs. */
+const PART =
+  /(?<![\w$.,/-])(\$)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?: ((?!in\b|at\b|from\b|for\b|to\b|on\b|and\b|or\b)[a-z]+(?:-[a-z]+)?(?: (?!in\b|at\b|from\b|for\b|to\b|on\b|and\b|or\b)[a-z]+)?))? (in|at|from|for|to|on)\b(?! (?:\$?\d|each\b|every\b|one\b|any\b))(?!(?<!\bfrom) an?\b)/g;
+/** What is measured, and not counted, is seldom the same thing twice: hours a day, feet, shares. */
+const MEASURED =
+  /\b(?:percent|points?|cents?|dollars?|degrees?|times|(?:second|minute|hour|day|night|week|month|year)s?|(?:mile|yard|inche|acre|gallon|pound|ton|liter|meter)s?|inch|foot|feet)\b/;
+export type Together = { readonly parts: readonly string[]; readonly unit: string };
+/** The numbers of a sentence that count things of one kind, side by side, as in "96 pupils in the one school and 104 in the
+ *  other", or `null`: only where the unit is written once or the same each time, the same small word follows each number, and
+ *  nothing says that they are of two times, are limits, prices or a comparison, or that one is a part of another. Whether something was counted twice, no form tells. */
+export function togetherIn(sentence: string): Together | null {
+  const text = inLine(sentence);
+  const found = [...text.matchAll(PART)].map(
+    ({ index, 0: all, 1: sign = "", 2: whole = "", 3: rest = "", 4: unit = "", 5: word = "" }) => ({
+      ...{ from: index, to: index + all.length, number: whole + rest, unit: sign === "" ? unit : "$", word },
+    }),
+  );
+  const [first] = found;
+  if (first === undefined || first.unit === "" || found.length < 2 || MEASURED.test(first.unit)) return null;
+  // A price stands "for" something, and prices of two things make no sum that is meant.
+  if (first.unit === "$" ? !["from", "to"].includes(first.word) : first.word === "to") return null;
+  if (found.some(({ unit, word }) => word !== first.word || (unit !== "" && unit !== first.unit))) return null;
+  if (first.unit === "$" && found.some(({ unit }) => unit === "")) return null;
+  const isListed = found.slice(1).every(({ from }, n) => {
+    const between = text.slice(found[n]?.to, from);
+    return /(?:,|;|\band)(?: (?:and|\([a-z\d]\)))* $/.test(between) && !/\d/.test(between);
+  });
+  const around = text.slice(0, first.from);
+  const all = text.slice(first.from);
+  const isOther =
+    /\b(?:between|from|than|least|most|to|about|some|nearly|almost|over|under|within|of|or)\s*$/i.test(around) ||
+    /\b(?:or|not|than|against|instead|includ\w+|among|of (?:whom|which|these|them|those))\b/i.test(all) ||
+    found.some(({ to }) =>
+      new RegExp(
+        `^ (?:(?:the|this|that|last|next|early|late|first|second)(?: (?:first|second|early|late|same))? )?${TIMES}\\b`,
+        "i",
+      ).test(text.slice(to)),
+    );
+  return isListed && !isOther ? { parts: found.map(({ number }) => number), unit: first.unit } : null;
+}
+
 // ---- Tables
 
 /** What all the filled cells of a column are, by their form alone. */

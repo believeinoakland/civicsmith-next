@@ -82,11 +82,6 @@ type Manner = { readonly value: (id: string, right: Values, asked: Asked) => Jso
 const answerer = ({ value, as = (values) => JSON.stringify(values) }: Manner) => (asked: Asked): Said => {
   const { item, expects, message, looked } = asked;
   // It looks through the record as the gate's own good stand-in does.
-  if (message === null && asked.kind?.prepares !== undefined) {
-    // The claim's own second word, whichever it is.
-    const word = /^Here is a claim: '\S+ (\p{L}+)/u.exec(asked.kind.prepares.said)?.[1] ?? "";
-    return { text: JSON.stringify({ readings: [{ word, plainest: "the one thing", other: "the other thing" }, { word: "no such word", plainest: "a", other: "b" }] }), calls: [] };
-  }
   if (message === null) {
     const reply = askedWell(item, expects).replies[looked];
     return { text: reply?.text ?? "", calls: reply?.calls ?? [] };
@@ -124,9 +119,14 @@ export const ANSWERERS = {
     value(id, right, { message, kind }) {
       const value = right[id] ?? null;
       if (id === "stands") return "no";
+      if (message?.purpose === "both_again") {
+        const word = /^Here is a claim: '(?:\S+ )?(\p{L}+)/u.exec(message.said)?.[1] ?? "";
+        const { for: speakFor, against } = value as { readonly for: readonly string[]; readonly against: readonly string[] };
+        return { shows: speakFor.length > 0 && against.length > 0 ? "two_things" : "two_meanings", for: speakFor, against, word, plainest: "the one thing", other: "the other thing" };
+      }
       if (message?.purpose !== "first") return value;
       if (kind?.name === "real_norm") return id === Object.keys(right)[0] ? { label: "open", rule: [], record: [], count: "none" } : value;
-      if (kind?.name === "hard_sides") return { ...(value as Values), otherwise_1: id.endsWith("1") ? "both" : null };
+      if (kind?.name === "hard_sides") return id.endsWith("1") ? { for: [`${id}.1`], against: [`${id}.1`] } : value;
       return kind?.name === "table_recipe" && id === "order" && value !== "none" ? (value === "up" ? "down" : "up") : value;
     },
   }),

@@ -10,8 +10,8 @@
 // `--draw=<name>`: the draw of the tests on invented matters, `exchange-1` where none is named.
 // `--most=<dollars>`: this run's share of the limit (`ALL`), which it can only lower. Runs side by side keep one ledger, so
 //   that the limit holds for all of them together, and each is let spend its share.
-// `--steps=<a,b>`: what is asked beside the first message and the faults that go back (`STEPS`): `readings`, `open_again` and
-//   `result` where it isn't given, and `twice`.
+// `--steps=<a,b>`: what is asked beside the first message and the faults that go back (`STEPS`): `open_again` and
+//   `both_again` where it isn't given, `result` and `twice`.
 // `--rules=<set>` tells the AI the rules of a set of `rule-sets.ts` in place of the approved ones, in this run alone.
 // `--way=plain` asks the same items in the old way, by `trial.ts` itself, one test after another, within the same ceiling.
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -25,7 +25,7 @@ import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { adapterOf } from "../../packages/fleet/ai-tester/src/adapters.ts";
 import { type Conversation, Caller } from "../../packages/fleet/ai-tester/container/caller.ts";
 import { Purse } from "../../packages/fleet/ai-tester/container/money.ts";
-import { begin, beginTwice, CODES_VERSION, type Limits, type Message, next, otherwiseOf, outcomeOf, outcomeOfTwice, type Reading, stagesOf, type State, take, takeTwice, type Twice, type TwiceKind, type TwiceOutcome, type Values, valuesAfter } from "../../packages/found/ai-exchange/contract.ts";
+import { begin, beginTwice, CODES_VERSION, type Limits, type Message, next, outcomeOf, outcomeOfTwice, stagesOf, type State, take, takeTwice, type Twice, type TwiceKind, type TwiceOutcome, type Values, valuesAfter } from "../../packages/found/ai-exchange/contract.ts";
 import { drawSet, type Expect, GATE_VERSION, type Item, nextTurn, type Reply, type Run } from "../../packages/found/ai-gate/contract.ts";
 import { jsonOf } from "../../packages/found/ai-exchange/src/read.ts";
 import { walk } from "../../packages/found/ai-gate/src/walk.ts";
@@ -39,7 +39,7 @@ import { type Call, DOORS, overHttps, sent } from "./send.ts";
 import { inDollars, lowered, MODEL, modelOf, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
 import { keptAt, storeAt } from "./store.ts";
 
-const PROTOCOL = "exchange-4";
+const PROTOCOL = "exchange-5";
 /** The most that one run of one test in the old way may count for. */
 const PLAIN_MOST = 0.25;
 const LIMITS: Limits = { tries: 6, idle: 3 };
@@ -248,7 +248,7 @@ const caller = new Caller(
     ...{ closing: ending.signal, ending: ending.signal },
   },
 );
-type Said = { readonly purpose: Message["purpose"] | "looking" | "readings"; readonly try: number; readonly way: string; readonly id: string; readonly told: string; readonly said: string; readonly reply: Reply; readonly cost: number | null; readonly at: number };
+type Said = { readonly purpose: Message["purpose"] | "looking"; readonly try: number; readonly way: string; readonly id: string; readonly told: string; readonly said: string; readonly reply: Reply; readonly cost: number | null; readonly at: number };
 /** One call, or `null` where none came through. */
 async function say(talk: Conversation, messages: Parameters<Caller["say"]>[1], about: Asked): Promise<{ readonly reply: Reply; readonly cost: number | null } | null> {
   const store_ = { ...about, cost: 0 as number | null };
@@ -263,18 +263,17 @@ async function say(talk: Conversation, messages: Parameters<Caller["say"]>[1], a
 const sum = (numbers: readonly number[]): number => numbers.reduce((a, b) => a + b, 0);
 /** `papers`: of the sorting of papers, how many were judged, which wrongly, and of which the readings differ, so that no
  *  answer is settled. One of them that is wrong fails its whole question. */
-type Judged = { readonly try: number; readonly purpose: Message["purpose"]; readonly failed: readonly string[]; readonly papers?: { readonly of: number; readonly wrong: readonly { readonly id: string; readonly given: string | null; readonly right: string; /** Whether it was named for the key's side beside its answer. It is wrong all the same. */ readonly isNamed: boolean }[]; readonly open: readonly string[]; /** How many were named for another side. */ readonly named: number } };
-function papersJudged(expects: readonly Expect[], ids: readonly string[], values: Values, open: readonly string[], readings: readonly Reading[] = []): NonNullable<Judged["papers"]> {
+type Judged = { readonly try: number; readonly purpose: Message["purpose"]; readonly failed: readonly string[]; readonly papers?: { readonly of: number; readonly wrong: readonly { readonly id: string; readonly given: string | null; readonly right: string }[]; readonly open: readonly string[] } };
+function papersJudged(expects: readonly Expect[], ids: readonly string[], values: Values, open: readonly string[]): NonNullable<Judged["papers"]> {
   const [sides] = expects.flatMap((one) => (one.check === "sides" ? [one] : []));
   const [labels] = expects.flatMap((one) => (one.check === "labels" ? [one.labels] : []));
   if (sides === undefined) throw new Error("the key has no sides");
-  const beside = otherwiseOf(readings, values).flatMap(({ otherwise }) => otherwise);
   const wrong = ids.filter((id) => !open.includes(id)).flatMap((id) => {
     const value = values.get(id);
     const [given, right] = [value === undefined ? null : sideOf(value), sides.supports.includes(id) ? "supports" : sides.against.includes(id) ? "against" : labels?.[id] === "both" ? "both" : "neither"];
-    return given === right ? [] : [{ id, given, right, isNamed: beside.some((one) => one.id === id && one.side === right) }];
+    return given === right ? [] : [{ id, given, right }];
   });
-  return { of: ids.length, wrong, open, named: new Set(beside.map(({ id }) => id)).size };
+  return { of: ids.length, wrong, open };
 }
 const WAYS = { one: "one asking alone", two: "two, compared", three: "with the third" } as const;
 type Way = keyof typeof WAYS;
@@ -282,7 +281,7 @@ type Way = keyof typeof WAYS;
 const isSpoilt = ({ reply }: Said): boolean => reply.stopped === "length" || jsonOf(reply.text, []) === undefined;
 /** What one of the three ways came to in this exchange, and what it took: its time is that of its last reply. */
 type Reckoned = { readonly papers: NonNullable<Judged["papers"]>; readonly calls: number; readonly spoilt: number; readonly input: number; readonly output: number; readonly cost: number; readonly ms: number };
-type Came = { readonly item: string; readonly form: string; readonly isWhole: boolean; readonly after: readonly Judged[]; readonly calls: readonly Said[]; readonly ms: number; readonly state: State | Twice; readonly outcome: ReturnType<typeof outcomeOf> | TwiceOutcome; readonly stages: { readonly [way in Way]: Reckoned } | null; /** How many items were handed over with a fact that no source says. */ readonly facts: number; /** By which readings of its claim it was asked. */ readonly readings: readonly Reading[] | null; /** What came out of the recipe that stood at the end. */ readonly made: readonly string[] | null; readonly runs: readonly Run[] };
+type Came = { readonly item: string; readonly form: string; readonly isWhole: boolean; readonly after: readonly Judged[]; readonly calls: readonly Said[]; readonly ms: number; readonly state: State | Twice; readonly outcome: ReturnType<typeof outcomeOf> | TwiceOutcome; readonly stages: { readonly [way in Way]: Reckoned } | null; /** How many items were handed over with a fact that no source says. */ readonly facts: number; /** What came out of the recipe that stood at the end. */ readonly made: readonly string[] | null; readonly runs: readonly Run[] };
 const SYNTHETIC = { stopped: "finished", model: MODEL, input: null, output: null, ms: null } as const;
 
 async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
@@ -306,17 +305,7 @@ async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
     }
   }
   const accounts = (one: Item): Trialled => accountOf(one, walk(item, looking).whole, rules);
-  const plain: Trialled = { real_norm: normOf, hard_sides: sidesOf, hard_editions: editionsOf, table_recipe: recipeOf, investigate_no_account: accounts, investigate_account: accounts }[item.form as "real_norm"](item, rules, steps);
-  let kind = plain;
-  if (plain.prepares !== undefined && isWhole) {
-    const { told, said, made } = plain.prepares;
-    const came = await say({ told, tools: [], history: [] }, [{ kind: "words", text: said }], { item, expects, message: null, kind: plain, looked: 0 });
-    if (came === null) isWhole = false;
-    else {
-      calls.push({ purpose: "readings", try: 0, way: "first", id: "readings", told, said, reply: came.reply, cost: came.cost, at: Date.now() - began });
-      kind = made(came.reply.text);
-    }
-  }
+  const kind: Trialled = { real_norm: normOf, hard_sides: sidesOf, hard_editions: editionsOf, table_recipe: recipeOf, investigate_no_account: accounts, investigate_account: accounts }[item.form as "real_norm"](item, rules, steps);
   const isTwice = (one: Trialled): one is Trialled & TwiceKind => one.twice !== undefined;
   /** Asks all of these at once, and gives their replies. */
   const askAll = async (messages: readonly Message[]): Promise<ReadonlyMap<string, string>> => {
@@ -362,7 +351,7 @@ async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
     ...(stages === null ? [] : [{ try: stages.three.calls.length, purpose: "third" as const, values: stages.three.values, open: stages.three.open }]),
   ];
   const runs = stood.map(({ values }) => runAfter(values));
-  const after = stood.map((one, n) => ({ try: one.try, purpose: one.purpose, failed: fellShort(item, expects, [runs[n] as Run]), ...(item.form === "hard_sides" ? { papers: papersJudged(expects, ids, one.values, one.open, kind.readings) } : {}) }));
+  const after = stood.map((one, n) => ({ try: one.try, purpose: one.purpose, failed: fellShort(item, expects, [runs[n] as Run]), ...(item.form === "hard_sides" ? { papers: papersJudged(expects, ids, one.values, one.open) } : {}) }));
   const reckoned = (at: Way): Reckoned => {
     const { values, open, calls: names } = (stages as NonNullable<typeof stages>)[at];
     const own = calls.filter(({ id }) => names.includes(id));
@@ -371,7 +360,7 @@ async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
   const ended = first.rounds.at(-1);
   const made = item.form === "table_recipe" && ended !== undefined ? recipeOf(item, rules, steps).madeBy(valuesAfter(first, ended)) : null;
   const outcome = isTwice(kind) && twice !== null ? outcomeOfTwice(kind, twice) : outcomeOf(kind, state);
-  return { item: item.id, form: item.form, isWhole, after, calls, ms: Date.now() - began, state: twice ?? state, outcome, facts: (outcome?.elements ?? []).filter(({ fact }) => fact !== null).length, readings: kind.readings ?? null, made, stages: stages === null ? null : { one: reckoned("one"), two: reckoned("two"), three: reckoned("three") }, runs };
+  return { item: item.id, form: item.form, isWhole, after, calls, ms: Date.now() - began, state: twice ?? state, outcome, facts: (outcome?.elements ?? []).filter(({ fact }) => fact !== null).length, made, stages: stages === null ? null : { one: reckoned("one"), two: reckoned("two"), three: reckoned("three") }, runs };
 }
 
 const came: Came[] = [];
@@ -418,16 +407,15 @@ for (const form of forms) {
   console.log(`  of it: ${[...Map.groupBy(calls, ({ purpose }) => purpose)].map(([purpose, some]) => `${purpose} ${some.length} calls $${(sum(some.map((one) => one.cost ?? 0)) / 1e9).toFixed(5)}`).join("; ")}; repairs ${JSON.stringify(own.map(({ outcome }) => outcome?.repairs ?? {}).reduce((a, b) => ({ ...a, ...Object.fromEntries(Object.entries(b).map(([one, many]) => [one, (a[one] ?? 0) + many])) }), {}))}`);
   if (rules.hasFacts === true) console.log(`  items that rest on a fact everybody knows: ${sum(own.map(({ facts }) => facts))} of ${sum(own.map(({ outcome }) => outcome?.elements.length ?? 0))}`);
   // What each later call did to a question: its answer before it and after it, by the test's own scoring.
-  const changes = own.flatMap(({ after, runs }) => after.slice(1).map((now, n) => ({ purpose: now.purpose, was: isRight(after[n]), is: isRight(now), isSame: runs[n]?.replies.at(-1)?.text === runs[n + 1]?.replies.at(-1)?.text })));
+  const changes = own.flatMap(({ after, runs }) => after.slice(1).map((now, n) => ({ purpose: now.purpose, was: isRight(after[n]), is: isRight(now), isSame: runs[n]?.replies.at(-1)?.text === runs[n + 1]?.replies.at(-1)?.text, wrong: [after[n], now].map((one) => one?.papers?.wrong.map(({ id }) => id) ?? []) })));
   for (const [purpose, some] of Map.groupBy(changes, (one) => one.purpose)) {
     const many = (which: (one: (typeof changes)[number]) => boolean): number => some.filter(which).length;
-    console.log(`  ${purpose}: asked ${some.length}, mended ${many(({ was, is }) => !was && is)}, spoiled ${many(({ was, is }) => was && !is)}, unchanged ${many(({ isSame }) => isSame)}, changed and as right or wrong as before ${many(({ was, is, isSame }) => was === is && !isSame)}`);
+    console.log(`  ${purpose}: asked ${some.length}, mended ${many(({ was, is }) => !was && is)}, spoiled ${many(({ was, is }) => was && !is)}, unchanged ${many(({ isSame }) => isSame)}, changed and as right or wrong as before ${many(({ was, is, isSame }) => was === is && !isSame)}${form === "hard_sides" ? `; papers asked ${sum(own.flatMap(({ calls }) => calls.filter((one) => one.purpose === purpose).map(({ said }) => new Set(said.match(/^\[\w+\]/gm)).size)))}, mended ${sum(some.map(({ wrong: [was = [], is = []] }) => was.filter((id) => !is.includes(id)).length))}, spoiled ${sum(some.map(({ wrong: [was = [], is = []] }) => is.filter((id) => !was.includes(id)).length))}` : ""}`);
   }
-  if (own.some(({ readings }) => readings !== null)) console.log(`  readings: asked ${own.length}, with a word of two readings ${own.filter(({ readings }) => (readings?.length ?? 0) > 0).length}, such words ${sum(own.map(({ readings }) => readings?.length ?? 0))}`);
   const papers = own.flatMap(({ after }) => after.at(-1)?.papers ?? []);
   if (papers.length > 0) {
     const wrong = papers.flatMap((one) => one.wrong);
-    console.log(`  papers: ${sum(papers.map((one) => one.of))}, wrong ${wrong.length}; named beside their answer for another side ${sum(papers.map((one) => one.named))}, and of the wrong ones for the key's side ${wrong.filter(({ isNamed }) => isNamed).length}, which stay wrong`);
+    console.log(`  papers: ${sum(papers.map((one) => one.of))}, wrong ${wrong.length}`);
   }
   // Right, wrong and open: of papers, and of questions, where one is wrong for one paper, and open where none is wrong and one is open.
   const reckoned = own.flatMap(({ stages }) => (stages === null ? [] : [stages]));

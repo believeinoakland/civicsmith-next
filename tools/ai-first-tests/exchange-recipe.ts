@@ -7,7 +7,7 @@ import { cellOf, daysIn, type Table } from "../../packages/found/ai-exchange/con
 
 export type Parts = { readonly [part in "group" | "take" | "of" | "sort" | "order"]: string };
 /** What came out, a line for each thing, or `null` where a step can't be carried out or a cell can't be read. */
-export function carriedOut(table: Table, keeps: readonly string[], { group, take, of, sort, order }: Parts): readonly string[] | null {
+export function carriedOut(table: Table, keeps: readonly string[], { group, take, of, sort, order }: Parts, /** How a column is named beside its cell. */ nameOf: (letter: string) => string): readonly string[] | null {
   const letters = table.columns.map(({ letter }) => letter);
   const isDay = (letter: string): boolean =>
     keeps.every((id) => {
@@ -62,7 +62,7 @@ export function carriedOut(table: Table, keeps: readonly string[], { group, take
     }) ?? null;
   }
   const inOrder = sort === "none" || some === null ? some : (ordered(sort, way)?.filter((id) => some.includes(id)) ?? null);
-  return inOrder?.map((id) => `${id} | ${table.columns.map(({ letter, heading }) => `${heading}: ${cellOf(table, id, letter) || "(empty)"}`).join(" | ")}`) ?? null;
+  return inOrder?.map((id) => `${id} | ${table.columns.map(({ letter }) => `${nameOf(letter)}: ${cellOf(table, id, letter) || "(empty)"}`).join(" | ")}`) ?? null;
 }
 /** A figure as it is shown, its thousands marked. */
 function figure(value: unknown): string {

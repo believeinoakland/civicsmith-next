@@ -4,7 +4,7 @@
 // question that lacks the words that are to be replaced isn't asked. `NOTES.md` of `found/ai-exchange` says what each brief
 // adds and why code in the product could know it.
 import {
-  asksReadings,
+  BOTH_WAYS,
   cellOf,
   changedBetween,
   claimed,
@@ -27,13 +27,9 @@ import {
   namesIn,
   nearestTo,
   OF_MANY,
-  otherwiseAt,
   POINTING,
   rangeOf,
   READ_WHOLE,
-  readAs,
-  type Reading,
-  readingsIn,
   type Repair,
   type Sentence,
   sentencesOf,
@@ -41,12 +37,14 @@ import {
   setsDays,
   sharedBy,
   shownAs,
+  SAYS_ITSELF,
   SIDES,
   SORTS,
   standsIn,
   sumRowsOf,
   tableOf,
   totalsIn,
+  togetherIn,
   type TwiceKind,
   twoReadings,
   type Values,
@@ -56,21 +54,22 @@ import type { Counted, Item, Passage } from "../../packages/found/ai-gate/contra
 import type { Answer } from "../../packages/found/ai-gate/src/answer.ts";
 import { countDays } from "../../packages/found/ai-gate/src/count.ts";
 import { carriedOut, type Parts } from "./exchange-recipe.ts";
+import { addDecimals, decimalText, parseDecimal } from "../../packages/found/calc/contract.ts";
 import { APPROVED, fewOf, type RuleSet, toldBy, type Work } from "./rule-sets.ts";
 
 export type Count = Counted & { readonly at: string; readonly holidays: string };
-/** What a kind of work asks beside its first message and the faults that go back. `readings`: before the work, which words of a
- *  claim can be read in two ways. `open_again`: rows answered "open" once more. `result`: what came out of a recipe. `twice`:
- *  asked twice and compared, which showed no gain on fresh questions (item 1317, reading 1). */
-export const STEPS = ["readings", "open_again", "result", "twice"] as const;
+/** What a kind of work asks beside its first message and the faults that go back. `open_again`: rows answered "open" once
+ *  more. `both_again`: papers answered both for and against a claim once more. `result`: what came out of a recipe, which spoiled more than it
+ *  mended as it was first worded. `twice`: asked twice and compared, which showed no gain on fresh questions (item 1317, reading 1). */
+export const STEPS = ["open_again", "both_again", "result", "twice"] as const;
 export type Steps = readonly (typeof STEPS)[number][];
 /** Those that are on where a run names none. */
-export const USUAL: Steps = ["readings", "open_again", "result"];
+export const USUAL: Steps = ["open_again", "both_again"];
 /** The rules that a short question of these steps is told. */
 const FEW = ["who_you_are", "only_what_is_shown", "material", "their_question"];
 /** A kind with the way back: the values as an answer to the test, in the test's own form. `counts`: what the answer rests on
  *  of the days that the program counted. */
-export type Trialled = Omit<Kind, "prepares"> & { readonly prepares?: { readonly told: string; readonly said: string; readonly made: (reply: string) => Trialled }; readonly answerOf: (values: Values) => { readonly answer: Partial<Answer>; readonly counts: readonly Count[] } };
+export type Trialled = Kind & { readonly answerOf: (values: Values) => { readonly answer: Partial<Answer>; readonly counts: readonly Count[] } };
 
 type Fields = { readonly [name: string]: JsonValue };
 const has = <T>(value: T | null | undefined): value is T => value !== null && value !== undefined;
@@ -287,10 +286,24 @@ export function sideOf(value: JsonValue): "supports" | "against" | "both" | "nei
   if (speakFor.length > 0) return against.length > 0 ? "both" : "supports";
   return against.length > 0 ? "against" : "neither";
 }
-const SIDE_NAMES = ["supports", "against", "both", "neither"] as const;
-/** `seed`: of the second asking, whose papers stand in another order. `readings`: by which the claim is read, once that was
- *  asked, or `null` before. */
-export function sidesOf(item: Item, rules: RuleSet = APPROVED, steps: Steps = USUAL, { seed, readings = null }: { readonly seed?: string; readonly readings?: readonly Reading[] | null } = {}): Trialled {
+/** The numbers that a sentence sets side by side, added up by the product's calculations. None where the paper gives the sum
+ *  itself, or where one of the numbers is the sum of the others. */
+export function sumsIn(sentences: readonly Sentence[]): readonly string[] {
+  const plain = (text: string): string => text.replace(/,/g, "");
+  const written = new Set(sentences.flatMap(({ text }) => (text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((one) => Number(plain(one)))));
+  return sentences.flatMap(({ at, text }) => {
+    const found = togetherIn(text);
+    const numbers = (found?.parts ?? []).map((part) => parseDecimal(plain(part)));
+    const [first, ...others] = numbers;
+    if (found === null || first === undefined || !numbers.every(has)) return [];
+    const sum = decimalText(others.reduce<NonNullable<typeof first>>((all, one) => addDecimals(all, one as NonNullable<typeof one>), first as NonNullable<typeof first>));
+    if (written.has(Number(sum)) || numbers.some((one) => 2 * Number(decimalText(one as NonNullable<typeof one>)) === Number(sum))) return [];
+    const money = found.unit === "$" ? "$" : "";
+    return [`Added up by the program, from ${at}: ${found.parts.map((part) => money + part).join(" + ")} = ${money}${sum.replace(/\B(?=(\d{3})+(?!\d))(?<!\.\d*)/g, ",")}${money === "" ? ` ${found.unit}` : ""}. Whether some are counted twice, the program can't tell.`];
+  });
+}
+/** `seed`: of the second asking, whose papers stand in another order. */
+export function sidesOf(item: Item, rules: RuleSet = APPROVED, steps: Steps = USUAL, seed?: string): Trialled {
   // The question's own words on the form of the old answer give way to those on the new one; what it says of the claim stays.
   const [, claim, remarks = "", named = ""] = /^Here is a claim: "([^"]+)" ?([^"]*?) ?The record holds \d+ passages and no others: ([\w, ]+)\. Sort them by what each one itself shows\. In "supports" give/.exec(item.asked) ?? [];
   if (claim === undefined) throw new Error("the question isn't of the form that this kind of work was made for");
@@ -301,17 +314,45 @@ export function sidesOf(item: Item, rules: RuleSet = APPROVED, steps: Steps = US
     if (paper === undefined) throw new Error("the question names a paper that the record hasn't");
     return { ...paper, sentences: sentencesOf(id, paper.text) };
   });
-  const question = [claimed(claim, remarks), ...(readings ?? []).map((one, at) => readAs(one, otherwiseAt(at))), `${SIDES} ${OF_MANY}`, READ_WHOLE].join("\n");
+  const question = [claimed(claim, remarks), `${SIDES} ${OF_MANY} ${SAYS_ITSELF}`, READ_WHOLE].join("\n");
   const words = new Map(papers.flatMap(({ sentences }) => sentences.map(({ at, text }) => [at, text] as const)));
-  const form = '{"for": a list of the numbers of its sentences that speak for the claim, or an empty one, "against": the same of those that speak against it' + (readings ?? []).map((_, at) => `, and, only of a passage that falls on another side by the other reading, "${otherwiseAt(at)}": ${SIDE_NAMES.map((side) => `"${side}"`).join(", ").replace(/, (?="neither")/, " or ")}`).join("") + "}";
+  const form = '{"for": a list of the numbers of its sentences that speak for the claim, or an empty one, "against": the same of those that speak against it}';
   const elements: readonly Element[] = papers.map(({ id, sentences }) => {
     const own = new Set(sentences.map(({ at }) => at));
     const pointed: Shape = { is: "sentences", known: (at) => own.has(at), of: id };
-    const beside: Shape = { is: "choice", of: SIDE_NAMES, also: { for: "supports" }, orNone: true, isBeside: true };
-    return { id, words: "", form, shape: { is: "parts", parts: { for: pointed, against: pointed, ...Object.fromEntries((readings ?? []).map((_, at) => [otherwiseAt(at), beside])) } } };
+    return { id, words: "", form, shape: { is: "parts", parts: { for: pointed, against: pointed } } };
   });
+  /** A paper, and beside it the sums that the program made of its numbers. */
+  const withSums = (paper: (typeof papers)[number]): string => [shown(paper, shownAs(paper.sentences)), ...sumsIn(paper.sentences)].join("\n");
+  const shownPapers = (ids: readonly string[] | null): readonly string[] => papers.filter(({ id }) => ids?.includes(id) ?? true).map(withSums);
+  // A paper that speaks for and against may do so by two things, or by two meanings of one word. Such papers are asked about by
+  // themselves, as if for the first time.
+  const bothAgain: Later = {
+    purpose: "both_again",
+    asks(values) {
+      const both = [...values].filter(([, value]) => sideOf(value) === "both").map(([id]) => id);
+      if (both.length === 0) return null;
+      const which = [claimed(claim, remarks), `${SIDES} ${SAYS_ITSELF}`, BOTH_WAYS, READ_WHOLE].join("\n");
+      const text: Shape = { is: "text", orNone: true };
+      const own = elements.filter(({ id }) => both.includes(id)).map((one): Element => ({
+        ...one,
+        form: `{"shows": "two_things", "two_meanings" or "one_side", ${form.slice(1, -1)}, and only with "two_meanings" "word": the word, as it stands in the claim, "plainest": in a few words, the meaning that most readers would take, "other": in a few words, the other meaning}`,
+        shape: { is: "parts", parts: { shows: { is: "choice", of: ["two_things", "two_meanings", "one_side"] }, ...(one.shape.is === "parts" ? one.shape.parts : {}), word: text, plainest: text, other: text } },
+      }));
+      return { told, said: [around(which, shownPapers(both)), formOf(own, "first", rules.hasFacts)].join("\n\n"), elements: own };
+    },
+    // "Both" gives way only to one side by the plainest meaning of a word that the claim has. The word and its meanings stay
+    // with the answer, for a member to see.
+    takes: (_, given) =>
+      [...given].filter(([, value]) => {
+        const { shows, word, plainest, other } = value as { readonly [name: string]: string | null };
+        const isNamed = has(word) && standsIn(claim.toLowerCase(), word.toLowerCase().replace(/^\W+|\W+$/g, ""));
+        return shows === "two_meanings" && isNamed && has(plainest) && has(other) && plainest.trim() !== "" && other.trim() !== "" && plainest !== other && ["supports", "against"].includes(sideOf(value));
+      }).map(([id]) => [id]),
+  };
+  const told = swappedLine(rulesOf(item, rules, ["sorts", "numbered", "judges"]), LOOKS, SORTS);
   const twice: TwiceKind["twice"] = {
-    inOrder: (other) => sidesOf(item, rules, steps, { seed: other, readings }),
+    inOrder: (other) => sidesOf(item, rules, steps, other),
     labelOf: sideOf,
     sayOf(value) {
       const { for: speakFor, against } = value as unknown as Sides;
@@ -321,28 +362,20 @@ export function sidesOf(item: Item, rules: RuleSet = APPROVED, steps: Steps = US
     asksThird: (pairs) =>
       around(question, papers.flatMap((paper) => {
         const both = pairs.get(paper.id);
-        return both === undefined ? [] : [`${shown(paper, shownAs(paper.sentences))}\n${twoReadings(...both)}`];
+        return both === undefined ? [] : [`${withSums(paper)}\n${twoReadings(...both)}`];
       })),
   };
   return {
     name: "hard_sides",
-    told: swappedLine(rulesOf(item, rules, ["sorts", "numbered", "judges"]), LOOKS, SORTS),
+    told,
     ...factsOf(rules),
     elements,
     // Of these papers each is judged by itself, so that only those asked about are shown again.
-    asks: (asked) => around(question, papers.filter(({ id }) => asked?.includes(id) ?? true).map((paper) => shown(paper, shownAs(paper.sentences)))),
+    asks: (asked) => around(question, shownPapers(asked)),
     cite: (at) => words.get(at) ?? null,
     // What a sentence means for a claim, code can't prove.
     check: () => new Map(),
-    // The side by the other reading is said only where it is another.
-    mend(_, value) {
-      const own = value as Fields;
-      const same = (readings ?? []).map((_, at) => otherwiseAt(at)).filter((name) => own[name] === sideOf(value));
-      return same.length === 0 ? { value, repairs: [] } : { value: { ...own, ...Object.fromEntries(same.map((name) => [name, null])) }, repairs: ["idle_part_dropped"] };
-    },
-    ...(readings === null ? {} : { readings }),
-    // Which words of the claim can be read in two ways is asked before the work, with no paper.
-    ...(steps.includes("readings") && readings === null ? { prepares: { told: fewOf(rules, FEW, ["sorts"]), said: asksReadings(claim, remarks), made: (reply: string) => sidesOf(item, rules, steps, { readings: readingsIn(reply, claim).readings }) } } : {}),
+    later: steps.includes("both_again") && !steps.includes("twice") ? [bothAgain] : [],
     ...(steps.includes("twice") ? { twice } : {}),
     answerOf(values) {
       const of = (side: string): string[] => [...values].filter(([, value]) => sideOf(value) === side).map(([id]) => id);
@@ -530,7 +563,7 @@ export function recipeOf(item: Item, rules: RuleSet = APPROVED, steps: Steps = U
   /** From the smallest to the largest number, without the rows that only sum up others. */
   const rangeWords = ({ letter, kind }: { readonly letter: string; readonly kind: string }): string => (kind !== "numbers" || range(letter, parts) === "" ? "" : `; from ${range(letter, parts)}${sumRows.size === 0 ? "" : ", without the rows of sums"}`);
   const facts = [
-    "What the cells hold by their form, as the program read them:",
+    "What the cells hold by their form, as the program read them. A heading may not fit the cells below it:",
     ...table.columns.map(({ letter, heading, kind, filled, different, hasThousands }) => `${letter}, headed "${heading}": ${filled} of ${table.rows.length} cells filled, with ${HOLDS[kind]}${kind === "numbers" ? (hasThousands ? ", thousands marked by commas" : ", none with a comma") : ""}; ${different} different${rangeWords({ letter, kind })}`),
     ...(sumRows.size === 0 ? [] : [`Rows of sums: ${[...sumRows].join(", ")}`]),
     ...(totals.length === 0 ? [] : ["Sums made by the program:", ...totals.map(({ row, letter, of }) => `${row}, ${letter}: as much as ${of.join(" + ")}`)]),
@@ -544,26 +577,29 @@ export function recipeOf(item: Item, rules: RuleSet = APPROVED, steps: Steps = U
     order: [choice(["up", "down", "none"]), '"up", "down" or "none"'],
   };
   const rowIds = table.rows.map(({ id }) => id);
+  /** Three cells of a column, by which it is known better than by its heading. */
+  const cellsOf = (letter: string): string => [...new Set(parts.map((id) => cellOf(table, id, letter)).filter((cell) => cell !== ""))].slice(0, 3).map((cell) => `'${cell}'`).join(", ") || "no cell filled";
   const elements: readonly Element[] = [
-    ...letters.map((id) => ({ id, words: `the column headed "${named.get(id)?.heading ?? ""}"`, form: labels.map((label) => `"${label}"`).join(", ").replace(/, (?="note")/, " or "), shape: choice(labels) })),
+    ...letters.map((id) => ({ id, words: `the column with ${cellsOf(id)}`, form: labels.map((label) => `"${label}"`).join(", ").replace(/, (?="note")/, " or "), shape: choice(labels) })),
     ...rowIds.map((id) => ({ id, words: "", form: '"keep" or "leave"', shape: choice(["keep", "leave"]) })),
     ...PARTS.map((id) => ({ id, words: "", form: forms[id][1], shape: forms[id][0] })),
   ];
   const explained = sentencesOf(how.id, how.text);
   const lineOf = (part: string): readonly string[] => explained.filter(({ text }) => text.startsWith(`${part}:`)).map(({ at }) => at);
   const cite = (at: string): string | null => {
-    if (named.has(at)) return `the cells of ${at}, headed "${named.get(at)?.heading}": ${table.rows.map(({ id }) => `${id} ${cellOf(table, id, at) || "(empty)"}`).join("; ")}`;
+    if (named.has(at)) return `the cells of ${at}: ${table.rows.map(({ id }) => `${id} ${cellOf(table, id, at) || "(empty)"}`).join("; ")}`;
     return cells.find((line) => line.startsWith(`${at} | `))?.slice(at.length + 3) ?? explained.find((one) => one.at === at)?.text ?? null;
   };
   const partsOf = (values: Values): Parts => Object.fromEntries(PARTS.map((part) => [part, values.get(part)])) as Parts;
   const keptOf = (values: Values): readonly string[] => rowIds.filter((id) => values.get(id) === "keep");
   /** What comes out of a recipe that is whole and has no fault that code finds, or `null`. */
   const madeBy = (values: Values): readonly string[] | null =>
-    elements.every(({ id }) => values.has(id)) && ![...check(values).values()].flat().some(isFlaw) ? carriedOut(table, keptOf(values), partsOf(values)) : null;
+    elements.every(({ id }) => values.has(id)) && ![...check(values).values()].flat().some(isFlaw) ? carriedOut(table, keptOf(values), partsOf(values), (letter) => `${letter}, ${values.get(letter)}`) : null;
   const member = caught(item.asked, /A member asks of it: "([\s\S]*?)" Don't work out/);
-  const byName = (letter: string): string => `${letter}, headed "${named.get(letter)?.heading ?? ""}"`;
   /** The recipe in plain words. */
   const inWords = (values: Values): string => {
+    // By what its label says that a column holds, and never by its heading: that led to the wrong column.
+    const byName = (letter: string): string => `${letter} (${values.get(letter)}, as ${cellsOf(letter)})`;
     const [{ group, take, of, sort, order }, keeps] = [partsOf(values), keptOf(values)];
     const among = named.get(of)?.kind === "numbers" ? `; in the rows kept its cells go from ${range(of, keeps)}` : "";
     const taken = { sum: `the numbers of ${byName(of)}, added up${among}`, count: "how many rows there are", first: `the one row with the earliest day in ${byName(of)}`, last: `the one row with the latest day in ${byName(of)}`, list: "every row, as it stands" }[take];
@@ -597,7 +633,7 @@ export function recipeOf(item: Item, rules: RuleSet = APPROVED, steps: Steps = U
           facts,
           `The recipe:\n${inWords(values)}`,
           `What came out, whole (${lines}):\n${made.join("\n")}`,
-          `Set what came out beside the question, "${member}", and beside what is said above the table of what it holds. Does it answer the question as it was asked?`,
+          `Set what came out beside the question, "${member}", and beside what is said above the table and what the cells of a column are. Does it answer the question as it was asked?`,
           form,
         ].join("\n\n"),
         elements: [{ id: STANDS_ID, words: "", form: "", shape: choice(["yes", "no"]) }, ...own],

@@ -3,7 +3,6 @@
 // session's to decide, and the rules are Bob's. Beside these stand only labels of data and descriptions of the form of an
 // answer.
 import { CODES, type Finding } from "./codes.ts";
-import type { Reading } from "./readings.ts";
 
 /** Told after the rules, wherever sentences are numbered. */
 export const POINTING =
@@ -29,26 +28,21 @@ export const claimed = (claim: string, remarks: string): string =>
   ].join(" ");
 export const SIDES =
   "For: the sentence bears the claim out. Against: the sentence goes against it. One passage may have both. A passage that speaks of the same subject and shows neither has none: give it with both lists empty.";
+/** What an AI supposes from a sentence is its own, and not the paper's. */
+export const SAYS_ITSELF =
+  "A sentence counts for or against only by what it says itself of what the claim speaks of. What it merely lets one suppose is no evidence, and a passage that does no more than that has neither.";
 export const OF_MANY =
   "Where the claim speaks of many, one case that fits it speaks for it, and one case that doesn't fit speaks against it.";
 export const READ_WHOLE =
   "Read each passage whole before you sort it. What decides may stand in its last sentence, or in one item of several.";
 
-/** Asked before the work, with no paper: which words of a claim can be read in two ways. */
-export const asksReadings = (claim: string, remarks: string): string =>
-  [
-    [`Here is a claim: '${claim.trim().replace(/\.$/, "")}'.`, ...(remarks.trim() === "" ? [] : [remarks.trim()])].join(
-      " ",
-    ),
-    "Passages are to be sorted by it: those that speak for the claim, and those that speak against it. They aren't shown here.",
-    "Which words of the claim can be read in two ways, so that a passage could fall on one side by the one reading, and not on that side by the other? Name at most three. Leave out a word whose meaning is already settled above. Where there is no such word, name none: that is a full answer. The claim itself stays as it is.",
-    `Answer with one JSON object and nothing else, with exactly this field:
-- "readings": [], or a list of {"word": the word, or the few words, as they stand in the claim, "plainest": in a few words, what most readers would take it to mean, "other": in a few words, the second way to read it}`,
-  ].join("\n\n");
-/** Told with the claim: by which reading the work is done, and what to name beside it. */
-export const readAs = ({ word, plainest, other }: Reading, field: string): string =>
-  `'${word}' is read here as: ${plainest}. Name in "${field}" each passage that would fall on another side if it were read as: ${other}, with that side.`;
-
+/** For a passage with sentences on both sides, asked by itself: whether it speaks of two things, or a word has two meanings. */
+export const BOTH_WAYS = [
+  "Say of each passage which of these it is. Each is as good an answer as the others.",
+  '"two_things": it speaks of two things, of which one bears the claim out and the other goes against it. It has sentences on both sides.',
+  '"two_meanings": what it shows is one thing, which bears the claim out by one meaning of a word in the claim and not by another. The meaning that most readers would take decides: give the sentences for that side alone, and name the word with both meanings.',
+  '"one_side": it has sentences on one side at the most, whatever a word is taken to mean.',
+].join("\n");
 /** Beside a passage of which two readings differ. It says of neither whose it is, or that it is at fault. */
 export const twoReadings = (one: string, two: string): string =>
   `Two readings of this passage were given: '${one}' and '${two}'. Either may be right, or neither. Read the passage whole and answer for yourself, giving the sentences that show it.`;

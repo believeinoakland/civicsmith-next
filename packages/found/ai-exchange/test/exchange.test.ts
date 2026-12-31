@@ -16,12 +16,9 @@ import {
   leadOf,
   nearestTo,
   next,
-  otherwiseAt,
-  otherwiseOf,
   outcomeOf,
   outcomeOfTwice,
   rangeOf,
-  readingsIn,
   type Shape,
   type State,
   sentencesOf,
@@ -33,6 +30,7 @@ import {
   tableOf,
   take,
   takeTwice,
+  togetherIn,
   totalsIn,
   twoReadings,
   whatDiffers,
@@ -499,30 +497,25 @@ test("after the end one more question is asked, and its answers are taken one by
   // A reply without words leaves everything as it stood, and is no fault.
   assert.deepEqual(stood((_, given) => [...given.keys()].map((id) => [id]), "").values, [one, none, none]);
 });
-test("readings of a claim: what can't be used is dropped, and a paper that falls otherwise stands beside its answer", () => {
-  const claim = "The council pays for work only after it is done.";
-  const given = [
-    { word: "Pays", plainest: "hands the money over.", other: "is billed" },
-    { word: "pays", plainest: "a", other: "b" },
-    { word: "money", plainest: "a", other: "b" },
-    { word: "done", plainest: "Finished", other: "finished." },
-    { word: "work", plainest: "labour" },
-  ];
-  const { readings, dropped } = readingsIn(JSON.stringify({ readings: given }), claim);
-  assert.deepEqual([readings, dropped], [[{ word: "Pays", plainest: "hands the money over", other: "is billed" }], 4]);
-  assert.deepEqual(readingsIn("None.", claim), { readings: [], dropped: 0 });
-  const side: Shape = { is: "choice", of: ["supports", "against"], orNone: true, isBeside: true };
-  const shape: Shape = { is: "parts", parts: { for: pointed("S1"), [otherwiseAt(0)]: side } };
-  const reply =
-    '{"S1":{"for":["S1.2"],"otherwise_1":"against"},"S2":{"for":[],"otherwise_1":"perhaps"},"S3":{"for":[]}}';
-  const { items } = readReply(
-    reply,
-    papers.map((id) => ({ id, shape })),
-    false,
-  );
-  assert.ok([...items.values()].every(({ findings }) => findings.length === 0));
-  const values = [...items].map(([id, { value }]) => [id, value] as const);
-  assert.deepEqual(otherwiseOf(readings, values)[0]?.otherwise, [{ id: "S1", side: "against" }]);
+test("numbers of one kind that stand side by side in a sentence, and those that make no sum", () => {
+  assert.deepEqual(togetherIn("It had 1,012 books in the hall, 90 in the cellar and 8 in the shed."), {
+    ...{ parts: ["1,012", "90", "8"], unit: "books" },
+  });
+  assert.deepEqual(togetherIn("It took $1,200 from the club and $800 from a neighbor."), {
+    ...{ parts: ["1,200", "800"], unit: "$" },
+  });
+  for (const other of [
+    "It had 40 members in 2045 and 45 in 2046.",
+    "It had 40 members in the spring and 45 in the autumn.",
+    "It rose from 30 books in the hall to 40 in the shed.",
+    "It has room for 30 books in the hall or 40 in the shed.",
+    "A ticket is $30 for adults and $20 for children.",
+    "It is open 12 hours at the depot and 8 at the mill.",
+    "It has 20 desks in the hall, of which 5 in the corner and 3 in the back.",
+    "It has 20 desks in the hall and 3 lamps in the shed.",
+    "It has at least 20 desks in the hall and 30 in the shed.",
+  ])
+    assert.equal(togetherIn(other), null, other);
 });
 test("the sentences nearest to some words, and what the numbers of a column run from and to", () => {
   const sentences = [
