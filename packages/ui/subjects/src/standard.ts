@@ -76,6 +76,7 @@ import {
   placeZone,
   proceedingAt,
   removedSaid,
+  settingAside,
   standardAt,
   type Turned,
   wordFor,
@@ -1132,22 +1133,25 @@ function proposedRow(view: StandardView, held: HeldProposal, more: Bundled["more
     gapless,
     said("screen.standard.not-yet"),
   );
-  const acts = layout(
-    "acts",
-    takingUpHere(view, held),
-    act(OPS.setAsideNormsProposal, {
-      key: id,
-      tone: "quiet",
-      reason: "none",
-      args: () => ({ proposal: id, reason: null }),
-      // Its own form goes with it. What is written in any other stays.
-      then: () => {
-        if (memory.proposal === id) remember(closed(memory));
-      },
-    }),
-  );
+  const acts = [
+    layout("acts", takingUpHere(view, held)),
+    !view.offers(OPS.setAsideNormsProposal)
+      ? null
+      : settingAside(id, (reasonIn) =>
+          act(OPS.setAsideNormsProposal, {
+            key: id,
+            tone: "quiet",
+            reason: "own",
+            args: (given) => ({ proposal: id, reason: reasonIn(given) }),
+            // Its own form goes with it. What is written in any other stays.
+            then: () => {
+              if (memory.proposal === id) remember(closed(memory));
+            },
+          }),
+        ),
+  ];
   return together(
-    machine ? machineWork(called(by), what, acts) : layout("box", what, called(" · "), called(by), acts),
+    machine ? machineWork(called(by), what, ...acts) : layout("box", what, called(" · "), called(by), ...acts),
     takingUpForm(view, held, more),
   );
 }

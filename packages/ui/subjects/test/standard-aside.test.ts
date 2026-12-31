@@ -82,10 +82,16 @@ test("one set aside is taken up as an open one is, by its form where it leaves s
 });
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-test("setting one aside closes its own form, and leaves what is written in any other", () => {
+test("setting one aside keeps why where the member says so, closes its own form, and leaves what is written in any other", () => {
   const after = (proposal: string) => {
     const page_ = drawn(page(open("p1", imposition)), { is: "unreached" }, { proposal, kind: "policy" });
-    page_.of(OPS.setAsideNormsProposal)[0]?.then?.({});
+    const [setting] = page_.of(OPS.setAsideNormsProposal);
+    // Why is the member's to say or to leave out.
+    assert.deepEqual(
+      ["Not this city.", " "].map((typed) => setting?.args({ typed: () => typed })),
+      ["Not this city.", null].map((why) => ({ proposal: "p1", reason: why })),
+    );
+    setting?.then?.({});
     return page_.remembered.map((one) => [one.proposal, one.kind]);
   };
   assert.deepEqual([after("p1"), after("p2"), after("")], [[["", ""]], [], []]);
