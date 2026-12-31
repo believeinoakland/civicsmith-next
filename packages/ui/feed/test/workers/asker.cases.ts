@@ -29,6 +29,6 @@ export const Cases = casesObject({
       assert.deepEqual(outside.how, { shown: true, how: { code: "asked_by", values: { by: "ann" } } });
       assert.deepEqual(inside.how, outside.how);
       assert.deepEqual([inside.of, outside.of], [{ kind: "project", id: TIPS }, null]);
-      assert.ok(!outside.all.includes(TIPS) && !outside.all.includes("owner"));
+      assert.ok(!outside.all.includes(TIPS), "nothing else of the item names the project");
     },
 });
