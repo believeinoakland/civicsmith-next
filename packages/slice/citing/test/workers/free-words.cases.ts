@@ -250,4 +250,30 @@ export const Cases = casesObject({
       assert.equal(await removes("ann"), "accepted");
       assert.equal(isKept(), false);
     },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:m3nb22 — A count is a disclosure
+  "why a member set an AI's account aside themselves goes with the version that they expunge, and they still read that they did":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.document(LETTER);
+      const question = await asked(w, "Was the port billed once?");
+      const proposal = await suggested(w, "ai", question, legsOn(document, "Zanzibar wrote it."), { name: "Taken" });
+      await w.done("bo", setAsideSuggestedVersion, { proposal, reason: "The mayor denies it." });
+      const { proposal: content } = proposed(question, legsOn(document, "The clerk wrote it."), { name: "Taken" });
+      await w.done("ann", acceptSuggestedVersion, { proposal, taken: { uptake: "edited", content } });
+      w.here.blind.add("bo");
+      w.here.hold = "elsewhere";
+      await w.done("bo", expungeFromQuestion, {
+        ...{ question, seen: (await w.read(question)).seen, reason: "It is secret." },
+        places: [{ at: "version", version: "Taken" }],
+        ground: { ground: "confidential" },
+      });
+      assert.deepEqual(await told(w, "bo", question, true), []);
+      assert.deepEqual(await told(w, "ann", question, true), [["", "Zanzibar wrote it.", null]]);
+      assert.equal(JSON.stringify(TABLES.map(w.rows)).includes("The mayor"), false);
+      const { items } = await w.done("bo", questionHistory, { question, after: null, limit: 10 });
+      const his = items.filter(({ by }) => by === "bo").map(({ did }) => did);
+      assert.deepEqual(his, ["expunged", "suggestion_set_aside"]);
+    },
 });

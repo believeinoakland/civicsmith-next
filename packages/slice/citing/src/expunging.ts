@@ -121,6 +121,9 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     putAgain(tx, row, { ...left, taken: left.taken ?? by, isLeft: true });
     return gone;
   };
+  /** An account without why the call set it aside itself, which is its own words and goes, whatever keeps the rest. */
+  const withoutOwn = (one: Suggested): Suggested =>
+    one.aside?.by === ctx.caller && one.aside.reason !== null ? { ...one, aside: { ...one.aside, reason: null } } : one;
   /** `kept` is why an AI's own words stay, `null` where they go too: a hold that stands elsewhere in the team. */
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   const write = (tx: Transaction, hold: HoldAnswer, kept: "hold_in_place" | "hold_unknown" | null) => {
@@ -130,18 +133,14 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     const { held, suggested } = sorted(state, ctx, before, places);
     const isRaisedInRuns = holdsRunWords(state.given.held, before.id);
     let isAnyAis = suggested.some(({ machine }) => machine);
-    const staying = new Set<string>();
     for (const { proposal } of suggested) {
       // As it is held, and not as the call is told it, which may be without the AI's words that stand beside a member's.
       const [one] = rowsOf(tx, sql`SELECT * FROM ${SUGGESTED} WHERE proposal = ${proposal}`);
       if (kept !== null && one !== undefined && readsAllOf(state, ctx, one) && ofTheAi(before, one) !== null)
         return refuse(kept);
-      // Why the call set it aside itself is its own, and goes.
-      const aside = one?.aside?.by === ctx.caller ? { ...one.aside, reason: null } : (one?.aside ?? null);
-      const left = kept === null || one === undefined ? null : ofTheAi(before, { ...one, aside });
+      const left = kept === null || one === undefined ? null : ofTheAi(before, withoutOwn(one));
       const made = before.versions.findLast(({ suggested }) => suggested?.proposal === proposal);
       const gone = left === null ? goes(tx, proposal, before.id, hold) : goesBut(tx, left, made, hold);
-      if (left !== null) staying.add(proposal);
       if (!gone.ok) return gone;
     }
     // What was removed of an account that not everybody who sees the question may see, as none in an AI's words may, is told
@@ -150,8 +149,8 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
     // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
     const went = suggested.map((one) => ({ ...lineOf(state, one), stands: false }));
-    for (const { proposal, limited } of went)
-      if (!staying.has(proposal)) suggestionGone(state.given.writing, tx, before.id, proposal, limited);
+    // The history tells of one of which a hold keeps an AI's words as of one that is gone.
+    for (const { proposal, limited } of went) suggestionGone(state.given.writing, tx, before.id, proposal, limited);
     const apart = went.filter(
       ({ over, limited, made }) =>
         made !== null || over !== null || !limited.every((limit) => seenByAll(before.limitedTo, limit)),
@@ -187,9 +186,10 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
       if (made === undefined && !isLeft && !isNoted) continue;
       // What an AI wrote there of its own bars the act where the member is told it, so that nobody is told that words went
       // which they can still read; else it stays in silence, without what a member made theirs.
-      const left = kept === null ? null : ofTheAi(before, one, made === undefined);
-      if (kept !== null && left !== null && (made !== undefined || isNoted) && isToldAll(state, ctx, one))
-        return refuse(kept);
+      const isTold = isToldAll(state, ctx, one);
+      const left = kept === null ? null : ofTheAi(before, isTold ? one : withoutOwn(one), made === undefined);
+      if (kept !== null && left !== null && (made !== undefined || isNoted) && isTold) return refuse(kept);
+      suggestionGone(state.given.writing, tx, before.id, one.proposal, legsLimit(state.given.held, one.legs));
       if (left === one) {
         leaveSuggested(tx, one.proposal);
         continue;
@@ -197,8 +197,6 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
       const gone = left === null ? goes(tx, one.proposal, before.id, hold) : goesBut(tx, left, made, hold);
       if (!gone.ok) return gone;
       isAnyAis ||= one.machine;
-      if (left !== null) continue;
-      suggestionGone(state.given.writing, tx, before.id, one.proposal, legsLimit(state.given.held, one.legs));
     }
     forgetLegs(tx, now);
     // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
