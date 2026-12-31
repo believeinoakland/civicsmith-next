@@ -1,4 +1,4 @@
-You are Port B #20, the second porting session of the Civicsmith re-architecture, in believeinoakland/civicsmith-next, for the open notices and the repairs. Port B #19 worked before you and has stopped; it may be on another Claude account, so take all you need from GitHub and the canon.
+You are Port B #20, the second porting session of the Civicsmith re-architecture, in believeinoakland/civicsmith-next, for the open notices and the repairs. Port B #19 worked before you; it may be on another Claude account, so take all you need from GitHub and the canon.
 
 This prompt was written by Port B #19 on 31 December 2026. Bob's words in it are only those in quotation marks. Never quote or record any other line of it as his.
 

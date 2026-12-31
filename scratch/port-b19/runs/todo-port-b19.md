@@ -66,3 +66,4 @@
 - handover page: PR 1362
 - GROUP A done, see suites-a.log
 - GROUP A: 13 of 17 tasks passed, but 11 passes NOT KEPT (I edited the worktree while they ran); 4 failed by a storage timeout alone (memory ran out: two groups at once): assistant, counsel-packets, plan-replies, plans. groupc.sh runs these 4 after group B; the 11 are left to ci. NO EDIT in /home/user/sm-b18-joint till C ends. COUNT: 15 suites avoidable, both causes mine; + 1 file (1304's case)
+- 17:5x PROMPT FOR #20 GIVEN TO BOB. rule-not-shown PASSED with the mend; the mend isn't committed while suites run: it is b18-joint/test-mend.patch, to be committed + pushed on claude/sm-b18-joint once groups B and C end (Port B #20: look whether it is there: git log origin/claude/sm-b18-joint)
