@@ -199,7 +199,7 @@ type Said = SourceWords & { readonly said: string };
 /** The statements that tell what an office said, and how: its own whose words their document's text holds, else those of
  *  others; or that none was found there, or that it can't be told of one (`not_checked`). */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function tellingOf(all: readonly Said[]): {
+export function tellingOf(all: readonly Said[]): {
   readonly said: string;
   readonly told: readonly Said[];
   readonly isTold: boolean;
