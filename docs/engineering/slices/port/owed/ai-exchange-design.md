@@ -556,7 +556,7 @@ He judged them blind on a private page: would a reader learn exactly the same fr
 | The key | 3 |
 | Opus | 8 |
 
-- **The key was wrong on six.** The writer had changed one word for another of the same meaning ("ended" and "closed", "increased" and "raised") and called it a change. Opus and Bob both read them as the same. So by these six, five of Opus' ten answers (§23) had been marked wrong for being right.
+- **The key was wrong on six.** The writer had changed one word for another of the same meaning ("ended" and "closed", "increased" and "raised") and called it a change. Opus and Bob both read them as the same. So four of the five answers of Opus that the key had marked wrong (§23) are right; the fifth hangs on one of the two below.
 - **On two he sees a change where Opus sees none** ("voluntarily" and "willingly"; a sentence turned from what a judge allows to what influences a judge's conduct).
 - **On one he saw none where there is one:** cross members "perpendicular" to a wall became "parallel" to it. Opus and the key have the change. *Read by the session as overlooked, for him to overturn.*
 
