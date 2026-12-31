@@ -135,9 +135,13 @@ function isShortened(whole: string, sought: string): boolean {
   return given.length > 0;
 }
 
-/** A piece without the numbers that a court's paper has at the start of its lines, and those of its notes. */
+/** A piece without the numbers that a court's paper has at the start of its lines, and those of its notes, which a file
+ *  often gives as plain figures right after a word ("ten days2 of this order"). */
 const unnumbered = (piece: string): string =>
-  piece.replace(/^[^\S\n]*\d{1,3}(?=\s|$)/gmu, "").replace(/[\u00b2\u00b3\u00b9\u2070-\u2079]+/gu, "");
+  piece
+    .replace(/^[^\S\n]*\d{1,3}(?=\s|$)/gmu, "")
+    .replace(/[\u00b2\u00b3\u00b9\u2070-\u2079]+/gu, "")
+    .replace(/(?<=\p{L}{2}[.,;:'"\u2019\u201d)]{0,2})\d{1,2}(?![\p{L}\d])/gu, "");
 
 /** Whether a text has the words, `null` where it lacks them and wasn't read whole, or has them parted, or only within
  *  longer ones. */

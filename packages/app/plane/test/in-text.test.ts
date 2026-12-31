@@ -50,6 +50,9 @@ test("words within a longer word or number aren't the paper's, and a court's lin
   const order = read("4  the City shall file\n5  its answer within ten days\u00b2 of this order");
   assert.equal(hasWords(order, "the City shall file its answer within ten days of this order"), null);
   assert.equal(hasWords(order, "the City shall file its answer within six days of this order"), false);
+  const noted = read("The City shall answer within ten days2 of this order.3 It may appeal.");
+  assert.equal(hasWords(noted, "within ten days of this order. It may appeal."), null, "the numbers of its notes");
+  assert.equal(hasWords(noted, "within six days of this order"), false);
 });
 
 const view = heldView();
