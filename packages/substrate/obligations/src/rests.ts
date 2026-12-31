@@ -334,7 +334,7 @@ function lateStands(
   const trigger = json<OccurrenceTrigger>(row.trigger);
   if (trigger.kind === "event") {
     const event = eventOf(state.time, ctx, trigger.ref);
-    const { governing = null, statusBy } = event.ok ? eventRests(event.value) : { statusBy: null };
+    const { governing = null, statusBy } = event.ok ? eventRests(state, ctx, event.value) : { statusBy: null };
     if (governing !== (rests.governing ?? null) || statusBy !== (rests.status ?? null)) return false;
   }
   const named = (lines: readonly LineBy[] | null) => canonical(lines?.map(({ line }) => line) ?? []);
@@ -379,7 +379,7 @@ function amountsSeen(
   const event = eventOf(state.time, ctx, trigger.ref);
   if (!event.ok) return {};
   // Merged into another since, it is that one, under whose id its amounts may be held.
-  const ids = idsOfEvent({ ref: event.value.id }, eventRests(event.value));
+  const ids = idsOfEvent({ ref: event.value.id }, eventRests(state, ctx, event.value));
   return { heldAgainst: heldAgainst(liesTo(state, ctx, amounts.condition, ids)) };
 }
 
@@ -462,6 +462,8 @@ export type Said = Pick<Rests, "match" | "evidence"> & {
   readonly lies: Lies["lies"] | undefined;
   readonly isCalledOff: boolean;
   readonly isBetween: boolean;
+  /** That it came to it by a day that the passage cited for it was found not to give, of what is so now alone. */
+  readonly isDayUnfound?: boolean;
 };
 const saidBy = (row: Record<string, unknown>): Said => {
   const { match, evidence, amounts, calledOff, between, ...rests } = json<Rests>(row.rests);
@@ -494,7 +496,8 @@ export function causeOf(last: Said | undefined, now: Said): TransitionCause {
   if (last.lies !== now.lies || last.isCalledOff !== now.isCalledOff) return "source_changed";
   const isPassed = now.state === "overdue" || now.evidence?.bare === true || now.match?.isUnsure === true;
   const isUnmet = ({ match, evidence }: Said) => match === null && evidence === null;
-  if (last.state === "pending" && now.isBetween && isUnmet(now)) return "due_may_have_passed";
+  const mayHavePassed = now.isBetween || now.isDayUnfound === true;
+  if (last.state === "pending" && mayHavePassed && isUnmet(now)) return "due_may_have_passed";
   if ((last.state === "pending" || (last.isBetween && isUnmet(last))) && isPassed) return "due_passed";
   // The same match, of which it can't be told any more: its day moved, or a figure that it was paid by was withdrawn.
   const isDoubted = now.match?.isUnsure === true && last.match !== null && last.match.isUnsure !== true;

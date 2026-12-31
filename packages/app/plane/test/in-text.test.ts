@@ -34,6 +34,25 @@ test("words are found however lines, quotes and dashes are written, and an inven
     "a page's foot is between",
   );
   assert.equal(hasWords(paged, "may lease a pier for up to ninety years, but no longer."), false);
+  assert.equal(hasWords(bylaw, "The Harbour Master may lease a pier * * * ten years"), null, "stars leave out too");
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("words within a longer word or number aren't the paper's, and a court's line numbers part none", () => {
+  const rules = read("§ 12. The Board—may release a pier under 2.20.080 for $5,000,000.");
+  for (const within of ["§ 1", "The Board may re", "lease a pier", "under 2.20", "for $5,000"])
+    assert.equal(hasWords(rules, within), null, within);
+  for (const own of ["§ 12", "may release a pier", "2.20.080", "$5,000,000"])
+    assert.equal(hasWords(rules, own), true, own);
+  assert.equal(hasWords(read("§ 12a. A pier is let."), "§ 12"), null);
+  assert.equal(hasWords(read("§ 12(a). A pier is let."), "§ 12"), true);
+  assert.equal(hasWords(read("港務長可以出租碼頭。"), "出租碼頭"), true, "a script that parts no words");
+  const order = read("4  the City shall file\n5  its answer within ten days\u00b2 of this order");
+  assert.equal(hasWords(order, "the City shall file its answer within ten days of this order"), null);
+  assert.equal(hasWords(order, "the City shall file its answer within six days of this order"), false);
+  const noted = read("The City shall answer within ten days2 of this order.3 It may appeal.");
+  assert.equal(hasWords(noted, "within ten days of this order. It may appeal."), null, "the numbers of its notes");
+  assert.equal(hasWords(noted, "within six days of this order"), false);
 });
 
 const view = heldView();
@@ -69,6 +88,11 @@ test("where a day may stand in the words and can't be read surely, it isn't told
     "Posted September 14, 2026, for the 15th",
     "Sitting of 15 and 16 September 2026",
     "S\u00e9ance du 15 septembre 2026",
+    "Audiencia el quince de septiembre",
+    "Posted September 14, 2026. La audiencia se celebra en la alcald\u00eda el quince de septiembre",
+    "\u4e5d\u6708\u5341\u4e94\u65e5\u958b\u6703",
+    "Posted September 14, 2026, for the Tuesday after",
+    "The City shall answer within 30 days of this order.",
   ])
     assert.equal(givesDay(read(words), typed, view), null, words);
   const early = { value: "2026-09-15T01:30", precision: "minute", zone: "UTC" } as const;

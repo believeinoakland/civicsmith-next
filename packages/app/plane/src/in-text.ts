@@ -55,19 +55,53 @@ function textAt(text: TextKeeping, ctx: CallContext, passages: readonly CitedPas
 
 /** Between two pieces of a text, which no text has. */
 const SEAM = "\0";
-/** Words as they are compared: with no space, since a line's end and a file's own parts put some where none is written and
- *  none where one is; with no hyphen between letters, which a line's end puts there too; in small letters, and without the
- *  brackets by which whoever quotes marks one that they changed; and with one form of each quote, dash and joined letter. */
-const plainly = (words: string): string =>
+/** Where a space stood, or a dash between two words: what is compared goes without it, and by it is told where a word ends. */
+const GAP = "\u0001";
+/** Words as they are compared, but for their gaps: with no hyphen between letters, which a line's end puts there too; in
+ *  small letters, and without the brackets by which whoever quotes marks one that they changed; and with one form of each
+ *  quote, dash and joined letter. */
+const spelled = (words: string): string =>
   words
     .normalize("NFKC")
     .toLowerCase()
-    .replace(/[\s\u00ad\u200b-\u200d\u2060\ufeff]+/gu, "")
+    .replace(/[\u00ad\u200b-\u200d\u2060\ufeff]+/gu, "")
+    .replace(/\s+/gu, GAP)
     .replace(/[\u2018\u2019\u201b\u02bc]/gu, "'")
-    .replace(/[\u201c\u201d\u201f]/gu, '"')
+    .replace(/[\u201c-\u201f\u00ab\u00bb\u300c-\u300f]/gu, '"')
+    .replace(/(?<=\p{L})[\u2012-\u2015](?=\p{L})/gu, GAP)
     .replace(/[\u2010-\u2015\u2212]/gu, "-")
     .replace(/[[\]]/gu, "")
-    .replace(/(?<=\p{L})(\0?)-(\0?)(?=\p{L})/gu, "$1$2");
+    .replace(/(?<=\p{L}[\0\u0001]*)-(?=[\0\u0001]*\p{L})/gu, "");
+/** The same without them, since a line's end and a file's own parts put some where none is written and none where one is. */
+const plainly = (words: string): string => spelled(words).replaceAll(GAP, "");
+
+/** What is one word or one number: letters, of a script that parts its words, or figures, with a letter after them ("12a"),
+ *  or with more of them after a mark ("2.20.080", "5,000"). */
+const ONE =
+  /(?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}])\p{L}\p{M}*)+|\d+(?:[.,-]\d+)*\p{L}?/gu;
+/** How far beside a place one is looked for. */
+const NEAR = 40;
+/** Whether some words stand in a text, `spelled`, from the start of a word to the end of one: "§ 1" isn't in "§ 12". */
+function standsIn(text: string, sought: string): boolean {
+  let whole = "";
+  const parted = new Set<number>();
+  for (const part of text.split(/[\0\u0001]+/u)) {
+    whole += part;
+    parted.add(whole.length);
+  }
+  const isCut = (at: number): boolean => {
+    if (parted.has(at)) return false;
+    let [from, to] = [at, at];
+    while (from > 0 && at - from < NEAR && !parted.has(from)) from -= 1;
+    while (to < whole.length && to - at < NEAR && !parted.has(to)) to += 1;
+    return [...whole.slice(from, to).matchAll(ONE)].some(
+      (one) => from + one.index < at && at < from + one.index + one[0].length,
+    );
+  };
+  for (let at = whole.indexOf(sought); at >= 0; at = whole.indexOf(sought, at + 1))
+    if (!isCut(at) && !isCut(at + sought.length)) return true;
+  return false;
+}
 
 /** How far apart two parts of one passage may stand: a page's foot and the next one's head. */
 const BETWEEN = 200;
@@ -89,9 +123,11 @@ function isParted(plain: string, sought: string): boolean {
   }
   return false;
 }
+/** By what words say that they leave something out. */
+const LEFT_OUT = /\.{3,}|\*{3,}/u;
 /** Whether all that the words give stands in the text in their order, where they say that they leave something out. */
 function isShortened(whole: string, sought: string): boolean {
-  const given = sought.split(/\.{3,}/u).filter((one) => one !== "");
+  const given = sought.split(LEFT_OUT).filter((one) => one !== "");
   let at = 0;
   for (const one of given) {
     const found = whole.indexOf(one, at);
@@ -101,27 +137,65 @@ function isShortened(whole: string, sought: string): boolean {
   return given.length > 0;
 }
 
-/** Whether a text has the words, `null` where it lacks them and wasn't read whole, or has them parted. */
+/** A piece without the numbers that a court's paper has at the start of its lines, and those of its notes, which a file
+ *  often gives as plain figures right after a word ("ten days2 of this order"). */
+const unnumbered = (piece: string): string =>
+  piece
+    .replace(/^[^\S\n]*\d{1,3}(?=\s|$)/gmu, "")
+    .replace(/[\u00b2\u00b3\u00b9\u2070-\u2079]+/gu, "")
+    .replace(/(?<=\p{L}{2}[.,;:'"\u2019\u201d)]{0,2})\d{1,2}(?![\p{L}\d])/gu, "");
+
+/** Whether a text has the words, `null` where it lacks them and wasn't read whole, or has them parted, or only within
+ *  longer ones. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function hasWords({ pieces, isWhole }: Read, words: string): boolean | null {
   const sought = plainly(words).replace(/^["'.]+|(?:["']|\.{3,})+$/gu, "");
   if (sought === "") return null;
-  const plain = plainly(pieces.join(SEAM));
+  const text = spelled(pieces.join(SEAM));
+  const plain = text.replaceAll(GAP, "");
   const whole = plain.replaceAll(SEAM, "");
-  if (whole.includes(sought)) return true;
-  return !isWhole || isParted(plain, sought) || isShortened(whole, sought) ? null : false;
+  const isIn = whole.includes(sought);
+  if (isIn && standsIn(text, sought)) return true;
+  if (!isWhole || isIn || isParted(plain, sought) || isShortened(whole, sought)) return null;
+  return plainly(pieces.map(unnumbered).join("\n")).includes(sought) ? null : false;
 }
 
-/** Whether a text names a month, by the words of a language, `null` where it holds none. A name in small letters that the
- *  language writes with a capital is another word ("the Board may"). */
+/** Whether a text names a month or a day of the week, by the words of a language, `null` where it holds none. A name in
+ *  small letters that the language writes with a capital is another word ("the Board may"). */
 function namesMonth(view: View, text: string): boolean | null {
   const held = languageWords(view);
   if (!held.ok) return null;
-  const words = [...held.words.words.months, ...held.words.words.month_abbreviations].map(({ pattern }) => pattern.re);
+  const { months, month_abbreviations, weekdays } = held.words.words;
+  const words = [...months, ...month_abbreviations, ...weekdays].map(({ pattern }) => pattern.re);
   const month = new RegExp(`(?<!\\p{L})(?:${words.join("|")})(?!\\p{L})`, "giu");
   const isSmall = words.some((word) => /^\p{Ll}/u.test(word));
   return [...text.matchAll(month)].some(([name]) => isSmall || !/^\p{Ll}/u.test(name));
 }
+
+/** The fewest words by which it is told whether a text is in a language, more of them where it names a day in that
+ *  (`NAMED`), as a heading does; and the share of them that its small words are at least where it is: of a paper's
+ *  sentences in English about a third, and of one in another language next to none. */
+const TELLING = 3;
+const NAMED = 8;
+const SHARE = 0.12;
+/** Whether a text, without the dates found in it, may be in another language than the one whose words are held, or partly:
+ *  a day named there in words is found by none of them. What has too few words to tell is taken to be in it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isForeign(view: View, text: string, fewest: number): boolean {
+  const held = languageWords(view);
+  if (!held.ok) return true;
+  const { articles, continuation_words, connectors, sentence_words } = held.words.words;
+  const small = [...articles, ...continuation_words, ...connectors, ...sentence_words].map(({ pattern }) => pattern.re);
+  const isSmall = new RegExp(`^(?:${small.join("|")})$`, "iu");
+  // A letter of a script that the words held aren't written in counts as a word, since such a script may part none.
+  const words = text.match(/\p{Script=Latin}+|\p{L}/gu) ?? [];
+  if (words.length < fewest) return false;
+  // One letter alone is a small word of many languages.
+  return words.filter((word) => word.length > 1 && isSmall.test(word)).length < words.length * SHARE;
+}
+
+/** The signs by which a day or a month is written in Chinese, Japanese and Korean. */
+const DAY_SIGN = /[\u6708\u65e5\u865f\u53f7\uc6d4\uc77c]/u;
 
 /** Figures joined as a day may be in a form that no matcher reads surely, as "14.9.2026". */
 const LIKE_A_DATE = /\d{1,4}\s?[./-]\s?\d{1,2}\s?[./-]\s?\d{1,4}/u;
@@ -154,15 +228,16 @@ function mayStand(rest: string, day: string): boolean {
 }
 
 /** Whether a text gives the day of a date, in any form in which the language of the team's place writes one. It is found
- *  not to only where the text was read whole, every date in it is told surely, and nothing else there looks like one: a
- *  month's name beside a day in words is told as neither. */
+ *  not to only where the text was read whole, in that language, every date in it is told surely, and nothing else there
+ *  looks like one or sets a day: a month's name beside a day in words, a day of the week, or "within 30 days", by which a
+ *  day is counted, is told as neither. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
 export function givesDay({ pieces, isWhole }: Read, date: DateTime, view: View): boolean | null {
   const made = matchersOf(view);
   const days = daysOf(date);
   if (!made.ok || days === null) return null;
-  const { dates } = made.matchers;
+  const { dates, periods } = made.matchers;
   const apart = pieces.join("\n");
   const found: readonly DateMatched[] = dates(apart);
   const isGiven = (all: readonly DateMatched[]) => days.every((day) => all.some((one) => one.date === day));
@@ -186,7 +261,10 @@ export function givesDay({ pieces, isWhole }: Read, date: DateTime, view: View):
     from = end;
   }
   rest += apart.slice(from);
-  return namesMonth(view, rest) !== false || LIKE_A_DATE.test(rest) || mayStand(rest, day) ? null : false;
+  if (namesMonth(view, rest) !== false || LIKE_A_DATE.test(rest) || DAY_SIGN.test(rest)) return null;
+  const isCounted = periods(apart).some(({ limit }) => limit !== null);
+  const fewest = found.some(({ words }) => /\p{L}{3}/u.test(words)) ? NAMED : TELLING;
+  return isCounted || mayStand(rest, day) || isForeign(view, rest, fewest) ? null : false;
 }
 
 const PLAIN: Readonly<Record<string, string>> = { ß: "ss", æ: "ae", œ: "oe", ø: "o", đ: "d", ð: "d", ł: "l", þ: "th" };

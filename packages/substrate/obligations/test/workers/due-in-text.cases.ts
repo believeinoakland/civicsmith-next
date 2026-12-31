@@ -9,14 +9,17 @@ import {
   readObligation,
   registerDayReader,
   reviseObligation,
+  transitionsFor,
 } from "../../contract.ts";
 import {
   act,
+  at,
   captured,
   day,
   entity,
   event,
   fields,
+  firePass,
   looked,
   norm,
   page,
@@ -75,6 +78,30 @@ export const Cases = casesObject({
       given.days = ["2026-02-10"];
       await revise(mistyped, by("2026-02-10"));
       assert.deepEqual((await told(mistyped))[0], true);
+    },
+
+  // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
+  "once a day that its passage doesn't give has passed, the change recorded says that the day it may have been due did":
+    async (s) => {
+      const w = await world(s, {
+        before: (obligations) => void value(registerDayReader(obligations, async () => false)),
+      });
+      const n = await norm(w);
+      const due = { basis: "rule", statedBy: "law", norm: null, date: day("2026-04-20"), cites: page(captured(w)) };
+      const given = { fields: fields(await entity(w), n, { due }), clause: "§ 12" };
+      const { obligation } = await wrote(w, declareObligation, given);
+      await firePass(w);
+      at(w, "2026-04-22T16:00:00Z");
+      await firePass(w);
+      const asked = { obligation, occurrence: null, knownOn: null, after: null, limit: 50 };
+      const { items } = value(await transitionsFor(w.obligations, w.ctx.ann, asked));
+      assert.deepEqual(
+        items.map(({ state, cause }) => [state, cause]),
+        [
+          ["pending", "first_derived"],
+          ["undetermined", "due_may_have_passed"],
+        ],
+      );
     },
 
   // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one

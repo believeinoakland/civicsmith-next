@@ -53,7 +53,7 @@ export function ofEvent(state: ObligationsState, ctx: CallContext, held: Held, r
       : NONE;
   if (given.kind !== "event" || event.value.kind !== given.eventKind) return NONE;
   if (!namesEntity(event.value, entityIds(state, ctx, given.entity))) return NONE;
-  return { trigger: eventTrigger(event.value), resting: eventRests(event.value), unread: [] };
+  return { trigger: eventTrigger(event.value), resting: eventRests(state, ctx, event.value), unread: [] };
 }
 
 /** One item of a trigger source for an obligation, whatever its date is now, or `null` where the source answers none to

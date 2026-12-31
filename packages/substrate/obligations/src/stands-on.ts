@@ -83,7 +83,7 @@ export function standsOnRead(
   // How an event lies to the condition, whether it set one running or lies outside.
   const ref = occurrence === null ? outside : occurrence.trigger.kind === "event" ? occurrence.trigger.ref : null;
   const event = ref === null ? null : eventOf(state.time, ctx, ref);
-  const resting = event?.ok ? eventRests(event.value) : null;
+  const resting = event?.ok ? eventRests(state, ctx, event.value) : null;
   const governing = resting?.governing ?? null;
   if (ref !== null) take([ref]);
   if (event?.ok) {
