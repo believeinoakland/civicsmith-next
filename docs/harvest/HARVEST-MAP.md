@@ -2172,6 +2172,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1314** [What goes back to an AI is only what code can prove and can't mend](rulings/1314.md). 31 December, Bob
 - **1315** [How a task is worded to an AI is the session's to decide](rulings/1315.md). 31 December, a session, after a question of Bob's
 - **1316** [Tests may tell an AI other rules; the approved rules change only at the end](rulings/1316.md). 31 December, Bob
+- **1317** [For evidence for and against a claim, an AI is asked twice and the answers are compared](rulings/1317.md). 31 December, Bob
 
 ### Leaning, not yet firm
 
