@@ -11,6 +11,8 @@ One module takes a piece of writing or judging work through four stages (Bob, it
 3. **Another AI,** where that is justified and one is available. Its answer is coded with the others.
 4. **The member,** if the requirements are still not met: the results so far, with the elements that fall short, for their answer.
 
+**Each stage costs more than the one before it, so each is there to spare the next.** Bob, 31 December: "it's important to appreciate that we want to keep overall costs down as we try to get a correct answer quickly and only fall back to human interaction if necessary." What is measured is therefore the cost and the time of a *right* answer, over the whole exchange, and not of a call. Looks at several sentences go out in one call where that serves as well, and none is made for what code has settled.
+
 Civicsmith does what code can do, so an AI is asked for judgment and wording alone. The module is used by the Assistant, by our tests and by a team's own tester.
 
 It covers the steps in which an AI writes or judges (`compose` and `mend` today). Looking through the record with tools stays as it is: of Luna's 239 faults only four came from reading too little. Pictures of pages use the same module later (§9).
@@ -28,7 +30,7 @@ It covers the steps in which an AI writes or judges (`compose` and `mend` today)
 | **The items to answer, one by one,** with their choices, "neither" among them | the kind of work | Leaving something out unseen |
 | **What was looked for and not found** | the log of looks | Taking silence for absence |
 
-- **The brief says only what the record holds,** each thing with where it stands. What an AI read out of a page and no member confirmed is marked so. *Tradeoff:* a label that is wrong misleads every AI that reads it, where a raw page wouldn't have.
+- **The brief says only what the record holds,** each thing with where it stands. What an AI read out of a page and no member confirmed is marked so. *Tradeoff:* a label that is wrong misleads every AI that reads it, where a raw page wouldn't have. So a label is made from what the record states, never guessed; where two things in the record disagree, there is no label, and that is said; each label is given beside the source's own first lines, never in their place; and the tests try some wrong labels, to see whether an AI follows them or notices.
 - **It is made as far as possible when a document comes in,** once and by code, and not while a member waits. Whether an AI should prepare more then (what each paper is about, say) is left open: it costs tokens for papers that nobody asks about.
 - **It obeys the limits** that hold for the member: what they may not see isn't in it, and isn't hinted at.
 - **The order matters to a small model:** what bears most on the question first, and the question again at the end. That is a matter for the dialect (§9).
