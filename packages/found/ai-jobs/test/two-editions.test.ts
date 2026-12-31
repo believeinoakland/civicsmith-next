@@ -2,9 +2,10 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { begin, type Message, next, outcomeOf, take } from "@civicsmith/found-ai-exchange";
+import { begin, next } from "@civicsmith/found-ai-exchange";
 import { type Document, twoEditions } from "../contract.ts";
 import { sharedBy, whatDiffers, wordsApart } from "../src/compare.ts";
+import { drive, inTurn, onlyJob } from "./driven.ts";
 import { HANDED, pinOf } from "./pin.ts";
 
 const edition = (id: string, title: string, sentences: readonly string[]): Document => ({
@@ -34,18 +35,10 @@ function made(first: Document, second: Document) {
   assert.ok(job.ok);
   return job;
 }
-/** Drives a job to its end, each message answered in turn, and the last answer given again as often as it is asked for. */
+/** Drives a matter of one message to its end, each message answered in turn. */
 function driven(first: Document, second: Document, ...replies: readonly unknown[]) {
-  const { job, resultOf } = made(first, second);
-  let state = begin(job);
-  const sent: Message[] = [];
-  for (let message = next(job, state); message !== null; message = next(job, state)) {
-    sent.push(message);
-    state = take(job, state, message.id, JSON.stringify(replies[Math.min(sent.length, replies.length) - 1]));
-  }
-  const outcome = outcomeOf(job, state);
-  assert.ok(outcome !== null);
-  return { sent, outcome, result: resultOf(outcome) };
+  const all = drive(made(first, second), inTurn(...replies));
+  return { sent: all.sent, outcome: all.first[0] ?? null, result: all.result };
 }
 const done = (label: string, as: string | null = null, was: string | null = null, now: string | null = null) => ({
   ...{ label, as, was, now },
@@ -59,7 +52,7 @@ const QUESTION = `P1 and P2 are the first and the second edition of one text. Ea
 
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 test("the first message, to the letter, and the version that its words have", () => {
-  const { job } = made(OLD, NEW);
+  const job = onlyJob(made(OLD, NEW));
   const first = next(job, begin(job));
   assert.equal(first?.told, "The rules.");
   assert.equal(
@@ -93,7 +86,7 @@ Answer with one JSON object and nothing else, with exactly these fields:
   );
   assert.deepEqual(
     [job.version, pinOf(job, new Map())],
-    ["1", "70de6d1d932aba37296d63c1c4b76b34f7daf6c31ac03fd67172d713203294be"],
+    ["2", "70de6d1d932aba37296d63c1c4b76b34f7daf6c31ac03fd67172d713203294be"],
   );
 });
 
@@ -104,8 +97,8 @@ test("the program's own label holds for what stands in both, and the words that 
     ...{ E1: done("moved", "F3"), E2: done("changed", "F2", "E2. the FEE is $5 a day", "$7 a day") },
     ...{ E3: done("same"), E5: done("gone", null, "Dogs stay outside."), E6: done("same") },
   });
-  assert.deepEqual([sent.length, outcome.ended], [1, "met"]);
-  assert.deepEqual(outcome.putRight, {
+  assert.deepEqual([sent.length, outcome?.ended], [1, "met"]);
+  assert.deepEqual(outcome?.putRight, {
     form: { mark_taken_off: 1, spelling: 1, idle_part_dropped: 1 },
     source: { label_from_source: 2, filled_from_source: 1, words_that_differ: 1 },
   });
@@ -202,7 +195,7 @@ test("a sentence that stands more than once is said to, and no two take one plac
 These stand word for word in the other edition, and more than once in one of the two: E1, E3, F1.`;
   assert.ok(one.sent[0]?.said.includes(`\n\n${facts}\n\n`));
   assert.ok(one.sent[1]?.said.includes("F1 reads: 'Shut the door.'"));
-  assert.deepEqual([one.sent.length, one.outcome.ended], [2, "met"]);
+  assert.deepEqual([one.sent.length, one.outcome?.ended], [2, "met"]);
   assert.deepEqual(
     one.result.first.map(({ label, differ }) => [label, differ]),
     [
@@ -224,7 +217,7 @@ These stand word for word in the other edition, and more than once in one of the
     ],
   );
   const wrong = driven(second, both, { E1: done("gone"), E2: done("same", "F2") });
-  assert.deepEqual([wrong.sent.length, wrong.outcome.ended], [4, "no_better"]);
+  assert.deepEqual([wrong.sent.length, wrong.outcome?.ended], [4, "no_better"]);
   // Shown again with only what stands about it, both its places among that.
   assert.ok(wrong.sent[2]?.said.includes("\nF1. Shut the door.\nF3. Shut the door.\n"));
   assert.deepEqual(
@@ -272,7 +265,7 @@ test("no word of a reply is in the result but as the AI's own", () => {
   );
 });
 
-test("nobody is asked where the words settle all or an edition has none, and too much is refused", () => {
+test("nobody is asked where the words settle all or an edition has none", () => {
   const twice = ["Shut the door.", "The fee is $5.", "Shut the door."];
   const cases = [
     [twice, twice, ["same", "same", "same"], [null, null, null], []],
@@ -284,20 +277,12 @@ test("nobody is asked where the words settle all or an edition has none, and too
   ] as const;
   for (const [first, second, ofFirst, ofSecond, unread] of cases) {
     const { sent, outcome, result } = driven(edition("a", "", first), edition("b", "", second));
-    assert.deepEqual([sent, outcome.ended], [[], "met"]);
+    assert.deepEqual([sent, outcome], [[], null]);
     assert.deepEqual(
       [result.first.map(({ label }) => label), result.second.map(({ label }) => label), result.unread],
       [ofFirst, ofSecond, unread],
     );
   }
-  const long = edition(
-    "c",
-    "",
-    Array.from({ length: 121 }, () => "It rains."),
-  );
-  assert.deepEqual(twoEditions(HANDED, { first: OLD, second: long }), {
-    ...{ ok: false, code: "job_too_large", what: "sentences", most: 120 },
-  });
 });
 
 test("which sentences were moved, and which words differ between two", () => {
@@ -366,12 +351,9 @@ test("whatever an AI says of two sentences, every word that differs is shown, an
     ["Pay (once).", "Pay ( once ) ."],
   ] as const)
     assert.deepEqual(
-      wordsApart(first, second, false),
+      wordsApart(first, second),
       places.map(([was, now]) => ({ was, now })),
     );
-  // What a piece of a longer sentence lacks at its end may stand in the next.
-  assert.equal(wordsApart("one two three", "zero one two", true), null);
-  assert.deepEqual(wordsApart("one two three", "one six three", true), [{ was: "two", now: "six" }]);
 });
 
 test("labels that the two texts together refute go back", () => {
