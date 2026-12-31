@@ -159,6 +159,7 @@ const following = defineScreen<Nothing, Nothing>({
   at: ["app", "following"],
   draw: () =>
     act(plain, {
+      label: "screen.shell.pick",
       args: () => ({ id: "one" }),
       next: async (_, __, send) => void (await send(one, { upload: "u1", index: 0 })),
     }),
