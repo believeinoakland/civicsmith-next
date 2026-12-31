@@ -155,8 +155,10 @@ export const sent = (memory: Memory, form: FormKey): Partial<Memory> => ({
 /** What is asked of other rules that this one names: the citation of each. */
 export type Cited = Bundle<unknown, Readonly<Record<string, Norm>>>;
 /** What each of several answers names, by its id: other rules, documents and events. */
-type Beside = Readonly<Record<string, Norm | HeldDocument | Event>>;
+export type Beside = Readonly<Record<string, Norm | HeldDocument | Event>>;
 export type Proposed = Bundle<Page<HeldProposal>, Beside>;
+/** One proposal, read by itself. */
+export type Taking = Bundle<HeldProposal, Beside>;
 export type Relations = Bundle<Page<Relation>, Beside>;
 export type Reads = {
   readonly read?: Named<NormRead>;
@@ -178,6 +180,8 @@ export type Reads = {
    *  member's that some may be made for. */
   readonly proposals?: Proposed;
   readonly proposalsAside?: Proposed;
+  /** The one whose form stands open: whether it can still be taken up, whatever page of them is shown. */
+  readonly taking?: Taking;
   readonly projects?: readonly ProjectStanding[];
 } & { readonly [K in SourceKey as `source-${K}`]?: SearchAnswer } & {
   readonly [K in WhomKey as `whom-${K}`]?: Page<import("@civicsmith/substrate-entities").Entity>;

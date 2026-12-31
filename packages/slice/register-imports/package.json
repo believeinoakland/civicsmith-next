@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@civicsmith/found-civil-time": "workspace:*",
+    "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-register-files": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
@@ -44,7 +45,6 @@
     "@civicsmith/clock": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
-    "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",

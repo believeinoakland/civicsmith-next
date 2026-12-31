@@ -19,7 +19,7 @@ async function filesOf(w: World, document: string, part = WHOLE) {
   const one = items.find((kept) => kept.part.kind === part.kind);
   return one?.kinds.find(({ kind }) => kind === "agenda_files")?.state;
 }
-/** Each file the agenda's items have, with the place that says of which item it is. */
+/** Each file the agenda's items have, with the place that it is their file by. */
 async function members(w: World, document: string) {
   const { containment } = await w.done("ann", asserted, { document, limit: 99 });
   return containment.map(({ to, cites, inferred, grade }) => {
@@ -52,18 +52,18 @@ export const Cases = casesObject({
       await w.read(document, "pdf", [first.join("\n"), second.join("\n")]);
       const page = { kind: "pdf-page", ref: "p. 1", page: 0 };
       assert.deepEqual(await filesOf(w, document, page), { stands: "done", found: 2, resolved: null });
-      const on = (pageOf: number, line: number, words: string, number: string) => {
+      const on = (pageOf: number, line: number, words: string) => {
         const y = 720 - 14 * line;
         return {
           kind: "pdf-page",
-          ref: `p. ${pageOf + 1} \u00b7 ${number}`,
+          ref: `p. ${pageOf + 1}`,
           page: pageOf,
           rect: [72, y - 2, 72 + words.length * 6, y + 10],
         };
       };
-      assert.deepEqual(await members(w, document), [[paving, on(0, 5, "View Report", "25-0457")]]);
+      assert.deepEqual(await members(w, document), [[paving, on(0, 5, "View Report")]]);
       // A rectangle of the page has the file whose link stands in it, and not the page's other.
-      const { rect } = on(0, 9, "View Report", "");
+      const { rect } = on(0, 9, "View Report");
       const table = { ...page, rect: [60, (rect[1] ?? 0) - 4, 300, (rect[3] ?? 0) + 4] };
       const ofTable = async () =>
         (await w.done("ann", interpretedParts, { document, after: null, limit: 9 })).items
@@ -75,17 +75,14 @@ export const Cases = casesObject({
       const trees = await fileAt(w, "/trees.pdf");
       await w.settle();
       const both = [
-        [paving, on(0, 5, "View Report", "25-0457")],
-        [trees, on(0, 9, "View Report", "25-0458")],
+        [paving, on(0, 5, "View Report")],
+        [trees, on(0, 9, "View Report")],
       ];
       assert.deepEqual(new Set(await members(w, document)), new Set(both));
       const drawings = await fileAt(w, "/drawings.pdf");
       await fileAt(w, "/map.pdf");
       assert.deepEqual(await filesOf(w, document), { stands: "not_done", why: "links-unread" });
-      assert.deepEqual(
-        new Set(await members(w, document)),
-        new Set([...both, [drawings, on(1, 5, "Drawings", "25-0460")]]),
-      );
+      assert.deepEqual(new Set(await members(w, document)), new Set([...both, [drawings, on(1, 5, "Drawings")]]));
       // Read again without the second subject, the first report may be of either item, and so is given for neither.
       const again = first.filter((words) => !words.includes("Tree planting"));
       w.clock.advance(MINUTE);

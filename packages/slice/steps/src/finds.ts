@@ -1,13 +1,13 @@
 // What a step looked for and what it brought: a member's look, kept here until the log has it; a look a run made for
 // the step; and the things tied to it. What stands here names what other packages hold, and is read through them.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
+import { readExtent } from "@civicsmith/found-passages";
 import { parseSearchLevel, type SearchLevel } from "@civicsmith/kernel-dimension";
 import {
   canonicalJson,
   type Id,
   type Instant,
   type InstantMalformed,
-  type JsonValue,
   parseInstant,
   parseSha256,
   sha256,
@@ -66,7 +66,7 @@ const nestsWithin = (value: unknown, most: number): boolean =>
   (typeof value !== "object" || value === null || Object.values(value).every((one) => nestsWithin(one, most - 1)));
 /** Whether a value written as JSON is within the bytes the log gives one part of a look. */
 function fits(value: unknown): boolean {
-  // An extent, which has a bound of its own, lies two levels down.
+  // An extent, which the log bounds by itself, lies two levels down.
   if (!nestsWithin(value, LOOK_DEPTH_MAX + 2)) return false;
   const text = JSON.stringify(value);
   const count = (units: RegExp): number => text.match(units)?.length ?? 0;
@@ -74,11 +74,16 @@ function fits(value: unknown): boolean {
 }
 
 type Read<T> = T | null;
-/** A passage with its own fields alone. */
-function passageOf(value: unknown): Read<{ readonly document: Id<string>; readonly extent: JsonValue }> {
-  if (!isObject(value) || !said(value.document) || value.extent === undefined) return null;
-  if (!nestsWithin(value.extent, LOOK_DEPTH_MAX)) return null;
-  return { document: idOf(value.document), extent: plain(value.extent) };
+/** A passage with its place as it was read, so that no words of whoever sent it are kept beside it. It is held to the
+ *  log's bound again, since the form that a place is told by may be longer than what was sent for it. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+function passageOf(eyes: Eyes, value: unknown): Read<Extract<LookSubject, { readonly kind: "passage" }>> {
+  if (!isObject(value) || !said(value.document)) return null;
+  const read = readExtent(value.extent);
+  if (!read.ok || !eyes.thing(value.document)) return null;
+  const passage = { document: idOf(value.document), extent: plain(read.extent) };
+  const named = { kind: "passage", passage } as const;
+  return fits(named) ? named : null;
 }
 
 /** What was looked for, with its own fields alone, where the log takes it for a look on a step and the call may see what
@@ -93,10 +98,8 @@ async function subjectOf(eyes: Eyes, value: unknown): Promise<Read<LookSubject>>
       const digest = parseSha256(value.capture);
       return digest.ok && (await eyes.capture(digest.value)) ? { kind: "capture", capture: digest.value } : null;
     }
-    case "passage": {
-      const passage = passageOf(value.passage);
-      return passage !== null && eyes.thing(passage.document) ? { kind: "passage", passage } : null;
-    }
+    case "passage":
+      return passageOf(eyes, value.passage);
     case "reference":
       return said(value.reference) && said(value.document) && eyes.thing(value.document)
         ? { kind: "reference", reference: value.reference, document: idOf(value.document) }
@@ -122,10 +125,8 @@ async function resultOf(eyes: Eyes, value: unknown): Promise<Read<LookResult>> {
       const digest = parseSha256(value.capture);
       return digest.ok && (await eyes.capture(digest.value)) ? { kind: "capture", capture: digest.value } : null;
     }
-    case "passage": {
-      const passage = passageOf(value.passage);
-      return passage !== null && eyes.thing(passage.document) ? { kind: "passage", passage } : null;
-    }
+    case "passage":
+      return passageOf(eyes, value.passage);
     case "record":
       return said(value.id) && eyes.record(value.id) ? { kind: "record", id: idOf(value.id) } : null;
     default:

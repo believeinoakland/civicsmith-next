@@ -671,7 +671,7 @@ export const said = (w: World, same: boolean, facts: readonly string[], ctx = w.
 
 /** A passage of one page of the document. */
 export const onPage = (document: string, page = 1): CitedPassage =>
-  ({ document, extent: { kind: "pdf-page", ref: `page ${page}`, page } }) as unknown as CitedPassage;
+  ({ document, extent: { kind: "pdf-page", ref: `page ${page}`, page: page - 1 } }) as unknown as CitedPassage;
 
 /** A period of one day in the town's zone. */
 export const day = (value: string) => ({ period: { value, precision: "day", zone: ZONE }, fiscal: null });
