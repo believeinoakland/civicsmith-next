@@ -27,7 +27,7 @@ As of 31 December 2026, 19:35 UTC, by **Arch #37**, for **Arch #38**, on the sam
 1. **This account is ready** (Arch #35, 30 December, 17:32 UTC): `bash docs/harvest/setup/check.sh` ends `READY`. Bob's private rules are in the environment's setup script and never go into this repository.
 2. **Look for new answers of Bob's:** `canon questions answered --json`, by `answered_at`. Recorded are all up to 31 December, 18:27 UTC. In that list stay, with nothing to fold, `qr107ezzv`, `qr4qt9eas`, `qdc4d3b34`, `qpaheapwz`, `qzecvm6qd`, `qgbzh60ca`, `qq1jwhbs1`, `q2p7brf62`, `qanphsb1e` and `q4htrq4a3`.
 3. **Item 1302,** the five mends of the AI tests: see "In hand" below.
-4. **Record what merges after 1377** (up to it nothing is owed), several in one pull request. **The next free item is 1335.**
+4. **Record what merges after 1377** (up to it nothing is owed), several in one pull request. **The next free item is 1336.**
 5. **Bob's two private pages** are made anew on this account: "Civicsmith port state", slug `30b62910-e888-4b13-be4e-1df08ef309ba` (how it is counted: [`port-state-notes.md`](port-state-notes.md)), and "Civicsmith AI model map", slug `34e44e0d-7556-4880-91fe-9e2e13ebfa36`. On another account they are made again, from the store's material (the table below).
 
 ## The AI tests
@@ -138,7 +138,7 @@ Who is at work on what, and the order: "To do first".
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Open in the viewer:** `qe2hxqmsx` (the five AI jobs in rounds, with Luna, Haiku and Opus; the design's §20; 31 December, Arch #38). **Told in chat on 31 December by Arch #37:** of 1295 reading 1, of 1298 reading 5, of 1304 reading 1, of 1261 readings 19 and 21. The last and 1298's differ: one act is refused while a hold stands, the other answers that it is done and says nothing of the copy that stays; he was told that they will be made one, words out of sight at once with one constant sentence that a locked copy may stay while a hold lasts, unless he would rather keep the refusal; he answered "Everything you’re recommending". It goes to a Port session after the walk, as a flaw notice yet to be raised.
+**Open in the viewer:** `qpcvp6t42` (the five AI jobs in rounds, with Luna, Haiku and Opus; the design's §20; 31 December, Arch #38). **Told in chat on 31 December by Arch #37:** of 1295 reading 1, of 1298 reading 5, of 1304 reading 1, of 1261 readings 19 and 21. The last and 1298's differ: one act is refused while a hold stands, the other answers that it is done and says nothing of the copy that stays; he was told that they will be made one, words out of sight at once with one constant sentence that a locked copy may stay while a hold lasts, unless he would rather keep the refusal; he answered "Everything you’re recommending". It goes to a Port session after the walk, as a flaw notice yet to be raised.
 
 **Only he can do:** what [`setup/README.md`](setup/README.md) asks on the new account.
 
