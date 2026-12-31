@@ -36,6 +36,8 @@ It covers the steps in which an AI writes or judges (`compose` and `mend` today)
 - **The order matters to a small model:** what bears most on the question first, and the question again at the end. That is a matter for the dialect (§9).
 - *Tradeoff of whole sentences:* a quote is always a whole sentence. The check asks for that mostly already, since a part of a sentence can turn its sense.
 
+**Two kinds of work aren't told to quote:** putting a member's notes into clean words, and translating. There a sentence points at the lines that it comes from, the program compares figures and days ("6 de enero de 2048" is "January 6, 2048"), and a line that no sentence points at is shown as left out. The words told there in place of the rules on quoting were drafted in `qnn2jttnj`, withdrawn on 31 December since this design takes it in; Bob approves them before any AI is told them.
+
 **The provider's own strict form is used where it has one.** Otherwise the form is described in words, as today.
 
 ## 3. The round
