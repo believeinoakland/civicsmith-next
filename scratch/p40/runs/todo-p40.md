@@ -66,3 +66,5 @@
 - 19:38 ARCH #38 = session_01RAN5enBp51PUcpZwEeX536 follows Arch #37: write there; NAME IT IN PORT #41's PROMPT.
 - 19:45 HIDDEN-RECORD steps 8-12 BUILT 19061d4372 (gap closed 4f19ada209); left: the stale-again test, READERS (all from 7bf5e01ca8, and 9d16cf8c41), then the case's list. For #41.
 - 19:59 runs/land-one.sh runs in the background: list's end, PR, merge26 with ids. Then: handoff [FILL]s, PR of claude/p40-handoff, start Port #41.
+- 20:06 PORT B #21 = session_01RAN5emLqXA4pxo2NbwYpqX: ONE LINE to it when ours is merged.
+- 20:06 BOB, typed in chat to Port #40: "Prepare to refresh when ready"
