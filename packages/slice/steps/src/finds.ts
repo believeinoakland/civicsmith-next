@@ -8,7 +8,6 @@ import {
   type Id,
   type Instant,
   type InstantMalformed,
-  type JsonValue,
   parseInstant,
   parseSha256,
   sha256,
