@@ -297,7 +297,9 @@ test("a copy too many stands in a sentence's place, or was shown beside what is 
     assert.deepEqual([sent.length, second.length], [3, 0]);
     const rows = result.second.slice(202, 202 + matter.now.filter((one) => one === RESERVED).length - 1);
     return {
-      shown: [...shownIn(sent[1]?.said ?? "")].filter((id) => matter.now[Number(id.slice(1)) - 1] === RESERVED),
+      shown: [...shownIn(sent[1]?.said ?? "")].filter(
+        (id) => id.startsWith("F") && matter.now[Number(id.slice(1)) - 1] === RESERVED,
+      ),
       owls: told(result, OWLS),
       copies: rows.map(({ label, of, faults }) => [label, of?.text ?? null, faults.map(({ code }) => code)]),
     };
