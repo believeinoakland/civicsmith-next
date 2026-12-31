@@ -77,7 +77,15 @@ import {
   registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  type RunReads,
+  registerRoute,
+  registerRunReads,
+  type WorkKernel,
+  type WorkRequest,
+} from "@civicsmith/kernel-work";
 import { CALENDAR_PACKAGE, registerLiveDeadlines, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import {
@@ -224,6 +232,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
     session: null,
     run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
   },
+  /** The assistant in a run that Ann started over the team's record alone. */
+  teamRun: {
+    caller: actor("ai-2"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-2" as RunId, context: { kind: "record" } },
+  },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
@@ -234,7 +250,9 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   cy: { projects: [], skeleton: [], administers: false },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "scheduler", CallContext>>;
+export type Contexts = Readonly<
+  Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "teamRun" | "scheduler", CallContext>
+>;
 
 // ---- the test layers ----
 
@@ -278,6 +296,10 @@ export type Fakes = {
   readonly kept: Set<string>;
   /** The documents whose files wait to be released for use. */
   readonly waiting: Set<string>;
+  /** What tells a call whether it may see all that a run had read: it may, until a case says otherwise. */
+  seen: RunReads["seen"];
+  /** Whether a litigation hold stands: none does, until a case says otherwise. */
+  held: boolean;
 };
 
 /** Everything a case starts from. */
@@ -286,6 +308,7 @@ export type World = {
   readonly acts: OfficeActs;
   readonly caller: PackageOps;
   readonly scheduler: Scheduler;
+  readonly work: WorkKernel;
   readonly intake: {
     readonly store: PackageStore;
     readonly hold: RecordHold;
@@ -302,13 +325,16 @@ export async function world(state: DurableObjectState): Promise<World> {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  const fakes: Fakes = {
+    ...{ texts: () => true, kept: new Set(), waiting: new Set() },
+    ...{ seen: () => () => true, held: false },
+  };
+  value(registerHoldCheck(store, async () => fakes.held));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   value(registerPassageReader(kernel, () => ({ ok: true, within: "inside" })));
-  const fakes: Fakes = { texts: () => true, kept: new Set(), waiting: new Set() };
   value(
     registerUseReader(kernel, (bundle) =>
       fakes.waiting.has(bundle) ? { use: "held", code: "waiting" as ForeignCode } : { use: "released" },
@@ -370,6 +396,7 @@ export async function world(state: DurableObjectState): Promise<World> {
     ),
   );
   const work = createWork(randomness);
+  value(registerRunReads(work, { seen: (ctx) => fakes.seen(ctx) }));
   const requests: WorkRequest[] = [];
   const take = async (_ctx: unknown, request: WorkRequest) => {
     requests.push(request);
@@ -527,10 +554,11 @@ export async function world(state: DurableObjectState): Promise<World> {
     ada: value(await admitCaller(ops, "ada")),
     sessionless: value(await admitCaller(ops, "sessionless")),
     assistant: value(await admitCaller(ops, "assistant")),
+    teamRun: value(await admitCaller(ops, "teamRun")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
   const intake = { store: intakeStore, hold: intakeHold, replaces };
-  return { clock, acts, caller, scheduler, intake, ctx, fakes, requests };
+  return { clock, acts, caller, scheduler, work, intake, ctx, fakes, requests };
 }
 
 /** Calls an op as the caller package, as the context given (Ann's by default), with arguments from outside. */

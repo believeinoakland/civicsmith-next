@@ -2,7 +2,7 @@
 // waiver's last day, and texts. Pure: nothing here reads storage or the clock.
 import { bounds, type DateTime, isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
 import { readExtent } from "@civicsmith/found-passages";
-import { canonicalJson, type JsonValue, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
@@ -156,9 +156,25 @@ export function givenFrom(from: {
   return accept({ act, says: says.value, said: said.value, words: words.value, cites });
 }
 
-/** A statement proposed, from outside. */
+/** Reads why something is proposed: a text, or its refusal. */
+export type WhyRead = (given: string) => Outcome<string, "text_malformed", OffendingItems>;
+
+/** Why an AI proposes something, which may be nothing. */
+export const machineWhy: WhyRead = (given) => (given.trim() === "" ? accept("") : textFrom("reason", given));
+
+/** Why, as a member sends it with what they take up in their own way, by what they were told. What was told is its
+ *  proposer's, and is taken as it stands. Where they were told none, whatever they send is dropped and not judged: a
+ *  refusal would tell that there is one, and none was ever shown to be corrected. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const whyTaken =
+  (told: string): WhyRead =>
+  (given) =>
+    told === "" || given.trim() === told ? accept(told) : memberReason(given);
+
+/** A statement proposed, from outside, its `why` as `whyOf` reads it. */
 export function proposalFrom(
   value: unknown,
+  whyOf: WhyRead,
 ): Outcome<C.StatementProposal, SaysRefused | "text_malformed", OffendingItems> {
   if (!isObject(value) || !keysAre(value, ["act", "says", "said", "words", "cites", "why"]))
     return refuse("arguments_malformed");
@@ -166,14 +182,9 @@ export function proposalFrom(
   if (typeof why !== "string") return refuse("arguments_malformed");
   const given = givenFrom(rest as Parameters<typeof givenFrom>[0]);
   if (!given.ok) return given;
-  const reason = textFrom("reason", why);
+  const reason = whyOf(why);
   return reason.ok ? accept({ ...given.value, why: reason.value }) : reason;
 }
-
-/** Refuses why something is proposed where a member's own words begin with a web address. */
-// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export const memberWhy = (why: string): Refused<"text_malformed", OffendingItems> | null =>
-  beginsWithAddress(why) ? refuse("text_malformed", { facts: [field("reason")] }) : null;
 
 /** The local days a date-time covers, `null` at an end left open or unknown. */
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed

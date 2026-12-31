@@ -20,7 +20,7 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import { gradeFactsOf, type StalePosition, staleSince } from "@civicsmith/substrate-analysis";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import { factOf, type MoneyFactId, statesOf } from "@civicsmith/substrate-money";
+import { type MoneyFactId, statesOf } from "@civicsmith/substrate-money";
 import { type Norm, normOf, portionOf } from "@civicsmith/substrate-norms";
 import {
   type EventOutside,
@@ -157,17 +157,20 @@ export function namedBy(target: LegTarget): readonly Id<string>[] {
 export function limitOf(state: State, target: LegTarget, startedBy: Id<string> | null): TargetLimit {
   if (target.kind !== "occurrence" || startedBy === null) return targetLimit(state.given.held, target);
   const own = targetLimit(state.given.held, target);
-  const both: LegTarget = {
-    kind: "derived_connection",
-    id: target.occurrence,
-    relationship: "started_by",
-    from: target.obligation,
-    to: startedBy,
-    method: "started_by",
-    asOf: "",
-  };
-  return own === "purged" ? own : targetLimit(state.given.held, both);
+  return own === "purged"
+    ? own
+    : targetLimit(state.given.held, { ...onEvent(target, startedBy), from: target.obligation });
 }
+/** A target that is limited as an event is which started an occurrence, since an event by itself is none. */
+export const onEvent = ({ occurrence }: Of<"occurrence">, startedBy: Id<string>): Of<"derived_connection"> => ({
+  kind: "derived_connection",
+  id: occurrence,
+  relationship: "started_by",
+  from: startedBy,
+  to: startedBy,
+  method: "started_by",
+  asOf: "",
+});
 /** Whether everybody who may see a question may see a thing: a question limited to several projects is seen by the
  *  members of each. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
@@ -203,27 +206,27 @@ export const CONDITIONS: Readonly<Record<C.LegConditionCode, Weight>> = Object.f
 export const weightOf = (kind: LegTarget["kind"], what: C.LegConditionCode): Weight =>
   what === "gone" && kind !== "content" ? "undetermined" : CONDITIONS[what];
 
-/** A condition, with what would be told by it that a call may not see: a later norm; or the amounts by which it is told
- *  whether an event sets a duty running. */
-export type Raised = C.LegCondition & { readonly tells: readonly (Id<"STD"> | MoneyFactId)[] };
+/** A condition, with what would be told by it that a call may not see: a later norm. */
+export type Raised = C.LegCondition & { readonly tells: readonly Id<"STD">[] };
 
 /** What a later reading is compared with, in `LegStood.compared`: each move known as the leg was written; and of what is
- *  told only by how it stood, that. Digests, numbers, codes and ids alone. */
-type Compared = {
+ *  told only by how it stood, that. Digests, numbers and codes alone. */
+export type Compared = {
   readonly moves: readonly string[];
   /** The digest of the account a question's own conclusion stood on. */
   readonly concluded?: string | null;
-  /** The version an obligation was at, and how the occurrence stood. */
+  /** The version an obligation was at; and how the occurrence stood to all who may read the question and it (`NO_DUTY` for
+   *  none), `null` where it stood otherwise to some, or nobody could wait for it. */
   readonly version?: number;
   readonly state?: string | null;
-  /** The amounts and limits it stood so by. */
-  readonly amounts?: readonly MoneyFactId[];
   /** The newest edition of the case. */
   readonly newest?: number;
-  /** When it was so known, in milliseconds, of a calculation: a leg changed where it stands has a later day of its own. */
+  /** When it was so known, in milliseconds, of a calculation and an occurrence: a leg changed where it stands has a later day of its own. */
   readonly known?: number;
 };
-const comparedOf = (value: JsonValue | undefined): Compared | null =>
+/** How an occurrence stands of which there is none. */
+export const NO_DUTY = "none";
+export const comparedOf = (value: JsonValue | undefined): Compared | null =>
   isObject(value) && Array.isArray(value.moves) ? (value as unknown as Compared) : null;
 
 /** What an occurrence was read as: `null` where nobody waited for it. One whose event lies outside its duty's limits by
@@ -251,18 +254,13 @@ export function amountsOf(state: State, now: Now, occurrence: OccurrenceNow): re
 }
 
 /** Which move of a thing a condition tells of: a digest, so nothing may go into it that a call it is told to can't see. */
-const moveOf = (what: C.LegConditionCode, target: LegTarget, by: string | number | null): C.LegMove =>
+export const moveOf = (what: C.LegConditionCode, target: LegTarget, by: string | number | null): C.LegMove =>
   digestOf(what, JSON.stringify(target), by) as C.LegMove;
 
 /** Every move its owner tells of the thing, whoever asks, against what it is compared with: `null` for how it stands to be
- *  compared with later. That a calculation went stale is none: it is so to each from another day (`staleTold`). */
-function movesOf(
-  state: State,
-  target: LegTarget,
-  now: Now,
-  occurrence: OccurrenceNow,
-  before: Compared | null,
-): readonly Raised[] {
+ *  compared with later. That a calculation went stale is none, nor is how an occurrence stands: either is so to each from
+ *  another day (`staleTold`, `dutyTold`). */
+function movesOf(state: State, target: LegTarget, now: Now, before: Compared | null): readonly Raised[] {
   const raised: Raised[] = [];
   const raise = (
     what: C.LegConditionCode,
@@ -270,9 +268,9 @@ function movesOf(
     by: string | number | null,
     tells: Raised["tells"] = [],
   ) => raised.push({ what, since, move: moveOf(what, target, by), tells });
-  const gone = (bundle: Id<string> | null, tells: Raised["tells"] = []) => {
+  const gone = (bundle: Id<string> | null) => {
     const since = bundle === null ? null : deletedAt(state, bundle);
-    raise("gone", since, since, tells);
+    raise("gone", since, since);
   };
   switch (now.kind) {
     case "content": {
@@ -334,23 +332,15 @@ function movesOf(
     }
     case "occurrence": {
       const { obligation } = now;
-      // One that went or was withdrawn since would be told of by the move too. What is held no more tells nothing.
-      const stoodBy = (before?.amounts ?? []).filter((one) => factOf(state.given.money, state.whole, one).ok);
-      const amounts = [...stoodBy, ...amountsOf(state, now, occurrence)];
-      if (obligation === null) gone(null);
-      else if (isNone(occurrence)) gone(null, amounts);
-      if (obligation === null) return raised;
+      if (obligation === null) {
+        gone(null);
+        return raised;
+      }
       if (obligation.withdrawn !== null)
         raise("obligation_withdrawn", obligation.withdrawn.at, obligation.withdrawn.at);
       if (before?.version !== undefined && obligation.version > before.version) {
         const revised = obligation.versions.find((one) => one.version === obligation.version);
         raise("obligation_revised", revised?.at ?? null, obligation.version);
-      }
-      if (before?.state && isRead(occurrence)) {
-        const { state: stands, transitions } = occurrence.occurrence;
-        const last = transitions.at(-1);
-        const at = last?.state === stands ? last.at : null;
-        if (stands !== before.state) raise("occurrence_moved", at, at ?? stands, amounts);
       }
       return raised;
     }
@@ -360,32 +350,36 @@ function movesOf(
   }
 }
 
-/** What a later reading of the thing is compared with, as it stands now. Of an occurrence nobody waited for, how it
- *  stood stays as it was last known. */
+/** What a later reading of the thing is compared with, as it stands now. `stands` is how an occurrence does (`standsForAll`):
+ *  of one nobody waited for (`undefined`), how it stood, and when that was, stays as it was last known (`stood`). */
 export function compare(
   state: State,
   target: LegTarget,
   now: Now,
-  occurrence: OccurrenceNow,
+  stands: string | null | undefined,
   stood?: JsonValue,
 ): JsonValue {
-  const moves = movesOf(state, target, now, occurrence, null).map((one) => one.move);
+  const moves = movesOf(state, target, now, null).map((one) => one.move);
+  const known = state.given.clock.now();
   const compared: Compared =
     now.kind === "inquiry"
       ? { moves, concluded: now.question?.conclusion?.digest ?? null }
       : now.kind === "published_case"
         ? { moves, newest: now.editions.at(-1)?.edition ?? 0 }
         : now.kind === "occurrence"
-          ? {
-              moves,
-              version: now.obligation?.version ?? 0,
-              state: isRead(occurrence) ? occurrence.occurrence.state : (comparedOf(stood)?.state ?? null),
-              amounts: isRead(occurrence) ? amountsOf(state, now, occurrence) : (comparedOf(stood)?.amounts ?? []),
-            }
+          ? { moves, version: now.obligation?.version ?? 0, ...dutyStood(stands, known, comparedOf(stood)) }
           : now.kind === "calculation"
-            ? { moves, known: state.given.clock.now() }
+            ? { moves, known }
             : { moves };
   return compared as unknown as JsonValue;
+}
+function dutyStood(
+  stands: string | null | undefined,
+  known: number,
+  before: Compared | null,
+): Pick<Compared, "state" | "known"> {
+  if (stands !== undefined || before === null) return { state: stands ?? null, known };
+  return { state: before.state ?? null, ...(before.known === undefined ? {} : { known: before.known }) };
 }
 
 /** What became of the thing since the leg was written. What stood so already is no condition. Of a leg older than that
@@ -395,10 +389,9 @@ export function raisedOn(
   state: State,
   leg: { readonly target: LegTarget; readonly at: Instant; readonly stood: { readonly compared: JsonValue } | null },
   now: Now,
-  occurrence: OccurrenceNow,
 ): readonly Raised[] {
   const before = comparedOf(leg.stood?.compared);
-  const moves = movesOf(state, leg.target, now, occurrence, before);
+  const moves = movesOf(state, leg.target, now, before);
   return before === null
     ? moves.filter((one) =>
         one.since === null ? one.what === "gone" || one.what === "underived" : later(one.since, leg.at),

@@ -10,6 +10,7 @@ import { questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { reevaluationChangedAfter } from "@civicsmith/slice-reevaluation";
 import { type BindingChanged, bindingsChangedAfter } from "@civicsmith/substrate-norm-binding";
 import { type NormChanged, type NormId, normOf, normsChangedAfter, roleKinds } from "@civicsmith/substrate-norms";
+import { eventRelationsChangedAfter } from "@civicsmith/substrate-time";
 import { normKey } from "./spelling.ts";
 import { keep, runIn, type State } from "./state.ts";
 import { MOVED } from "./tables.ts";
@@ -33,18 +34,29 @@ import { must } from "./values.ts";
  *  - `dates`: that an event was placed at another date, by the event.
  *  - `questions`: that something under a finding moved, by the question.
  *  - `benchmarks`: a declaration that a norm is a benchmark for a body, by the same: nothing binds or ceases to by it.
+ *  - `reversals`: that a relation by which an event reversed or amended another was recorded or withdrawn, by the one
+ *    that it was done to, under every id which that answers to.
  *  - `unbound`: that a fact of either was withdrawn, by the same: one recorded anew is another fact.
  *  - `words`: that a question was reworded, by the question.
  *  - `work`: that what this team accepted of another's edition, checked or flagged in it changed, by the edition, or by
  *    each finding it concerns (`workThing`); or that its publisher's page says otherwise of itself, its stake or what it
  *    took from the edition. What else the publisher did is told by how the finding stands, or by `workNamed`.
  *
- *  The last four make no determination fall, and tell only that one read otherwise for a while (`markOf`). */
+ *  The last five make no determination fall, and tell only that one read otherwise for a while (`markOf`). */
 export type Feed =
-  "norms" | "incorporations" | "bindings" | "dates" | "questions" | "benchmarks" | "unbound" | "words" | "work";
+  | "norms"
+  | "incorporations"
+  | "bindings"
+  | "dates"
+  | "questions"
+  | "benchmarks"
+  | "reversals"
+  | "unbound"
+  | "words"
+  | "work";
 /** Those for which the consumer wakes. */
 export const WAKING: readonly Feed[] = Object.freeze(["norms", "incorporations", "bindings", "dates", "questions"]);
-export const FEEDS: readonly Feed[] = Object.freeze([...WAKING, "benchmarks", "unbound", "words", "work"]);
+export const FEEDS: readonly Feed[] = Object.freeze([...WAKING, "benchmarks", "reversals", "unbound", "words", "work"]);
 /** One finding of another team's edition, as `work` names it. */
 export const workThing = (edition: string, finding: string): string => `${edition} ${finding}`;
 /** A norm with a body, as `bindings` and `unbound` name them. */
@@ -153,6 +165,11 @@ const READERS: Readonly<Record<Feed, Reader>> = Object.freeze({
     const { cascades, next } = must(cascadesSetOff(record, whole(), "meaning", after as never, limit), "the cascades");
     const about = ({ event }: (typeof cascades)[number]) => (event.cause === "date_moved" ? [event.source] : []);
     return { told: cascades.map((one) => ({ position: one.position, at: one.at, things: about(one) })), next };
+  },
+  reversals: (state, after, limit) => {
+    const { changes, next } = eventRelationsChangedAfter(state.given.time, after as never, limit);
+    const about = ({ kind, to }: (typeof changes)[number]) => (kind === "reverses" || kind === "amends" ? to : []);
+    return { told: changes.map((one) => ({ position: one.position, at: one.at, things: about(one) })), next };
   },
   words: (state, after, limit) => {
     const { changes, next } = questionsChangedAfter(state.given.inquiries, after as never, limit);

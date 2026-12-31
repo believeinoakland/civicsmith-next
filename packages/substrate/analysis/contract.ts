@@ -12,8 +12,8 @@
 // - Money facts that state one figure (`substrate/money`'s `statesOf`) are its states, those among them that the input
 //   doesn't name too. Every input counts one of them, once: what counts is judged by `found/calc`'s `statesCounted`. A
 //   state chosen that the input doesn't name counts in its place. An adjustment counts only while the amount it adjusts
-//   does, whichever state gives it (`adjustedCounts` of `substrate/money-sums` holds this), and of its own states only
-//   those that do are judged; one of an amount that no figure of the input states goes by what that one adjusts, if
+//   does, whichever state gives it (`adjustedCounts` of `substrate/money-sums`), and of its own states only those that do
+//   are judged; one of an amount that no figure of the input states goes by what that one adjusts, if
 //   anything.
 // - Two tables are states of the same data where they have one vintage's key and period; or where they have the same
 //   columns, are each as a whole of the same period, and are of different standings. Two cited figures are states of one
@@ -253,14 +253,13 @@ export type RegistrationRefused = "registration_refused";
  *  inputs name; the documents its own passages, its tables, its workbook and its money inputs rest on; its period, for
  *  the days asked; and which calculations cite a passage in their own right, one look going through at most 1,000
  *  calculations the call may see and saying so where it was cut; registers with `kernel/record` the calculation's id
- *  kind as a row kind, resolved under the call's context, so a leg citing a calculation resolves only for who may see
- *  it whole. Its records are rows, which never pass the record's gate, so the gate's rules are kept at its own write
- *  sites: no input or threshold names a hypothesis. It registers two
- *  consumers with `kernel/scheduler`: `analysis-staleness`, which marks stale each calculation whose input changed, once;
- *  and `analysis-expunged`: what rests on a document since deleted, or on what was read in a file of one that has given
- *  way since to a copy without a passage (`readBefore` of `kernel/passages`), is absent to all from the commit in which
- *  it was, and what was read there goes; what is made of the copy counts as any other. It provides every op below and
- *  returns the handle, or refuses. Called once, at startup, after `startDatasets`. */
+ *  kind as a row kind, resolved under the call's context, so a leg citing one resolves only for who may see it whole. Its
+ *  records are rows, which never pass the record's gate, so its own write sites keep that no input or threshold names a
+ *  hypothesis. It registers two consumers with `kernel/scheduler`: `analysis-staleness`, which marks stale each
+ *  calculation whose input changed, once; and `analysis-expunged`: what rests on a document since deleted, or on what was
+ *  read in a file of one that gave way since to a copy without a passage (`readBefore` of `kernel/passages`), is absent
+ *  to all from the commit in which it did, and what was read there goes. It provides every op below and returns the
+ *  handle, or refuses. Called once, at startup, after `startDatasets`. */
 // canon:2fvj3r — Expunging
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
@@ -325,8 +324,8 @@ export type PassagesUnreadable = "passages_unreadable";
 /** What a refusal here calls wrong, told by name in its facts. Under `field`: which text or date; or which closed list
  *  a word is not of. Under `result`: which result of a recompute differs from the one stored, or that the inputs do.
  *  Under `reason`: why a recipe is none for the kind asked, or for the terms; why a norm is no threshold; why a choice
- *  is waited for; or why no spreadsheet is made of a calculation. Beside these, by their own words: under `input` an input's name in the recipe (`threshold` for the
- *  threshold), under `step` and `step_part` where in a recipe the fault is, and under `operand`, once for each of the
+ *  is waited for; or why no spreadsheet is made of a calculation. Beside these, by their own words: under `input` an
+ *  input's name in the recipe (`threshold` for the threshold), under `step` and `step_part` where in a recipe the fault is, and under `operand`, once for each of the
  *  two, the currency and unit that differ. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export type RefusedPart =
@@ -568,12 +567,18 @@ export type Results = {
   readonly trace: readonly AsJson<TraceStep>[];
 };
 
-/** Whether a target was met, for a calculation of kind target: where the target binds the body measured, met, not met
- *  or undetermined; where it is a benchmark, only the comparison, labeled "not binding on" the body; where its binding
- *  is undetermined, the comparison with the norms core's reason. Nothing shows in which portion of the norm the target
- *  stands, so by one of which only a part was taken in that is undetermined. It is seen only by who sees each document by which the
- *  body is bound, or isn't, or by which that can't be told: a reliance's, a line's, and one of an office as outside. Whether the measure's definition differs from the
- *  target's own is said beside it, never judged equal. */
+/** Why no target is told as met or not met though its norm binds the body on the period's last day (`ruleStands` of
+ *  `substrate/obligations`): another rule displaced a part of the norm for the body then, or may have; or the norm didn't
+ *  bind it, or stand for it, on some day before (`not_throughout`), or that isn't known. */
+// canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+export type LimitUndetermined = "displacement_undetermined" | "not_throughout";
+/** Whether a target was met, for a calculation of kind target: where the target binds the body measured all through the
+ *  period, met, not met or undetermined; where it is a benchmark, only the comparison, labeled "not binding on" the
+ *  body; where its binding is undetermined, or whether its norm stood for the body as a limit, the comparison with the
+ *  reason. Nothing shows in which portion of the norm the target stands, so where only a part was taken in, or a part was
+ *  changed, displaced or repealed, that is undetermined. It is seen only by who sees each document by which the body is
+ *  bound, or isn't, by which the limit stood, or by which either can't be told. Whether the measure's definition differs
+ *  from the target's own is said beside it, never judged equal. */
 // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
 // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
 // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
@@ -591,7 +596,7 @@ export type TargetReading = {
     | {
         readonly binds: "undetermined";
         readonly comparison: "at_or_above" | "below" | "undetermined";
-        readonly why: BindingUndetermined;
+        readonly why: BindingUndetermined | LimitUndetermined;
       };
   readonly definition: "differs" | "no_definition_stated";
 };
@@ -648,7 +653,7 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  it names as its focus, to who may see that project (`null` otherwise); who made it and when.
  *
  *  Beside these, and as told to this call now, what went with a document or its file: of whether a threshold's norm was in
- *  force, or a target binds (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
+ *  force, or a target binds or was displaced (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
  *  of the figures its inputs name, and of their tables' editions (`figuresRemoved`). It may so rest on what is left.
  *
  *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
@@ -687,12 +692,10 @@ export type Calculation = {
   readonly membersOnly?: true;
 };
 
-/** No calculation has that id, or the call may not see every input it names, or a money fact counted or left out as
- *  another state of one it names, or the amount
- *  by which an adjustment of these counts, or the passage that a standing it tells is read from, or what tells whether its target
- *  binds the body it is read for (that the norm was in force, and what makes it bind), or it was made in a project fenced from
- *  the caller. One of kind target made before what tells that was
- *  kept is absent to everybody, and is made again. */
+/** No calculation has that id, or the call may not see every input it names, a money fact counted or left out as another
+ *  state of one it names, the amount by which an adjustment of these counts, the passage that a standing it tells is read
+ *  from, or what tells how its target binds the body it is read for (`TargetReading`); or it was made in a project fenced
+ *  from the caller. One of kind target made before what tells that was kept is absent to everybody, and is made again. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
@@ -972,10 +975,9 @@ export const exportCalculation: Op<
  *  Where `whole` is `false`, `why` says of what else. `word_alone`: what else it rests on is somebody's word and in no
  *  document, so that the documents told are all there are: an event that a source's row or a member's testimony
  *  attests, and an obligation whose source is such a word. `untold`: a document may stand behind it that can't be
- *  told: an event refused as stale (`when_stale` of `substrate/time`), of which no document is told until its when is
- *  rebuilt; a norm not found, one whose text or citing passage the call isn't shown, and one that is the threshold and
- *  whose text was not kept with the calculation; and anything else a set or a visit names (an entity, a line, a
- *  participant, a finding). Whatever is taken from one of these is told as it is; of both, `untold`. */
+ *  told: an event refused as stale (`when_stale` of `substrate/time`); a norm not found, one whose text or citing passage
+ *  the call isn't shown, and one that is the threshold and whose text was not kept with the calculation; and anything
+ *  else a set or a visit names (an entity, a line, a participant, a finding). Of both, `untold`. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type InputDocuments = {
   readonly name: string;
@@ -1034,8 +1036,8 @@ export type ComputedRow = { readonly [field: string]: JsonValue };
  *  Business days: `from` and `to` are the first and last year the inputs' dates fall in (`null` for none). `weekend` is
  *  the days of the week closed (`null` where the profiles hold none, and then nothing was counted). `closures` are the
  *  other closed days of those years, and `unsettled` each year whose closures the profiles do not settle, with
- *  `found/civil-time`'s code for why: a span needing one is undetermined. `office` is the office whose closures
- *  were counted: always `null`, since a calculation names none, and a closure of named offices alone is not counted.
+ *  `found/civil-time`'s code for why: a span needing one is undetermined. `office` is always `null`: a calculation names
+ *  no office, and a closure of named offices alone is not counted.
  *
  *  Weeks and fiscal years: `begins`, and `year` with its first day (`MM-DD`) and which of its two calendar years names
  *  it, are `null` where the profiles don't settle them, and then no row could be placed in one. */
@@ -1065,8 +1067,8 @@ export type EvaluationSettings = {
 
 /** A workbook as a case carries it: its capture's digest and document; each standing binding, with the rectangle bound,
  *  the input it is tied to (named as in the inputs beside it: a table by its key, with the range taken, its header row
- *  1; a figure by the binding's id, with the passage cited), and how many of its cells agree and differ; its results;
- *  and what the latest recompute found, with the engine, or `null` where none was asked for.
+ *  1; a figure by the binding's id, with the passage cited), and how many of its cells agree and differ; its results; and
+ *  what the latest recompute found, or `null` where none was asked for.
  *
  *  `results` are the cells its results stand in, in the file's order, each with the value the file holds, as text, by no
  *  statement of a member: every formula cell that no other formula reads, a chart being none; and one that gives a number
@@ -1136,8 +1138,8 @@ export const calculationForCase: (
 export type StalePosition = Branded<string, "StalePosition">;
 
 /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input
- *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they
- *  are. Of one that went with a document or a letter's old file, `removed` tells which; else it is empty. */
+ *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they are;
+ *  and `threshold` is named where a target's norm would now be told otherwise to bind the body or stand for it, or its portion was withdrawn. Of one that went with a document or a letter's old file, `removed` tells which; else it is empty. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type Staled = {
   readonly calculation: CalculationId;
@@ -1152,11 +1154,11 @@ export type Staled = {
  *  they see and from the pass that found it. By their papers four projects are told apart (`APART_MAX` of
  *  `substrate/obligation-forms`): whoever is in more, and not in all, may be told late. That figures are read otherwise
  *  is told to nobody here where a frozen set beneath names an id that not everybody sees and of which its package doesn't
- *  tell whom it is limited to, as an identity claim or a person fact; `calculationForCase` says it. Once,
- *  however many causes came or went while it stayed so, and again only where it was marked anew after its mark was
- *  lifted; and once more each that went with an expunged document, or with a file that gave way, to whoever could see
- *  all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
- *  when a document's date is marked stale, or the figures read as before; until then, up to an hour, the calculation reads
+ *  tell whom it is limited to, as an identity claim or a person fact; `calculationForCase` says it. Once, however many
+ *  causes came or went while it stayed so, and again only where it was marked anew after its mark was lifted; and once
+ *  more each that went with an expunged document, or with a file that gave way, to whoever could see all it rested on.
+ *  The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, or the figures
+ *  read as before; until then, up to an hour, the calculation reads
  *  as stale, to whoever comes to be concerned meanwhile too, and a duty that it is evidence of can come overdue by that. A
  *  mark goes at once for whoever doesn't see each paper by which it was made. A paper that an event or a line alone is seen
  *  by, or by which the figures came to read otherwise after the mark was made, is none of these, and is asked by the pass.

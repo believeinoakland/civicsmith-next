@@ -65,19 +65,20 @@ import {
   stepsOf,
   successesOf,
 } from "@civicsmith/world-actions";
+import { answersOf } from "@civicsmith/world-determinations";
 import { FOLLOWING_FAMILY_FORGETTERS, startFollowingFamily } from "@civicsmith/world-following";
 import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
 import {
   PLAN_REPLIES_ITEMS,
   PLAN_REPLIES_PACKAGE,
-  PLAN_WORK,
   proposalsResting,
   type ReplyRuns,
   registerReplyRuns,
   replyFollower,
   startPlanReplies,
 } from "../../contract.ts";
+import { workOf } from "./runs.ts";
 
 /** The zone the team's days are read in. */
 export const ZONE = "America/Halifax";
@@ -239,6 +240,7 @@ export const plansOf = starter("slice-plans", (w) => {
       ...gives,
       ...ownOf(w, FILINGS_PACKAGE, { types: FILINGS_TYPES, work: [FILINGS_WORK], items: FILINGS_ITEMS }),
       templates,
+      answers: answersOf(w),
       publication: publicationOf(w),
       importing: importingOf(w),
       publicRead: {} as never,
@@ -287,7 +289,7 @@ const deskOf = starter(
     projects: [],
   }),
 );
-const runsOf = (desk: Desk): ReplyRuns => ({
+const startsOf = (desk: Desk): ReplyRuns => ({
   on: async (_ctx: CallContext, project: Id<string> | null) => {
     desk.asked.push("on");
     desk.projects.push(project);
@@ -314,7 +316,7 @@ const runsOf = (desk: Desk): ReplyRuns => ({
 });
 
 const repliesOf = starter("slice-plan-replies", (w) => {
-  const own = ownOf(w, PLAN_REPLIES_PACKAGE, { work: [PLAN_WORK], items: PLAN_REPLIES_ITEMS });
+  const own = { ...ownOf(w, PLAN_REPLIES_PACKAGE, { items: PLAN_REPLIES_ITEMS }), work: workOf(w) };
   const { actions, dates } = actionsOf(w);
   const { plans, escalations, armPlans } = plansOf(w);
   const given = givenOf(w);
@@ -352,7 +354,7 @@ export function world(
   value(provideOp(w.holds(AUTHORITY_PACKAGE).ops, projectMarks, told, null, null));
   const replies = repliesOf(w);
   const desk = deskOf(w);
-  if (runs) value(registerReplyRuns(replies, runsOf(desk)));
+  if (runs) value(registerReplyRuns(replies, startsOf(desk)));
   // Each call first has what was written before it stored: the platform allows one storage operation thirty seconds, and
   // the calls of a case would otherwise be one, where in production each request is apart.
   const apart = <Call extends (...given: never[]) => Promise<unknown>>(call: Call): Call =>

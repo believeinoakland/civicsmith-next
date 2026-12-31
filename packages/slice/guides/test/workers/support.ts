@@ -42,7 +42,14 @@ import {
   type Store,
   tombstones,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, type WorkHold } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRunReads,
+  type WordsForgetter,
+  type WorkHold,
+  wordsForgetters,
+} from "@civicsmith/kernel-work";
 import {
   adoptGuide,
   type Given,
@@ -147,6 +154,10 @@ export type World = {
   readonly store: Store;
   readonly user: PackageOps;
   readonly work: WorkHold;
+  /** Who may not see all that the assistant's runs had read. */
+  readonly blind: Set<CallContext["caller"]>;
+  /** What guides gave that removes an AI's words. */
+  readonly forgets: WordsForgetter;
   readonly ctx: Readonly<Record<CallerName, CallContext>>;
   readonly guides: Parameters<typeof registerRulesCheck>[0];
   /** What guides was started with. */
@@ -217,7 +228,17 @@ export async function world(
       null,
     ),
   );
-  const work = value(bindWorkPackage(createWork(randomness), GUIDES_PACKAGE.name, GUIDE_WORK_KINDS));
+  const kernel = createWork(randomness);
+  const blind = new Set<CallContext["caller"]>();
+  value(
+    registerRunReads(kernel, {
+      seen:
+        ({ caller }) =>
+        () =>
+          !blind.has(caller),
+    }),
+  );
+  const work = value(bindWorkPackage(kernel, GUIDES_PACKAGE.name, GUIDE_WORK_KINDS));
   const now: World["now"] = {
     rules: () => [],
     kinds: ["records_request", "request_for_comment", "other", COMPLAINT],
@@ -248,11 +269,14 @@ export async function world(
   // Once a caller is admitted, no op may be provided.
   for (const name of options.admitNoOne === true ? [] : Object.keys(CALLERS))
     ctx[name] = value(await admitCaller(ops, name));
+  const [given] = wordsForgetters(kernel);
   return {
     state,
     store,
     user,
     work,
+    blind,
+    forgets: given?.forget ?? assert.fail("nothing was given that removes an AI's words"),
     guides,
     start,
     ctx: ctx as World["ctx"],

@@ -1,11 +1,11 @@
 // What owners said of an AI's other answer, as rows: whether it speaks against the claim that their project's case makes.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type ExpungeGround, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { HeldQuestion } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { runIn, type State, seesProject } from "./state.ts";
-import { SAID_AGAINST } from "./tables.ts";
+import { SAID_AGAINST, UNDER_HOLD } from "./tables.ts";
 
 export type Said = C.WhetherAgainst & { readonly proposal: string };
 
@@ -43,3 +43,22 @@ export const forgetSaidOf = (tx: Transaction, proposal: string): void =>
   void runIn(tx, sql`DELETE FROM ${SAID_AGAINST} WHERE proposal = ${proposal}`);
 export const forgetSaidOn = (tx: Transaction, question: string, version: string): void =>
   void runIn(tx, sql`DELETE FROM ${SAID_AGAINST} WHERE question = ${question} AND version = ${version}`);
+
+/** Keeps that something was expunged from a question while a hold stood, or could not be asked: over the question; or, of
+ *  what rested on what an AI's run had read, anywhere in the team. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export function keepUnderHold(
+  tx: Transaction,
+  at: Instant,
+  question: string,
+  of: { readonly ground: ExpungeGround; readonly by: Actor; readonly hold: HoldAnswer; readonly isOfRuns: boolean },
+): void {
+  const { ground, by, hold, isOfRuns } = of;
+  if (hold.stands === false) return;
+  const answered = hold.stands === null ? "unknown" : "in_place";
+  const whole = isOfRuns && hold.over.form === "whole" ? 1 : 0;
+  runIn(
+    tx,
+    sql`INSERT INTO ${UNDER_HOLD} (question, ground, by_actor, at, hold, whole) VALUES (${question}, ${ground.ground}, ${by}, ${at}, ${answered}, ${whole})`,
+  );
+}

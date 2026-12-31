@@ -82,7 +82,14 @@ import {
   parseStoreName,
   registerHoldCheck,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRoute,
+  registerRunReads,
+  type WorkRequest,
+  wordsForgetters,
+} from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
 import {
@@ -306,6 +313,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     hold: false as boolean | null | string,
     /** The projects nobody but their creator ever joined. */
     ownMatters: new Set<string>([MINE]),
+    /** Who may not see all that the assistant's runs had read. */
+    blind: new Set<string>(),
     /** The projects hidden now, and when each was last made so. */
     hidden: new Map<string, string>([[MINE, new Date(START).toISOString()]]),
     /** When a project now discoverable was last hidden. */
@@ -479,6 +488,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
+  value(
+    registerRunReads(work, {
+      seen:
+        ({ caller }) =>
+        () =>
+          !here.blind.has(caller),
+    }),
+  );
   const requests: WorkRequest[] = [];
   value(
     registerRoute(work, {
@@ -985,6 +1002,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     scheduler: schedulerOf(CONTRADICTION_PACKAGE),
     items: value(bindItemPackage(catalog, CONTRADICTION_PACKAGE.name, [...UNSEEN_ITEMS])),
     dimension: dimensionOf(CONTRADICTION_PACKAGE),
+    work: workOf(CONTRADICTION_PACKAGE, []),
     inquiries,
     reading,
     citing,
@@ -1062,6 +1080,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   };
 
   return {
+    /** What removes the words of an AI's that this package keeps, once something its run had read is expunged. */
+    forgets: wordsForgetters(work).find(({ owner }) => owner === CONTRADICTION_PACKAGE.name)?.forget,
     state,
     store,
     ops,

@@ -902,6 +902,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.contradictions-reach": {
     en: "This reaches one level: what each finding this case puts forward claims, and what each thing it rests on directly points at, in the versions this case fixes. A contradiction deeper than that is not looked for here.",
   },
+  "screen.published.contradictions-rule": {
+    en: "A contradiction with what this case says of a rule by which it judges an act.",
+  },
   "screen.published.contradictions-say": {
     en: "A contradiction with what a finding that this case puts forward claims, or with something it rests on directly.",
   },
@@ -1224,6 +1227,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.self-attested-by": { en: "Relied on all the same by" },
   "screen.published.side-hidden": {
     en: "This finding rests on something that a record not shown here disagrees with. The record, and who holds it, are not named.",
+  },
+  "screen.published.side-hidden-rule": {
+    en: "A record not shown here disagrees with how this case says that a rule stood. The record, and who holds it, are not named.",
   },
   "screen.published.side-not-carried": { en: "something in the team's record that the case doesn't carry" },
   "screen.published.side-one": { en: "One side" },

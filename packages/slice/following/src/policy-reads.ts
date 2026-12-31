@@ -104,6 +104,8 @@ function hasBegun(state: State, ctx: CallContext, went: Went, norm: NormId, date
   went.add(removed);
   if (answer === "in_force") return true;
   if ("excludedBy" in reason) return reason.excludedBy === "end";
+  // Whether it still stood isn't known; that it had begun is.
+  if ("takenBackBy" in reason) return true;
   if ("boundNotStated" in reason) return reason.boundNotStated === "end" ? true : null;
   return "pastCurrentThrough" in reason ? true : null;
 }
@@ -180,7 +182,9 @@ export async function versionsRun(
   // The watch is seen by whoever sees the policy, but sight may have been lost while the others were asked for.
   if (!served.ok) return served.code === "follow_unknown" ? refuse("policy_unknown") : { ...served, code: served.code };
   const portions = portionsOf(state.given.norms, ctx, policy.id);
-  const paths = portions.ok ? portions.value.map(({ path }) => path) : [];
+  // What became of one that was withdrawn isn't known on any day, and says nothing of the policy.
+  const standing = portions.ok ? portions.value.filter(({ withdrawn }) => withdrawn === undefined) : [];
+  const paths = standing.map(({ path }) => path);
   const dayOf = (at: Instant): string => {
     const day = localDay(instantAt(Date.parse(at), "second"), state.zone());
     if (typeof day !== "string") throw new TypeError(`following: a day was refused (${day.refused})`);

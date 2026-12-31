@@ -624,6 +624,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   "contradiction.not_shown":
     "Highlighted: what this bears on rests on a side in conflict with a record not shown here. The record and who holds it are not named.",
+  "contradiction.rule_not_shown":
+    "Highlighted: a record not shown here disagrees with how this case says that a rule stood. The record and who holds it are not named.",
   "contradiction.not_carried":
     "The other side is in the team's record, and this case does not carry it. Nothing more is said of it.",
   // canon:g2hjvc — The disclosure reaches one level, and says so

@@ -9,6 +9,16 @@
 // It says that something changed, never what the change means.
 // It lives in the corpus. A follow made for a project is seen only by those who see that project, and every read below
 // answers a call that may not see one as though it had never been made.
+//
+// Rule: whose words an AI's are, and who is told them. What an AI writes of its own as it proposes a follow rests on all
+// that its run had read by then (rule: on what a machine's words rest, of `kernel/work`), so it is told only to a call that
+// may see all of that. An address, an identifier and the field that tells rows apart are such words, and are what is
+// proposed: to any other call a proposal that holds one isn't there, in any list, act or refusal. Of any other, as of a
+// body, such a call is told all but why, a text of nothing standing there as where the AI gave none; and `null` for why
+// another member set it aside. What a member took as it was proposed, or left as it was, is theirs; what they weren't told
+// isn't. Nobody expunges by itself a proposal of which they are told no word. Once something that the run had read is
+// expunged, the words of an AI's that are left go for good, with why one was set aside, by a litigation hold on anything
+// in the team: one that was those words goes whole. What is followed stays.
 
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { AddressCode, Fetching, OwnHost } from "@civicsmith/intake-fetch";
@@ -55,6 +65,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -120,6 +131,7 @@ import {
   takeOverFollow as takeOverFollowImpl,
 } from "./src/declare.ts";
 import { followWordsExpungedUnderHold as followWordsExpungedUnderHoldImpl } from "./src/expunging.ts";
+import { FOLLOW_FREE_WORDS as FOLLOW_FREE_WORDSImpl } from "./src/free-words.ts";
 import {
   COPY_DUE as COPY_DUEImpl,
   FOLLOW_CHANGED as FOLLOW_CHANGEDImpl,
@@ -263,9 +275,9 @@ export type FollowUpkeepConsumer = "following-upkeep";
 
 /** Takes what following is given; fills `registerFollowed` of `slice/follow-readings`; registers with the record the
  *  focus of a follow, the kind of a policy watch's row and a judge that releases no follow; with time which bodies are
- *  followed over which days (`followReader`); its consumer and the producers of `FOLLOWING_ITEMS`; provides every op
- *  below; and returns the handle, or refuses. Called once by the composition root, at startup, after
- *  `startFollowReadings` and before `slice/watches` starts, which fills `registerReliers`. The root then joins
+ *  followed over which days (`followReader`); with work what removes an AI's words for good
+ *  (`WordsForgetter`); its consumer and the producers of `FOLLOWING_ITEMS`; provides every op below; and returns the
+ *  handle, or refuses. Called once by the composition root, at startup, after `startFollowReadings` and before `slice/watches` starts, which fills `registerReliers`. The root then joins
  *  `standingBehind` with that of `slice/standing-acts`. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
@@ -595,7 +607,8 @@ export const followHistory: Op<
  *  The note of a flag for a second look is `slice/watches`' (`expungeSecondLookNotes`). */
 export type FollowWordsItem = { readonly follow: string } | { readonly proposal: string };
 
-/** The item holds no such words that the caller may read, or they are expunged already. The cases are not told apart. */
+/** The item holds no such words that the caller may read and is told (rule: whose words an AI's are), or they are expunged
+ *  already. The cases are not told apart. */
 export type NothingToExpunge = "nothing_to_expunge";
 
 /** What an expunging answers: that the words are gone; and the follow that may hold the same words still, since it was
@@ -607,16 +620,21 @@ export type FollowWordsExpunged = { readonly expunged: true; readonly remains: F
  *  of a named member. Who did what, and when, stays.
  *
  *  Of a follow every earlier version goes whole, since the record can't tell which of them said it, and every reason in
- *  its history, to which this act is then added; the proposal it was taken up from goes with it. It is read on as it
- *  was, for whom it was. What it says now stays: what may be corrected of that is first corrected by `changeFollow`,
+ *  its history, to which this act is then added; the proposal it was taken up from goes with it, but is never all that
+ *  there is to take where the caller is told no word of it. Where all that went was an AI's words in that, which not
+ *  everybody is told, the history says nothing, since it would tell of them. It is read on as it was, for whom it was. What it says now stays: what may be corrected of that is first corrected by `changeFollow`,
  *  and this then removes what it was. No act takes out the address or the identifier that is followed: the follow is
  *  stopped, and they stay. What a source was asked stays too, in its looks and in `slice/looks`. A policy's
  *  watch holds no member's words. A proposal expunged goes whole, is open no more and is never taken up.
+ *  But of one of an AI's all of whose words the caller may not be told, the words alone go, and the rest stands, hold or
+ *  none, since that it went would tell them what else stood there.
  *
  *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
  *  stands, or it cannot be told, the confidential ground is refused: a hold on the follow, or on the project of a
- *  proposal, and any hold in the team for what belongs to no project, a follow for the team at large among it. The
- *  other grounds proceed, the tombstone saying that a hold stood; a lawful demand only of a kind an active profile
+ *  proposal, and any hold in the team for what belongs to no project, a follow for the team at large among it, and for an
+ *  AI's own words that no member made theirs, with why such a proposal was set aside, whether they are named or lie
+ *  beneath a follow. Where the caller isn't told all of that, it stays by itself, and nothing says so. The other
+ *  grounds proceed, the tombstone saying that a hold stood; a lawful demand only of a kind an active profile
  *  lists. Admitted to a member's session. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -647,7 +665,8 @@ export type FollowWordsPosition = Branded<number, "FollowWordsPosition">;
  *  in which project (`null` for none), what the hold was asked of (`over`: the follow, or a proposal's project; `null`
  *  where any hold in the team covers it), by which its placers are found, on what ground, by whom and when, and never
  *  of what. `next` is the position to read the next page after (the one given, when none is returned). It leaves with
- *  no export. Internal: it applies no sight. */
+ *  no export. An AI's words that went once something it had read was expunged are told so too, as one act of no project,
+ *  whatever they were proposed for. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const followWordsExpungedUnderHold: (
   following: Following,
@@ -752,8 +771,8 @@ export const policyVersions: Op<
 
 // ---- proposals ----
 
-/** A follow as proposed: all that `followSubject` takes, and why. It is open until a member takes it up or sets it
- *  aside, and one set aside may be taken up later; neither puts it back among the open, and expunged in any of the three it is gone for good. */
+/** A follow as proposed: all that `followSubject` takes, and why, for which an AI may give a text of nothing. It is
+ *  open until a member takes it up or sets it aside, and one set aside may be taken up later; neither puts it back among the open, and expunged in any of the three it is gone for good. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 export type FollowProposal = {
@@ -763,6 +782,11 @@ export type FollowProposal = {
   readonly until: string | null;
   readonly why: string;
 };
+
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`): what is read, as an address, is what
+ *  is proposed, and why stands beside it. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const FOLLOW_FREE_WORDS: FreeWords = FOLLOW_FREE_WORDSImpl;
 
 /** What a member asks for when they want a follow worked out: for which project, `null` for none, and in their words
  *  what they want to be told of. */
@@ -804,8 +828,8 @@ export const proposeFollow: Op<
 > = proposeFollowImpl;
 
 /** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, or with
- *  `aside` those set aside, newest first, to a call that sees the project and the standard each names; by `about`, those
- *  alone for projects, or of runs over questions, named. Admitted to a member's session and to the assistant. */
+ *  `aside` those set aside, newest first, to a call that sees the project and the standard each names, and is told of it;
+ *  by `about`, those alone for projects, or of runs over questions, named. Admitted to a member's session and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openFollowProposals: Op<
@@ -816,7 +840,7 @@ export const openFollowProposals: Op<
 > = openFollowProposalsImpl;
 
 /** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, or the call may not see
- *  all it names; they answer alike. */
+ *  all it names, or isn't told of it (rule: whose words an AI's are); they answer alike. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** What is taken up names another project than the proposal's, or one where the proposal names none. It says nothing of

@@ -9,7 +9,7 @@ Step 4 of item 1261, the half of the main chain's packages ([`b16-why`](b16-why.
 
 ## Owes
 
-- `slice/case-drafts` and `ui/case`: the same, in the unit that lands with 13 C.
+- `slice/case-drafts` and `ui/case`: done in [`br-case-words`](br-case-words.md).
 - That whoever expunges a document is told where words that members took up from it stand: the last step of item 1261.
 
 ## Must act

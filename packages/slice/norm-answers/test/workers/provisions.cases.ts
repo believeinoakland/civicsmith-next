@@ -37,7 +37,7 @@ const stood = (w: Parameters<typeof answersOf>[0], act: Awaited<ReturnType<typeo
 const open = (why: string) => ({ reads: "not_known", why });
 
 export const Cases = casesObject({
-  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a rule judged whole isn't known to have stood once a part of it was repealed or displaced; nor is a section of which a part was displaced":
@@ -98,7 +98,7 @@ export const Cases = casesObject({
         takes: { whole: true },
         norm,
         body: act.office,
-        by: { norm: law, path: null },
+        by: { norm: law, path: "4" },
         cites: first(document),
         reason,
       };
@@ -112,7 +112,7 @@ export const Cases = casesObject({
       const { document: theirs } = await bring(w, "The new hall opened on 1 January 2026.", { limitedTo: [DUES] });
       const opened = (await eventOn(w, theirs, "2026-01-01")) as EventId;
       await does(w, "repeals", law, "4", { event: opened });
-      assert.deepEqual(binds(), open("not_recorded"));
+      assert.deepEqual(binds(), open("in_force_undetermined"));
       await does(w, "repeals", law, "4", { date: "2026-02-01" });
       assert.deepEqual(binds(), { reads: "no" });
     },
@@ -173,6 +173,6 @@ export const Cases = casesObject({
       const { document: told } = await bring(w, "The revised act holds from 1 January 2027.", { limitedTo: [DUES] });
       const start = { stated: true, event: await eventOn(w, told, "2027-01-01") };
       await declared(w, revised, "2027-01-01", undefined, "P.E.B.L. § 8", undefined, { kind: "statute", start });
-      assert.deepEqual(binds(imposed), open("not_recorded"));
+      assert.deepEqual(binds(imposed), open("in_force_undetermined"));
     },
 });

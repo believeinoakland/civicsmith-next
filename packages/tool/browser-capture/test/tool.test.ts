@@ -516,6 +516,14 @@ test("a host that fails at any act of its own ends nothing but that act", async 
   await unread.tool.look();
   assert.deepEqual(unread.view.at === "before" && unread.view.before.teams, []);
 
+  // Teams that can't be read are not written over by the one now kept.
+  const unlisted = new Press({ kept: refuses });
+  unlisted.stored = [OTHER];
+  unlisted.page.seen = { ...unlisted.page.seen, address: `${TEAM}/`, teamName: "The team" };
+  await unlisted.tool.look();
+  assert.deepEqual(await unlisted.tool.keepTeam(), { ok: false, code: "teams_not_written" });
+  assert.deepEqual(unlisted.stored, [OTHER]);
+
   const unkept = new Press({ keep: refuses });
   unkept.page.seen = { ...unkept.page.seen, address: `${TEAM}/`, teamName: "The team" };
   await unkept.tool.look();

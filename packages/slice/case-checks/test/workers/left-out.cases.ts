@@ -40,6 +40,7 @@ const ground = { ground: "unlawful_to_hold" } as const;
 function readNothingMore(w: World): void {
   const { given } = citingOf(w) as unknown as { readonly given: { proposalsRead: ProposalsReadReader } };
   given.proposalsRead = (_, proposals) => proposals.map(() => ({ read: [], cut: false }));
+  w.here.seesRuns = () => true;
 }
 const AI = aiIn(TIPS as Id<string>);
 type Leg = { readonly document: string; readonly at: number; readonly note: string | null };

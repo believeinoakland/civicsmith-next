@@ -203,8 +203,12 @@ const RANGES: readonly string[] = [
   "start_may_be_later",
   "business_days_open",
   "office_closures_open",
+  "office_lines_open",
+  "office_lines_unknown",
   "last_day_unknown",
 ];
+/** Those by which it isn't known whose closed days count, since it isn't of which body the office was part. */
+const LINES: readonly string[] = ["office_lines_open", "office_lines_unknown"];
 /** The day it is due, or, where that is left open, both days given for it, and why: one thing that can be read two ways
  *  gives one day or the other; several at once, or a count from something not known to the day, may give a day between
  *  the first and the last. */
@@ -224,7 +228,9 @@ export function dueSaid(due: Settled["due"], notes: Trace["notes"]): View {
       : "screen.due-date.uncertain"
     : isSpan && open.length === 0
       ? "screen.due-date.uncertain-span"
-      : "screen.due-date.uncertain-other";
+      : !isSpan && open.length > 0 && open.every((code) => LINES.includes(code))
+        ? "screen.due-date.uncertain-office"
+        : "screen.due-date.uncertain-other";
   return together(undetermined(said(why)), gapless, ...days);
 }
 
@@ -342,7 +348,8 @@ export const answerSaid = ({ answer, reason }: Pick<InForceAnswer, "answer" | "r
     ? undetermined(said(whyUntold(reason)))
     : said(codeWord("norms.in-force-answer.answer", answer));
 /** Why it can't be told whether it was in force: that it began or ended is stated nowhere, that it was moved to another
- *  place in the code or changed in part, that another rule may have taken its place, or something else. */
+ *  place in the code or changed in part, that another rule may have taken its place, that what enacted it was taken back,
+ *  or something else. */
 export const whyUntold = (reason: InForceAnswer["reason"]): Phrase =>
   "boundNotStated" in reason
     ? reason.boundNotStated === "start"
@@ -354,4 +361,6 @@ export const whyUntold = (reason: InForceAnswer["reason"]): Phrase =>
         ? "screen.due-date.source-changed-in-part"
         : "overriddenBy" in reason
           ? "screen.due-date.source-displaced"
-          : "screen.due-date.force-untold";
+          : "takenBackBy" in reason
+            ? "screen.due-date.source-taken-back"
+            : "screen.due-date.force-untold";

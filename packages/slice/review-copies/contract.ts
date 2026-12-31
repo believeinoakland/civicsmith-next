@@ -1009,7 +1009,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  The evidence drawn into the copy goes too, and is drawn again. It answers the inbox items that still hold the same
  *  words, which `expungeItem` of `intake/inbox` expunges. A grant whose reader's name goes stays as it is, and says
  *  that the name was removed. A published edition does not change. Under a litigation hold the confidential ground
- *  waits, and the other three go on; a lawful demand only of a kind an active profile lists (`DemandKindReader`). Rung:
+ *  waits, and the other three go on; of an AI's own words in a proposal, with why it was set aside, under any in the team:
+ *  they bar the act where the caller is told them, and else stay, and nothing says so; a lawful demand only of a kind an active profile lists (`DemandKindReader`). Rung:
  *  terminal; it asks for the password, and can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -1041,7 +1042,8 @@ export const expungeFromDraft: Op<
  *  that project something was expunged from while a litigation hold covered it, or could not be asked, in order, for
  *  the package that keeps the holds, which alone can tell the hold's placer and the administrators: on what ground, by
  *  whom and when, and what the hold was asked of (`over`: the project, whose hold covers all its drafts, as one on any
- *  case of it does), by which its placers are found, and never what went. Internal: it applies no sight. */
+ *  case of it does; `null` where an AI's own words were among what went, which any in the team covers), by which its
+ *  placers are found, and never what went. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const draftsExpungedUnderHold: (
   copies: ReviewCopies,
@@ -1052,7 +1054,7 @@ export const draftsExpungedUnderHold: (
   readonly expunged: readonly {
     readonly position: DraftFeedPosition;
     readonly draft: CaseDraftId;
-    readonly over: Id<string>;
+    readonly over: Id<string> | null;
     readonly ground: ExpungeGround["ground"];
     readonly by: Actor;
     readonly at: Instant;

@@ -72,6 +72,7 @@ import {
   stepsOf,
   successesOf,
 } from "@civicsmith/world-actions";
+import { answersOf } from "@civicsmith/world-determinations";
 import { publicReadOf } from "@civicsmith/world-drafts";
 import { startFollowingFamily } from "@civicsmith/world-following";
 import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
@@ -261,6 +262,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       holds: holdsOf(w),
       effects: breachEffectsOf(w),
       determinations: determinationsOf(w),
+      answers: answersOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),

@@ -33,6 +33,8 @@ Export classes: every table is exported, `standing` as its rule alone, which `gu
 | `held.ts`                                                                          | Finding a guide, whom a read answers, what the assistant is told of, and pages                                                            |
 | `acts.ts`, `between.ts`, `proposals.ts`, `expunge.ts`, `reads.ts`, `procedures.ts` | The ops                                                                                                                                   |
 
+`free-words.ts`: where an AI's own words stand (all that a proposed guide says), what a call is told of a proposal by all that its run had read, and whose the words are once a member took it up (`proposal.theirs`). `rowTold` and `proposalRow` (`proposals.ts`) are the only ways to a proposal, its text expunged or not, so to whoever isn't told it, it was never there. `forgetProposedWords` (`expunge.ts`) removes the words once something the run had read is expunged, by the hold on the whole store.
+
 An act judges and writes in one transaction with nothing awaited between; an expunging first waits for the litigation hold's answer (`askHold`). `startOver` (`start.ts`) takes a library, so that the tests can hold one while the release's is empty.
 
 ## Dependencies

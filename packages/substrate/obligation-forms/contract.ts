@@ -84,7 +84,10 @@ export type OccurrenceTrigger = {
  *  own rule (`EvidenceAsk.rule` of `substrate/obligations`) and binds, was met (`meets`), `null` where that can't be told,
  *  as of a figure that is set against no limit or against another rule's; and, where it is or was stale to the call, by what
  *  (`stalings`): each cause, as an id held opaque or `null`, and whether it stands still. The scheduler's own call with every
- *  project in sight is told each cause that makes it stale to anybody, and `null` for one that does to everybody. These are
+ *  project in sight is told each cause that makes it stale to anybody, and `null` for one that does to everybody. A cause
+ *  with `meets`, which is never `false`, leaves what was measured as it is, and only whether a rule stands not known: to
+ *  whom no other makes it stale it is current, and its own `meets` is `null`, that of the cause being what it said before.
+ *  One by which the duty's rule wasn't met leaves the duty as without it, whatever makes it stale. These are
  *  for the package that asks, and are shown to nobody: such an id may name what the call can't see. Only an
  *  accepted calculation the call may see whole is answered; one with any input out of view is answered as absent. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
@@ -94,7 +97,11 @@ export type MeasuredEvidence = {
   readonly grade: Grade;
   readonly current: boolean;
   readonly meets: boolean | null;
-  readonly stalings?: readonly { readonly by: string | null; readonly stands: boolean }[];
+  readonly stalings?: readonly {
+    readonly by: string | null;
+    readonly stands: boolean;
+    readonly meets?: true | null;
+  }[];
 };
 
 // ---- what an obligation holds ----
@@ -447,9 +454,10 @@ export type MatchTakenBack = {
 };
 
 /** What changed an occurrence's state, a closed list the interface words: the first state derived for it; its due
- *  date passed unmet; a member's match came to govern; measured evidence came to count; or its source, its in-force
+ *  date passed unmet; the first of the days that it may be due on passed unmet, and not the last; a member's match came to govern; measured evidence came to count; or its source, its in-force
  *  answer, its obligation's version, an amount that its condition goes by, or a match taken back changed what is derived. */
-export type TransitionCause = "first_derived" | "due_passed" | "matched" | "evidence_read" | "source_changed";
+export type TransitionCause =
+  "first_derived" | "due_passed" | "due_may_have_passed" | "matched" | "evidence_read" | "source_changed";
 
 /** The causes, in the order above. */
 export const TRANSITION_CAUSES: readonly TransitionCause[] = TRANSITION_CAUSESImpl;

@@ -314,9 +314,11 @@ export type World = {
   readonly replaces: MechanicalOperation;
   /** Whether the hypothesis test calls an id a hypothesis. */
   readonly hypotheses: Set<string>;
-  /** The lines a fake owner of `part_of` holds, each from one node to another over inclusive UTC days, when the world
-   *  was asked for them; with `only`, read in a document limited to that project. */
-  readonly lines: { from: string; to: string; fromDay: string; toDay: string; only?: Id<string> }[];
+  /** The lines a fake owner of `part_of` holds, each from one node to another over inclusive UTC days, `null` for an end
+   *  that nothing states, when the world was asked for them; with `only`, read in a document limited to that project. */
+  readonly lines: { from: string; to: string; fromDay: string; toDay: string | null; only?: Id<string> }[];
+  /** The nodes of which that owner says that they have too many lines to answer. */
+  readonly crowded: Set<string>;
   /** Each office that is read as another, or was made from a profile's entry, as the office reader answers it. */
   readonly offices: Map<string, OfficeRead>;
 };
@@ -463,6 +465,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const offices: World["offices"] = new Map();
   value(registerOfficeReader(calendar, (_ctx, office) => offices.get(office) ?? { office, rule: null }));
   const lines: World["lines"] = [];
+  const crowded: World["crowded"] = new Set();
   if (options.governingLines === true) {
     const ORGS = pkg("substrate-orgs-test");
     const [partOf] = value(
@@ -475,6 +478,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
           relationshipKinds: [{ name: "part_of", graded: true, hubBound: 1000, class: "evidenced" }],
           removed: () => [],
           neighbours: ({ sight: { projects } }, ask) => {
+            if (crowded.has(ask.node)) return { ok: true, value: { items: [], next: null, hub: { setSize: 1001 } } };
             const items: Relationship[] = lines.flatMap((line, i) => {
               if (line.from !== ask.node && line.to !== ask.node) return [];
               if (line.only !== undefined && projects !== "all" && !projects.includes(line.only)) return [];
@@ -548,6 +552,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     replaces,
     hypotheses,
     lines,
+    crowded,
     offices,
   };
 }

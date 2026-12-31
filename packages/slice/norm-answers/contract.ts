@@ -150,7 +150,7 @@
 // Rule: what overrides the norm. An override displaces the norm for the office as far as the portion that overrides binds
 // the office then, by what counts here: not at all where the office is outside that one; and where whether it binds isn't
 // known, neither is it known whether the norm was overridden; nor is it where only a paper that doesn't count here gives the
-// day on which the override, or the norm that overrides, began or ended. `NormThen` gives the norm's own answer, whomever it is of.
+// day on which the override, or the norm that overrides, began or ended, or a part of the text of that norm, unless one that does count says that this norm wasn't in force then. `NormThen` gives the norm's own answer, whomever it is of.
 //
 // Rule: whether it binds, for the outcome. By `binds` of `substrate/norm-binding`, asked of the portion at issue, or of the
 // whole where none is, since a part of a norm may be all that was adopted, imposed or taken in: `binds` is a yes; a benchmark is a
@@ -160,8 +160,8 @@
 // part of among them, and each line by which it is part of one, counts by the document that it was read in, and a reliance
 // by its decision's too; it is asked with those that don't count here left out (`bindsWithout`), and where only the day of
 // an adoption, of a decision relied on or of a vote that took one back is told by such a paper, that isn't known. So an office recorded as
-// outside by a paper that doesn't count here is bound here as any other, and nothing says that there is one. That nothing
-// binds it isn't told where a law or a norm that may was out of force by such a paper alone. How the act compares is stated beside it (`compares`).
+// outside by a paper that doesn't count here is bound here as any other, and nothing says that there is one. How the act
+// compares is stated beside it (`compares`).
 //
 // Rule: which list. By `ruleListFor` of `found/jurisdictions`, asked with the words of the norm, or of the portion at
 // issue; its citation, with the portion's path written after it, a blank between, where a portion is; and the office
@@ -267,6 +267,7 @@ import * as rebuilt from "./src/rebuild.ts";
 import { normAnswersResting as restingImpl } from "./src/resting.ts";
 import { startNormAnswers as startImpl } from "./src/start.ts";
 import { normStatement as statementImpl } from "./src/statement.ts";
+import { isRuleToldOtherwise as isRuleToldOtherwiseImpl } from "./src/told-otherwise.ts";
 
 // ---- binding ----
 
@@ -812,7 +813,8 @@ export const askForMissing: Op<
 
 /** Takes the handle, the call's context, and acts with norms from outside, and returns each as `readNormAnswers` does,
  *  or why it is refused, at once, so that it may be asked within a transaction. A portion held here that nobody finds in
- *  its norm any more is read all the same, as one whose words can't be (`words_unread`). What several share, as an act, its day,
+ *  its norm any more is read all the same, as one whose words can't be (`words_unread`), and so is one that was withdrawn,
+ *  by whoever may see all that it names. What several share, as an act, its day,
  *  an office or a norm, is worked out once. Where the context is the whole record's own, `within` is the call for which it
  *  is asked (rule: asked once): it says nothing of what is seen. */
 export const normsRead: (
@@ -949,6 +951,26 @@ export const stoodFor: (
       };
     })
   | null = above.stoodFor;
+
+/** Takes the handle, a call's context, a rule or a portion of it beside an office in a project, and the events of the acts
+ *  that are judged by it; and returns whether, on one of an act's days there (`actsHere`), what the call sees tells
+ *  otherwise than the project's own papers how the rule stood: whether it was in force, this version of it and not
+ *  another, or overridden, and whether it bound the office; or whether a paper that the call sees gives the act another
+ *  day, on which the rule stood, by what the call sees, otherwise than on each of the project's. Where these papers leave
+ *  that open, or the act's day, nothing is told otherwise; where they don't, it is also where the call sees something that
+ *  only leaves it open. The project's own papers are what is limited to nobody, or to it.
+ *  It turns on nothing that the call may not see, so whoever asks for a caller tells them nothing of what is hidden from
+ *  them; and it is asked for one who sees all that the project does, since to another a paper that they lack would read as
+ *  one that says otherwise. With the whole record's own context it is told whether anything at all says otherwise, for
+ *  nobody. Which day it is, and what tells it, is told to nobody. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+export const isRuleToldOtherwise: (
+  answers: NormAnswers,
+  ctx: CallContext,
+  rule: Pick<ActAndNormRead, "project" | "norm" | "portion" | "office">,
+  events: readonly Id<string>[],
+) => boolean = isRuleToldOtherwiseImpl;
 
 /** Civicsmith's statement of one norm and one act, with all it was worked out from, by the record's own ids: its list;
  *  the place it was read by, with the digest of its profile; the passages that give the act's days (`actShownBy`), and

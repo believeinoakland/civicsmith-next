@@ -39,6 +39,7 @@ import {
   figureCounts,
   figureIn,
   figureWords,
+  standingWord,
   strengthWords,
   whenWords,
 } from "./content.ts";
@@ -625,7 +626,7 @@ function reading(document: CaseDocument) {
         return wordsOf(
           [publisherSays],
           ...sides.map((side) => ("says" in side ? side.says : say("contradiction.not_carried"))),
-          say(`contradiction.${standing}`),
+          say(standingWord(standing, sides[0].at)),
           creditWords(say, acknowledged.by),
           acknowledged.at,
         );

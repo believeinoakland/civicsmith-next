@@ -7,11 +7,11 @@ import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmit
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type BindingPosition, bindingChangesSeen, outsideAll } from "@civicsmith/substrate-norm-binding";
 import { type NormsPosition, normChangesSeen } from "@civicsmith/substrate-norms";
-import { eventMovesSeen } from "@civicsmith/substrate-time";
+import { type EventRelationPosition, eventMovesSeen, eventRelationChangesSeen } from "@civicsmith/substrate-time";
 import { heardOf, hearsLine as hearsLineOf, type Upward, upwardOf } from "./above.ts";
 import { bodiesOf, isAnySince, readSince, turnedSince, unsteadyBodies } from "./bodies.ts";
 import type { Eyes } from "./eyes.ts";
-import { reaching } from "./forces.ts";
+import { reaching, votesOf } from "./forces.ts";
 import type { NormChanges } from "./forms.ts";
 import { goneFacts, isNews } from "./gone.ts";
 import { type Ground, type Grounds, groundsOf, holdersOf, openTo } from "./grounds.ts";
@@ -41,7 +41,14 @@ import { readAs } from "./values.ts";
  *  such a body it is about the norm with it, and with the body that the two were compared for: one above the office, or,
  *  with the record that says so after it, one all of whose norms the office or one above it is outside of. */
 type Change = Entry & { readonly feed: ChangeFeed };
-const FEEDS = ["norms", "incorporations", "bindings", "benchmarks", "dates"] as const satisfies readonly Feed[];
+const FEEDS = [
+  "norms",
+  "incorporations",
+  "bindings",
+  "benchmarks",
+  "dates",
+  "reversals",
+] as const satisfies readonly Feed[];
 type ChangeFeed = (typeof FEEDS)[number] | "offices" | "bodies" | "gone" | "lines";
 
 const changeName = ({ place }: NormKept, { feed, thing, position, at }: Change): string =>
@@ -65,7 +72,7 @@ const PARTS = partsOf("");
  *  tells of it. */
 type Turning = { readonly find: (feeds: Sinces) => readonly Change[]; readonly has: (change: Change) => boolean };
 function turning(
-  state: State,
+  { state, ctx }: Pick<Eyes, "state" | "ctx">,
   kept: DeterminationKept,
   { grounds, upward }: Pick<Grounds, "grounds" | "upward">,
   late: readonly string[],
@@ -79,6 +86,15 @@ function turning(
   const [things, knowing] = [all("things"), all("known")];
   // That the act itself moved is told of its event, and not as a change of the rule.
   const events = new Set([...all("events")].filter((one) => eventNow(state, one) !== act));
+  // A vote bears by what it decided, though it is the act itself: of each event, and of each norm on the way as the call
+  // reads it.
+  let votes: ReadonlySet<string> | null = null;
+  const voted = (): ReadonlySet<string> => {
+    if (votes !== null) return votes;
+    const on = new Set([...knowing, ...grounds.flatMap(({ seen }) => seen)]);
+    votes = new Set([...all("events"), ...[...on].flatMap((one) => votesOf(state, one, ctx))]);
+    return votes;
+  };
   const leads = new Set(grounds.map(({ lead }) => lead));
   const facts = new Set(grounds.flatMap((one) => one.facts));
   const isLead = (thing: string): boolean => {
@@ -113,6 +129,7 @@ function turning(
     bindings: (thing) => isLead(thing) || isFurther(thing),
     benchmarks: isLead,
     dates: (thing) => events.has(thing),
+    reversals: (thing) => voted().has(thing),
     offices: () => true,
     bodies: (thing) => {
       const [lead = "", , body, fact] = thing.split(" ");
@@ -144,6 +161,7 @@ function turning(
         ].filter(({ position }) => isNews(feeds.bindings, late)(position)),
         benchmarks: feeds.benchmarks.entries(leads, isOurs),
         dates: feeds.dates.entries(events),
+        reversals: feeds.reversals.any ? feeds.reversals.entries(voted()) : [],
       };
       return FEEDS.flatMap((feed) => found[feed].map((one) => ({ ...one, feed })));
     },
@@ -191,10 +209,11 @@ function heard(
 ): readonly Change[] {
   const { norms, bindings, time } = state.given;
   const among = (feeds: readonly ChangeFeed[]) => changes.filter(({ feed }) => feeds.includes(feed));
-  const [ofNorms, ofBindings, dates] = [
+  const [ofNorms, ofBindings, dates, reversals] = [
     among(["norms", "incorporations"]),
     among(["bindings", "benchmarks", "gone"]),
     among(["dates"]),
+    among(["reversals"]),
   ];
   const seen = <T>(asked: readonly T[], told: readonly ("seen" | "withheld")[]): readonly T[] =>
     asked.filter((_, n) => told[n] === "seen");
@@ -227,6 +246,16 @@ function heard(
             time,
             ctx,
             dates.map(({ thing, at }) => ({ source: thing as Id<string>, at: at as Instant })),
+          ),
+    ),
+    ...seen(
+      reversals,
+      reversals.length === 0
+        ? []
+        : eventRelationChangesSeen(
+            time,
+            ctx,
+            reversals.map(({ position }) => position as EventRelationPosition),
           ),
     ),
     ...among(["lines"]).filter(({ thing }) => hearsLine(thing)),
@@ -292,7 +321,7 @@ function bearing(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<number, reado
     const now = groundsOf(state, ctx, norm, kept.office);
     const then = opened(pin.grounds, norm.norm, open);
     const by = joined(now, then);
-    const turns = turning(state, kept, by, pin.gone);
+    const turns = turning(eyes, kept, by, pin.gone);
     const lines = isSameUpward && isStill ? [] : linesMoved(pin.grounds.upward, then, now);
     const above = new Set(then.upward.lines.map(({ to }) => to));
     const holders = () => holdersOf(state, ctx, norm.norm);
@@ -308,7 +337,7 @@ function bearing(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<number, reado
     }));
     const again = left.flatMap(({ change, was }) => {
       const more = joined(by, opened(was, norm.norm, open));
-      return turning(state, kept, more, []).has(change) ? [{ change, by: more }] : [];
+      return turning(eyes, kept, more, []).has(change) ? [{ change, by: more }] : [];
     });
     const may = new Set(
       heard(
@@ -393,7 +422,7 @@ export function leftByLook(
     return bears
       .filter(({ change }) => !shown.has(changeName(was, change)))
       .map(({ change, by: { grounds, steps, upward } }) => {
-        const bears = (one: Ground) => turning(state, kept, { grounds: [one], upward }, []).has(change);
+        const bears = (one: Ground) => turning(whole, kept, { grounds: [one], upward }, []).has(change);
         const by = { grounds: grounds.filter(bears), steps, upward };
         return { what: "left" as const, name: changeName(now, change), pin: canonicalJson(by) };
       });

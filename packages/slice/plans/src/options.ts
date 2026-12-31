@@ -246,8 +246,8 @@ function putOption(
 export const PROPOSED = "proposed";
 function originOf(from: C.AdoptedFrom | null): OriginHeld {
   if (from === null) return { from: "member" };
-  const { proposal, machine, run, instructions, uptake } = from;
-  return { from: "proposal", proposal, machine, run, instructions, uptake };
+  const { proposal, machine, run, instructions, uptake, at, left } = from;
+  return { from: "proposal", proposal, machine, run, instructions, uptake, at, left };
 }
 
 /** Options as the caller reads them once an act of theirs has landed. */

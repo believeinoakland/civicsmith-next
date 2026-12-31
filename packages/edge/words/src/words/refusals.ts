@@ -1540,6 +1540,10 @@ export const REFUSALS = {
     "Another case has published a version of one of its findings since it was prepared.",
     "Prepare it again.",
   ],
+  question_unworded: [
+    "The words of one of its questions were removed for good, and nobody has given it others.",
+    "Reopen that question if it has an answer, give it words of your own, then prepare the case again.",
+  ],
   signing_misdated: [
     "The time of signing doesn't fit when the case was prepared, or when the edition before was published.",
     "Try again in a few minutes. If it happens again, tell an administrator.",
@@ -3391,12 +3395,15 @@ export const REFUSALS = {
     "This can't be recorded as something the office relied on. What is wrong is named here.",
     "Choose a policy or a commitment and a decision of this office's, and mark the passage in a document that shows the decision.",
   ],
-  portion_held: ["This rule already has a part of that name.", "Open it."],
+  portion_held: [
+    "This rule already has a part of that name, or had one that was withdrawn.",
+    "Open the rule. Where the part was withdrawn, its name takes only the same passages again; other words are entered by correcting the rule.",
+  ],
   portion_not_in_text: [
     "That passage is not in the text of this rule, or not in the part of it named.",
     "Mark it in the rule's own text, and inside the part where one is named.",
   ],
-  portion_unknown: ["This rule has no such part.", "Open the rule to see its parts."],
+  portion_unknown: ["This rule has no such part, or it was withdrawn.", "Open the rule to see its parts."],
   proposal_adopted: ["This proposal has already been taken up.", "There is nothing more to do."],
   proposal_set_aside: ["A member has already set this proposal aside.", "Take it up if you now think it is right."],
   relation_ends_refused: [

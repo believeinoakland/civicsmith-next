@@ -8,12 +8,13 @@ import { registerActReader } from "@civicsmith/kernel-provenance";
 import { registerFocusReader, registerReleaseJudge } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import { registerAuthority } from "@civicsmith/slice-looks";
 import { type AskedOfFile, type ImportsSeen, type ReadingId, registerImportsSeen } from "@civicsmith/slice-registers";
 import type * as C from "../contract.ts";
 import { alertsConsumer } from "./alerting.ts";
 import { alertsRun, askRun, connectRun, disconnectRun, servicesRun, stopAlertRun } from "./alerts.ts";
-import { acceptRun, askForRun, declineRun, openProposalsRun, proposeRun } from "./assisted.ts";
+import { acceptRun, askForRun, declineRun, forgetProposedWords, openProposalsRun, proposeRun } from "./assisted.ts";
 import { importsConsumer, upkeepConsumer } from "./consumers.ts";
 import * as D from "./declare.ts";
 import { forgetter } from "./forgetting.ts";
@@ -113,6 +114,7 @@ export const startRegisterImports: typeof C.startRegisterImports = (start) => {
     ]),
     ["slice/registers", () => registerImportsSeen(registers, importsSeen(state), askedOfFile(state))],
     ["intake/withholding", () => registerDocumentForgetter(withholding, D.PACKAGE_NAME, forgetter(state))],
+    ["kernel/work", () => registerWordsForgetter(start.work, forgetProposedWords(state))],
     ["kernel/scheduler", () => registerConsumer(scheduler, importsConsumer(state))],
     ["kernel/scheduler", () => registerConsumer(scheduler, alertsConsumer(state))],
     ["kernel/scheduler", () => registerConsumer(scheduler, upkeepConsumer(state))],

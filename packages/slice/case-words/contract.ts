@@ -672,7 +672,7 @@ export type FixedWordKey =
   | "thinking.never_relied_on"
   // canon:kz6rn4 — The disclosure is stated and attributed
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-  | `contradiction.${"in_tension" | "explained" | "held_irreconcilable" | "not_shown"}`
+  | `contradiction.${"in_tension" | "explained" | "held_irreconcilable" | "not_shown" | "rule_not_shown"}`
   | "contradiction.not_carried"
   // canon:g2hjvc — The disclosure reaches one level, and says so
   | "contradiction.one_level"

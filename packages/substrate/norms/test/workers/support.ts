@@ -137,6 +137,7 @@ import {
   registerLayer,
   releaseNorm,
   startNorms,
+  takenBackBy,
   withNewerCaptures,
 } from "../../contract.ts";
 
@@ -569,6 +570,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     provenance,
     entities,
     time,
+    takenBackBy: takenBackBy(time, reader),
     jurisdiction: () => current,
     clock,
   };

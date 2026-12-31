@@ -238,6 +238,35 @@ export const Cases = casesObject({
       assert.ok(after > 0, "no words were written after an expunging");
     },
 
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "an AI's proposal is kept from an expunging as confidential while a hold stands anywhere in the team, and a member's words go":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { draft, comment } = await said(w);
+      const sentences = [says("It was leased.", { as: "fact" })];
+      const proposal = { project: TIPS, draft, is: "account", framing: "in_time", sentences };
+      const made = await w.done("run", C.proposeDrafting, { request: null, proposal } as never);
+      const [words, byAi] = [
+        { at: "comment", comment },
+        { at: "proposal", proposal: made.proposal },
+      ];
+      const removes = (place: object, ground: object) =>
+        w.refused("bo", C.expungeFromDraft, expunging(draft, [place], { ground }));
+      w.here.isElsewhere = true;
+      assert.equal(await removes(byAi, { ground: "confidential" }), "hold_in_place");
+      assert.equal(await removes(words, { ground: "confidential" }), "accepted");
+      assert.equal(await removes(byAi, UNLAWFUL), "accepted");
+      // Whoever placed the hold, wherever it stands, is told of the AI's alone.
+      assert.deepEqual(
+        C.draftsExpungedUnderHold(w.reviewCopies, TIPS, null, 9).expunged.map((one) => [
+          one.over,
+          one.ground,
+          one.hold,
+        ]),
+        [[null, "unlawful_to_hold", "in_place"]],
+      );
+    },
+
   "what a member may see is asked before an expunging takes anything": async (state, env) => {
     const w = await world(state, env);
     const { draft, comment } = await said(w);

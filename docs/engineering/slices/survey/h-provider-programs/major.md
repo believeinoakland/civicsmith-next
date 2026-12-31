@@ -10,7 +10,7 @@ Labels: **[P]** read on the provider's page (own docs site, own GitHub repositor
 
 | Provider | Hosting the unmodified program for users |
 |---|---|
-| Anthropic | Allowed with conditions for hosting Claude Code. Whether our own assistant UI may drive it on plan sign-in is unclear: get it in writing |
+| Anthropic | Allowed: each member signs in to the unmodified Claude Code, which we host, with their own plan. Nothing is asked of Anthropic, and nothing is needed in writing (canon `j5fgvq`, items 1308 and 1309) |
 | OpenAI | Forbidden through Codex's own sign-in. Alternative: Sign in with ChatGPT, by approval |
 | Google | Conflicting: terms reportedly allow the unmodified CLI behind another UI; FAQ and staff reportedly say no on consumer plans |
 | GitHub | Documented and supported for multi-user apps (Copilot SDK); licence allows redistribution; service terms unread |
@@ -36,7 +36,7 @@ Labels: **[P]** read on the provider's page (own docs site, own GitHub repositor
    - Against: "Anthropic does not permit third-party developers to offer Claude.ai login into their own applications, or to route requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users." Developers "including those using the Agent SDK, should use API key authentication". Also "developers may not collect, store, or intermediate Claude.ai credentials or session tokens".
    - Agent SDK page: "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK." [P, https://code.claude.com/docs/en/agent-sdk/overview]
    - Naming: plain text such as "runs Claude Code" is fine; no use of the name or logo in our product or feature name.
-   - **Reading [I]:** a user signing in to the unmodified binary that we host is expressly covered. Our own chat screen feeding prompts to that binary sits between the two passages: it could be read as "routing requests on behalf of users". Agent SDK plus plan sign-in needs prior approval. Sealing the credentials file ourselves also comes close to "store". Ask Anthropic in writing (the page names its contact-sales form).
+   - **Reading [I]:** a user signing in to the unmodified binary that we host is expressly covered. Our own chat screen feeding prompts to that binary sits between the two passages: it could be read as "routing requests on behalf of users". Agent SDK plus plan sign-in needs prior approval. Sealing the credentials file ourselves also comes close to "store". *Superseded by canon `j5fgvq` (items 1308 and 1309): this is allowed, and nobody asks Anthropic or needs anything in writing.*
 6. **Plan differences.** Consumer Terms cover Free/Pro/Max/Ultra; Commercial Terms cover Team/Enterprise/API. The "route requests" ban names Free, Pro, Max, Ultra and not Team/Enterprise; do not read that as permission. Consumer Terms bar automated access "Except when you are accessing our Services via an Anthropic API Key or where we otherwise explicitly permit it", and making the account available to others [P, https://www.anthropic.com/legal/consumer-terms].
 7. **Limits.** "Advertised usage limits... assume ordinary, individual usage of Claude Code and the Agent SDK" [P]. SDK and `claude -p` draw from the plan's limits [P, https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan].
 8. **Changing.** A changed treatment of Agent SDK usage was announced and paused 15 June 2026 ("For now, nothing has changed"). Since 7 Oct 2026 Max, Ultra and Team include monthly API credits usable with an API key [P, same page].
@@ -199,7 +199,7 @@ Not applicable [S, https://developer.apple.com/private-cloud-compute]. Private C
 | xAI | Community reports only | [S] |
 
 ## Before building
-1. Anthropic: ask whether our own chat screen may drive an unmodified, hosted Claude Code signed in by each user, whether turning its tools off by flags is acceptable, and whether we may keep its credentials folder encrypted.
+1. Anthropic: nothing to ask (canon `j5fgvq`).
 2. OpenAI: submit the Sign in with ChatGPT interest form. Do not host Codex sign-in.
 3. Google: ask about a hosted, multi-user web application. Read the live terms and FAQ first.
 4. Have someone read the blocked pages listed at the top, xAI, Kiro, Meta and GitHub terms above all.

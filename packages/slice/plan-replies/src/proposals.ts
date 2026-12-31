@@ -1,6 +1,6 @@
 // Options proposed for a plan: asking for some, holding one apart, listing them, and a member's taking one up or setting
 // it aside. An act judges, waits for whatever only waiting answers, and judges again inside its transaction.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems, RunId } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import {
@@ -9,6 +9,7 @@ import {
   judgeUptake,
   newProposalId,
   type Proposed,
+  uptakeKept,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
 import {
@@ -22,7 +23,8 @@ import {
 } from "@civicsmith/slice-plans";
 import type * as C from "../contract.ts";
 import { type CodesOf, PLAN_WORK } from "./declare.ts";
-import { asAsked, namesOf, shown, supportHunches, supportLater, supportMissing } from "./sight.ts";
+import { leftIn, tellingTo } from "./free-words.ts";
+import { asAsked, namesOf, supportHunches, supportLater, supportMissing } from "./sight.ts";
 import { decide, type Held, mayAsk, planSeen, proposalOf, proposalsOf, runIn, type State } from "./state.ts";
 import { PROPOSAL, WORDS } from "./tables.ts";
 import { accept, must, refuse, refuseField, refuseOf, refuseText, wordsOf } from "./values.ts";
@@ -52,7 +54,9 @@ function judged(state: State, ctx: CallContext, { plan, ...proposal }: OptionPro
       { name: "size", value: from.length },
       { name: "bound", value: FROM_MAX },
     ]);
-  const why = wordsOf(proposal.why, PLAN_MAX.note);
+  // An AI may give no reason: if none could, one left out for whoever may not be told it would show.
+  const isSilent = ctx.class === "assistant" && proposal.why.trim() === "";
+  const why = isSilent ? "" : wordsOf(proposal.why, PLAN_MAX.note);
   if (why === null) return refuseText("why", proposal.why, PLAN_MAX.note);
   const option = judgeOption(state.given.plans, ctx, at.plan, asAsked({ plan, ...proposal }));
   if (!option.ok) return option;
@@ -94,7 +98,8 @@ export async function proposeRun(
 }
 
 /** Every proposal is read under the call's sight each time. That something is withheld is said of the plan, whichever
- *  run is asked for, so that a run whose proposals the call may not see answers as one that proposed nothing. */
+ *  run is asked for, so that a run whose proposals the call may not see answers as one that proposed nothing; and never of
+ *  one that the call isn't told of for its words. */
 // canon:yk45f5 — The planning run lists every option it proposes, with no cut-off
 export async function proposalsRun(
   state: State,
@@ -104,7 +109,9 @@ export async function proposalsRun(
   const at = planSeen(state, ctx, asked.plan);
   if (at === null) return refuseOf("plan_unknown", [asked.plan]);
   const held = proposalsOf(state, at.plan);
-  const seen = held.flatMap((one) => shown(state, ctx, at, one) ?? []);
+  const telling = tellingTo(state, ctx);
+  const told = held.map((one) => telling(at, one).told);
+  const seen = told.filter((one) => one !== null && one !== "withheld");
   const began = new Map<RunId, C.OptionProposed["at"]>();
   for (const { run, at: when } of seen) if (run !== null && !began.has(run)) began.set(run, when);
   const runs = [...began].map(([run, when]) => ({ run, at: when })).reverse();
@@ -112,34 +119,42 @@ export async function proposalsRun(
   return accept({
     proposals: seen.filter(({ run }) => run === wanted || (asked.run === null && run === null)),
     runs,
-    withheld: seen.length < held.length,
+    withheld: told.includes("withheld"),
   });
 }
 
-/** A proposal that nobody has adopted, set aside or not, that the call sees whole, with its plan. */
+/** A proposal that nobody has adopted, set aside or not, that the call is told of, with its plan and what it is told that it
+ *  states. */
 function untaken(state: State, ctx: CallContext, proposal: string) {
   const held = proposalOf(state, proposal);
   const at = held === null ? null : planSeen(state, ctx, held.plan);
-  return held === null || at === null || held.stands === "adopted" || shown(state, ctx, at, held) === null
+  const told = held === null || at === null || held.stands === "adopted" ? null : tellingTo(state, ctx)(at, held).told;
+  return held === null || at === null || told === null || told === "withheld"
     ? refuseOf("proposal_unknown", [proposal])
-    : accept({ held, at });
+    : accept({ held, at, states: told.states });
 }
 
 export async function adoptRun(
   state: State,
   ctx: CallContext,
-  { proposal, taken, reasons }: Acceptance<OptionProposal> & { readonly reasons: C.ReasonsLeft },
+  { proposal, taken: given, reasons }: Acceptance<OptionProposal> & { readonly reasons: C.ReasonsLeft },
 ): Promise<Outcome<{ readonly option: OptionShown }, CodesOf<typeof C.adoptOption>, OffendingItems>> {
-  must(judgeUptake(PLAN_WORK, taken), "a kind of work that vouches for nothing");
+  must(judgeUptake(PLAN_WORK, given), "a kind of work that vouches for nothing");
   const judge = (): Outcome<
-    { readonly held: Held; readonly at: PlanAt; readonly proposed: OptionProposal },
+    {
+      readonly held: Held;
+      readonly at: PlanAt;
+      readonly proposed: OptionProposal;
+      readonly taken: Acceptance<OptionProposal>["taken"];
+    },
     CodesOf<typeof C.adoptOption>,
     OffendingItems
   > => {
     const one = untaken(state, ctx, proposal);
     if (!one.ok) return one;
     const { held, at } = one.value;
-    if (held.states === null) return refuseOf("proposal_unknown", [proposal]);
+    if (held.states === null || one.value.states === null) return refuseOf("proposal_unknown", [proposal]);
+    const taken = uptakeKept(held.states, one.value.states, given);
     if (!at.acts.may) return refuse(at.acts.why);
     if (at.state === "closed") return refuseOf("plan_closed", [at.plan]);
     if (taken.uptake !== "as_proposed" && taken.content.plan !== at.plan) return refuse("arguments_malformed");
@@ -151,12 +166,12 @@ export async function adoptRun(
     ];
     if (left.some(({ asked, given }) => given && !asked)) return refuse("arguments_malformed");
     if (left.some(({ asked, given }) => asked && !given)) return refuse("reason_missing");
-    return accept({ held, at, proposed: held.states });
+    return accept({ held, at, proposed: held.states, taken });
   };
   const landed = state.transact(ctx, (tx) => {
     const now = judge();
     if (!now.ok) return now;
-    const { held, at, proposed } = now.value;
+    const { held, at, proposed, taken } = now.value;
     const states = asAsked(taken.uptake === "as_proposed" ? proposed : taken.content, reasons);
     const option = adoptInto(state.given.plans, tx, ctx, at.plan, states, {
       proposal,
@@ -165,6 +180,8 @@ export async function adoptRun(
       run: held.run as RunId | null,
       instructions: held.instructions,
       uptake: taken.uptake,
+      at: held.at as Instant,
+      left: leftIn(proposed, taken),
     });
     if (!option.ok) return option;
     decide(state, tx, ctx, held, { adopted: option.value });

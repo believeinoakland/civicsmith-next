@@ -694,7 +694,7 @@ export function judgePart(
 /** Sentences proposed for a part, as they are held: stated as a fact or a question, or by a member as an opinion too, with
  *  no framing, and citing only what the caller sees. */
 // canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
-// canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
+// canon:5sn82d — The assistant never writes a member's reason, and tells why it thought there was one only to a member who may see what that rests on
 // canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 export function judgeProposed(
   against: Against,

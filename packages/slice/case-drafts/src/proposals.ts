@@ -9,9 +9,11 @@ import { DRAFTING_WORK } from "./declare.ts";
 import { judgeParts, type Put, writeParts } from "./drafting.ts";
 import { type Draft, entered, isSession, reach, WRITES } from "./drafts.ts";
 import { evidenceOf } from "./evidence.ts";
+import { leavesWords, tellingTo } from "./free-words.ts";
 import {
   asideProposal,
   citesIn,
+  decidedProposal,
   type Held,
   heldAfter,
   heldProposal,
@@ -61,7 +63,7 @@ function judged(on: Against, draft: Draft, proposal: C.Drafting): Outcome<C.Draf
   return accept({ ...proposal, sentences: sentences.value as readonly C.ProposedSentence[] });
 }
 function flagsOf(
-  { parts }: Against,
+  { parts, ctx }: Against,
   proposal: Extract<C.Drafting, { readonly is: "flags" }>,
 ): Outcome<C.Drafting, ProposalRefused, Told> {
   const { stamp, words } = parts.account;
@@ -73,6 +75,11 @@ function flagsOf(
     const at = placeTold(place);
     if (flags.findIndex((one) => one.sentence === sentence) < place) return refuse("too_many", tells(at));
     if (sentence >= (words ?? []).length) return refuse("entry_unknown", tells(at));
+    // An AI may give no reason; a member may not.
+    if (why === "" && ctx.class === "assistant") {
+      read.push({ sentence, why });
+      continue;
+    }
     const said = wordsOf(why, DRAFT_LIMITS.sentence);
     if (!said.ok) return refuse("text_malformed", tells(at, fieldTold("why"), ...(said.facts ?? [])));
     read.push({ sentence, why: said.value });
@@ -118,8 +125,21 @@ export const askRun: RunOf<typeof C.askForDrafting> = async (state, ctx, args) =
   return asked.ok ? accept({ request: asked.value.request }) : refuse(asked.code as ForeignCode);
 };
 
-/** Whether the call may see everything a proposal names. */
-const sees = (eyes: Eyes, { proposal }: Held): boolean => !eyes.sees(citesIn(proposal)).includes(false);
+/** What tells each proposal of one answer to a call: `null` where it may not see everything the proposal names, nor what the
+ *  AI's own words in it rest on. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+function shownTo(shelf: Shelf, ctx: CallContext): (held: Held | null) => Held | null {
+  const [eyes, told] = [new Eyes(shelf, ctx), tellingTo(shelf, ctx)];
+  return (held) => (held === null || eyes.sees(citesIn(held.proposal)).includes(false) ? null : told(held));
+}
+/** The place to read on from: that of one the call may be told of, or of one whose words went; of any other, as of one
+ *  not held, the start, since reading on from it would tell that it is there. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+function placeAfter(shelf: Shelf, shown: ReturnType<typeof shownTo>, after: string | null): number {
+  if (after === null) return 0;
+  const held = heldProposal(shelf, after) ?? decidedProposal(shelf, after);
+  return held !== null && !held.isLeft && shown(held) === null ? 0 : placeOf(shelf, after);
+}
 
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -128,12 +148,13 @@ export const openRun: RunOf<typeof C.openDraftings> = async (state, ctx, args) =
   if (place === null) return refuse("project_unknown");
   const { shelf } = place;
   const { aside = false, about = null } = args;
-  const eyes = new Eyes(shelf, ctx);
+  const shown = shownTo(shelf, ctx);
   const found: Held[] = [];
-  const from = args.after === null ? 0 : placeOf(shelf, args.after);
+  const from = placeAfter(shelf, shown, args.after);
   for (const held of heldAfter(shelf, from, args.request, aside)) {
     const made = { by: held.by, project: shelf.project };
-    if (isMadeAbout(state.given.work, ctx, made, about) && sees(eyes, held)) found.push(held);
+    const told = isMadeAbout(state.given.work, ctx, made, about) ? shown(held) : null;
+    if (told !== null) found.push(told);
     if (found.length === limitOf(args.limit, 200)) break;
   }
   return accept(
@@ -156,7 +177,8 @@ export const takeUpRun: RunOf<typeof C.takeUpDrafting> = async (state, ctx, args
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   const { shelf } = place;
   const held = heldProposal(shelf, args.proposal) ?? asideProposal(shelf, args.proposal);
-  if (held === null || held.taken !== null || held.proposal.is === "flags" || !sees(new Eyes(shelf, ctx), held))
+  // Sentences are told whole or not at all, so what is taken up is what the member was told.
+  if (held === null || held.taken !== null || held.proposal.is === "flags" || shownTo(shelf, ctx)(held) === null)
     return refuse("drafting_unknown");
   const reached = reach(state, ctx, shelf.project, held.draft, WRITES);
   if (!reached.ok) return reached;
@@ -180,8 +202,9 @@ export const takeUpRun: RunOf<typeof C.takeUpDrafting> = async (state, ctx, args
   if (judged.ok) {
     shelf.write(ctx.caller, (tx) => {
       writeParts(tx, ctx, reached.value, judged.value);
-      if (held.aside === null) moveDecided(tx, shelf, held.id, ctx.caller, taken.uptake, null);
-      else takeFromAside(tx, shelf, held, ctx.caller, taken.uptake);
+      const theirs = leavesWords(proposed, taken);
+      if (held.aside === null) moveDecided(tx, shelf, held.id, ctx.caller, taken.uptake, null, theirs);
+      else takeFromAside(tx, shelf, held, ctx.caller, taken.uptake, theirs);
     });
     const { id } = reached.value.draft;
     return accept({ draft: id, stamps: judged.value.stamps, drawn: await evidenceOf(shelf, ctx, id, "draw") });
@@ -216,7 +239,7 @@ export const setAsideRun: RunOf<typeof C.setDraftingAside> = async (state, ctx, 
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   const { shelf } = place;
   const held = heldProposal(shelf, args.proposal);
-  if (held === null || !sees(new Eyes(shelf, ctx), held)) return refuse("drafting_unknown");
+  if (held === null || shownTo(shelf, ctx)(held) === null) return refuse("drafting_unknown");
   shelf.write(ctx.caller, (tx) => moveDecided(tx, shelf, held.id, ctx.caller, "set_aside", args.reason));
   return accept({ proposal: held.id, by: ctx.caller, at: state.instant(), reason: args.reason });
 };

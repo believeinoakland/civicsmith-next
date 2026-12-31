@@ -38,6 +38,7 @@ import { thinkingStated, tiesStated } from "./opened.ts";
 import { ownMatterStated } from "./own-matter.ts";
 import { personFactsSaid, personFactsStated } from "./person-facts.ts";
 import { type Pins, pinned } from "./pins.ts";
+import { rulesApartStated } from "./rule-apart.ts";
 import { searchedStated } from "./searched.ts";
 import { type Asking, type Beginning, couldBring, holdsMore, Judgement, settled, unsettled } from "./settling.ts";
 import { type OfRules, type SlotsRead, slotsStated } from "./slots.ts";
@@ -294,9 +295,14 @@ async function composedOn(
   const { draft } = asked;
   const materials = await making.part("materials", () => materialsStated(making));
   const calculations = await making.part("calculations", () => calculationsStated(making));
-  const contradictions = await making.part("contradictions", () => contradictionsStated(making, chain));
+  const inRecord = await making.part("contradictions", () => contradictionsStated(making, chain));
   const timeline = await making.part("timeline", () => timelineStated(making, chain));
   const slots: SlotsRead = await slotsStated(making, chain, of);
+  // What a case says of a rule stands at a leg, or in what was determined, which is read by now.
+  const { determinations, outcomes } = slots;
+  const ofRules = () =>
+    rulesApartStated(making, chain, { determinations: determinations ?? [], outcomes: outcomes ?? [] });
+  const contradictions = await making.part("contradictions", () => inRecord && [...inRecord, ...ofRules()]);
   // canon:8wzbyj — A case's statement of what was searched is computed when it is written, before it is signed, and never moves
   const searched =
     prepared !== null
@@ -376,7 +382,7 @@ async function composedOn(
   const evidencePins: readonly EvidencePins[] = [told.pins, creditOf(given.evidencing, draft, credited.of).pins];
   const all: Omit<Pins, "namedTexts"> = {
     ...making.rests,
-    form: 8,
+    form: 9,
     ...(making.judged?.pins(making) ?? { heldBack: [], judgedAlone: [], givenAlone: [] }),
     format: CASE_FORMAT,
     checks: CHECKS_VERSION,

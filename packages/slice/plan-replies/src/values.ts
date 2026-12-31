@@ -1,6 +1,7 @@
 // Makers of the shared result shapes, and readers of values from outside. Pure.
 import { type Accepted, type Id, type IdKind, type Outcome, parseId, type Refused } from "@civicsmith/kernel-grammar";
 import type { RefusalFact } from "@civicsmith/kernel-ops";
+import { parseDraftMark } from "@civicsmith/kernel-work";
 import type { OptionProposal } from "@civicsmith/slice-plans";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
@@ -72,7 +73,7 @@ export const ground: Check = either(
 export const CATEGORIES = ["mitigation", "legal", "awareness", "journalistic", "grassroots", "other"] as const;
 export const TIERS = ["file_freely", "file_with_caution", "not_without_counsel", "undetermined"] as const;
 export const OFFERS = ["document", "chance_to_fix", "recognition"] as const;
-const wording = fields({ words: text, drafted: orNull(isObject) });
+const wording = fields({ words: text, drafted: (value) => parseDraftMark(value).ok });
 const addressee = either(
   fields({ is: oneOf(["office"]), office: text }),
   fields({ is: oneOf(["press"]), role: text, outlet: text, name: orNull(text) }),

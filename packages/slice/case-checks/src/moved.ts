@@ -31,6 +31,7 @@ import { bearsOnMeasured, isTurned, isVersionOf, measuredMark } from "./measured
 import { observedOf } from "./observed.ts";
 import { contactsObserved, contactsTold, factStood } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
+import { isRuleStillApart, ruleMark, ruleOfKey } from "./rule-apart.ts";
 import { isLimited, maySeeAll, versionHeld } from "./seen.ts";
 import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
@@ -554,7 +555,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
   }
-  // That something not open to all the project tells the end of a duty's law otherwise no feed tells.
+  // That something not open to all the project tells the end of a duty's law otherwise, or how a rule stood, no feed tells.
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   const today = instantAt(given.clock.now(), "second").slice(0, 10);
   for (const { question, target } of pins.derived) {
@@ -564,6 +565,18 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     );
     if (isSaid && !looking.ask(() => isStillApart(state, project, target.obligation, today), true))
       looking.moveOf("contradiction_undisclosed", "conflict_moved", question);
+  }
+  for (const { candidate, finding } of pins.conflicts) {
+    const rule = ruleOfKey(candidate);
+    if (rule !== null && !looking.ask(() => isRuleStillApart(state, project, rule), true))
+      looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
+  }
+  // What came in since may have such a conflict come to be, or stand on other days: only judging the case again tells.
+  for (const { mark, ...rule } of pins.rulesStood) {
+    const key = `rule ${rule.norm} ${rule.body} ${rule.path ?? ""}`;
+    const now = looking.ask(() => ruleMark(state, project, rule), null);
+    looking.untold ||= now === null || now !== (after?.marks[key] ?? mark);
+    looking.marks[key] = now;
   }
   // An office corrected since, or whose correction was taken back, is another than the case names, though that was undone
   // since; and so may whether a standard binds the body measured be (`isTurned`).

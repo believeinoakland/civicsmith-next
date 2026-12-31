@@ -62,7 +62,10 @@ export async function declared(
     readonly supersedes?: string;
     readonly kind?: string;
     readonly text?: object;
+    /** A further passage of its text. */
+    readonly also?: object;
     readonly issuer?: object;
+    readonly basis?: object;
   } = {},
 ) {
   const cites = { document, extent: paragraph(0) };
@@ -75,14 +78,14 @@ export async function declared(
     citation,
     kind: other.kind ?? "policy",
     issuer: other.issuer ?? { name: "The Selectboard" },
-    held: { state: "text", text: [other.text ?? cites] },
+    held: { state: "text", text: [other.text ?? cites, ...(other.also === undefined ? [] : [other.also])] },
     copy: {
       ...{ declared: through === undefined ? "official" : "codifier", saysOfItself: [] },
       currentThrough:
         through === undefined ? null : { date: through.on, cites: { document: through.by, extent: paragraph(0) } },
     },
     period: { start: other.start ?? bound(from), end: other.end ?? ended },
-    basis: null,
+    basis: other.basis ?? null,
     supersedes: other.supersedes ?? null,
     reason: "The city measures itself by it.",
     inquiry: null,

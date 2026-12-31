@@ -7,15 +7,16 @@
 // was read in and with the instant at which that one read it.
 import type { Bound } from "@civicsmith/fleet-agent";
 import { documentFacts } from "@civicsmith/intake-capture";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OpName, RunId } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
-import { originalsOf } from "@civicsmith/kernel-record";
+import { heldAndVisible, originalsOf } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
+import { INQUIRY_ID } from "@civicsmith/slice-inquiry";
 import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { WordsOf } from "@civicsmith/slice-run-kinds";
-import { overSeen, type Run } from "./runs.ts";
+import { overSeen, type Run, runAt } from "./runs.ts";
 import { spentBy } from "./spent.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWER, PROPOSAL, RESTS, RUN, USED } from "./tables.ts";
@@ -160,6 +161,11 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
   const projects = new Map<string, "seen" | "opened" | null>();
   let over: boolean | null = null;
   const thingSeen = (ids: readonly Id<string>[]): boolean => {
+    // A question is judged by the record alone. What an AI's words for it rest on stands among the run's own rows
+    // (`carried.ts`); and who is told those words is asked of what runs had read, which is what is judged here, so that
+    // a run which read a question it had raised itself would ask without end.
+    for (const id of ids)
+      if (!things.has(id) && parseId(INQUIRY_ID, id).ok) things.set(id, heldAndVisible(state.given.record, ctx, id).ok);
     const asked = ids.filter((id) => !things.has(id));
     if (asked.length > 0)
       thingsSeen(stances, ctx, asked).forEach((stands, at) => void things.set(asText(asked[at]), stands === "seen"));
@@ -218,6 +224,20 @@ export function lostFrom(state: State, run: Pick<Run, "n" | "project">): string 
   const rows = rowsRead(state, run).filter(({ sort }) => sort === "document");
   const may = aiMayHave(state, run, wordsOfRows(rows).documents);
   return firstOf(rows.filter((row) => !may.has(row.what) || isOldRow(state)(row)));
+}
+
+/** What a find's words, how it was judged and why it was set aside, may quote, and whether the call may see all of that;
+ *  `null` where it is not kept, as in a team's copy taken before that travelled. */
+export function restsFor(
+  state: State,
+  ctx: CallContext,
+  find: string,
+): { readonly of: Rests; readonly seen: boolean } | null {
+  const [from] = state.rows(sql`SELECT n, answer FROM ${RESTS} WHERE role = 'found' AND id = ${find} LIMIT 1`);
+  const run = from === undefined ? null : runAt(state, Number(from.n));
+  if (from === undefined || run === null) return null;
+  const of = restsOf(state, run, Number(from.answer), "found").get(find);
+  return of === undefined ? null : { of, seen: seeing(state, ctx, run)(of) };
 }
 
 /** The bounds that count what a run looked at and proposed, each of which a call is told of what it may see alone. */

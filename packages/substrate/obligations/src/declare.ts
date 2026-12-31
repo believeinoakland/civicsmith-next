@@ -17,6 +17,7 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   declareWorkKind,
+  freeWordsOf,
   type Proposed,
   parseAcceptance,
   parseProposalsAsked,
@@ -321,6 +322,83 @@ export const setAsideObligationsProposal: typeof C.setAsideObligationsProposal =
 
 const workKind = (name: string) =>
   must(declareWorkKind<JsonValue, C.ObligationsProposal>(name, proposeToObligations, false), "a work kind");
+
+/** Where an AI's own words stand in what it proposes. What is owed, by which clause, what excuses it and why it depends on
+ *  something are held to no document here; and a deadline's rule, a calendar, a source of triggers, a recurrence, a
+ *  status, an amount, a matter and a portion of a norm still proposed are looked up only as a member takes it up, so that
+ *  any text may stand there till then. Each of these is what is proposed. A kind and a day are read as such, and a norm, a
+ *  portion, a clause, a passage and who has a part in it are asked for (`judged` of `proposals.ts`). */
+// canon:3c03sk — Proposal
+export const OBLIGATIONS_FREE_WORDS: typeof C.OBLIGATIONS_FREE_WORDS = freeWordsOf<C.ObligationsProposal>({
+  "fields.modality": null,
+  "fields.obligor": null,
+  "fields.obligee": null,
+  "fields.actingFor": null,
+  "fields.performance.act": "whole",
+  "fields.performance.moneyFacts.*": "whole",
+  "fields.performance.reaches.*": null,
+  "fields.source.kind": null,
+  "fields.source.norm": null,
+  "fields.source.proposal": null,
+  "fields.source.path": "whole",
+  "fields.source.cites": null,
+  "fields.source.cites.*": null,
+  "fields.source.by": null,
+  "fields.source.statement": "whole",
+  "fields.source.why": "whole",
+  "fields.source.clause.instrument": null,
+  "fields.source.clause.instrument.key": null,
+  "fields.source.clause.instrument.contract": null,
+  "fields.source.clause.path": null,
+  "fields.source.contract": null,
+  "fields.commitsTo": null,
+  "fields.trigger.kind": null,
+  "fields.trigger.eventKind": null,
+  "fields.trigger.entity": null,
+  "fields.trigger.onlyWhere.from.limit": "whole",
+  "fields.trigger.onlyWhere.upTo.limit": "whole",
+  "fields.trigger.onlyWhere.of.kind": null,
+  "fields.trigger.onlyWhere.of.phase": null,
+  "fields.trigger.onlyWhere.of.stage": null,
+  "fields.trigger.rrule": "whole",
+  "fields.trigger.start.value": null,
+  "fields.trigger.start.precision": null,
+  "fields.trigger.start.zone": null,
+  "fields.trigger.zone": "whole",
+  "fields.trigger.date.value": null,
+  "fields.trigger.date.precision": null,
+  "fields.trigger.date.zone": null,
+  "fields.trigger.source": "whole",
+  "fields.due.basis": null,
+  "fields.due.rule": "whole",
+  "fields.due.office": null,
+  "fields.due.statedBy": null,
+  "fields.due.norm": null,
+  "fields.due.date.value": null,
+  "fields.due.date.precision": null,
+  "fields.due.date.zone": null,
+  "fields.due.after.count": null,
+  "fields.due.cites": null,
+  "fields.due.lead.count": null,
+  "fields.due.lead.units": "whole",
+  "fields.due.lead.closures": "whole",
+  "fields.due.why": "whole",
+  "fields.exceptions.*.words": "whole",
+  "fields.exceptions.*.cites": null,
+  "fields.enforcer": null,
+  "fields.observers.*": null,
+  "fields.matter.proceeding": "whole",
+  "fields.matter.document": "whole",
+  "fields.reported.*.status": "whole",
+  "fields.reported.*.cites": null,
+  "fields.delegation.norm": null,
+  "fields.delegation.path": null,
+  "fields.reviews": null,
+  "fields.focus": null,
+  clause: "whole",
+  from: null,
+  why: "beside",
+});
 
 /** The two kinds of work obligations asks for, each received by `proposeToObligations`: a proposed obligation (a duty
  *  or a prohibition) and a proposed power. Taking one up adopts it as the member's act through the checks a

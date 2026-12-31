@@ -3,7 +3,13 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { despiteHoldWithWords, forgetsWords } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
-import { freeWordsOf, proposalsTold, type WordsForgetter, withoutFreeWords } from "@civicsmith/kernel-work";
+import {
+  freeWordsOf,
+  type MadeBy,
+  proposalsTold,
+  type WordsForgetter,
+  withoutFreeWords,
+} from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import type { ComparisonKept } from "./comparisons.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
@@ -94,6 +100,14 @@ export function tellingTo(state: State, ctx: CallContext): Tells {
     return { ...kept, content: withoutSilent(content), aside: one.aside };
   };
 }
+
+const ANY_NOTE: { readonly proposal: JsonValue } = { proposal: { unanswered: ["any"] } };
+/** Whether a call may be told whatever words a comparison holds. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const readsAllOf = (state: State, ctx: CallContext, made: MadeBy): boolean =>
+  proposalsTold(state.given.work, ctx, COMPARISON_FREE_WORDS)(made, ANY_NOTE) === ANY_NOTE;
+/** Whether a comparison says anything in free words. */
+export const saysNotes = (content: JsonValue): boolean => withoutFreeWords(COMPARISON_FREE_WORDS, content) !== content;
 
 /** Removes the free words of what one run proposed, held apart or drawn on, and why it was set aside, by the hold's answer
  *  for the whole team, since what they rest on is another thing than their project. */

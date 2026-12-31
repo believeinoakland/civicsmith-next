@@ -8,11 +8,12 @@ import type { Extent } from "@civicsmith/found-passages";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import type { EndToldOtherwise, EndUnshown } from "@civicsmith/slice-case-check-forms";
+import type { EndToldOtherwise, EndUnshown, RuleToldOtherwise, RuleUnshown } from "@civicsmith/slice-case-check-forms";
+import { dutyBehind } from "@civicsmith/slice-case-evidence";
 import type { ChainFinding, CitedOccurrence } from "@civicsmith/slice-case-facts";
 import { daysGiven } from "@civicsmith/slice-norm-answers";
 import { type InForceAnswer, inForce, type NormId, normOf, relationsAt } from "@civicsmith/substrate-norms";
-import { dutyEnded, type ObligationFields, obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
+import { dutyEnded, type ObligationFields, obligationOf, type SourceEnded } from "@civicsmith/substrate-obligations";
 import { datedFactOf, type EventId, eventListed } from "@civicsmith/substrate-time";
 import type { At } from "./legs.ts";
 import type { Making } from "./making.ts";
@@ -21,8 +22,6 @@ import { ownSight } from "./seen.ts";
 import type { State } from "./state.ts";
 import { unique } from "./values.ts";
 
-type Occurrence = Extract<Awaited<ReturnType<typeof occurrenceAt>>, { readonly ok: true }>["value"]["occurrence"];
-type SourceEnded = NonNullable<Occurrence["derivation"]["sourceEnded"]>;
 type Place = { readonly document: Id<string>; readonly extent: Extent };
 /** What ended a law: the rule that did, `null` where the law's own words, or an event, give its end; and every place that
  *  shows it, the paper that gives the day of an event among them. */
@@ -42,7 +41,7 @@ const lastOf = (when: DateTime): string | null =>
 /** What shows the end of the law or the order of a duty to a sight, by the norm's own answer on the day after its last;
  *  `null` where that isn't told by one thing alone: another version, or a rule that took its place, may have gone on longer. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+// canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 function endFound(
   making: Making,
   source: ObligationFields["source"],
@@ -92,32 +91,44 @@ function endFound(
 }
 
 /** Whether a duty's law or order had ended before it fell due, as a sight has it: `null` where it hadn't, or that can't be
- *  told, and `met` for one met in time, of which nobody says it. */
-type End = SourceEnded | "met" | null;
-const endOf = ({ state, derivation }: Occurrence): End => (state === "met" ? "met" : (derivation.sourceEnded ?? null));
-/** Whether one sight tells the end otherwise than another: one has it and the other doesn't, or they give days that can't
- *  both be so, since a day not exact is the latest it may be. */
+ *  told, and `met` for one met in time, of which nobody says it. `isBefore` is there where it had ended before the day that
+ *  set the duty running, so that to that sight there was never such a duty, met or not. */
+type End = (SourceEnded & { readonly isBefore?: true }) | "met" | null;
+const endOf = ({ read, ended }: Awaited<ReturnType<typeof dutyBehind>>): End => {
+  if (ended !== null) return { ...ended, isBefore: true };
+  if (!read.ok) return null;
+  const { state, derivation } = read.value.occurrence;
+  return state === "met" ? "met" : (derivation.sourceEnded ?? null);
+};
+const isBefore = (one: End): boolean => one !== null && one !== "met" && one.isBefore === true;
+/** Whether one sight tells the end otherwise than another: one has it and the other doesn't, one has it before the
+ *  duty was set running and the other doesn't, or they give days that can't both be so, since a day not exact is the latest
+ *  it may be. */
 function isOtherwise(one: End, other: End): boolean {
+  if (isBefore(one) || isBefore(other)) return isBefore(one) !== isBefore(other);
   if (one === "met" || other === "met") return false;
   if (one === null || other === null) return one !== other;
   const isPastIt = (a: SourceEnded, b: SourceEnded) => a.exact && a.lastDay > b.lastDay;
   return isPastIt(one, other) || isPastIt(other, one);
 }
-/** A cited duty of whose end something that not all the project may see tells otherwise than the project's own papers:
- *  where it is cited, what the case calls it, its key, whether the call sees nothing of that, and what an owner is told. */
-export type EndApart = At & {
-  readonly key: EndUnshown;
-  readonly duty: string;
+/** Something that the case says of a law, of which something that not all the project may see tells otherwise than the
+ *  project's own papers: the finding that this bears on, its key, whether the call sees nothing of that, and what an owner
+ *  is told. */
+export type LawApart = {
+  readonly question: Id<"INQ">;
+  readonly key: EndUnshown | RuleUnshown;
   readonly unseen: boolean;
-  readonly end: EndToldOtherwise;
+  readonly end: EndToldOtherwise | RuleToldOtherwise;
 };
+/** A cited duty of whose end that is so: where it is cited, and what the case calls it. */
+export type EndApart = At & LawApart & { readonly duty: string };
 type Occurring = Extract<LegTarget, { readonly kind: "occurrence" }>;
 /** One name for a duty as it fell due once: nothing of what tells its end is in it. */
 export const endKey = ({ obligation, occurrence }: Pick<Occurring, "obligation" | "occurrence">): EndUnshown =>
   `${obligation} ${occurrence}` as EndUnshown;
 /** The end of a cited duty's law or order as the project's own sight has it, `null` for none, as the case states it whoever
  *  asks; what tells it otherwise is kept for `conflicts.ts`, once for a finding, since one may cite a duty in both roles and
- *  an owner acknowledges it by the finding and the duty. `seen` is the occurrence as the call sees it. */
+ *  an owner acknowledges it by the finding and the duty. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export async function endOwn(
@@ -125,22 +136,17 @@ export async function endOwn(
   target: Occurring,
   at: At,
   asOf: Instant,
-  seen: Occurrence,
   { source, duty }: { readonly source: ObligationFields["source"]; readonly duty: string },
 ): Promise<SourceEnded | null> {
   const { state, project, ctx } = making;
   const { obligation, occurrence } = target;
-  const [own, whole] = await Promise.all(
-    [ownSight(state, project), state.given.whole()].map(async (sight): Promise<End> => {
-      const read = await occurrenceAt(state.given.obligations, sight, { obligation, occurrence, asOf });
-      return read.ok ? endOf(read.value.occurrence) : null;
-    }),
-  );
-  if (own === undefined || whole === undefined) throw new TypeError("case-checks: two sights were asked");
+  const asked = { obligation, occurrence, asOf };
+  const { evidencing, whole: ofAll } = state.given;
+  const seen = async (sight: CallContext): Promise<End> => endOf(await dutyBehind(evidencing, sight, project, asked));
+  const [own, whole, mine] = [await seen(ownSight(state, project)), await seen(ofAll()), await seen(ctx)];
   const key = endKey(target);
   const isKept = making.endsApart.some((one) => one.key === key && one.question === at.question);
   if (isOtherwise(own, whole) && !isKept) {
-    const mine = endOf(seen);
     const unseen = !isOtherwise(own, mine);
     const last =
       unseen || mine === null || mine === "met"

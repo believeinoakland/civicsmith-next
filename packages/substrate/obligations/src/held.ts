@@ -3,11 +3,12 @@
 // read, and the obligation as answered.
 
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
 import { bundleHeld, purgedBundle } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import { type FreeWords, proposalsTold } from "@civicsmith/kernel-work";
 import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
@@ -362,26 +363,38 @@ export function proposedFrom(state: ObligationsState, { proposal }: Pick<Row, st
   return stands ? proposed.from : null;
 }
 
-/** The project that alone is told why an obligation was proposed: the one that the assistant's run was over, unless the
- *  member who took the proposal up kept those words, which makes them the member's own, and stays marked so once what
- *  they took goes (`takeWords`); `null` for no such project. */
-// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-export function whyHeldFor(state: ObligationsState, { proposal }: Pick<Row, string>): string | null {
+/** When a proposal was made, for whoever asks what its run had read by then: the last of its second, since no more is kept
+ *  and a document read in that very second may stand in its words. */
+export const madeAt = ({ made_at }: Pick<Row, string>): Instant =>
+  instantAt(Date.parse(text(made_at)) + 999, "millisecond");
+
+/** The proposal of an AI's whose words of why an obligation was proposed are still its own; `null` where the member who took
+ *  it up kept them, which makes them the member's, and stays marked so once what they took goes (`takeWords`), and where a
+ *  member proposed it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function whyOfMachine(state: ObligationsState, { proposal }: Pick<Row, string>): Row | null {
   const [row] = state.rows(
-    sql`SELECT project FROM ${PROPOSAL} WHERE id = ${textOrNull(proposal)} AND project IS NOT NULL AND json_extract(uptake, '$.uptake') <> 'as_proposed' AND json_extract(uptake, '$.whyKept') IS NULL AND json_extract(uptake, '$.content.why') IS NOT json_extract(proposal, '$.why')`,
+    sql`SELECT proposer, project, made_at FROM ${PROPOSAL} WHERE id = ${textOrNull(proposal)} AND machine = 1 AND json_extract(uptake, '$.uptake') <> 'as_proposed' AND json_extract(uptake, '$.whyKept') IS NULL AND json_extract(uptake, '$.content.why') IS NOT json_extract(proposal, '$.why')`,
   );
-  return textOrNull(row?.project);
+  return row ?? null;
 }
+/** A proposal of which only why is judged. */
+const WHY: FreeWords = { whole: [], beside: ["why"] };
 
 /** Whether the call may read why an obligation was proposed: words about the passage the proposal was read from, so only
- *  where the call may see that passage's document, and it still says what was read there; and, where they are one
- *  project's (`whyHeldFor`), that project. */
+ *  where the call may see that passage's document, and it still says what was read there; and, where they are an AI's
+ *  still (`whyOfMachine`), the project that its run was over and all that it had read by then. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 function whySeen(state: ObligationsState, ctx: CallContext, row: Row): boolean {
   const from = proposedFrom(state, row);
   if (from === null || !state.sees(ctx, from.document)) return false;
-  const project = whyHeldFor(state, row);
-  return project === null || seesProject(ctx, project);
+  const own = whyOfMachine(state, row);
+  if (own === null) return true;
+  if (own.project !== null && !seesProject(ctx, text(own.project))) return false;
+  const made = { by: text(own.proposer), machine: true, at: madeAt(own) };
+  return proposalsTold(state.work, ctx, WHY)(made, { proposal: { why: "?" } })?.proposal.why === "?";
 }
 
 /** A version as the call reads it: the project named as focus only to who may see it, and a passage whose place was untold

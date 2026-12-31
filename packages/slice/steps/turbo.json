@@ -29,7 +29,7 @@
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{declared,doing,expunging,finds,leaving,planning,proposals,shapes,sight,steps,waits}.{test,cases}.ts"
+        "!test/**/{declared,doing,expunging,finds,free-words,leaving,planning,proposals,shapes,sight,steps,waits}.{test,cases}.ts"
       ]
     },
     "test:finds": {
@@ -45,7 +45,7 @@
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{costs,declared,doing,expunging,leaving,planning,proposals,shapes,sight,steps,waits}.{test,cases}.ts"
+        "!test/**/{costs,declared,doing,expunging,free-words,leaving,planning,proposals,shapes,sight,steps,waits}.{test,cases}.ts"
       ]
     },
     "test:planning": {
@@ -61,7 +61,7 @@
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{costs,declared,doing,expunging,finds,leaving,proposals,shapes,sight,steps,waits}.{test,cases}.ts"
+        "!test/**/{costs,declared,doing,expunging,finds,free-words,leaving,proposals,shapes,sight,steps,waits}.{test,cases}.ts"
       ]
     },
     "test:waits": {
@@ -77,7 +77,7 @@
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{costs,declared,doing,expunging,finds,leaving,planning,proposals,shapes,sight,steps}.{test,cases}.ts"
+        "!test/**/{costs,declared,doing,expunging,finds,free-words,leaving,planning,proposals,shapes,sight,steps}.{test,cases}.ts"
       ]
     }
   }

@@ -76,7 +76,13 @@ import {
   parseStoreName,
   registerHoldCheck,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRoute,
+  registerRunReads,
+  type WorkRequest,
+} from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
@@ -305,6 +311,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     idle: new Set<string>(),
     left: new Set<string>(),
     hold: false as boolean | null,
+    /** Whether one stands on something else in the team alone. */
+    isElsewhere: false,
     /** What a litigation hold is told to be on: every project and case alike, but where a case sets it apart. */
     holdOn: (_project: string, _of: string | null): boolean | null => here.hold,
     /** The projects nobody but their creator ever joined. */
@@ -315,7 +323,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     positions: { ...POSITIONS } as Record<string, Readonly<Record<string, Position>>>,
     covers: { bo: "Heron" } as Record<string, string>,
   };
-  value(registerHoldCheck(store, async () => here.hold));
+  value(registerHoldCheck(store, async (over) => (here.isElsewhere && over.form === "whole" ? true : here.hold)));
   const credentials = value(
     startCredentials(
       bound(CREDENTIALS_PACKAGE),
@@ -451,6 +459,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
+  // Every caller may see all that the assistant's runs had read.
+  value(registerRunReads(work, { seen: () => () => true }));
   const requests: WorkRequest[] = [];
   value(
     registerRoute(work, {

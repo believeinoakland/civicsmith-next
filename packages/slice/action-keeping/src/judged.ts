@@ -142,6 +142,9 @@ export function linkedTo(state: State, project: Id<string>): readonly Id<string>
   return linked.map((row) => row.other as Id<string>).filter((other) => other !== project);
 }
 
+/** Whether an action names a thing now, however it does. */
+export const isNamed = (state: State, thing: string): boolean =>
+  state.rows(sql`SELECT 1 FROM ${NAMED} WHERE thing = ${thing} LIMIT 1`).length > 0;
 /** Every action that names a document, by what it rests on or advances and by its letters. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export const actionsNaming = (state: State, document: string): ReturnType<typeof C.actionsNaming> =>

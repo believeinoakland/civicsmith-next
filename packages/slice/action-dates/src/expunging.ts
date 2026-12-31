@@ -23,12 +23,14 @@ import {
   expungeActionWords,
 } from "@civicsmith/slice-action";
 import { ACTION_FREE_WORDS, PRODUCED_BY } from "./declare.ts";
-import { Eyes, isToldOf } from "./eyes.ts";
+import { Eyes } from "./eyes.ts";
+import { readingAll, wentTo } from "./gone.ts";
 import { SLOTS } from "./held.ts";
-import { proposalsOfGone, tellingTo } from "./proposals.ts";
+import { proposalsOfGone, saysWords, tellingTo } from "./proposals.ts";
+import { isResting, type Staying, stayingBy, takeWords } from "./resting.ts";
 import { actRefused, isSession, runIn, type State } from "./state.ts";
 import { DEED, PROPOSAL, PROPOSED, UNDER_HOLD, WORDS } from "./tables.ts";
-import { accept, inField, jsonOf, must, refuse, textOf } from "./values.ts";
+import { accept, inField, jsonOf, must, refuse } from "./values.ts";
 import { did, put, wordsRefused } from "./write.ts";
 
 type Named =
@@ -36,11 +38,10 @@ type Named =
   | { readonly proposal: string }
   | { readonly entry: string }
   | { readonly proposalsOfGone: string };
-/** What is named of one action: acts on its dates, each with the date; proposals, each with the project that alone
- *  is told of it; and acts and entries of its own. */
+/** What is named of one action: acts on its dates, each with the date; proposals; and acts and entries of its own. */
 type Of = {
   readonly dates: Map<string, string>;
-  readonly proposals: Map<string, string | null>;
+  readonly proposals: Set<string>;
   readonly acts: Set<string>;
   readonly entries: Set<string>;
 };
@@ -48,10 +49,10 @@ type Of = {
  *  gone already are found by the act that wrote them, and passed over later. */
 function located(eyes: Eyes, what: readonly Named[]): ReadonlyMap<string, Of> | { readonly nothing: string } {
   const { state, ctx } = eyes;
-  const told = tellingTo(state, ctx);
+  const [telling, isGoneTo] = [tellingTo(state, ctx), wentTo(state, ctx)];
   const found = new Map<string, Of>();
   const of = (action: string): Of => {
-    const held = found.get(action) ?? { dates: new Map(), proposals: new Map(), acts: new Set(), entries: new Set() };
+    const held = found.get(action) ?? { dates: new Map(), proposals: new Set(), acts: new Set(), entries: new Set() };
     found.set(action, held);
     return held;
   };
@@ -60,18 +61,20 @@ function located(eyes: Eyes, what: readonly Named[]): ReadonlyMap<string, Of> | 
   for (const one of what) {
     if ("proposal" in one) {
       const [row] = state.rows(
-        sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${one.proposal}`,
+        sql`SELECT p.*, d.content, d.why, d.made, d.is_left FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${one.proposal}`,
       );
-      // Of one whose words went already it is told by its project alone.
-      const isTold = row !== undefined && (row.content === null ? isToldOf(ctx, row) : told(row) !== null);
-      const action = isTold ? seen(row.action) : null;
+      if (row === undefined) return { nothing: one.proposal };
+      // One of which the call is told no word has none to remove, whether the machine gave none or it is kept from the call.
+      const told = row.content === null ? null : telling(row);
+      const isThere = told === null ? isGoneTo(row) : saysWords(told);
+      const action = isThere ? seen(row.action) : null;
       if (action === null) return { nothing: one.proposal };
-      of(action).proposals.set(one.proposal, textOf(row?.project));
+      of(action).proposals.add(one.proposal);
     } else if ("proposalsOfGone" in one) {
       const action = seen(one.proposalsOfGone);
       const gone = action === null ? [] : proposalsOfGone(eyes, action);
       if (action === null || gone.length === 0) return { nothing: one.proposalsOfGone };
-      for (const { proposal, project } of gone) of(action).proposals.set(proposal, project);
+      for (const proposal of gone) of(action).proposals.add(proposal);
     } else if ("entry" in one) {
       const entry = eyes.entry(one.entry);
       if (entry === null) return { nothing: one.entry };
@@ -93,6 +96,24 @@ function located(eyes: Eyes, what: readonly Named[]): ReadonlyMap<string, Of> | 
   return found;
 }
 
+/** The proposals whose words go with what is named of an action, though none names them. */
+const besideOf = (state: State, action: string, { dates, acts, entries }: Omit<Of, "proposals">): readonly string[] =>
+  state
+    .rows(
+      sql`SELECT p.proposal FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.action = ${action} AND (p.wrote IN (SELECT value FROM json_each(${JSON.stringify([...dates.keys(), ...acts])})) OR json_extract(d.content, '$.entry') IN (SELECT value FROM json_each(${JSON.stringify([...entries])})))`,
+    )
+    .map((row) => String(row.proposal));
+/** Whether any of some proposals holds words that rest on what a machine's run had read, all of which the call is told
+ *  where that is asked. */
+function anyRests(state: State, ctx: CallContext | null, proposals: Iterable<string>): boolean {
+  const readsAll = ctx === null ? () => true : readingAll(state, ctx);
+  return state
+    .rows(
+      sql`SELECT p.*, d.content, d.why, d.made, d.is_left FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal IN (SELECT value FROM json_each(${JSON.stringify([...proposals])}))`,
+    )
+    .some((row) => isResting(row) && readsAll(row));
+}
+
 /** Removes what is named of one action within an open transaction, all of it or nothing. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function removeIn(
@@ -103,6 +124,7 @@ function removeIn(
   { dates, proposals, acts, entries }: Of,
   { ground, reason }: { readonly ground: ExpungeGround; readonly reason: string },
   hold: HoldAnswer,
+  staying: Staying,
 ) {
   const refused = actRefused(state, ctx, action);
   if (refused === "action_unknown") return refuse("nothing_there");
@@ -117,13 +139,11 @@ function removeIn(
   }
   const isToldThere = latest() !== before;
 
-  const from: { readonly clock: string | null; readonly project: string | null }[] = [];
-  for (const [table, key, of] of [
-    ...[...dates].map(([act, clock]) => [WORDS, { act, action }, { clock, project: null }] as const),
-    ...[...proposals].map(([proposal, project]) => [PROPOSED, { proposal, action }, { clock: null, project }] as const),
-  ]) {
-    const gone = expunge(tx, table, key, ground, ctx.caller, hold);
-    if (gone.ok) from.push(of);
+  const ofNone = { clock: null, project: null, proposal: null, asideBy: null };
+  const from: { readonly [K in keyof typeof ofNone]: string | null }[] = [];
+  for (const [act, clock] of dates) {
+    const gone = expunge(tx, WORDS, { act, action }, ground, ctx.caller, hold);
+    if (gone.ok) from.push({ ...ofNone, clock });
     else if (gone.code === "hold_in_place" || gone.code === "hold_unknown" || gone.code === "ground_incomplete")
       return refuse(gone.code, { items: [action] });
     else if (gone.code !== "nothing_to_expunge")
@@ -131,19 +151,28 @@ function removeIn(
   }
   // What was proposed about an entry goes with it, open, set aside or taken up; and of one set aside and taken up later
   // the words stand here still, and go with those it wrote on the action. No line tells of either, since that of those
-  // words does.
-  for (const { proposal } of state.rows(
-    sql`SELECT p.proposal FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.action = ${action} AND (p.wrote IN (SELECT value FROM json_each(${JSON.stringify([...dates.keys(), ...acts])})) OR json_extract(d.content, '$.entry') IN (SELECT value FROM json_each(${JSON.stringify([...entries])})))`,
-  )) {
-    if (proposals.has(String(proposal))) continue;
-    const gone = expunge(tx, PROPOSED, { proposal: String(proposal), action }, ground, ctx.caller, hold);
-    if (!gone.ok) throw new TypeError(`action-dates: an expunging was refused (${gone.code})`);
+  // words does; nor of what a machine wrote and a hold elsewhere keeps, which the call isn't told.
+  let isAnyTaken = false;
+  const beside = besideOf(state, action, { dates, acts, entries }).filter((proposal) => !proposals.has(proposal));
+  for (const proposal of [...proposals, ...beside]) {
+    const isNamed = proposals.has(proposal);
+    const gone = takeWords(state, tx, ctx, { proposal, action }, { ground, hold, staying }, isNamed);
+    if (!gone.ok) return refuse(gone.code, { items: [action] });
+    isAnyTaken ||= gone.value !== null;
+    if (gone.value === null || !isNamed) continue;
+    const { project, machine, asideBy } = gone.value;
+    from.push(machine ? { ...ofNone, project, proposal, asideBy } : ofNone);
   }
-  // One line for each date that lost words, by which its readers are told; what was only proposed was of none, and one line
-  // tells of it, to each project alone of what its own runs proposed.
+  // One line for each date that lost words, by which its readers are told; one for each proposal of a machine's, told by
+  // what its run had read and was over, which no other line tells of; and where no date lost any, one for all that
+  // members proposed.
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   const ofDates = from.filter((one) => one.clock !== null);
-  const told = new Map((ofDates.length > 0 ? ofDates : from).map((one) => [one.clock ?? one.project, one]));
+  const told = new Map(
+    from
+      .filter((one) => one.clock !== null || one.proposal !== null || ofDates.length === 0)
+      .map((one) => [one.clock ?? one.proposal, one]),
+  );
   const lines = [...told.values()].map((of) => {
     const act = did(state, tx, ctx, { action, ...of }, { did: "expunged", wrote: SLOTS.reason });
     put(tx, action, act, SLOTS.reason, { words: reason, drafted: null });
@@ -151,7 +180,9 @@ function removeIn(
   });
   const [act] = lines;
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  if (act !== undefined && hold.stands !== false && !isToldThere)
+  // Of a proposal's words that went by the answer for the whole team the hold's placers are told from what they left.
+  const isToldOfWords = isAnyTaken && hold.over.form === "whole";
+  if (act !== undefined && hold.stands !== false && !isToldThere && !isToldOfWords)
     must(
       append(tx, UNDER_HOLD, {
         ...{ act, action, project: new Eyes(state, ctx).action(action)?.project ?? null, ground: ground.ground },
@@ -160,6 +191,25 @@ function removeIn(
       "what was expunged under a hold",
     );
   return accept(true as const);
+}
+
+/** Removes by the hold's answer for the whole team, which covers the action too: what is confidential, where no hold stands
+ *  there, and on the other grounds whatever has words with it that rest on what a machine's run had read. Else by that for
+ *  the action, and then such words stay, where they are confidential. */
+async function underHold<T extends object>(
+  state: State,
+  action: Parameters<typeof askHold>[1],
+  ground: ExpungeGround,
+  removing: (staying: Staying) => (hold: HoldAnswer) => T,
+  rests: () => boolean,
+): Promise<T> {
+  const { store } = state.given;
+  if (ground.ground !== "confidential") return askHold(store, rests() ? { form: "whole" } : action, removing(null));
+  const all = await askHold(store, { form: "whole" }, (hold) => {
+    const staying = stayingBy(ground, hold.stands);
+    return staying === null ? removing(null)(hold) : staying;
+  });
+  return typeof all === "string" ? askHold(store, action, removing(all)) : all;
 }
 
 const blank = (ground: ExpungeGround): boolean =>
@@ -185,6 +235,7 @@ export async function expungeRun(
   if ("nothing" in found) return refuse("nothing_there", { items: [found.nothing as ActionId] });
   if (found.size === 0) return refuse("nothing_there");
 
+  const TEAM = { form: "whole" } as const;
   const over = (action: string) => ({ form: "bundle", bundle: action as ActionId }) as const;
   // Every hold is asked before anything goes, so that a refusal leaves all of it where it was.
   for (const [action] of found) {
@@ -194,6 +245,12 @@ export async function expungeRun(
     if (ground.ground === "confidential" && stands !== false)
       return refuse(stands === null ? "hold_unknown" : "hold_in_place", { items: [action as ActionId] });
   }
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  const staying = stayingBy(ground, await askHold(state.given.store, TEAM, (hold) => hold.stands));
+  if (staying !== null)
+    for (const [action, of] of found)
+      if (anyRests(state, ctx, [...of.proposals, ...besideOf(state, action, of)]))
+        return refuse(staying, { items: [action as ActionId] });
   for (const [id, of] of found) {
     const action = id as ActionId;
     const theirs = { action, acts: [...of.acts], entries: [...of.entries], ground, reason };
@@ -202,8 +259,10 @@ export async function expungeRun(
       of.acts.size + of.entries.size === 0 ? accept(true) : copiesEmptied(state.given.actions, ctx, theirs);
     const copies = await emptied();
     if (!copies.ok) return copies;
-    const gone = await askHold(state.given.store, over(action), (hold) =>
-      state.transact(ctx, (tx) => removeIn(state, tx, ctx, action, of, asked, hold)),
+    const removing = (stays: Staying) => (hold: HoldAnswer) =>
+      state.transact(ctx, (tx) => removeIn(state, tx, ctx, action, of, asked, hold, stays));
+    const gone = await underHold(state, over(action), ground, removing, () =>
+      anyRests(state, null, [...of.proposals, ...besideOf(state, action, of)]),
     );
     if (!gone.ok) return gone;
     const since = await emptied();
@@ -233,7 +292,8 @@ export const forgetActionWords = (state: State): WordsForgetter =>
           held,
           row.made === null ? null : jsonOf<Uptake<JsonValue>>(row.made),
         );
-        if (left === null) rows.take(PROPOSED, key);
+        // Of one that is left all else was a member's, and went.
+        if (left === null || Number(row.is_left) === 1) rows.take(PROPOSED, key);
         else if (left !== held || row.why !== null)
           rows.put(PROPOSED, key, row, { content: canonicalJson(left), why: null });
       }

@@ -6,6 +6,7 @@ import type { CaseNotice } from "@civicsmith/slice-case-check-forms";
 import {
   called,
   day,
+  explained,
   identifier,
   layout,
   list,
@@ -188,7 +189,7 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
     case "words_to_check":
       return small(line(called(one.says), placeHere(view, one)));
     case "flag_open": {
-      const says = small(line(placeHere(view, one), called(one.says)));
+      const says = small(line(placeHere(view, one), explained(one.says)));
       return one.machine ? machineWork(null, says) : says;
     }
     case "left_out":

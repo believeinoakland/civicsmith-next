@@ -13,7 +13,15 @@ import {
   type RestsOn,
   type RestsOnHeld,
 } from "@civicsmith/slice-determinations";
-import { type BlankFilled, disclosuresFor, exhibitsFor, FILINGS_PAGE_MAX, stampFor } from "@civicsmith/slice-filings";
+import {
+  type BlankFilled,
+  disclosuresFor,
+  exhibitsFor,
+  FILINGS_PAGE_MAX,
+  type RuleOtherwise,
+  rulesToldOtherwise,
+  stampFor,
+} from "@civicsmith/slice-filings";
 import { type PressureAt, pressureSeen } from "@civicsmith/slice-litigation-holds";
 import type { InBandStamp } from "@civicsmith/slice-public-read";
 import { timeline } from "@civicsmith/substrate-time";
@@ -270,6 +278,24 @@ async function chronologyOf(
   };
 }
 
+/** The rules that a version speaks of of which something that the member at hand may see tells otherwise how they stood:
+ *  each of the determinations it is about, with a statement or without; and those of its action that a blank of its
+ *  briefing gave this very call. Nothing to a call that could neither take the file out nor make the next version. It is
+ *  asked last, by what the call may still see, and stands beside the packet, never in it. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function toldOtherwise(state: State, ctx: CallContext, shown: C.PacketShown): readonly RuleOtherwise[] {
+  const { action, project, holds } = shown;
+  if (holds === null || !inSession(ctx) || actsIn(state, ctx, project) !== null) return [];
+  const { matters, brief } = holds;
+  const rules = matters.flatMap((one) =>
+    "states" in one ? one.states.map(({ norm, portion }) => ({ determination: one.determination, norm, portion })) : [],
+  );
+  const blanks = brief !== null && "blanks" in brief ? brief.blanks.filter(({ value }) => value !== null) : [];
+  const given = blanks.map(({ name }) => name);
+  return rulesToldOtherwise(state.given.filings, ctx, rules, action, given);
+}
+
 // ---- the reads ----
 
 export async function readRun(
@@ -282,7 +308,7 @@ export async function readRun(
   const shown = known === null ? null : await shownOf(eyes, known, asked.version ?? known.versions.length);
   return known === null || shown === null
     ? refuseAt("packet_unknown", asked.packet)
-    : accept({ packet: shown, versions: known.versions.length });
+    : accept({ packet: shown, versions: known.versions.length, otherwise: toldOtherwise(state, ctx, shown) });
 }
 
 /** A page is filled past what the call may not know of, so that its length tells nothing of that. */
@@ -337,12 +363,14 @@ const restsOutside = (rests: RestsOn): object => {
   const { team, case: of, edition, shown, says, accepted } = rests.work;
   return { ...rests, work: { team, case: of, edition, shown, says, acceptedAt: accepted.at } };
 };
-/** What the file of a version says: all that is read of it, but how it read, which is for an act over it, what is told of
- *  removals and why a blank has no value or a norm no statement, which are that call's, the proposals, and any member: who takes it out says
- *  how they are credited, and nobody else was asked. */
+/** What the file of a version says: all that is read of it, but how it read, which is for an act over it; whether
+ *  something moved, what is told of removals and why a blank has no value or a norm no statement, which are that call's,
+ *  and would tell others of what they may not see; the proposals; and any member: who takes it out says how they are
+ *  credited, and nobody else was asked. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function outsideOf(shown: C.PacketShown, holds: Holds): object {
   const { brief } = holds;
-  const { seen: _seen, by: _by, holds: _holds, ...head } = shown;
+  const { seen: _seen, moved: _moved, by: _by, holds: _holds, ...head } = shown;
   const { removed: _removed, ...said } = holds;
   return {
     ...head,

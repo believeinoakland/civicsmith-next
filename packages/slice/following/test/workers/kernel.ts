@@ -71,7 +71,15 @@ import {
   registerHoldCheck,
   type Scope,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkHold, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRoute,
+  registerRunReads,
+  type WorkHold,
+  type WorkRequest,
+  wordsForgetters,
+} from "@civicsmith/kernel-work";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 
 export { DAY, HOUR, MINUTE, START, WEEK } from "@civicsmith/clock";
@@ -168,6 +176,8 @@ export function kernel(state: DurableObjectState, env: CasesEnv) {
     /** Whether a litigation hold stands: over everything, or over the one thing whose id is given; `null` where that
      *  can't be told. */
     hold: false as boolean | null | string,
+    /** Who may not see all that the assistant's runs had read. */
+    blind: new Set<string>(),
     demandKinds: ["records_act_order"] as readonly string[],
     /** The zone the team's days are read in. */
     zone: "America/Los_Angeles" as string | null,
@@ -253,6 +263,14 @@ export function kernel(state: DurableObjectState, env: CasesEnv) {
   const catalog = createItemCatalog();
   const dimensions = createDimensions();
   const work = createWork(randomness);
+  value(
+    registerRunReads(work, {
+      seen:
+        ({ caller }) =>
+        () =>
+          !here.blind.has(caller),
+    }),
+  );
   /** What packages asked to be done, in the order asked. */
   const requests: WorkRequest[] = [];
   value(
@@ -446,6 +464,9 @@ export function kernel(state: DurableObjectState, env: CasesEnv) {
     here,
     authority,
     requests,
+    /** What a package gave that removes the words of an AI's, once something the run had read is expunged. */
+    forgetterOf: (of: PackageDeclaration) =>
+      wordsForgetters(work).find(({ owner }) => owner === of.name)?.forget ?? assert.fail("nothing was given"),
     /** The jurisdiction the team works in, with its conflicts; `.view` is the combined profile. */
     jurisdiction: () => place,
     holds,

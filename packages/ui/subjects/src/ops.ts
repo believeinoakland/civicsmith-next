@@ -118,7 +118,7 @@ type Owned = Pick<
     | "registerProceeding"
     | "stillStanding"
   > &
-  Pick<typeof norms, "declareNorm" | "inForceAt" | "normsIn" | "recordKnownThrough" | "versionsOf"> &
+  Pick<typeof norms, "declareNorm" | "holdPortion" | "inForceAt" | "normsIn" | "recordKnownThrough" | "versionsOf"> &
   Pick<
     typeof binding,
     | "acceptNormsProposal"
@@ -134,7 +134,7 @@ type Owned = Pick<
     | "withdrawBinding"
   > &
   Pick<typeof law, "relateLaw"> &
-  Pick<typeof policies, "recordImplements"> &
+  Pick<typeof policies, "recordImplements" | "recordOverride"> &
   Pick<typeof standards, "incorporate"> &
   Pick<typeof text, "readText"> &
   Pick<
@@ -148,6 +148,7 @@ type Owned = Pick<
     | "factsFromPassage"
     | "fundTypeOf"
     | "moneyOf"
+    | "openMoneyProposals"
     | "readFact"
     | "readSet"
     | "recordFact"
@@ -303,6 +304,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   heldPlaces: opRef("held_places"),
   holderAt: opRef("holder_at"),
   holdEvent: opRef("hold_event"),
+  holdPortion: opRef("hold_norm_portion"),
   identifierSubject: opRef("register_number_subject"),
   identityOf: opRef("identity_of"),
   incorporate: opRef("incorporate_standard"),
@@ -326,6 +328,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   occurrencesOf: opRef("occurrences_of"),
   officesAsHeld: opRef("offices_as_held"),
   openAnalysisProposals: opRef("open_analysis_proposals"),
+  openMoneyProposals: opRef("open_money_proposals"),
   openOfficeActsProposals: opRef("open_office_acts_proposals"),
   outsideOf: opRef("what_office_is_outside"),
   ownProjects: opRef("own_projects"),
@@ -364,6 +367,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   recordMethodNote: opRef("record_method_note"),
   recordObservation: opRef("record_observation"),
   recordOutside: opRef("record_outside_norm"),
+  recordOverride: opRef("record_policy_override"),
   recordPersonFact: opRef("record_person_fact"),
   recordReliance: opRef("record_norm_reliance"),
   recordSecondCheck: opRef("record_second_check"),

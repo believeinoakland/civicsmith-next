@@ -26,9 +26,10 @@ import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
 import { eventListed } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import type { EndApart, EndedDuty } from "./ended.ts";
+import type { EndApart, EndedDuty, LawApart } from "./ended.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
 import { readsAs } from "./quoted.ts";
+import type { MeasuredLeg } from "./rule-apart.ts";
 import { opensOf } from "./seen.ts";
 import type { Judgement } from "./settling.ts";
 import type { Thing } from "./standing.ts";
@@ -86,6 +87,7 @@ type Resting = Pick<
   | "derived"
   | "offices"
   | "measured"
+  | "rulesStood"
   | "norms"
   | "sets"
   | "rows"
@@ -138,6 +140,7 @@ export class Making {
     derived: [],
     offices: [],
     measured: [],
+    rulesStood: [],
     norms: [],
     sets: [],
     rows: [],
@@ -193,6 +196,10 @@ export class Making {
   readonly ended: EndedDuty[] = [];
   /** Each cited duty of whose law's end something that not all the project may see tells otherwise (`ended.ts`). */
   readonly endsApart: EndApart[] = [];
+  /** Each leg on a standard as it was measured, and each rule of which something that not all the project may see tells
+   *  otherwise whether it was in force or bound the office (`rule-apart.ts`). */
+  readonly measuredLegs: MeasuredLeg[] = [];
+  readonly rulesApart: LawApart[] = [];
   /** The events of what they did, those left out among them, in the order of their days; and each event that a cited duty
    *  or connection rests on. */
   readonly events: EventHere[] = [];

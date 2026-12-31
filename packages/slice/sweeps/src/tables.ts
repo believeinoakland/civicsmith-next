@@ -114,7 +114,8 @@ export const OPEN = table(
 );
 
 /** Each proposal, apart from the acts: by whom, in which run, and how it was decided: taken up, set aside, or both of
- *  one taken up after it was set aside. */
+ *  one taken up after it was set aside. `theirs` says which of its words whoever took it up left as they were, as JSON
+ *  (`theirsIn`), so that those are theirs. */
 // canon:3c03sk — Proposal
 export const PROPOSAL = table(
   "proposal",
@@ -122,8 +123,26 @@ export const PROPOSAL = table(
   ["id"],
   "project",
   "never",
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, run TEXT, project TEXT, document TEXT, body TEXT NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, act TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN theirs TEXT`],
+  ),
+);
+
+/** Each time that an AI's words went, once something it had read was expunged, while a litigation hold stood or could not
+ *  be asked, for the package that keeps the holds. A position is the clock's millisecond, or one past the last where that
+ *  is later, so that it goes on past every one given before in a copy put back, where this table is empty. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const UNDER_HOLD = table(
+  "under_hold",
+  "mutable",
+  ["position"],
+  null,
+  "never",
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, run TEXT, project TEXT, document TEXT, body TEXT NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, act TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, ground TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
   ]),
 );
 
@@ -145,5 +164,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SWEPT,
   OPEN,
   PROPOSAL,
+  UNDER_HOLD,
   REACHED,
 ]);

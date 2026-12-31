@@ -565,7 +565,8 @@ export type ConnectedThrough = {
 //   read_again                                 `Content.earlierSince` of `slice/content`, `null` again once it came back
 //   text_cleared                               the same, since what clears a text leaves a passage on an earlier reading
 //   account_withdrawn                          `ContentShown.withdrawn` of `slice/content`
-//   gone                                       the deletion in the record's history of a bundle; of a row `null`
+//   gone                                       the deletion in the record's history of a bundle; of a row `null`; of an
+//                                              occurrence the change recorded as `occurrence_moved` has it
 //   set_aside, reopened                        the act in that question's history
 //   concluded_anew                             that question's conclusion
 //   superseded                                 when the next edition was published (`editionsOf` of `slice/publication`)
@@ -573,7 +574,9 @@ export type ConnectedThrough = {
 //   acceptance_ended                           `AcceptedFinding.since`
 //   norm_superseded                            when the norm that took its place was declared, where the call may see that
 //   obligation_revised, obligation_withdrawn   the obligation's version; its withdrawal
-//   occurrence_moved                           the transition recorded; `null` where none was
+//   occurrence_moved                           the last transition recorded for this call (`transitionsFor` of
+//                                              `substrate/obligations` in its own sight), where that is after the leg's
+//                                              occurrence was judged; `null` where none was yet
 //   stale                                      when it became so to this call (`staleSince` of `substrate/analysis` in
 //                                              its own sight); told where that is after the leg cited it
 //   underived                                  `null`: its owner tells that it is so, and not since when
@@ -594,7 +597,8 @@ export type LegConditionCode =
   /** Its author took the observation back: it counts for nothing. */
   | "account_withdrawn"
   /** What it names was removed or expunged, or cannot be read now: a passage counts for nothing, any other is
-   *  undetermined. */
+   *  undetermined. An occurrence is `gone` to a call that sees that nothing was ever due, as where the law had ended before the
+   *  day that set it running; the leg is undetermined only where that is so to all who may read the question and it. */
   | "gone"
   /** The question it names was set aside, or divided into others (`set_aside` too), or was reopened since: it counts as
    *  that question's live basis does. */
@@ -618,8 +622,8 @@ export type LegConditionCode =
   | "obligation_revised"
   /** The obligation was withdrawn: it is undetermined. */
   | "obligation_withdrawn"
-  /** The occurrence stands otherwise than when the leg was written, as one overdue that was then met: it counts as its
-   *  rule and its trigger now earn. One whose event lies outside its duty's limits, as an amount read since says, is
+  /** The occurrence stands otherwise to the call than when the leg was written, as one overdue that was then met: it counts
+   *  as its rule and its trigger now earn. One whose event lies outside its duty's limits, as an amount read since says, is
    *  `gone`. */
   | "occurrence_moved"
   /** An input of the calculation changed, by papers that the call may see: it counts as computed. */
@@ -637,9 +641,9 @@ export type LegMove = Branded<string, "LegMove">;
  *  cannot tell, when a move there and back between two readings is not known of either; and which move it was. The leg
  *  stays as it was written, and only a member's act moves it. A leg that counts for nothing or is undetermined says so
  *  in every strength, and each condition is said beside each strength that was read through it. One that would tell of
- *  something the call may not see, such as a later policy, or an amount by which a duty's event lies within its limits or
- *  outside, is left out for that call; and that a calculation went stale is told to each with the day on which it did
- *  for them, which its `move` too is made of, so that it may differ from one reader to another. */
+ *  something the call may not see, such as a later policy, is left out for that call; and that a calculation went stale,
+ *  or that an occurrence stands otherwise or is gone, is told to each by what they may see and with the day on which it
+ *  did for them, which its `move` too is made of, so that it may differ from one reader to another. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
@@ -1100,7 +1104,9 @@ export type QuestionAct = {
 };
 /** Takes a question, a position (or `null`) and a limit, and answers what was done to it, newest first. An act on a
  *  leg, a suggestion or a document the call may not see is left out, and so is one that names none and was on such
- *  legs or subjects alone, as a grouping may be (`linesSeen` of `slice/question-keeping`). A reminder is no act on
+ *  legs or subjects alone, as a grouping may be (`linesSeen` of `slice/question-keeping`). Of an AI's words that the
+ *  call may not be told nothing is told either: not what a question was first, nor why it was set aside while it stood
+ *  so, nor that such words were removed (`actsTold` there). A reminder is no act on
  *  the question. No act names the project it was done from. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
@@ -1224,6 +1230,8 @@ export type ChainAsked = {
 /** One finding of a chain, resolved: the question and the version read; its legs in the order of its facts, with what
  *  has become of what each names; its sets of reasons; whether they share an origin, by kind and never by what is
  *  shared; and, for one made by dividing another, that one and the others, with whether the call may see all of those.
+ *  `dutyGone`, of a leg on an occurrence, says whether there is none any more to all who may read the finding and it, by
+ *  which the leg counts: to a call it may be none alone, as its `conditions` then say.
  *  `seen` says whether the call may see the question, and is led to it by legs it may see, or what the leg names; a set
  *  of reasons is seen where a leg in it is. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
@@ -1239,6 +1247,7 @@ export type FindingResolved = {
     readonly target: LegTarget;
     readonly by: Author;
     readonly seen: boolean;
+    readonly dutyGone: boolean;
     readonly conditions: readonly LegCondition[];
   }[];
   readonly grounds: readonly GroundShown[];

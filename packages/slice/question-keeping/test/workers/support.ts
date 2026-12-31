@@ -158,8 +158,9 @@ export const expunged = (
   places: Expunging["places"],
   ground: Expunging["ground"],
   suggestion: Expunging["suggestion"] = null,
+  over: Parameters<typeof askHold>[1] = { form: "whole" },
 ) =>
-  askHold(w.start.store, { form: "bundle", bundle: question.id }, (hold) =>
+  askHold(w.start.store, over, (hold) =>
     w.act(ctx, (tx) =>
       expungeHeld(w.writing, tx, ctx, question, { places, ground, reason: "Not ours to hold", hold, suggestion }),
     ),

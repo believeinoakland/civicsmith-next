@@ -385,7 +385,7 @@ export function using(w: World) {
       suggestion: null,
     } as const;
     value(
-      await askHold(w.keepingStore, { form: "bundle", bundle: before.id }, (hold) =>
+      await askHold(w.keepingStore, { form: "whole" }, (hold) =>
         transact(w.keepingStore, { producedBy: BY, actor: ctx.caller }, (tx) =>
           expungeHeld(w.writing, tx, ctx, before, { ...asked, hold }),
         ),

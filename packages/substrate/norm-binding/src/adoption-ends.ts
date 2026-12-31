@@ -4,7 +4,7 @@
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
-import type { NormId } from "@civicsmith/substrate-norms";
+import { isTakenBack, type NormId, takenBack } from "@civicsmith/substrate-norms";
 import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { areEditions, othersAdopted } from "./editions.ts";
@@ -13,7 +13,6 @@ import type { Force, Said, Says } from "./provisions.ts";
 import { json, text } from "./shapes.ts";
 import { adoptionEvents, adoptionStart } from "./standing.ts";
 import type { BindingState } from "./state.ts";
-import { isUndone, takenBack } from "./taken-back.ts";
 
 /** What is asked of an adoption: on which day, by which reading of the norms, and what counts for nothing. */
 type Asked = { readonly date: string; readonly without: ReadonlySet<string>; readonly force: Force };
@@ -23,11 +22,15 @@ type Asked = { readonly date: string; readonly without: ReadonlySet<string>; rea
 export const isCounted = (row: Row, without: ReadonlySet<string>): boolean =>
   ![row.id, row.body].some((one) => without.has(text(one)));
 
-/** Where an adoption's act says so, of an act that is a held norm; else `null`. */
+/** Where an adoption's act says so, of an act that is a held norm: the section named, where one is; else `null`. */
 export const actSaid = (row: Row): Said | null =>
   row.act_norm === null
     ? null
-    : { norm: text(row.act_norm) as NormId, path: null as PortionPath | null, cites: json(row.cites) };
+    : {
+        norm: text(row.act_norm) as NormId,
+        path: json<{ path?: PortionPath }>(row.act).path ?? null,
+        cites: json(row.cites),
+      };
 
 // ---- another edition adopted later ----
 
@@ -64,12 +67,12 @@ export function laterEditions(
 // ---- whether it holds ----
 
 /** Whether an adoption still held on the day, whenever it started: no more once the act that made it, or the section of
- *  it that adopts, had ended; and not known from any sign on that doesn't settle it. */
+ *  it named as adopting, had ended; and not known from any sign on that doesn't settle it. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 export function stillHolds(state: BindingState, ctx: CallContext, row: Row, { date, without, force }: Asked): Says {
   const act = actSaid(row);
-  const says = act === null ? "holds" : without.has(act.norm) ? "not_known" : force.says(act, true);
+  const says = act === null ? "holds" : force.isSilent(act.norm) ? "not_known" : force.says(act, true);
   if (says !== "holds") return says;
   const isSign = ({ from }: Sign): boolean => from === null || date >= from;
   // The letter by which another edition was adopted tells of it by itself, though the act or the event that it names counts
@@ -80,7 +83,8 @@ export function stillHolds(state: BindingState, ctx: CallContext, row: Row, { da
     return isSign({ from: event !== undefined && without.has(event) ? null : from });
   };
   const isDoubted =
-    laterEditions(state, ctx, row).some(isOther) || isUndone(takenBack(state, ctx, adoptionEvents(row)), date, without);
+    laterEditions(state, ctx, row).some(isOther) ||
+    isTakenBack(takenBack(state.given.norms, ctx, adoptionEvents(row)), date, without);
   return isDoubted ? "not_known" : "holds";
 }
 

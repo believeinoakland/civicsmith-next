@@ -9,6 +9,7 @@ import { type Row, sql, type TableDeclaration, type Transaction } from "@civicsm
 import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import { entitySeen } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { tellingTo } from "./free-words.ts";
 import { runIn, type State } from "./state.ts";
 import { KEPT, LOOKED } from "./tables.ts";
 import { textOrNull } from "./values.ts";
@@ -53,9 +54,16 @@ export class Look {
   #gone: ReadonlyMap<string, Instant> | null = null;
   readonly #seen = new Map<string, boolean>();
   readonly #under = new Map<string, (id: string) => boolean>();
+  #tells: ReturnType<typeof tellingTo> | null = null;
   constructor(state: State, ctx: CallContext) {
     this.state = state;
     this.ctx = ctx;
+  }
+
+  /** What tells the texts of a proposal to the call: what a run had read is asked once for one reading. */
+  get tells(): ReturnType<typeof tellingTo> {
+    this.#tells ??= tellingTo(this.state, this.ctx);
+    return this.#tells;
   }
 
   // ---- naming something ----

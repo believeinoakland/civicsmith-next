@@ -29,10 +29,12 @@ import {
   portionPassages,
   portionRow,
   portionSeen,
+  portionsWithdrawn,
   proposalSeen,
   textKnown,
   textStanding,
   withdrawalOf,
+  withdrawnWith,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { detailRefused, textRefused, toldPart } from "./refusals.ts";
@@ -102,7 +104,9 @@ type PortionJudgedCodes =
   | C.PortionHeld
   | C.RestrictionRefused;
 
-/** Holds a portion of a norm whose text is held: its path, its passage and its requirements, each within the text. */
+/** Holds a portion of a norm whose text is held: its path, its passage and its requirements, each within the text. The
+ *  path of one that was withdrawn takes the same passages again and no others, though its own were expunged since: what
+ *  names it would come to rest on other words. */
 // canon:fgppdq — A portion's passage must be part of the norm's held text
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
 export async function holdPortionRun(
@@ -151,7 +155,12 @@ function portionJudged(
     cites: [at, ...requires],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        if (portionRow(state, norm, path.path, tx) !== null) return refuse("portion_held");
+        const isSame = (one: Row) => one.passage === canonical(at) && one.requires === canonical(requires);
+        if (
+          portionRow(state, norm, path.path, tx) !== null ||
+          !portionsWithdrawn(state, norm, path.path, tx).every(isSame)
+        )
+          return refuse("portion_held");
         const instant = state.readAt([at, ...requires].map(({ document }) => document));
         const id = newFact(state, tx, "portion", [norm], instant);
         appendRow(tx, PORTION, {
@@ -472,8 +481,8 @@ export function* standingFacts(
 
 /** The fact's row and kind, where the core holds it and the call may see every norm it names, each of its passages,
  *  a restriction of its document included, and every event it names; a portion or a force, only where the norm's
- *  text is one the call is told of (`textKnown`), and so a known-through record whose source lies in that text; `null`
- *  otherwise. `sees` tells how a passage and an event are seen:
+ *  text is one the call is told of (`textKnown`), and so a known-through record whose source lies in that text; a force
+ *  withdrawn with its portion, only where that is seen too, as by `forceSeen`; `null` otherwise. `sees` tells how a passage and an event are seen:
  *  as they stand, or as once (`seenOnce`), when what was read in a file that gave way could be. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
@@ -491,6 +500,10 @@ export function factSeen(
   const named = namedBy(index.kind, row);
   if (!named.norms.every((norm) => state.normRow(ctx, norm) !== null)) return null;
   if (!named.passages.every((one) => sees.passage(one, madeAt(row)))) return null;
+  if (index.kind === "force") {
+    const isSeen = (portion: Row) => portionPassages(portion).every((one) => sees.passage(one, madeAt(portion)));
+    if (!withdrawnWith(state, row).every(isSeen)) return null;
+  }
   if (!named.events.every(sees.event)) return null;
   if (index.kind === "portion" || index.kind === "force" || index.kind === "known_through") {
     const norm = state.normRow(ctx, row.norm);
@@ -501,7 +514,17 @@ export function factSeen(
   return { kind: index.kind, row };
 }
 
-/** Withdraws a standing fact with a reason, kept with who withdrew it and when. */
+/** The force confirmed of a portion, while it stands: it was read from the portion's own words. */
+const forceOfPortion = (state: NormsState, tx: Transaction, portion: Row): readonly Row[] =>
+  state
+    .rowsIn(
+      tx,
+      sql`SELECT f.* FROM ${FORCE} f WHERE f.norm = ${text(portion.norm)} AND f.path = ${text(portion.path)} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = f.id)`,
+    )
+    .filter((row) => isKept(state, [json(row.cites)], row));
+
+/** Withdraws a standing fact with a reason, kept with who withdrew it and when; and with a portion, its force, which
+ *  is told by itself. */
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 // canon:kz2nzc — A provision holds at most one confirmed force, withdrawn with a reason before a new one
 export async function withdrawFactRun(
@@ -519,14 +542,19 @@ export async function withdrawFactRun(
   if (reason === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const fact = args.value.fact;
   const seen = factSeen(state, ctx, fact);
-  if (seen === null || seen.kind === "portion") return refuse("fact_unknown");
+  if (seen === null) return refuse("fact_unknown");
   const { kind, row } = seen;
   return state.transact(ctx, (tx) => {
     if (state.rowsIn(tx, sql`SELECT fact FROM ${WITHDRAWAL} WHERE fact = ${fact}`).length > 0)
       return refuse("fact_withdrawn");
     const withdrawn = { by: ctx.caller, at: state.now(), reason };
-    appendRow(tx, WITHDRAWAL, { fact, ...withdrawn });
-    tell(tx, withdrawn.at, { fact, is: kind, norms: namedBy(kind, row).norms, did: "withdrawn" });
+    const withdraw = (is: FactKind, of: Row): void => {
+      const id = text(of.id);
+      appendRow(tx, WITHDRAWAL, { fact: id, ...withdrawn });
+      tell(tx, withdrawn.at, { fact: id, is, norms: namedBy(is, of).norms, did: "withdrawn" });
+    };
+    withdraw(kind, row);
+    if (kind === "portion") for (const force of forceOfPortion(state, tx, row)) withdraw("force", force);
     return accept({ fact: fact as C.FactId, withdrawn });
   });
 }

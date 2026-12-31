@@ -18,6 +18,7 @@ import {
   type View,
   whereItStands,
 } from "@civicsmith/ui-shell";
+import { heldAgainst } from "./case-against.ts";
 import { elsewhere, whatIsAsked } from "./case-asked.ts";
 import { cited } from "./case-cited.ts";
 import { confirming, sayingAgain } from "./case-confirming.ts";
@@ -221,6 +222,7 @@ function oneDraft(view: CaseView, draft: Draft): View {
     stands.as === "published" ? null : needs(view, draft),
     statement(view, draft, "scope", { help: "screen.case.scope-help" }),
     findings(view, draft),
+    stands.as === "published" ? null : heldAgainst(view, draft),
     rules(view, draft),
     statement(view, draft, "says", { help: "screen.case.says-help" }),
     statement(view, draft, "why_this_subject", { help: "screen.case.why-subject-help" }),

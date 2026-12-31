@@ -54,6 +54,7 @@ import { creditField, creditGiven } from "./credit.ts";
 import { type DueTold, dayTold, dueInLine } from "./due.ts";
 import { cameSaid } from "./hold-shown.ts";
 import { heldSaid } from "./holding.ts";
+import type { Answer } from "./ops.ts";
 import { lineShown, printed } from "./outgoing.ts";
 import {
   AT,
@@ -74,7 +75,7 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { tierSaid } from "./shown.ts";
-import { blankIn, blankSaid, exhibitsBeside, prose } from "./text-parts.ts";
+import { blankIn, blankSaid, exhibitsBeside, prose, rulesOtherwise } from "./text-parts.ts";
 import { gradesOf } from "./worth.ts";
 
 /** What a packet is marked as, which every part of it carries, and every file. */
@@ -436,8 +437,10 @@ const versions = ({ remember }: CounselView, { version }: Packet, all: number): 
         }),
       );
 
-/** The head of a version: what it is for, for whom, of what, why and by whom; and what the reader has to know of it. */
-function head(view: CounselView, packet: Packet, all: number, more: More): View {
+/** The head of a version: what it is for, for whom, of what, why and by whom; and what the reader has to know of it, the
+ *  rules in it that something they may see tells otherwise among that, above everything there is to read or to take out. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function head(view: CounselView, { packet, versions: all, otherwise }: Answer<"readPacket">, more: More): View {
   const { action, project, counsel, tier } = packet;
   const isPrivileged = packet.marked.some((mark) => mark === "privileged");
   return section(
@@ -447,6 +450,7 @@ function head(view: CounselView, packet: Packet, all: number, more: More): View 
       marksShown(packet),
       versions(view, packet, all),
       packet.moved ? layout("box", said("screen.brief-counsel.moved")) : null,
+      rulesOtherwise(otherwise, "screen.brief-counsel.rule-otherwise", "screen.brief-counsel.rule-otherwise-says"),
       facts([
         ["screen.brief-counsel.for", said(codeWord("counsel-packets", packet.for))],
         [
@@ -563,10 +567,10 @@ function file(view: CounselView, packet: Packet, holds: Holds, more: More): View
 export function packetShown(view: CounselView): View | null {
   const read = packetOf(view);
   if (read === null) return null;
-  const { packet, versions: all } = read;
+  const { packet } = read;
   const more = moreOf(maybe(view.readings.one));
   return together(
-    head(view, packet, all, more),
+    head(view, read, more),
     packet.holds === null
       ? layout("box", gap("withheld"), space, said("screen.brief-counsel.holds-withheld"))
       : together(parts(view, packet, packet.holds, more), file(view, packet, packet.holds, more)),

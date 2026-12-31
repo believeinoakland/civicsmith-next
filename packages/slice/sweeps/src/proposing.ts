@@ -20,8 +20,9 @@ import {
   type ProposalsAsked,
   type Proposed,
   type RouteAbsent,
-  type SetAside,
   type SettingAside,
+  type Uptake,
+  uptakeKept,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -40,6 +41,7 @@ import {
 import type { OtherProject, ProposalUnknown, StandingProposal, StandingWork } from "../contract.ts";
 import { STANDING_WORK } from "./declare.ts";
 import { sweepFaults } from "./fields.ts";
+import { type Said, tellingTo, theirsIn } from "./free-words.ts";
 import { accept, refuse } from "./outcome.ts";
 import { fieldsRefused, unfitReason } from "./refusals.ts";
 import { standingProposal } from "./shapes.ts";
@@ -105,14 +107,16 @@ export async function proposeStanding(
   if (proposal === null) return refuse("project_unknown");
   const fit = judged(state, ctx, proposal);
   if (!fit.ok) return fit;
-  const wrong = unfitReason(proposal.why);
+  const isMachine = ctx.class !== "interface";
+  // An AI may give no reason: if none could, a text left out would show that something is hidden.
+  const wrong = isMachine && proposal.why === "" ? null : unfitReason(proposal.why);
   if (wrong !== null) return wrong;
   const id = newProposalId(state.given.work);
   const document = proposal.of === "watch" ? proposal.document : null;
   state.write(ctx.caller, (tx) =>
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposer, machine, run, project, document, body, made_at) VALUES (${id}, ${request}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${ctx.run?.id ?? null}, ${proposal.project}, ${document}, ${canonicalJson(plain(proposal) as JsonValue)}, ${state.instant()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposer, machine, run, project, document, body, made_at) VALUES (${id}, ${request}, ${ctx.caller}, ${isMachine ? 1 : 0}, ${ctx.run?.id ?? null}, ${proposal.project}, ${document}, ${canonicalJson(plain(proposal) as JsonValue)}, ${state.instant()})`,
     ),
   );
   return accept({ proposal: id });
@@ -120,27 +124,32 @@ export async function proposeStanding(
 
 /** Whether the call sees the project and the document a proposal names. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export const seesProposal = (state: SweepsState, ctx: CallContext, row: Row): boolean =>
+const seesProposal = (state: SweepsState, ctx: CallContext, row: Row): boolean =>
   (row.project === null || seesProject(ctx, String(row.project))) &&
   (row.document === null || seesDocument(state, ctx, String(row.document)));
 
-/** A proposal that the call may see and take up, set aside or not, or `null`. */
-function untaken(state: SweepsState, ctx: CallContext, id: string): Row | null {
-  const row = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id} AND uptake IS NULL`);
-  return row !== null && seesProposal(state, ctx, row) ? row : null;
+/** A proposal by its row, and as the call is told it. */
+type Seen = { readonly row: Row; readonly told: Said };
+/** The only way to one proposal for a call, whether or not it was decided: one of which the call doesn't see what it names,
+ *  or that it isn't told of, isn't there. */
+export function proposalSeen(state: SweepsState, ctx: CallContext, id: string): Seen | null {
+  const row = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
+  const told = row !== null && seesProposal(state, ctx, row) ? tellingTo(state, ctx)(row) : null;
+  return row === null || told === null ? null : { row, told };
+}
+/** One that the call may take up, set aside or not, or `null`. */
+function untaken(state: SweepsState, ctx: CallContext, id: string): Seen | null {
+  const seen = proposalSeen(state, ctx, id);
+  return seen !== null && seen.row.uptake === null ? seen : null;
 }
 
 /** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
  *  did. */
-const asideOf = (row: Row): Pick<OpenProposal<StandingProposal>, "aside" | "taken"> => ({
-  aside: {
-    by: String(row.aside_by) as SetAside["by"],
-    at: String(row.aside_at) as Instant,
-    reason: textOrNull(row.aside_reason),
-  },
+const asideOf = (row: Row, { aside }: Said): Pick<OpenProposal<StandingProposal>, "aside" | "taken"> => ({
+  ...(aside === null ? {} : { aside }),
   ...(row.uptake === null
     ? {}
-    : { taken: { by: String(row.taken_by) as SetAside["by"], at: String(row.taken_at) as Instant } }),
+    : { taken: { by: String(row.taken_by) as CallContext["caller"], at: String(row.taken_at) as Instant } }),
 });
 
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -151,28 +160,31 @@ export async function openStandingProposals(
   { request, after, limit, aside = false, about = null }: ProposalsAsked,
 ): Promise<Outcome<OperationsPage<OpenProposal<StandingProposal>>, PositionMalformed>> {
   // A proposal decided since is a position still.
-  const last = after === null ? null : state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
-  if (after !== null && (last === null || !seesProposal(state, ctx, last))) return refuse("position_malformed");
-  const from = Number(last?.seq ?? Number.MAX_SAFE_INTEGER);
+  const last = after === null ? null : proposalSeen(state, ctx, after);
+  if (after !== null && last === null) return refuse("position_malformed");
+  const from = Number(last?.row.seq ?? Number.MAX_SAFE_INTEGER);
   const rows = state.rows(
     sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq < ${from} AND (${request} IS NULL OR request = ${request}) ORDER BY seq DESC`,
   );
+  const tells = tellingTo(state, ctx);
   const page = pageOf(
     rows,
     limit,
-    (row): OpenProposal<StandingProposal> | null =>
-      isMadeAbout(state.given.work, ctx, { by: String(row.proposer), project: textOrNull(row.project) }, about) &&
-      seesProposal(state, ctx, row)
-        ? {
-            id: String(row.id) as WorkProposalId,
-            request: textOrNull(row.request) as WorkRequestId | null,
-            proposal: json<StandingProposal>(row.body),
-            by: String(row.proposer) as CallContext["caller"],
-            machine: isSet(row.machine),
-            at: String(row.made_at) as Instant,
-            ...(aside ? asideOf(row) : {}),
-          }
-        : null,
+    (row): OpenProposal<StandingProposal> | null => {
+      const made = { by: String(row.proposer), project: textOrNull(row.project) };
+      const isAbout = isMadeAbout(state.given.work, ctx, made, about);
+      const told = isAbout && seesProposal(state, ctx, row) ? tells(row) : null;
+      if (told === null) return null;
+      return {
+        id: String(row.id) as WorkProposalId,
+        request: textOrNull(row.request) as WorkRequestId | null,
+        proposal: told.proposal,
+        by: String(row.proposer) as CallContext["caller"],
+        machine: isSet(row.machine),
+        at: String(row.made_at) as Instant,
+        ...(aside ? asideOf(row, told) : {}),
+      };
+    },
     (row) => String(row.id),
   );
   return accept({ ...page, paused: pauseNow(state) });
@@ -217,9 +229,11 @@ export async function acceptStanding(
     ArgumentsMalformed | ProposalUnknown | OtherProject | Exclude<TakenCode, ProjectUnknown>
   >
 > {
-  const row = untaken(state, ctx, proposal);
-  if (row === null) return refuse("proposal_unknown");
-  const proposed = json<StandingProposal>(row.body);
+  const seen = untaken(state, ctx, proposal);
+  if (seen === null) return refuse("proposal_unknown");
+  const { row, told } = seen;
+  // What is taken up is what the member was told.
+  const proposed = told.proposal;
   const judgedUptake = judgeUptake(STANDING_WORK, uptake);
   if (!judgedUptake.ok) throw new TypeError("sweeps: a proposal that vouches for nothing asked for own words");
   const taken = uptake.uptake === "as_proposed" ? proposed : standingProposal(uptake.content);
@@ -229,16 +243,21 @@ export async function acceptStanding(
   if (taken.project !== proposed.project) return refuse("other_project");
   const machine = isSet(row.machine);
   const from: ActUptake = {
+    // Whoever sees the act is told how the member said it, since else it would tell that words were hidden.
     from: { proposal, uptake: uptake.uptake, machine },
     machine: machineTexts(machine, proposed, taken),
   };
+  const held = json<StandingProposal>(row.body);
+  const how = uptake.uptake === "as_proposed" ? uptake : { uptake: uptake.uptake, content: taken };
+  const kept: Uptake<StandingProposal> = uptakeKept(held, proposed, how);
+  const theirs = theirsIn(held, proposed, kept);
   keepBrowser(state.given.fetching, ctx);
   const act = state.commit(ctx.caller, (tx) => {
     const done = takeUp(state, tx, ctx, taken, from);
     if (!done.ok) return done;
     runIn(
       tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${uptake.uptake}, taken_by = ${ctx.caller}, taken_at = ${state.instant()}, act = ${done.value} WHERE id = ${proposal}`,
+      sql`UPDATE ${PROPOSAL} SET uptake = ${kept.uptake}, theirs = ${theirs}, taken_by = ${ctx.caller}, taken_at = ${state.instant()}, act = ${done.value} WHERE id = ${proposal}`,
     );
     return done;
   });
@@ -256,9 +275,9 @@ export async function declineStanding(
   ctx: CallContext,
   { proposal, reason }: SettingAside,
 ): Promise<Outcome<ProposalSetAside, ProposalUnknown | NotJoined>> {
-  const row = untaken(state, ctx, proposal);
-  if (row === null || row.aside_by !== null) return refuse("proposal_unknown");
-  if (projectJoined(state.given.acts, ctx, textOrNull(row.project)) !== null) return refuse("not_joined");
+  const seen = untaken(state, ctx, proposal);
+  if (seen === null || seen.row.aside_by !== null) return refuse("proposal_unknown");
+  if (projectJoined(state.given.acts, ctx, textOrNull(seen.row.project)) !== null) return refuse("not_joined");
   const at = state.instant();
   state.write(ctx.caller, (tx) =>
     runIn(

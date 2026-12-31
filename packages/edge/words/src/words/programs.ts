@@ -609,7 +609,7 @@ export const BROWSER_TOOL = {
   "cost.connection_unprotected":
     "This page came over an unprotected connection (http), so somebody between the site and you could have changed it.",
   "cost.file_may_differ":
-    "The file is what the site answers now. It may differ from what your tab shows, and the tool can't compare the two.",
+    "The file is what your browser still holds of it, or what the site answers now. It may differ from what your tab shows, and the tool can't compare the two.",
   "cannot.closed_to_tools": "Your browser lets no tool read this tab.",
   "cannot.address_malformed": "This tab's address is not a web address that can be read.",
   "cannot.address_not_https": "This page's address is not a secure one (https).",
@@ -619,12 +619,15 @@ export const BROWSER_TOOL = {
   "cannot.address_too_long": "This page's address is too long to be taken.",
   "cannot.teams_own_page": "This is a page of your team's own Civicsmith.",
   "cannot.private_window": "The tool does not work in a private window.",
+  "cannot.not_pressed":
+    "The tool looks at a page once for each press. This page of the tool was loaded again or opened without one. Press the tool on the page you want to give.",
   "stopped.page_changed":
     "The tab moved on or its address changed, so nothing was taken. Press the tool again on the page.",
   "stopped.copy_too_large": "The copy would be larger than the tool can pass on.",
   "stopped.file_not_read":
     "The file could not be read again: the site refused, sent something else, or led to another place.",
-  "stopped.page_gone": "The page was closed, stopped answering, or your browser took the tool's access back.",
+  "stopped.page_gone":
+    "The page was closed or left, stopped answering, or your browser took the tool's access back. To give it, press the tool on it again.",
   "stopped.tool_too_old": "This tool is older than your team's Civicsmith accepts. Update it in your browser.",
   "stopped.no_shared_protocol":
     "The tool and your team's Civicsmith are too far apart in version to work together. Update the tool, or ask an administrator whether your team's Civicsmith needs an update.",
@@ -642,6 +645,10 @@ export const BROWSER_TOOL = {
   "failed.teams_not_written": "Your browser did not save the change to your teams. They are as they were.",
   "failed.no_copy": "There is no copy here to save any more.",
   "failed.copy_not_written": "Your browser did not save the file. The copy is still here, so you can try again.",
+  "part.takes": "What is taken",
+  "part.leaves": "What is not taken",
+  "part.costs": "What it costs you",
+  "part.left_out": "What the copy left out",
   largest: "A copy may hold {size} at most.",
   "team.found": "This page says that it is the Civicsmith of {team}, at {origin}.",
   "team.keep": "Keep this team",

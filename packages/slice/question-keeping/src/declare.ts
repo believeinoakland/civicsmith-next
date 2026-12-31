@@ -89,6 +89,7 @@ export const QUESTION_KEEPING_PACKAGE: PackageDeclaration<MeaningScope> = Object
       "kernel-record",
       "kernel-scheduler",
       "kernel-dimension",
+      "kernel-work",
       "slice-publication",
       "substrate-entities",
     ].map(nameOf),

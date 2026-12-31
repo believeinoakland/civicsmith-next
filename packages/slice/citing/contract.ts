@@ -68,6 +68,7 @@ import type {
 import type {
   Acceptance,
   DraftMark,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -194,6 +195,7 @@ import {
   writeVersion as writeVersionImpl,
 } from "./src/declare.ts";
 import { questionsExpungedUnderHold as questionsExpungedUnderHoldImpl } from "./src/expunging.ts";
+import { VERSION_FREE_WORDS as VERSION_FREE_WORDSImpl } from "./src/free-words.ts";
 import { CITING_ITEMS as CITING_ITEMSImpl } from "./src/items.ts";
 import {
   bindQuestionOpener as bindQuestionOpenerImpl,
@@ -213,12 +215,11 @@ export type { ChangedFirst, ExpungedPlace, NothingThere } from "@civicsmith/slic
 // ---- binding ----
 
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables and its dependencies.
- *  It keeps the accounts the assistant suggested until a member takes one up, and those set aside, one taken up
- *  since among them, each with the project its run was over; what owners said of whether one speaks against a claim;
- *  the pairings of a leg and a newer copy, with what was answered; which citations are still to be interpreted; and
- *  what was removed under a litigation hold. All of it leaves with a copy of either kind but what is still to be
- *  interpreted. A suggestion held to a project that the copy doesn't name is then told to nobody. None is a
- *  source's. */
+ *  It keeps the accounts suggested until a member takes one up, and those set aside, one taken up since among them,
+ *  each with the project its run was over; what owners said of whether one speaks against a claim; the pairings of a leg
+ *  and a newer copy, with what was answered; which citations are still to be interpreted; and what was removed under a
+ *  litigation hold. All of it leaves with a copy of either kind but what is still to be interpreted. A suggestion held
+ *  to a project that the copy doesn't name is then told to nobody. None is a source's. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const CITING_PACKAGE: PackageDeclaration<MeaningScope> = CITING_PACKAGEImpl;
@@ -230,14 +231,13 @@ export const CITING_READINGS: OwnerReadings = CITING_READINGSImpl;
 export type Citing = Branded<object, "Citing">;
 
 /** What it is given at startup: its store handle; its holds on ops, the scheduler, work, bound with `VERSION_WORK`,
- *  and items, bound with `CITING_ITEMS`; the two handles of `slice/question-keeping`, and those of `slice/inquiry`
- *  and `slice/question-reading`; what exploring found against a question (`FindsAgainstReader`), and what an AI had
- *  read as it proposed a version (`ProposalsReadReader`), which may be bound after the start and are asked of only
- *  by a call; the handles by which a passage, a newer copy, a reading and a lens are read, and by which what is
- *  cited is interpreted; authority's readers, with whether a project is hidden; the kinds of lawful demand; the
- *  place by whose language a member's words are read (`accusingUnlessGiven` of `found/rule-questions`); the clock
- *  and the randomness; and the scheduler's own context, once the whole Durable Object is started, under which
- *  nothing is written in a member's name or shown to whoever may not see it. */
+ *  and items, bound with `CITING_ITEMS`; the handles of the three packages of a question beneath; the readers
+ *  `FindsAgainstReader` and `ProposalsReadReader`, which may be bound after the start and are asked of only by a call;
+ *  the handles by which a passage, a newer copy, a reading and a lens are read, and what is cited is interpreted;
+ *  authority's readers, with whether a project is hidden; the kinds of lawful demand; the place by whose language a
+ *  member's words are read (`accusingUnlessGiven` of `found/rule-questions`); the clock and the randomness; and the
+ *  scheduler's own context, once the whole Durable Object is started, under which nothing is written in a member's name
+ *  or shown to whoever may not see it. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type CitingStart = {
   readonly store: PackageStore;
@@ -273,14 +273,14 @@ export type CitingStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what it is given; registers its producer of items, its consumers and the reader of suggested accounts
- *  (`registerSuggestedVersions` of `slice/question-reading`); provides every op below; and returns the handle, or
- *  refuses. Called once by the composition root, at startup, after the three packages of its family. Every op that
- *  looks admits a member's session and the assistant, but for `newerCopiesNoticed`, which serves a member's own
- *  notices and admits a session alone; every authored op a session of a member who holds contribute; and none a
- *  caller with no credential. What writes in a member's name asks for that member's session, and nothing is written
- *  or settled for one who is away. What can be read only by waiting is read before an act opens its transaction, and
- *  judged again within it, which waits for nothing.
+/** Takes what it is given; registers its producer of items, its consumers, what removes an AI's words and the reader of
+ *  suggested accounts (`registerSuggestedVersions` of `slice/question-reading`); provides every op below; and returns
+ *  the handle, or refuses. Called once by the composition root, at startup, after the three packages of its family.
+ *  Every op that looks admits a member's session and the assistant, but for `newerCopiesNoticed`, which admits a
+ *  session alone; every authored op a session of a member who holds contribute; and none a caller with no credential.
+ *  What writes in a member's name asks for that member's session, and nothing is written or settled for one who is
+ *  away. What can be read only by waiting is read before an act opens its transaction, and judged again within it,
+ *  which waits for nothing.
  *
  *  **Consumers.** Each takes a bounded batch a firing, keeps its own position, does its work before it marks it
  *  done, and wants no wake with nothing to do. What has waited longer than a whole cadence goes first; the rest in
@@ -307,16 +307,15 @@ export const startCiting: (
 
 /** Takes the handle, and leaves the alarm armed at what the consumers want of the four packages of a question's family.
  *  Called, in no transaction, by a package whose own one has committed that `openFor`, `concludeFor`, `handBack` or
- *  `acceptOwnVersion` joined; an op here arms by itself. Work never armed for is still found at the next start, at the
- *  next firing, or at a request. */
+ *  `acceptOwnVersion` joined; an op here arms by itself. */
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 export const armCiting: (citing: Citing) => Promise<void> = armCitingImpl;
 
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: every
  *  part a leg cites, in a live basis or a version that counts, is owed to `intake/interpretation` again, since what
- *  it still owed did not leave, and dates never drawn would else never be; one interpreted already is answered so,
- *  and nothing is done twice. The feed of what was removed under a hold starts past the last position it gave. The
- *  composition root registers it with the package that puts a copy back. */
+ *  it still owed did not leave; one interpreted already is answered so, and nothing is done twice. The feed of what was
+ *  removed under a hold starts past the last position it gave. The composition root registers it with the package that
+ *  puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const citingRebuild: (citing: Citing) => OwnerRebuild = citingRebuildImpl;
@@ -347,8 +346,7 @@ type ActRefused =
 //     question divided
 //
 // The set of reasons is the one the leg has at the write. A leg of the machine's that a member carries into a version
-// of theirs is that member's. Its key changes with its role or its passage, and all that is kept by the key moves with
-// it in the same write.
+// of theirs is that member's. Its key changes with its role or its passage, and what is kept by the key moves with it.
 
 /** The live basis holds a leg on the same thing in the same role. */
 export type LegHeld = "leg_held";
@@ -585,7 +583,7 @@ export const VERSIONS_MAX: 200 = VERSIONS_MAXImpl;
  *  it, `null` where there is none or the caller may not learn of its project, and how a member took it up, `null`
  *  while none has, and of a machine's what owners of projects whose work the call may read `said` of whether it
  *  speaks against a claim, oldest first (rule: another answer); whether a leg was left behind, here or in a version
- *  it comes from, because its author might not see it, said to everybody alike, since it may read stronger for it;
+ *  it comes from, because its author might not see it, said to everybody alike;
  *  the digest by which a project pins it; and the words of its claim and its sets of reasons for which nobody can
  *  conclude on it, as far as the call is shown them (rule: words that accuse). */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -620,7 +618,8 @@ export type VersionListed = {
 
 /** Takes a question, a position (or `null`) and a limit, and answers its versions, newest first, hidden and rejected
  *  ones among them. A suggestion that names something the call may not see is left out, and so, until a member takes it
- *  up, is one made in a run over a hidden project the call may not see. */
+ *  up, is one in an AI's words that the call may not be told (`VERSION_FREE_WORDS`), or made in a run over a hidden
+ *  project it may not see. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:0rkcjg — A basis may hold several versions, each a complete alternative account
 export const versionsOf: Op<
@@ -779,6 +778,16 @@ export type VersionProposal = {
   }[];
 };
 
+/** Where an AI's own words stand in a version it suggests: its name, what it is and its claim are the suggestion
+ *  itself, and a leg's note, which may be a text of nothing, stands beside (rule "on what a machine's words rest" of
+ *  `kernel/work`). So to whoever may not see all that the run had read by then there is no such suggestion, in any item
+ *  here. What a member who took it up left as it was is theirs, a note to whoever sees its leg. Why another set it
+ *  aside is told as the words are. Once something the run had read is expunged, what no member made theirs goes for
+ *  good. */
+// canon:3c03sk — Proposal
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const VERSION_FREE_WORDS: FreeWords = VERSION_FREE_WORDSImpl;
+
 /** Why a version can't be proposed, or taken up, with what it holds. */
 type AccountRefused =
   | QuestionDivided
@@ -795,8 +804,8 @@ type AccountRefused =
 /** Takes a proposed version and holds it as a suggestion, listed among the question's versions at `suggested` and
  *  labeled the machine's, or as the member's who proposed it themselves, or refuses it whole. One made in a run over a
  *  hidden project is seen in that project alone until a member takes it up. It is apart from the question's document,
- *  and nothing rests on it, until a member acts. Every leg is judged as a member's is. Admitted to a member's session
- *  and to the assistant, as every op that receives work is. */
+ *  and nothing rests on it, until then. Every leg is judged as a member's is. Admitted to a member's session and to the
+ *  assistant. */
 // canon:bce683 — A machine may only add a suggested version
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -824,8 +833,8 @@ export const askForVersions: Op<
 > = askForVersionsImpl;
 
 /** Takes a question, or `null` for any, and what is asked of proposals, and answers those of its suggested versions that
- *  no member has decided on, or with `aside` those set aside, which name nothing the call may not see. One set aside is
- *  left out once a document it names is expunged. `about` names projects that a run was over, and questions. */
+ *  no member has decided on, or with `aside` those set aside, that the call may see, as `versionsOf` says. One set
+ *  aside is left out once a document it names is expunged. `about` names projects that a run was over, and questions. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const openSuggestedVersions: Op<
@@ -835,8 +844,8 @@ export const openSuggestedVersions: Op<
   "look"
 > = openSuggestedVersionsImpl;
 
-/** The suggestion is not held, was taken up already or, to set aside, set aside already, was made in a run over a project
- *  whose thinking the call may not read, or names something the call may not see; all alike. */
+/** The suggestion is not held, was taken up already or, to set aside, set aside already, or the call may not see it; all
+ *  alike. */
 export type SuggestionUnknown = "suggestion_unknown";
 
 /** Takes a suggested version, one set aside too, and how it is taken up, and writes it to the question at
@@ -847,7 +856,7 @@ export type SuggestionUnknown = "suggestion_unknown";
  *  cited knowingly only where the content taken marks it so. What the machine wrote of it is marked as its draft,
  *  and stays so wherever a member carries it on. The record keeps how it was taken up, and whoever sees the question
  *  sees the version from then on, without the project its run was over. One held to a hidden project that fewer see
- *  than see the question is refused (`opens_to_team`): the others would see it for good. Taken up without something
+ *  than the question is refused (`opens_to_team`). Taken up without something
  *  that it said cuts against, and that the question doesn't hold so on its claim, the suggestion also stands as it
  *  stood, open or set aside, until that is decided on. Rung: reversible. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
@@ -892,9 +901,9 @@ export const setAsideSuggestedVersion: Op<
 // is held where such a leg is on any part of it. A thing held as support alone doesn't end it. It is open while no
 // member has decided on it, and then taken up, which ends it once the question holds each such leg so, or set aside. Of
 // the open ones only an AI's are told, since a member's own holds nothing up. A question that the call may not see is
-// left out, and so, without a word or a number, is a suggestion that rests on anything the call may not see: a thing it
-// names, a hidden project it was made for, or what its AI had read, or was at work on, as it made it, of which its
-// words may tell though no leg names it; and so is one that rests on a document expunged since.
+// left out, and so, untold, is a suggestion that rests on anything the call may not see: a thing it names, a hidden
+// project it was made for, or what its AI had read or was at work on; and so is one that rests on a document expunged
+// since, or was removed and a hold keeps it.
 //
 // Rule: another answer. A version that an AI suggested and nobody took up, open or set aside, is another answer than a
 // finding's where its claim isn't word for word that of the version the finding stands on (one without a claim is
@@ -907,10 +916,9 @@ export const setAsideSuggestedVersion: Op<
 // expunged. A word of a project whose work the call may not read counts as not said.
 
 /** What exploring found that cuts against a question, as its owner tells the call: the find; the question; the thing
- *  found; how it was judged, or `null` where those words went; what the AI had read as it judged it, any of which
- *  those words and the reason may quote; whether something of this is missing, since it went or was not kept; when;
- *  and who set it aside, when and why, or `null`. One that rests on what the call may not see is not given at all.
- *  Given at the start, since `slice/assistant` is above this package. */
+ *  found; how it was judged, or `null` where those words went; what the AI had read as it judged it; whether something
+ *  of this is missing, since it went or was not kept; when; and who set it aside, when and why, or `null`. One that
+ *  rests on what the call may not see is not given. Given at the start. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export type FindAgainst = {
   readonly find: string;
@@ -925,9 +933,9 @@ export type FindAgainst = {
 /** Answers the finds on these questions that cut against them. */
 export type FindsAgainstReader = (ctx: CallContext, questions: readonly QuestionId[]) => readonly FindAgainst[];
 
-/** Answers of each suggested version, by its proposal's id and in turn, all that its AI had read as it proposed it,
- *  any of which its claim and notes may quote, with `cut` where that is not kept or some of it gave way since; or
- *  `null` where the call may not see all of it, or what that AI was at work on. Given as `FindsAgainstReader` is. */
+/** Answers of each suggested version, by its proposal's id and in turn, all that its AI had read as it proposed it, with
+ *  `cut` where that is not kept or some of it gave way since; or `null` where the call may not see all of it, or what
+ *  that AI was at work on. Given as `FindsAgainstReader` is. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export type ProposalsReadReader = (
   ctx: CallContext,
@@ -1301,7 +1309,7 @@ export type LensUntold = "lens_untold";
 // Rule: words that accuse. A conclusion is refused while words that a member adopts or writes in it say that somebody
 // violated, broke or failed to follow a rule, or that they followed one (`accusingUnlessGiven` of
 // `found/rule-questions`), by the words of the team's language; where none are held for it nothing is found. It is so
-// whoever drafted them, and whether they are put as a fact, a denial or a question.
+// whoever drafted them, and whether put as a fact, a denial or a question.
 //
 //   words                                                    judged
 //   the claim of the version concluded on, and the name and  yes
@@ -1319,10 +1327,8 @@ export type LensUntold = "lens_untold";
 //
 // Rule: what a conclusion quotes. Words in quotation marks aren't held against the member where they stand in what a
 // leg of the version cites, of either role, as the call reads it: a passage of a document, or a portion of a law, a
-// policy or a standard (`wordsCited` of `slice/question-reading`). A member's own account gives none, since "I saw
-// them break the rule" is a member's word wherever it stands; nor does anything that can't be read or is withheld
-// from the caller, of which the refusal tells nothing. It is never let pass in doubt: the case would refuse the same
-// words later. Whoever quotes truly cites the passage itself, or leaves the conclusion to somebody who sees it.
+// policy or a standard (`wordsCited` of `slice/question-reading`). A member's own account gives none; nor does anything
+// that can't be read or is withheld from the caller, of which the refusal tells nothing.
 //
 // Rule: nobody is left with a version that can't be concluded on. One is never refused for its words, since writing it
 // is thinking, and is frozen then. But each tells whoever reads it which of them stand in the way
@@ -1404,8 +1410,8 @@ type ConclusionRefused =
  *  accuse (`words_accuse`, `reasons_withheld`). The conclusion is answered with whether anything for it counts
  *  (`OwnConclusion.support`), since a finding with nothing that does can't stand in a case. It and a project's
  *  stance never move each other, and it never reverts by itself. A question nobody had asked is asked by the member
- *  who concludes it, who is warned of the persons it names as `takeUpQuestion` of `slice/inquiry` does; of any other
- *  question it warns of nobody. `againstOffice` is read by nobody and kept nowhere, and goes once nothing sends it.
+ *  who concludes it, who is warned of the persons it names as `takeUpQuestion` of `slice/inquiry` does. `againstOffice`
+ *  is read by nobody and kept nowhere, and goes once nothing sends it.
  *  Rung: reasoned; no machine concludes. */
 // canon:pz65rc — Concluding
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
@@ -1502,19 +1508,20 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 
 /** Takes a question in any state, how the member saw it, what is to go of what it shows now, the ground and why, and
  *  removes that for good, with all that the question holds and shows no longer: every earlier state of its words,
- *  notes and reasons, a divided one's among them. With no place named, all that goes, and nothing that it shows now
- *  goes: so a member who has reworded a question removes what it said before. It leaves a tombstone that says which
- *  act, on what ground, by whom and when.
+ *  notes and reasons, a divided one's among them. With no place named, that alone goes, as what a question said before
+ *  it was reworded. It leaves a tombstone that says which act, on what ground, by whom and when.
  *
  *  A version goes whole: no read answers it, and those derived from it stand unchanged and are answered as derived
- *  from none. To that end the name of one that a version held was derived from stays held, and is not given again;
+ *  from none. The name of one that a version held was derived from stays held, and is not given again;
  *  where that name itself may not be held, the versions derived from it are named with it, and it goes too. A name
  *  that no version held was derived from goes with its version, and may be given again. A project that stood on one
- *  stands on nothing it can read, and is told. Under a litigation hold the confidential ground waits, and the other
- *  three go on. No published edition changes. The removal of a suggestion that not everybody who sees the question
- *  may see is told in a line of the history that only those who could see it are given; and where such alone are
- *  named, nothing else of the question goes, what it shows no longer included. Rung: terminal; it can never be
- *  undone. */
+ *  stands on nothing it can read, and is told. Under a litigation hold the confidential ground waits;
+ *  of an AI's own words, under any in the team: beneath what is named they bar it if told the caller, else stay
+ *  untold. No published
+ *  edition changes. The removal of a suggestion that not everybody who sees the question
+ *  may see, as of any in an AI's words, or of why an AI raised the question, is told in a line of the history that only
+ *  those who could see it, and whoever removed it, are given; and where such suggestions alone are named, nothing else
+ *  of the question goes, what it shows no longer included. Rung: terminal, never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1543,9 +1550,8 @@ export const expungeFromQuestion: Op<
   "authored"
 > = expungeFromQuestionImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the questions something
- *  was expunged from while a litigation hold covered them, or could not be asked, in order, with the ground, the member
- *  and which of the two it was, for the package that keeps the holds, which alone can tell the hold's placer and the
- *  administrators. Internal: it applies no sight. */
+ *  was expunged from while a litigation hold covered them (`over`), or, of an AI's words, while any stood (`null`), or
+ *  could not be asked, in order, with the ground and the member, for the package that keeps the holds. No sight applies. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const questionsExpungedUnderHold: (
   citing: Citing,
@@ -1555,6 +1561,7 @@ export const questionsExpungedUnderHold: (
   readonly expunged: readonly {
     readonly position: QuestionPosition;
     readonly question: QuestionId;
+    readonly over: QuestionId | null;
     readonly ground: ExpungeGround["ground"];
     readonly by: Actor;
     readonly at: Instant;

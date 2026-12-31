@@ -35,6 +35,7 @@ export const judgments = vocabulary<Met>()({
   modified: "because a later decision changed it",
   affirmed: "because a later decision upheld it",
   history_unread: "because not all later decisions could be read",
+  may_be_modified: "because a later decision may have changed it",
   start_unstated: "because it isn't said when it took effect",
   stay_end_unstated: "because it isn't said when the hold on it ends",
   rehearing_pending: "because a new hearing was asked for",

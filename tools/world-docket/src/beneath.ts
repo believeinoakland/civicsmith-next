@@ -83,7 +83,14 @@ import {
   registerHoldCheck,
   writesSoFar,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRoute,
+  registerRunReads,
+  type WorkRequest,
+  wordsForgetters,
+} from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
 import {
   CONTENT_PACKAGE,
@@ -288,6 +295,8 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     left: new Set<string>(),
     /** Whether a litigation hold stands, on everything or on one project; `null` where that cannot be told. */
     hold: false as boolean | null | string,
+    /** Who may not see all that the assistant's runs had read. */
+    blind: new Set<string>(),
     /** The archives that the record says some bytes were cut from, by their documents, and the bytes of each. */
     archives: new Map<Sha256Hex, readonly Id<string>[]>(),
     archiveBytes: new Map<Id<string>, Sha256Hex>(),
@@ -488,6 +497,14 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
+  value(
+    registerRunReads(work, {
+      seen:
+        ({ caller }) =>
+        () =>
+          !here.blind.has(caller),
+    }),
+  );
   const requests: WorkRequest[] = [];
   value(
     registerRoute(work, {
@@ -1117,6 +1134,8 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     holds,
     recordOf: (of: PackageDeclaration<"meaning">) => meaning(of),
     workOf,
+    /** What a package gave to remove the words of an AI's that it keeps, once something the run had read is expunged. */
+    forgetterOf: (of: PackageDeclaration) => wordsForgetters(work).find(({ owner }) => owner === of.name)?.forget,
     itemsOf: (of: PackageDeclaration, kinds: readonly ItemKind<string>[]) =>
       value(bindItemPackage(catalog, of.name, [...kinds])),
     open,

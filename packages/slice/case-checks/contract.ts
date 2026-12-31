@@ -373,7 +373,8 @@ export type NotAskedAgain = "not_asked_again";
  *  `slice/case-preparation` showed it, and records that this owner acknowledged it, and when:
  *  - a conflict in the record that bears on a finding, which the case then states with who acknowledged it. The
  *    publisher's words on it, if any, are the draft's. So too, by its `EndUnshown` and without any such words, that
- *    something not open to all the project tells otherwise whether, or when, the law behind a cited duty had ended;
+ *    something not open to all the project tells otherwise whether, or when, the law behind a cited duty had ended,
+ *    or, by its `RuleUnshown`, whether a rule that the case speaks of was in force or bound the office;
  *  - a document a relied-on finding rests on of whose capture the case can't show all that would confirm it (`Lacking`
  *    of `slice/case-evidence`), with why the case relies on it all the same, which it states for good, so a reason that
  *    begins with a web address is `text_malformed`. The case marks it "self-attested only". A capture a named member
@@ -581,8 +582,9 @@ export type CaseMoved = {
  *    and a finding of the case holds one of its sides; `untold` where a side stands in a document that a leg cites, at
  *    another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over a hidden
  *    project has judged is in no feed, and signing refuses no case for it. That something not open to all the project
- *    tells the end of a cited duty's law otherwise (`EndUnshown`) is in no feed either: `conflict_moved` once it does no
- *    more, and nothing where it only tells another day;
+ *    tells the end of a cited duty's law otherwise (`EndUnshown`), or how a rule stood (`RuleUnshown`), is in no feed
+ *    either: `conflict_moved` once it does no more, and nothing where it only tells another day. Of a rule it is
+ *    `untold` once the two differ otherwise than as the case was composed, since such a conflict may have come to be;
  *  - *Something of a document held back from a rule* (any feed, by its id, or by that of what it came in): `untold`,
  *    since the case might state more now.
  *    It is never a cause, nor `expunged`: the case says nothing of that document.

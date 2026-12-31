@@ -69,7 +69,9 @@ export const Cases = casesObject({
     assert.deepEqual(MODALITIES, ["duty", "prohibition", "power"]);
     assert.deepEqual(SOURCE_KINDS, ["norm", "court", "recommendation", "practice", "dependency", "clause"]);
     assert.deepEqual(OCCURRENCE_STATES, ["met", "met_late", "overdue", "pending", "discharged", "undetermined"]);
-    assert.deepEqual(TRANSITION_CAUSES, ["first_derived", "due_passed", "matched", "evidence_read", "source_changed"]);
+    assert.deepEqual(TRANSITION_CAUSES, [
+      ...["first_derived", "due_passed", "due_may_have_passed", "matched", "evidence_read", "source_changed"],
+    ]);
     assert.equal(OBLIGATIONS_PACKAGE.scope, "meaning");
     assert.equal(OBLIGATIONS_WORK_KINDS.length, 2);
   },

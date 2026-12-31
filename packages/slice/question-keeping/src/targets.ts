@@ -6,6 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { ENTITY_ID } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { isTold } from "./raised.ts";
 import { State } from "./state.ts";
 import { LEG_NAMES } from "./tables.ts";
 
@@ -79,7 +80,9 @@ export function idSeen(
   bundle: boolean,
 ): boolean {
   const { record, whole } = state.given;
-  if (isEntity(id) || heldAndVisible(record, ctx, id).ok) return true;
+  if (isEntity(id)) return true;
+  // A question that stands in an AI's words is there only for whoever may be told them.
+  if (heldAndVisible(record, ctx, id).ok) return isTold(state, ctx, id);
   // Held, and out of this call's sight.
   if (heldAndVisible(record, whole(), id).ok) return false;
   if (stood?.limited === "purged" || purgedBundle(record, id)) return false;

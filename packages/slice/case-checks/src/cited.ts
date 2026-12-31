@@ -9,7 +9,7 @@ import { canonicalJson, type Id, instantAt, parseId, type Sha256Hex, sha256 } fr
 import { call } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import { amountsBehind, type ConnectionBehind, connectionBehind } from "@civicsmith/slice-case-evidence";
+import { amountsBehind, type ConnectionBehind, connectionBehind, dutyBehind } from "@civicsmith/slice-case-evidence";
 import type {
   CitedConnection,
   CitedOccurrence,
@@ -23,13 +23,7 @@ import { daysGiven } from "@civicsmith/slice-norm-answers";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type BindingBasis, binds } from "@civicsmith/substrate-norm-binding";
 import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
-import {
-  dutyEnded,
-  type Obligation,
-  obligationOf,
-  obligationRests,
-  occurrenceAt,
-} from "@civicsmith/substrate-obligations";
+import { dutyEnded, type Obligation, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
 import { dateGiven, eventListed } from "@civicsmith/substrate-time";
 import { boundOver, type Span, turnsOn } from "./bound.ts";
 import { endedStated, endOwn } from "./ended.ts";
@@ -232,7 +226,9 @@ export function bindingStated(
   // What went is told to the owner as their own sight has it, and is no part of the case.
   legLeft(making, at, bound.value.removed);
   const spans = spansOf(making, acts);
-  const told = boundOver(making, ask, leads, spans === null ? { day } : { acts: spans });
+  const on = spans === null ? { day } : { acts: spans };
+  making.measuredLegs.push({ ...at, ...ask, on });
+  const told = boundOver(making, ask, leads, on);
   if (told === null) return null;
   const when = spans === null ? ASKED_ON.today(day) : ASKED_ON.acts;
   if (told.answer === "undetermined")
@@ -258,7 +254,7 @@ function basisWords(making: Making, basis: BindingBasis): readonly string[] {
 /** The duty or the power behind a leg as it stands on the day the case is prepared, once each standard it rests on is
  *  held to what may be published of it. */
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-async function dutyBehind(making: Making, id: string, at: At): Promise<Obligation | null> {
+async function dutyHeld(making: Making, id: string, at: At): Promise<Obligation | null> {
   const { obligations } = making.state.given;
   const [held, rests] = [
     obligationOf(obligations, making.ctx, id, dayOf(making)),
@@ -279,7 +275,9 @@ const forceLeft = (read: Obligation["inForce"]): readonly RemovedNote[] =>
 
 /** One occurrence of an obligation, read as of the instant the case is prepared. One whose law or order ended first, by
  *  what is open to all the project, never fell due: no day is given of it, as of one whose event was canceled, and that it
- *  ended is said with what shows it. One that was excused keeps the day it was due. */
+ *  ended is said with what shows it. One that was excused keeps the day it was due. One
+ *  that only something not open to all the project takes away, its law having ended before the day that set it running, is
+ *  stated as the project's own papers have it (`dutyBehind` of `slice/case-evidence`), beside that conflict (`endOwn`). */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export async function occurrenceStated(
@@ -287,18 +285,19 @@ export async function occurrenceStated(
   target: Of<"occurrence">,
   at: At,
 ): Promise<CitedOccurrence | null> {
-  const { obligations } = making.state.given;
+  const { evidencing } = making.state.given;
   const { obligation, occurrence } = target;
-  const held = await dutyBehind(making, obligation, at);
+  const held = await dutyHeld(making, obligation, at);
   const asOf = instantAt(Date.parse(making.asked.at), "second");
-  const read = await occurrenceAt(obligations, making.ctx, { obligation, occurrence, asOf });
+  const asked = { obligation, occurrence, asOf };
+  const { read } = await dutyBehind(evidencing, making.ctx, making.project, asked);
   // Of a duty the call sees whole, one that it doesn't give is given to nobody.
   if (!read.ok && read.code === "occurrence_unknown") citedAgain(making, at);
   if (held === null || !read.ok || read.value.unread.length > 0) return null;
   const { obligor, obligee, performance } = held.fields;
   const { source, trigger } = read.value;
   const { due, trigger: by, match, triggerRemoved, matchRemoved, derivation } = read.value.occurrence;
-  const amounts = amountsBehind(making.state.given.evidencing, making.ctx, read.value);
+  const amounts = amountsBehind(evidencing, making.ctx, read.value);
   if (amounts === null) return null;
   legLeft(making, at, [...triggerRemoved, ...matchRemoved, ...forceLeft(derivation.sourceInForce)]);
   const heldIn = statedAll(
@@ -309,7 +308,7 @@ export async function occurrenceStated(
   const [owedBy, owedTo] = [labelOf(making, obligor), obligee === null ? null : labelOf(making, obligee)];
   if (heldIn === null || owedBy === null || (owedTo === null && obligee !== null)) return null;
   const duty = held.withdrawn === null ? performance.act : `${performance.act} (${WITHDRAWN})`;
-  const own = await endOwn(making, target, at, asOf, read.value.occurrence, { source: held.fields.source, duty });
+  const own = await endOwn(making, target, at, asOf, { source: held.fields.source, duty });
   derivedPinned(making, target, at, own !== null);
   if (by.kind === "event") making.eventsBehind.add(by.ref);
   if (match?.event != null) making.eventsBehind.add(match.event);
@@ -371,7 +370,7 @@ async function dutySaid(
   { is, obligation, event, by, undocumented }: Behind<"duty_met" | "power_used">,
   at: At,
 ): Promise<Said | null> {
-  const held = await dutyBehind(making, obligation, at);
+  const held = await dutyHeld(making, obligation, at);
   const happened = eventSaid(making, event, at);
   if (held === null || happened === null) return null;
   const { modality, obligor, performance } = held.fields;

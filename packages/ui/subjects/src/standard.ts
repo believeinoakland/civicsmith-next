@@ -7,6 +7,7 @@ import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { HeldProposal, NormRead, NormsProposal, PartTaken } from "@civicsmith/substrate-norm-binding";
 import type { Norm, Relation } from "@civicsmith/substrate-norms";
 import {
+  type Address,
   type Ask,
   act,
   called,
@@ -20,6 +21,8 @@ import {
   link,
   look,
   machineWork,
+  moment,
+  origin,
   type Phrase,
   paragraph,
   press,
@@ -30,6 +33,7 @@ import {
   said,
   searchBox,
   section,
+  setAside,
   state,
   strong,
   subsection,
@@ -56,6 +60,7 @@ import {
   gapless,
   gradeOf,
   inLine,
+  isProject,
   LABELS,
   labelIn,
   menu,
@@ -71,6 +76,7 @@ import {
   placeZone,
   proceedingAt,
   removedSaid,
+  settingAside,
   standardAt,
   type Turned,
   wordFor,
@@ -82,7 +88,6 @@ import {
   benchmark,
   entering,
   imposed,
-  kindsOf,
   leavesOpen,
   related,
   stillInForce,
@@ -105,6 +110,7 @@ import {
   type LawKey,
   type Memory,
   normIn,
+  type Proposed,
   provision,
   type Reads,
   type Relations,
@@ -114,11 +120,15 @@ import {
   sent,
   type WhomKey,
 } from "./standard-page.ts";
+import { kindsOf } from "./standard-parts.ts";
+import { enteringProvision, overridesOn, provisionsWithdrawn, withdrawingSays } from "./standard-provisions.ts";
 import { askEventsOf } from "./timeline-page.ts";
 
-const SOURCES: readonly SourceKey[] = ["through", "adopt", "impose", "relate", "declare", "rely", "outside"];
-const WHOM: readonly WhomKey[] = ["adopt", "impose", "benchmark", "issuer", "proceeding", "rely", "outside"];
-const LAW_KEYS: readonly LawKey[] = ["adopt", "impose", "relate", "supersedes"];
+const SOURCES: readonly SourceKey[] = ["through", "adopt", "impose", "relate", "declare", "rely", "outside", "portion"];
+const WHOM: readonly WhomKey[] = [
+  ...(["adopt", "impose", "benchmark", "issuer", "proceeding", "rely", "outside", "override"] as const),
+];
+const LAW_KEYS: readonly LawKey[] = ["adopt", "impose", "relate", "supersedes", "override"];
 const LISTED = 50;
 const RELATED = 100;
 /** The most passages of its text whose words are read out, and of what its provisions require. */
@@ -129,7 +139,9 @@ const REQUIRED = 12;
 
 /** What a rule names, for their names. */
 const askNamed = (norm: string): Ask<Named<NormRead>> =>
-  named(askNorm(norm), ({ norm: { issuer, held, period, copy, detail }, portions, forces, whom, knownThrough }) => {
+  named(askNorm(norm), (read) => {
+    const { portions, withdrawnPortions = [], forces, overrides, whom, knownThrough } = read;
+    const { issuer, held, period, copy, detail } = read.norm;
     const { adoptions, impositions, benchmarks, commitments, reliances, outside } = whom;
     const under = Array.isArray(commitments) ? commitments : [];
     const bounds = [period.start, period.end];
@@ -150,6 +162,7 @@ const askNamed = (norm: string): Ask<Named<NormRead>> =>
         ]),
         ...bounds.flatMap((bound) => ("event" in bound ? [bound.event] : [])),
         ...reliances.map(({ decision }) => decision),
+        ...overrides.flatMap(({ until }) => ("event" in until ? [until.event] : [])),
       ],
       documents: [
         ...knownThrough.map(({ source }) => source.document),
@@ -163,9 +176,9 @@ const askNamed = (norm: string): Ask<Named<NormRead>> =>
         ...[
           ...copy.saysOfItself,
           ...[copy.currentThrough, own.editionDate ?? null].flatMap((one) => (one === null ? [] : [one.cites])),
-          ...portions.flatMap(({ passage, requires }) => [passage, ...requires]),
+          ...[...portions, ...withdrawnPortions].flatMap(({ passage, requires }) => [passage, ...requires]),
         ].map(({ document }) => document),
-        ...[...forces, ...adoptions, ...impositions, ...under, ...reliances, ...outside].map(
+        ...[...forces, ...overrides, ...adoptions, ...impositions, ...under, ...reliances, ...outside].map(
           ({ cites }) => cites.document,
         ),
       ],
@@ -173,13 +186,17 @@ const askNamed = (norm: string): Ask<Named<NormRead>> =>
   });
 /** The other rules that whom it binds rests on, and those it replaces or is replaced by. */
 const askCited = (norm: string): Ask<Cited> =>
-  bundled(askNorm(norm), ({ norm: { supersedes, supersededBy }, whom }) =>
+  bundled(askNorm(norm), ({ norm: { supersedes, supersededBy }, overrides, whom }) =>
     citations([
+      ...overrides.map(({ by }) => by.norm),
       ...whom.adoptions.flatMap(({ act: by }) => ("norm" in by ? [by.norm] : [])),
       ...whom.impositions.map(({ by }) => by.norm),
       ...[supersedes, supersededBy].filter((one) => one !== null),
     ]),
   );
+/** Another rule with the provisions it lists, and the documents that these are in. */
+const askParts = (norm: string): Ask<Named<NormRead>> =>
+  named(askNorm(norm), ({ portions }) => ({ documents: portions.map(({ passage }) => passage.document) }));
 const otherEnd = ({ from, to }: Relation, norm: string): string => (from.norm === norm ? to.norm : from.norm);
 const askRelations = (norm: string, set: "temporal" | "referential", turned: Turned): Ask<Relations> =>
   bundled(
@@ -204,20 +221,27 @@ const askInForce = (norm: string, path: string, date: string): Ask<NonNullable<R
     ]),
     ...askHeld([
       ...("eventUndated" in reason ? [reason.eventUndated] : []),
+      ...("takenBackBy" in reason ? [reason.takenBackBy] : []),
       ...("covered" in reason
         ? [reason.covered.start, reason.covered.end].flatMap((bound) => ("event" in bound ? [bound.event] : []))
         : []),
     ]),
   }));
-/** What was proposed for a project, or for none, with the rules, bodies, documents and events that each names. */
+/** The project whose proposals are listed, empty for none: the one chosen here, or else the one that the address names. */
+const listedFor = ({ subject }: Address, { project }: Pick<Memory, "project">): string =>
+  project ?? (subject !== null && isProject(subject) ? subject : "");
+/** The most of those set aside that are listed at a time. */
+const SET_ASIDE = 10;
+/** What was proposed for a project, or for none, with the rules, bodies, documents and events that each names: what is
+ *  open, or what members set aside. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
-const askProposals = (project: string, turned: Turned): Ask<NonNullable<Reads["proposals"]>> =>
+const askProposals = (project: string, turned: Turned, which: "open" | "set_aside"): Ask<Proposed> =>
   bundled(
     look(OPS.proposals, {
       project: project === "" ? null : project,
-      state: "open",
+      state: which,
       after: after(turned),
-      limit: LISTED,
+      limit: which === "open" ? LISTED : SET_ASIDE,
     }),
     ({ items }) => {
       const all = items.map(({ proposal }) => namedIn(proposal));
@@ -446,36 +470,52 @@ function itsWords(view: StandardView, { given: { norm }, names }: Told): ViewPar
   );
 }
 
+/** Whether two passages are one place, which is then named once. */
+const isSamePlace = (one: CitedPassage, other: CitedPassage): boolean =>
+  one.document === other.document && one.extent.kind === other.extent.kind && one.extent.ref === other.extent.ref;
 /** What each of its provisions requires, in the rule's own words. */
 function provisionsOn(view: StandardView, { given, names }: Told): ViewPart {
-  const { portions } = given;
-  if (portions.length === 0) return null;
+  const { norm, portions } = given;
+  const isText = norm.held.state === "text";
+  if (portions.length === 0 && !isText) return null;
   const read = new Set(readOut(given).map(([key]) => key));
   return section(
     "screen.standard.provisions",
-    layout(
-      "sheet",
-      ...portions.map(({ id, path, passage, requires, placeUndetermined }) =>
-        row({
-          key: id,
-          mark: withIcon("standard"),
-          words: strong(provision(path)),
-          beneath: passageNamed(names, placed(passage, placeUndetermined)),
-          says:
-            requires.length === 0
-              ? said("screen.standard.requires-none")
-              : layout(
-                  "stack",
-                  ...requires.map((one, nth) => {
-                    const key = requiredKey(id, nth);
-                    return together(
-                      read.has(key) ? wordsAt(view, key, one) : null,
-                      layout("small", passageNamed(names, placed(one, placeUndetermined))),
-                    );
-                  }),
-                ),
-        }),
-      ),
+    together(
+      portions.length === 0
+        ? note("screen.standard.provisions-none")
+        : layout(
+            "sheet",
+            ...portions.map(({ id, path, passage, requires, placeUndetermined }) =>
+              row({
+                key: id,
+                mark: withIcon("standard"),
+                words: strong(provision(path)),
+                end: withdrawing(id),
+                beneath: passageNamed(names, placed(passage, placeUndetermined)),
+                says:
+                  requires.length === 0
+                    ? said("screen.standard.requires-none")
+                    : layout(
+                        "stack",
+                        ...requires.map((one, nth) => {
+                          const key = requiredKey(id, nth);
+                          return together(
+                            read.has(key) ? wordsAt(view, key, one) : null,
+                            isSamePlace(one, passage)
+                              ? null
+                              : layout("small", passageNamed(names, placed(one, placeUndetermined))),
+                          );
+                        }),
+                      ),
+              }),
+            ),
+          ),
+      withdrawingSays(given),
+      provisionsWithdrawn({ given, names }),
+      isText
+        ? fold(`portion-${view.memory.made.portion}`, "screen.standard.record-portion", enteringProvision(view, norm))
+        : null,
     ),
   );
 }
@@ -529,6 +569,8 @@ function whyInForce(
       return said(reason.boundNotStated === "start" ? "screen.standard.start-untold" : "screen.standard.end-untold");
     if ("eventUndated" in reason)
       return inLine(said("screen.standard.event-undated"), eventNamed(names, reason.eventUndated));
+    if ("takenBackBy" in reason)
+      return inLine(said("screen.standard.taken-back"), eventNamed(names, reason.takenBackBy));
     if ("movedBy" in reason) {
       const temporal = atTimes(readings.temporal);
       const came = temporal?.is === "read" ? temporal.value : null;
@@ -559,6 +601,7 @@ function whyInForce(
     if ("versionsCover" in reason) return inLine(said("screen.standard.versions-cover"), ...each(reason.versionsCover));
     if ("noVersionDecides" in reason)
       return inLine(said("screen.standard.no-version"), ...each(reason.noVersionDecides));
+    if ("provisionWithdrawn" in reason) return said("screen.standard.provision-withdrawn");
     if ("textNotHeld" in reason) return said("screen.standard.text-not-held");
     return together(said("screen.standard.past-current"), gapless, dateShown(reason.pastCurrentThrough));
   })();
@@ -631,6 +674,10 @@ function onADay(view: StandardView, { given: { norm, portions, knownThrough } }:
   );
 }
 
+/** The provision of a rule that says something of this one; or that which it is isn't recorded. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const sayingSo = (path: string | null): ViewPart => provision(path) ?? said("screen.standard.part-unsaid");
+
 const withdrawing = (fact: string): View => act(OPS.withdrawNormFact, asWithdrawal(fact));
 
 // ---- whom it binds ----
@@ -689,7 +736,9 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
           gapless,
           entityNamed(names, is.body),
           called(" · "),
-          "norm" in is.act ? normIn(cited, is.act.norm) : eventNamed(names, is.act.event),
+          "norm" in is.act
+            ? inLine(normIn(cited, is.act.norm), sayingSo(is.act.path ?? null))
+            : eventNamed(names, is.act.event),
         ),
         inLine(
           more.edition === undefined
@@ -715,7 +764,7 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
           gapless,
           entityNamed(names, is.body),
           called(" · "),
-          inLine(normIn(cited, is.by.norm), provision(is.by.path)),
+          inLine(normIn(cited, is.by.norm), sayingSo(is.by.path)),
         ),
         inLine(takesSaid(is.takes), passageNamed(names, placed(is.cites, is.placeUndetermined))),
         is.author,
@@ -772,7 +821,7 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
           gapless,
           inLine(
             normIn({ is: "read", value: links?.is === "read" ? links.value : { more: {} } }, from.norm),
-            provision(from.path),
+            sayingSo(from.path),
           ),
         ),
         beneath: [takesSaid(takenBy({ to, detail })), boundBy(takenBy({ to, detail }))],
@@ -864,7 +913,8 @@ const REPLACED = {
 } as const;
 
 /** How it stands to other rules, each named by its citation, and the versions of it. */
-function relationsOn(view: StandardView, { given: { norm, portions } }: Told): View {
+function relationsOn(view: StandardView, whole: Told): View {
+  const { norm, portions } = whole.given;
   const { readings, memory, remember } = view;
   const cited = atTimes(readings.cited) as Reading<Bundled> | undefined;
   const [temporal, referential] = [atTimes(readings.temporal), atTimes(readings.referential)];
@@ -953,6 +1003,7 @@ function relationsOn(view: StandardView, { given: { norm, portions } }: Told): V
         ? note("screen.standard.relations-none")
         : null,
       fold(`relate-${memory.made.relate}`, "screen.standard.relate", related(view, norm, portions)),
+      overridesOn(view, whole),
     ),
   );
 }
@@ -1029,11 +1080,137 @@ function proposalSaid({ proposal, placeUndetermined }: HeldProposal, more: Bundl
   );
 }
 
-/** What was proposed, each as a proposal and never as a rule. */
+const whyOf = ({ proposal }: HeldProposal): string => Object.values(proposal)[0]?.why ?? "";
+/** What is remembered once the form that takes a proposal up closes, with nothing chosen or written in it. */
+function closed(memory: Memory): Memory {
+  const emptied = { ...memory, ...sent(memory, "declare") };
+  return { ...emptied, ...sent(emptied, "adopt"), proposal: "" };
+}
+/** The act that takes a proposal up; or, where it leaves something open, the way to the form in which that is given. */
+function takingUpHere({ memory, remember }: StandardView, { id, proposal }: HeldProposal): View {
+  if (!leavesOpen(proposal))
+    return act(OPS.acceptNormsProposal, {
+      key: `take-${id}`,
+      label: "screen.standard.adopt-proposed",
+      args: ({ reason }) => ({ proposal: id, taken: { uptake: "as_proposed" }, declaration: null, reason }) as never,
+    });
+  const norm = "norm" in proposal ? proposal.norm : null;
+  return press({
+    key: `adopt-${id}`,
+    label: "screen.standard.adopt-proposed",
+    means: "screen.standard.adopt-means",
+    does: () =>
+      remember(
+        memory.proposal === id
+          ? closed(memory)
+          : {
+              ...closed(memory),
+              proposal: id,
+              kind: norm?.kind ?? "",
+              // Nobody can hold it as a rule without its text: the proposal's, or what the member names.
+              held: norm === null ? "" : "text",
+            },
+      ),
+  });
+}
+/** That form, where it stands open. */
+function takingUpForm(view: StandardView, { id, proposal }: HeldProposal, more: Bundled["more"]): ViewPart {
+  if (view.memory.proposal !== id || "relation" in proposal) return null;
+  return section(
+    "screen.standard.adopt-proposed",
+    "norm" in proposal
+      ? takingUp(view, id, proposal.norm)
+      : takingUpOpen(
+          view,
+          id,
+          proposal,
+          "adoption" in proposal ? (more[proposal.adoption.norm] as Reading<Norm> | undefined) : undefined,
+        ),
+  );
+}
+function proposedRow(view: StandardView, held: HeldProposal, more: Bundled["more"]): View {
+  const { memory, remember } = view;
+  const { id, by, machine } = held;
+  const what = together(
+    paragraph(together(said("screen.standard.proposal"), gapless, proposalSaid(held, more))),
+    explained(whyOf(held)),
+    gapless,
+    said("screen.standard.not-yet"),
+  );
+  const acts = [
+    layout("acts", takingUpHere(view, held)),
+    !view.offers(OPS.setAsideNormsProposal)
+      ? null
+      : settingAside(id, (reasonIn) =>
+          act(OPS.setAsideNormsProposal, {
+            key: id,
+            tone: "quiet",
+            reason: "own",
+            args: (given) => ({ proposal: id, reason: reasonIn(given) }),
+            // Its own form goes with it. What is written in any other stays.
+            then: () => {
+              if (memory.proposal === id) remember(closed(memory));
+            },
+          }),
+        ),
+  ];
+  return together(
+    machine ? machineWork(called(by), what, ...acts) : layout("box", what, called(" · "), called(by), ...acts),
+    takingUpForm(view, held, more),
+  );
+}
+
+/** Those that members set aside, apart, each to be taken up as an open one is; `null` for none. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function asideHere(view: StandardView, read: Reading<Proposed>): View | null {
+  const { memory, remember } = view;
+  const { given, more } = read.is === "read" ? read.value : { given: { items: [], next: null }, more: {} };
+  const ways = pager("proposed-aside", memory.turnedAside, given.next, (turnedAside) =>
+    remember({ ...closed(memory), turnedAside }),
+  );
+  return setAside(
+    "proposed",
+    given.items.map((held) => {
+      const { id, by, machine, at, setAside: aside, taken } = held;
+      return {
+        key: id,
+        ...(machine && { mark: origin({ by: "machine" }) }),
+        words: proposalSaid(held, more),
+        by: aside === null ? null : { who: called(aside.by), at: aside.at },
+        reason: aside?.reason ?? null,
+        says: layout(
+          "stack",
+          explained(whyOf(held)),
+          layout(
+            "small",
+            inLine(together(said("screen.power.proposed-on"), gapless, moment(at)), machine ? null : called(by)),
+          ),
+          taken === null ? said("screen.standard.not-yet") : null,
+        ),
+        ...(taken !== null && { taken: { by: called(taken.by), at: taken.at } }),
+        act: layout("stack", layout("acts", takingUpHere(view, held)), takingUpForm(view, held, more)),
+      };
+    }),
+    {
+      rest:
+        read.is === "refused" || read.is === "unreached"
+          ? state(read, () => null)
+          : ways === null
+            ? null
+            : layout("stack", layout("small", said("screen.shell.aside-more")), ways),
+    },
+  );
+}
+
+/** What was proposed, each as a proposal and never as a rule, and at the foot what was set aside of it. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 function proposedOn(view: StandardView): ViewPart {
-  const { readings, memory, remember } = view;
+  const { address, readings, memory, remember } = view;
   const proposals = atTimes(readings.proposals);
+  const asides: Reading<Proposed> = atTimes(readings.proposalsAside) ?? { is: "waiting" };
+  const apart = new Set<string>(asides.is === "read" ? asides.value.given.items.map(({ id }) => id) : []);
+  const isNoneAside = asides.is === "read" && apart.size === 0 && memory.turnedAside.length === 0;
   const projects = atTimes(readings.projects);
   const mine = projects?.is === "read" ? projects.value.filter(({ position }) => SEES.includes(position)) : [];
   if (
@@ -1041,7 +1218,8 @@ function proposedOn(view: StandardView): ViewPart {
     mine.length === 0 &&
     proposals?.is === "read" &&
     proposals.value.given.items.length === 0 &&
-    memory.turnedProposals.length === 0
+    memory.turnedProposals.length === 0 &&
+    (asides.is === "waiting" || isNoneAside)
   )
     return null;
   return section(
@@ -1057,85 +1235,31 @@ function proposedOn(view: StandardView): ViewPart {
               { value: "", words: said("screen.standard.proposed-for-none") },
               ...mine.map(({ project, name }) => ({ value: project, words: called(name) })),
             ],
-            memory.project,
-            (project) => remember({ ...sent(memory, "declare"), project, turnedProposals: [] }),
+            listedFor(address, memory),
+            (project) => remember({ ...sent(memory, "declare"), project, turnedProposals: [], turnedAside: [] }),
           ),
       state(
         proposals ?? { is: "waiting" },
         ({ given: { items, next }, more }) =>
           together(
-            ...items.map((held) => {
-              const { id, proposal, by, machine } = held;
-              const norm = "norm" in proposal ? proposal.norm : null;
-              const why = Object.values(proposal)[0]?.why ?? "";
-              const what = together(
-                paragraph(together(said("screen.standard.proposal"), gapless, proposalSaid(held, more))),
-                explained(why),
-                gapless,
-                said("screen.standard.not-yet"),
-              );
-              const acts = layout(
-                "acts",
-                !leavesOpen(proposal)
-                  ? act(OPS.acceptNormsProposal, {
-                      key: `take-${id}`,
-                      label: "screen.standard.adopt-proposed",
-                      args: ({ reason }) =>
-                        ({ proposal: id, taken: { uptake: "as_proposed" }, declaration: null, reason }) as never,
-                    })
-                  : press({
-                      key: `adopt-${id}`,
-                      label: "screen.standard.adopt-proposed",
-                      means: "screen.standard.adopt-means",
-                      does: () => {
-                        const emptied = { ...memory, ...sent(memory, "declare") };
-                        remember({
-                          ...emptied,
-                          ...sent(emptied, "adopt"),
-                          proposal: memory.proposal === id ? "" : id,
-                          kind: norm?.kind ?? "",
-                          // Nobody can hold it as a rule without its text: the proposal's, or what the member names.
-                          held: norm === null ? "" : "text",
-                        });
-                      },
-                    }),
-                act(OPS.setAsideNormsProposal, {
-                  key: id,
-                  tone: "quiet",
-                  reason: "none",
-                  args: () => ({ proposal: id, reason: null }),
-                }),
-              );
-              return together(
-                machine ? machineWork(called(by), what, acts) : layout("box", what, called(" · "), called(by), acts),
-                memory.proposal !== id
-                  ? null
-                  : norm !== null
-                    ? section("screen.standard.adopt-proposed", takingUp(view, id, norm))
-                    : !("norm" in proposal || "relation" in proposal)
-                      ? section(
-                          "screen.standard.adopt-proposed",
-                          takingUpOpen(
-                            view,
-                            id,
-                            proposal,
-                            "adoption" in proposal
-                              ? (more[proposal.adoption.norm] as Reading<Norm> | undefined)
-                              : undefined,
-                          ),
-                        )
-                      : null,
-              );
-            }),
+            ...items.filter(({ id }) => !apart.has(id)).map((held) => proposedRow(view, held, more)),
             pager("proposals", memory.turnedProposals, next, (turnedProposals) =>
               remember({ ...sent(memory, "declare"), turnedProposals }),
             ),
           ),
         {
           none: ({ given: { items } }) => items.length === 0 && memory.turnedProposals.length === 0,
-          empty: note("screen.standard.proposed-none"),
+          // Never above one that was set aside, to which a project's list leads.
+          empty:
+            asides.is === "waiting"
+              ? note("screen.shell.loading")
+              : isNoneAside
+                ? note("screen.standard.proposed-none")
+                : together(),
         },
       ),
+      // Not lost with the open ones where those can't be read.
+      asideHere(view, asides),
     ),
   );
 }
@@ -1211,11 +1335,12 @@ export const standard: Screen<Reads, Memory> = {
   place: "projects",
   opens: ["norm"],
   memory: BEGUN,
-  asks: ({ subject }, memory, _me, _beside, now) => {
-    const { source, whom, law, turned, words, listed: kind, held, adoptedBy } = memory;
+  asks: (address, memory, _me, _beside, now) => {
+    const { subject } = address;
+    const { source, whom, law, turned, words, listed: kind, held, adoptedBy, within } = memory;
     const events = adoptedBy === "event" ? whom.adopt.chosen : null;
     return {
-      ...(subject === null
+      ...(subject === null || isProject(subject)
         ? {
             list: named(
               look(OPS.normsIn, {
@@ -1229,7 +1354,8 @@ export const standard: Screen<Reads, Memory> = {
               }),
               ({ items }) => ({ entities: items.flatMap(({ issuer }) => ("entity" in issuer ? [issuer.entity] : [])) }),
             ),
-            proposals: askProposals(memory.project, memory.turnedProposals),
+            proposals: askProposals(listedFor(address, memory), memory.turnedProposals, "open"),
+            proposalsAside: askProposals(listedFor(address, memory), memory.turnedAside, "set_aside"),
             projects: look(OPS.ownProjects, {}),
             ...(held === "text" && { zone: placeZone(now) }),
           }
@@ -1248,6 +1374,7 @@ export const standard: Screen<Reads, Memory> = {
             }),
           }),
       ...(events !== null && { events: askEventsOf(events.id) }),
+      ...(whom.override.chosen !== null && { ends: askEventsOf(whom.override.chosen.id) }),
       ...(whom.rely.chosen !== null && {
         decisions: askEventsOf(whom.rely.chosen.id, after(memory.turnedDecisions[whom.rely.chosen.id] ?? [])),
       }),
@@ -1255,7 +1382,7 @@ export const standard: Screen<Reads, Memory> = {
         SOURCES.flatMap((key) =>
           source[key].words === "" || source[key].chosen !== null
             ? []
-            : [[`source-${key}`, lookForSource(source[key].words)]],
+            : [[`source-${key}`, lookForSource(source[key].words, key === "portion" ? within : null)]],
         ),
       ),
       ...Object.fromEntries(
@@ -1270,6 +1397,13 @@ export const standard: Screen<Reads, Memory> = {
           law[key].words === "" || law[key].chosen !== null ? [] : [[`law-${key}`, lookForLaw(law[key].words)]],
         ),
       ),
+      // Which provisions each rule chosen lists, but of one that is only replaced.
+      ...Object.fromEntries(
+        LAW_KEYS.flatMap((key) => {
+          const { chosen } = law[key];
+          return chosen === null || key === "supersedes" ? [] : [[`parts-${key}`, askParts(chosen.id)]];
+        }),
+      ),
     } as ReturnType<Screen<Reads, Memory>["asks"]>;
   },
   named: ({ readings }) => {
@@ -1277,7 +1411,8 @@ export const standard: Screen<Reads, Memory> = {
     return read?.is === "read" ? called(read.value.given.norm.citation) : null;
   },
   draw: (view) => {
-    if (view.address.subject === null) return listed(view);
+    const { subject } = view.address;
+    if (subject === null || isProject(subject)) return listed(view);
     const read = atTimes(view.readings.read) ?? { is: "waiting" };
     const told = read.is === "read" ? read.value : null;
     const norm = told?.given.norm ?? null;

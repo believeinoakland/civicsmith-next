@@ -35,7 +35,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     in_tension: "The case says that the two are in tension and that nobody has settled it.",
     explained: "The case says that the two have been explained, and that the explanation isn't shown yet.",
     held_irreconcilable: "The case says that the team holds the two to be irreconcilable.",
-    record_not_shown: "The case says that the finding is contradicted by a record it doesn't show.",
+    record_not_shown: "The case says that a record it doesn't show disagrees.",
     shown: "The case says that it ended, and which of its documents shows that.",
     named: "The case says that it ended, and names what shows that as left out.",
     others: "The case says only that something was left out, and not what.",

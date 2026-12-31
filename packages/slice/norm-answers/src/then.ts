@@ -14,7 +14,6 @@ import {
   normDocuments,
   normOf,
   type PortionUnknown,
-  portionOf,
   versionInForce,
 } from "@civicsmith/substrate-norms";
 import { dateGiven, type EventId, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
@@ -22,7 +21,7 @@ import type * as C from "../contract.ts";
 import { daysGiven } from "./act.ts";
 import { isSeen } from "./counts.ts";
 import { onceHeld } from "./once.ts";
-import { forceHeld, forceTurnsHeld } from "./recorded.ts";
+import { forceHeld, forceTurnsHeld, portionsHeld } from "./recorded.ts";
 import { eventNow, officeNow } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -162,22 +161,22 @@ export function normThen(
   day: ActDay,
 ): Outcome<Said, NormUnknown | PortionUnknown> {
   const { norms } = state.given;
-  const held = normOf(norms, ctx, norm as NormId);
-  if (!held.ok) return refuse(held.code);
-  if (portion !== null) {
-    const at = portionOf(norms, ctx, norm as NormId, portion);
-    if (!at.ok) return refuse(at.code);
-  }
   const acted = eventNow(state, event);
   if (day === "undated") return accept(askedNothing(acted));
   // Of a norm named by no portion the act is judged by the whole, so what was done to a part of it counts.
   const asked = { norm: norm as NormId, path: portion, asRule: portion === null };
+  // Its owner refuses a portion that it doesn't hold, and answers of one that was withdrawn that this isn't known.
+  const first = inForce(norms, ctx, { ...asked, date: day.first });
+  if (!first.ok) {
+    if (first.code === "date_malformed") throw new TypeError("norm-answers: an act's day was refused as a date");
+    return refuse(first.code);
+  }
   const force = (date: string) => must(inForce(norms, ctx, { ...asked, date }), "whether a held norm was in force");
   // It may turn between the first day and the last too: what the call may not see gives no day.
   const turns = day.first === day.last ? null : must(inForceTurns(norms, ctx, asked), "when a held norm turns");
   const later = turns === null ? [] : daysToAsk(day, [turns]).slice(1);
   return accept({
-    inForce: forceOver([force(day.first), ...later.map(force)], acted) as InForce,
+    inForce: forceOver([first.value, ...later.map(force)], acted) as InForce,
     binds: bindsThen(state, ctx, { norm, portion }, office, day),
   });
 }
@@ -244,9 +243,11 @@ function restsOnKept(
   ...[state, ctx, one, , day, read, actual]: [...Parameters<typeof normThen>, read: Told, actual: ActDay]
 ): Readonly<Record<keyof Told, boolean>> {
   const { norm, portion } = one;
-  const at = portion === null ? null : portionOf(state.given.norms, state.given.whole(), norm as NormId, portion);
+  // One that was withdrawn is withheld as it was: what is kept from a call for its class doesn't tell it of that.
+  const portions = portion === null ? null : portionsHeld(state, norm as NormId);
+  const at = portions?.ok ? portions.value.find(({ path }) => path === portion) : undefined;
   const isOfKept =
-    read.inForce === null && at?.ok === true && textKept(state, ctx, norm).includes(at.value.passage.document);
+    read.inForce === null && at !== undefined && textKept(state, ctx, norm).includes(at.passage.document);
   // By each day's own answer: what they come to together names no override that stood on some of them alone.
   const asked = (named: string, path: PortionPath | null, on: ActDay, asRule = false): readonly string[] => {
     if (on === "undated") return [];

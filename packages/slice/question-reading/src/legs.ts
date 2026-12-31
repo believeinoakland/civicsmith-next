@@ -5,7 +5,7 @@ import { isShownGenuine, restsOf } from "@civicsmith/intake-sources";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { Bound, CreditLevel, LegFacts, LegTarget, WithheldAs } from "@civicsmith/slice-basis";
 import { OBSERVATION_ID, observationsNamed, type PieceNamed } from "@civicsmith/slice-content";
-import type { HeldLeg, Subject } from "@civicsmith/slice-question-keeping";
+import type { HeldLeg, HeldQuestion, Subject } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { type Earns, earnsOf, type Look } from "./earns.ts";
 import { isNone, type Now, type Raised, raisedOn, weightOf } from "./now.ts";
@@ -35,9 +35,14 @@ export type LegTraced = Pick<LegRead, "held"> & {
 };
 
 /** Reads a leg: what it earns, what became of what it names, and so the facts it is graded by. */
-export async function readLeg(look: Look, held: HeldLeg, about: readonly Subject[], asked: For): Promise<LegRead> {
-  const earns = await earnsOf(look, held.target, about);
-  const conditions = raisedOn(look.state, held, earns.now, earns.occurrence);
+export async function readLeg(
+  look: Look,
+  held: HeldLeg,
+  on: { readonly about: readonly Subject[]; readonly limitedTo: HeldQuestion["limitedTo"] },
+  asked: For,
+): Promise<LegRead> {
+  const earns = await earnsOf(look, held.target, on, held.stood?.startedBy ?? null);
+  const conditions = raisedOn(look.state, held, earns.now);
   return { held, earns, facts: factsOf(look, held, earns, asked), conditions };
 }
 
