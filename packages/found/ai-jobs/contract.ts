@@ -270,7 +270,8 @@ export type TwoEditions = {
      *  where every part came back (item 1344), and every sentence of the second edition that has no answer was shown beside this
      *  one; else it is `null`, with the fault `not_compared`. Where the second edition has the same words more often than the
      *  first, as "Reserved.", nobody is asked about those copies: one that stands for none of the first, and between the same
-     *  unchanged sentences as this one, was shown beside it too. */
+     *  unchanged sentences as this one, was shown beside it too, and of those elsewhere the likest. So was every sentence with
+     *  the very words of this one that stands for no other. */
     readonly label: Exclude<WhatWasDone, "new"> | null;
     /** The sentence of the second edition that stands for it. */
     readonly as: Quote | null;

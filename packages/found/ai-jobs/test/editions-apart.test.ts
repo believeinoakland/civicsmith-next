@@ -320,6 +320,25 @@ test("a copy too many stands in a sentence's place, or was shown beside what is 
   });
 });
 
+test("a sentence moved far and reworded into the words of another is shown the copy that it became", () => {
+  // Both editions have `NOW` at slot 0. The second has it at slot 5 too, for `NIGHTLY`, which the second part asks about.
+  const matter = matterOf({ 0: [NOW, NOW], 5: [null, NOW], 60: [NIGHTLY, null] }, []);
+  const right = knowing(matter, matter.pairs);
+  const own = [
+    ["E3", { label: "same", as: "F3", was: null, now: null }],
+    ["E242", { label: "reworded", as: "F23", was: null, now: null }],
+  ] as const;
+  const { sent, second, result } = drive(made(matter), (message, at) => {
+    const asked = askedIn(message.said);
+    return { ...(right(message, at) as object), ...Object.fromEntries(own.filter(([id]) => asked.includes(id))) };
+  });
+  assert.deepEqual([sent.length, second.length], [3, 0]);
+  assert.ok(shownIn(sent[1]?.said ?? "").has("F23"));
+  assert.deepEqual(told(result, NIGHTLY), ["reworded", NOW, []]);
+  const copy = result.second[22];
+  assert.deepEqual([copy?.label, copy?.of?.text, copy?.faults], [null, NIGHTLY, []]);
+});
+
 test("a text written anew without one shared sentence is cut twice, and what there is no room for has no label", () => {
   const matter: Matter = { old: from(400, closes), now: from(400, (n) => `${word("Xi", n)} opens.`), pairs: [] };
   const all = drive(made(matter), knowing(matter, []));
@@ -380,6 +399,15 @@ test("a line that stands 200 times is cut and ends, and of fewer copies not all 
   );
   const copy = less.result.second[1];
   assert.deepEqual([copy?.label, copy?.of, copy?.faults.map(({ code }) => code)], [null, null, ["not_compared"]]);
+
+  // The first copy has no answer, and its place wasn't shown beside the last, which may stand there.
+  const lacking = drive(made({ old, now: old.slice(0, 399), pairs: [] }), (message, at) => ({
+    ...(replies([400])(message, at) as object),
+    ...{ E2: undefined },
+  }));
+  const [none, last] = [lacking.result.first[1], lacking.result.first[399]];
+  assert.deepEqual([none?.label, none?.faults.map(({ code }) => code)], [null, ["left_out"]]);
+  assert.deepEqual([last?.label, last?.faults.map(({ code }) => code)], [null, ["not_compared"]]);
 });
 
 test("what no 40 parts can ask, or no part can show, is refused", () => {

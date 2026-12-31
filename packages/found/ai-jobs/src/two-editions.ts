@@ -604,8 +604,11 @@ export function twoEditions(
       const usable = seeing(id);
       return (
         isShownAll(isFirst.has(id) ? unanswered.second : unanswered.first, usable) &&
-        // Nobody is asked about a copy too many, which may stand in a sentence's place, as "Reserved." does.
-        (apart?.sparesBy(id) ?? []).every((at) => namedBy.has(at) || usable.some((view) => view?.has(at))) &&
+        // Nobody is asked about a sentence of the second whose words the first has too: a copy of this one, or a copy too many,
+        // which may stand in its place, as "Reserved." does.
+        [...(copies.get(id) ?? []), ...(apart?.sparesBy(id) ?? [])].every(
+          (at) => namedBy.has(at) || usable.some((view) => view?.has(at)),
+        ) &&
         [...(namedBy.get(id) ?? [])].every((source) => source === sourceOf(id)) &&
         (!again?.ought.has(id) || isAnsweredAgain.has(id))
       );

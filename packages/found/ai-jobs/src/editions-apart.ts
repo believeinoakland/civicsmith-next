@@ -33,7 +33,7 @@ export type View = {
 
 /** So many copies of a sentence that is repeated are shown with it, so many copies too many with one that they may stand for, and so many are set beside one that is asked again. */
 const BESIDE = 4;
-/** So many sentences that are like it, from elsewhere in the other edition, are shown with one, and from which likeness on. */
+/** So many sentences that are like it, from elsewhere in the other edition, are shown with one, as many copies too many that are, and from which likeness on. */
 const LIKE = { most: 2, least: 1 / 3 } as const;
 
 /** Where a sentence stands. A stretch runs up to a sentence that the program knows wasn't moved, and has the same number in both
@@ -138,11 +138,14 @@ export function editionsApart(texts: Texts, lengthOf: (first: readonly string[],
     if (spot === undefined) throw new Error("there is no such sentence");
     return spot;
   };
+  const wordsOf = ({ place, at }: Spot): ReadonlySet<string> => {
+    const line = (isFirst.has(at) ? first : second)[place]?.line ?? "";
+    return new Set([...stemsOf(line), ...(line.match(/\d+(?:[.,]\d+)*/g) ?? [])]);
+  };
   const worded = new Map(
     [...asked.first, ...asked.second].map((at) => {
       const spot = spotOf(at);
-      const line = (isFirst.has(at) ? first : second)[spot.place]?.line ?? "";
-      return [at, { ...spot, words: new Set([...stemsOf(line), ...(line.match(/\d+(?:[.,]\d+)*/g) ?? [])]) }] as const;
+      return [at, { ...spot, words: wordsOf(spot) }] as const;
     }),
   );
   const wordedOf = (marks: readonly string[]): readonly Worded[] => marks.flatMap((at) => worded.get(at) ?? []);
@@ -190,6 +193,28 @@ export function editionsApart(texts: Texts, lengthOf: (first: readonly string[],
       (one) => one.at,
     );
   }
+  /** The copies too many: of each of their lines its words, and all its places in the second. */
+  const extra = [...new Set(copies.values())].flatMap((places) => {
+    const [spot] = places.slice(0, 1).map(spotOf);
+    return spot !== undefined && spare.has(spot.at) ? [{ ...spot, words: wordsOf(spot), places }] : [];
+  });
+  const likenessOfExtra = likenessTo(extra);
+  /** The likest of the copies too many to a sentence of the first that may be gone, wherever they stand: one that was moved and
+   *  reworded may have the words of another by now. Of those with the same words, the nearest. */
+  function sparesLike(own: Spot): readonly string[] {
+    const one = worded.get(own.at);
+    if (one === undefined || !isFirst.has(own.at) || bound.has(own.at)) return [];
+    const like = likenessOfExtra(one);
+    const those = extra.flatMap(({ places }, n) => {
+      const each = { places, like: like[n] ?? 0 };
+      return each.like >= LIKE.least ? [each] : [];
+    });
+    return leastOf(those, LIKE.most, (a, b) => a.like > b.like).flatMap(({ places }) =>
+      leastOf(places.map(spotOf), 1, (a, b) => Math.abs(a.spot - own.spot) < Math.abs(b.spot - own.spot)).map(
+        ({ at }) => at,
+      ),
+    );
+  }
 
   const near = (at: string): readonly string[] => {
     const place = spotOf(at).place;
@@ -210,7 +235,8 @@ export function editionsApart(texts: Texts, lengthOf: (first: readonly string[],
             if (isNear !== isOtherNear) return isNear;
             return Math.abs(a.spot - own.spot) < Math.abs(b.spot - own.spot);
           }).map((copy) => copy.at);
-    const all = [...near(at), ...(pair === undefined ? elsewhere() : near(pair)), ...sparesNear(own)];
+    const others = pair === undefined ? elsewhere() : near(pair);
+    const all = [...near(at), ...others, ...sparesNear(own), ...sparesLike(own)];
     shown.set(at, all);
     return all;
   }
