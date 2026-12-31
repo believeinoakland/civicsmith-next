@@ -353,8 +353,9 @@ function cameHere(
     : "undetermined";
 }
 /** Each override on a day that counts here by its own letter, isn't over by what counts here and reaches what is asked of a
- *  norm, or may; whomever its own norm binds. `isUnsure`: its end or its own force isn't known, as of a norm whose text
- *  doesn't count, or whether it reaches all that is asked, as one of a part of it doesn't, which its owner says by `own`. */
+ *  norm, or may; whomever its own norm binds. `isUnsure`: its end or its own force isn't known, or whether it reaches all
+ *  that is asked, as one of a part of it doesn't, which its owner says by `own`; and so of a norm whose text doesn't count,
+ *  unless a paper that does says that it wasn't in force. */
 function standingOver(state: State, within: CallContext | null, rule: Judged, date: string) {
   const { project, norm, portion, office, asRule = false } = rule;
   if (portion === null && !asRule) return [];
@@ -364,7 +365,8 @@ function standingOver(state: State, within: CallContext | null, rule: Judged, da
     .filter(({ override }) => answerCounts(state, within, rule, override.cites))
     .flatMap(({ override: { by }, own: told, ends }) => {
       const its = { project, norm: by.norm, portion: by.path, office };
-      const own = aloneOn(state, within, its, date)?.answer ?? "undetermined";
+      const isRead = answerCounts(state, within, rule, by.norm);
+      const own = isRead ? (aloneOn(state, within, its, date)?.answer ?? "undetermined") : told;
       const over = normHeld(state, by.norm);
       const ended = ends.map((one) => cameHere(state, within, rule, one, over.ok ? over.value : null));
       if (own === "not_in_force" || ended.includes("yes")) return [];

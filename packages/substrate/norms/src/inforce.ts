@@ -492,11 +492,17 @@ function undatedMayHaveCome(
   const from = startOfActing(state, ctx, one, asked);
   return from === null || date >= from;
 }
+/** Whether a norm states a bound at an event. That one which counts for nothing goes by that event only its own text tells,
+ *  where a day that it cites is told by the document cited. */
+const isAtEvent = (norm: Row, name: "start" | "end"): boolean => "event" in json<PeriodHeld>(norm.period)[name];
+
 /** The first day on which the norm that makes a relation may have started, `null` where that can't be told, as of one that
- *  counts for nothing. */
+ *  counts for nothing and starts at an event. */
 function startOfActing(state: NormsState, ctx: CallContext, { by }: RelationEnd, asked: Asked): string | null {
-  const norm = isLeftOut(asked, by) ? null : state.normRow(ctx, by);
-  return norm === null ? null : (startDays(state, ctx, norm, asked)?.earliest ?? null);
+  const norm = state.normRow(ctx, by);
+  return norm === null || (isLeftOut(asked, by) && isAtEvent(norm, "start"))
+    ? null
+    : (startDays(state, ctx, norm, asked)?.earliest ?? null);
 }
 
 /** Whether a version, or what is asked of it, had ended by a date, by its own declaration: for certain by a repeal, or by
@@ -728,8 +734,8 @@ function overridesSeen(
 }
 
 /** The same, each with what the overriding portion's own bounds answer on the date, at most that it isn't known where the
- *  override may not reach all that is asked, or its norm counts for nothing; and with what ends it, of which it isn't known
- *  either whether it is a later version of such a norm. */
+ *  override may not reach all that is asked, or its norm counts for nothing, unless a paper that counts says that this one
+ *  wasn't in force; and with what ends it, of which it isn't known either whether it is a later version of such a norm. */
 // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 function* overridesOn(
   state: NormsState,
@@ -740,8 +746,10 @@ function* overridesOn(
 ): Iterable<Omit<C.OverrideHeld, "override"> & { readonly row: Row }> {
   for (const { row, by, event, isAll } of overridesSeen(state, ctx, norm, asked)) {
     const isUntold = isLeftOut(asked, text(by.id));
-    const { answer } = boundedAt(state, ctx, by, { ...byPortion(row), ...alike(asked) }, date);
-    const own = isUntold || (answer === "in_force" && !isAll) ? "undetermined" : answer;
+    const { answer, reason } = boundedAt(state, ctx, by, { ...byPortion(row), ...alike(asked) }, date);
+    const isExcluded = "excludedBy" in reason && (reason.boundBy !== null || !isAtEvent(by, reason.excludedBy));
+    const isOpen = isUntold ? !isExcluded : answer === "in_force" && !isAll;
+    const own = isOpen ? "undetermined" : answer;
     const ends: C.OverrideHeld["ends"] =
       event === null
         ? revisionsOf(state, ctx, by, asked, date).map((one) => (isUntold ? { ...one, ended: "undetermined" } : one))

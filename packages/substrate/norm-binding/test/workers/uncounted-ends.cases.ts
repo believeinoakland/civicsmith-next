@@ -134,7 +134,7 @@ export const Cases = casesObject({
 
   // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a repeal goes by its own letter, where another part of the text of the law that repeals doesn't count; and nothing is then told by when that law started, nor by which vote it was enacted":
+  "a repeal goes by its own letter, where another part of the text of the law that repeals doesn't count; and nothing is then told by an event at which that law started, nor by which vote it was enacted":
     async (s) => {
       const { w, made, imposes, code, told } = await harbour(s);
       const annex = captured(w);
@@ -168,11 +168,14 @@ export const Cases = casesObject({
       const later = await repeals("Harbour Act s. 10", next, { event: open.id }, (letter) => ({
         period: { start: { stated: true, event: starting }, end: on("2030-12-31", page(letter, 0)) },
       }));
-      const ended = (uncounted: readonly string[]) =>
-        value(
-          versionInForce(w.norms, w.ctx.ann, { norm: next.id, path: null, date: DAY, uncounted: new Set(uncounted) }),
-        ).ended;
-      assert.deepEqual([ended([]), ended(later)], ["no", "not_known"]);
+      const { norm: third } = await made("statute", "Harbour Act s. 11", STANDS);
+      const dated = await repeals("Harbour Act s. 12", third, { event: open.id }, (letter) => ({
+        period: { start: on("2026-06-01", page(letter, 0)), end: on("2030-12-31", page(letter, 0)) },
+      }));
+      const ended = ({ id }: Norm, uncounted: readonly string[]) =>
+        value(versionInForce(w.norms, w.ctx.ann, { norm: id, path: null, date: DAY, uncounted: new Set(uncounted) }))
+          .ended;
+      assert.deepEqual([ended(next, []), ended(next, later), ended(third, dated)], ["no", "not_known", "no"]);
     },
 
   // canon:m1nrdd — An imposition binds from the imposing law's own in-force date

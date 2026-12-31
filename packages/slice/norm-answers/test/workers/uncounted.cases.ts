@@ -43,12 +43,12 @@ async function imposed(w: World & Parameters<typeof answersOf>[0], citation: str
     });
   const law = await version("Harbour Act", "2010-01-01", other);
   await imposes(law);
-  const binds = (...kept: readonly string[]) => {
+  const stood = (of: object, kept: readonly string[]) => {
     const goes = (one: string) => !kept.includes(one);
-    const of = { ...act, norm } as Parameters<typeof stoodFor>[1];
-    return stoodFor(answersOf(w), of, goes, null)?.binds;
+    return stoodFor(answersOf(w), { ...act, ...of } as Parameters<typeof stoodFor>[1], goes, null);
   };
-  return { law: law.law, version, imposes, binds };
+  const binds = (...kept: readonly string[]) => stood({ norm }, kept)?.binds;
+  return { law: law.law, version, imposes, binds, stood };
 }
 /** What states a version's first day, in a paper of its own. */
 async function startIn(w: World, words: string, on: string) {
@@ -63,7 +63,7 @@ export const Cases = casesObject({
   "a law imposes a rule still where papers that don't count alone tell of its repeal, of what replaced it and of another that displaces it, and isn't known to where one of them counts":
     async (state, env) => {
       const w = world(state, env);
-      const { law, version, binds } = await imposed(w, "P.E.B.L. § 31");
+      const { law, version, binds, stood } = await imposed(w, "P.E.B.L. § 31");
       assert.deepEqual(binds(), YES);
       const next = await version("Harbour Act, revised", "2026-01-01");
       assert.deepEqual([binds(), binds(next.document)], [open("in_force_undetermined"), YES]);
@@ -87,18 +87,31 @@ export const Cases = casesObject({
 
       const { document: order } = await bring(w, "A law on the harbour: it goes before section 4.");
       const laws = { kind: "ordinance", also: first(annex) };
-      const displacing = await declared(w, order, "2020-01-01", undefined, "Harbour notice 1", undefined, laws);
-      await w.done("ann", holdPortion, { norm: displacing, path: "1", passage: first(order), requires: [] });
-      const override = {
-        ...{ by: { norm: displacing, path: "1" }, target: { norm: law, path: "4" } },
-        ...{ until: { revision: true }, cites: first(order), reason },
+      const displaces = async (paper: string, citation: string, ends?: Parameters<typeof declared>[3]) => {
+        const displacing = await declared(w, paper, "2010-01-01", ends, citation, undefined, laws);
+        await w.done("ann", holdPortion, { norm: displacing, path: "1", passage: first(paper), requires: [] });
+        const override = {
+          ...{ by: { norm: displacing, path: "1" }, target: { norm: law, path: "4" } },
+          ...{ until: { revision: true }, cites: first(paper), reason },
+        };
+        value(await writeOverride(lawsOf(w), await w.as("ann"), override as Parameters<typeof writeOverride>[2]));
       };
-      value(await writeOverride(lawsOf(w), await w.as("ann"), override as Parameters<typeof writeOverride>[2]));
+      await displaces(order, "Harbour notice 1");
       assert.deepEqual(
         [binds(repeal, next.document), binds(repeal, next.document, order)],
         [open("in_force_undetermined"), YES],
       );
       assert.deepEqual(binds(repeal, next.document, annex), open("in_force_undetermined"), "so does the override's");
+      const section = stood({ norm: law, portion: "4" }, [repeal, next.document, annex]);
+      assert.deepEqual(
+        section?.by.map((one) => one.inForce),
+        [{ answer: "undetermined", reason: { noVersionDecides: [law] }, version: null }],
+        "and the law that overrides isn't named",
+      );
+
+      const { document: past } = await bring(w, "Until 2015 this law on the harbour goes before section 4.");
+      await displaces(past, "Harbour notice 2", { on: "2015-12-31", by: past });
+      assert.deepEqual(binds(repeal, next.document, order, annex), YES, "its own letter says that it was over");
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

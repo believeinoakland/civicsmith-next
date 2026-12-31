@@ -157,17 +157,18 @@ export const Cases = casesObject({
       const w = await world(s);
       const [from, until] = [await event(w, "2020-01-01", "vote"), await event(w, "2022-01-01", "vote")];
       const law = await held(w, "Harbour notice 51", LONG);
-      for (const path of ["2", "3"]) await portion(w, law, path);
+      for (const path of ["2", "3", "4"]) await portion(w, law, path);
       const doc = captured(w);
       const period = { start: { stated: true, event: from.id }, end: on("2030-12-31", page(doc, 0)) };
       const order = await norm(w, { kind: "policy", citation: "HSO 1/21", period }, doc);
       await portion(w, order, "1");
-      const displaces = async (path: string, ends: { readonly event: typeof until.id } | { readonly revision: true }) =>
+      type Ends = { readonly event: typeof until.id } | { readonly revision: true };
+      const displaces = async (path: string, ends: Ends, over = order, by = doc) =>
         value(
           await writeOverride(w.layers.policies, w.ctx.ann, {
-            by: { norm: order.id, path: "1" as Path },
+            by: { norm: over.id, path: "1" as Path },
             target: { norm: law.id, path: path as Path },
-            ...{ until: ends, cites: whole(doc), reason: "The order says so." },
+            ...{ until: ends, cites: whole(by), reason: "The order says so." },
           }),
         );
       const override = await displaces("2", { revision: true });
@@ -187,6 +188,15 @@ export const Cases = casesObject({
       const revised = await held(w, "HSO 1/21", ["2022-01-01", "2030-12-31"], { kind: "policy" });
       assert.deepEqual([told("2"), told("2", [revised.id])], [stands, ["overridden", OPEN]]);
       assert.deepEqual(told("2", [order.id]), open, "nothing that counts says of what that one is a version");
+
+      // Its own last day, by a document that counts, shows it over; that it hadn't begun, by an event, doesn't.
+      assert.deepEqual(told("2", [order.id], "2015-01-01"), open);
+      const letter = captured(w);
+      const old = { start: on("2010-01-01", page(letter, 0)), end: on("2015-12-31", page(letter, 0)) };
+      const past = await norm(w, { kind: "policy", citation: "HSO 2/21", period: old }, letter);
+      await portion(w, past, "1");
+      await displaces("4", { revision: true }, past, letter);
+      assert.deepEqual([told("4", [past.id]), told("4", [past.id, letter])], [stands, open]);
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
