@@ -12,6 +12,9 @@ type Offered = {
 };
 const offered = (view: unknown): readonly Offered[] => {
   if (typeof view !== "object" || view === null) return [];
+  // A table draws what opens beneath a row only as it is opened.
+  const { rows, panel } = view as { readonly rows?: readonly unknown[]; readonly panel?: unknown };
+  if (typeof panel === "function") return (rows ?? []).flatMap((row) => offered(panel(row)));
   return (view as { is?: string }).is === "act" ? [view as Offered] : Object.values(view).flatMap(offered);
 };
 

@@ -5,7 +5,7 @@ import test from "node:test";
 import type { MoneyFact, SetAct } from "@civicsmith/substrate-money";
 import type { Reading } from "@civicsmith/ui-shell";
 import { moneyTrail } from "../src/money.ts";
-import type { AsideRead, HeldProposal, SetRead } from "../src/money-page.ts";
+import type { AsideRead, FactAsked, HeldProposal, SetRead } from "../src/money-page.ts";
 import { OPS } from "../src/ops.ts";
 import { namesFrom } from "../src/parts.ts";
 import { asksOf, shown } from "./shown.ts";
@@ -47,6 +47,16 @@ const asides: Reading<AsideRead> = {
     more: { "MNY-1": { is: "read", value: { fact: FACT, names: namesFrom({}) } } },
   },
 };
+const READ: Reading<FactAsked> = {
+  is: "read",
+  value: {
+    given: {
+      ...{ fact: FACT, adjustments: [], standings: [], removed: [], mayBeOne: { facts: [], more: false } },
+      states: { states: [], others: [], said: [], removed: [] },
+    },
+    names: namesFrom({}),
+  },
+};
 /** The trail, with one figure proposed for it by the same proposal, as read before that was set aside. */
 const trail = (...acts: readonly SetAct[]): Reading<SetRead> => ({
   is: "read",
@@ -56,12 +66,12 @@ const trail = (...acts: readonly SetAct[]): Reading<SetRead> => ({
       ...{ included: acts.filter(({ act }) => act === "include"), acts, removed: [] },
       proposed: [{ proposal: aside.id, fact: FACT.id, at: AT }],
     },
-    more: {},
+    more: { "MNY-1": READ },
   },
 });
 const by = (act: SetAct["act"], reason: string): SetAct => ({ fact: FACT.id, act, reason, by: BY, at: AT });
-const drawn = (set: Reading<SetRead>, proposedAside: Reading<AsideRead> = asides) =>
-  shown(moneyTrail, SET, { set, proposedAside }, { beside: ["MNY-1", "MNY-3"] });
+const drawn = (set: Reading<SetRead>, proposedAside: Reading<AsideRead> = asides, beside: readonly string[] = []) =>
+  shown(moneyTrail, SET, { set, proposedAside }, { beside });
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 test("what was set aside for a trail is asked for by that trail alone, and taken up with the member's own reason", () => {
@@ -70,7 +80,7 @@ test("what was set aside for a trail is asked for by that trail alone, and taken
   for (const subject of [null, "PROJ-1", "MNY-1"])
     assert.equal(asksOf(moneyTrail, subject).proposedAside, undefined, String(subject));
 
-  const { says, text, of, remembered } = drawn(trail());
+  const { says, text, of, remembered } = drawn(trail(), asides, ["MNY-1", "MNY-3"]);
   assert.ok(says("screen.shell.aside-by") === 1 && text.includes("$1,000.00"));
   const [taking, ...others] = of(OPS.acceptMoneyProposal);
   assert.deepEqual(
@@ -88,4 +98,18 @@ test("a figure that a member put in the trail since is told as theirs, with no a
   const isOut = drawn(trail(by("include", "Same job."), by("exclude", "Another street.")));
   assert.equal(isOut.of(OPS.acceptMoneyProposal).length, 1);
   assert.equal(drawn(trail(), { is: "unreached" }).says("screen.shell.aside"), 1);
+});
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+test("a proposed figure is set aside with why or without, and is told once where both reads have it", () => {
+  const { of, remembered } = drawn(trail(), { is: "unreached" }, ["MNY-1"]);
+  const [setting] = of(OPS.setAsideMoneyProposal);
+  assert.deepEqual(
+    ["Another job.", " "].map((typed) => setting?.args({ typed: () => typed })),
+    ["Another job.", null].map((reason) => ({ proposal: "p1", reason })),
+  );
+  setting?.then?.({});
+  assert.deepEqual(remembered, [{ beside: [] }]);
+  const both = drawn(trail());
+  assert.deepEqual([both.of(OPS.setAsideMoneyProposal).length, both.of(OPS.acceptMoneyProposal).length], [0, 1]);
 });
