@@ -2199,6 +2199,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1336** [What a litigation hold kept of an AI's words goes for good a day after the last hold ended](rulings/1336.md). 31 December, a session, under Bob's delegation
 - **1337** [No further rounds of test questions until the questions are free of bias](rulings/1337.md). 31 December, Bob
 - **1338** [How the first five AI jobs reach a member, put right against the code](rulings/1338.md). 31 December, a session, under Bob's delegation
+- **1339** [The name a person reads of a place is borne out by the place's own fields, or worked out from them](rulings/1339.md). 31 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
