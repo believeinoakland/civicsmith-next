@@ -968,6 +968,11 @@ const saysOf = ({ lists, publicAt }: PhotoRead["marks"][number]): View | null =>
       ? said("screen.document.photo-listed")
       : null;
 
+/** Where an area lies in the photo. */
+const edgeFields = (): readonly View[] => [
+  layout("small", said("screen.document.area-says")),
+  layout("columns", ...SIDES.map((side) => field({ name: `area-${side}`, label: SIDE_WORDS[side], takes: "number" }))),
+];
 /** An area to be covered, and why. */
 const areaFields = (): readonly View[] => [
   field({
@@ -976,8 +981,7 @@ const areaFields = (): readonly View[] => [
     takes: { one: SHOWS.map((value) => ({ value, words: said(codeWord("renditions", value)) })) },
     choices: "plain",
   }),
-  layout("small", said("screen.document.area-says")),
-  layout("columns", ...SIDES.map((side) => field({ name: `area-${side}`, label: SIDE_WORDS[side], takes: "number" }))),
+  ...edgeFields(),
   field({
     name: "area-why",
     label: "screen.document.area-why",
@@ -987,9 +991,34 @@ const areaFields = (): readonly View[] => [
   }),
 ];
 
+/** A home address or a telephone number as the member marks it on a photo that a member called public, with nothing else
+ *  to say; or what is missing. */
+export function homeMarked(document: string, { typed }: Pick<Given, "typed">) {
+  const sides = SIDES.map((side) => typed(`area-${side}`));
+  if (sides.some((one) => one === "")) return { missing: "screen.document.photo-docket-needed" } satisfies Missing;
+  const [x0, y0, x1, y1] = sides.map(Number) as [number, number, number, number];
+  const area = { box: [x0, y0, x1, y1] as const, shows: "home_details" as const, reason: null };
+  return { document, areas: [area], lists: null, publicAt: null };
+}
+/** Marking one: a case shows the photo as it is all the same, and a docket covers it there. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+const forDocket = (document: string): View =>
+  fold(
+    "photo-docket",
+    "screen.document.photo-docket",
+    form(
+      layout("note", said("screen.document.photo-docket-says")),
+      ...edgeFields(),
+      act(OPS.markPhoto, { on: document, args: (given) => homeMarked(document, given) }),
+    ),
+  );
+
 /** The places of a photo that a published copy covers, and marking more; nothing at all for what is no photo. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument): View {
+export function photo(
+  { readings }: { readonly readings: Pick<DocumentView["readings"], "photo"> },
+  { document, mediaType }: Pick<HeldDocument, "document" | "mediaType">,
+): View {
   const { photo: read } = readings;
   if (!(mediaType?.startsWith("image/") ?? false) && read.is !== "read") return together();
   if (read.is === "refused" && read.refusal.code === "not_a_photo") return together();
@@ -1048,6 +1077,7 @@ function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument
                 });
               }),
             ),
+        publicBy?.by === "member" ? forDocket(document) : null,
         publicBy !== null || checked === "private_list"
           ? null
           : form(

@@ -280,7 +280,9 @@ export function caseIn({ address, readings }: DocketView): Reading<CaseOf> {
   const read = asked(readings.filingCase);
   return read.is === "read" ? (read.value.each[0] ?? { is: "waiting" }) : read;
 }
-export const caseIdOf = (view: DocketView): string =>
+/** What says whose case it is: the address, and the filing that it names. */
+export type CaseNamed = Pick<DocketView, "address"> & { readonly readings: Pick<DocketView["readings"], "filing"> };
+export const caseIdOf = (view: CaseNamed): string =>
   isFiling(view.address.subject)
     ? (valueIn(asked(view.readings.filing))?.given.case ?? "")
     : ((view.address.subject ?? "") as string);

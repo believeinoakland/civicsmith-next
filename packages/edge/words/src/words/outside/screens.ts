@@ -820,6 +820,10 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.docket-public.one-of-two": {
     en: "Give a file or your words, not both. Put your words into the file, or leave the file out.",
   },
+  "screen.docket-public.original-at": { en: "Anybody can get the original here, as the team says:" },
+  "screen.docket-public.original-covered": {
+    en: "If it shows a person's home address or phone number, that is covered in this copy.",
+  },
   "screen.docket-public.purpose": { en: "What has happened to a case since it was published." },
   "screen.docket-public.reactions": { en: "Reactions elsewhere" },
   "screen.docket-public.reactions-say": { en: "Listed by the team. Not evidence. Not endorsed." },

@@ -65,10 +65,15 @@ export type Preset = {
   readonly drafted?: Extract<FilingStated, { kind: "outcome" }>["drafted"];
 };
 
-const chosenAt = ({ memory }: DocketView, { at, chosen }: Preset): Chosen => ({ ...chosen, ...memory.stating[at] });
+/** What a form is drawn from: what was chosen in it, and the way to choose. */
+type Filled = Pick<DocketView, "memory" | "remember">;
+const chosenAt = ({ memory }: Pick<Filled, "memory">, { at, chosen }: Preset): Chosen => ({
+  ...chosen,
+  ...memory.stating[at],
+});
 /** One of several to choose from, whose choice may bring more fields. */
 function pick(
-  view: DocketView,
+  view: Filled,
   preset: Preset,
   what: string,
   given: { readonly label: Phrase; readonly help?: Phrase; readonly one: readonly Choice[]; readonly menu?: true },
@@ -87,7 +92,8 @@ function pick(
     },
   });
 }
-const nameOf = (view: DocketView, preset: Preset, what: string): string => `${formOf(view, preset.at)}-${what}`;
+const nameOf = (view: Pick<Filled, "memory">, preset: Preset, what: string): string =>
+  `${formOf(view, preset.at)}-${what}`;
 const words = (
   view: DocketView,
   preset: Preset,
@@ -281,6 +287,7 @@ function fromOutside(view: DocketView, preset: Preset, kind: FilingKind): readon
       ? words(view, preset, "summary", "screen.docket.summary", "screen.docket.summary-help")
       : pick(view, preset, "home", {
           label: "screen.docket.home",
+          help: "screen.docket.home-help",
           one: (["none", "not_to_show"] as const).map((value) => ({
             value,
             words: said(codeWord("docket.home-details", value)),
@@ -322,7 +329,7 @@ export const gotAt = (where: Where): string => ("address" in where ? where.addre
  *  and what of that stands in it all the same. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export const printedField = (view: DocketView, preset: Preset): View =>
+export const printedField = (view: Filled, preset: Preset): View =>
   together(
     pick(view, preset, "printed", {
       label: "screen.docket.printed",
@@ -345,7 +352,7 @@ export const printedField = (view: DocketView, preset: Preset): View =>
       : []),
   );
 const HOMES = ["none", "covered", "to_cover"] as const;
-const placeField = (view: DocketView, preset: Preset, what: "address" | "office", label: Phrase, help?: Phrase): View =>
+const placeField = (view: Filled, preset: Preset, what: "address" | "office", label: Phrase, help?: Phrase): View =>
   field({
     name: nameOf(view, preset, what),
     label,
@@ -362,7 +369,11 @@ export const printedSaid = (printed: HomeDetailsPrinted): ReturnType<typeof said
       ? said(codeWord("docket.home-details-public", printed.home))
       : said("screen.docket.printed-home-unsaid");
 /** What was chosen of it, `null` for nothing yet; an address goes before an office. */
-export const printedIn = (view: DocketView, preset: Preset, { typed }: Given): HomeDetailsPrinted | null | Missing => {
+export const printedIn = (
+  view: Pick<Filled, "memory">,
+  preset: Preset,
+  { typed }: Pick<Given, "typed">,
+): HomeDetailsPrinted | null | Missing => {
   const { printed: is, printedHome } = chosenAt(view, preset);
   if (is === "none" || is === "covered" || is === "to_cover" || is === "private_list") return { is };
   if (is !== "public") return null;

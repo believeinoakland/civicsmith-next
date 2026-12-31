@@ -25,7 +25,7 @@ export const docketHomeDetailsPrinted = vocabulary<Codes<At<DocketDocuments.Home
     "It is itself a redacted copy, or a photo with areas marked, and every person's home address and phone number in it is covered.",
   to_cover: "A person's home address or phone number in it still has to be covered.",
   private_list: "It lists private persons with their race, sex, age or the like, so it can't be published.",
-  public: "Anybody can get it. A person's home address and phone number are covered in it all the same.",
+  public: "Anybody can get it. A person's home address or phone number in it has to be covered all the same.",
 });
 
 /** What stands of anyone's home in a document that anybody can get, as a member says: asked beside where, and in no way
