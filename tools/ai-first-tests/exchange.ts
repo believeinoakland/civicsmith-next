@@ -3,9 +3,13 @@
 // stood after each later one, and the end. Without `--real-ai` nothing leaves this machine, and a stand-in answers.
 //
 //   node --no-warnings tools/ai-first-tests/exchange.ts --material=<file>,<file> --out=<folder outside the repository>
-//        [--way=exchange|plain] [--forms=<a,b>] [--items=<0,4>] [--rules=<set>] [--stand-in=good|mends|never|gives_up|odd|differs] [--print] [--real-ai] [--store=<path of canon.mjs>]
+//        [--way=exchange|plain] [--forms=<a,b>] [--items=<0,4>] [--rules=<set>] [--stand-in=good|mends|never|gives_up|odd|differs] [--draw=<name>] [--most=<dollars>] [--print] [--real-ai] [--store=<path of canon.mjs>]
 //
 // `--material`: the materials of the tests on papers, each a file as `canon ai-tests material <digest> --out <file>` gives it.
+//   `hard_sides` may have several, of ten questions each, which are then numbered through.
+// `--draw=<name>`: the draw of the tests on invented matters, `exchange-1` where none is named.
+// `--most=<dollars>`: this run's share of the limit (`ALL`), which it can only lower. Runs side by side keep one ledger, so
+//   that the limit holds for all of them together, and each is let spend its share.
 // `--rules=<set>` tells the AI the rules of a set of `rule-sets.ts` in place of the approved ones, in this run alone.
 // `--way=plain` asks the same items in the old way, by `trial.ts` itself, one test after another, within the same ceiling.
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -30,31 +34,38 @@ import { fellShort } from "./from-store.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
 import { papersIn } from "./papers.ts";
 import { type Call, DOORS, overHttps, sent } from "./send.ts";
-import { inDollars, MODEL, modelOf, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
+import { inDollars, lowered, MODEL, modelOf, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
 import { keptAt, storeAt } from "./store.ts";
 
-const PROTOCOL = "exchange-2";
+const PROTOCOL = "exchange-3";
 /** The most that one run of one test in the old way may count for. */
 const PLAIN_MOST = 0.25;
 const LIMITS: Limits = { tries: 6, idle: 3 };
 const EACH = 10;
 const EXCHANGES_AT_ONCE = 4;
-const DRAW = "exchange-1";
 const ON_PAPERS = ["real_norm", "hard_editions", "table_recipe", "hard_sides"];
 const LOOKED_INTO = ["investigate_no_account", "investigate_account"];
 const FORMS = [...ON_PAPERS, ...LOOKED_INTO];
-/** The one material that `hard_sides` may be asked from: that of its version 4, whose seventh question is mended (item 1315). */
-const SIDES_FROM = "d4ad39d60e5bc7ba2b999a3f780201649d8a434131e9ea486e29ef493e24b09f";
+/** The materials that `hard_sides` may be asked from: that of its version 4, whose seventh question is mended (item 1315),
+ *  and the fresh sets a and b on invented matters. */
+const SIDES_FROM = [
+  "d4ad39d60e5bc7ba2b999a3f780201649d8a434131e9ea486e29ef493e24b09f",
+  "b8161a9e35705b860ec09c940c426d8b9e5a31b8958c88bdbd131ec154621f53",
+  "aec322a6064e54b7d9cfd1c7ae555c7ea3e70628f3ea0d8747f6018788ac99fd",
+];
 
 const here = dirname(fileURLToPath(import.meta.url));
 const given = process.argv.slice(2);
-const unknown = given.find((one) => !/^--(real-ai|print|(material|out|way|forms|items|stand-in|store|rules)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|print|(material|out|way|forms|items|stand-in|store|rules|draw|most)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const option = (name: string): string | undefined => given.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3);
 const isReal = given.includes("--real-ai");
 /** The most that all runs of this trial may cost together, the old way's among them. For an AI it is nothing until Bob gives
  *  leave for a run: that of item 1312 is used up. */
 const ALL = isReal ? 0 : 3e9;
+/** The part of it that this run may spend. */
+const SHARE = lowered(ALL, option("most"));
+const DRAW = option("draw") ?? "exchange-1";
 /** The rules that this run tells. */
 const rules = ruleSet(option("rules") ?? APPROVED.name);
 const [out, way = "exchange"] = [option("out"), option("way")];
@@ -78,47 +89,56 @@ if (isReal && !(account && gateway && key)) throw new Error("FIRST_TESTS_ACCOUNT
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 const drawn = drawSet(sha256(DRAW), EACH, sha256, instructionsFor);
 if (!drawn.ok) throw new Error(`no set was drawn: ${drawn.code}`);
-const materials = (option("material")?.split(",") ?? []).map((path) => {
+const materials = [...new Set(option("material")?.split(",") ?? [])].map((path) => {
   const text = readFileSync(path, "utf8");
   return { digest: sha256(text), files: Object.entries(JSON.parse(text) as { readonly [name: string]: string }) };
 });
-/** What each test is built from: a material of the store, by its digest, or the set that was drawn, by its name. */
+/** What each test is built from: materials of the store, by their digests, or the set that was drawn, by its name. */
 const builtFrom = new Map(
   forms.map((form) => {
-    if (!ON_PAPERS.includes(form)) return [form, { material: null, drawn: drawn.set.name, files: [] }] as const;
-    const own = materials.map(({ digest, files }) => ({ material: digest, drawn: null, files: files.filter(([name]) => name.startsWith(`${form}/`)) })).filter(({ files, material }) => files.length > 0 && (form !== "hard_sides" || material === SIDES_FROM));
-    const [one, other] = own;
-    if (one === undefined) throw new Error(form === "hard_sides" ? `hard_sides is asked from the material ${SIDES_FROM} alone, and --material doesn't give it` : `--material gives nothing of ${form}`);
-    if (other !== undefined) throw new Error(`--material gives ${form} twice`);
-    return [form, one] as const;
+    if (!ON_PAPERS.includes(form)) return [form, { sets: [], drawn: drawn.set.name }] as const;
+    const sets = materials.map(({ digest, files }) => ({ material: digest, files: files.filter(([name]) => name.startsWith(`${form}/`)) })).filter(({ files, material }) => files.length > 0 && (form !== "hard_sides" || SIDES_FROM.includes(material)));
+    if (sets.length === 0) throw new Error(form === "hard_sides" ? `hard_sides is asked from the materials ${SIDES_FROM.join(", ")} alone, and --material gives none of them` : `--material gives nothing of ${form}`);
+    if (new Set(sets.map(({ material }) => material)).size < sets.length || (sets.length > 1 && (form !== "hard_sides" || way === "plain"))) throw new Error(`--material gives ${form} twice`);
+    return [form, { sets, drawn: null }] as const;
   }),
 );
-for (const [form, { material, drawn: name }] of builtFrom) console.log(`${form}: built from ${material === null ? `the drawn set ${name}` : `the material ${material}`}`);
+for (const [form, { sets, drawn: name }] of builtFrom) console.log(`${form}: built from ${name === null ? sets.map(({ material }, n) => `the material ${material} (questions ${n * EACH} to ${(n + 1) * EACH - 1})`).join(" and ") : `the drawn set ${name} (${DRAW})`}`);
 
 // ---- Money: one ledger with `trial.ts`, and one ceiling over all that this trial ever counted in it.
 const scratch = mkdtempSync(join(tmpdir(), "ai-exchange-"));
-/** The materials of this run's tests, a folder for each test. */
-const papers = join(scratch, "material");
-for (const { files } of builtFrom.values())
-  for (const [name, text] of files) {
-    const path = join(papers, name);
-    if (relative(papers, path).startsWith("..")) throw new Error("a material names a file outside its folder");
+/** The folder of a test's material: the first, or another beside it. */
+const folderOf = (form: string, n = 0): string => join(scratch, "material", String(n), form);
+for (const { sets } of builtFrom.values())
+  for (const [name, text, n] of sets.flatMap(({ files }, n) => files.map(([name, text]) => [name, text, n] as const))) {
+    const folder = join(scratch, "material", String(n));
+    const path = join(folder, name);
+    if (relative(folder, path).startsWith("..")) throw new Error("a material names a file outside its folder");
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
     writeFileSync(path, text, { mode: 0o600 });
   }
 const [ledger, stop, begun] = [isReal ? join(here, "ledger", "real.jsonl") : join(scratch, "ledger"), join(here, "ledger", "STOP"), join(here, "ledger", `${PROTOCOL}.json`)];
 if (!isReal) newLedger(ledger);
 const spentInAll = (): number => guard({ ledger, stop }).spent();
-if (isReal && !existsSync(begun)) writeFileSync(begun, JSON.stringify({ before: spentInAll() }), { flag: "wx", mode: 0o600 });
+if (isReal && !existsSync(begun))
+  try {
+    writeFileSync(begun, JSON.stringify({ before: spentInAll() }), { flag: "wx", mode: 0o600 });
+  } catch (failure) {
+    // Another run that began at the same moment wrote it.
+    if ((failure as { readonly code?: unknown }).code !== "EEXIST") throw failure;
+  }
 const before: number = isReal ? JSON.parse(readFileSync(begun, "utf8")).before : 0;
-const left = (): number => before + ALL - spentInAll();
-const step = `${PROTOCOL}-${Date.now()}`;
+const step = `${PROTOCOL}-${Date.now()}-${process.pid}`;
+const atStart = spentInAll();
+/** What this run spent. The old way's calls are written by `trial.ts`, under steps of its own. */
+const spentHere = (): number => (way === "plain" ? spentInAll() - atStart : guard({ ledger, stop }).spent(step));
+/** What this run may still spend: of its share, and of what all runs together leave of the limit. */
+const left = (): number => Math.min(before + ALL - spentInAll(), SHARE - spentHere());
 const name = `${way}-${rules === APPROVED ? "" : `rules-${rules.name}@${rules.version}-`}${new Date().toISOString().replaceAll(":", "-")}-${isReal ? randomBytes(3).toString("hex") : standIn}`;
 const ending = new AbortController();
-const atStart = spentInAll();
 const store = canon === undefined ? null : storeAt({ ...{ canon, provider, model: MODEL, protocol: way === "plain" ? "plain" : PROTOCOL, run: `practice-${name}`, isPractice: true, step, ledger, ...(way === "plain" ? { before: atStart } : {}), task: undefined }, ...keptAt(isReal) });
 if (left() <= 0) throw new Error("the trial's ceiling is reached");
-await store?.take(left(), () => spentInAll() - atStart, () => ending.abort());
+await store?.take(left(), spentHere, () => ending.abort());
 
 if (way === "plain") {
   // `trial.ts` keeps its own ceiling for each run, and each is given no more than is left of this trial's.
@@ -130,7 +150,7 @@ if (way === "plain") {
       process.exitCode = 1;
       break;
     }
-    const args = [`--forms=${form}`, `--each=${EACH}`, `--most=${most.toFixed(6)}`, "--practice", `--rules=${rules.name}`, ...(only === undefined ? [] : [`--items=${only.join(",")}`]), ...(ON_PAPERS.includes(form) ? [`--papers=${join(papers, form)}`] : [`--draw=${DRAW}`]), ...(isReal ? ["--real-ai"] : [])];
+    const args = [`--forms=${form}`, `--each=${EACH}`, `--most=${most.toFixed(6)}`, "--practice", `--rules=${rules.name}`, ...(only === undefined ? [] : [`--items=${only.join(",")}`]), ...(ON_PAPERS.includes(form) ? [`--papers=${folderOf(form)}`] : [`--draw=${DRAW}`]), ...(isReal ? ["--real-ai"] : [])];
     console.log(`\n== ${form}: trial.ts ${args.join(" ")}`);
     // By the channel it knows that this program is gone, and ends too; told to stop, this one ends it.
     const asking = spawn(process.execPath, ["--no-warnings", join(here, "trial.ts"), ...args], { stdio: ["inherit", "inherit", "inherit", "ipc"] });
@@ -146,8 +166,13 @@ if (way === "plain") {
 
 // ---- The items
 const all = forms.flatMap((form) => {
-  const { set, answers } = ON_PAPERS.includes(form) ? papersIn(join(papers, form), GATE_VERSION, EACH) : drawn;
-  return set.items.filter((item) => item.form === form && (only?.includes(item.id.slice(form.length + 1)) ?? true)).map((item) => ({ item, expects: answers.expects[item.id] ?? [] }));
+  const sets = builtFrom.get(form)?.sets ?? [];
+  const from = sets.length === 0 ? [drawn] : sets.map((_, n) => papersIn(folderOf(form, n), GATE_VERSION, EACH));
+  return from
+    .flatMap(({ set, answers }, n) =>
+      set.items.filter((item) => item.form === form).map((item) => ({ item: { ...item, id: `${form}-${n * EACH + Number(item.id.slice(form.length + 1))}` }, expects: answers.expects[item.id] ?? [] })),
+    )
+    .filter(({ item }) => only?.includes(item.id.slice(form.length + 1)) ?? true);
 });
 
 // ---- Asking
@@ -331,7 +356,7 @@ async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
 
 const came: Came[] = [];
 const file = join(out, `${name}.json`);
-const write = (): void => writeFileSync(file, JSON.stringify({ protocol: PROTOCOL, model: MODEL, isReal, standIn: isReal ? null : standIn, draw: DRAW, gate: GATE_VERSION, codes: CODES_VERSION, builtFrom: Object.fromEntries([...builtFrom].map(([form, { material, drawn: name }]) => [form, { material, drawn: name }])), rules: recordOf(rules), limits: LIMITS, items: came }, null, 1), { mode: 0o600 });
+const write = (): void => writeFileSync(file, JSON.stringify({ protocol: PROTOCOL, model: MODEL, isReal, standIn: isReal ? null : standIn, draw: DRAW, gate: GATE_VERSION, codes: CODES_VERSION, builtFrom: Object.fromEntries([...builtFrom].map(([form, { sets, drawn: name }]) => [form, { materials: sets.map(({ material }) => material), drawn: name }])), rules: recordOf(rules), limits: LIMITS, items: came }, null, 1), { mode: 0o600 });
 const queue = [...all];
 await Promise.all(
   Array.from({ length: EXCHANGES_AT_ONCE }, async () => {
@@ -388,6 +413,6 @@ for (const form of forms) {
 }
 const lost = all.length - came.filter(({ isWhole }) => isWhole).length;
 if (lost > 0) console.log(`!!! ${lost} of ${all.length} didn't come through${ended === null ? "" : `: ${ended}`}`);
-console.log(`the guard's count of this run: ${inDollars(held.spent(step))}; left of the trial's ceiling: ${inDollars(left())}\nevery message, version and code: ${file}`);
+console.log(`the guard's count of this run: ${inDollars(held.spent(step))}; left of its share: ${inDollars(left())}\nevery message, version and code: ${file}`);
 rmSync(scratch, { recursive: true, force: true });
 process.exitCode ||= lost > 0 ? 4 : 0;
