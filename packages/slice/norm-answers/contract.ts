@@ -160,8 +160,8 @@
 // part of among them, and each line by which it is part of one, counts by the document that it was read in, and a reliance
 // by its decision's too; it is asked with those that don't count here left out (`bindsWithout`), and where only the day of
 // an adoption, of a decision relied on or of a vote that took one back is told by such a paper, that isn't known. So an office recorded as
-// outside by a paper that doesn't count here is bound here as any other, and nothing says that there is one. That nothing
-// binds it isn't told where a law or a norm that may was out of force by such a paper alone. How the act compares is stated beside it (`compares`).
+// outside by a paper that doesn't count here is bound here as any other, and nothing says that there is one. How the act
+// compares is stated beside it (`compares`).
 //
 // Rule: which list. By `ruleListFor` of `found/jurisdictions`, asked with the words of the norm, or of the portion at
 // issue; its citation, with the portion's path written after it, a blank between, where a portion is; and the office
