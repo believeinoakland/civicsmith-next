@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { type CallerName, MINE, says, TIPS, type World, world } from "./support.ts";
+import { newCase, publish } from "./editions.ts";
+import { type CallerName, id, MINE, says, TIPS, value, type World, world } from "./support.ts";
 import { actor, at } from "./world.ts";
 
 const AS_PROPOSED = { uptake: "as_proposed" } as const;
@@ -208,9 +209,34 @@ export const Cases = casesObject({
     w.here.blind.add("bo");
     // Bo is told his own reason alone, which goes; a second time he finds nothing, and Ann reads the rest.
     assert.deepEqual([await removes("bo"), await removes("bo")], ["gone", { code: "nothing_there", place: 0 }]);
-    assert.deepEqual(await told(w, "bo", { aside: true }), [[flagged, "", null]]);
+    assert.deepEqual(await told(w, "bo", { aside: true }), [], "nothing tells him that something stays");
     assert.deepEqual(await told(w, "ann", { aside: true }), [[flagged, "Zanzibar signed it.", null]]);
     assert.equal(await w.takeOut(draft, place, "unlawful_to_hold", "ann"), "gone");
     assert.deepEqual(await told(w, "ann", { aside: true }), []);
   },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:m3nb22 — A count is a disclosure
+  "what an AI flagged on an account that goes by such an answer stays, and nothing tells whoever may not read it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const draft = await w.start();
+      await w.write(draft, { account: [says("It was leased.", { as: "fact" })] });
+      await sent(w, "run", await flags(w, draft, "Zanzibar signed it."));
+      const aside = await sent(w, "run", await flags(w, draft, "Zanzibar again."));
+      await sent(w, "run", await flags(w, draft, ""));
+      assert.equal((await setAside(w, "ann", aside, "Not zanzibar.")).ok, true);
+      const as = { case: newCase(w), edition: 1 };
+      value(await w.name(draft, as));
+      const question = await w.question("Was it put to a vote?");
+      await publish(w, { project: TIPS, question, papers: [id("INFO-2026-aaaaaaaaaaaaaaaa")] }, as.case);
+      value(C.draftWasPublished(w.caseDrafts, TIPS, draft as C.CaseDraftId, as));
+      w.here.blind.add("bo");
+      const place = [{ at: "part", part: "account" }] as const;
+      assert.deepEqual(await w.takeOut(draft, place, "confidential", "ann"), { code: "hold_unknown" });
+      assert.equal(await w.takeOut(draft, place, "confidential", "bo"), "gone");
+      // He finds what he would have found had all of it gone; Ann reads on what was set aside.
+      assert.deepEqual([await told(w, "bo"), await told(w, "bo", { aside: true })], [[], []]);
+      assert.deepEqual(await told(w, "ann", { aside: true }), [[aside, "Zanzibar again.", "Not zanzibar."]]);
+    },
 });
