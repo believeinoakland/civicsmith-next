@@ -166,8 +166,8 @@ export function memberSecrets(cr: Credentials): MemberSecrets {
   };
 }
 
-/** Writes a session for the member, on a computer of their own or a shared one, of the kind told, in the browser that presents `held`, and
- *  answers its secret, this once, with what the browser is to hold. */
+/** Writes a session for the member, on a computer of their own or a shared one, of the kind told, in the browser that
+ *  presents `held`, and answers its secret, this once, with what the browser is to hold. */
 function issueSession(
   cr: Credentials,
   tx: Transaction,
