@@ -23,7 +23,9 @@ export type Repair =
   | "idle_part_dropped"
   | "label_from_source"
   | "put_in_its_place"
-  | "count_of_its_days";
+  | "count_of_its_days"
+  /** What stood of an answer was kept, where only another part of it was asked about. */
+  | "kept_as_it_stood";
 
 /** What an answer to an item, or a part of one, may be. */
 export type Shape =
@@ -41,6 +43,8 @@ export type Shape =
 
 /** The field of a reply, beside the answers, that says of an item what the sources leave open. */
 export const LEFT_OPEN = "left_open";
+/** The field that says of an answer given again which sentence shows it. */
+export const KEPT = "kept";
 /** What says in an answer's place that there is none. It is taken as said beside it, and the item as not answered. */
 const NOT_SETTLED = /^(?:notsettled|unsettled|leftopen)$/;
 
@@ -48,6 +52,8 @@ export type ReadItem = {
   readonly value: JsonValue;
   /** What the sources leave open of it, by the AI's word. It never takes the place of an answer. */
   readonly open: string | null;
+  /** The sentences that the AI names to hold to its answer. */
+  readonly kept: readonly string[];
   readonly repairs: readonly Repair[];
   readonly findings: readonly Finding[];
 };
@@ -151,7 +157,7 @@ function choiceOf(shape: Extract<Shape, { is: "choice" }>, given: JsonValue | un
     repairs.push("spelling");
     return good(one);
   }
-  return bad(null, { code: "not_offered" });
+  return bad(null, said.trim() === "" ? { code: "not_offered" } : { code: "not_offered", words: said });
 }
 
 function sentencesIn(
@@ -222,7 +228,7 @@ function partOf(shape: Shape, given: JsonValue | undefined, repairs: Repair[]): 
       const read = names.map((name) => [name, partOf(shape.parts[name] as Shape, taken.get(name), repairs)] as const);
       return {
         value: Object.fromEntries(read.map(([name, part]) => [name, part.value])),
-        findings: read.flatMap(([, part]) => part.findings),
+        findings: read.flatMap(([name, part]) => part.findings.map((one) => ({ ...one, parts: [name] }))),
       };
     }
   }
@@ -232,7 +238,7 @@ function partOf(shape: Shape, given: JsonValue | undefined, repairs: Repair[]): 
 export function readReply(
   reply: string,
   items: readonly { readonly id: string; readonly shape: Shape }[],
-  mayBeOpen: boolean,
+  isAgain: boolean,
 ): { readonly items: ReadonlyMap<string, ReadItem>; readonly repairs: readonly Repair[] } {
   const repairs: Repair[] = [];
   const given = new Map<string, JsonValue>();
@@ -244,16 +250,18 @@ export function readReply(
     if (!given.has(own.id)) given.set(own.id, value);
     return true;
   };
-  const open = new Map<string, string>();
-  /** Whether a field says what is left open, which is then taken. */
-  const isOpen = (name: string, value: JsonValue): boolean => {
-    if (!mayBeOpen || bare(name) !== bare(LEFT_OPEN)) return false;
+  const beside = { [LEFT_OPEN]: new Map<string, string>(), [KEPT]: new Map<string, string>() };
+  /** Whether a field stands beside the answers and says something of them, which is then taken. */
+  const isBeside = (name: string, value: JsonValue): boolean => {
+    const field = ([LEFT_OPEN, KEPT] as const).find((one) => bare(one) === bare(name));
+    if (!isAgain || field === undefined) return false;
     const [only] = items;
-    const said = typeof value === "string" && items.length === 1 && only !== undefined ? { [only.id]: value } : value;
+    const said = !isFields(value) && items.length === 1 && only !== undefined ? { [only.id]: value } : value;
     if (isFields(said))
-      for (const [of, words] of Object.entries(said)) {
+      for (const [of, within] of Object.entries(said)) {
         const own = items.find(({ id }) => bare(id) === bare(of));
-        if (own !== undefined && typeof words === "string" && !isEmpty(words)) open.set(own.id, words.trim());
+        const words = isList(within) ? within.filter((one) => typeof one === "string").join(", ") : within;
+        if (own !== undefined && typeof words === "string" && !isEmpty(words)) beside[field].set(own.id, words.trim());
         else if (!isEmpty(words)) repairs.push("field_dropped");
       }
     else if (!isEmpty(said)) repairs.push("field_dropped");
@@ -275,7 +283,7 @@ export function readReply(
     }
     if (!isFields(value)) return;
     for (const [name, within] of Object.entries(value)) {
-      if (isOpen(name, within) || put(name, within)) continue;
+      if (isBeside(name, within) || put(name, within)) continue;
       const before = given.size;
       if (deep < 2 && typeof within === "object") take(within, deep + 1);
       repairs.push(given.size > before ? "unwrapped" : "field_dropped");
@@ -297,21 +305,23 @@ export function readReply(
     given.set(
       only.id,
       isFields(whole)
-        ? Object.fromEntries(Object.entries(whole).filter(([name, value]) => !isOpen(name, value)))
+        ? Object.fromEntries(Object.entries(whole).filter(([name, value]) => !isBeside(name, value)))
         : whole,
     );
   } else take(whole, 0);
   const read = new Map<string, ReadItem>();
   for (const { id, shape } of items) {
+    const [open, named = ""] = [beside[LEFT_OPEN].get(id) ?? null, beside[KEPT].get(id)];
+    const kept = named === "" ? [] : [...new Set([named, ...(named.match(/[\p{L}\d]+(?:\.\d+)*/gu) ?? [])])];
     const value = given.get(id);
     const own: Repair[] = spelled.has(id) ? ["spelling"] : [];
     const first = isFields(value) && shape.is === "parts" ? value[Object.keys(shape.parts)[0] ?? ""] : value;
-    if (mayBeOpen && typeof first === "string" && NOT_SETTLED.test(bare(first))) {
-      read.set(id, { ...bad(null, { code: "left_out" }), repairs: own, open: open.get(id) ?? first });
+    if (isAgain && typeof first === "string" && NOT_SETTLED.test(bare(first))) {
+      read.set(id, { ...bad(null, { code: "left_out" }), repairs: own, open: open ?? first, kept });
       continue;
     }
     const { value: made, findings } = value === undefined ? bad(null, { code: "left_out" }) : partOf(shape, value, own);
-    read.set(id, { value: made, repairs: own, findings, open: open.get(id) ?? null });
+    read.set(id, { value: made, repairs: own, findings, open, kept });
   }
   return { items: read, repairs };
 }

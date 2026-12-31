@@ -1,10 +1,12 @@
 // The exchange with an AI, round by round (Bob, 31 December 2026, item 1311): it says what to ask next, takes what came back,
 // gives every element its codes, keeps the best version of each, and sends back what code proved to be wrong and can't put
 // right (item 1314), until it is done. It calls nobody and stores nothing: its state is plain data, which whoever drives it may put away and take up again.
-import { type CodeName, type Finding, isBetter, isFlaw, orderOf, type Weight, weightOf } from "./codes.ts";
-import { type JsonValue, LEFT_OPEN, type Repair, readReply, type Shape } from "./read.ts";
+
+import { standsIn } from "./brief.ts";
+import { CODES, type CodeName, type Finding, isBetter, isFlaw, orderOf, type Weight, weightOf } from "./codes.ts";
+import { type JsonValue, KEPT, LEFT_OPEN, type Repair, readReply, type Shape } from "./read.ts";
 import { inLine } from "./sentences.ts";
-import { AGAIN, toldOf } from "./words.ts";
+import { AGAIN, changeOf, HOLD, OTHERS_STAND, STANDS, toldOf } from "./words.ts";
 
 export type Values = ReadonlyMap<string, JsonValue>;
 /** One thing to be answered. What holds only together, as a sentence with its source, is one element. */
@@ -55,6 +57,15 @@ export type Version = {
   /** What the sources leave open, by the AI's word beside this answer or in place of one. */
   readonly open: string | null;
 };
+/** An answer that the AI gave again, with the sentences that it named for it. While that answer stands, the same fault isn't
+ *  told again: code can't refute it, and it is a flaw no more; or it can, and the answer is marked. */
+type Held = {
+  readonly id: string;
+  readonly value: string;
+  readonly fault: string;
+  readonly at: readonly string[];
+  readonly isRefuted: boolean;
+};
 export type Round = {
   readonly try: number;
   readonly way: Way | "first";
@@ -72,12 +83,13 @@ export type Message = {
   readonly said: string;
   readonly elements: readonly string[];
 };
-export type Ended = "met" | "not_settled" | "most_tries" | "no_better" | "nothing_new_to_ask";
+export type Ended = "met" | "not_settled" | "held" | "most_tries" | "no_better" | "nothing_new_to_ask";
 export type State = {
   readonly try: number;
   readonly versions: { readonly [id: string]: readonly Version[] };
   readonly chosen: { readonly [id: string]: number };
   readonly rounds: readonly Round[];
+  readonly held: readonly Held[];
   /** What waits for its reply. */
   readonly waits: readonly Message[];
   readonly asked: readonly string[];
@@ -106,13 +118,16 @@ export type Outcome = {
 
 const JSON_ALONE = "Answer with one JSON object and nothing else, with";
 /** The form of an answer to these elements, those with the same form told of together. */
-function formOf(elements: readonly Element[], isAgain: boolean): string {
+function formOf(elements: readonly Element[], way: Way | "first"): string {
   const forms = [...new Set(elements.map(({ form }) => form))].map(
     (form) => [form, elements.filter((one) => one.form === form)] as const,
   );
   const lines = forms.map(([form, own]) => `- ${own.map(({ id }) => `"${id}"`).join(", ")}: ${form}`);
   const open = `- "${LEFT_OPEN}": {}, or with what the sources leave open of any of these, under its name`;
-  return `${JSON_ALONE} exactly these fields:\n${[...lines, ...(isAgain ? [open] : [])].join("\n")}`;
+  const kept = `- "${KEPT}": {}, or for each of these that you give again as it stands, the number of the sentence that shows it, under its name`;
+  // Asked afresh, the AI isn't shown its former answer.
+  const beside = way === "first" ? [] : way === "afresh" ? [open] : [open, kept];
+  return `${JSON_ALONE} exactly these fields:\n${[...lines, ...beside].join("\n")}`;
 }
 const elementOf = (kind: Kind, id: string): Element => kind.elements.find((one) => one.id === id) as Element;
 
@@ -128,18 +143,39 @@ function valuesOf(state: State, chosen: State["chosen"]): Values {
 /** What the AI last said that the sources leave open of an element. It stands beside whichever version is chosen. */
 const openOf = (state: State, id: string): string | null =>
   state.versions[id]?.findLast(({ open }) => open !== null)?.open ?? null;
+/** What tells one fault from another. Of two answers that clash, it is the same seen from either. */
+const faultOf = (id: string, { code, words, other, parts = [] }: Finding): string =>
+  JSON.stringify([code, other === undefined ? [id, words, parts] : [id, other].sort()]);
+/** Whether the AI holds to a fault, among these answers. */
+const heldOf = (state: State, values: Values, id: string, finding: Finding): Held | undefined =>
+  state.held.findLast(
+    (one) => one.fault === faultOf(id, finding) && one.value === JSON.stringify(values.get(one.id) ?? null),
+  );
+/** Whether code can still prove a fault, given the sentences that the AI names for its answer. */
+function isRefuted(kind: Kind, { code, words = "", isFirm }: Finding, named: readonly string[]): boolean {
+  const texts = named.flatMap((at) => kind.cite(at) ?? []);
+  const held = isFirm === true ? "never" : (CODES[code].told?.held ?? "never");
+  return (
+    held === "never" || texts.length === 0 || (held === "by_its_words" && !texts.some((one) => standsIn(one, words)))
+  );
+}
 /** Every element's codes, among the versions chosen. */
 function findingsOf(kind: Kind, state: State, chosen: State["chosen"]): ReadonlyMap<string, readonly Finding[]> {
-  const checked = kind.check(valuesOf(state, chosen));
+  const values = valuesOf(state, chosen);
+  const checked = kind.check(values);
   return new Map(
     Object.entries(chosen).map(([id, at]) => {
       const version = state.versions[id]?.[at] as Version;
       const own = checked.get(id) ?? [];
       // What the source says outright is right, so that where it doesn't agree with another answer, that one is at fault.
       const isDirect = own.some(({ code }) => code === "says_it_directly");
-      const found = [...version.read, ...own.filter(({ other }) => !isDirect || other === undefined)];
       const words = openOf(state, id);
-      const beside: readonly Finding[] = words === null ? [] : [{ code: "not_settled", words }];
+      const beside: Finding[] = words === null ? [] : [{ code: "not_settled", words }];
+      const found = [...version.read, ...own.filter(({ other }) => !isDirect || other === undefined)].filter((one) => {
+        const held = isFlaw(one) ? heldOf(state, values, id, one) : undefined;
+        if (held !== undefined) beside.push({ code: held.isRefuted ? "held_against_proof" : "held", at: held.at });
+        return held === undefined || held.isRefuted;
+      });
       if (found.some(isFlaw)) return [id, [...found.filter(isFlaw), ...beside]];
       const isRepaired: readonly Finding[] = version.repairs.length > 0 ? [{ code: "read_as_meant" }] : [];
       const isGood: readonly Finding[] = isDirect ? [] : [{ code: "no_check" }];
@@ -152,6 +188,7 @@ export const begin = (): State => ({
   try: 0,
   versions: {},
   chosen: {},
+  held: [],
   rounds: [],
   waits: [],
   asked: [],
@@ -161,16 +198,38 @@ export const begin = (): State => ({
   ended: null,
 });
 
-const lineOf = (kind: Kind, at: string): string => `${at} ${inLine(kind.cite(at) ?? "")}`;
-/** What goes back to the AI for one element: its answer, what was wrong with it, and the source's sentence. */
-function backOf(kind: Kind, { id, words }: Element, value: JsonValue, findings: readonly Finding[]): string {
-  const flaws = findings.filter(isFlaw);
-  const sentences = [...new Set(flaws.flatMap(({ at = [] }) => at))].filter((at) => kind.cite(at) !== null);
+/** The faults of an element that are still to be told: those that the AI holds to were told already. */
+const toTell = (state: State, best: Values, id: string, findings: readonly Finding[]): readonly Finding[] =>
+  findings.filter((one) => CODES[one.code].told !== null && heldOf(state, best, id, one) === undefined);
+const isFields = (value: JsonValue): value is { readonly [name: string]: JsonValue } =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+/** The parts of an answer that no fault touches, or none where one isn't of a part. */
+const standing = (value: JsonValue, faults: readonly Finding[]): { readonly [name: string]: JsonValue } =>
+  isFields(value) && faults.every(({ parts }) => parts !== undefined)
+    ? Object.fromEntries(Object.entries(value).filter(([name]) => !faults.some(({ parts }) => parts?.includes(name))))
+    : {};
+/** What goes back to the AI for one element: its answer, what stands of it, each fault with the source's words, and the
+ *  smallest change. It judges nothing. */
+function backOf(kind: Kind, { id, words }: Element, best: Values, faults: readonly Finding[]): string {
+  const value = best.get(id) ?? null;
+  const stands = standing(value, faults);
+  const sayOf = (one: JsonValue | undefined) =>
+    one === undefined || one === null ? {} : { value: JSON.stringify(one) };
+  const lines = faults.map((one) => {
+    const { value: otherValue } = sayOf(one.other === undefined ? undefined : best.get(one.other));
+    const reads = [...new Set(one.at ?? [])].flatMap((at) => {
+      const text = kind.cite(at);
+      return text === null ? [] : [`${at} reads: '${inLine(text)}'`];
+    });
+    return [toldOf(one, { ...sayOf(value), ...(otherValue === undefined ? {} : { otherValue }) }), ...reads].join(" ");
+  });
   return [
     `"${id}"${words === "" ? "" : `: ${words}`}`,
     ...(value === null ? [] : [`Your answer: ${JSON.stringify(value)}`]),
-    [...new Set(flaws.map(toldOf))].join(" "),
-    ...sentences.map((at) => lineOf(kind, at)),
+    ...(Object.keys(stands).length === 0 ? [] : [`${STANDS} ${JSON.stringify(stands)}`]),
+    ...new Set(lines),
+    ...new Set(faults.map(changeOf)),
+    ...(value === null ? [] : [HOLD]),
     AGAIN,
   ].join("\n");
 }
@@ -178,31 +237,29 @@ function backOf(kind: Kind, { id, words }: Element, value: JsonValue, findings: 
 function askAgain(kind: Kind, state: State, limits: Limits): State {
   const findings = findingsOf(kind, state, state.chosen);
   const flawed = [...findings].filter(([, own]) => own.some(isFlaw)).map(([id]) => id);
-  // One to which the AI last gave no answer, and said that the sources leave it open, isn't pressed further.
+  const best = valuesOf(state, state.chosen);
+  // One to which the AI last gave no answer, and said that the sources leave it open, isn't pressed further; nor is one that
+  // it holds to.
   const left = flawed.filter((id) => {
     const last = state.versions[id]?.at(-1);
-    return last?.value !== null || last.open === null;
+    return (last?.value !== null || last.open === null) && toTell(state, best, id, findings.get(id) ?? []).length > 0;
   });
   const end = (ended: Ended): State => ({ ...state, waits: [], ended });
-  if (left.length === 0) return end(flawed.length === 0 ? "met" : "not_settled");
+  const isHeld = flawed.every((id) => findings.get(id)?.some(({ code }) => code === "held_against_proof"));
+  if (left.length === 0) return end(flawed.length === 0 ? "met" : isHeld ? "held" : "not_settled");
   if (state.try >= limits.tries) return end("most_tries");
   if (state.idle >= limits.idle) return end("no_better");
-  const best = valuesOf(state, state.chosen);
   for (let turn = 0; turn < WAYS.length; turn++) {
     const way = WAYS[(state.try - 1 + turn) % WAYS.length] as Way;
     const elements = left.map((id) => elementOf(kind, id));
     const back =
       way === "afresh"
         ? []
-        : elements.map((one) =>
-            backOf(
-              kind,
-              one,
-              state.versions[one.id]?.[state.chosen[one.id] ?? 0]?.value ?? null,
-              findings.get(one.id) ?? [],
-            ),
-          );
-    const said = [kind.asks(left, way, best), ...back, formOf(elements, true)].join("\n\n");
+        : [
+            ...elements.map((one) => backOf(kind, one, best, toTell(state, best, one.id, findings.get(one.id) ?? []))),
+            ...(left.length < kind.elements.length ? [OTHERS_STAND] : []),
+          ];
+    const said = [kind.asks(left, way, best), ...back, formOf(elements, way)].join("\n\n");
     // No try repeats one before it.
     if (state.sent.includes(said)) continue;
     const waits: readonly Message[] = [
@@ -284,7 +341,7 @@ function choose(kind: Kind, state: State, limits: Limits): State {
 /** What to ask now, all of it at once; or nothing, where it is done (`outcomeOf`). */
 export function next(kind: Kind, state: State): { readonly state: State; readonly ask: readonly Message[] } {
   if (state.try > 0) return { state, ask: state.waits };
-  const said = [kind.asks(null, "told", new Map()), formOf(kind.elements, false)].join("\n\n");
+  const said = [kind.asks(null, "told", new Map()), formOf(kind.elements, "first")].join("\n\n");
   const ids = kind.elements.map(({ id }) => id);
   const waits: readonly Message[] = [
     { id: "try-1", purpose: "first", try: 1, way: "first", told: kind.told, said, elements: ids },
@@ -302,17 +359,48 @@ export function take(kind: Kind, state: State, replies: ReadonlyMap<string, stri
     message.purpose === "again",
   );
   const versions = { ...state.versions };
+  const held = [...state.held];
   const repairs: Repair[] = [...state.repairs, ...read.repairs];
-  for (const [id, { value, repairs: own, findings, open }] of read.items) {
+  const [best, before] = [valuesOf(state, state.chosen), findingsOf(kind, state, state.chosen)];
+  for (const [id, { value: given, repairs: own, findings, open, kept }] of read.items) {
+    const all = [...own];
+    const former = message.way === "first" || message.way === "afresh" ? undefined : best.get(id);
+    const faults = toTell(state, best, id, before.get(id) ?? []);
+    let [value, found] = [given, findings];
+    if (value === null && kept.length > 0 && former !== undefined) {
+      // It names what shows its answer, and doesn't write the answer again.
+      [value, found] = [former, state.versions[id]?.[state.chosen[id] ?? 0]?.read ?? []];
+      all.push("kept_as_it_stood");
+    } else if (value !== null && former !== undefined) {
+      // Only what was asked about is changed.
+      const stands = standing(former, faults);
+      if (
+        isFields(value) &&
+        Object.entries(stands).some(
+          ([name, one]) => JSON.stringify((value as typeof stands)[name]) !== JSON.stringify(one),
+        )
+      ) {
+        value = { ...value, ...stands };
+        found = found.filter(({ parts }) => !parts?.some((name) => Object.hasOwn(stands, name)));
+        all.push("kept_as_it_stood");
+      }
+    }
     const mended = value === null ? undefined : kind.mend?.(id, value);
-    const all = [...own, ...(mended?.repairs ?? [])];
+    value = mended?.value ?? value;
+    all.push(...(mended?.repairs ?? []));
     repairs.push(...all);
     versions[id] = [
       ...(versions[id] ?? []),
-      { try: state.try, way: message.way, value: mended?.value ?? value, repairs: all, read: findings, open },
+      { try: state.try, way: message.way, value, repairs: all, read: found, open },
     ];
+    if (kept.length > 0 && former !== undefined && JSON.stringify(value) === JSON.stringify(former))
+      for (const one of faults)
+        held.push({
+          ...{ id, value: JSON.stringify(value), fault: faultOf(id, one) },
+          ...{ at: kept.filter((at) => kind.cite(at) !== null), isRefuted: isRefuted(kind, one, kept) },
+        });
   }
-  return choose(kind, { ...state, versions, repairs }, limits);
+  return choose(kind, { ...state, versions, held, repairs }, limits);
 }
 
 /** What it came to. Whether the elements that fall short are shown or left out isn't decided here. */

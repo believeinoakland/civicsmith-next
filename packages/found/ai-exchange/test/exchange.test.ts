@@ -46,15 +46,18 @@ const kind: Kind = {
 };
 const LIMITS: Limits = { tries: 6, idle: 3 };
 /** Drives it with a reply for each message, by what it is for. */
-function driven(answers: (message: { purpose: string; try: number }) => string): { state: State; said: string[] } {
+function driven(
+  answers: (message: { purpose: string; try: number }) => string,
+  of: Kind = kind,
+): { state: State; said: string[] } {
   let state = begin();
   const said: string[] = [];
   while (state.ended === null) {
-    const now = next(kind, state);
+    const now = next(of, state);
     said.push(...now.ask.map((one) => one.said));
     // Its state is plain data, and can be put away between two messages.
     state = take(
-      kind,
+      of,
       JSON.parse(JSON.stringify(now.state)),
       new Map(now.ask.map((one) => [one.id, answers(one)])),
       LIMITS,
@@ -65,7 +68,7 @@ function driven(answers: (message: { purpose: string; try: number }) => string):
 /** S1 in odd forms, S2 with a sentence that there is none of, and S3 left out. */
 const FIRST = '{"S1":{"for":"S1.2","Against":[]},"S2":{"for":["S2.9"],"against":["S2.3"]},"note":"done"}';
 
-test("what code proves goes back in its line, with nothing else, and the better answer is chosen", () => {
+test("what code proves goes back in its line, with nothing else, and what stood of an answer is kept", () => {
   const { state, said } = driven(({ purpose }) =>
     purpose === "first" ? FIRST : '{"S2":{"for":[],"against":[]},"S3":{"for":[],"against":["S3.1"]},"left_open":{}}',
   );
@@ -75,19 +78,30 @@ test("what code proves goes back in its line, with nothing else, and the better 
     outcome?.elements.map(({ value }) => value),
     [
       { for: ["S1.2"], against: [] },
-      { for: [], against: [] },
+      { for: [], against: ["S2.3"] },
       { for: [], against: ["S3.1"] },
     ],
   );
-  assert.deepEqual(outcome?.repairs, { field_dropped: 1, spelling: 1, one_as_list: 1 });
+  assert.deepEqual(outcome?.repairs, { field_dropped: 1, spelling: 1, one_as_list: 1, kept_as_it_stood: 1 });
   assert.equal(said.length, 2);
   const again =
     "Answer this item again, as far as the sources go. If they leave something open, say what, beside your answer and not in its place.";
-  assert.ok(
-    said[1]?.startsWith(
-      `The sources.\n\n"S2"\nYour answer: {"for":[],"against":["S2.3"]}\nThis figure, day or name isn't in the source you gave: 'S2.9'.\n${again}\n\n"S3"\nYou gave no answer to this item.\n${again}\n\n`,
-    ),
-  );
+  const told = [
+    "The sources.\n",
+    '"S2"',
+    'Your answer: {"for":[],"against":["S2.3"]}',
+    'This of it stands, and is kept: {"against":["S2.3"]}',
+    "You named the sentence 'S2.9', and this item has none of that number.",
+    "Change only that, and leave the rest as it is.",
+    "If your answer is right as it stands, give it again and say which sentence shows it.",
+    `${again}\n`,
+    '"S3"',
+    "You gave no answer to this item.",
+    "Give only that, and leave the rest as it is.",
+    `${again}\n`,
+    "Your answers to all other items stand, and are kept.\n",
+  ].join("\n");
+  assert.equal(said[1]?.slice(0, told.length), told);
   assert.ok(!said[1]?.includes('"S1"'));
 });
 test("one that never gets better is asked in three ways, none twice, and is handed over with its codes", () => {
@@ -129,6 +143,44 @@ test("a good answer with something left open meets the grade, and both are hande
   assert.equal(third?.open, "on what day it was completed");
   assert.deepEqual(state.rounds.at(-1)?.chosen.S3?.codes, ["no_check", "not_settled"]);
 });
+/** Two answers that clash wherever they are the same, and a figure that no source has. */
+const clashing: Kind = {
+  ...kind,
+  elements: ["A", "B", "C"].map((id) => ({ id, words: "", form: "some words", shape: { is: "text" } })),
+  check: (values) =>
+    new Map([
+      ...(values.get("A") === values.get("B")
+        ? ([
+            ["A", [{ code: "contradicts_itself", other: "B" }]],
+            ["B", [{ code: "contradicts_itself", other: "A" }]],
+          ] as const)
+        : []),
+      ...(values.get("C") === "7 May"
+        ? ([["C", [{ code: "figure_not_read", words: "7 May", at: ["S1.2"], says: "You wrote '7 May'." }]]] as const)
+        : []),
+    ]),
+};
+test("an answer that the AI holds to isn't sent back for the same fault: what code can't refute passes, the rest is marked", () => {
+  const answer = '"A":"yes","B":"yes","C":"7 May"';
+  const { state, said } = driven(
+    ({ purpose }) => (purpose === "first" ? `{${answer}}` : `{${answer},"kept":{"A":"S2.3","C":"S1.2"}}`),
+    clashing,
+  );
+  assert.equal(said.length, 2);
+  assert.ok(said[1]?.includes('You gave "yes" here, and "yes" for "B". The two don\'t go together.'));
+  assert.ok(said[1]?.includes(`You wrote '7 May'. S1.2 reads: '${SOURCES.get("S1.2")}'`));
+  assert.equal(state.ended, "held");
+  const outcome = outcomeOf(clashing, state);
+  assert.deepEqual(outcome?.lacking, ["C"]);
+  assert.deepEqual(
+    outcome?.elements.map(({ findings }) => findings.map(({ code }) => code)),
+    [
+      ["held", "no_check"],
+      ["held", "no_check"],
+      ["figure_not_read", "held_against_proof"],
+    ],
+  );
+});
 test("two readings and a word not offered are not guessed at", () => {
   const shape: Shape = { is: "choice", of: ["aligns", "diverges"] };
   const { items } = readReply(
@@ -137,7 +189,7 @@ test("two readings and a word not offered are not guessed at", () => {
     false,
   );
   assert.deepEqual(items.get("R1")?.findings, [{ code: "unclear", ways: ["aligns", "diverges"] }]);
-  assert.deepEqual(items.get("R2")?.findings, [{ code: "not_offered" }]);
+  assert.deepEqual(items.get("R2")?.findings, [{ code: "not_offered", words: "perhaps" }]);
   assert.equal(items.get("R3")?.value, "aligns");
 });
 test("a reply that is no answer costs a try and no answer", () => {

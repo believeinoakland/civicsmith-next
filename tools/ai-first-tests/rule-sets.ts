@@ -9,9 +9,11 @@ import { RULES } from "../../packages/fleet/agent/contract.ts";
  *  or puts a member's notes into a field. `numbered`: points at numbered sentences. */
 export type Work = "sorts" | "writes_into" | "numbered";
 type Change = { readonly rule: string; readonly for: Work; /** `null`: left out. A rule of a new name is added. */ readonly words: string | null };
-export type RuleSet = { readonly name: string; readonly version: number; readonly changes: readonly Change[] };
+/** A line on the step itself, which is no rule. */
+type Line = { readonly for: Work; readonly approved: string; readonly words: string };
+export type RuleSet = { readonly name: string; readonly version: number; readonly changes: readonly Change[]; readonly lines: readonly Line[] };
 
-export const APPROVED: RuleSet = { name: "approved", version: 1, changes: [] };
+export const APPROVED: RuleSet = { name: "approved", version: 1, changes: [], lines: [] };
 export const RULE_SETS: readonly RuleSet[] = [
   APPROVED,
   {
@@ -21,6 +23,7 @@ export const RULE_SETS: readonly RuleSet[] = [
       { rule: "search_words", for: "sorts", words: null },
       { rule: "addresses", for: "sorts", words: null },
       { rule: "refusals", for: "sorts", words: null },
+      { rule: "nothing_found", for: "sorts", words: null },
       {
         ...{ rule: "quotes", for: "writes_into" },
         words: "Write the text itself as it is asked for. Name the source of each thing you rely on, and quote it word for word, beside the text and not in it. Put in quotation marks only words that a source has.",
@@ -28,6 +31,12 @@ export const RULE_SETS: readonly RuleSet[] = [
       {
         ...{ rule: "quotes", for: "numbered" },
         words: "Name the source of each thing you rely on, and quote it by giving the number of its sentence. Put in quotation marks only words that a source has.",
+      },
+    ],
+    lines: [
+      {
+        ...{ for: "sorts", approved: "The answer of this step is what was found, each thing with where it stands, and what was looked for in vain." },
+        words: "The answer of this step is what was found, each thing with where it stands.",
       },
     ],
   },
@@ -45,22 +54,25 @@ const approvedWords = (rule: string): string | null => RULES.find((one) => one.r
 
 /** What an AI is told, with the rules of a set in place of the approved ones. A changed rule that this step doesn't tell
  *  stays untold; an added one stands after the others. */
-export function toldBy({ name, changes }: RuleSet, told: string, work: readonly Work[]): string {
+export function toldBy({ name, changes, lines: steps }: RuleSet, told: string, work: readonly Work[]): string {
   const own = changes.filter((one) => work.includes(one.for));
   if (new Set(own.map(({ rule }) => rule)).size !== own.length) throw new Error(`the set ${name} changes one rule twice for the same work`);
   const lines = told.split("\n");
+  const step = steps.filter((one) => work.includes(one.for));
+  if (step.some(({ approved }) => !lines.includes(approved))) throw new Error(`the set ${name} replaces a line that this step doesn't have`);
   const added = own.flatMap(({ rule, words }) => (approvedWords(rule) === null && words !== null ? [`- ${words}`] : []));
   const isRule = (line: string): boolean => RULES.some(({ words }) => line === `- ${words}`);
   const last = lines.findLastIndex(isRule);
   return lines
     .flatMap((line, n) => {
       const change = own.find(({ rule }) => line === `- ${approvedWords(rule)}`);
-      return [...(change === undefined ? [line] : change.words === null ? [] : [`- ${change.words}`]), ...(n === last ? added : [])];
+      return [...(change === undefined ? [step.find(({ approved }) => approved === line)?.words ?? line] : change.words === null ? [] : [`- ${change.words}`]), ...(n === last ? added : [])];
     })
     .join("\n");
 }
 /** What a run's record says of its rules. Results under different rules are never added up together. */
-export const recordOf = ({ name, version, changes }: RuleSet) => ({
+export const recordOf = ({ name, version, changes, lines }: RuleSet) => ({
   ...{ name, version },
   differs: changes.map(({ rule, for: work, words }) => ({ rule, for: work, approved: approvedWords(rule), told: words })),
+  lines: lines.map(({ for: work, approved, words }) => ({ for: work, approved, told: words })),
 });

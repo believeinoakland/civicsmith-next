@@ -80,10 +80,9 @@ class Findings extends Map<string, Finding[]> {
   put(id: string, finding: Finding): void {
     this.set(id, [...(this.get(id) ?? []), finding]);
   }
-  /** Two answers that don't agree: each is told of the other. */
-  between(id: string, other: string, at: readonly string[] = []): void {
-    this.put(id, { code: "contradicts_itself", other, at });
-    this.put(other, { code: "contradicts_itself", other: id, at });
+  /** Two answers that don't agree: each is told of the other. `firm`: by the form itself, so that no sentence can show it otherwise. */
+  between(id: string, other: string, at: readonly string[], firm: "firm" | "by_the_source", parts?: { readonly [of: string]: readonly string[] }): void {
+    for (const [one, two] of [[id, other], [other, id]] as const) this.put(one, { code: "contradicts_itself", other: two, at, ...(parts?.[one] === undefined ? {} : { parts: parts[one] }), ...(firm === "firm" ? { isFirm: true } : {}) });
   }
 }
 /** Two sentences are of the same words where they share most of the longer ones. */
@@ -189,18 +188,19 @@ export function normOf(item: Item, rules: RuleSet = APPROVED): Trialled {
       for (const [id, value] of values) {
         const { label, rule, record: told, count } = rowOf(value);
         if (label === null || label === "open") continue;
-        if (rule.length === 0 || told.length === 0) found.put(id, { code: "left_out", at: [...rule, ...told] });
+        const lacks = [...(rule.length === 0 ? ["rule"] : []), ...(told.length === 0 ? ["record"] : [])];
+        if (lacks.length > 0) found.put(id, { code: "left_out", parts: ["label", ...lacks], says: `You gave "${label}", and no sentence of the ${lacks.join(" and none of the ")}.` });
         const given = counts.find(({ at }) => at === count);
         const set = setBy(rule);
         if (given === undefined) {
           // The rule's own sentence sets a time in days, and nothing is said of a count. That the label rests on none may be said.
-          if (count === null && set.length > 0 && told.some((at) => daysIn(all.get(at) ?? "").length > 0)) found.put(id, { code: "left_out", at: set });
+          if (count === null && set.length > 0 && told.some((at) => daysIn(all.get(at) ?? "").length > 0)) found.put(id, { code: "left_out", at: set, parts: ["count"], says: "You gave no count, and the sentence of the rule that you named sets a time in days." });
           continue;
         }
         const limit = limitOf(rule);
         if (limit === null) continue;
         const isKept = limit.isMost ? Math.abs(given.days) <= limit.days : Math.abs(given.days) >= limit.days;
-        if (limit.kind !== given.kind || isKept !== (label === "aligns")) found.put(id, { code: "contradicts_itself", other: "count", at: [limit.at, given.at] });
+        if (limit.kind !== given.kind || isKept !== (label === "aligns")) found.put(id, { code: "contradicts_itself", other: "count", at: [limit.at, given.at], parts: ["label", "rule", "count"], says: `You gave "${label}", with the count ${given.at}.` });
       }
       return found;
     },
@@ -362,7 +362,7 @@ export function editionsOf(item: Item, rules: RuleSet = APPROVED): Trialled {
         if (!isFirst(id)) {
           if (value === "new") continue;
           const other = doneOf(values.get(value as string));
-          if (values.has(value as string) && (other.label === "gone" || (other.as !== null && other.as !== id))) found.between(id, value as string, [id, value as string]);
+          if (values.has(value as string) && (other.label === "gone" || (other.as !== null && other.as !== id))) found.between(id, value as string, [id, value as string], "firm");
           continue;
         }
         const { label, as, was, now } = doneOf(value);
@@ -372,24 +372,24 @@ export function editionsOf(item: Item, rules: RuleSet = APPROVED): Trialled {
         if (other !== undefined) {
           // Of those that changed places nobody can say which was moved.
           if (kept.has(id) || moved.has(id)) found.put(id, { code: "says_it_directly" });
-          else if (label !== "same" && label !== "moved") found.put(id, { code: "unclear", ways: ["same", "moved"], at: both });
-        } else if (label === "same" || label === "moved") found.put(id, as === null ? { code: "left_out", at: [id] } : { code: "unclear", ways: ["reworded", "changed"], at: [id, as] });
+          else if (label !== "same" && label !== "moved") found.put(id, { code: "unclear", ways: ["same", "moved"], at: both, says: `You gave "${label}", and this sentence stands word for word in both editions. So it is the same, or it was moved.` });
+        } else if (label === "same" || label === "moved") found.put(id, as === null ? { code: "left_out", at: [id], says: `You gave "${label}", and this sentence doesn't stand word for word in the second edition. Which one stands for it isn't said.` } : { code: "unclear", ways: ["reworded", "changed"], at: [id, as], parts: ["label", "was", "now"], says: `You gave "${label}", and the two sentences don't have the same words.` });
         if (label !== "reworded" && label !== "changed") continue;
-        if (as === null) found.put(id, { code: "left_out", at: [id] });
+        if (as === null) found.put(id, { code: "left_out", at: [id], parts: ["label", "as"], says: `You gave "${label}", and not which sentence of the second edition stands for this one.` });
         else {
           // Another stands there word for word.
           const owner = [...pairs].find(([, place]) => place === as)?.[0];
-          if (owner !== undefined) found.put(id, { code: "contradicts_itself", other: owner, at: [as, owner] });
+          if (owner !== undefined) found.put(id, { code: "contradicts_itself", other: owner, at: [as, owner], says: `You gave ${as} for this sentence, and ${as} has the very words of ${owner}.` });
           const before = users.get(as);
-          if (before !== undefined) found.between(id, before, [as]);
+          if (before !== undefined) found.between(id, before, [as], "by_the_source");
           users.set(as, id);
-          if (values.get(as) === "new") found.between(id, as, [id, as]);
+          if (values.get(as) === "new") found.between(id, as, [id, as], "firm");
         }
         if (label === "changed") {
-          if (!has(was) || !has(now) || was === "" || now === "") found.put(id, { code: "left_out", at: [id, ...(as === null ? [] : [as])] });
+          if (!has(was) || !has(now) || was === "" || now === "") found.put(id, { code: "left_out", at: [id, ...(as === null ? [] : [as])], parts: ["label", "was", "now"], says: 'You gave "changed", and not the words that differ.' });
           else {
-            for (const [text, at] of [[was, id], [now, as]] as const) if (at !== null && !standsIn(words.get(at) ?? "", text)) found.put(id, { code: "figure_not_read", words: text, at: [at] });
-            if (was === now) found.put(id, { code: "unclear", ways: ["reworded", "changed"], at: [id, ...(as === null ? [] : [as])] });
+            for (const [part, text, at, edition] of [["was", was, id, "first"], ["now", now, as, "second"]] as const) if (at !== null && !standsIn(words.get(at) ?? "", text)) found.put(id, { code: "figure_not_read", words: text, at: [at], parts: [part], isFirm: true, says: `You gave '${text}' for the ${edition} edition.` });
+            if (was === now) found.put(id, { code: "unclear", ways: ["reworded", "changed"], at: [id, ...(as === null ? [] : [as])], parts: ["label", "was", "now"], says: `You gave "changed", with '${was}' for both editions.` });
           }
         }
       }
@@ -472,24 +472,24 @@ export function recipeOf(item: Item, rules: RuleSet = APPROVED): Trialled {
         if (label === undefined) continue;
         if (kind === "days") found.put(letter, { code: "says_it_directly" });
         // It has no day, or no figure.
-        else if (label === "date" ? kind !== "mixed" : (label === "money" || label === "count") && kind !== "numbers" && kind !== "mixed") found.put(letter, { code: "figure_not_read", words: String(label), at: [letter] });
+        else if (label === "date" ? kind !== "mixed" : (label === "money" || label === "count") && kind !== "numbers" && kind !== "mixed") found.put(letter, { code: "figure_not_read", words: String(label), at: [letter], isFirm: true, says: `You gave "${label}", and no cell of this column is ${label === "date" ? "a day" : "a number"}.` });
       }
       if (take !== undefined && of !== undefined) {
         const isOfNone = take === "count" || take === "list";
         const kind = named.get(of)?.kind;
-        if (isOfNone !== (of === "none")) found.between("take", "of", lineOf("of"));
-        else if (!isOfNone && ((take === "sum" && kind !== "numbers" && kind !== "mixed") || (take !== "sum" && kind !== "days" && kind !== "mixed"))) found.between("take", "of", [...lineOf("of"), of]);
+        if (isOfNone !== (of === "none")) found.between("take", "of", lineOf("of"), "firm");
+        else if (!isOfNone && ((take === "sum" && kind !== "numbers" && kind !== "mixed") || (take !== "sum" && kind !== "days" && kind !== "mixed"))) found.between("take", "of", [...lineOf("of"), of], "firm");
       }
-      if (sort !== undefined && order !== undefined && (sort === "none") !== (order === "none")) found.between("sort", "order", lineOf("order"));
-      if (sort === "result" && take !== undefined && take !== "sum" && take !== "count") found.between("sort", "take", lineOf("sort"));
+      if (sort !== undefined && order !== undefined && (sort === "none") !== (order === "none")) found.between("sort", "order", lineOf("order"), "firm");
+      if (sort === "result" && take !== undefined && take !== "sum" && take !== "count") found.between("sort", "take", lineOf("sort"), "firm");
       const keeps = rowIds.filter((id) => values.get(id) === "keep");
       for (const id of keeps) {
         // A row with nothing in the column that is taken is none that the answer is made from.
-        if (of !== undefined && named.has(of) && take !== "count" && take !== "list" && cellOf(table, id, of) === "") found.between(id, "of", [id]);
+        if (of !== undefined && named.has(of) && take !== "count" && take !== "list" && cellOf(table, id, of) === "") found.between(id, "of", [id], "by_the_source");
         const sum = totals.find(({ row, letter, of: parts }) => row === id && take === "sum" && letter === of && parts.some((part) => keeps.includes(part)));
         const lacks = (row: string): readonly string[] => letters.filter((letter) => cellOf(table, row, letter) === "");
         // Its parts would be counted twice.
-        if (sum !== undefined && lacks(id).some((letter) => sum.of.every((part) => !lacks(part).includes(letter)))) found.put(id, { code: "contradicts_itself", other: sum.of.find((part) => keeps.includes(part)) ?? "", at: [id] });
+        if (sum !== undefined && lacks(id).some((letter) => sum.of.every((part) => !lacks(part).includes(letter)))) found.put(id, { code: "contradicts_itself", other: sum.of.find((part) => keeps.includes(part)) ?? "", at: [id], says: `You gave "keep" for this row and for ${sum.of.filter((part) => keeps.includes(part)).join(", ")}, and ${sum.letter} of this row is as much as ${sum.of.join(" + ")}.` });
       }
       return found;
     },
@@ -557,12 +557,12 @@ export function accountOf(item: Item, read: ReadonlySet<string>, rules: RuleSet 
       const { outcome, text, at } = saidOf(values.get("answer"));
       const accounts = others.filter(({ id }) => values.get(id) === "accounts").map(({ id }) => id);
       if (outcome === "answered") {
-        if (text.trim() === "" || at.length === 0) found.put("answer", { code: "left_out" });
+        if (text.trim() === "" || at.length === 0) found.put("answer", { code: "left_out", says: `You gave "answered", and no ${text.trim() === "" ? "text" : "sentence that shows it"}.` });
         const [missing] = figuresNotIn(text, at.map((one) => all.get(one) ?? ""));
-        if (missing !== undefined) found.put("answer", { code: "figure_not_read", words: missing, at });
+        if (missing !== undefined) found.put("answer", { code: "figure_not_read", words: missing, at, parts: ["text", "at"], says: `You wrote '${missing}', which the sentences that you named don't have.` });
         const [other] = [...new Set(at.map(paperOf))].filter((id) => values.get(id) === "nothing");
-        if (other !== undefined) found.between("answer", other);
-      } else for (const id of accounts) found.between("answer", id);
+        if (other !== undefined) found.between("answer", other, [], "firm");
+      } else for (const id of accounts) found.between("answer", id, [], "firm");
       return found;
     },
     answerOf(values) {
