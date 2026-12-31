@@ -6,7 +6,7 @@
 >
 > **Gather first, then run once.** Every last reading and every mend, beneath a package too, is gathered before its one run. A new test is read line by line against the code first; the older cases, in the package and in those above it, are searched for the behavior that the unit changes. New cases go into a small test file of their own, which runs first by `once`, after its type check (`tools/build-cache/README.md`). Before a joined branch runs, `git log --no-merges <joint>..origin/<branch>` is empty for every branch it is made of. `runs/worker.md` says it all at its head.
 >
-> **On Port #40's own account: the truthful answer was not yet no.** In the one landing's list of 25 packages **one test file ran that needn't have:** `withdrawn-paper` of `substrate/datasets`. [FILL: the final count, once the list and `ci` are through.] What was learned, here and in joint 40:
+> **On Port #40's own account: the truthful answer was not yet no.** In the one landing's list of 25 packages **one test file ran that needn't have:** `withdrawn-paper` of `substrate/datasets`. That is the whole count: nothing else ran twice, and `ci` passed at its first run. What was learned, here and in joint 40:
 > 1. **Each made-up argument is held, field by field, against the op's own parser in `src`,** which refuses more than the type does. That file's trigger said `onlyWhere: null`, where the field has to be left out: copied from a default that no case had used, hidden from the type check by a helper that takes `args: unknown`, and missed by three readers. A default is copied only where a passing case uses it.
 > 2. **A made-up id is well formed** for the reader of that id, and no made-up value is cast past its type.
 > 3. **Before a list begins, every source file is read as Node reads it,** since Node refuses some TypeScript that the type check takes: `git ls-files 'packages/**/*.ts' | grep -v /test/ | node --no-warnings runs/parse.mjs`.
@@ -14,11 +14,11 @@
 
 **The exchange with an AI is being designed anew** (items [1307](rulings/1307.md) to [1317](rulings/1317.md), [1325](rulings/1325.md)). Until Arch says otherwise ([1313](rulings/1313.md); the limit is Arch's), nothing new is built or mended in `found/ai-gate`, `fleet/agent`, `fleet/ai-tester`, `slice/answer-check`, `slice/run-kinds`, `slice/assistant`, `dist/ai-*`, nor in what an AI is told or answers, wherever it stands. Notices there wait; of one that shows somebody what they may not see, tell Arch.
 
-As of 31 December 2026, about 19:45 UTC, by Port #40 (`session_01RAN5en3V25993cSKvoeRtB`, depth 34), for **Port #41, depth 35**, which Port #40 starts itself (item [1137](rulings/1137.md)). **Arch** is Arch #38 (`session_01RAN5enBp51PUcpZwEeX536`), **Port B** is Port B #21 (`session_01RAN5emLqXA4pxo2NbwYpqX`), or whoever follows them: `list_sessions` shows it. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
+As of 31 December 2026, about 20:50 UTC, by Port #40 (`session_01RAN5en3V25993cSKvoeRtB`, depth 34), for **Port #41, depth 35**, which Port #40 starts itself (item [1137](rulings/1137.md)). **Arch** is Arch #38 (`session_01RAN5enBp51PUcpZwEeX536`), **Port B** is Port B #21 (`session_01RAN5emLqXA4pxo2NbwYpqX`), or whoever follows them: `list_sessions` shows it. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
 
 **Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "Under the guidelines provided in your last prompt, continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." What it covers: item [1160](rulings/1160.md). Questions go into the viewer, and the work that doesn't hang on one goes on (item [1138](rulings/1138.md)).
 
-**Everything needed is on GitHub:** the branches named here, and the notes on `claude/p40-scratch`: `runs/` below is its folder `scratch/p40/runs/`, `units/` is `scratch/p40/units/units/`. What happened, newest last: `runs/todo-p40.md` (hours UTC); where it is newer than this page it governs. Read each head again with `git ls-remote origin 'refs/heads/claude/*'`. **Landed since the last page:** joint 40 (1370), the new runner of tests (1374, item [1321](rulings/1321.md)), Port B's joint with item 1304 (1375).
+**Everything needed is on GitHub:** the branches named here, and the notes on `claude/p40-scratch`: `runs/` below is its folder `scratch/p40/runs/`, `units/` is `scratch/p40/units/units/`. What happened, newest last: `runs/todo-p40.md` (hours UTC); where it is newer than this page it governs. Read each head again with `git ls-remote origin 'refs/heads/claude/*'`. **Landed since the last page:** the one landing (1386), joint 40 (1370), the new runner of tests (1374, item [1321](rulings/1321.md)), Port B's joint with item 1304 (1375).
 
 ## What is open, in the order in which it is done
 
@@ -26,13 +26,12 @@ The order is Bob's, item [1255](rulings/1255.md): read it whole, it governs. Wit
 
 ### 1. The one landing: `claude/br-provision-out`
 
-**[FILL: pull request, merged when, at which commit; or where the list stands.]** It is Port #40's to land, and read to the end. It joins withdrawn provisions, what only a hidden paper tells of a law, letters, counsel packets, the five flaws that the first run of the whole program showed, and Port B's mends for the walk. `main` was taken in at `8af6850509`.
+**On `main` since 31 December, 20:44 UTC: pull request 1386, merge `063fbcade9`.** Nothing is left to do on it. It joins withdrawn provisions, what only a hidden paper tells of a law, letters, counsel packets, the five flaws that the first run of the whole program showed, and Port B's mends for the walk. `main` was taken in at `8af6850509`.
 
-- **Its runs:** 25 packages, each once, by `runs/run-br-provision-out-run.mjs`. At 19:35 UTC every new test file had passed, and the whole checks had begun. [FILL: what is left of the list; how `ci` ended.]
-- **Before it merges:** the line on `substrate/datasets` in its owed page (`countedThrough`, `freezeOccurrences` -> none: comments), and `canon merged --dry-run` once. [FILL: done?]
-- **It closes** the 28 that are open of `units/br-provision-out/ids-final.txt` (`nc0vjnr8f` closed with 1375). `nzt3s5hmb` isn't among them and stays open for the case. [FILL: closed?]
+- **Its runs:** 25 packages, each once, by `runs/run-br-provision-out-run.mjs`. All passed, and `ci` too.
+- **It closed** 28 notices, those of `units/br-provision-out/ids-final.txt` (`nc0vjnr8f` closed with 1375). `nzt3s5hmb` isn't among them and stays open for the case.
 - **It leaves a contract notice** on `slice/case-checks` (`isRuleToldOtherwise`): real work, met with the case (4, below).
-- **Told when it merges:** Arch, and Port B, whose two landings wait for it. [FILL: done?]
+- **Told of it:** Arch, with the entries to fold, and Port B, whose two landings waited for it.
 
 ### 2. The first internal walk, which Port #41 runs itself
 
@@ -96,7 +95,7 @@ Then the case is walked, by a plan of its own.
 | New features, after the walk | 59 | 20 the proposed determination; 17 poor pages; 12 like cases; 10 held to |
 | Else | 9 | Port B's: `n8qqnrppr`, `nvm8dm6fc`, `nm3f4yw4a`, `nd3fwv4gz` (in part). `nj1rr41cy` (5, above). `ndaa5cdqj`, open for Bedrock, Google Cloud and Foundry. `nn913fa1k`, a feature. `nef7ra074`, `ny8ssgn1b`: reports of a fault, before the general release |
 
-Which stands where: `units/notices/sorted-39.md`, and Port B's table for the newer ones. [FILL: how many are open after the landing.]
+Which stands where: `units/notices/sorted-39.md`, and Port B's table for the newer ones. 136 were open after the landing, 20:44 UTC.
 
 ## The installer, and a real install
 
