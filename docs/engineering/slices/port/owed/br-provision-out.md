@@ -16,6 +16,7 @@
 - `substrate/norms` `versionsBeside` -> none: a new read, for `mayEndBy`.
 - `substrate/norms` * -> none: comments.
 - `substrate/norm-binding` `mayEndBy`, `MayEnd`, `bindsWithout` -> slice/case-checks: the same; the last argument of `bindsWithout` may be left out.
-- `slice/norm-answers` * -> none: comments, and answers that rest on what counts in a project alone.
+- `slice/norm-answers` * -> none: comments, and answers that rest on what counts in a project alone; `normsRead` reads an act by a provision withdrawn since for whoever may see all that it names, as of one whose text went, and refuses anybody else as before; `answersWrote` finds what was written on either.
+- `substrate/obligations` `standsOn`, `ruleStands` -> none: a paper that a withdrawn provision named is named by them while it is held, and once it is gone only where it was limited.
 - `substrate/norm-binding` `NormRead` -> none: `portions` holds those that stand, as before, and `ui/subjects` draws the others; the force that went with one is left out for all but a member's own call.
 - `substrate/analysis` * -> none: one that was measured against a portion withdrawn since is stale, by `threshold`, as where its target's norm stands no more; every reader takes that already.
