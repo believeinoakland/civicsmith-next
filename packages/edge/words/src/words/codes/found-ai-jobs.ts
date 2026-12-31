@@ -10,6 +10,7 @@ type Met = Codes<
   | AiJobs.Stands
   | AiJobs.DayKind
   | AiJobs.AccountOutcome
+  | AiJobs.WhatWasDone
 >;
 
 export const aiJobs = vocabulary<Met>()({
@@ -39,4 +40,11 @@ export const aiJobs = vocabulary<Met>()({
   not_in_record: "Nothing found in what was read",
   for_a_member: "Only a member can answer this",
   for_the_evidence: "The evidence decides this",
+  // What was done to a sentence between two editions of a text.
+  same: "The same",
+  moved: "Moved",
+  reworded: "Said in other words",
+  changed: "Changed",
+  gone: "Gone",
+  new: "New",
 });

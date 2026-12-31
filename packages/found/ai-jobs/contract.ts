@@ -21,6 +21,7 @@ import { anotherAccount as anotherAccountImpl } from "./src/another-account.ts";
 import { forAndAgainst as forAndAgainstImpl } from "./src/for-and-against.ts";
 import { JOBS_OFFERED as JOBS_OFFEREDImpl } from "./src/offered.ts";
 import { ruleBesideRecord as ruleBesideRecordImpl } from "./src/rule-beside-record.ts";
+import { twoEditions as twoEditionsImpl } from "./src/two-editions.ts";
 
 // ---- what every job shares ----
 
@@ -28,7 +29,7 @@ import { ruleBesideRecord as ruleBesideRecordImpl } from "./src/rule-beside-reco
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export type JobName =
   // One line for each.
-  "for_and_against" | "rule_beside_record" | "another_account";
+  "for_and_against" | "rule_beside_record" | "another_account" | "two_editions";
 
 /** The jobs that a team is offered through the exchange. Whatever starts a job for a team, or tests an AI for what a team is
  *  offered, goes by this list, and no setting adds to it. A job joins it once the rules that an AI is told are final and
@@ -196,3 +197,41 @@ export const anotherAccount: (
   handed: Handed,
   input: { readonly claim: string; readonly rests: readonly string[]; readonly read: readonly Document[] },
 ) => Made<AnotherAccount> = anotherAccountImpl;
+
+// ---- what changed between two editions of a text ----
+
+/** What was done to a sentence. `same`: the second edition has it word for word, among the same sentences. `moved`: word for
+ *  word, at another place. `reworded`: a reader learns the same from other words. `changed`: something else is said in its
+ *  place. `gone`: nothing stands for it. `new`: a sentence of the second edition that stands for none of the first. */
+export type WhatWasDone = "same" | "moved" | "reworded" | "changed" | "gone" | "new";
+/** Every sentence of both editions, in its own order. A fault's `other` is the edition of the sentence that an answer doesn't go
+ *  with, and that sentence is among its quotes. */
+export type TwoEditions = {
+  readonly first: readonly ({
+    readonly quote: Quote;
+    /** `null` where no usable answer came, or where the two texts refute the one that did: its faults say so. */
+    readonly label: Exclude<WhatWasDone, "new"> | null;
+    /** The sentence of the second edition that stands for it. */
+    readonly as: Quote | null;
+    /** Every place at which its words and those of `as` differ, to the letter, in their order and on one line: found by the
+     *  program in the two sentences, whatever the AI says. So a sentence that is said to be only reworded has them too. One of
+     *  the two is `""` where words were only put in or left out. Empty where only spaces beside a stop differ. `null` where
+     *  there are no two sentences with other words, and for a piece of a very long sentence that was cut at another word in the
+     *  other edition. */
+    readonly differ: readonly { readonly was: string; readonly now: string }[] | null;
+  } & Part)[];
+  readonly second: readonly ({
+    readonly quote: Quote;
+    /** `null` where it stands for one of the first, and also where that isn't known, so that `of` is `null` too. */
+    readonly label: Extract<WhatWasDone, "new"> | null;
+    /** The sentence of the first edition that it stands for. */
+    readonly of: Quote | null;
+  } & Part)[];
+};
+/** Asks what was done to each sentence between two editions of one text. Every sentence that stands word for word in both the
+ *  program finds itself, and its own label holds whatever the AI says. Where the words settle all, nobody is asked. */
+// canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
+export const twoEditions: (
+  handed: Handed,
+  input: { readonly first: Document; readonly second: Document },
+) => Made<TwoEditions> = twoEditionsImpl;
