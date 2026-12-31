@@ -46,6 +46,8 @@ For a session that starts with nothing but this repository. Port B #21 (`session
 
 **What the assistant and its panel don't do yet** stands under "Owes" of [`ui-ai-panel.md`](../engineering/slices/port/owed/ui-ai-panel.md). `looksTested` stays `false` until its test (Arch's) and Bob's word on `mhtmea`.
 
+**With the next landing that touches `found/passages`:** its contract, at `readExtent`, says that a comment's number and its slide's may stand though no field holds them (Arch #39). Step B's five reasons stand on `n8qqnrppr` itself.
+
 ## How it is run
 
 - **Take the scratch over** from claude/port-b21-scratch, `scratch/port-b21/`, into your scratch folder S: the contents of `units/` to `S/p19`, the rest to `S/p18`. Replace `/tmp/claude-0/s/967703725260/scratchpad` and the session id above by yours, but not in todo-*.md; `port-b21` in save.sh; `sm-b21` in tree-new.sh, push.sh and open21.sh. Outside `runs/`, save.sh keeps only .md, .txt, .patch and .diff. Bring worker.md and the head of later.md up to date: both still tell of item 1313's hold as it was, or of Port #40. Start saveloop.sh by setsid.
