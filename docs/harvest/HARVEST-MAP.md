@@ -2166,6 +2166,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1308** [Anthropic allows Civicsmith's members to sign in directly with their own Claude subscription](rulings/1308.md). 30 December, Bob
 - **1309** [Nobody needs to contact Anthropic, or get anything in writing from it, to use a Claude subscription](rulings/1309.md). 30 December, Bob
 - **1310** [AI models are tested through the module that members' runs use for the exchange](rulings/1310.md). 30 December, Bob, and decided by the session at his word
+- **1311** [The exchange with an AI has four stages, and an answer gets codes](rulings/1311.md). 31 December, Bob
 
 ### Leaning, not yet firm
 

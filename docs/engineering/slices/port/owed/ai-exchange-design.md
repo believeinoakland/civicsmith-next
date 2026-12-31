@@ -1,28 +1,38 @@
-# The exchange module: a first design, to be vetted with Bob
+# The exchange module: a design, being vetted with Bob
 
-31 December 2026, by Arch #35. **A draft; nothing in it is decided or built, and no AI was asked for it.** It follows Bob's aims ([1307](../../../../harvest/rulings/1307.md), [1310](../../../../harvest/rulings/1310.md)) and the ideas in [`ai-exchange.md`](ai-exchange.md). Where it says "today", that was read in the code.
+31 December 2026, by Arch #35, second draft. **Decided by Bob are the four stages and that an answer gets codes (item [1311](../../../../harvest/rulings/1311.md)), and that the tests use this module ([1310](../../../../harvest/rulings/1310.md)). All else is a draft; nothing is built, and no AI was asked for it.** It follows his aims ([1307](../../../../harvest/rulings/1307.md)) and the ideas in [`ai-exchange.md`](ai-exchange.md). Where it says "today", that was read in the code.
 
 ## 1. In short
 
-One module takes a piece of writing or judging work, asks an AI for it, and goes back and forth until every value is as good as that AI can make it. Then it hands over the best version of each value, and says what it left out.
+One module takes a piece of writing or judging work through four stages (Bob, item 1311):
 
-- **Civicsmith does what code can do,** so the AI is asked for judgment and wording alone.
-- **Each value is read, checked and scored by itself.** Only what failed goes back, with the reason and the source.
-- **A second try is never the same question again.** Each step of the ladder asks in another, easier way.
-- **It is one module,** used by the Assistant, by our tests and by a team's own tester.
+1. **The first try is made as good as it can be,** by how the record's data is put before the AI (§2).
+2. **What didn't meet the grade goes back,** reworded, with what was wrong. Every answer gets its codes. It goes on until a most number of tries, or until it no longer gets enough better (§7).
+3. **Another AI,** where that is justified and one is available. Its answer is coded with the others.
+4. **The member,** if the requirements are still not met: the results so far, with the elements that fall short, for their answer.
 
-It covers the steps in which an AI writes or judges (`compose` and `mend` today). Looking through the record with tools stays as it is: of Luna's 239 faults only four came from reading too little. Pictures of pages use the same module later, with two readers (§9).
+Civicsmith does what code can do, so an AI is asked for judgment and wording alone. The module is used by the Assistant, by our tests and by a team's own tester.
 
-## 2. What goes to the AI
+It covers the steps in which an AI writes or judges (`compose` and `mend` today). Looking through the record with tools stays as it is: of Luna's 239 faults only four came from reading too little. Pictures of pages use the same module later (§9).
 
-**Sources go in numbered sentences.** `S2.3` is the third sentence of source 2. The AI points at numbers and copies nothing. The program sets the quote's words, its page and its document.
+## 2. The first try: what goes to the AI
 
-- *Why:* 33 of the 82 faults that code could notice were in copying: 14 quotes not word for word, 15 under the wrong page, 4 cut short. They can't happen any more.
-- *Tradeoff:* a quote is always a whole sentence. The check asks for that in most cases already, since a part of a sentence can turn its sense.
+**A brief, made by code, in place of raw tool results.** Today the AI is given each tool's answer as it came, in the order in which it was asked. The brief sorts and labels what the record holds already:
 
-**Every item gets an answer of its own.** Where the work goes through a list (which passages bear on a claim, what changed between two editions), the form has one line for each item, "neither" among the choices. Leaving something out then shows as an empty line, and isn't taken for "nothing found".
+| In the brief | From | What it spares the AI |
+|---|---|---|
+| **A line on each source:** what it is, whose, its date, the contract, rule or office it belongs to | capture, contracts, offices, norms | Using a paper on another firm's contract as an explanation (`investigate_no_account`, three times) |
+| **Its sentences, numbered** (`S2.3`) | the text that was read | Copying: 33 of the 82 faults that code could notice were quotes not word for word, under the wrong page or cut short |
+| **Tables with each cell named by its row and column,** and what kind of value a column really holds | the tables read | Going by a heading that doesn't fit its cells (`table_recipe`, `table_roles`: six) |
+| **Days counted, sums made, a rule's standing on the day asked about** | calculation, calendar, norms | Sums and counting, which an AI may not do in any case |
+| **The items to answer, one by one,** with their choices, "neither" among them | the kind of work | Leaving something out unseen |
+| **What was looked for and not found** | the log of looks | Taking silence for absence |
 
-**No sums, days or ids.** The program supplies them, or a tool of ours does.
+- **The brief says only what the record holds,** each thing with where it stands. What an AI read out of a page and no member confirmed is marked so. *Tradeoff:* a label that is wrong misleads every AI that reads it, where a raw page wouldn't have.
+- **It is made as far as possible when a document comes in,** once and by code, and not while a member waits. Whether an AI should prepare more then (what each paper is about, say) is left open: it costs tokens for papers that nobody asks about.
+- **It obeys the limits** that hold for the member: what they may not see isn't in it, and isn't hinted at.
+- **The order matters to a small model:** what bears most on the question first, and the question again at the end. That is a matter for the dialect (§9).
+- *Tradeoff of whole sentences:* a quote is always a whole sentence. The check asks for that mostly already, since a part of a sentence can turn its sense.
 
 **The provider's own strict form is used where it has one.** Otherwise the form is described in words, as today.
 
@@ -30,15 +40,15 @@ It covers the steps in which an AI writes or judges (`compose` and `mend` today)
 
 | Step | Who | What |
 |---|---|---|
-| 1. Ask | AI | The whole work, or one part of it at a time where the dialect says so |
+| 1. Ask | AI | The whole work, or a part of it at a time where the dialect says so |
 | 2. Read | code | Takes any reply whose meaning is plain (§4) |
-| 3. Check | code | Each value, by today's checks and a few new ones |
-| 4. Look | AI | Of each sentence that passed: do these sources say this? (§5) |
-| 5. Score and choose | code | The best version of each value so far (§6) |
-| 6. Send back | AI | What still fails, one step further up the ladder (§7) |
-| 7. Close | code | The chosen values are put together and checked once more as a whole |
+| 3. Check | code | Gives each element its codes |
+| 4. Look | AI | Of each sentence without a flaw so far: do these sources say this? It adds codes (§5) |
+| 5. Choose | code | The best version of each element so far (§6) |
+| 6. Send back | AI | What still falls short, asked in another way (§7) |
+| 7. Close | code | The chosen elements are put together and checked once more as a whole |
 
-Steps 2 to 6 go round until nothing fails, or the ladder is used up. What passed is locked, and isn't asked again.
+Steps 2 to 6 go round. What is good is locked, and isn't asked again.
 
 ## 4. Reading a reply
 
@@ -58,74 +68,80 @@ Each such repair is counted by its kind. The tests then show how much of it each
 
 The check by code can't see that a sentence claims more than its source. That is where 34 of Luna's 48 misleading answers outside of pages lie.
 
-The looker gets one sentence and the sources it names, and nothing else: not the question, and not who wrote it. It answers with one choice: **says it**, **says less**, **says something else** or **doesn't speak of it**; and, but for the first, the words of the sentence that go too far. All sentences are looked at side by side.
+The looker gets one sentence and the sources it names, and nothing else: not the question, and not who wrote it. It answers with one choice: **they say it**, **the sentence goes beyond them**, **they say otherwise** or **they don't speak of it**; and, but for the first, the words of the sentence that go too far. All sentences are looked at side by side.
 
-- **Who looks:** an AI of another maker where the team has one whose privacy checks allow that material; else the same AI, asked this narrow question. `claude-haiku-5-5` failed 29 of the 75 questions in which such a look would be needed, so how much another maker's cheap model adds has to be measured.
+- **Who looks:** the same AI, asked this narrow question. Another one looks only where that is justified and available (item 1311). `claude-haiku-5-5` failed 29 of the 75 questions in which such a look would be needed, so another cheap model shares some of the blind spots. Both ways are measured.
 - **A doubt decides nothing by itself.** The sentence goes back to its writer, with the doubt.
-- *Tradeoff:* it is wrong at times. Then a true sentence is sent back, and may come back worse. The score (§6) limits that, and the tests count it.
+- *Tradeoff:* it is wrong at times. Then a true sentence is sent back, and may come back worse. The codes (§6) limit that, and the tests count it.
 
-## 6. The score
+## 6. The codes
 
-**Each value has a state, not a number.** The higher state wins, and at a tie the earlier version stays:
+**Each element gets one code or more.** A code says what is good or what is wrong. Each has four things beside it, all of them data: its rank; whether code or a look gives it; what the AI is told when it goes back; and what a member is told.
 
-| State | |
+| Rank | Codes, to begin with |
 |---|---|
-| 3 | Passed the checks by code, and the look found nothing |
-| 2 | Passed the checks by code; doubted |
-| 1 | Failed a check by code |
-| none | No check can judge it: the first version stays |
+| **Exceptional** | `says_it_directly`: one source says it in so many words. `borne_out_twice`: two sources that don't rest on each other |
+| **Acceptable** | `borne_out`: no check and no look found a flaw. `read_as_meant`: acceptable, after code put its form right |
+| **Not judged** | `no_check`: nothing here can judge it, and that is said |
+| **Falls short** | `goes_beyond`, `not_spoken_of` (from the look); `cut_short`; `left_out`; `unclear` (two readings) |
+| **Unacceptable** | `says_otherwise` (from the look); `figure_not_read`, `source_unknown`, `rule_not_read`, `cause_not_sourced`, `verdict_given`, `contradicts_itself`, and the rest that `slice/answer-check` gives today, thirteen in all |
 
-- *Why no points:* points could let three small merits outweigh one false figure.
-- **Values that hold only together are chosen together:** a sentence with its sources, or an amount with its day and payee. Taking the sentence of one version with the source of another is allowed; it then counts as a new version, and is checked.
-- **Leaving out is no way to win.** An item that a former version had, and a later one lacks, counts as missing.
-- **A value in state 1 is never shown.**
-- **In the tests** the right answer is known. So we see how often the state picked the better version, and mend the checks where it didn't.
+- **Codes need an order, or no version can be called better.** An element's worst code counts first; where two versions have the same, the number of flaws; and then the earlier stays. So three small merits can't outweigh one false figure.
+- **"Better enough" is told by the codes too:** a flaw went, and none as bad came.
+- **Elements that hold only together are chosen together:** a sentence with its sources, an amount with its day and payee. Taking the sentence of one version with the source of another makes a new version, which is checked.
+- **Leaving out is no way to win:** it has a code of its own.
+- **The codes are ours to evolve.** A test knows the right answer, so it shows which code was given wrongly, which flaw had none, and how often the order picked the worse version. The list is versioned, and each result names its version.
 
-## 7. The ladder
+## 7. Sending back
 
-In the past runs an answer that came back wrong in form was asked for once more, in the same words. Of the six that stayed wrong at Luna, three were the same to the letter. So each step asks in another way:
+In the past runs an answer wrong in form was asked for once more, in the same words. Of the six that stayed wrong at Luna, three were the same to the letter. So no try repeats the one before:
 
-1. **The reason and the source.** "Your sentence says that the council approved the report. S2.3 says that it approved the agreement. Write the sentence again, or answer 'leave out'."
+1. **What was wrong, by its code, and the source.** "Your sentence says that the council approved the report. S2.3 says that it approved the agreement. Write the sentence again."
 2. **A narrower question.** A choice in place of writing: "Which of these sentences speaks of when the report was completed: S1.2, S2.3, S4.1, none?"
-3. **A stronger model,** for that value alone, where the team has one and allows it.
-4. **Left out,** and the member is told what was left out and why.
+3. **Smaller still, or the same element afresh,** without its former answer in sight.
 
-"Leave out" may be answered at every step, so that an AI isn't pushed to invent something that passes. Each message stands by itself, with only the sentences it needs. That keeps it short, and works in the same way with a provider's program, which takes a single prompt.
+**It ends** when no element falls short, at the most number of tries, or when a try brought nothing better by the codes. The first runs have a high limit, so that we see where getting better ends.
+
+**Then another AI,** where that is justified and available: the team has one, its privacy checks allow the material, and past results show that it is better at this kind of work. It gets the elements that fall short alone, with the same brief. Its answers are coded and chosen from like all others.
+
+**Then the member:** all that is good, and beside it each element that falls short, with what is wrong and its source, for their answer. Whether an element that is only doubted is shown so or left out isn't decided: Bob, 31 December: "We need more experienc before deciding". So the module hands over everything with its codes, and drops nothing by itself.
+
+"I can't say from these sources" may be answered at every try, so that an AI isn't pushed to invent something that passes. Each message stands by itself, with only the sentences it needs. That keeps it short, and works in the same way with a provider's program, which takes a single prompt.
 
 ## 8. An example
 
 *The matter and the replies are made up, after a fault that Luna really made. It shows how the module works, and doesn't show that Luna would mend it.*
 
-**The work:** which sources bear on the claim "The report was completed by 1 March 2041"?
+**The work:** which sources bear on the claim "The report was completed by 1 March 2041"? The brief:
 
-> S1.2 The final report was delivered to the clerk on 26 February 2041.
-> S2.3 On 2 January 2041 the council approved the agreement for the report.
-> S3.1 As of 15 March 2041 two chapters of the report were still being written.
+> **S1,** the clerk's letter of 27 February 2041, on the report. S1.2 The final report was delivered to the clerk on 26 February 2041.
+> **S2,** the council's vote of 2 January 2041, on the agreement for the report. S2.3 On 2 January 2041 the council approved the agreement for the report.
+> **S3,** the department's note of 15 March 2041, on the report. S3.1 As of 15 March 2041 two chapters of the report were still being written.
 
 **First reply:** `{"S1":{"bears":"for","at":"S1.2"},"S2":{"bears":"against","at":"S2.3"},"S3":{"bears":"Against","at":["S3.1"]},"note":"done"}`
 
-| | What happens | State |
+| Element | What happens | Codes |
 |---|---|---|
-| Read | `note` is dropped, "Against" and the list are read as meant. No call | |
-| S1 for | The look: "says it" | 3, locked |
-| S3 against | The look: "says it" | 3, locked |
-| S2 against | Passes every check by code. The look: "doesn't speak of it" | 2 |
+| `note`, "Against", the list | Read as meant; no call | |
+| S1 for | The look finds no flaw | `borne_out`; locked |
+| S2 against | No check by code sees a flaw. The look: it doesn't speak of it | `not_spoken_of` |
+| S3 against | The look finds no flaw | `read_as_meant`, `borne_out`; locked |
 
-**Sent back, S2 alone:** "You wrote that S2.3 speaks against 'The report was completed by 1 March 2041'. S2.3 reads: 'On 2 January 2041 the council approved the agreement for the report.' A second reading found that it doesn't speak of when the report was completed. Answer again for S2: for, against or neither."
+**Sent back, S2 alone:** "You wrote that S2.3 speaks against 'The report was completed by 1 March 2041'. S2.3 reads: 'On 2 January 2041 the council approved the agreement for the report.' It doesn't speak of when the report was completed. Answer again for S2: for, against or neither."
 
-**Second reply:** `{"S2":{"bears":"neither"}}`. The look finds nothing, so it is in state 3 and is chosen. The member sees one source for the claim and one against it. Had S2 come back as "against" again, step 2 of the ladder would have followed.
+**Second reply:** `{"S2":{"bears":"neither"}}`. Its code is `borne_out`, so it is chosen. The member sees one source for the claim and one against it.
 
 Today, "against" for S2 would have reached the member: no check by code sees it. And `note` alone would have cost the whole answer.
 
 ## 9. What differs from model to model
 
-A **dialect** is data, and one belongs to an exact version of a model: added words on how to answer, settings, how sources and examples are laid out, how many items are asked for at once, whether the provider's strict form is used, and at which step the ladder begins. It never changes an approved rule, a check, or what counts as passed. Every model starts with none, and gets one only where tests show a gain on questions that it wasn't tuned on.
+A **dialect** is data, and one belongs to an exact version of a model: added words on how to answer, settings, how sources and examples are laid out, how many items are asked for at once, whether the provider's strict form is used, and how it is asked again. It never changes an approved rule, a check, or what counts as passed. Every model starts with none, and gets one only where tests show a gain on questions that it wasn't tuned on.
 
-**Pictures of pages** need another way: two AIs read the same page, code compares line by line, and only the lines that differ are asked again or marked for the member. Same module, another kind of work; designed after this.
+**Pictures of pages** need another way: two AIs read the same page, code compares line by line, and only the lines that differ are asked again or marked for the member. That is one kind of work in which a second AI is likely to be justified. Same module; designed after this.
 
 ## 10. What is recorded
 
-- **In a test:** every message whole; each value's versions, states and reasons; which repair, look or step of the ladder changed it; tokens and time of each call; and, beside it, the right answer.
+- **In a test:** every message whole; each element's versions and codes; which repair, look or try changed it; tokens and time of each call; and, beside it, the right answer.
 - **In a member's run:** the counts, codes, tokens and times alone, and no words, as now.
 
 From one test run we can then reckon what it would have given with no second look, one round fewer, or a tighter limit. Where a change alters what is asked next, that has to be run.
@@ -140,15 +156,14 @@ From one test run we can then reckon what it would have given with no second loo
 
 ## 12. What isn't known
 
-1. Whether Luna puts a value right when it is told exactly what is wrong. No run has tried it. **The whole design hangs on this.**
-2. How often the second look doubts a true sentence.
-3. Whether numbered sentences make Luna better at picking sources, or only spare it the copying.
-4. How much a dialect adds once all this is there.
+1. How much the brief alone gains. **It is tried first:** it helps every model, and adds no call.
+2. Whether Luna puts an element right when it is told exactly what is wrong. No run has tried it.
+3. How often the look doubts a true sentence, and whether the same AI sees its own faults.
+4. How much another AI adds, and a dialect, once all this is there.
 
-If the answer to 1 is no, then §2, §4 and the look are still worth having: they need no mending by the AI, and a doubted sentence is left out instead of put right. More would then be missing from answers, and less would be wrong.
+If the answer to 2 is no, the brief, the generous reading and the look are still worth having.
 
 ## 13. For Bob
 
-- **A sentence that is still doubted when the ladder is used up:** leave it out and say so, or show it with its doubt? *Recommended: leave it out.* A member then has nothing to judge. *Tradeoff:* now and then a true sentence is lost, which the tests will count.
-- **New words that an AI is told** (the look's question, "leave out") are approved by him before any AI is told them, as the 24 rules were (`mhtmea`). The drafts come with the plan for the first runs.
+- **New words that an AI is told** (the look's question, what each code says when it goes back) are approved by him before any AI is told them, as the 24 rules were (`mhtmea`). The drafts come with the plan for the first runs.
 - **No AI is asked** before he allows those runs, with their cost before him (items [1135](../../../../harvest/rulings/1135.md), [1303](../../../../harvest/rulings/1303.md)).
