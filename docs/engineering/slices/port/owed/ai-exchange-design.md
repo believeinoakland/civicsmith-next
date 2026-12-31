@@ -381,3 +381,33 @@ It rests on the readers' reasons for the 140 answers of `claude-haiku-5-5` that 
 6. **Words for one model** come last ([`protocols.md`](protocols.md)).
 
 *Tradeoff:* an AI held to report less misses more, and nobody sees what is missed. So a job is held strictly where a false report would mislead, and loosely where a member looks through suggestions anyway. Both faults are counted apart in every trial.
+
+## 20. What a strong model shows (31 December 2026)
+
+`claude-opus-5-6` through Claude Code, by item [1334](../../../../harvest/rulings/1334.md): each question one fresh asking, without tools, in the words that the others had.
+
+| The new way | Opus | Luna | Haiku |
+|---|---|---|---|
+| Evidence, of 20 (papers wrong, of 537) | 20 (0) | 14 (21) | 17 (3) |
+| Tables, of 20 | 19 | 16 | not asked |
+| A rule beside the record, of 20 | 17 | 19 | not asked |
+| Two editions, of 10 | 10 | 9 | not asked |
+
+| 32 old tests, those without tools or pictures in which Luna or Haiku fell short three times in ten or oftener | Opus | Luna | Haiku |
+|---|---|---|---|
+| By the program's count, of 320 | 316 | 247 | 230 |
+
+**How far it can be trusted.** The questions and keys were written and checked by workers that are the same model, so its score is flattered. The old tests were chosen for where the other two were weak. Nobody has read Opus' sentences; reading took 20 answers from Luna and 32 from Haiku. Another account wasn't asked, since it needs tools. Luna's figures for a rule and for editions are from earlier versions of the exchange.
+
+**Its eight misses:**
+- **Three are a flaw of our form.** Every verdict on a rule was right, but where an exception decides, two facts of the record are needed: that the case is one of the exception, and what was done. The form asks for one sentence, Opus gave the first and the key wants the second. *Decided by the session (item 1315):* the form takes every sentence that the verdict rests on, and a member sees them all.
+- **Two left out a field** whose content stands in the sentence beside it. The program can fill it.
+- **One mislabeled a column that the recipe doesn't use,** as Luna had. What doesn't change the outcome isn't asked for, or isn't counted.
+- **One raised what the key says is nothing,** and Haiku had raised the same. The key is to be looked at.
+- **One is its own:** it went by a table's headings.
+
+**So a strong model is the yardstick for our own work:** where it fails, the question, the key or the form is suspected first, and what it finds is mended for every model.
+
+**Two cheap models, and a strong one only where they differ.** By the stored answers to the evidence test: Luna and Haiku agree on 515 of 537 papers, of which one is wrong. They differ on 22, in 7 of the 20 questions; Opus is right on all 22, Haiku on 20, Luna on 2. So the arrangement would have had 1 paper wrong, at a fraction of Opus' use. It was reckoned from whole answers, on one set, and not run so. It gives the third stage (§1) its trigger: a difference, and not a doubt.
+
+**The records:** `6351fa333eca232fefd888d9c7d301a7ddec66b2ef4b9f66000ffc4086316c5f`, `1791b48768b9afcf04cfdc740e8638b70ad64574b397642152d66e97946f0ab5`, `05249b70d3beed75b747774eb3c81411537a2db288354700e96ee65eff453b5b`.
