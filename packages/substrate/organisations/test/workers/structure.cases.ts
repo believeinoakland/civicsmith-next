@@ -48,7 +48,7 @@ export const Cases = casesObject({
     });
     const open = await at("2022-06-01");
     assert.equal(open.holder, null);
-    assert.equal(open.undetermined, "line_undetermined", "a missing end is not stated, never current, nor no line");
+    assert.equal(open.undetermined, "end_unstated", "a missing end is not stated, never current, nor no line");
     await line(w, kim, office, { valid: days("2019-01-01", "2019-12-31") });
     assert.equal((await at("2019-06-01")).undetermined, "lines_overlap");
     refusedWith(await act(w, holderAt, { office: town, at: "2019-06-01" }), "entity_refused");

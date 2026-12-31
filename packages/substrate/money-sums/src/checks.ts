@@ -29,6 +29,7 @@ import type {
   CheckParameter,
   Noticed,
   SumChosen,
+  SumsCompared,
 } from "../contract.ts";
 import { contractOf, inTransaction, isMember } from "./acts.ts";
 import { readChosen } from "./chosen.ts";
@@ -185,7 +186,7 @@ type Asked = {
   readonly check: AmountCheckName;
   readonly subject: EntityId;
   readonly sides: readonly [Side, Side];
-  readonly notice: (relation: "lower" | "equal" | "higher") => boolean;
+  readonly notice: (relation: SumsCompared["relation"]) => boolean;
   /** The contract whose stated share of the second side the first is set against; absent where a check reads none. */
   readonly shareOf?: { readonly contract: string | null };
   readonly cut: boolean;
@@ -208,7 +209,7 @@ function judged(
   share: Figure | null | undefined,
   sums: readonly [Outcome<Figure, AmountCheckUndetermined>, Outcome<Figure, AmountCheckUndetermined>],
   read: readonly MoneyFactId[],
-): Outcome<Noticed | null, AmountCheckUndetermined> {
+): Outcome<{ readonly noticed: Noticed; readonly compared: SumsCompared } | null, AmountCheckUndetermined> {
   if (share === null) return refuse("no_threshold_stated");
   const [one, other] = sums;
   // A share is taken of the second side, so that is told first where neither has a sum.
@@ -223,17 +224,20 @@ function judged(
     // Of its own, a comparison is undetermined for one of two reasons.
     return refuse(relation.why === "approximate_unsettled" ? "approximate_unsettled" : "readings_overlap");
   }
-  if (!notice(relation)) return accept(null);
+  if (relation === "equal" || !notice(relation)) return accept(null);
   const against = share === undefined ? second.name : `share_of_${second.name}`;
   return accept({
-    check,
-    version: null,
-    subject,
-    derivation: `${first.name}=${shown(one.value)};${against}=${shown(limit)};relation=${relation}`,
-    denominator: against,
-    facts: read,
-    level: "meaning",
-    found: null,
+    noticed: {
+      check,
+      version: null,
+      subject,
+      derivation: `${first.name}=${shown(one.value)};${against}=${shown(limit)};relation=${relation}`,
+      denominator: against,
+      facts: read,
+      level: "meaning",
+      found: null,
+    },
+    compared: { first: one.value as AsJson<Figure>, against: limit as AsJson<Figure>, relation },
   });
 }
 
@@ -286,7 +290,7 @@ function answerOf(state: SumsState, ctx: CallContext, { asked, reading }: Read, 
   // The denominator's facts first, as they are asked.
   const read = [...new Set([...taken[1].read, ...taken[0].read])];
   const answer = judged(asked, share, sums, read);
-  if (answer.ok) return { ...told, noticed: answer.value };
+  if (answer.ok) return { ...told, ...(answer.value ?? { noticed: null }) };
   return {
     ...told,
     undetermined: answer.code,
@@ -345,7 +349,7 @@ export async function contractChecksRun(
         { name: "signed", facts: award, empty: "no_signed_held" },
         { name: "award", facts: adopted(), empty: "no_award_held" },
       ],
-      notice: (relation) => relation !== "equal",
+      notice: () => true,
     },
     {
       check: "change_orders_against_award",
@@ -410,7 +414,7 @@ export async function flowChecksRun(
         check: "flow_signed_against_award",
         subject: entity,
         sides: [{ name: "signed", facts: on(ofKind("signing")), empty: "no_signed_held" }, award],
-        notice: (relation) => relation !== "equal",
+        notice: () => true,
         cut: false,
       },
       {
