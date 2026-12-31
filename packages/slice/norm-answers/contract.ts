@@ -263,12 +263,14 @@ import * as declared from "./src/declare.ts";
 import * as expunging from "./src/expunging.ts";
 import { normAnswersChangedAfter as changedAfterImpl } from "./src/feed.ts";
 import * as above from "./src/for-above.ts";
+import { keptHere as keptHereImpl } from "./src/kept.ts";
 import { mayBeLaid as mayBeLaidImpl } from "./src/laying.ts";
 import * as ops from "./src/ops.ts";
 import * as rebuilt from "./src/rebuild.ts";
 import { normAnswersResting as restingImpl } from "./src/resting.ts";
 import { startNormAnswers as startImpl } from "./src/start.ts";
 import { normStatement as statementImpl } from "./src/statement.ts";
+import { actToldApart as actToldApartImpl, ruleToldApart as ruleToldApartImpl } from "./src/told-apart.ts";
 import { isRuleToldOtherwise as isRuleToldOtherwiseImpl } from "./src/told-otherwise.ts";
 
 // ---- binding ----
@@ -983,6 +985,56 @@ export const isRuleToldOtherwise: (
   rule: Pick<ActAndNormRead, "project" | "norm" | "portion" | "office">,
   events: readonly Id<string>[],
 ) => boolean = isRuleToldOtherwiseImpl;
+
+/** Takes the handle, a call's context, a rule or a portion of it beside an office in a project, and by what a case tells how
+ *  it stood: `days`, each stretch of days of an act, or one day; and `outcomeOf`, the act of which it states an outcome by the
+ *  rule's list, `null` for none. Returns whether, on one of these days, what the call sees tells otherwise than the project's own papers how the
+ *  rule stood, as `isRuleToldOtherwise` has it, or, of such an outcome, whether another law of its list was in force: each that
+ *  the list names and that counts in the project, since the outcome was worked out by all of them. No other day is asked
+ *  about, and whether the act had one is `actToldApart`'s. It turns on nothing that the call may not see; with the whole
+ *  record's own context it is told whether anything at all says otherwise, which a case says and names nothing of.
+ *  Internal: which day, which law and what tells it is told to nobody. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const ruleToldApart: (
+  answers: NormAnswers,
+  ctx: CallContext,
+  rule: Pick<ActAndNormRead, "project" | "norm" | "portion" | "office">,
+  by: {
+    readonly days: readonly { readonly first: string; readonly last: string }[];
+    readonly outcomeOf: Id<string> | null;
+  },
+) => boolean = ruleToldApartImpl;
+
+/** Takes the handle, a call's context and an act in a project; and returns whether what the call sees tells otherwise than
+ *  the project's own papers when the act was: on a day that is none of those that these give (`actsHere`), or on none that
+ *  is known, or that it was called off. One that says less than they do, or a day among theirs, tells nothing otherwise;
+ *  and where they give no day, nothing does. With the whole record's own context, as above. Internal: what tells it, and
+ *  the day, is told to nobody. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+export const actToldApart: (
+  answers: NormAnswers,
+  ctx: CallContext,
+  act: { readonly project: Id<string>; readonly event: Id<string> },
+) => boolean = actToldApartImpl;
+
+/** Takes the handle, a project and, where one asks, the call within which it is found again; and returns what of the norms
+ *  that others keep to themselves (`restrictedTo` of `declareNorm`) counts for nothing in the project, though its paper be
+ *  open to all: `is`, whether a norm is such a one; and `among`, of norms and of what is recorded of them, the ids of each
+ *  such norm, of each relation, override and adoption that names one, and of each adoption that one of them made. For
+ *  whoever says how a rule stands to a project, or names what that rests on. Internal: that there is any is told to
+ *  nobody. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const keptHere: (
+  answers: NormAnswers,
+  project: Id<string>,
+  within?: CallContext,
+) => {
+  readonly is: (norm: NormId) => boolean;
+  readonly among: (norms: readonly NormId[]) => ReadonlySet<string>;
+} = keptHereImpl;
 
 /** Civicsmith's statement of one norm and one act, with all it was worked out from, by the record's own ids: its list;
  *  the place it was read by, with the digest of its profile; the passages that give the act's days (`actShownBy`), and
