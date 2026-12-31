@@ -1,7 +1,6 @@
 // What a leg states of a thing that is no document: a standard, an occurrence of an obligation, and a connection the
 // record derives.
 import assert from "node:assert/strict";
-import { neighbours } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import type { ChainFinding } from "@civicsmith/slice-case-facts";
@@ -10,28 +9,19 @@ import { stateTableData } from "@civicsmith/substrate-datasets";
 import { createEntity, testify } from "@civicsmith/substrate-entities";
 import { declareBenchmark } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
-import {
-  declareObligation,
-  linkUse,
-  matchOccurrence,
-  OBLIGATIONS_PACKAGE,
-  obligationKinds,
-  occurrencesOf,
-  withdrawObligation,
-} from "@civicsmith/substrate-obligations";
+import { linkUse, matchOccurrence, withdrawObligation } from "@civicsmith/substrate-obligations";
 import { confirmOffices, correctOffice, recordLine } from "@civicsmith/substrate-organisations";
 import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { askForDate, holdEventFound, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
-import { everyDimension } from "@civicsmith/world/kernel-dimension";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { publicationOf } from "@civicsmith/world/slice-publication";
-import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
+import { derivedOf, dutyOf, matched, occurrenceOf } from "./matched-duty.ts";
 import {
   CODE,
   calculated,
@@ -67,53 +57,6 @@ async function legsOf(
   const legs = made.evidence.facts.chain?.[0]?.legs ?? assert.fail(`no chain: ${wants(made).join(", ")}`);
   return { question, legs, materials: made.evidence.facts.materials ?? [] };
 }
-/** A duty of an office to inspect its piers once, under a norm or what else is said; or a power to let that be. */
-const dutyOf = async (
-  w: World,
-  port: string,
-  norm: string,
-  given: object = { source: { kind: "norm", norm, path: null } },
-): Promise<Id<"DUT">> =>
-  (
-    await w.done("ann", declareObligation, {
-      clause: "each year",
-      fields: {
-        modality: "duty",
-        obligor: port,
-        obligee: null,
-        actingFor: null,
-        performance: { act: "Inspect every pier", moneyFacts: [], reaches: [] },
-        commitsTo: null,
-        trigger: { kind: "date", date: day("2026-11-01") },
-        due: { basis: "window", date: day("2026-12-01") },
-        exceptions: [],
-        enforcer: null,
-        observers: [],
-        matter: null,
-        reported: [],
-        delegation: null,
-        reviews: null,
-        focus: null,
-        ...given,
-      },
-    } as never)
-  ).obligation as never;
-/** Has a member say that an event met a duty's one occurrence. */
-const matched = async (w: World, obligation: string, event: string) =>
-  await w.done("ann", matchOccurrence, {
-    ...{ obligation, occurrence: await occurrenceOf(w, obligation), event, exception: null, payment: null },
-    reason: "It is the one visit of the year.",
-  });
-/** The connection that the record derives now of a duty that was met, or a power that was used, as a leg names it. */
-async function derivedOf(w: World, obligation: string, is: "metBy" | "usedIn"): Promise<object> {
-  await w.pass(SECOND);
-  const relationship = obligationKinds(obligationsOf(w))[is];
-  const ask = { node: obligation, kinds: [relationship], at: at(w.clock.now()), after: null, limit: 10 } as const;
-  const owner = OBLIGATIONS_PACKAGE.name;
-  const { items } = value(neighbours(everyDimension(w), await w.as("ann"), owner, ask as never));
-  const [one = assert.fail("nothing is derived of it")] = items;
-  return { kind: "derived_connection", id: one.id, relationship, from: one.from, to: one.to, ...one.derivation };
-}
 /** The case of one finding on these targets as it is prepared and kept, and how to compose and judge it again. */
 async function preparedOn(w: World, targets: readonly object[], documents: readonly string[]) {
   const question = await finding(
@@ -135,13 +78,6 @@ async function preparedOn(w: World, targets: readonly object[], documents: reado
   ];
   assert.deepEqual(await moved(), [[], []]);
   return { question, made, again, moved };
-}
-/** The one occurrence of a duty. */
-async function occurrenceOf(w: World, obligation: string): Promise<string> {
-  const asOf = `${new Date(w.clock.now()).toISOString().slice(0, 19)}Z`;
-  const all = await w.done("ann", occurrencesOf, { obligation, asOf, from: null, to: null });
-  const [first] = (all as unknown as { readonly occurrences: readonly { readonly key: string }[] }).occurrences;
-  return first?.key ?? assert.fail("the duty has no occurrence");
 }
 /** An inspection that a document states on a day, held as an event concerning a body. */
 async function inspectedOn(

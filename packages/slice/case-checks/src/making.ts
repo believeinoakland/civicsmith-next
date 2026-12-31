@@ -89,6 +89,7 @@ type Resting = Pick<
   | "measured"
   | "rulesStood"
   | "actsStood"
+  | "eventsStood"
   | "norms"
   | "sets"
   | "rows"
@@ -115,12 +116,16 @@ export type TeamsWork = {
   readonly publisherRemoved: boolean;
 };
 /** An event of what they did that a document of the case dates: by its id, as the timeline tells it, and by its kind
- *  alone; whether its owners left it out; each place of a document of the case by which it is held; and the documents
+ *  alone; the first finding put forward whose question is about whom it concerns, `null` where only one beneath is; whether
+ *  it is told as the project's own papers have it, and not by one of the case that is limited to other projects; whether
+ *  its owners left it out; each place of a document of the case by which it is held; and the documents
  *  that give its day, its kind, how it stands and whom it concerns. */
 export type EventHere = {
   readonly id: Id<string>;
   readonly item: TimelineItem & { readonly source: { readonly material: Sha256Hex } };
   readonly plain: string;
+  readonly finding: string | null;
+  readonly isOwn: boolean;
   readonly isOut: boolean;
   readonly from: readonly { readonly document: string; readonly capture: Sha256Hex; readonly extent: Extent }[];
   readonly saidBy: readonly Sha256Hex[];
@@ -143,6 +148,7 @@ export class Making {
     measured: [],
     rulesStood: [],
     actsStood: [],
+    eventsStood: [],
     norms: [],
     sets: [],
     rows: [],
@@ -197,7 +203,7 @@ export class Making {
   /** What each cited duty whose law or order ended rests on for that (`ended.ts`). */
   readonly ended: EndedDuty[] = [];
   /** Each cited duty of which something that not all the project may see tells otherwise whether, or when, it was owed
-   *  (`ended.ts`). */
+   *  (`ended.ts`), and each connection of which it does so of the event (`event-apart.ts`). */
   readonly endsApart: EndApart[] = [];
   /** Each leg on a standard as it was measured, and each rule, or act judged by one, of which something that not all the
    *  project may see tells otherwise how it stood, or when it was (`rule-apart.ts`). */

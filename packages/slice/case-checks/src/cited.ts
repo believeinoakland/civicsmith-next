@@ -26,7 +26,8 @@ import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } fro
 import { dutyEnded, type Obligation, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
 import { dateGiven, eventListed } from "@civicsmith/substrate-time";
 import { boundOver, type Span, turnsOn } from "./bound.ts";
-import { dutyApart, endedStated, endOwn, setRunning } from "./ended.ts";
+import { dueTo, dutyApart, endedStated, endOwn, setRunning } from "./ended.ts";
+import { eventApartKept } from "./event-apart.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { measuredPin } from "./measured.ts";
@@ -330,14 +331,16 @@ export async function occurrenceStated(
 
 type OnConnection = Extract<LegRests, { readonly connection: unknown }>;
 /** A connection the record derives: that two documents name one thing, or that an event met a duty or used a power. One
- *  it derives no more is to be cited otherwise. */
+ *  it derives no more is to be cited otherwise. An event that the project's own papers tell is stated by these, whoever
+ *  asks, beside the conflict with a record not shown where another paper tells it otherwise (`eventApartKept`). */
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 export async function connectionStated(
   making: Making,
   target: Of<"derived_connection">,
   at: At,
 ): Promise<OnConnection | null> {
-  const read = connectionBehind(making.state.given.evidencing, making.ctx, target);
+  const read = connectionBehind(making.state.given.evidencing, making.ctx, making.project, target);
   if (!read.ok) {
     if (read.code === "connection_underived") citedAgain(making, at);
     return null;
@@ -348,7 +351,10 @@ export async function connectionStated(
   const said = behind.is === "named_alike" ? await namingSaid(making, behind) : await dutySaid(making, behind, at);
   if (heldIn === null || said === null || behind.withheld) return null;
   derivedPinned(making, target, at);
-  if (behind.is !== "named_alike") making.eventsBehind.add(behind.event);
+  if (behind.is !== "named_alike") {
+    making.eventsBehind.add(behind.event);
+    if (behind.ofProject) eventApartKept(making, at, behind, said.to);
+  }
   return { target: behind.target, connection: { ...said, heldIn } };
 }
 type Behind<Is extends ConnectionBehind["is"]> = Extract<ConnectionBehind, { readonly is: Is }>;
@@ -369,11 +375,11 @@ async function namingSaid(making: Making, { target, through, rule }: Behind<"nam
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 async function dutySaid(
   making: Making,
-  { is, obligation, event, by, undocumented }: Behind<"duty_met" | "power_used">,
+  { is, obligation, event, by, undocumented, ofProject }: Behind<"duty_met" | "power_used">,
   at: At,
 ): Promise<Said | null> {
   const held = await dutyHeld(making, obligation, at);
-  const happened = eventSaid(making, event, at);
+  const happened = eventSaid(making, event, at, ofProject);
   if (held === null || happened === null) return null;
   const { modality, obligor, performance } = held.fields;
   const whose = labelOf(making, obligor);
@@ -399,10 +405,21 @@ export function daySaid(making: Making, when: When): string | null {
   return isTime(when) ? (daysGiven(when, zoneOf(making) ?? when.zone)?.first ?? null) : when.value;
 }
 /** An event by its kind, its day and the bodies it concerns, and never by a person, as the timeline tells one, and
- *  whether it was canceled or put off; `null` for one whose standing isn't known. */
-function eventSaid(making: Making, id: string, at: At): { readonly words: string; readonly isUnheld: boolean } | null {
-  const event = eventListed(making.state.given.time, making.ctx, id as Id<string>);
-  legLeft(making, at, event?.removed);
+ *  whether it was canceled or put off; `null` for one whose standing isn't known. As the project's own papers have it
+ *  where they tell what the leg rests on (`ofProject`). */
+function eventSaid(
+  making: Making,
+  id: string,
+  at: At,
+  ofProject: boolean,
+): { readonly words: string; readonly isUnheld: boolean } | null {
+  const { state, project, ctx } = making;
+  const [mine, own] = [ctx, ownSightOfRules(state, project)].map((sight) =>
+    eventListed(state.given.time, sight, id as Id<string>),
+  );
+  // What went is told to the owner as their own sight has it, and is no part of the case.
+  legLeft(making, at, mine?.removed);
+  const event = (ofProject ? own : mine) ?? null;
   if (event === null || event.status === null) return null;
   const when = dateGiven(event);
   const on = when === null ? null : daySaid(making, when);
@@ -439,8 +456,9 @@ function derivedPinned(
   rests.derived.push({ question, leg, target, ended, mark, by, apart });
 }
 /** A mark over all that a case states of a connection or an occurrence that can be told at once: another once it is
- *  derived no more, rests on other documents, or its duty or its event reads otherwise, or, by what is open to all the
- *  project, the day of the event that set a duty running (`by`) or, of one said to have ended (`ended`), its last;
+ *  derived no more, rests on other documents, or its duty or its event reads otherwise, all by what is open to all the
+ *  project where that has them, or, by that, the day of the event that set a duty running (`by`), the day it was due, as by a
+ *  line between offices that tells by whose closed days it is counted, or, of one said to have ended (`ended`), its last;
  *  `null` where that can't be told. It is made under the
  *  project's secret: days are few, and could be tried against a plain digest. What went of it with a letter's old file is
  *  no part of it: that is one call's. */
@@ -463,17 +481,21 @@ export function derivedMark(
     const { obligation } = target;
     const over = ended ? dutyEnded(given.obligations, own, obligation, today) : null;
     const set = by?.event == null ? null : eventListed(given.time, own, by.event as Id<string>);
-    // One set running by no event is marked as in the form before, which says nothing of one.
-    const its = set === null ? [] : [[set.status, set.putOff, set.when]];
+    const held = obligationOf(given.obligations, own, obligation, today);
+    const due = by === null || ended || !held.ok ? null : dueTo(state, own, held.value.fields, by);
+    // The form before says nothing of an event nor of a day it was due.
+    const its = by === null ? [] : [set && [set.status, set.putOff, set.when], due];
     return marked([dutyStands(obligation), over, ...its]);
   }
-  const read = connectionBehind(given.evidencing, whole, target);
+  // One that the project's own papers don't have rests on a paper of the case that not all the project may see.
+  const mine = connectionBehind(given.evidencing, own, project, target);
+  const read = mine.ok ? mine : connectionBehind(given.evidencing, whole, project, target);
   if (!read.ok) return read.code === "connection_underived" ? marked(null) : null;
   if (read.value.is === "named_alike") {
     const { removed: _, ...stands } = read.value;
     return marked(stands);
   }
-  const event = eventListed(given.time, whole, read.value.event);
+  const event = eventListed(given.time, read.value.ofProject ? own : whole, read.value.event);
   const { kind, status, putOff, when, concerns } = event ?? {};
   return marked([read.value, dutyStands(read.value.obligation), [kind, status, putOff, when, concerns]]);
 }

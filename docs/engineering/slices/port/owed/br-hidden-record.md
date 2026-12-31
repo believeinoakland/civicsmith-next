@@ -1,6 +1,6 @@
 # What a hidden record tells
 
-`substrate/norm-binding`, `substrate/analysis`, `slice/norm-answers`, `slice/question-reading`, `slice/case-evidence`, `slice/success-records`, `slice/case-checks`, `slice/case-check-forms`, `slice/case-words`, `slice/case-document`, `edge/words` and `ui/case`. A case says what the project's own papers say. Where a paper that not all the project may see tells something of it otherwise, the case says that a record not shown disagrees, and no more; where such a paper makes no difference to what the case says, nobody is told that it is there.
+`substrate/norm-binding`, `substrate/analysis`, `slice/norm-answers`, `slice/question-reading`, `slice/case-evidence`, `slice/success-records`, `slice/case-checks`, `slice/case-check-forms`, `slice/case-words`, `slice/case-document`, `slice/docket-signing`, `edge/words`, `ui/case` and `ui/published`. A case says what the project's own papers say. Where a paper that not all the project may see tells something of it otherwise, the case says that a record not shown disagrees, and no more; where such a paper makes no difference to what the case says, nobody is told that it is there.
 
 ## Met
 
@@ -12,7 +12,7 @@
 
 ## For the canon
 
-- `w6sevv`, after the sentence of item 1304: "Or when the act was that the case speaks of, or whether it took place; whether another law was in force by which it judges the act; and whether, or when, a duty that a finding cites was owed."
+- `w6sevv`, after the sentence of item 1304: "Or when the act was that the case speaks of, or whether it took place; whether another law was in force by which it judges the act; and whether, or when, a duty that a finding cites was owed. Or when an event that the case tells of was, on its timeline or as what met a duty, or whether it took place."
 
 ## Must act
 
@@ -23,5 +23,7 @@
 - `slice/case-evidence` `dutyBehind` -> none: `slice/case-checks` looks at `apart` in this change.
 - `slice/question-reading` `originsMark` -> none: what it may be given besides is new; `slice/case-checks` gives it in this change.
 - `substrate/analysis` `standingMark` -> none: what it may be given besides is new; `slice/case-checks` and `slice/question-reading` give it in this change.
-- `slice/case-check-forms` `RuleToldOtherwise` -> none: `ui/case` draws it in this change.
-- `slice/case-checks` `CaseChecksStart` -> none: `app/plane` and the tests' worlds of `slice/case-preparation`, `slice/case-signing` and `slice/success-records` give `answers` in this change.
+- `slice/case-evidence` `connectionBehind` -> none: it takes the case's project; `slice/case-checks` gives it in this change.
+- `slice/case-check-forms` `RuleToldOtherwise` -> none: `ui/case` draws it in this change, of an event too.
+- `slice/case-words` `FixedWordKey` -> none: "contradiction.event_not_shown" is new; `slice/case-document` says it in this change.
+- `slice/case-checks` `CaseChecksStart` -> none: `app/plane` and the tests' worlds of `slice/case-preparation`, `slice/case-signing` and `slice/success-records` give `answers` and `calendar` in this change.

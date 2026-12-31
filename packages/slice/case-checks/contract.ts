@@ -206,6 +206,7 @@ import type { Registers } from "@civicsmith/slice-registers";
 import type { Renditions } from "@civicsmith/slice-renditions";
 import type { Composed, DemandKindReader, DraftWhole, ReviewCopies } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
+import type { Calendar } from "@civicsmith/substrate-calendar";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { LikeCases } from "@civicsmith/substrate-like-cases";
 import type { Money } from "@civicsmith/substrate-money";
@@ -314,6 +315,7 @@ export type CaseChecksStart = {
   readonly norms: Norms;
   readonly bindings: NormBindings;
   readonly standards: Standards;
+  readonly calendar: Calendar;
   readonly obligations: Obligations;
   readonly contribute: ContributeReader;
   readonly cover: CoverReader;
@@ -376,7 +378,8 @@ export type NotAskedAgain = "not_asked_again";
  *  - a conflict in the record that bears on a finding, which the case then states with who acknowledged it. The
  *    publisher's words on it, if any, are the draft's. So too, by its `EndUnshown` and without any such words, that
  *    something not open to all the project tells otherwise whether, or when, the law behind a cited duty had ended,
- *    or, by its `RuleUnshown`, whether a rule that the case speaks of was in force or bound the office;
+ *    or, by its `RuleUnshown`, whether a rule that the case speaks of was in force or bound the office, or when an act
+ *    or an event was, or that it took place;
  *  - a document a relied-on finding rests on of whose capture the case can't show all that would confirm it (`Lacking`
  *    of `slice/case-evidence`), with why the case relies on it all the same, which it states for good, so a reason that
  *    begins with a web address is `text_malformed`. The case marks it "self-attested only". A capture a named member
@@ -586,10 +589,11 @@ export type CaseMoved = {
  *    and a finding of the case holds one of its sides; `untold` where a side stands in a document that a leg cites, at
  *    another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over a hidden
  *    project has judged is in no feed, and signing refuses no case for it. That something not open to all the project
- *    tells a cited duty otherwise (`EndUnshown`), or a rule or an act (`RuleUnshown`), is in no feed either:
- *    of a rule or an act `conflict_moved` once it is told otherwise and wasn't as the case was composed, or is no more; of a duty
+ *    tells a cited duty otherwise (`EndUnshown`), or a rule, an act or an event (`RuleUnshown`), is in no feed either:
+ *    of any but a duty `conflict_moved` once it is told otherwise and wasn't as the case was composed, or is no more; of a duty
  *    `conflict_moved` once nothing tells its law or its day otherwise any more, and `untold` at any other change of that,
- *    since such a conflict may have come to be.
+ *    since such a conflict may have come to be. Of what a finding beneath the case's own cites that is told to nobody, as
+ *    the case discloses no conflict of it.
  *  - *What was recorded of a standard that the project's own sight doesn't see:* nothing, since whether it makes a
  *    difference is asked so; `untold` where it is a norm whose text the case may have. And of a calculation that the project
  *    reads, only how it stands by that sight is asked: that something else moved it is told to nobody. Nor is a line

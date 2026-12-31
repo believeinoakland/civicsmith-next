@@ -5864,6 +5864,9 @@ importers:
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../substrate/calendar
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
@@ -5879,6 +5882,9 @@ importers:
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
+      '@civicsmith/substrate-obligation-forms':
+        specifier: workspace:*
+        version: link:../../substrate/obligation-forms
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../../substrate/obligations
@@ -5964,9 +5970,6 @@ importers:
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../steps
-      '@civicsmith/substrate-calendar':
-        specifier: workspace:*
-        version: link:../../substrate/calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts

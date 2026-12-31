@@ -18,8 +18,9 @@ import type { Ask, On, Span } from "./bound.ts";
 import type { ChainMade } from "./chain.ts";
 import { lawApartStated } from "./conflicts.ts";
 import type { LawApart } from "./ended.ts";
+import { isEventApart } from "./event-apart.ts";
 import type { At } from "./legs.ts";
-import type { Making } from "./making.ts";
+import { citeKey, type Making } from "./making.ts";
 import type { FindingPin, Pins } from "./pins.ts";
 import type { State } from "./state.ts";
 
@@ -79,13 +80,17 @@ export const isRuleEverApart = (state: State, project: Id<string>, rule: Pick<Ru
     { days: EVER, outcomeOf: null },
   );
 
+/** Where the case speaks of a rule. */
+type RuleAt = Exclude<RuleToldOtherwise["at"], { readonly event: unknown }>;
 /** One name for a rule beside an office at a leg, or as one act is judged by it: neither the day nor anything of what
  *  tells otherwise is in it. */
-const ruleKey = ({ norm, path, body }: Rule, at: RuleToldOtherwise["at"]): RuleUnshown =>
+const ruleKey = ({ norm, path, body }: Rule, at: RuleAt): RuleUnshown =>
   [norm, body, "leg" in at ? "leg" : at.determination, ...(path === null ? [] : [path])].join(" ") as RuleUnshown;
 /** One name for the act of a determination itself, which reads as that of no rule. */
 const actKey = (determination: string): RuleUnshown => `act ${determination}` as RuleUnshown;
-/** The rule that such a name is of, `null` for that of an act, of a conflict or of a duty. */
+/** One for an event of the timeline. */
+const eventKey = (event: string): RuleUnshown => `event ${event}` as RuleUnshown;
+/** The rule that such a name is of, `null` for that of an act, of an event, of a conflict or of a duty. */
 export function ruleOfKey(key: string): Rule | null {
   const [norm = "", body = "", , ...path] = key.split(" ");
   if (!norm.startsWith("STD-") || body === "") return null;
@@ -107,13 +112,15 @@ const goesByDay = ({ act: { when, named }, rules = [] }: Determined): boolean =>
  *  something not open to all the project tells otherwise whether it was in force, or bound the office, on the days by which
  *  the case tells it, or, where the case states an outcome by the rule's list, whether another law of the list was: once for
  *  a finding, a rule and an office at its legs, and once for each act judged. And before these, once for each act, that such
- *  a thing tells otherwise when it was, or that it took place. A determination
+ *  a thing tells otherwise when it was, or that it took place; and the same, after all of these, once for each other event
+ *  of the timeline, beside a finding whose question is about whom it concerns. A determination
  *  that rests on none of the case's findings, as one that only an outcome names, has its statement with those of the breach
  *  that it cured, or else with the first that the case relies on, since the form of a case has each stand with one. How it
  *  stands, which an owner acknowledges, is the same whoever asks. `events` gives the event that the act of each
  *  determination is (`acts` of what `read` of the slot answers). */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
 export function rulesApartStated(
   making: Making,
   { chain, pins, acts }: ChainMade,
@@ -154,7 +161,7 @@ export function rulesApartStated(
     pin: FindingPin,
     rule: Rule,
     { days, on, outcomeOf }: { readonly days: readonly Span[]; readonly on: ByDays } & Pick<RulePin, "outcomeOf">,
-    at: RuleToldOtherwise["at"],
+    at: RuleAt,
     side: CarriedSide,
   ): void => {
     const its = { pin, key: ruleKey(rule, at), end: { rule: rule.norm, at }, side };
@@ -222,6 +229,19 @@ export function rulesApartStated(
         const side: CarriedSide = { at: { to: "determination", item }, says };
         sayRule(pin, rule, { ...by, outcomeOf: hasOutcome(one) ? event : null }, { determination }, side);
       }
+  }
+  // Of an event that was told so already, as the act of a determination or by a connection, that is said once.
+  const isTold = (id: string): boolean =>
+    [...rests.actsStood, ...rests.eventsStood].some(({ event, apart }) => apart && making.eventNow(event) === id);
+  for (const { id, item, finding, isOwn, isOut } of making.events) {
+    const place = making.places.get(citeKey({ to: "timeline", occurrence: id as never }));
+    const pin = chosen.find((one) => one.question === finding) ?? first;
+    if (isOut || !isOwn || place === undefined || pin === undefined || isTold(id)) continue;
+    const its = { pin, key: eventKey(id), end: { rule: null, at: { event: id } } };
+    const apart = say({ ...its, side: { at: place, says: item.what } }, (sight) =>
+      isEventApart(state, sight, project, id),
+    );
+    if (apart !== null) rests.eventsStood.push({ finding: pin.question, event: id, apart });
   }
   return stated;
 }

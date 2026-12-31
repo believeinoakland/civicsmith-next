@@ -310,6 +310,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
       docket: publicDocketOf(w),
       publication: publicationOf(w),
       publicRead: publicReadOf(w),
+      calendar: calendarOf(w),
       answers: answersOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),

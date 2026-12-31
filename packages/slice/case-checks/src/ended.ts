@@ -5,14 +5,16 @@
 
 import { compare, type DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import type { EndToldOtherwise, EndUnshown, RuleToldOtherwise, RuleUnshown } from "@civicsmith/slice-case-check-forms";
 import { dutyBehind } from "@civicsmith/slice-case-evidence";
 import type { ChainFinding, CitedOccurrence } from "@civicsmith/slice-case-facts";
 import { daysGiven } from "@civicsmith/slice-norm-answers";
+import { dueDate } from "@civicsmith/substrate-calendar";
 import { type InForceAnswer, inForce, type NormId, normOf, relationsAt } from "@civicsmith/substrate-norms";
+import { dueAsked } from "@civicsmith/substrate-obligation-forms";
 import {
   dutyEnded,
   type ObligationFields,
@@ -28,7 +30,7 @@ import type { Making } from "./making.ts";
 import { standsCarried } from "./quoted.ts";
 import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
-import { unique } from "./values.ts";
+import { asJson, unique } from "./values.ts";
 
 type Place = { readonly document: Id<string>; readonly extent: Extent };
 /** What ended a law: the rule that did, `null` where the law's own words, or an event, give its end; and every place that
@@ -128,7 +130,8 @@ export type LawApart = {
   readonly unseen: boolean;
   readonly end: EndToldOtherwise | RuleToldOtherwise;
 };
-/** A cited duty of which that is so: where it is cited, and what the case calls it. */
+/** A cited duty of which that is so, or a connection by its event (`event-apart.ts`): where it is cited, and what the case
+ *  calls it. */
 export type EndApart = At & LawApart & { readonly duty: string };
 type Occurring = Extract<LegTarget, { readonly kind: "occurrence" }>;
 /** One name for a duty as it fell due once: nothing of what tells its end is in it. */
@@ -184,12 +187,44 @@ const dayGiven = (when: unknown): string | null => {
   const its = when as DateTime | null;
   return its === null ? null : (daysGiven(its as unknown as Parameters<typeof daysGiven>[0], its.zone)?.first ?? null);
 };
+/** A day by the team's own calendar. */
+function dayHere({ given }: State, day: string | null): DateTime | null {
+  const zone = given.jurisdiction().view.time_zone as { readonly value?: unknown } | null | undefined;
+  const its = { value: day, precision: "day", zone: typeof zone?.value === "string" ? zone.value : "UTC" };
+  return day === null ? null : (its as unknown as DateTime);
+}
+/** The day that an event gives to what is dated by it, to a sight; `null` for none. */
+const eventDay = ({ given }: State, sight: CallContext, event: string): DateTime | null => {
+  const its = eventListed(given.time, sight, event as Id<string>);
+  return its === null ? null : (dateGiven(its) as DateTime | null);
+};
+/** The one day that a duty was due to a sight, `null` for none, counted from what set it running as
+ *  `substrate/obligations` counts it, but answered at once. */
+// canon:7934m1 — A computed date is derived on read and never stored, except an obligation's state changes
+export function dueTo(
+  state: State,
+  sight: CallContext,
+  fields: ObligationFields,
+  { event, day }: SetRunning,
+): DateTime | null {
+  const { trigger: set } = fields;
+  const own = set.kind === "date" ? set.date : dayHere(state, day);
+  const when = event === null ? own : eventDay(state, sight, event);
+  const trigger = { kind: event === null ? "date" : "event", ref: event ?? "", when, label: null };
+  const ask = when === null ? null : dueAsked(fields, trigger as Parameters<typeof dueAsked>[1]);
+  const read = ask === null ? null : dueDate(state.given.calendar, sight, ask);
+  // One whose event can't be told at the moment is no day that moved.
+  if (read?.ok === false && read.code === "when_stale") throw new TypeError("case-checks: a due day can't be told");
+  const its = read?.ok && "due" in read.value ? read.value.due : null;
+  return its !== null && typeof its === "object" && "value" in its ? (its as DateTime) : null;
+}
 /** The day a duty was due, as the case states it. */
 type DueSaid = { readonly value: string; readonly precision: string } | null;
 /** What something not open to all the project tells of a cited duty otherwise than the project's own sight, one yes or no
  *  each: whether its law or order had ended before it fell due, and when, unless it was met in time by then; whether that
- *  was out of force on the day that set it running, or on the day it was due where that came first; and whether the event that did was on
- *  another day, or was called off. Asked at once and of nobody. It is kept as one mark under the project's secret, since each tells what is
+ *  was out of force on the day that set it running, or on the day it was due where that came first; whether the event that did was on
+ *  another day, or was called off; and whether it was due on another day though that wasn't, as where a line between offices tells by
+ *  whose closed days it is counted. Asked at once and of nobody. It is kept as one mark under the project's secret, since each tells what is
  *  hidden; as `null` where that can't be told, and as a mark of its own of a duty that is held no more or was withdrawn. What it
  *  comes to for the duty only judging the case again tells. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -202,9 +237,9 @@ export const dutyApart = (
 ): Sha256Hex | null => apartMark(state, project, of, toldApart(state, project, of, today));
 const apartMark = (state: State, project: Id<string>, of: Parameters<typeof endKey>[0], told: string) =>
   state.under(project, `apart ${endKey(of)} ${told}`);
-/** The same where nothing tells any of the three otherwise, so that a conflict that a prepared case states of it is none. */
+/** The same where nothing tells any of the four otherwise, so that a conflict that a prepared case states of it is none. */
 export const apartInNothing = (state: State, project: Id<string>, of: Parameters<typeof endKey>[0]): Sha256Hex | null =>
-  apartMark(state, project, of, "no no no");
+  apartMark(state, project, of, "no no no no");
 
 function toldApart(
   state: State,
@@ -212,16 +247,13 @@ function toldApart(
   { obligation, occurrence, by, due }: Parameters<typeof dutyApart>[2],
   today: string,
 ): string {
-  const { obligations, time, whole } = state.given;
+  const { obligations, whole } = state.given;
   const held = obligationOf(obligations, whole(), obligation, today);
   if (!held.ok || held.value.withdrawn !== null) return "not asked";
   const [own, all] = [ownSightOfRules(state, project), whole()];
   const event = by?.event ?? null;
   const last = due?.precision === "day" ? due.value : null;
-  const whenOf = (sight: CallContext): DateTime | null => {
-    const its = event === null ? null : eventListed(time, sight, event as Id<string>);
-    return its === null ? null : (dateGiven(its) as DateTime | null);
-  };
+  const whenOf = (sight: CallContext): DateTime | null => (event === null ? null : eventDay(state, sight, event));
   const set = event === null ? (by?.day ?? null) : dayGiven(whenOf(own));
   const day = set !== null && last !== null && last < set ? last : set;
   /** An end that came once the duty was due is nothing to it. */
@@ -238,17 +270,24 @@ function toldApart(
     const known = stateKnownOn(obligations, sight, held.value.id, occurrence as OccurrenceKey, today);
     return known.ok && known.value?.state === "met";
   });
+  const [mine, its] = [whenOf(own), whenOf(all)];
+  const isMoved = isAnotherDay(mine, its);
+  const [due1, due2] =
+    isMoved || by === null ? [null, null] : [own, all].map((sight) => dueTo(state, sight, held.value.fields, by));
   const told = [
     // Nor is any to one met in time; and one less exact, within which the other lies, tells nothing otherwise.
     !isMet && isOtherwise(endIn(own), endIn(all)),
     isOutOn(own) !== isOutOn(all),
-    isAnotherDay(whenOf(own), whenOf(all)),
+    isMoved,
+    // As `dutyBehind` has it.
+    isAnotherDay(due1 ?? null, due2 ?? null) &&
+      (due2 != null || canonicalJson(asJson(mine)) === canonicalJson(asJson(its))),
   ];
   return told.map((is) => (is ? "yes" : "no")).join(" ");
 }
 /** Whether a day that the project's own papers give can't be so where another is, or there is none: as `dutyBehind` has it. */
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
-function isAnotherDay(own: DateTime | null, other: DateTime | null): boolean {
+export function isAnotherDay(own: DateTime | null, other: DateTime | null): boolean {
   if (own === null || other === null) return own !== null;
   const order = compare(own, other);
   return order === "before" || order === "after";

@@ -36,6 +36,7 @@ import { citingOf, inquiriesOf, questionReadingOf } from "@civicsmith/world/slic
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf, publicDocketOf } from "@civicsmith/world/slice-publication";
 import { analysisOf, datasetsOf } from "@civicsmith/world/substrate-analysis";
+import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { moneyOf } from "@civicsmith/world/substrate-money";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
@@ -289,6 +290,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
       docket: publicDocketOf(w),
       publication: publicationOf(w),
       publicRead: publicReadOf(w),
+      calendar: calendarOf(w),
       answers: answersOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),

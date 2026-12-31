@@ -66,7 +66,7 @@ export type Pins = {
    *  `measured` has what leads up from the body; 6 since `against`, `out` and `said` do; 7 since `eventsOut` does, and each
    *  of `derived` says whether its duty had ended, by a mark that only the project's secret makes; 8 since the `norms` of
    *  `measured` name the acts of adoption too, and what displaces the section of one or of a law; 9 since `rulesStood`
-   *  does; 10 since that says by which days the case tells a rule, `actsStood` does, `derived` says what of a duty a record
+   *  does; 10 since that says by which days the case tells a rule, `actsStood` and `eventsStood` do, `derived` says what of a duty a record
    *  not shown tells otherwise, `calculations` how each read to the project, and `measured` goes by the project's own
    *  sight. One of form 9 is read still (`pinsOf`). */
   readonly form: 10;
@@ -191,6 +191,9 @@ export type Pins = {
     readonly event: string;
     readonly apart: boolean;
   }[];
+  /** The same of each event that the case tells of by itself: one of its timeline, with the finding beside which a conflict
+   *  would stand, and that of each connection which a finding of it cites (`isEventApart`). */
+  readonly eventsStood: readonly { readonly finding: string; readonly event: string; readonly apart: boolean }[];
   /** The place of the last act on any office by then (`lastOfficeAct`). */
   readonly officeAct: number;
   /** Every office whose act a determination of the case is of, on a finding of it or not, as it is read; `null` where
@@ -271,7 +274,10 @@ export function pinsOf(kept: C.CasePins): Pins | null {
   return value.form === 9 ? fromBefore(value as unknown as Before) : null;
 }
 type Without<List extends readonly unknown[], Key extends string> = readonly Omit<List[number], Key>[];
-type Before = Omit<Pins, "form" | "calculations" | "derived" | "grounds" | "rulesStood" | "actsStood"> & {
+type Before = Omit<
+  Pins,
+  "form" | "calculations" | "derived" | "grounds" | "rulesStood" | "actsStood" | "eventsStood"
+> & {
   readonly grounds: Omit<Grounds, "bodies"> | null;
   readonly calculations: Without<Pins["calculations"], "here">;
   readonly derived: Without<Pins["derived"], "by" | "apart">;
@@ -285,11 +291,16 @@ const fromBefore = (kept: Before): Pins => ({
   form: 10,
   findings: kept.findings.map((one) => ({ ...one, origins: null })),
   calculations: kept.calculations.map((one) => ({ ...one, here: null })),
-  derived: kept.derived.map((one) => ({ ...one, by: null, apart: null })),
+  // How a connection stood was told by the whole record.
+  derived: kept.derived.map((one) => ({
+    ...{ ...one, by: null, apart: null },
+    mark: one.target.kind === "occurrence" ? one.mark : null,
+  })),
   grounds: kept.grounds === null ? null : { ...kept.grounds, bodies: null, mark: null },
   measured: kept.measured.map((one) => ({ ...one, mark: null })),
   rulesStood: kept.rulesStood.map(({ norm, body, path }) => ({
     ...{ finding: null, norm, body, path, on: null, outcomeOf: null, apart: null },
   })),
   actsStood: [],
+  eventsStood: [],
 });

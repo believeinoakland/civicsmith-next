@@ -26,6 +26,7 @@ import { counselIn, type Found, filesOutdated, OF_THE_TEXT, peopleMoved, saidGon
 import { derivedMark } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
 import { apartInNothing, dutyApart, endKey } from "./ended.ts";
+import { isEventApart } from "./event-apart.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
@@ -535,11 +536,12 @@ export function goneSince(state: State, of: Pick<Looked, "draft" | "opens" | "ev
 }
 
 /** That something not open to all the project tells otherwise of a duty, a rule or an act than the case does no feed tells,
- *  since none is to tell of such a thing. A rule or an act of which it is another now than it was: the case states a
+ *  since none is to tell of such a thing. A rule, an act or an event of which it is another now than it was: the case states a
  *  conflict that is none, or doesn't state one. Of a duty that is known only of one that is none any more; whether another
  *  came to be, only the session of whoever prepared the case can read. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:g2hjvc — The disclosure reaches one level, and says so
 function apartMoved(
   looking: Looking,
   state: State,
@@ -555,7 +557,9 @@ function apartMoved(
   };
   for (const { question, leg, target, by, apart } of pins.derived) {
     if (target.kind !== "occurrence") continue;
-    const finding = pins.findings.find((one) => one.question === question)?.key;
+    const { key: finding = null, role = null } = pins.findings.find((one) => one.question === question) ?? {};
+    // The case states no conflict of a finding beneath its own, so whatever is told otherwise of its duty is told to nobody.
+    if (role === null) continue;
     const stated = document.chain.find((one) => one.key === finding)?.legs[leg];
     const due = stated !== undefined && "occurrence" in stated ? stated.occurrence.due : null;
     const now = looking.ask(() => dutyApart(state, project, { ...target, by, due }, today), null);
@@ -563,12 +567,15 @@ function apartMoved(
     const key = endKey(target);
     const isSaid = pins.conflicts.some((one) => one.candidate === key && one.finding === question);
     compared(`apart ${question} ${leg}`, apart, now);
-    // Of a conflict that none of the three told as the case was prepared, only judging it again tells.
+    // Of a conflict that none of the four told as the case was prepared, only judging it again tells.
     const none = apartInNothing(state, project, target);
     if (isSaid && apart !== none && now === none) moved(question);
   }
   for (const { finding, determination, ...act } of pins.actsStood)
     if (looking.ask(() => isActApart(state, project, act), act.apart) !== act.apart) moved(finding);
+  const whole = state.given.whole();
+  for (const { finding, event, apart } of pins.eventsStood)
+    if (looking.ask(() => isEventApart(state, whole, project, event), apart) !== apart) moved(finding);
   for (const [place, { finding, on, apart, ...rule }] of pins.rulesStood.entries()) {
     const now = looking.ask(
       () => (on === null ? isRuleEverApart(state, project, rule) : isRuleApart(state, project, rule, on)),

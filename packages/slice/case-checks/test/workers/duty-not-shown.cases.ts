@@ -1,26 +1,30 @@
 // What a case says of a cited duty where only a paper limited to another project shows that the law behind it began after the
-// day that set it running, or that the event which did was on another day: the duty as the project's own papers have it, and
+// day that set it running, that the event which did was on another day, or that its due day is counted by the closed days of
+// another office: the duty as the project's own papers have it, and
 // that a record not shown disagrees, whoever composes it; and nothing of the kind where everybody
 // may see that a law whose text is sold had ended.
 import assert from "node:assert/strict";
 import { openToTeam } from "@civicsmith/intake-withholding";
-import type { Id } from "@civicsmith/kernel-grammar";
 import { drawCaseId } from "@civicsmith/slice-publication";
+import { registerGoverningLines, registerOfficeReader } from "@civicsmith/substrate-calendar";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { holdPortion } from "@civicsmith/substrate-norms";
 import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
-import { askForDate, attest, chooseGoverning, holdEvent, holdEventFound } from "@civicsmith/substrate-time";
+import { lineKinds, officeReadAs, recordLine, seededOffice, seedOffices } from "@civicsmith/substrate-organisations";
+import { holdEvent, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { publicationOf } from "@civicsmith/world/slice-publication";
+import { calendarOf } from "@civicsmith/world/substrate-calendar";
+import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import * as C from "../../contract.ts";
 import { findingKey } from "../../src/chain.ts";
 import { pinsOf } from "../../src/pins.ts";
 import type { OnDuty } from "./ended-duty.ts";
 import { lookedAt } from "./judged-act.ts";
-import { conflicts, disclosed, repeals, stated, theirs } from "./rules-by.ts";
+import { conflicts, disclosed, repeals, saysIt, stated, theirs } from "./rules-by.ts";
 import { CODE, composed, drafted, finding, kept, normIn, pause, standard, wants, worded } from "./support.ts";
 import { world } from "./world.ts";
 
@@ -41,18 +45,6 @@ const known = async (w: World, on: string): Promise<string> => {
   const its = { kind: "meeting", status: "scheduled", where: null, concerns: [], within: null, attestation };
   return String((await w.done("ann", holdEvent, its as never)).id);
 };
-/** A paper, of one project alone, gives an event another day, and governs. */
-async function saysIt(w: World, event: string, on: string, only: Id<string>) {
-  const { document } = await bring(w, `It was on ${on}, as I was told.`, { limitedTo: [only] });
-  const passage = { document, extent: paragraph(0) };
-  const read = { passage, kind: "meeting", value: day(on), method: "typed" };
-  const { id: datedFact } = await w.done("ann", askForDate, read as never);
-  const { attestations } = await w.done("ann", attest, { event, attestation: { datedFact, passage } } as never);
-  const attestation = String(attestations.at(-1)?.id);
-  await w.done("ann", chooseGoverning, { event, attestation, reason: "It was written later." });
-  await w.settle();
-  return document;
-}
 const port = async (w: World) =>
   (await w.done("ann", createEntity, { kind: "office", label: "Port Office", aliases: [] })).entity;
 /** A finding that rests on a duty of the office under a law, and its case, composed as often as is asked. */
@@ -62,11 +54,13 @@ async function onDuty(
   {
     period = {},
     by,
+    due = { basis: "window", date: "date" in by ? day("2026-12-01") : null },
     isSold = false,
     looked = [],
   }: {
     readonly period?: { readonly start?: string; readonly end?: string };
     readonly by: object;
+    readonly due?: object;
     readonly isSold?: boolean;
     readonly looked?: readonly string[];
   },
@@ -85,7 +79,7 @@ async function onDuty(
       performance: { act: "Inspect every pier", moneyFacts: [], reaches: [] },
       source: { kind: "norm", norm, path },
       trigger: by,
-      due: { basis: "window", date: "date" in by ? day("2026-12-01") : null },
+      due: "after" in due ? { ...due, cites: passage } : due,
       ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [] },
       ...{ delegation: null, reviews: null, focus: null },
     },
@@ -207,6 +201,42 @@ export const Cases = casesObject({
         assert.deepEqual([wants(made), disclosed(made)], [wants(before), []], who);
         assert.ok(!JSON.stringify([made.evidence.facts, made.pins]).includes(hidden), who);
       }
+    },
+
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a line between offices, by such a paper alone, that has the duty counted by another office's closed days is the same conflict, and the day stands by the lines that the project has":
+    async (state, env) => {
+      const w = world(state, env);
+      const [calendar, organisations] = [calendarOf(w), organisationsOf(w)];
+      value(registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]));
+      const reader: Parameters<typeof registerOfficeReader>[1] = (ctx, named) => {
+        const office = officeReadAs(organisations, named);
+        return { office, rule: seededOffice(organisations, ctx, office)?.rule ?? null };
+      };
+      value(registerOfficeReader(calendar, reader));
+      const { created } = await w.done("ann", seedOffices, {});
+      const clerk = created.find(({ rule }) => rule.entry.startsWith("counterparties/Town Clerk/"))?.office;
+      const desk = await port(w);
+      // The clerk's office is closed on the Friday, a day on which the town's others work.
+      const by = { kind: "date", date: day("2026-08-13") };
+      const due = { basis: "rule", statedBy: "law", norm: null, after: { days: 1, count: "business" } };
+      const on = await onDuty(w, desk, { by, due });
+      const before = await on.compose();
+      assert.deepEqual([wants(before), disclosed(before), onLeg(before).due?.value], [[], [], "2026-08-14"]);
+      assert.deepEqual(lookedAt(w, kept(before)), [[], false]);
+
+      const { document: hidden } = await bring(w, "The desk is the clerk's.", { limitedTo: [DUES] });
+      await w.done("ann", recordLine, {
+        ...{ kind: "part_of", from: desk, to: clerk, role: null, capacity: null, title: null },
+        valid: { valid: { from: "2020-01-01", to: "2030-12-31", precision: "day", zone: "America/Halifax" } },
+        basis: { passage: { document: hidden, extent: paragraph(0) } },
+      } as never);
+      await w.settle();
+      assert.deepEqual(lookedAt(w, kept(before)), [[], true], "only whoever prepared it can read the duty again");
+      for (const who of ["ann", "bo"] as const) assert.equal(onLeg(await on.compose(who)).due?.value, "2026-08-14");
+      await disagrees(w, on, hidden);
+      assert.equal(onLeg(await on.compose()).due?.value, "2026-08-15");
     },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
