@@ -51,4 +51,4 @@ New, all passing: `substrate/analysis/test/stale-now.test.ts` (seven cases, four
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01RAN5ek8AVt25ReHpwgwjcU
+https://claude.ai/code/session_01RAN5emLqXA4pxo2NbwYpqX

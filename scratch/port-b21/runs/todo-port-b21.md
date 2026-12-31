@@ -1,3 +1,11 @@
 # Port B #21, begun 31 December 2026, 20:05 UTC (main d7a88c96c)
 - READY by check.sh. Bob's saved rules are loaded. Arch #38 (session_01RAN5enBp51PUcpZwEeX536) and Port #40 (session_01RAN5en3V25993cSKvoeRtB) told. Port's landing runs its list (14 of 25 at 19:53), lands by itself (land-one.sh), then starts Port #41.
 - Order by Arch #37 (19:13): claude/sm-b20-lasting first, then claude/sm-b20-kept.
+- 20:1x Port's landing 9889eb09c + main taken into sm-b20-lasting (90c94d5cf) and sm-b20-kept (d948895d7); types of both running (types-lasting.log, types-kept.log). Then lasting's list lowest first: fleet/keyholder, slice/ai-catalog, ai-accounts, ai-use, edge/words, ui/ai. No push to main before Port's landing.
+- n8qqnrppr step A + nvm8dm6fc: BUILDER going on claude/sm-b21-places (from sm-b20-kept d948895d7) -> p19/b21-places/
+- nm3f4yw4a: small BUILDER going on claude/sm-b21-standard (same base) -> p19/b21-standard/
+- lasting: types 112 ok; new files green at first run; six suites running (lasting-check.log); page owed/sm-b20-lasting.md (who must act) + dist/installer turbo.json declares its reads (its pass was never kept: a needless run in every ci) by me: READER going -> b20-lasting/read-5.md. pr.md there; open with open20.sh lasting AFTER Port's landing
+- nm3f4yw4a BUILT 10edf12cb (0 needless runs); READER going -> b21-standard/read-1.md; suite ui/subjects once, in the joint
+- 20:15 ARCH #38: the hold of 1313 has ENDED for what the design settles (1327, 1329, 1330, 1332; 9mfang; checked on main). OURS on branches: found/ai-exchange (18vwa4), found/ai-jobs (0cznyk) from claude/arch38-exchange (no common history: files carried over); then slice/assistant, found/ai-gate, fleet/agent. Free with it: n8qqnrppr step B, n7dwgtf13, nbtmhyvq1. Limits: no AI asked; product tells the approved 24; no team offered (3axwg0); nothing lands before Port's landing; answers put right by the program are COUNTED APART (qgtb4y7hc open with Bob). Tell Arch at 42% of context.
+- exchange: DRAWER going -> p19/b21-exchange/paper.md, branch claude/sm-b21-exchange (from sm-b20-kept)
+- sm-b20-kept takes sm-b20-lasting in before its first run (lasting lands first)
