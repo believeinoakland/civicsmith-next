@@ -207,6 +207,7 @@ function measuredBy(making: Making, finding: FindingUnmeasured, acts: Acts): Cha
   return legs.length < finding.legs.length ? null : { ...finding, legs };
 }
 
+type ActsJudged = Awaited<ReturnType<typeof officesOf>>;
 /** The findings and the chain, each `null` where it can't be stated; what each finding rests on; and every
  *  office whose act the case sets beside a rule, `null` where that can't be told. */
 export type ChainMade = {
@@ -215,6 +216,8 @@ export type ChainMade = {
   readonly strengths: ReadonlyMap<string, FrozenStrength>;
   readonly pins: readonly FindingPin[];
   readonly concerned: Pins["concerned"];
+  /** Whose act each determination of the case is of, and when that was; `null` where that can't be told. */
+  readonly acts: ActsJudged;
   /** Which findings it states, in which text. */
   readonly states: C.FindingStatedAs;
 };
@@ -296,7 +299,7 @@ export async function chainStated(
   if (chain === null || chain.length < order.length) {
     making.unread("chain");
     making.unread("findings");
-    return { findings: null, chain: null, strengths: worth, pins, concerned, states };
+    return { findings: null, chain: null, strengths: worth, pins, concerned, acts, states };
   }
   const members = [...chosen].flatMap(([id, { role }]): CaseFinding[] => {
     const finding = stated.get(id);
@@ -319,6 +322,7 @@ export async function chainStated(
     strengths: worth,
     pins,
     concerned,
+    acts,
     states,
   };
 }

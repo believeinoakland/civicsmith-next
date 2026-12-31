@@ -157,15 +157,25 @@ function citedAt(edition: Edition, { at, says }: Carried, named: Names): readonl
   const its = (there ?? []).filter((one) => (one.words ?? says) === says);
   return its.length === 0 ? null : its;
 }
-type Citing = { readonly key: string; readonly legs: readonly { readonly target: { readonly kind: string } }[] };
+type Citing = {
+  readonly key: string;
+  readonly legs: readonly {
+    readonly target: { readonly kind: string };
+    readonly standard?: { readonly citedAs: string };
+  }[];
+};
 /** Whether a disclosure is of no conflict of the record: it says that a record not shown tells otherwise whether the law
- *  behind a duty had ended. Its side is the leg that cites the duty, as no conflict's is. */
+ *  behind a duty had ended, or whether a rule was in force or bound the office. Its side is the leg that cites the duty, or
+ *  a determination, as no conflict's is; or a leg on a standard, by how that is cited, where a conflict has its words. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-export const isOfDuty = (
+export const isOfLaw = (
   { chain }: { readonly chain: readonly Citing[] },
-  { sides: [{ at }] }: { readonly sides: readonly [{ readonly at: Carried["at"] }, ...unknown[]] },
-): boolean =>
-  at.to === "leg" && chain.find(({ key }) => key === at.finding)?.legs[at.leg]?.target.kind === "occurrence";
+  { sides: [{ at, says }] }: { readonly sides: readonly [Pick<Carried, "at" | "says">, ...unknown[]] },
+): boolean => {
+  if (at.to !== "leg") return at.to === "determination";
+  const leg = chain.find(({ key }) => key === at.finding)?.legs[at.leg];
+  return leg?.target.kind === "occurrence" || (leg?.target.kind === "standard" && leg.standard?.citedAs === says);
+};
 
 /** Takes an edition, the sides a finding of it holds, one of its disclosures and every conflict that may bear on them,
  *  and returns those the disclosure may be of; and in `whole` those that it states with the words of both sides. */

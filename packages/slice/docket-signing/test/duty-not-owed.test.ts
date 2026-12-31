@@ -1,14 +1,23 @@
 // Which disclosures of an edition are of no conflict of the record, so that none is taken to be of another.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isOfDuty } from "../src/meant.ts";
+import { isOfLaw } from "../src/meant.ts";
 
-const legs = [{ target: { kind: "occurrence" } }, { target: { kind: "content" } }];
+const standard = { citedAs: "Harbour rules 3" };
+const legs = [
+  { target: { kind: "occurrence" } },
+  { target: { kind: "content" } },
+  { target: { kind: "standard" }, standard },
+];
 const edition = { chain: [{ key: "lease", legs }] };
+const side = (at: Parameters<typeof isOfLaw>[1]["sides"][0]["at"], says = "Every pier is inspected each year.") =>
+  isOfLaw(edition, { sides: [{ at, says }] });
 
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-test("a record not shown that tells otherwise whether a duty's law had ended is no conflict that a docket may owe", () => {
-  const leg = (n: number) => isOfDuty(edition, { sides: [{ at: { to: "leg", finding: "lease", leg: n } }] });
+test("a record not shown that tells otherwise whether a duty's law had ended, or how a rule stood, is no conflict that a docket may owe", () => {
+  const leg = (n: number, says?: string) => side({ to: "leg", finding: "lease", leg: n }, says);
   assert.deepEqual([leg(0), leg(1)], [true, false]);
-  assert.equal(isOfDuty(edition, { sides: [{ at: { to: "finding", finding: "lease" } }] }), false);
+  assert.deepEqual([leg(2, standard.citedAs), leg(2)], [true, false], "a conflict has the rule's own words");
+  assert.equal(side({ to: "determination", item: 0 }), true);
+  assert.equal(side({ to: "finding", finding: "lease" }), false);
 });

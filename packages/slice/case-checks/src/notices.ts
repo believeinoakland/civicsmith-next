@@ -325,7 +325,9 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
       const one = act === null ? null : acknowledgedAct(making.state, making.project, act);
       if (one === null) return [];
       const acknowledged = { by: one.by, at: one.at };
-      const apart = making.endsApart.find(({ key, question }) => key === candidate && question === finding);
+      const apart = [...making.endsApart, ...making.rulesApart].find(
+        ({ key, question }) => key === candidate && question === finding,
+      );
       const its = { conflict: candidate as never, ...(apart === undefined ? {} : { end: apart.end }) };
       return [{ finding: asQuestion(finding), ...its, stated: says, unseen, readInPart, acknowledged }];
     }),

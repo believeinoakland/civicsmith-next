@@ -104,8 +104,8 @@ export type Pins = {
   readonly out: readonly string[];
   readonly said: readonly SaidMark[];
   readonly sides: readonly SideHeld[];
-  /** The conflicts that bear on the case, a duty of whose law's end something not open to all the project tells otherwise
-   *  among them (`endKey`), each with its finding, by which acknowledgment the case states it, what it
+  /** The conflicts that bear on the case, a duty of whose law's end something not open to all the project tells otherwise,
+   *  or a rule of which it tells otherwise how it stood, among them (`endKey`, `ruleOfKey`), each with its finding, by which acknowledgment the case states it, what it
    *  says of it, whether the other side is out of the owner's sight, and whether more may stand in a side than was read. */
   readonly conflicts: readonly {
     readonly candidate: string;

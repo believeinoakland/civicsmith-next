@@ -39,7 +39,7 @@ const alikeOf = ({ given }: State, bodies: readonly string[]): readonly string[]
 const ANY_DAY = "2000-01-01";
 /** The norms by whose own force it is told whether the standard binds: each that leads to it, each law that imposes one of
  *  them and each act by which one was adopted; and each that displaces the section by which one of these does so. */
-function normsBehind({ given }: State, leads: readonly BindingTurnsOn[]): readonly NormId[] {
+export function normsBehind({ given }: State, leads: readonly BindingTurnsOn[]): readonly NormId[] {
   const over = leads
     .flatMap(({ provisions }) => provisions)
     .flatMap((one) => {

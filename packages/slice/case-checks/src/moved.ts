@@ -31,6 +31,7 @@ import { bearsOnMeasured, isTurned, isVersionOf, measuredMark } from "./measured
 import { observedOf } from "./observed.ts";
 import { contactsObserved, contactsTold, factStood } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
+import { bearsOnRules, isRuleStillApart, ruleOfKey } from "./rule-apart.ts";
 import { isLimited, maySeeAll, versionHeld } from "./seen.ts";
 import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
@@ -264,11 +265,13 @@ const TOLD: Told = {
     const isTexts = !isNamed && declared !== null && bearsOnText(state, declared, pins);
     if (isNamed || isVersion || isTexts === true) looking.move("standard_misstated", "standard_changed");
     looking.untold ||= isTexts === null || named.some((norm) => pins.out.includes(norm));
+    looking.untold ||= bearsOnRules(state, pins, named);
   },
   bindings: (looking, { pins }, entry, state) => {
     const isNamed = entry.norms.some((norm) => pins.norms.includes(norm));
     if (isNamed || pins.measured.some((one) => bearsOnMeasured(state, one, entry)))
       looking.move("standard_misstated", "standard_changed");
+    looking.untold ||= pins.rules.length > 0 && (entry.norms.length === 0 || bearsOnRules(state, pins, entry.norms));
   },
   // From a position that was purged the feed begins again, and tells of acts that the case was composed after.
   lens: (looking, { pins, draft, at }, entry) => {
@@ -554,7 +557,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
   }
-  // That something not open to all the project tells the end of a duty's law otherwise no feed tells.
+  // That something not open to all the project tells the end of a duty's law otherwise, or how a rule stood, no feed tells.
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   const today = instantAt(given.clock.now(), "second").slice(0, 10);
   for (const { question, target } of pins.derived) {
@@ -564,6 +567,11 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     );
     if (isSaid && !looking.ask(() => isStillApart(state, project, target.obligation, today), true))
       looking.moveOf("contradiction_undisclosed", "conflict_moved", question);
+  }
+  for (const { candidate, finding } of pins.conflicts) {
+    const rule = ruleOfKey(candidate);
+    if (rule !== null && !looking.ask(() => isRuleStillApart(state, project, rule, today), true))
+      looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
   }
   // An office corrected since, or whose correction was taken back, is another than the case names, though that was undone
   // since; and so may whether a standard binds the body measured be (`isTurned`).

@@ -226,7 +226,9 @@ export function bindingStated(
   // What went is told to the owner as their own sight has it, and is no part of the case.
   legLeft(making, at, bound.value.removed);
   const spans = spansOf(making, acts);
-  const told = boundOver(making, ask, leads, spans === null ? { day } : { acts: spans });
+  const on = spans === null ? { day } : { acts: spans };
+  making.measuredLegs.push({ ...at, ...ask, on });
+  const told = boundOver(making, ask, leads, on);
   if (told === null) return null;
   const when = spans === null ? ASKED_ON.today(day) : ASKED_ON.acts;
   if (told.answer === "undetermined")

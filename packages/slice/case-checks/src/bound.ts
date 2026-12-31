@@ -10,6 +10,7 @@ import {
   type BindingRead,
   type BindingTurnsOn,
   bindingTurnsOn,
+  binds,
   bindsWithout,
   bodiesAbove,
   daysToAsk,
@@ -18,6 +19,7 @@ import { type NormId, normDocuments, normOf, takenBack } from "@civicsmith/subst
 import { lineSeenBy, officeReadAs } from "@civicsmith/substrate-organisations";
 import { eventDocuments, limitedTo } from "@civicsmith/substrate-time";
 import type { Making } from "./making.ts";
+import { ownSight } from "./seen.ts";
 import type { State } from "./state.ts";
 
 /** Whether a document counts in a project: it is held and in use, and every member may see it, or it is limited to projects of which
@@ -85,12 +87,14 @@ const isAnotherDays = (basis: BindingBasis): boolean =>
 const isOutside = ({ restsOn }: BindingRead): boolean => restsOn.some((one) => "outside" in one);
 /** What a leg may say of a read: of what binds the body on another day it isn't said that it is a benchmark, but where, on
  *  the day of its act, the record shows the body to be outside it. */
-const answerOf = (read: BindingRead, isActs: boolean): BindingRead["answer"] =>
+export const answerOf = (read: BindingRead, isActs: boolean): BindingRead["answer"] =>
   read.answer === "benchmark" && read.restsOn.some(isAnotherDays) && !(isActs && isOutside(read))
     ? "undetermined"
     : read.answer;
 
-type Ask = { readonly norm: NormId; readonly body: EntityId };
+export type Ask = { readonly norm: NormId; readonly body: EntityId };
+/** The acts over which something is measured, or the one day. */
+export type On = { readonly acts: readonly Span[] } | { readonly day: string };
 /** What it turns on whether a norm binds a body, whatever counts; `null` where it can't be read. */
 export function turnsOn({ given }: State, { norm, body }: Ask): readonly BindingTurnsOn[] | null {
   const { bindings, organisations, whole } = given;
@@ -129,7 +133,7 @@ export function boundOver(
   making: Making,
   ask: Ask & { readonly path: PortionPath | null },
   leads: readonly BindingTurnsOn[],
-  on: { readonly acts: readonly Span[] } | { readonly day: string },
+  on: On,
 ): Bound | null {
   const { bindings, whole } = making.state.given;
   const counts: Is = (document) => countsIn(making, document);
@@ -143,6 +147,10 @@ export function boundOver(
     if (all?.ok !== true || going?.ok !== true) return null;
     const answer = answerOf(going.value, isActs);
     if (answer !== answerOf(all.value, isActs)) return UNTOLD;
+    // Whatever the project's own papers leave open is as open here: a paper of another project may give the day on which a
+    // law began, or say that it was known to be in force, and its text alone is asked of above.
+    const own = binds(bindings, ownSight(making.state, making.project), { ...ask, date });
+    if (!own.ok || own.value.answer === "undetermined") return UNTOLD;
     reads.push({ ...going.value, answer } as BindingRead);
   }
   const [first] = reads;
