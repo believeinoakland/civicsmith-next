@@ -1,8 +1,8 @@
 // How a thing that a project's work names stands to a call, and whether everybody may see it.
-import type { Id } from "@civicsmith/kernel-grammar";
-import type { Sight } from "@civicsmith/kernel-ops";
+import { type Id, parseId } from "@civicsmith/kernel-grammar";
+import type { CallContext, Sight } from "@civicsmith/kernel-ops";
 import { focusOf, heldAndVisible, purgedBundle, type RecordHold, wholeRestriction } from "@civicsmith/kernel-record";
-import { questionInRaisedWords } from "@civicsmith/slice-inquiry";
+import { INQUIRY_ID, questionSeen as isQuestionTold, questionInRaisedWords } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./gate.ts";
 import { State } from "./state.ts";
@@ -29,11 +29,17 @@ function sharedRecord(state: State): RecordHold {
   return any === undefined ? state.given.record : state.record(any);
 }
 
+/** Whether a thing that the record lets a call see is a question that still stands in an AI's words, and the call may not
+ *  be told them. The record knows nothing of that. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+const isKeptQuestion = ({ given }: State, ctx: CallContext, thing: Id<string>): boolean =>
+  parseId(INQUIRY_ID, thing).ok && !isQuestionTold(given.inquiries, ctx, thing);
+
 export const thingsSeen: typeof C.thingsSeen = (stances, ctx, things) => {
   const state = State.of(stances);
   const record = sharedRecord(state);
   return things.map((thing) => {
-    if (heldAndVisible(record, ctx, thing).ok) return "seen";
+    if (heldAndVisible(record, ctx, thing).ok) return isKeptQuestion(state, ctx, thing) ? "withheld" : "seen";
     if (heldAndVisible(record, state.given.whole(), thing).ok) return "withheld";
     if (isUntold(record, thing)) return "untold";
     const limitedTo = wholeRestriction(record, thing);

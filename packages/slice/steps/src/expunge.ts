@@ -141,10 +141,11 @@ function wherever(state: StepsState, step: string, words: readonly string[]) {
     left: proposals.filter((row) => row.gone === 1).map((row) => String(row.proposal)),
   };
 }
-/** Takes a proposal's words, but for what an AI wrote beneath the step's own, which is kept where nobody is shown it. */
+/** Takes a proposal's words, but for what an AI wrote beneath the step's own, which is kept where nobody is shown it. Why
+ *  the member had set it aside themselves is their own, and goes. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 function leave(clearing: Clearing, one: Proposal, bundle: string | null): Judged<true, HoldInPlace | HoldUnknown> {
-  const rest = restOf(one);
+  const rest = restOf(one.asideBy?.by === clearing.by ? { ...one, reason: null } : one);
   const cleared = clear(clearing, PROPOSAL_WORDS, { proposal: one.proposal });
   if (cleared.ok && rest !== null)
     runIn(
@@ -251,9 +252,13 @@ export async function expungeRun(
   const isConfidential = ground.ground === "confidential";
   if (bundle === null || left.length > 0 || proposals.some((one) => restOf(one) !== null)) {
     const isKept = ({ stands }: HoldAnswer) => isConfidential && stands !== false;
+    // One that names what the member may not see is as one not there, so nothing says that it bars the act.
     const isTold = () =>
       wherever(state, id, read.value.words).proposals.some(
-        (one) => restOf(one) !== null && readsAllOf(state, ctx, one),
+        (one) =>
+          restOf(one) !== null &&
+          readsAllOf(state, ctx, one) &&
+          proposalSeen(new Eyes(state, ctx), one.proposal) !== null,
       );
     const done = await askHold(state.given.store, { form: "whole" }, (hold): Done | null => {
       if (!isKept(hold)) return removing(false)(hold);

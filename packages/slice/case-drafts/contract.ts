@@ -1399,7 +1399,8 @@ export type WordsPlace =
  *  judges first, and the caller takes the evidence away, which `CopyKeeper` is not asked to do from here. As
  *  confidential, an AI's own words in a proposal, with why it was set aside, go only by an answer for the whole store
  *  (`runWordsAt`): by one for the project the call is refused as `hold_unknown` where the caller is told them, and else
- *  they stay, and nothing says so. A throw or a refusal undoes the whole act. */
+ *  they stay, and nothing says so: the proposal is then as one gone to whoever may not be told all of it, and one that was
+ *  open, of an account that goes, to everybody. A throw or a refusal undoes the whole act. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

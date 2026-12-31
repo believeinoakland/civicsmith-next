@@ -55,6 +55,8 @@ export type Tells = (held: Held) => Held | null;
 export function tellingTo({ state }: Shelf, ctx: CallContext): Tells {
   const told = proposalsTold(state.given.work, ctx, DRAFTING_FREE_WORDS);
   return (held) => {
+    // What a hold kept as somebody removed it is as gone to whoever may not see all that it rests on.
+    if (held.isLeft && told(held, ANY_WORDS) !== ANY_WORDS) return null;
     const one = told(held, { proposal: plain(held.proposal), aside: held.aside }, held.theirs ? AS_THEIRS : null);
     return one === null ? null : { ...held, proposal: one.proposal as unknown as C.Drafting, aside: one.aside };
   };

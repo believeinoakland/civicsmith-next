@@ -24,7 +24,7 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import type { SuggestedAccount, SuggestedVersionReader } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
-import { tellingTo } from "./free-words.ts";
+import { readsAllOf, tellingTo } from "./free-words.ts";
 import { sameThing } from "./legs.ts";
 import { runIn, type State, seesProject } from "./state.ts";
 import { SAID_AGAINST, SUGGESTED } from "./tables.ts";
@@ -38,6 +38,9 @@ export type Account = {
   readonly derivedFrom: string | null;
   readonly drafted: DraftMark | null;
   readonly legs: readonly HeldLeg[];
+  /** Whether what a member removed would have taken it whole, but for what a hold elsewhere in the team keeps of the AI's
+   *  words: from then on it is told only to whoever may be told all of those. */
+  readonly isLeft?: boolean;
 };
 export type Suggested = Account & {
   readonly n: number;
@@ -202,6 +205,11 @@ function keptBy(
   return told === null ? null : { one: told, question: question.value };
 }
 
+/** Whether the call may be told whatever words an account of which a version was made holds, and that its row is kept, as
+ *  `keptBy` has it: of any other nobody may learn from a refusal that it is. */
+export const isToldAll = (state: State, ctx: CallContext, one: Suggested): boolean =>
+  (one.taken === null || one.aside !== null) && suggestedSeen(state, ctx, one) && readsAllOf(state, ctx, one);
+
 /** Accounts of a question, or of any, no member has decided on that the call sees, or with `aside` those set aside, taken
  *  up since or not, in the order of their proposals' ids, from one on: that one may have been taken up or expunged since, and what follows it is the same. */
 export function* openAfter(
@@ -263,6 +271,12 @@ export function keepSuggested(tx: Transaction, one: Omit<Suggested, "n" | "aside
     sql`INSERT INTO ${SUGGESTED} (proposal, question, request, run, over_project, held_to, by_actor, machine, at, sent, account) VALUES (${one.proposal}, ${one.question}, ${one.request}, ${one.run}, ${one.over}, ${one.isHeldTo ? 1 : 0}, ${one.by}, ${one.machine ? 1 : 0}, ${one.at}, ${sent}, ${account})`,
   );
 }
+/** Keeps of an account that it is left so, as `Account` has it. */
+export const leaveSuggested = (tx: Transaction, proposal: WorkProposalId): void =>
+  void runIn(
+    tx,
+    sql`UPDATE ${SUGGESTED} SET account = json_set(account, '$.isLeft', json('true')) WHERE proposal = ${proposal}`,
+  );
 /** Lets an account go, once the question holds it; of one that had been set aside both acts stay, and one of which an
  *  owner said whether it speaks against a claim stays as it was suggested. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
