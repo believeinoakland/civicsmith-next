@@ -280,9 +280,18 @@ export class Permission {
   // canon:r39y0h — The final panel shows the address, the one-time password and the probe credential, once, and no credential appears anywhere else
   #without(said: string | null, secrets: readonly string[]): string | null {
     if (said === null) return null;
-    const all = [this.#token, ...secrets];
-    const rest = all.reduce((text, secret) => text.replaceAll(secret, "…"), said);
-    return all.some((secret) => hasPartOf(rest, secret)) ? null : rest.slice(0, SAID_MOST);
+    const all = [this.#token, ...secrets].sort((one, other) => other.length - one.length);
+    const without = (text: string, some: readonly string[]): string =>
+      some.reduce((rest, secret) => rest.replaceAll(secret, "…"), text);
+    // The longest first, and those too short to have a part once no part of a longer one stands: a short one taken out of
+    // the midst of another would leave pieces of it that nothing knows again.
+    const isLong = (secret: string): boolean => secret.length >= PART;
+    const rest = without(said, all.filter(isLong));
+    if (all.some((secret) => hasPartOf(rest, secret))) return null;
+    return without(
+      rest,
+      all.filter((secret) => !isLong(secret)),
+    ).slice(0, SAID_MOST);
   }
 }
 

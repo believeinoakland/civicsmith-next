@@ -13,13 +13,14 @@ const NEWER = "made-up-of-a-newer-setting-0123456789";
  *  no page had as this was written. */
 const THEIRS: Set = {
   ...{ internal_id: "59bbdef5-49fc-4cc1-a2bc-ea6c027dc7b9", created_at: "2045-12-01T00:00:00Z", store_id: "store-1" },
-  ...{ is_default: false, fedramp_mode: "prefer" },
+  ...{ is_default: false, fedramp_mode: "prefer", account_tag: "1".repeat(32) },
   ...{ authentication: true, cache_invalidate_on_update: false, rate_limiting_interval: 60, rate_limiting_limit: 100 },
   ...{ rate_limiting_technique: "sliding", byok_only: true, zdr: true, log_management: 100_000, retry_delay: null },
   spend_limits: { enabled: true, rules: [{ id: "monthly", limit: 50, limitType: "cost", window: 2_592_000 }] },
   guardrails: { prompt: { S1: "BLOCK" }, response: {} },
   otel: [{ url: "https://collector.example/v1", headers: { "x-key": HEADER }, content_type: "json" }],
-  a_newer_setting: { presents: [NEWER] },
+  // Its first text is a piece of the other two that are secret, and takes neither apart in what is shown.
+  a_newer_setting: { kind: "up", presents: [NEWER] },
 };
 
 /** A copy that is there and claimed, whose team set its gateway, and a release that sets one thing there otherwise. */
@@ -57,7 +58,7 @@ test("an update sets what its release says of a gateway, and all else there stay
   assert.equal(put.length, 1);
   const said: unknown = await there(put[0]).json();
   // It isn't told what is Cloudflare's to set, nor the store, which stays where it isn't said.
-  for (const name of ["id", "internal_id", "created_at", "store_id", "is_default", "fedramp_mode"])
+  for (const name of ["id", "internal_id", "created_at", "store_id", "is_default", "fedramp_mode", "account_tag"])
     assert.ok(!Object.hasOwn(Object(said), name), name);
 });
 

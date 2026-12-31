@@ -38,9 +38,10 @@ export async function gatewayAt<Code extends string>(by: Service<Code>, outside:
   } as const;
 }
 /** What a gateway says of itself and an update doesn't take. All else is a setting, one that this build doesn't know
- *  among them. https://developers.cloudflare.com/api/ai-gateway/gateways/methods/get/ */
+ *  among them. https://developers.cloudflare.com/api/ai-gateway/gateways/methods/get/ ; the account's two ids that page
+ *  no longer has, and Cloudflare's own client does (npm `cloudflare` 4.5.0, `AIGatewayGetResponse`). */
 const NOT_SET: ReadonlySet<string> = new Set([
-  ...["id", "internal_id", "created_at", "modified_at", "is_default"],
+  ...["account_id", "account_tag", "id", "internal_id", "created_at", "modified_at", "is_default"],
   ...["secret_name_format", "secret_name_prefix", "fedramp_level", "fedramp_mode"],
 ]);
 

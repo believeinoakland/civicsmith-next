@@ -38,8 +38,10 @@ const OPTIONAL = [
   ...["stripe", "workers_ai_billing_mode", "zdr"],
 ];
 
-/** A gateway as it is read, by https://developers.cloudflare.com/api/ai-gateway/gateways/methods/get/. */
+/** A gateway as it is read, by https://developers.cloudflare.com/api/ai-gateway/gateways/methods/get/, and the tag of its
+ *  account, which Cloudflare's own client has beside that. */
 export const gatewayOf = (naming: "id" | "internal_id", store: string | null = STORE_AT.store): Settings => ({
+  account_tag: STORE_AT.account,
   id: STORE_AT.gateway,
   internal_id: INTERNAL_ID,
   created_at: "2045-12-01T00:00:00Z",
@@ -182,8 +184,8 @@ export function cloudflare(
       const put = asked as Settings;
       if (REQUIRED.some((name) => put[name] === undefined)) return no(400);
       const { id, internal_id, created_at, is_default, secret_name_format, secret_name_prefix } = account.gateway;
-      const { store_id, authentication } = account.gateway;
-      const fixed = { id, internal_id, created_at, is_default, secret_name_format, secret_name_prefix };
+      const { account_tag, store_id, authentication } = account.gateway;
+      const fixed = { account_tag, id, internal_id, created_at, is_default, secret_name_format, secret_name_prefix };
       // Beside what the page has, it takes a setting that it told of itself: one newer than the page.
       for (const name of Object.keys(put)) {
         const isNewer = Object.hasOwn(account.gateway, name) && name !== "modified_at" && !Object.hasOwn(fixed, name);

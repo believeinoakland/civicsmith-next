@@ -246,7 +246,10 @@ export function goneFrom(rest: string, { stores, gateways, containers, files }: 
  *  where they are left out, and nothing of the other settings: here those are lost, and what is no setting stays.
  *  https://developers.cloudflare.com/api/ai-gateway/gateways/methods/update/ */
 function updated(before: Set, asked: Set): Set {
-  const STAYS = ["id", "internal_id", "created_at", "is_default", "fedramp_mode", "store_id", "authentication"];
+  const STAYS = [
+    ...["account_tag", "id", "internal_id", "created_at", "is_default", "fedramp_mode"],
+    ...["store_id", "authentication"],
+  ];
   return { ...Object.fromEntries(Object.entries(before).filter(([name]) => STAYS.includes(name))), ...asked };
 }
 

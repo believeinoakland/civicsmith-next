@@ -21,9 +21,10 @@ const isSet = (there: Fields, { settings }: Gateway): boolean =>
  *  a setting, one that this build doesn't know among them: it is sent back as it stands, since Cloudflare says of the
  *  store and of `authentication` alone that one left out stays. Should Cloudflare not take it back, nothing is changed
  *  and the work says so, where a setting left out would be lost without a word.
- *  https://developers.cloudflare.com/api/ai-gateway/gateways/methods/get/ and .../methods/update/ */
+ *  https://developers.cloudflare.com/api/ai-gateway/gateways/methods/get/ and .../methods/update/ ; the account's two ids
+ *  that page no longer has, and Cloudflare's own client does (npm `cloudflare` 4.5.0, `AIGatewayGetResponse`). */
 const NOT_SET: ReadonlySet<string> = new Set([
-  ...["id", "internal_id", "created_at", "modified_at", "is_default", "store_id"],
+  ...["account_id", "account_tag", "id", "internal_id", "created_at", "modified_at", "is_default", "store_id"],
   ...["secret_name_format", "secret_name_prefix", "fedramp_level", "fedramp_mode"],
 ]);
 
