@@ -173,7 +173,7 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
     return answer([...barred(bars.filter((bar) => RECEIPT_BARS.has(bar))), ...again], NOTHING_GOES, told);
   }
   const says = statedTo(state, ctx, held);
-  const publicBy = says === null ? null : publicSaid(state, ctx, held, says);
+  const publicBy = says === null ? null : publicSaid(state, held, says);
   const its = mayGo(documents, ctx, weighed.document, asked, saidOf(says), publicBy);
   return its.may ? answer([...own, ...again], its, told) : answer([...its.why, ...own, ...again], NOTHING_GOES);
 };

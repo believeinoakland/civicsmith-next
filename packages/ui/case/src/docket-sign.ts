@@ -44,6 +44,7 @@ import {
   finished,
   owns,
 } from "./docket-seen.ts";
+import { printedSaid } from "./docket-stating.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import {
   asked,
@@ -201,9 +202,7 @@ function toldOf(view: DocketView, { told: its }: Prepared): readonly View[] {
           member(copy.publicBy.member),
           called("address" in copy.publicBy.where ? copy.publicBy.where.address : copy.publicBy.where.office),
         ),
-    copy == null || copy.printed === null || (copy.publicBy !== null && copy.printed.is === "public")
-      ? null
-      : said(codeWord("docket.home-details-printed", copy.printed.is)),
+    copy == null || copy.printed === null ? null : printedSaid(copy.printed),
     its.pointsToOriginal ? said("screen.docket.told-original") : null,
     its.otherForms.length === 0 ? null : said("screen.docket.told-other-forms"),
     ...its.otherForms.map((one) => line(identifier(one.material), editions(one.editions))),

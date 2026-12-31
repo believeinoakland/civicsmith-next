@@ -140,13 +140,13 @@ export const Cases = casesObject({
     // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
     const where = { office: "The clerk's counter" };
     assert.deepEqual(
-      await unprepared(w, disclosing(of, document, null, { is: "public", where: { address: "there" } })),
+      await unprepared(w, disclosing(of, document, null, { is: "public", where: { address: "there" }, home: "none" })),
       {
         code: "text_malformed",
         tells: [["field", "public_at"]],
       },
     );
-    const open = await prepared(w, disclosing(of, document, null, { is: "public", where }));
+    const open = await prepared(w, disclosing(of, document, null, { is: "public", where, home: "none" }));
     assert.deepEqual(
       open.told.copy?.publicBy,
       { member: actor("bo"), where },

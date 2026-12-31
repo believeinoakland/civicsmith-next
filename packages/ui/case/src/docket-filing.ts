@@ -43,7 +43,7 @@ import {
   statedIn,
 } from "./docket-seen.ts";
 import { preparing, publicReason, reasonGiven } from "./docket-sign.ts";
-import { beginsAs, beginsKept, gotAt, type Preset, stated, statingForm } from "./docket-stating.ts";
+import { beginsAs, beginsKept, gotAt, type Preset, printedSaid, stated, statingForm } from "./docket-stating.ts";
 import { OPS, type Taken } from "./ops.ts";
 import {
   asked,
@@ -126,8 +126,9 @@ function says(states: FilingStated): View {
       : [
           "screen.docket.printed",
           line(
-            said(codeWord("docket.home-details-printed", ours.printed.is)),
+            ours.printed.is === "public" ? said(codeWord("docket.home-details-printed", "public")) : null,
             ours.printed.is === "public" ? called(gotAt(ours.printed.where)) : null,
+            printedSaid(ours.printed),
           ),
         ],
     states.kind === "response" && states.inPlaceOf !== null

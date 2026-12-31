@@ -25,5 +25,14 @@ export const docketHomeDetailsPrinted = vocabulary<Codes<At<DocketDocuments.Home
     "It is itself a redacted copy, or a photo with areas marked, and every person's home address and phone number in it is covered.",
   to_cover: "A person's home address or phone number in it still has to be covered.",
   private_list: "It lists private persons with their race, sex, age or the like, so it can't be published.",
-  public: "Anybody can get it, so it goes with all that it says of people.",
+  public: "Anybody can get it. A person's home address and phone number are covered in it all the same.",
+});
+
+/** What stands of anyone's home in a document that anybody can get, as a member says: asked beside where, and in no way
+ *  whether it is a list of private persons, which then goes. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const docketHomeDetailsPublic = vocabulary<Codes<At<DocketDocuments.HomeDetailsPrinted, "home">>>()({
+  none: "No person's home address or phone number stands in it (an office's is fine).",
+  covered: "It is a redacted copy, or a photo with the address or number marked, and each of these is covered in it.",
+  to_cover: "A person's home address or phone number in it still has to be covered.",
 });

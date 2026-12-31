@@ -19,7 +19,6 @@ import { actor, type CallerName, DUES, TIPS, value } from "@civicsmith/world-doc
 import { held } from "@civicsmith/world-published/publishers";
 import {
   arrivalsToName,
-  type FilingStated,
   filingsFitting,
   type MayPublish,
   mayPublish,
@@ -48,14 +47,6 @@ const whyNot = (answer: MayPublish): readonly string[] =>
     : answer.why.map((one) => ("bar" in one ? one.bar : "unlawful" in one ? "unlawful" : "weigh_again")).sort();
 type Goes = Extract<MayPublish, { readonly may: true }>;
 const goes = (answer: MayPublish): Goes => (answer.may ? answer : assert.fail(JSON.stringify(answer.why)));
-
-/** A photo that says who made it. */
-const SIGN = Uint8Array.from(
-  atob(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACnRFWHRBdXRob3IAQW5u98X+7wAAAA1JREFUeNpjZPjPUA8AA4YBgFo0fWsAAAAASUVORK5CYII=",
-  ),
-  (one) => one.charCodeAt(0),
-);
 
 export const Cases = casesObject({
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -417,61 +408,5 @@ export const Cases = casesObject({
       code: "document_unknown",
       items: [document],
     });
-  },
-
-  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
-  "a document goes as it is once a member says where anybody can get it, with who first said so": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const paper = await w.fetched("roll?sig=1", "Kim Lee, 41, lives at 12 Elm Street.\n");
-    const at = (where: object) => ({ is: "public", where }) as never;
-    const said = (where: object) => w.states("disclosure", { printed: at(where) });
-    const office = { office: "The clerk's counter" };
-    for (const where of [
-      { address: "the clerk's page" },
-      { address: "https://ann:key@city.example.org/roll" },
-      { office: " " },
-    ])
-      assert.equal(await w.filing(said(where), w.on(paper)), "text_malformed");
-    const { filing } = await w.file(said(office), w.on(paper));
-    assert.deepEqual((await w.shown(filing)).bars, []);
-    const publicBy = async () => goes(await judge(w, { filing, as: "whole" })).file?.publicBy;
-    assert.deepEqual(await publicBy(), { member: actor("ann"), where: office });
-    // Whoever states the rest anew only repeats it; whoever names another place says it anew.
-    const restate = async (states: FilingStated) => {
-      const { seen } = await w.shown(filing, "bo");
-      await w.done("bo", restateFiling, { filing, seen, states: states as never, why: "It says more.", copy: null });
-    };
-    await restate({ ...said(office), says: "Two of us worked for the Port." });
-    assert.deepEqual(await publicBy(), { member: actor("ann"), where: office });
-    const page = { address: "https://city.example.org/roll" };
-    await restate(said(page));
-    assert.deepEqual(await publicBy(), { member: actor("bo"), where: page });
-
-    // Of an owner's own it is the owner's word, and one that can't be kept is not said.
-    const owners = (where: object): ToPublish => ({
-      ...{ document: paper, case: w.edition.case, by: actor("bo"), origin: null },
-      printed: at(where),
-    });
-    assert.deepEqual(goes(await judge(w, owners(office))).file?.publicBy, { member: actor("bo"), where: office });
-    assert.deepEqual(whyNot(await judge(w, owners({ office: "" }))), ["home_not_looked_for"]);
-    // That an office gives it opens no private link to the original, where a copy goes in its place; the very link that a
-    // member says is open to anybody is given.
-    const link = "https://city.example.org/sign.png?sig=1";
-    w.pages.set(link, { type: "image/png", body: SIGN });
-    const photo = await w.fetchedAt(link);
-    for (const place of [office, { address: link }]) {
-      await w.done("ann", markPhoto, { document: photo, areas: [], lists: null, publicAt: place });
-      await w.pass(1000);
-      const { captured, file } = goes(await judge(w, { ...owners(office), document: photo } as ToPublish));
-      assert.deepEqual([captured?.sealed, file?.publicBy], [true, { member: actor("ann"), where: place }]);
-      assert.equal(captured?.origin.includes("a private link"), place === office);
-      assert.equal(captured?.origin.includes("sig=1"), place !== office);
-    }
-    // The record's own finding goes before anybody's word.
-    const open = { ...owners(office), document: await w.fetched("open", w.letter()) } as ToPublish;
-    assert.equal(goes(await judge(w, open)).file?.publicBy, null);
   },
 });

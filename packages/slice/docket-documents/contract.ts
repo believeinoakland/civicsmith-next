@@ -114,12 +114,14 @@ export const nameCompared: (name: string) => string = nameComparedImpl;
  *  - `to_cover`: a person's home address or telephone number stands in it. A redacted copy is to stand in its place
  *    (`restateFiling` of `slice/docket`), or, of a photo, its area is to be marked;
  *  - `private_list`: it lists private persons by race, sex, age or the like. Then no copy of it goes;
- *  - `public`: in place of these, that anybody can get it, and where. It then counts as public: nothing it prints holds
- *    it. Nobody checks this, and an owner is told who said it, and where, before they sign (`PublicBySaid`). A photo's
- *    mark says it for the areas to cover (`markPhoto` of `slice/renditions`): said here alone, those stay covered.
+ *  - `public`: that anybody can get it, and where; and beside it, in `home`, one of the first three, or `null` where
+ *    nobody has looked for a home address or a number yet, which holds it. That it lists private persons then doesn't
+ *    hold it, and its docket entry says where the original can be got. Nobody checks this, and an owner is told who said
+ *    it, and where, before they sign (`PublicBySaid`).
  *
- *  Of a document that was public by the record (`wasPublic`), or a photo by its mark (`photoSaid`, both of
- *  `slice/renditions`), none of this holds it, and nobody need say it.
+ *  A photo's mark says too that anybody can get it (`markPhoto` of `slice/renditions`). Then the copy that goes covers
+ *  the areas marked as home details and no other, and one of the first three is asked for here all the same. Of a
+ *  document that was public by the record (`wasPublic`, there too) none of this holds it, and nobody need say it.
  *
  *  Said of any other document, or of a photo in whose copy nothing is covered, `covered` is read as `to_cover`. Nothing
  *  here looks for these: a member does. */
@@ -127,7 +129,7 @@ export const nameCompared: (name: string) => string = nameComparedImpl;
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type HomeDetailsPrinted =
   | { readonly is: "none" | "covered" | "to_cover" | "private_list" }
-  | { readonly is: "public"; readonly where: WhereToGet };
+  | { readonly is: "public"; readonly where: WhereToGet; readonly home: "none" | "covered" | "to_cover" | null };
 
 /** What is said of a document beside it: where it came from, as the public docket is to say it, `null` for the address
  *  it was captured at; and, of what the team adds, what it prints of anyone's home, `null` where nobody has looked. Of
@@ -326,7 +328,7 @@ export const weighDocument: (
 export const knownNow: (documents: DocketDocuments, weighed: DocumentWeighed, asked: DocumentAsked) => DocumentsKnown =
   knownNowImpl;
 
-/** Who said that anybody can get what goes, and where, so that nothing it tells of people keeps it back: of a photo by
+/** Who said that anybody can get the original of what goes, and where, which nothing in the record shows: of a photo by
  *  its mark; else of a filing's document, the first since whom the filing has said so of it, whoever restated the rest;
  *  or of an owner's own, that owner. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
@@ -336,13 +338,14 @@ export type PublicBySaid = { readonly member: Actor; readonly where: WhereToGet 
  *  - `brings`: the document whose captured copy the entry states, carried or not, as `EntryFacts` of
  *    `slice/public-docket` is given it;
  *  - `captured`: that copy exactly as the entry states it, its fingerprint sealed where another file goes in its place,
- *    and, where none is carried, of every document that a case would state by a sealed one alone;
+ *    and, where none is carried, of every document that a case would state by a sealed one alone; and, of anything
+ *    carried but a response, where anybody can get the original, as `publicBy` has it;
  *  - `file`: the file the entry carries, by its digest and size; whether it was fetched signed in, or that can't be
  *    told, so that it may hold a key to that session; and whether someone supplied it, or that can't be told, as where
  *    what it was made from is held no more; and, of what the record doesn't show to have been public, who said that
  *    anybody can get it, `null` where nobody did. `null` where none is carried, as for a reaction. A response goes as it
  *    was sent. Of a statement whose file a member supplied, and of a document the team adds, it is the copy that a case
- *    would carry. */
+ *    would carry, but of a photo public by a member's mark alone (`HomeDetailsPrinted`). */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
 export type DocumentGoes = {

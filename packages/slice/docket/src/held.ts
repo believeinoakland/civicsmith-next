@@ -299,23 +299,20 @@ export function statedTo(state: State, ctx: CallContext, held: Held): C.FilingSt
   return { ...head, ...rest, from, received, contests, where } as C.FilingStated;
 }
 
-/** Who said that anybody can get the document in force of a filing that states it: whoever has restated the
- *  rest since repeats that word, and the first of them to give it is the one told. `null` where it isn't stated. */
+/** Who said that anybody can get the document of a filing that states it: the first of those who said so with the same
+ *  place, over all that restated the rest since, what is said of homes in it among that, and over a redacted copy that
+ *  took its place. `null` where it isn't stated. It reads words that the call may not be told, and gives none of them:
+ *  that somebody restated the filing its history tells anyhow. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
-export function publicSaid(
-  state: State,
-  ctx: CallContext,
-  { filing, stated }: Held,
-  says: C.FilingStated,
-): Actor | null {
+export function publicSaid(state: State, { filing }: Held, says: C.FilingStated): Actor | null {
   if (!("printed" in says) || says.printed?.is !== "public") return null;
+  const place = JSON.stringify(says.printed.where);
   let member: Actor | null = null;
-  for (const { act, document, by_actor } of state.rows(
-    sql`SELECT s.act, s.document, a.by_actor FROM ${STATED} s JOIN ${ACT} a ON a.filing = s.filing AND a.act = s.act WHERE s.filing = ${filing} ORDER BY s.act DESC`,
+  for (const { by_actor, words } of state.rows(
+    sql`SELECT a.by_actor, w.words FROM ${STATED} s JOIN ${ACT} a ON a.filing = s.filing AND a.act = s.act LEFT JOIN ${WORDS} w ON w.filing = s.filing AND w.act = s.act AND w.part = ${"states"} WHERE s.filing = ${filing} ORDER BY s.act DESC`,
   )) {
-    const text = document === stated.document ? wordsTold(state, ctx, filing, Number(act), "states") : null;
-    const printed = text === null ? null : ((JSON.parse(text) as StatedWords).printed ?? null);
-    if (JSON.stringify(printed) !== JSON.stringify(says.printed)) break;
+    const printed = words === null ? null : ((JSON.parse(String(words)) as StatedWords).printed ?? null);
+    if (printed?.is !== "public" || JSON.stringify(printed.where) !== place) break;
     member = String(by_actor) as Actor;
   }
   return member;

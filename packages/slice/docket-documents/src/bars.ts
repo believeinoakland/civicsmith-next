@@ -31,9 +31,10 @@ const copyBar = (carried: Carried | null): C.DocumentBar | null =>
 const isTeams = (as: C.GoesAs): boolean => as === "outcome" || as === "disclosure";
 
 /** What a document that the team adds prints of anyone's home, as far as that bars it, and that it lists private persons:
- *  nothing of either where it was public, by the record or as a member said, of a photo by its mark too. `covered` is
- *  taken for so of a redacted copy, and of a photo in whose copy something is covered; of anything else it says that
- *  something isn't. */
+ *  nothing of either where it was public by the record. A member's word that anybody can get it, a photo's mark too, lets
+ *  such a list go and nothing else: of homes it is asked all the same, and an answer from before that was asked is none.
+ *  `covered` is taken for so of a redacted copy, and of a photo in whose copy something is covered; of anything else it
+ *  says that something isn't. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 function printedBar(
@@ -42,16 +43,18 @@ function printedBar(
   printed: C.HomeDetailsPrinted | null,
   copies: Copies,
 ): C.DocumentBar | null {
-  if (photoSaid(state.given.renditions, document).publicBy !== null) return null;
+  const by = photoSaid(state.given.renditions, document).publicBy?.by ?? null;
+  if (by === "record") return null;
   if (printed === null) return "home_not_looked_for";
-  if (printed.is === "public") return null;
-  if (printed.is === "private_list") return "private_list";
-  if (printed.is !== "covered") return printed.is === "none" ? null : "home_to_cover";
+  if (printed.is === "private_list" && by === null) return "private_list";
+  const homes = printed.is === "public" ? (printed.home ?? null) : printed.is;
+  if (homes === null || homes === "private_list") return "home_not_looked_for";
+  if (homes === "none") return null;
   const carried = copies.get(document);
-  const covered =
+  const covers =
     arrivalsOf(state.given.capturing, document).some(({ came }) => came === "redacted") ||
     (carried?.as === "photo_copy" && carried.copy.covered);
-  return covered ? null : "home_to_cover";
+  return homes === "covered" && covers ? null : "home_to_cover";
 }
 
 /** What of the document itself bars it, whatever is said beside it. Nobody is asked to look in a file that is out of use,

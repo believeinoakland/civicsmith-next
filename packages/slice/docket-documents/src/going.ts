@@ -172,6 +172,8 @@ function goes(
     origin,
     ...captureTold(documents, ctx, document),
     carried: carries,
+    // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+    ...(goesAsCarried(as) && publicBy !== null ? { original: publicBy.where } : {}),
   };
   if (!carries) return { brings: document, captured, file: null };
   const { sha256, bytes } = instead?.copy ? { sha256: instead.copy.copy, bytes: instead.bytes } : file;

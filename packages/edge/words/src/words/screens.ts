@@ -14056,7 +14056,17 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.pressure-part": { en: "These are of the page of the list above. Other pages may hold more." },
   "screen.docket.printed": { en: "What does the document show of anybody's home?" },
   "screen.docket.printed-help": {
-    en: "Look through the whole document first. No home address and no person's phone number may be published. If Civicsmith got it from a page that anybody can open without signing in, leave this open: it goes as it is. If anybody can get it some other way, choose that and say where. An owner is shown who said it before they sign, and what is published can't be called back.",
+    en: "Look through the whole document first. No home address and no person's phone number may be published. If Civicsmith got it from a page that anybody can open without signing in, leave this open: it goes as it is. If anybody can get it some other way, choose that and say where: the docket then says so to its readers, and a home address or phone number is covered all the same. An owner is shown who said it before they sign, and what is published can't be called back.",
+  },
+  "screen.docket.printed-home": { en: "Does a person's home address or phone number stand in it?" },
+  "screen.docket.printed-home-help": {
+    en: "Look through the whole document. One that still shows waits until a redacted copy takes its place, or, in a photo, until it is marked on the photo's own page.",
+  },
+  "screen.docket.printed-home-needed": {
+    en: "Say whether a person's home address or phone number stands in it.",
+  },
+  "screen.docket.printed-home-unsaid": {
+    en: "Nobody has said yet whether a person's home address or phone number stands in it.",
   },
   "screen.docket.printed-where-needed": { en: "Say where anybody can get it: an address or an office." },
   "screen.docket.private-needed": { en: "Say whether it names a private person." },
@@ -14212,7 +14222,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.told-persons": { en: "Its words may name a person in no public role:" },
   "screen.docket.told-persons-more": { en: "More persons may be named than could be looked for." },
   "screen.docket.told-public": {
-    en: "It goes with all that it shows and says of people, because a member said that anybody can get it:",
+    en: "A member said that anybody can get the original here, and the docket will say so:",
   },
   "screen.docket.told-signed-in": {
     en: "The document was fetched while signed in, or that can't be told. Look for anything that belongs to that account.",

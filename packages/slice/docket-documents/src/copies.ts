@@ -7,10 +7,10 @@ import type * as C from "../contract.ts";
 import { textsIn } from "./sold.ts";
 import { goesAsCarried, Known, State } from "./state.ts";
 
-/** How a document would travel now. What of a home stands in it is said beside it (`printedBar` of `bars.ts`), so it is
+/** How a document would travel on a docket now. What of a home stands in it is said beside it (`printedBar` of `bars.ts`), so it is
  *  asked of as if there were nothing to cover. */
 export async function copyOf(state: State, ctx: CallContext, document: InformationId): Promise<Carried | null> {
-  const [carried = null] = await carry(state.given.renditions, ctx, [document], () => []);
+  const [carried = null] = await carry(state.given.renditions, ctx, [document], () => [], "docket");
   return carried;
 }
 

@@ -106,7 +106,7 @@ const whereToGet = anyOf(record({ address: text }), record({ office: text }));
 const printed = orNull(
   anyOf(
     record({ is: oneOf("none", "covered", "to_cover", "private_list") }),
-    record({ is: oneOf("public"), where: whereToGet }),
+    record({ is: oneOf("public"), where: whereToGet, home: orNull(oneOf("none", "covered", "to_cover")) }),
   ),
 );
 const everyone = { case: text, edition: number, reason: text };
