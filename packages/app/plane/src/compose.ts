@@ -778,6 +778,7 @@ import {
   registerHypothesisTest as obligationsHypotheses,
   registerOccurrenceEvidence,
   registerProceedingReader,
+  registerTextReader as registerTextInObligations,
   registerTriggerSource,
   startObligations,
 } from "@civicsmith/substrate-obligations";
@@ -845,6 +846,7 @@ import {
   eventsOutside,
   eventsResting,
   ownDaysOf,
+  registerDayReader,
   registerTimelineSource,
   startTime,
   TIME_PACKAGE,
@@ -876,6 +878,7 @@ import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
 import { casesOf, holdFeeds, source } from "./holds.ts";
+import { clauseReader, dayReader } from "./in-text.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
@@ -1476,6 +1479,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerTextReader(ties, textReader(text)));
+  kept(registerDayReader(time, dayReader(text, common.view)));
   kept(registerTextMarkReader(ties, textMarkReader(text)));
   kept(registerKeptInTies(ties, (ctx) => keptFrom(text, ctx)));
   kept(
@@ -1721,6 +1725,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contracts,
     }),
   );
+  kept(registerTextInObligations(obligations, clauseReader(text)));
   const officeActsHolds = holds(OFFICE_ACTS_PACKAGE);
   const officeActs = kept(
     startOfficeActs({
