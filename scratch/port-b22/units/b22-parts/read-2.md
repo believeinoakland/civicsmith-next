@@ -17,4 +17,4 @@ Question: can a repeated sentence still be told as gone, new or moved without ha
 - 5a658df4ad and 6b3e132cfa: right.
 
 ## Runs
-RUNS
+`pnpm check packages/found/ai-jobs` once, passed (6 tasks, 2 ran). An earlier call was ended by my own time limit while it waited its turn; no test had begun. No needless run.

@@ -63,7 +63,7 @@ Two places of the rule's `SENTENCES` (version "2", new pin), and one line for tw
 - Another account: "There may be one or several, each with its sentences. Each part has the claim and all that it rests on. Papers that share a rare number or name go together."
 - Two editions: "What stands word for word in both the program settles. The rest is asked about in parts, each sentence with those near it and those of the other edition that are like it. What clashes between parts, or is said to be gone and new without having been shown together, is asked about once more. A sentence of which it can't be said whether it is gone or new is named as not compared. Of a very long sentence every place that differs is shown beside each piece of it that the place touches."
 - A rule beside the record: "A point that the record doesn't tell of comes with the sentence of the rule, or with a word that none was named."
-- A question, built as recommended: where a rule's exception decides, an AI may still give a count of days whose sentence it didn't name, and its answer goes back once. Code can't tell when an exception decides, so letting this pass would let it pass too wherever a point rests on two ordinary sentences. Shall the check stay? Recommended: yes.
+- Settled by Arch #39 (31 December 2026): where a rule's exception decides, an AI may still give a count of days whose sentence it didn't name, and its answer goes back once. The check stays, since code can't tell when an exception decides.
 
 Item 1355 changes nothing here yet: its question is tried first.
 
@@ -75,7 +75,7 @@ Item 1355 changes nothing here yet: its question is tried first.
 
 **Old cases changed:** all six files of jobs are driven by the one loop of `test/driven.ts`, and with nothing to ask there is no job. Results have `finds`, `groups`, `words`, `notCarried`, the column of `twice`, and `many`. An open point keeps the rule's sentence; no `held`. The list of numbers that a claim rests on is refused as `claim`. *Taken out,* since they are cut now: the refusals of 41 papers, 90,000 characters, 21 points and 121 sentences, and two cases for pieces of a sentence.
 
-**Runs:** `found/ai-jobs` and `edge/words` passed. One needless run, a slip in a new case. `edge/words` ran twice, since its words changed after the first.
+**Runs:** `found/ai-jobs` and `edge/words` passed. One needless run, a slip in a new case. `edge/words` ran twice, since its words changed after the first. `found/ai-jobs` ran once more after the last reader's mend, and passed.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

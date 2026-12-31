@@ -9,3 +9,5 @@
 7. **Rows kept:** no fact holds the ground `issued`; every answer is worked out at each read.
 8. **Obligations:** a person's own order now reads undetermined and the duty may still be recorded; an override by a body's own standard leaves the duty with its doubt, never "no".
 9. **Parts, incorporation, every kind:** one predicate (`isCarried`) for the body, its parts and `bindingTurnsOn`; a standard or an order that takes another norm in no longer carries it to its maker; what a law of the body takes in still binds.
+
+Commits: 58c896cdbf, and main taken in by 2c79271a02.

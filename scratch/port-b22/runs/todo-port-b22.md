@@ -64,3 +64,12 @@
 - NEW UNIT 'unfound' after Port's joint + replies on main: words-left.md 12 (action-dates: a day not found in its passage, or counted from such an event, calls nobody overdue; app/plane slot registerDayReader; slice/filings blanks.ts + lines.ts; a column kept with the version). Paper, blind read, build
 - money READ 4eb6b1da30, sound, 0 needless; LAST STEP waits for the joint: a NEW worker does b22-money/left.md alone (trap: find words -> find-screens.ts carry five texts, r1-kept.py check), READS bf6e7d2e2c + 4eb6b1da30 too, marks, suites once. Notices to raise at landing: notice-substrate-money.md too. tables DRAWER going
 - 23:37 Port #42: walk2 also takes ui/subjects acts-cells.ts:123 ("Overdue" alone: add that nothing recorded meets it) and ne0ck4bea B1 if replies' reader leaves it. #42 builds ui/matter, settings, entry, projects, assets on the joint, lands after money; told it of the end_unstated + matter notices
+- replies SOUND 7c52c5538c, 0 needless: PR 1418, landing (ids.txt). nbpaxtmm3 (splitter), ne0ck4bea (B1) stay open; B1 -> walk2
+- parts SOUND 103d8b02db (last mend read by me), PR 1419 landing, id nbj8vvx65; canon texts for b7szx9 in the PR. LAND ONE AFTER ANOTHER is done by land6
+- tables PAPER ready (b22-tables/paper.md: A small form 170+110, B conditions 1,190+520, C gate 455+230 after F1 editions). W1 (words of the second asking, ask.py of §26) BLOCKS B: asked of Arch #40. Its drawer ran a script over 24 stored messages, printing only sentences identical in all: told Arch. BLIND READER to start. gate BLIND READER (editions) going
+- for-arch40.md: questions waiting for Arch #40 (not there yet at 23:44)
+- binds SOUND 2c79271a02, 0 needless: PR 1420 landing, id nw8ate8de; notice-determinations.md for Port
+- 1419 MERGED (parts)
+- walk2 READ: paper-read.md governs. UNITS: 1 guides (BUILDER going, tree sm-b22-guides on top of replies); 2 reads (substrate/time + calendar looks) after Port's joint; 3 subjects-1 after joint, money, guides; 4 subjects-2 after 2+3; 5 tie-item after money. OUT: Q (action's case, new link ~230 lines), joining events. Six notices raised (judgments, time x2, ui/find, ui/document, ui/question). For Arch: "filed" isn't in gfac3f's closed list
+- AFTER 1418 lands: notice-ui-question.md (csv!A1:C3) was joined into n8j5b8n0x, which closes with it: RAISE IT AGAIN
+- tables READ: paper-read.md governs. A READY (95+85), B1 700/330 + B2 320/170 (need Arch's tried words, §9), C (gate) after F1 editions + B2. BUILDER A going (sm-b22-tables)

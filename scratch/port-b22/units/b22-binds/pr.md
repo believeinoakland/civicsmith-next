@@ -32,7 +32,7 @@ The page of a norm (ui/subjects) asks none of this, and still tells of every kin
 First line of the list: "the body issued it, where it is a law, a policy or a commitment;". After the list: "A decision or an order of a court or an agency binds whom it names, and a standard binds a body only once the body, or one it is part of, has taken it on, or a law or another norm holds the body to it. That a body issued one doesn't by itself bind it: until something else shows whether it does, that is undetermined." The title stays.
 
 ## Tests
-New: `test/issued.test.ts`, three cases, passed. The types of the package and of the 34 that use it pass. One older case, in slice/case-checks (`rule-not-shown`), had a sold standard bind the board because the board had issued it; there the board now adopts it by a resolution, and what the case proves is as it was.
+New: `test/issued.test.ts`, three cases. The whole suite of the package and `rule-not-shown` of slice/case-checks passed. The types of the package and of the 34 that use it pass. One older case, in slice/case-checks (`rule-not-shown`), had a sold standard bind the board because the board had issued it; there the board now adopts it by a resolution, and what the case proves is as it was.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
