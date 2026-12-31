@@ -1,4 +1,5 @@
 // A walker beside a desk that stands for the shell's. It needs no browser.
+import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { About, ScreenDesk } from "@civicsmith/ui-shell";
 import { type Memory, Walker } from "../src/walker.ts";
 
@@ -39,7 +40,7 @@ export function walking() {
   return {
     walker,
     told,
-    signsIn: () => walker.panel(desk),
+    signsIn: (me: MemberFacts | null = null) => walker.panel({ ...desk, me }),
     opens: (screen: string, subject: string | null = null, within: string | null = null) =>
       onScreen(screen, { subject, within }),
     presses: (op: string, answered = true) => onAct(op, answered),

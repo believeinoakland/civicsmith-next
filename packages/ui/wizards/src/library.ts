@@ -22,14 +22,16 @@ export type LibraryStep = {
   readonly why: Word;
   readonly trip: string | null;
 };
-/** One of them: `starts`, the screen where it is offered, `null` for one that is met before there is a member; and
- *  `begins`, the step from 1 at which the guide takes it up, since no guide stands beside the setup page and joining, and
- *  `null` for one that is walked there alone. */
+/** One of them: `administrators`, that only they can do what it leads to, so that it is offered to nobody else; `starts`,
+ *  the screen where it is offered, `null` for one that is met before there is a member; and `begins`, the step from 1 at
+ *  which the guide takes it up, since no guide stands beside the setup page and joining, and `null` for one that is walked
+ *  there alone. */
 export type LibraryWizard = {
   readonly wizard: string;
   readonly name: Word;
   readonly says: Word;
   readonly required: boolean;
+  readonly administrators?: true;
   readonly starts: ScreenId | null;
   readonly begins: number | null;
   readonly steps: readonly LibraryStep[];
@@ -253,10 +255,10 @@ export const LIBRARY: readonly LibraryWizard[] = [
     steps: [
       // canon:0s1e4r — Capture the budget, financial report or contract
       step("add", "capture_address", "screen.wizards.money-1-what", "screen.wizards.money-1-why"),
-      // canon:dpybr6 — Read just the figures you need, each with its stage and period
-      step("money", "record_money_fact", "screen.wizards.money-2-what", "screen.wizards.money-2-why"),
       // canon:b8nxwe — Start a money trail
-      step("money", "create_money_set", "screen.wizards.money-3-what", "screen.wizards.money-3-why"),
+      step("money", "create_money_set", "screen.wizards.money-2-what", "screen.wizards.money-2-why"),
+      // canon:dpybr6 — Read just the figures you need, each with its stage and period
+      step("money", "record_money_fact", "screen.wizards.money-3-what", "screen.wizards.money-3-why"),
       // canon:crp4qq — Include or leave out each item, with a reason
       step("money", "act_in_money_set", "screen.wizards.money-4-what", "screen.wizards.money-4-why"),
       // canon:rg6kn2 — Compare two sources of one figure, or what was committed against what was paid
@@ -328,6 +330,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
     name: "screen.wizards.team-identity",
     says: "screen.wizards.team-identity-says",
     required: false,
+    administrators: true,
     starts: "identity",
     begins: 1,
     steps: [
@@ -406,7 +409,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
       // canon:6479vs — Only you and the administrators can see this
       step("ties", null, "screen.wizards.ties-2-what", "screen.wizards.ties-2-why"),
       // canon:7c0q7d — For each tie, choose how a published case discloses it when the case concerns them
-      step("ties", "disclose_tie", "screen.wizards.ties-3-what", "screen.wizards.ties-3-why"),
+      step("ties", "declare_tie", "screen.wizards.ties-3-what", "screen.wizards.ties-3-why"),
     ],
   },
   // canon:8jszq4 — Start and send
