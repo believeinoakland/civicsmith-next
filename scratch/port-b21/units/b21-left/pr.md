@@ -3,7 +3,7 @@
 What 1393 built for six packages (item 1336, `5qbxm3`), for two more by the same item, `registerLeftWords` of `kernel/work`. `slice/litigation-holds` asks each package a day after the last hold in the team ended.
 
 - **`slice/following`**: why an AI proposed a follow, the address or identifier it proposed, and why another member set that aside, where a member who isn't told all of it removed the rest.
-- **`slice/filings`**: why an AI pointed a sentence out, where a member who isn't told that removed the version with the sentence.
+- **`slice/filings`**: why an AI pointed a sentence out, where a member who isn't told that removed the version with the sentence, or where a document was expunged as confidential of which that sentence held a passage.
 
 No new contract item, table, column or migration. `nd3fwv4gz` stays open for `slice/case-drafts` and `slice/review-copies`.
 
@@ -17,12 +17,16 @@ The fourteen of 1393 hold here unchanged. What these two packages add:
 4. **What a member made theirs since the removal stays, in the proposal too;** only what is still the AI's goes. *Tradeoff:* the row shows part of what was proposed.
 5. **`slice/filings` finds what is left by the key that a removed sentence has** (`expunged.`), which only what a hold kept has in a proposal. *Tradeoff:* a search through the text of the proposals' rows at each pass.
 6. **No letter changes.** Why an AI pointed a sentence out was never copied into a version, an approved file or the letter as sent, so what was sent or approved keeps its text to the letter. What a member who isn't told the reason reads was the same already, so nothing of who reads what changes in `slice/filings`.
+7. **As a document is expunged, the whole team's hold is asked too of why an AI pointed out a sentence that held a passage of it** (`filings-expunged`). Until now the text's own hold alone was asked, so that why went at once though a hold stood elsewhere. Now it stays then, and goes a day after the last hold ended, in the name of whoever expunged the document. The passage goes from the letter at once, as before. On the other three grounds all goes, and the feed of what went on under a hold tells of the hold elsewhere. With no hold nothing changes. *Tradeoff:* the consumer looks at that document once more a day later.
+
+## Found elsewhere
+`slice/sweeps` has a like fault as a document is expunged: raised as a flaw on `startSweeps`.
 
 ## Who must act
 Nobody: [sm-b21-left.md](docs/engineering/slices/port/owed/sm-b21-left.md).
 
 ## Tests
-One new case in each package, `test/left-words.test.ts`; both passed at their first run. The whole suites run once, after the reader.
+`test/left-words.test.ts` in each package: one new case in `slice/following`, three in `slice/filings`; all passed at their first run. The whole suites run once, after the reader.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

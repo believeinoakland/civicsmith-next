@@ -43,3 +43,7 @@
 - unit 9 (slice/assistant + run-kinds): DRAWER going -> b21-assistant/paper.md; then a blind reader; build after units 7+8
 - unit 5 READ + mended 4a5c569663 (differ = every place; hidden second changes); the LAST reader on the join reads wordsApart, fewer, isAcross, and runsOf's cuts over 1,500 characters (sketch in read-editions-1.md). JOIN rule + editions + table into sm-b21-jobs once table is built (JobName, imports, edge/words lines, CLAUDE.md line in left-editions.md)
 - nv39mc0m0 (found/redaction: a PDF's creator covered can leave Author): BUILDER going on claude/sm-b21-hidden -> p19/b21-hidden/
+- unit 6 table BUILT f3109e45db; JOINER of all five into claude/sm-b21-jobs + reader of the table going -> b21-jobs/ (pr.md for one pull request); THEN the LAST reader (list above), then PR (open21.sh jobs)
+- left (following, filings) READ 4878314bdd; READER of 792b0ffb9b + mend of the same in slice/sweeps going -> b21-left/read-2.md; then pnpm check following filings sweeps, open21.sh left
+- unit 9 PAPER ready (9a run-kinds/answer-check/driver/editions 800 lines; 9b another account 250; 9c n7dwgtf13+nbtmhyvq1 150); only 2 of 5 jobs wired, 3 need acts that don't exist (notices to determinations, analysis-proposals, citing). BLIND READER going -> b21-assistant/paper-read.md, governs; it also writes unit F's contract part
+- nv39mc0m0 BUILT dc41e795b2; READER going (runs found/redaction once) -> b21-hidden/read-1.md; lands with sm-b21-left in one PR if both are ready

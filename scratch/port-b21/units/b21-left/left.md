@@ -6,5 +6,10 @@
 
 Passed by `pnpm once`: test/left-words.test.ts of each. Afterwards only comments of slice/following's contract were rewrapped, and CLAUDE.md of both.
 
-## Seen in slice/filings and not changed (the unit is for this alone; Port's package). Read in the code, not run.
-`filingsExpunged` (src/expunge.ts): when a document is expunged as confidential, `removeOne` is called for each text without `stays`, by the hold on that text's bundle alone. So why an AI pointed out a sentence that held a passage of the document goes at once, though a hold stands elsewhere in the team, where `5qbxm3` keeps an AI's own words while any hold stands. A mend: pass `ground.ground === "confidential"` as `stays` there; the taker of this unit then takes what is left. No notice was raised: the coordinator decides whether to raise it or tell Port.
+The reader changed slice/filings' src/expunge.ts and its left-words cases (792b0ffb9b), and ran that file once: 3 cases passed. Main was taken in (documents alone).
+
+## Seen in slice/filings by the writer: mended by the reader
+`filingsExpunged` now asks the whole team's hold too, as `removeAll` does.
+
+## Elsewhere
+slice/sweeps `forgetterOf` (src/forget.ts): the same fault as a watched document is expunged. A flaw notice stands on `startSweeps` (text in notice-sweeps.md).
