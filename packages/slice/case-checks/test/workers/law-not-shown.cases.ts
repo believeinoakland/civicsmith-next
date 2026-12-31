@@ -7,6 +7,7 @@ import { openToTeam } from "@civicsmith/intake-withholding";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { recordImposition } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, writeOverride } from "@civicsmith/substrate-norms";
+import { askForDate, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, TIPS, value } from "@civicsmith/world";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
@@ -18,6 +19,7 @@ import {
   answersOf,
   bound,
   conflicts,
+  day,
   disclosed,
   eventOn,
   first,
@@ -38,7 +40,9 @@ export const Cases = casesObject({
   // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a law imposes a rule still where another project's papers alone tell of its repeal and of what replaced it, or how long its copy is current, with the conflict beside it; and it isn't known to where only a paper that may not go out tells when an order or a later version began or ended, nor where a repeal's own letter counts":
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a law imposes a rule still where another project's papers alone tell of its repeal and of what replaced it, or how long its copy is current, with the conflict beside it; and it isn't known to where only a paper that may not go out tells when an order or a later version began or ended, nor where a repeal's own letter counts; and a case is void once the vote at which an open later version was to begin is called off, though not where only another project's paper says so":
     async (state, env) => {
       const w = world(state, env);
       const board = await office(w);
@@ -101,10 +105,13 @@ export const Cases = casesObject({
         currentThrough: { date: "2020-03-01", cites: first(notice) },
       };
       const copied = await imposed("Harbour rules 16", "P.E.B.L. § 66", { copy });
+      const awaiting = await imposed("Harbour rules 17", "P.E.B.L. § 67");
+      const vote = await eventOn(w, open, "2080-03-01");
+      await law("P.E.B.L. § 67", open, { stated: true, event: vote });
       for (const paper of [annex, notice]) await limit(w, paper, [DUES]);
       await w.settle();
 
-      const legs = [replaced, displaced, awaited, followed, ended, copied].map(
+      const legs = [replaced, displaced, awaited, followed, ended, copied, awaiting].map(
         ({ norm }) => ({ target: { kind: "standard", norm, portion: null } }) as never,
       );
       const question = await finding(w, legs, { about: [{ entity: board }] as never });
@@ -119,7 +126,7 @@ export const Cases = casesObject({
       const told = [stated(question, at(0), "Harbour rules 11"), stated(question, at(5), "Harbour rules 16")];
       const [BINDS, OPEN] = ["binds", "undetermined"] as const;
       const made = await compose();
-      assert.deepEqual([answersOf(made), disclosed(made)], [[BINDS, OPEN, OPEN, OPEN, OPEN, BINDS], told]);
+      assert.deepEqual([answersOf(made), disclosed(made)], [[BINDS, OPEN, OPEN, OPEN, OPEN, BINDS, BINDS], told]);
       for (const hidden of [repeal.document, next.document, next.norm, annex, notice, DUES])
         assert.ok(!JSON.stringify([made.evidence.facts, made.pins]).includes(hidden), hidden);
 
@@ -132,10 +139,23 @@ export const Cases = casesObject({
       assert.deepEqual(wants(again), []);
       const prepared = kept(again);
       assert.deepEqual(C.whatMoved(checksOf(w), prepared, null).causes, []);
+      // What only another project's paper says of that vote is no cause: the case is judged again, and no more.
+      const { document: aside } = await bring(w, "It is off, on 1 March 2080.", { limitedTo: [DUES] });
+      const read = { passage: first(aside), kind: "meeting", value: day("2080-03-01"), method: "read" };
+      const { id: datedFact } = await w.done("ann", askForDate, read as never);
+      const byIt = { datedFact, passage: first(aside) };
+      await w.done("ann", setStatus, { event: vote, status: "canceled", attestation: byIt } as never);
+      await w.settle();
+      const { causes, untold } = C.whatMoved(checksOf(w), prepared, null);
+      assert.deepEqual([causes, untold], [[], true]);
+      const attestation = { testimony: { basis: "It was called off." } };
+      await w.done("ann", setStatus, { event: vote, status: "canceled", attestation } as never);
+      await w.settle();
+      assert.ok(C.whatMoved(checksOf(w), prepared, null).causes.includes("standard_changed"));
       await w.done("ann", openToTeam, { documents: [notice], reason: "They let me." });
       await w.settle();
       assert.ok(C.whatMoved(checksOf(w), prepared, null).causes.includes("conflict_moved"));
       const opened = await compose();
-      assert.deepEqual([answersOf(opened)[5], disclosed(opened)], [OPEN, told.slice(0, 1)]);
+      assert.deepEqual([answersOf(opened).slice(5), disclosed(opened)], [[OPEN, OPEN], told.slice(0, 1)]);
     },
 });

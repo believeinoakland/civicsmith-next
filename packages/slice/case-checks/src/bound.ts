@@ -36,25 +36,26 @@ function countsIn({ state: { given }, project }: Making, document: Id<string>): 
   return openToAll(given.stances, document) || (to.length > 0 && to.every((one) => one.includes(project)));
 }
 
-type Is = (document: Id<string>) => boolean;
+/** Whether a thing is so that rests on several documents, or on none. */
+type Are = (documents: readonly Id<string>[]) => boolean;
 /** The norms that lead to an answer: the one asked about, those that take it in, and the laws and the acts behind these. */
-const onWay = (leads: readonly BindingTurnsOn[]): readonly NormId[] => [
+export const onWay = (leads: readonly BindingTurnsOn[]): readonly NormId[] => [
   ...new Set(leads.flatMap(({ norm, laws, provisions }) => [norm, ...laws, ...provisions.map((one) => one.norm)])),
 ];
-/** What bears on whether the norm binds the body and rests on a document of which something isn't so, as `bindsWithout`
- *  takes it: what puts it in force, by which each norm on the way was in force, and all by which one may have ended, moved
- *  or given way (`may`). A norm goes by the documents of its text alone: what gives its first day is named by itself, so
- *  that one whose text is so may have begun on any day. Each document is asked of, also after one was refused. */
+/** What bears on whether the norm binds the body and rests on documents that aren't so, as `bindsWithout` takes it: what
+ *  puts it in force, by which each norm on the way was in force, and all by which one may have ended, moved or given way
+ *  (`may`). A norm goes by the documents of its text alone: what gives its first day is named by itself, so that one whose
+ *  text is so may have begun on any day. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 function restingElse(
   { state: { given } }: Making,
   leads: readonly BindingTurnsOn[],
   may: readonly MayEnd[],
-  is: Is,
+  are: Are,
 ): ReadonlySet<string> {
   const whole = given.whole();
   const isLost = (documents: readonly string[] | null) =>
-    documents === null || documents.filter((one) => !is(one as Id<string>)).length > 0;
+    documents === null || !are(documents as readonly Id<string>[]);
   const ofNorm = (norm: NormId) => {
     const read = normDocuments(given.norms, whole, norm);
     return read.ok ? read.value : null;
@@ -174,8 +175,10 @@ export function boundOver(
 ): Bound | null {
   const { bindings, whole } = making.state.given;
   const own = ownSightOfRules(making.state, making.project);
-  const counts: Is = (document) => countsIn(making, document);
-  const goes: Is = (document) => counts(document) && making.mayGo(document);
+  const counts: Are = (documents) => documents.every((one) => countsIn(making, one));
+  // Which may go is asked of a thing alone that counts, and then of each of its documents, also after one was refused: the
+  // case keeps which were asked of, and of one that another project's paper is part of nothing may tell.
+  const goes: Are = (documents) => counts(documents) && documents.filter((one) => !making.mayGo(one)).length === 0;
   const may = mayEndBy(bindings, whole(), onWay(leads));
   const [lost, lostGoing] = [restingElse(making, leads, may, counts), restingElse(making, leads, may, goes)];
   const isActs = "acts" in on;
