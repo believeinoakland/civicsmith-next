@@ -18,6 +18,10 @@ test("a file bears on a task where the task's hash rests on it, and where that c
     "packages/x/low/contract.ts": 'export type { Low } from "./src/named.ts";\n',
     "packages/x/low/src/named.ts": "export type Low = 1;\n",
     "packages/x/mid/contract.ts": 'import type { Low } from "@civicsmith/low";\nexport type Mid = Low;\n',
+    "packages/x/mid/turbo.json": JSON.stringify({
+      extends: ["//"],
+      tasks: { typecheck: { inputs: ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/x/aside/read.json"] } },
+    }),
     "packages/x/top/contract.ts": 'import type { Mid } from "@civicsmith/mid";\nexport type Top = Mid;\n',
     "packages/x/top/package.json": manifest("top", ["mid", "shared"], "node -e 0"),
     "packages/x/top/test/one.test.ts": "",
@@ -40,6 +44,9 @@ test("a file bears on a task where the task's hash rests on it, and where that c
     "packages/x/low/test/low.test.ts": [LOW, ABOVE],
     "packages/x/low/CLAUDE.md": [],
     "packages/x/top/test/top.test.ts": [TOP, ABOVE],
+    "packages/x/aside/read.json": [ABOVE, ASIDE],
+    "packages/x/low/.turbo/beneath": [LOW],
+    "tools/lent/.turbo/beneath": [ASIDE],
     "packages/x/new/src/a.ts": [LOW, TOP, ABOVE, ASIDE],
     "tools/shared/src/a.ts": [TOP, ABOVE],
     "tools/shared/test/a.ts": [ABOVE],
@@ -69,6 +76,7 @@ test("a file bears on a task where the task's hash rests on it, and where that c
     ["packages/x/top/src/a.ts", true, false],
     ["packages/x/low/src/a.ts", false, false],
     ["packages/x/low/contract.ts", true, false],
+    ["packages/x/low/package.json", true, true],
     ["pnpm-lock.yaml", true, true],
   ];
   for (const [file, onOne, onProgram] of ofFiles)

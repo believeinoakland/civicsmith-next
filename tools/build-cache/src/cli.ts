@@ -349,13 +349,14 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const atOnce = asked.some((word) => word.startsWith("--concurrency")) ? [] : ["--concurrency=100%"];
   const args = [...asked.flatMap(withParts), ...atOnce];
   const own = environment(ROOT, process.env);
-  const listed = writeBeneath(ROOT, beneath);
+  const replaced = writeBeneath(ROOT, beneath);
   if (args.some((arg) => /^(--dry|--graph|--help$|-h$)/.test(arg))) return bare(["run", ...args], own);
 
   if (!areInstalled()) return 1;
 
   const start = Date.now();
-  const anyChanged = (now = touched()): boolean => now.length > 0 || !listed();
+  /** What changed since the watch began, with the lists (beneath.ts) that another run has written anew. */
+  const moved = (): string[] => [...touched(), ...replaced()];
   const reaches = undeclaredReaches(ROOT);
   const planned = plannedOf(turbo, args, own);
   const unknown = verb === "these" ? rest.filter((id) => !planned.some(({ taskId }) => taskId === id)) : [];
@@ -363,10 +364,9 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const byHash = new Map(planned.map((it) => [it.hash, it]));
   /** Whether a file that changed since the watch began bears on the task of that hash; one that wasn't planned was hashed
    *  since then, and any does. */
-  const changed = (hash: string, now = touched()): boolean => {
+  const changed = (hash: string, now = moved()): boolean => {
     const it = byHash.get(hash);
-    if (it === undefined) return anyChanged(now);
-    return !listed(it.directory) || now.some((file) => bearing.onTask(it.directory, it.task, file));
+    return now.some((file) => it === undefined || bearing.onTask(it.directory, it.task, file));
   };
   const barred = new Set(planned.flatMap((it) => (isTest(it.task) && reaches.has(it.package) ? [it.hash] : [])));
   const store = storeOf(process.env);
@@ -384,8 +384,13 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const patient = patientStore(store);
   const stores = [ownPasses(ROOT), ...(patient === null ? [] : [patient])];
   // This looks once, for all of them together and within seconds of the watch's beginning: any change stops it.
-  const { carried, lacking } = await carryOver(ROOT, turbo, commits, relyingOnNone ? [] : tests, stores, () =>
-    anyChanged(),
+  const { carried, lacking } = await carryOver(
+    ROOT,
+    turbo,
+    commits,
+    relyingOnNone ? [] : tests,
+    stores,
+    () => moved().length > 0,
   );
   if (verb === "carry") {
     if (patient !== null && patient.gaveUp() !== null) {
@@ -550,7 +555,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
           await giveFile(file);
         },
         failed: ({ hash }, log) => {
-          if (!inCi) failures.keep(hash, { at: new Date().toISOString(), log });
+          if (!inCi && touched().length === 0) failures.keep(hash, { at: new Date().toISOString(), log });
         },
         changed: (its) => touched().some((file) => bearing.onFile(its, file)),
       },
@@ -633,14 +638,14 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const code = codeOf(summary, ending);
 
   // What changes from here on, no test has read.
-  const now = touched();
+  const now = moved();
   // A failure is remembered only where all the code stood still: it may come from what no hash counts, such as code half
   // written behind a contract, and would then keep the test from running on what is mended.
   if (!inCi && signal === null)
     for (const { taskId, hash, cache, execution, logFile } of summary.tasks)
       if (isTest(taskId.split("#")[1] ?? "") && cache.status !== "HIT" && !barred.has(hash)) {
         if (execution?.exitCode === 0 && !changed(hash, now)) failures.forget(hash);
-        if (!isFailure(execution?.exitCode ?? null) || anyChanged(now)) continue;
+        if (!isFailure(execution?.exitCode ?? null) || now.length > 0) continue;
         const text = readFileSync(join(ROOT, logFile), "utf8");
         if (saysFailed(text)) failures.keep(hash, { at: new Date().toISOString(), log, files: filesFailedIn(text) });
       }

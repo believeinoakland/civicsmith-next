@@ -11,8 +11,9 @@ import { packageOf } from "./rests.ts";
 /** The tests of what is no package, as the canon's tool: nothing but they themselves rests on them. */
 const TESTS_OF_TOOLS = /^tools\/[^/]+\/test\//;
 
-/** What the hash of any program holds without the file being among those it counts (rests.ts). */
-const SETTINGS = /^(?:pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|tsconfig\.json)$/;
+/** What the hash of any program holds without the file being among those it counts (rests.ts): a package.json says which
+ *  file an import is. */
+const SETTINGS = /^(?:pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|tsconfig\.json|(?:.+\/)?package\.json)$/;
 
 const isUnder = (file: string, place: string): boolean => file.startsWith(`${place}/`) || matchesGlob(file, place);
 const outside = ({ tasks }: Package): string[] =>
@@ -52,17 +53,20 @@ export function bearingOn(
     const beneath = new Set([own, ...lent].flatMap((each) => [...restsOn(each, byName)]).concat(lent));
     const lines = [own, ...lent].flatMap(({ folder }) => listOf(folder).split("\n"));
     const named = new Set(lines.map((line) => line.replace(/^\S+ /, "").replace(/, whole$/, "")));
-    return { declared, beneath, named };
+    return { declared, beneath, named, lists: new Set([own, ...lent].map(({ folder }) => `${folder}/${LIST}`)) };
   }
   const onTask = (folder: string, task: string, file: string): boolean => {
     const own = byFolder.get(folder);
     if (own === undefined) return true;
-    const { declared, beneath, named } = read.get(own) ?? readOf(own);
-    read.set(own, { declared, beneath, named });
+    const its = read.get(own) ?? readOf(own);
+    read.set(own, its);
+    const { declared, beneath, named, lists } = its;
+    if (file.endsWith(`/${LIST}`)) return lists.has(file);
     if (declared.some((place) => isUnder(file, place))) return true;
     const isTest = /^(test(:|$)|walk$)/.test(task);
     // A type check rests on those beneath with all that they declare.
-    if (WORDS.test(file)) return !isTest && [...beneath].some((each) => outside(each).some((at) => isUnder(file, at)));
+    if (!isTest && [...beneath].some((each) => outside(each).some((at) => isUnder(file, at)))) return true;
+    if (WORDS.test(file)) return false;
     const owner = ownerOf(file);
     if (owner === undefined) return !TESTS_OF_TOOLS.test(file);
     if (owner === own) return true;

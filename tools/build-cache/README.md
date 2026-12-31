@@ -72,7 +72,7 @@ A hash is taken when a run starts and the files are read later, so a pass is kep
 | Of the root, `tools/canon` or this folder but for their tests, or in no package known          | All                                                                                       |
 | A document, or a package's `CLAUDE.md` or `README.md`, declared by nobody                      | None                                                                                      |
 
-A failure is remembered only where nothing at all changed: it may come from code half written behind a contract, which no hash of the tests above counts. So finish an edit in a package beneath the suites that run, or a test may fail on half of it.
+A failure of a package's tests is remembered only where nothing at all changed: it may come from code half written behind a contract, which no hash of the tests above counts. So finish an edit in a package beneath the suites that run, or a test may fail on half of it.
 
 ## One group of suites at a time
 

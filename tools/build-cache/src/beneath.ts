@@ -77,16 +77,16 @@ export function beneathOf(root: string, whole = false, only?: string): Map<strin
   return new Map(asked.map((each) => [each.folder, linesOf(each).sort().join("\n")]));
 }
 
-/** Writes each package's list where Turborepo counts it, and answers whether they all still stand as written, or that of
- *  the folder named: another run in the same checkout may have written its own since. */
-export function writeBeneath(root: string, lists: ReadonlyMap<string, string>): (folder?: string) => boolean {
-  const placed = [...lists].map(([folder, list]) => [join(root, folder, LIST), list] as const);
+/** Writes each package's list where Turborepo counts it. What it returns names those that no longer stand as written, by
+ *  their paths from the root: another run in the same checkout may have written its own since. */
+export function writeBeneath(root: string, lists: ReadonlyMap<string, string>): () => string[] {
+  const placed = [...lists].map(([folder, list]) => [`${folder}/${LIST}`, list] as const);
   const stands = ([file, list]: readonly [string, string]): boolean =>
-    existsSync(file) && readFileSync(file, "utf8") === list;
+    existsSync(join(root, file)) && readFileSync(join(root, file), "utf8") === list;
   for (const each of placed) {
     if (stands(each)) continue;
-    mkdirSync(dirname(each[0]), { recursive: true });
-    writeFileSync(each[0], each[1]);
+    mkdirSync(dirname(join(root, each[0])), { recursive: true });
+    writeFileSync(join(root, each[0]), each[1]);
   }
-  return (folder) => placed.filter(([file]) => folder === undefined || file === join(root, folder, LIST)).every(stands);
+  return () => placed.filter((each) => !stands(each)).map(([file]) => file);
 }

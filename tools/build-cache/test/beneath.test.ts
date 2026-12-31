@@ -129,8 +129,8 @@ test("what a shared tool's own dependencies rest on counts for whoever uses the 
 
 test("another run's lists in the same checkout are noticed", (t) => {
   const root = checkout(t);
-  const stands = writeBeneath(root, beneathOf(root));
-  assert.equal(stands(), true);
+  const replaced = writeBeneath(root, beneathOf(root));
+  assert.deepEqual(replaced(), []);
   write(root, join("packages/x/top", ".turbo/beneath"), "other");
-  assert.equal(stands(), false);
+  assert.deepEqual(replaced(), ["packages/x/top/.turbo/beneath"]);
 });

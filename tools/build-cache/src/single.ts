@@ -107,7 +107,10 @@ export async function runSingly(
     root,
     due.filter((each) => !out.includes(each)),
     {
-      failed,
+      // A package's test may have failed on code half written behind a contract, which its hash doesn't count.
+      failed: (its, log) => {
+        if (its.common === undefined || touched().length === 0) failed(its, log);
+      },
       passed: async (its) => {
         await keepFile(its, stores);
         passed(its);
