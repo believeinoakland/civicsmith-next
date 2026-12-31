@@ -29,6 +29,7 @@ import {
   portionRow,
   portionSeen,
   successorOf,
+  withdrawnAt,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Asked, alike, reaching, reachOf, WHOLE } from "./portions.ts";
@@ -230,14 +231,22 @@ function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked, date: s
 /** Whether the latest day on which what ends a version may leave it in force is before the date. */
 const isOver = ({ last }: Ending, date: string): boolean => last !== null && date > last;
 
+/** That it isn't known of a portion that was withdrawn, or what rests on its number would read as settled by words that
+ *  nobody stands by. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const byWithdrawn = (path: PortionPath): C.InForceAnswer => decided("undetermined", { provisionWithdrawn: path }, null);
+
 export const endOn: typeof C.endOn = (norms, ctx, { norm, path, date, asRule = false, uncounted }) => {
   const state = NormsState.of(norms).serve();
   if (!calendarDate(date)) return refuse("date_malformed");
   const row = state.normRow(ctx, norm);
   if (row === null) return refuse("norm_unknown");
-  const ending = endingOf(state, ctx, row, { path, asRule, uncounted, ofEnds: true }, date);
+  const withdrawn = withdrawnAt(state, ctx, row, path);
+  const of = withdrawn === null ? { path, asRule } : WHOLE;
+  const ending = endingOf(state, ctx, row, { ...of, uncounted, ofEnds: true }, date);
   if (isOver(ending, date))
     return accept(decided("not_in_force", { excludedBy: "end", boundBy: ending.boundBy as C.FactId | null }, null));
+  if (withdrawn !== null) return accept(byWithdrawn(withdrawn));
   const { stated } = ending;
   const all = [...ending.relations, ...ending.doubts];
   /** Whether one may have come: one whose event counts for nothing on any day, and one that nothing dates on none. */
@@ -335,11 +344,13 @@ function pastThrough(state: NormsState, ctx: CallContext, row: Row, date: string
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 function versionAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, date: string): C.InForceAnswer {
   const answer = boundedAt(state, ctx, row, asked, date);
-  if (answer.answer === "not_in_force" || "textNotHeld" in answer.reason) return answer;
+  if (answer.answer === "not_in_force" || "textNotHeld" in answer.reason || "provisionWithdrawn" in answer.reason)
+    return answer;
   return overriddenAt(state, ctx, row, asked, date) ?? answer;
 }
 
-/** One version, or what is asked of it, against a date, by what bounds it alone. */
+/** One version, or what is asked of it, against a date, by what bounds it alone. A portion that was withdrawn is surely not
+ *  in force where the whole isn't; else that isn't known. */
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
 // canon:2mgj7s — "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
@@ -351,6 +362,11 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
   const id = text(row.id);
   const held = json<C.Held>(row.held);
   if (held.state !== "text") return decided("undetermined", { textNotHeld: held.state }, null);
+  const withdrawn = withdrawnAt(state, ctx, row, asked.path);
+  if (withdrawn !== null) {
+    const whole = boundedAt(state, ctx, row, { ...WHOLE, ...alike(asked) }, date);
+    return whole.answer === "not_in_force" ? whole : byWithdrawn(withdrawn);
+  }
   const period = periodSeen(state, ctx, row);
   const start = readBound(state, ctx, period.start);
   const ending = endingOf(state, ctx, row, asked, date);
@@ -497,6 +513,8 @@ function endedAt(
   date: string,
   among: ReadonlySet<string>,
 ): C.VersionInForce["ended"] {
+  if (withdrawnAt(state, ctx, row, asked.path) !== null)
+    return endedAt(state, ctx, row, { ...WHOLE, ...alike(asked) }, date, among) === "yes" ? "yes" : "not_known";
   const ending = endingOf(state, ctx, row, asked, date);
   if (ending.repealed !== null && date > ending.repealed) return "yes";
   if (revisionsOf(state, ctx, row, asked, date).some(({ by, ended }) => ended !== "no" && !among.has(by)))
@@ -539,7 +557,7 @@ export function versionInForce(
   const row = state.normRow(ctx, ask.norm);
   if (row === null) return refuse("norm_unknown");
   const { path = null, asRule = false } = ask;
-  if (path !== null && !holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
+  if (path !== null && !listsPortion(state, ctx, row, path)) return refuse("portion_unknown");
   const asked = { path, asRule, ...alike(ask) };
   const answer = versionAt(state, ctx, row, asked, ask.date);
   const isKnown = "knownThrough" in answer.reason;
@@ -791,7 +809,7 @@ export const overridesAt: typeof C.overridesAt = (norms, ctx, { norm, path, date
   if (!calendarDate(date)) return refuse("date_malformed");
   const row = state.normRow(ctx, norm);
   if (row === null) return refuse("norm_unknown");
-  if (path !== null && !holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
+  if (path !== null && !listsPortion(state, ctx, row, path)) return refuse("portion_unknown");
   return accept(
     [...overridesOn(state, ctx, row, { path, asRule: true, ...alike(counting) }, date)].map(({ row: held, ...on }) => ({
       override: overrideFrom(state, ctx, held),
@@ -809,6 +827,9 @@ const competingOf = (rows: readonly Row[]): readonly Row[] =>
 /** Whether the version holds a portion at the path the call may see, by `portionSeen`. */
 const holdsPortion = (state: NormsState, ctx: CallContext, row: Row, path: string) =>
   portionSeen(state, ctx, row, portionRow(state, text(row.id), path));
+/** The same, or that it was withdrawn there: what names it still is answered, and never by its words. */
+const listsPortion = (state: NormsState, ctx: CallContext, row: Row, path: PortionPath) =>
+  holdsPortion(state, ctx, row, path) || withdrawnAt(state, ctx, row, path) !== null;
 
 /** The norm alone where it has no key, else its instrument's versions the call may see. */
 const instrumentRows = (state: NormsState, ctx: CallContext, row: Row): readonly Row[] =>
@@ -832,9 +853,10 @@ const answersAt = (
     return { id: text(row.id) as C.NormId, answer: versionAt(state, ctx, row, its, date), holds };
   });
 
-/** Whether an answer is undetermined by what another law, or a later vote, did to the version, or to a part of it. */
+/** Whether an answer is undetermined by what another law, or a later vote, did to the version, or to a part of it, or by
+ *  the portion having been withdrawn. */
 const isByAct = (reason: C.InForceReason): boolean =>
-  "movedBy" in reason || "partChanged" in reason || "overriddenBy" in reason || "takenBackBy" in reason;
+  ["movedBy", "partChanged", "overriddenBy", "takenBackBy", "provisionWithdrawn"].some((one) => one in reason);
 
 /** The one answer of an instrument's competing versions on a date, from each one's own. A version in force that holds
  *  no such portion doesn't decide of it: the portion may stand there unrecorded. `asked` is the version asked of, where
@@ -880,9 +902,9 @@ export const inForceTurns: typeof C.inForceTurns = (norms, ctx, { norm, path, as
   const state = NormsState.of(norms).serve();
   const row = state.normRow(ctx, norm);
   if (row === null) return refuse("norm_unknown");
-  if (path !== null && !holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
+  if (path !== null && !listsPortion(state, ctx, row, path)) return refuse("portion_unknown");
   const days = instrumentRows(state, ctx, row).flatMap((one) => {
-    const asked = path === null || holdsPortion(state, ctx, one, path) ? { path, asRule } : WHOLE;
+    const asked = path === null || listsPortion(state, ctx, one, path) ? { path, asRule } : WHOLE;
     return [...turns(state, ctx, one, asked), ...overrideTurns(state, ctx, one, asked)];
   });
   // Whether it had ended turns on its corrections too, of another key or none, and on when a norm that supersedes it starts.
@@ -912,10 +934,10 @@ export function inForceOf(
   if ("norm" in ask) {
     const row = state.normRow(ctx, ask.norm);
     if (row === null) return refuse("norm_unknown");
-    if (path !== null && !holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
+    if (path !== null && !listsPortion(state, ctx, row, path)) return refuse("portion_unknown");
     rows = instrumentRows(state, ctx, row);
   } else rows = versionRows(state, ctx, ask.instrument);
-  const holding = path === null ? rows : rows.filter((row) => holdsPortion(state, ctx, row, path));
+  const holding = path === null ? rows : rows.filter((row) => listsPortion(state, ctx, row, path));
   if (path !== null && holding.length === 0) return refuse("portion_unknown");
   const competing = competingOf(rows);
   const asked = "norm" in ask ? ask.norm : null;

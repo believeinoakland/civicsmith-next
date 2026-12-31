@@ -471,7 +471,11 @@ function aloneOn(
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 function versionOn(state: State, within: CallContext | null, rule: Judged, date: string): InForceAnswer | null {
   const alone = aloneOn(state, within, rule, date);
-  return alone === null || alone.answer === "not_in_force" || "textNotHeld" in alone.reason
+  // Nor does an override tell that a provision stood which was withdrawn.
+  return alone === null ||
+    alone.answer === "not_in_force" ||
+    "textNotHeld" in alone.reason ||
+    "provisionWithdrawn" in alone.reason
     ? alone
     : (displacedOn(state, within, rule, date) ?? alone);
 }

@@ -96,7 +96,7 @@ export async function withNewerCaptures(
   return held.ok ? accept(await held.value) : held;
 }
 
-/** The norm's portions the call may see, by `portionSeen`. */
+/** The norm's portions the call may see, by `portionSeen`, withdrawn ones marked. */
 export const portionsOf = (
   norms: C.Norms,
   ctx: CallContext,

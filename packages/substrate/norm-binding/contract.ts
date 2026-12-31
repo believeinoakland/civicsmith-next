@@ -1279,8 +1279,9 @@ export const proposals: Op<
 
 // ---- reads ----
 
-/** A norm as `readNorm` answers it: the norm, its portions, its provisions' forces (withdrawn ones included, each
- *  marked), the standing overrides of its portions that the call may see, the first recorded first, whether or not one
+/** A norm as `readNorm` answers it: the norm, its portions that stand, beside them and to a member's own call alone those
+ *  withdrawn (`withdrawnPortions`, absent for none), of which nothing is to be read as the norm's, its provisions'
+ *  forces (withdrawn ones included, each marked), the standing overrides of its portions that the call may see, the first recorded first, whether or not one
  *  displaces anything today, whom it binds, and the days through which it was recorded as known in force (the latest day first,
  *  withdrawn ones included, each marked; one whose source the caller may not see, or lies in a text kept from them, is
  *  left out). */
@@ -1288,6 +1289,7 @@ export const proposals: Op<
 export type NormRead = {
   readonly norm: Norm;
   readonly portions: readonly HeldPortion[];
+  readonly withdrawnPortions?: readonly HeldPortion[];
   readonly forces: readonly ProvisionForce[];
   readonly overrides: readonly Override[];
   readonly whom: WhomItBinds;

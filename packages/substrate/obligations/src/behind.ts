@@ -7,7 +7,7 @@ import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { bundleHeld } from "@civicsmith/kernel-record";
 import { type ClauseRef, type ContractRead, clauseAt, readContract } from "@civicsmith/substrate-contracts";
 import { factOf } from "@civicsmith/substrate-money";
-import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
+import { type NormId, normOf, portionOf, portionsOf } from "@civicsmith/substrate-norms";
 import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type AttestationId, datedFactOf, eventOf, type LimitedTo } from "@civicsmith/substrate-time";
 import type { InForceRead, ObligationFields, Occurrence, ProposedSource } from "../contract.ts";
@@ -144,12 +144,14 @@ export const isDayIn = (
 
 /** A portion of a norm. */
 export type PortionAt = { readonly norm: NormId; readonly path: PortionPath };
-/** The documents of the passages that portions were entered with: whoever doesn't see all of a portion's is told of none,
- *  and reads the norm whole, or no answer. */
+/** The documents of the passages that portions were entered with, one that was withdrawn among them, of which that is told:
+ *  whoever doesn't see all of a portion's is told of none, and reads the norm whole, or no answer. */
 export const portionsIn = (state: ObligationsState, ctx: CallContext, portions: readonly PortionAt[]) =>
   portions.flatMap(({ norm, path }): readonly string[] => {
-    const held = portionOf(state.norms, ctx, norm, path);
-    return held.ok ? [held.value.passage, ...held.value.requires].map(({ document }) => document) : [];
+    const held = portionsOf(state.norms, ctx, norm);
+    return (held.ok ? held.value : [])
+      .filter((one) => one.path === path)
+      .flatMap(({ passage, requires }) => [passage, ...requires].map(({ document }) => document));
   });
 
 /** What it takes to see an occurrence's event, as it was read, beside the documents its day was read from (`triggerFrom`):

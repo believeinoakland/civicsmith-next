@@ -15,11 +15,11 @@ import type * as C from "../contract.ts";
 import { whomOf } from "./binding.ts";
 import { parseNormArgs } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import type { BindingState } from "./state.ts";
+import { type BindingState, isMember } from "./state.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
-/** A norm with its portions, its provisions' forces (withdrawn ones marked), its standing overrides, whom it binds, and the days through which
+/** A norm with its portions that stand, and to a member's own call those that were withdrawn beside them, its provisions' forces (withdrawn ones marked), its standing overrides, whom it binds, and the days through which
  *  it was recorded as known in force. The norm is waited for; the rest is read in the turn that answers. */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
@@ -45,11 +45,13 @@ export async function readNormRun(
     if (overrides.code === "norm_unknown") return refuse(overrides.code);
     throw new TypeError(`norm-binding: norms refused to tell a norm's overrides today (${overrides.code})`);
   }
+  const gone = isMember(ctx) ? portions.value.filter(({ withdrawn }) => withdrawn !== undefined) : [];
   const knownThrough = knownThroughOf(norms, ctx, id);
   if (!knownThrough.ok) return knownThrough;
   return accept({
     norm: norm.value,
-    portions: portions.value,
+    portions: portions.value.filter(({ withdrawn }) => withdrawn === undefined),
+    ...(gone.length > 0 && { withdrawnPortions: gone }),
     forces: forces.value,
     overrides: overrides.value.map(({ override }) => override),
     whom: whomOf(state, ctx, id),

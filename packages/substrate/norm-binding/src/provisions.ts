@@ -26,7 +26,8 @@ type Provision = C.BindingTurnsOn["provisions"][number];
 const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
 export const isLaw = (kind: Norm["kind"]): boolean => LAWS.includes(kind);
 
-/** The portions by which a norm says it: the one named, where the call is told that it is held; else each whose passage
+/** The portions by which a norm says it: the one named, where the call is told that it is held, or was withdrawn, of which
+ *  the norm's owner tells how it stood; else each that stands and whose passage
  *  covers the one cited, but any within which another of these lies whose passage is the narrower; and where none does, the
  *  whole, for `null`, by which what was done to any part of it bears. That one was found by its passage doesn't show that it
  *  is the one: a portion that nobody entered may stand in the same passage (`says` of `forceOn`). */
@@ -39,7 +40,8 @@ export function provisionsOf(state: BindingState, ctx: CallContext, said: Said):
   if (path !== null && portions.some((one) => one.path === path)) return [{ norm, path }];
   const kind = state.norm(ctx, norm)?.kind;
   const law = kind !== undefined && isLaw(kind);
-  const holding = portions.filter(({ passage }) => within(cites, [passage]));
+  // One that was withdrawn pointed at words that aren't its own, so where they stand tells nothing of what lies there.
+  const holding = portions.filter(({ passage, withdrawn }) => withdrawn === undefined && within(cites, [passage]));
   // One entered with the same passage as what lies within it isn't left out for that: the passage doesn't tell them apart.
   const nearest = holding.filter((one) =>
     holding.every(

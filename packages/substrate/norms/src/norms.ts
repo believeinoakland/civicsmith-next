@@ -3,7 +3,7 @@
 // see, are left out, and what rests on them read as if not held; a text kept inside the team is answered to no caller
 // that is not a member; and a restricted norm says "Not public" with whose it is to release. The facts beside a norm
 // are found here by their ids.
-import type { InstrumentKey, InstrumentKeyUndetermined } from "@civicsmith/found-passages";
+import type { InstrumentKey, InstrumentKeyUndetermined, PortionPath } from "@civicsmith/found-passages";
 import type { Id, Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
@@ -268,20 +268,54 @@ export const isKept = (state: NormsState, passages: readonly CitedPassage[], row
 
 /** The portion of the norm at a path: the one that stands, of which there is one at most, or `null`. */
 export function portionRow(state: NormsState, norm: string, path: string, tx: Transaction | null = null): Row | null {
-  const rows = state.rowsIn(tx, sql`SELECT * FROM ${PORTION} WHERE norm = ${norm} AND path = ${path}`);
+  const rows = state.rowsIn(
+    tx,
+    sql`SELECT p.* FROM ${PORTION} p WHERE p.norm = ${norm} AND p.path = ${path} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = p.id)`,
+  );
   return rows.find((row) => isKept(state, portionPassages(row), row)) ?? null;
 }
 
-/** A portion as held. */
-export const portionFrom = (state: NormsState, ctx: CallContext, row: Row): C.HeldPortion => ({
-  id: text(row.id) as C.FactId,
-  path: text(row.path) as C.HeldPortion["path"],
-  passage: json(row.passage),
-  requires: json(row.requires),
-  placeUndetermined: undeterminedOf(state, ctx, text(row.id), madeAt(row)),
-  by: textOrNull(row.by) as C.HeldPortion["by"],
-  at: textOrNull(row.at) as C.HeldPortion["at"],
-});
+/** The portions of the norm at a path that were withdrawn, those whose passages went since among them. */
+export const portionsWithdrawn = (
+  state: NormsState,
+  norm: string,
+  path: string,
+  tx: Transaction | null = null,
+): readonly Row[] =>
+  state.rowsIn(
+    tx,
+    sql`SELECT p.* FROM ${PORTION} p JOIN ${WITHDRAWAL} w ON w.fact = p.id WHERE p.norm = ${norm} AND p.path = ${path}`,
+  );
+
+/** The path asked about where the portion that the call may see there was withdrawn, and none stands in its place; else
+ *  `null`. Whoever may not see it is told nothing of it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const withdrawnAt = (
+  state: NormsState,
+  ctx: CallContext,
+  norm: Row,
+  path: PortionPath | null,
+): PortionPath | null =>
+  path !== null &&
+  portionsWithdrawn(state, text(norm.id), path).some((row) => portionSeen(state, ctx, norm, row)) &&
+  portionRow(state, text(norm.id), path) === null
+    ? path
+    : null;
+
+/** A portion as held, with its withdrawal, where it was withdrawn. */
+export function portionFrom(state: NormsState, ctx: CallContext, row: Row): C.HeldPortion {
+  const withdrawn = withdrawalOf(state, text(row.id));
+  return {
+    id: text(row.id) as C.FactId,
+    path: text(row.path) as C.HeldPortion["path"],
+    passage: json(row.passage),
+    requires: json(row.requires),
+    placeUndetermined: undeterminedOf(state, ctx, text(row.id), madeAt(row)),
+    by: textOrNull(row.by) as C.HeldPortion["by"],
+    at: textOrNull(row.at) as C.HeldPortion["at"],
+    ...(withdrawn !== null && { withdrawn }),
+  };
+}
 
 /** The passage a portion points at. */
 export const portionPassage = (row: Row): CitedPassage => json(row.passage);
