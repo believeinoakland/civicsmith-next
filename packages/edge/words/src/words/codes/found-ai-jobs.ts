@@ -29,7 +29,7 @@ export const aiJobs = vocabulary<Met>()({
   documents: "Documents",
   rows: "Rows",
   columns: "Columns",
-  counts: "Pairs of days in the record to count between",
+  counts: "Counts of the days between two days in the record",
   text: "Characters",
   parts: "Groups in which an AI would have to be asked",
   claim: "Characters of the claim and of what it rests on",

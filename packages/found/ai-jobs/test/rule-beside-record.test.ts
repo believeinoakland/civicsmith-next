@@ -303,10 +303,11 @@ test("nobody is asked where there is nothing to compare, and too much is refused
     assert.deepEqual([sent, outcome], [[], null]);
     assert.ok(points.every(({ label }) => label === null));
   }
+  // 325 pairs of days, each counted in calendar and in business days.
   const days = Array.from({ length: 26 }, (_, n) => `It met on ${n + 1} March 2042.`).join(" ");
   const never = (): never => assert.fail("a day was counted");
   const tooMany = ruleBesideRecord(HANDED, { ...MATTER, record: [{ ...MINUTES, text: days }], countDays: never });
-  assert.deepEqual(tooMany, { ok: false, code: "job_too_large", what: "counts", most: 300, many: 325 });
+  assert.deepEqual(tooMany, { ok: false, code: "job_too_large", what: "counts", most: 300, many: 650 });
   assert.throws(() => made({ points: [SENT, SENT] }), /one id/);
   assert.throws(() => made({ record: [RULES] }), /one id/);
 });
