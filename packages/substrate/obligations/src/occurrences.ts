@@ -54,6 +54,7 @@ import type {
   Transition,
   UndeterminedReason,
 } from "../contract.ts";
+import { dueInTextOf } from "./behind.ts";
 import { type Came, evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, type Lies, liesOf } from "./condition-read.ts";
 import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
@@ -63,7 +64,7 @@ import { type Governing, governingOf, matchesOf } from "./matches.ts";
 import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
 import { addDays, dayBand, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState } from "./state.ts";
-import { MATCH, TRANSITION } from "./tables.ts";
+import { MATCH, TRANSITION, VERSION } from "./tables.ts";
 
 /** How many pages of an entity's events a derivation reads before it says it stopped. */
 const EVENT_PAGES_MAX = 10;
@@ -679,6 +680,11 @@ export function dueDays(answer: DueDate): Band | null {
 const leastOf = (days: readonly (string | null)[]): string | null =>
   days.includes(null) ? null : ([...days].sort()[0] ?? null);
 
+/** What a version's row says of whether the passage cited for its stated day gives it. */
+const dueSaid = (state: ObligationsState, obligation: string, version: number): unknown =>
+  state.rows(sql`SELECT due_in_text FROM ${VERSION} WHERE obligation = ${obligation} AND version = ${version}`)[0]
+    ?.due_in_text;
+
 /** What answers, for one obligation, whether its source was in force on the day that sets an occurrence off, and whether
  *  it had ended before what that starts is due. */
 export type SourceForce = ForceReader;
@@ -726,7 +732,8 @@ export type Standing = {
  *  source is known to have ended before the due date, on every day that this may be, and by the instant, nothing is owed
  *  any more, and the derivation says the last day it was in force; but what was met stays met. Once the obligation is
  *  withdrawn, nothing falls due after that: whether it is overdue, or its source ended first, is asked of that instant, and
- *  what met it late stands as it did then, unless it was overdue by then. */
+ *  what met it late stands as it did then, unless it was overdue by then. By a day that the passage cited for it was found
+ *  not to give (`DueInText`) nothing is overdue, met or met late: once it comes to that, it can't be told. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -779,6 +786,7 @@ export function deriveOccurrence(
     rule: ruleOf(fields),
   };
   const { evidence, removed, read, unread } = evidenceFor(state, evidenceBy, ask);
+  const isDayUnfound = dueInTextOf(fields, dueSaid(state, obligation, version)).dueInText === false;
   /** What the matches that a sight sees, or else the evidence given, make of it by its dates, those of what dates a match by
    *  the reading's own (`own`). What a match names counts once it has surely happened by the instant (`matchCame`): until
    *  then what is due stands as without it, evidence that meets it counting meanwhile; and once it is overdue and it can't
@@ -852,10 +860,12 @@ export function deriveOccurrence(
     const ended = none !== null || dueFrom === null ? null : reader.ended(dueFrom, dayOf(state, until));
     // What was met in time stays so, or would be so, if its amount were told to lie within.
     const wasMet = stands === "met";
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    const isByUnfound = isDayUnfound && (wasMet || stands === "met_late" || stands === "overdue");
     return {
       none,
-      stands: why === null ? stands : "undetermined",
-      reason: why ?? met.reason,
+      stands: why === null && !isByUnfound ? stands : "undetermined",
+      reason: why ?? (isByUnfound ? "due_day_not_found" : met.reason),
       byAmount: why !== null,
       sourceEnded: wasMet ? null : ended,
       openByMet: wasMet && ended !== null,

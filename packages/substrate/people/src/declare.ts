@@ -61,6 +61,7 @@ export const PEOPLE_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
     named("@civicsmith/kernel-record"),
     named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-dimension"),
+    named("@civicsmith/kernel-notice"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),
     named("@civicsmith/substrate-contracts"),
@@ -170,22 +171,24 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   );
 }
 
-/** Declares a look, which members in their session and the assistant reach. */
+/** Declares a look, which members in their session and the assistant reach, or only members where nothing is told a model
+ *  of it. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  isMembersAlone = false,
 ): Op<A, T, Codes, LookNature> {
   return must(
     declareOp<A, "one", T, Codes, LookNature>({
       owner: PACKAGE_NAME,
       name,
-      classes: ["interface", "assistant"],
+      classes: isMembersAlone ? ["interface"] : ["interface", "assistant"],
       applies: "one",
       target: null,
       dryRun: false,
       nature: "look",
       parse,
-      model: MODEL_USES[name],
+      ...(!isMembersAlone && { model: MODEL_USES[name] }),
     }),
     `the op ${name}`,
   );
@@ -213,6 +216,8 @@ export const withdrawIdentityClaim: typeof C.withdrawIdentityClaim = authoredOp(
 
 export const parsePersonArgs = parser<Args<typeof C.identityOf>>({ person: "text" });
 export const identityOf: typeof C.identityOf = lookOp("identity_of", parsePersonArgs);
+
+export const claimsOfPerson: typeof C.claimsOfPerson = lookOp("claims_of_person", parsePersonArgs, true);
 
 export const parseCandidates = parser<Args<typeof C.samePersonCandidates>>({ person: "text", limit: "number" });
 export const samePersonCandidates: typeof C.samePersonCandidates = lookOp("same_person_candidates", parseCandidates);

@@ -36,7 +36,7 @@ import type { Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norm, Norms } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
-import type { Time } from "@civicsmith/substrate-time";
+import type { DayReader, Time } from "@civicsmith/substrate-time";
 import type {
   EvidenceAgain,
   HypothesisTest,
@@ -59,6 +59,7 @@ export type Slots = {
   proceedings: ProceedingReader | null;
   hypothesis: HypothesisTest | null;
   texts: TextReader | null;
+  days: DayReader | null;
 };
 
 /** The names `kernel/dimension` gave obligations' kinds. */
@@ -98,6 +99,7 @@ export class ObligationsState {
     proceedings: null,
     hypothesis: null,
     texts: null,
+    days: null,
   };
 
   constructor(given: ObligationsStart) {

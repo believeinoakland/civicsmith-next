@@ -1,6 +1,7 @@
 // The documents that an obligation, a proposal of one, or a recorded change rests on through what other packages hold,
 // so that nothing in its own row names them: that of a clause, those of a norm's text, those of money facts, and those a day was read from. They
 // are kept as the row is written, since once a document is expunged nothing beneath tells any more what was read from it.
+import type { DateTime } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
@@ -8,10 +9,10 @@ import { bundleHeld } from "@civicsmith/kernel-record";
 import { type ClauseRef, type ContractRead, clauseAt, readContract } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
-import { type NormId, normOf, portionOf, withdrawnPapers } from "@civicsmith/substrate-norms";
-import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
+import { type NormId, normHeld, normOf, portionOf, withdrawnPapers } from "@civicsmith/substrate-norms";
+import { type DueInText, moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type AttestationId, datedFactOf, eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
-import type { InForceRead, ObligationFields, Occurrence, ProposedSource } from "../contract.ts";
+import type { InForceRead, ObligationFields, ObligationVersion, Occurrence, ProposedSource } from "../contract.ts";
 import { itemOf } from "./named.ts";
 import { type DatedBy, type EventBeside, entityIds, type Rests } from "./rests.ts";
 import { isObject } from "./shapes.ts";
@@ -101,6 +102,22 @@ function textOf(state: ObligationsState, ctx: CallContext, { source }: Obligatio
   }
 }
 
+/** Whether those passages are all of the source's text: none went, and the call may see each. */
+function isTextWhole(
+  state: ObligationsState,
+  ctx: CallContext,
+  { source }: ObligationFields,
+  passages: readonly CitedPassage[],
+): boolean {
+  if ((source.kind !== "norm" && source.kind !== "court") || source.path !== null) return true;
+  const norm = normOf(state.norms, ctx, source.norm);
+  if (!norm.ok || norm.value.removed.length > 0) return false;
+  const seen = new Set<string>(passages.map(({ document }) => document));
+  return (normHeld(state.norms, source.norm, ANY_DAY)?.documents ?? []).every((document) => seen.has(document));
+}
+/** The documents of a norm's text are the same on every day. */
+const ANY_DAY = "2000-01-01";
+
 /** Whether the text that an obligation is adopted from holds the clause as it was given; `null` where that can't be told,
  *  as where there is no such text. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -111,7 +128,41 @@ export async function clauseInText(
   clause: string,
 ): Promise<boolean | null> {
   const passages = textOf(state, ctx, fields);
-  return state.slots.texts === null || passages.length === 0 ? null : state.slots.texts(ctx, passages, clause);
+  if (state.slots.texts === null || passages.length === 0) return null;
+  const has = await state.slots.texts(ctx, passages, clause);
+  return has === false && !isTextWhole(state, ctx, fields, passages) ? null : has;
+}
+
+/** The day that a due date states itself, its own or its trigger's date, with the passage cited for it; `null` where it
+ *  states none, or cites nothing. */
+function dayStated({ due, trigger }: ObligationFields) {
+  if (!("cites" in due) || !("date" in due)) return null;
+  const date = due.date ?? (trigger.kind === "date" ? trigger.date : null);
+  return date === null ? null : { date: date as DateTime, cites: due.cites };
+}
+
+/** A version's answer to whether the passage cited for its stated day gives it, from its row; absent where it states
+ *  none. */
+export const dueInTextOf = (fields: ObligationFields, said: unknown): { readonly dueInText?: DueInText } =>
+  !("due" in fields) || dayStated(fields) === null
+    ? {}
+    : { dueInText: said === null || said === undefined ? null : Number(said) === 1 };
+
+/** The same as it is asked for a version about to be made. What can't be told takes back nothing that was told of the
+ *  same day at the same place in the version before. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export async function askDueInText(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: ObligationFields,
+  before: Pick<ObligationVersion, "fields" | "dueInText"> | null,
+): Promise<DueInText> {
+  const stated = dayStated(fields);
+  if (stated === null) return null;
+  const told = state.slots.days === null ? null : await state.slots.days(ctx, stated.cites, stated.date);
+  if (told !== null || before === null) return told;
+  const isSame = canonicalJson(dayStated(before.fields) as JsonValue) === canonicalJson(stated as unknown as JsonValue);
+  return isSame ? (before.dueInText ?? null) : null;
 }
 
 /** The document a money fact was read from, or the fact it was taken from; none for one of a table, whose document only

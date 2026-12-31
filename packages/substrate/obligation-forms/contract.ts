@@ -208,7 +208,7 @@ export type Trigger =
  *  recommendation is answered. So a contract's clause alone sets no legal deadline. A day is taken as a report's only of
  *  an obligation whose source is a recommendation, and as a contract's only of one whose source is a clause
  *  (`StatedDayRefused`). The same holds of how many days. That the passage cited states either is the member's to say, as
- *  of every citation. The day stands though the law or order is no longer in force, which `InForceRead` says beside it of
+ *  of every citation; a day is held against its words all the same (`DueInText`). The day stands though the law or order is no longer in force, which `InForceRead` says beside it of
  *  a source, and `substrate/norms` of a norm named here. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
@@ -245,6 +245,13 @@ export type DueBasis =
     }
   | { readonly basis: "window"; readonly date: AsJson<DateTime> | null }
   | { readonly basis: "dependency"; readonly lead: AsJson<Lead>; readonly why: string };
+
+/** Whether the passage cited for a due date's stated day gives that day, its own or its trigger's date, as its text was
+ *  read when the version was made: `null` where that can't be told. Of one found not to give it, the day is the member's
+ *  word, and is never told as the law's, the report's, the contract's or the body's own. How many days after a trigger
+ *  something is due is not held against the text. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type DueInText = boolean | null;
 
 /** What an obligation owes: the act, in words; for a pay obligation, the money facts it cites (an obligation never
  *  holds an amount); and, for a prohibition or a threshold set against money, the funds and entities it reaches. */
@@ -375,7 +382,8 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  timed from was put off, and its new day is not known (`substrate/time`'s `Event.putOff`); the rule is not
  *  in the jurisdiction's deadlines; the due date could not be counted; the date asked falls between the due date's
  *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; it was due, and it
- *  can't be told whether what it was matched to had happened (`Match`); the order of the
+ *  can't be told whether what it was matched to had happened (`Match`); it was due, or was met, by a day that the passage
+ *  cited for it was found not to give (`DueInText`), so that nobody is told late, or in time, by it; the order of the
  *  match and the due date is not settled; a trigger or evidence source could not be read; or it was due, and a
  *  calculation made for it doesn't say whether that was enough. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
@@ -388,6 +396,7 @@ export type UndeterminedReason =
   | "due_between_days"
   | "match_undated"
   | "match_unsure"
+  | "due_day_not_found"
   | "order_unsettled"
   | "source_unread"
   | "measure_not_judged";

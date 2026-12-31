@@ -94,7 +94,7 @@ const MADE: ReadonlySet<DatedFactKind> = new Set([
 ] satisfies readonly DatedFactKind[]);
 /** Of the dates that a document states of itself, the earliest by which it says when it was made or given out. */
 export function madeOn(dates: readonly DatedFact[]): DatedFactId | null {
-  const made = dates.filter(({ kind, stale }) => MADE.has(kind) && !stale);
+  const made = dates.filter(({ kind, stale, inText }) => MADE.has(kind) && !stale && inText !== false);
   const [first] = made.toSorted((one, other) =>
     isDayBefore(one.value, other.value) ? -1 : isDayBefore(other.value, one.value) ? 1 : 0,
   );
@@ -138,5 +138,5 @@ export function undoneNot(
 /** The day that the document gives of itself, as it is written, or `null` where that can't be told now. */
 export function dayOf(state: State, { dated }: UndoneKept): string | null {
   const fact = datedFactOf(state.given.time, state.given.whole(), dated);
-  return fact === null || fact.stale ? null : fact.value.value;
+  return fact === null || fact.stale || fact.inText === false ? null : fact.value.value;
 }

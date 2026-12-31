@@ -412,11 +412,11 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
     const known = knownThrough(state, ctx, row, asked);
     const by = known?.id as C.FactId;
     // On the one day it is stated to start no end is needed: the start's own words answer it, below.
-    const isFirstDay = date === firstDay(start);
     if (known !== null && date <= known.through) answer = decided("in_force", { knownThrough: by }, id);
-    else if (known !== null)
-      answer = decided("undetermined", { boundNotStated: "end", lastKnown: { on: known.through, by } }, null);
-    else if (!isFirstDay) answer = decided("undetermined", { boundNotStated: "end" }, null);
+    else if (date !== firstDay(start)) {
+      const last = known === null ? {} : { lastKnown: { on: known.through, by } };
+      answer = decided("undetermined", { boundNotStated: "end", ...last }, null);
+    }
   }
   // What counts for nothing isn't named either.
   const told = (bound: C.PeriodBound, read: Read): C.PeriodBound =>

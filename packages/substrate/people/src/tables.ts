@@ -27,7 +27,9 @@ const table = (
  *  note, derived validity (as JSON), the documents it cites and the lines it rests on (as JSON), who made it and when,
  *  its withdrawal, and, for one that rests on an identifier, what stated that of each record that held it (as JSON, by
  *  the record's id: each document it was read from, `null` for a member's word), and when that was last worked out anew
- *  (`stated_at`), `null` while it is as when the claim was made. */
+ *  (`stated_at`), `null` while it is as when the claim was made; for one that names two lines, whether they corroborated
+ *  the names as it was made; and whether each passage was found to have a name of its record (`null` where that can't be
+ *  told, as of every claim made before it was asked). */
 // canon:fr0bs2 — Identity claim
 // canon:dk21v7 — Identity claims link records and never merge them
 export const IDENTITY_CLAIM = table(
@@ -44,24 +46,32 @@ export const IDENTITY_CLAIM = table(
     ],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN stated_in TEXT`],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN stated_at TEXT`],
+    (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN corroborated INTEGER`,
+      sql`ALTER TABLE ${t} ADD COLUMN a_in_text INTEGER`,
+      sql`ALTER TABLE ${t} ADD COLUMN b_in_text INTEGER`,
+    ],
   ),
 );
 
 /** The shape of a table of person facts, in the order recorded (`seq`; its id is opaque): the person, kind and value as
  *  the document states it, its validity and citation (as JSON) with the cited document, who recorded it and when, and
- *  its withdrawal. */
+ *  its withdrawal; and whether its passage was found to have the value (`null` as for a claim). */
 const factTable = (name: string, exportClass: ExportClass) =>
   table(
     name,
     exportClass,
     "mutable",
     ["id"],
-    created((t) => [
-      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
-      sql`CREATE INDEX ${t}_by_person ON ${t} (person, seq)`,
-      sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
-      sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-    ]),
+    created(
+      (t) => [
+        sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+        sql`CREATE INDEX ${t}_by_person ON ${t} (person, seq)`,
+        sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
+        sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+      ],
+      (t) => [sql`ALTER TABLE ${t} ADD COLUMN in_text INTEGER`],
+    ),
   );
 
 /** Every person fact but a contact. */

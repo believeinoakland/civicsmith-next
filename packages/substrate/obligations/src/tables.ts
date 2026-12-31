@@ -54,8 +54,9 @@ export const OBLIGATION = table(
 );
 
 /** Every version of every obligation, kept whole: its fields (as JSON), the passages it cites that the record could not
- *  place when each was first cited (as JSON), the reason for a revision, who made it and when. Version 1 is its
- *  adoption. The fields of one that rests on an expunged document, or on a file of it that gave way, are that document's
+ *  place when each was first cited (as JSON), the reason for a revision, who made it and when, and whether the passage
+ *  cited for a day it states gives it (`due_in_text`, `NULL` where that can't be told, as of one made before it was asked,
+ *  and where it states none). Version 1 is its adoption. The fields of one that rests on an expunged document, or on a file of it that gave way, are that document's
  *  id alone, and nobody sees it; but where that is the text it was adopted from, they stay, each passage there naming the
  *  document whole. */
 export const VERSION = table(
@@ -65,7 +66,7 @@ export const VERSION = table(
   ["obligation", "version"],
   created((t) => [
     sql`CREATE TABLE ${t} (obligation TEXT NOT NULL, version INTEGER NOT NULL, fields TEXT NOT NULL, undetermined TEXT NOT NULL, reason TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-  ]),
+  ]).concat(adding(2, (t) => [sql`ALTER TABLE ${t} ADD COLUMN due_in_text INTEGER`])),
 );
 
 /** Every member's match of an occurrence, numbered per obligation in the order made: the occurrence, the version

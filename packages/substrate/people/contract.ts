@@ -11,6 +11,15 @@ import type { DateTime, Validity } from "@civicsmith/found-civil-time";
 import type { DimensionHold, FindField, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
 import type {
+  ItemHold,
+  ItemKind,
+  ItemKindRaised,
+  ItemKindUnbound,
+  ItemProducerMalformed,
+  ItemProducerName,
+  ItemProducerTaken,
+} from "@civicsmith/kernel-notice";
+import type {
   CallContext,
   DryRunMismatch,
   ForeignCode,
@@ -80,6 +89,7 @@ import type {
 import type { Time } from "@civicsmith/substrate-time";
 import {
   claimIdentity as claimIdentityImpl,
+  claimsOfPerson as claimsOfPersonImpl,
   expungeOfPerson as expungeOfPersonImpl,
   IDENTITY_CLAIM_ID as IDENTITY_CLAIM_IDImpl,
   IDENTITY_CLAIM_TYPE as IDENTITY_CLAIM_TYPEImpl,
@@ -106,7 +116,9 @@ import {
   claimKinds as claimKindsImpl,
   registerBindingReader as registerBindingReaderImpl,
   registerSourceReader as registerSourceReaderImpl,
+  registerStatedReader as registerStatedReaderImpl,
 } from "./src/handle.ts";
+import { PEOPLE_ITEMS as PEOPLE_ITEMSImpl, registerPeopleItems as registerPeopleItemsImpl } from "./src/items.ts";
 import { localitiesFor as localitiesForImpl, personFactsListed as personFactsListedImpl } from "./src/listed.ts";
 import { peopleLocked as peopleLockedImpl } from "./src/locked.ts";
 import { PEOPLE_READINGS as PEOPLE_READINGSImpl } from "./src/readings.ts";
@@ -240,6 +252,22 @@ export type SourceReader = (ctx: CallContext, source: Id<string>) => boolean;
 export const registerSourceReader: (people: People, reader: SourceReader) => Outcome<true, SlotClosed> =
   registerSourceReaderImpl;
 
+/** What a member read in a passage of a person: a fact of the kind, with its value as they wrote it. */
+export type StatedInPassage = { readonly kind: PersonFactKind; readonly value: string };
+
+/** Whether the text of a passage has what a member read in it of a person: `true`, it has; `false`, it was read whole and
+ *  hasn't, in any form in which it might be written there; `null`, that can't be told. It tells of the value given alone,
+ *  whoever may read the text. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type StatedReader = (ctx: CallContext, passage: HeldPassage, stated: StatedInPassage) => Promise<boolean | null>;
+
+/** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root over
+ *  `intake/text`, which this package imports not. Until it is filled, whether a passage has what is read in it can't be
+ *  told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const registerStatedReader: (people: People, reader: StatedReader) => Outcome<true, SlotClosed> =
+  registerStatedReaderImpl;
+
 // ---- identity: one person, one record, never merged ----
 
 export type { Candidate } from "@civicsmith/substrate-organisations";
@@ -252,7 +280,8 @@ export type ClaimKind = "same_as" | "not_same_as" | "unsure";
  *  cited fact true at both documents' dates, the same post, license or filer number (B), named as two lines, one from
  *  each record, of one kind to one entity (a license or filer number held as a credential line to its issuer), each
  *  holding at its own passage's document's date, else earning what a name alone earns; a name alone (C), a name read
- *  from a staff directory never above it; or a member's word alone with no captured document (D). Never a relation. */
+ *  from a staff directory never above it; or a member's word alone with no captured document (D). Never a relation.
+ *  What the team's record contradicts earns nothing (`ClaimGround`): the claim is then its maker's word, at D. */
 // canon:ff5qgg — What earns an identity claim's grade
 // canon:ry51qt — A name from a staff directory matches a person only at grade C
 // canon:a345cf — Identity resolution never passes through a relation
@@ -282,7 +311,35 @@ export type ClaimBasisAsked =
   | { readonly name: { readonly a: PassageAsked; readonly b: PassageAsked; readonly directory: boolean } }
   | { readonly memberWord: string };
 
-/** An identity claim: its id, the two person records (which stay two), its kind, basis and grade, the member's note,
+/** How the names of two records compare, by the two that are nearest among all that each goes by: its name, its other
+ *  names, and each that a document states, but one that its passage was found not to have. `name_same`: one name, capitals,
+ *  spaces and "Last, First" aside. `name_alike`: it may be one, written differently: accents, an initial, a first name cut
+ *  short, a word more, or another order. `name_untold`: it can't be told, as of names in two scripts or in Chinese
+ *  characters, of one word alone beside a longer name, or of "Ed" and "Edward". `name_differs`: different ones, so also two
+ *  that share only the family name or only the given name, "Jr." and "Sr.", a name changed by marriage, and a short form
+ *  such as "Bob". Whoever knows that a person goes by both adds the other name to the record. */
+export type NamesCompared = "name_same" | "name_alike" | "name_untold" | "name_differs";
+
+/** What the team's record says of what a claim rests on: that both records hold the identifier, or not; that the names
+ *  are or may be one and the lines corroborate them; how the names compare, for a claim on names, and for one on lines that
+ *  don't corroborate them or were withdrawn since; or nothing, for a member's word. */
+// canon:ff5qgg — What earns an identity claim's grade
+export type ClaimFound = "identifier_shared" | "identifier_not_shared" | "post_shared" | NamesCompared | "member_word";
+
+/** What was found, and whether it bears the claim out (`bears`), so that the claim may be told with it as its reason:
+ *  what both records share bears out that they are one person, and names that differ that they are not; names of which it
+ *  can't be told bear out neither; whichever was found, or can't be told, is why a member may be unsure. Where it is `false`, the claim is its maker's word alone, and is told as made
+ *  though the record says otherwise. Worked out at each reading, by the names that the call sees. */
+// canon:cm48q0 — Civicsmith says "claimed the same person, grade B, because …", never "is the same person"
+export type ClaimGround = { readonly found: ClaimFound; readonly bears: boolean };
+
+/** Whether each passage that a claim cites was found, as it was made, to have a name of the record it is cited for, as
+ *  `StatedReader` tells. */
+export type ClaimInText = { readonly a: boolean | null; readonly b: boolean | null };
+
+/** An identity claim: its id, the two person records (which stay two), its kind, its basis with what the record says of
+ *  that (`ground`) and of the passages (`inText`, `null` for a basis that cites none), its grade, the member's own but
+ *  never told above what the ground earns now, the member's note,
  *  the dates it holds between (derived, never given: for a basis of two passages, the earlier and the later of their
  *  documents' dates; for identifiers or a member's word, both bounds not stated), who made it and when, and its
  *  withdrawal, or `null`. Seen only with every document it cites and everything that a line corroborating it is seen
@@ -298,6 +355,8 @@ export type IdentityClaim = {
   readonly b: EntityId;
   readonly kind: ClaimKind;
   readonly basis: ClaimBasis;
+  readonly ground: ClaimGround;
+  readonly inText: ClaimInText | null;
   readonly grade: Grade;
   readonly note: string;
   readonly valid: AsJson<Validity>;
@@ -316,7 +375,8 @@ export type ClaimEndsRefused = "claim_ends_refused";
 export type ClaimUnknown = "claim_unknown";
 
 /** Takes two person records, a kind, a basis, the grade the member decides and a note, and records the claim, as the
- *  member's act; the cluster is derived again at once. It is refused where anything given is a hypothesis's id, by
+ *  member's act; the cluster is derived again at once. A member may claim at D whatever the record says, as of somebody
+ *  who changed their name. It is refused where anything given is a hypothesis's id, by
  *  `substrate/time`'s `noHypothesisCited`, and always until that test is filled. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 // canon:k8hng6 — A member decides each identity claim and its grade, never above what its basis earns
@@ -343,7 +403,9 @@ export const claimIdentity: Op<
   "authored"
 > = claimIdentityImpl;
 
-/** Takes a claim and a reason, and withdraws it, the withdrawal kept; the cluster is derived again at once. */
+/** Takes a claim and a reason, and withdraws it, the withdrawal kept and told by `claimsOfPerson`; the cluster is derived
+ *  again at once. Where another member made the claim, they are told by an item (`PEOPLE_ITEMS`). */
+// canon:c8rw4e — The member corrects a wrong match going forward, with notice
 export const withdrawIdentityClaim: Op<
   { readonly claim: string; readonly reason: string },
   { readonly claim: IdentityClaimId },
@@ -353,8 +415,9 @@ export const withdrawIdentityClaim: Op<
 
 /** A person's identity cluster: the records its standing "same as" claims link to it, transitively within a
  *  component, each with the claims that link it; or undetermined where a "not the same as" claim sits inside the
- *  component. Derived, never stored as a merge. `removed` tells of the claims on the records it reaches
- *  (`Removed` of `substrate/entities`). */
+ *  component. Derived, never stored as a merge. A claim that says something else of the record stands in none of these:
+ *  `claimsOfPerson` answers every one. `removed` tells of the claims on the records it reaches (`Removed` of
+ *  `substrate/entities`). */
 // canon:gjfcpz — Identity cluster
 // canon:yg3g45 — The identity cluster is derived, rebuilt whenever a claim changes
 export type IdentityCluster =
@@ -370,8 +433,25 @@ export type IdentityCluster =
 export const identityOf: Op<{ readonly person: string }, IdentityCluster, ArgumentsMalformed | EntityRefused, "look"> =
   identityOfImpl;
 
-/** Takes a person and a limit (at most 50), and answers the records that may be the same person, each explained,
- *  never through a relation. It writes nothing: a claim is a member's act. */
+/** Every identity claim that names a person's record, of whichever kind, as the call sees them: those standing, and those
+ *  withdrawn, each with who withdrew it, when and why; each list by when its claims were made, the latest first. A claim
+ *  that names two other records of the person's cluster is `identityOf`'s to tell. `removed` tells of the claims on this
+ *  record alone (`Removed` of `substrate/entities`). */
+// canon:dk21v7 — Identity claims link records and never merge them
+// canon:c8rw4e — The member corrects a wrong match going forward, with notice
+export type ClaimsOn = {
+  readonly standing: readonly IdentityClaim[];
+  readonly withdrawn: readonly IdentityClaim[];
+} & Removed;
+
+/** Takes a person, and answers the identity claims on their record. For the page where members read and withdraw them. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const claimsOfPerson: Op<{ readonly person: string }, ClaimsOn, ArgumentsMalformed | EntityRefused, "look"> =
+  claimsOfPersonImpl;
+
+/** Takes a person and a limit (at most 50), and answers the records that may be the same person: those with one of its
+ *  names, letter for letter but for capitals, spacing and punctuation, or an identifier in common, and none that is only
+ *  like it. Each is explained, its offices by their names, never through a relation. It writes nothing: a claim is a member's act. */
 // canon:96be7r — A possible match is explained field by field, never with a probability
 // canon:a345cf — Identity resolution never passes through a relation
 export const samePersonCandidates: Op<
@@ -381,6 +461,29 @@ export const samePersonCandidates: Op<
   "look"
 > = samePersonCandidatesImpl;
 
+/** What the item about a withdrawn claim says: that a member (`by`) withdrew the reader's claim on whether two records
+ *  (`person`, `other`, by their names) are one person; and the `reason` they gave. */
+export type ClaimWithdrawnCode = "claim_withdrawn" | "withdrawn_because";
+
+/** The kinds of item this package raises: `identity_claim_withdrawn`, told to whoever made a claim that another member
+ *  withdrew, and to nobody else, while they may see all that the claim rests on, until they claim something of the two
+ *  records again. The composition root binds them to the
+ *  catalog. */
+// canon:c8rw4e — The member corrects a wrong match going forward, with notice
+export const PEOPLE_ITEMS: readonly [ItemKind<ClaimWithdrawnCode>] = PEOPLE_ITEMSImpl;
+
+/** Takes the handle and people's hold on the catalog of items, bound with `PEOPLE_ITEMS`, and registers the producer that
+ *  raises them; or refuses as `registerItemProducer` does. Called once by the composition root, at startup. */
+// canon:8dfj47 — An item's kind is registered before the system starts, so an unregistered kind cannot refuse a member's queue
+export const registerPeopleItems: (
+  people: People,
+  items: ItemHold,
+) => Outcome<
+  ItemProducerName,
+  ItemProducerMalformed | ItemProducerTaken | ItemKindUnbound | ItemKindRaised,
+  { readonly heldBy?: PackageDeclaration<MeaningScope>["name"] }
+> = registerPeopleItemsImpl;
+
 // ---- person facts ----
 
 /** A person fact's kind: a dated name, a birth, a death, a locality, which is a town, a postal code or a neighborhood,
@@ -388,9 +491,11 @@ export const samePersonCandidates: Op<
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 export type PersonFactKind = "name" | "birth" | "death" | "locality" | "contact";
 
-/** A person fact: its id, the person, its kind and value as the document states it, its validity, the passage it
- *  cites, its grade, who recorded it and when, and its withdrawal, or `null`. Read from one passage, a single reading,
- *  it earns C on the capture scale: the grade says how it was established, never that it is true. Seen as the cited
+/** A person fact: its id, the person, its kind and value as the member read it in the document, its validity, the passage
+ *  it cites, whether that passage was found to have it as it was recorded (`inText`, as `StatedReader` tells; `null` too of
+ *  one recorded before that was asked), its grade, who recorded it and when, and its withdrawal, or `null`. Read from one passage, a single reading,
+ *  it earns C on the capture scale: the grade says how it was established, never that it is true. One that its
+ *  passage was found not to have is told as what the member entered, never as what the document states. Seen as the cited
  *  document is seen. */
 // canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
 // canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
@@ -403,6 +508,7 @@ export type PersonFact = {
   readonly value: string;
   readonly valid: AsJson<Validity>;
   readonly cites: HeldPassage;
+  readonly inText: boolean | null;
   readonly grade: Grade;
   readonly by: Actor;
   readonly at: Instant;
@@ -415,7 +521,9 @@ export type FactUnknown = "fact_unknown";
 /** Takes a person, a kind, the value as the document states it, a validity and the passage it cites, and records the
  *  fact, as the caller's act. There is no free-text biography. Of a home address its town, postal code and
  *  neighborhood are facts of their own, each citing the passage, which `localityReader` of `found/jurisdictions` can
- *  tell. It is refused where anything given is a hypothesis's id, by `substrate/time`'s `noHypothesisCited`, and
+ *  tell; one that begins with a house number and a name is refused as a street address, whatever words it has. A value
+ *  that its passage is found not to have is taken all the same, since a scan may be read wrongly, and marked
+ *  (`PersonFact.inText`). It is refused where anything given is a hypothesis's id, by `substrate/time`'s `noHypothesisCited`, and
  *  always until that test is filled. Rung: reversible, by `withdrawPersonFact`. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
@@ -727,8 +835,8 @@ export const peopleResting: (people: People) => RestingReader = peopleRestingImp
 export const peopleOutside: (people: People) => OutsideReader = peopleOutsideImpl;
 
 /** Takes the handle, the call's context and people, and returns of each, in their order, its standing localities that the
- *  call may see: the town, the postal code or the neighborhood that a document states, with the days it holds for; none
- *  for an id that is no person's. It answers at once. For `substrate/datasets`, which freezes a table of acts. */
+ *  call may see: the town, the postal code or the neighborhood that a document states, with the days it holds for, but
+ *  none that its passage was found not to have; none for an id that is no person's. It answers at once. For `substrate/datasets`, which freezes a table of acts. */
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 export const localitiesFor: (
   people: People,
@@ -738,7 +846,7 @@ export const localitiesFor: (
 
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
  *  answers a page of the standing person facts the call may see, as `substrate/organisations`' `linesListed` does the
- *  lines: never a contact, whoever calls. */
+ *  lines: never a contact, whoever calls, nor one that its passage was found not to have, which no document states. */
 // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
 export const personFactsListed: (
   people: People,

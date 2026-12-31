@@ -1,14 +1,20 @@
 # `br-walk-words`: words and days that the cited text doesn't have
 
-From the first internal walk: findings F16, F18, F19 and D30.
+From the first internal walk: findings F16, F18, F19, D30, E10 and E22, and part of E21.
 
 ## Must act
 
 - `substrate/obligations` `Adoption` -> `ui/subjects`: draw `inText` beneath the clause named, on a power's page and a due date's, with who entered it (`screen.subject.words-not-found`, `screen.subject.words-untold`); neither where the source is a dependency, or practice that cites nothing.
 - `substrate/obligations` `TextReader`, `registerTextReader` -> none: `app/plane` fills the slot here.
+- `substrate/obligations` `ObligationVersion` -> `ui/subjects`: draw `dueInText` of the current version beside its due day, and beside a trigger that is that day, instead of "Stated in" alone (`screen.subject.day-not-found`, `screen.subject.day-untold`).
+- `substrate/obligations` `ObligorRefused`, `declareObligation`, `reviseObligation` -> `ui/subjects`: an act on an organization's page that records its sector (`set_sector`), led to from the reasons `sector_not_recorded` and `acting_for_not_recorded`; notice nk3s8n7w6 stays open until it is there.
+- `substrate/obligations` `registerDayReader` -> none: `app/plane` fills the slot here.
+- `substrate/obligation-forms` `UndeterminedReason`, `DueInText` -> none: an occurrence that would be overdue, met or met late by a day that its passage was found not to give is `undetermined`, by `due_day_not_found`; whoever asks takes it as any other reason, and the words are in `edge/words`.
+- `substrate/obligation-forms` * -> none: the comments say so.
 - `substrate/obligations` * -> none: comments made shorter, which promise the same.
 - `substrate/time` `DatedFact`, `Attestation` -> `ui/subjects`: draw `inText` in `doubtsOf`, and in the choice of a document's date (`screen.subject.day-not-found`, `screen.subject.day-untold`).
 - `substrate/time` `DatedFact` -> `ui/find`: say, as a date is recorded or right after, that the words cited weren't found to give it (`inText`).
+- `substrate/time` `DatedFact` -> none: `substrate/people`, `slice/breach-effects` and `slice/case-checks` take no day that was found not to be in its passage for a document's own, here.
 - `substrate/time` `DayReader`, `registerDayReader` -> none: `app/plane` fills the slot here.
 - `substrate/time` `ownDaysOf`, `statedOrder` -> none: a day that its passage was found not to give is none of its document's own, as one marked stale; whoever asks them takes the answer as it comes.
 - `substrate/time` * -> none: comments made shorter, which promise the same.
