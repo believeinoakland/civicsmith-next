@@ -260,11 +260,18 @@ function choose(
 }
 
 /** The state after a reply, with what the reply was asked and what it brought. */
-function withRound(job: Job, state: State, chosen: Chosen, better: readonly string[], repairs: Tally): State {
+function withRound(
+  job: Job,
+  state: State,
+  chosen: Chosen,
+  better: readonly string[],
+  repairs: Tally,
+  beside: State["rounds"][number]["beside"] = {},
+): State {
   const { purpose, way, asked } = state.waits as NonNullable<State["waits"]>;
   const now: State = { ...state, chosen, waits: null };
   const codes = [...findingsOf(job, now)].map(([id, own]) => [id, own.map(({ code }) => code)] as const);
-  const round = { purpose, way, asked, better, repairs, codes: Object.fromEntries(codes) };
+  const round = { purpose, way, asked, better, repairs, codes: Object.fromEntries(codes), beside };
   return { ...now, rounds: [...state.rounds, round] };
 }
 
@@ -322,6 +329,7 @@ function takeLater(job: Job, state: State, tried: Ended, reply: string): State {
   const read = readReply(reply, job.later?.asks(stood)?.elements ?? [], false);
   const versions = { ...state.versions };
   const given = new Map<string, JsonValue>();
+  const beside = new Map<string, JsonValue>();
   const repairs: Tally = { ...read.repairs };
   // One to which nothing was said stays as it stood, and that is no fault.
   for (const [id, { value: said, repairs: own, findings, open }] of read.items) {
@@ -331,8 +339,10 @@ function takeLater(job: Job, state: State, tried: Ended, reply: string): State {
     for (const one of mended.repairs) count(all, one);
     given.set(id, mended.value);
     const before = versions[id];
-    if (before === undefined) countAll(repairs, all);
-    else
+    if (before === undefined) {
+      countAll(repairs, all);
+      beside.set(id, mended.value);
+    } else
       versions[id] = [
         ...before,
         { try: state.try, value: mended.value, repairs: all, read: findings, open, keeps: null },
@@ -350,7 +360,7 @@ function takeLater(job: Job, state: State, tried: Ended, reply: string): State {
     chosen = other;
     better.push(...together);
   }
-  return { ...withRound(job, now, chosen, better, repairs), ended: tried };
+  return { ...withRound(job, now, chosen, better, repairs, Object.fromEntries(beside)), ended: tried };
 }
 
 export function take(job: Job, state: State, message: string, reply: string): State {

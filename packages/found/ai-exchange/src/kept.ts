@@ -65,7 +65,10 @@ export function outcomeOf(job: Job, state: State): Outcome | null {
   });
   const lacking = elements.filter((one) => one.findings.some(({ code }) => isFlaw(code))).map(({ id }) => id);
   const { made, ended, rounds } = state;
-  return { made, ended, tries: rounds.length, lacking, elements, putRight: putRightOf(state) };
+  const last = rounds.at(-1);
+  const isLater = last !== undefined && last.purpose !== "first" && last.purpose !== "again";
+  const later = isLater ? { beside: last.beside, better: last.better } : null;
+  return { made, ended, tries: rounds.length, lacking, elements, later, putRight: putRightOf(state) };
 }
 
 // canon:hrs4jx — Of a member's exchange with an AI only counts, codes, tokens and times are kept, and no words

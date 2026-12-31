@@ -273,6 +273,8 @@ export type State = {
     readonly better: readonly string[];
     readonly repairs: Repairs;
     readonly codes: { readonly [id: string]: readonly CodeName[] };
+    /** Of a question after the end: what was answered to those of its elements that aren't the job's. */
+    readonly beside: { readonly [id: string]: JsonValue };
   }[];
   /** How the tries ended, before the question that may come after them. */
   readonly tried: Ended | null;
@@ -331,6 +333,12 @@ export type Outcome = {
     /** The worst first. */
     readonly findings: readonly Omit<Finding, "says">[];
   }[];
+  /** What came of the question after the end, or `null` where it wasn't asked or no reply came: what was answered to those of its
+   *  elements that aren't the job's, and the ids of the answers that it changed. */
+  readonly later: {
+    readonly beside: { readonly [id: string]: JsonValue };
+    readonly better: readonly string[];
+  } | null;
   /** What was put right in the versions that stand, and in the replies that they came in: in their form, and from the source. A
    *  test counts the two apart, and `kept_as_it_stood` is in neither. */
   readonly putRight: {
