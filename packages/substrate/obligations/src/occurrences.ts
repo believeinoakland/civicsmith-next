@@ -495,11 +495,13 @@ function metState(
 }
 
 /** A date something is met on, with the events it was read from and what each read rests on; and whether the passage cited
- *  for the day of one of these was found not to give it. */
+ *  for the day of one of these was found not to give it; or that of one alone that isn't the last, by which it is no less
+ *  late. */
 type DatedRead = {
   readonly when: AsJson<DateTime> | null;
   readonly from: readonly DatedBy[];
   readonly isDayUnfound: boolean;
+  readonly isLastFound?: boolean;
 };
 const UNDATED: DatedRead = { when: null, from: [], isDayUnfound: false };
 const datedOn = (state: ObligationsState, ctx: CallContext, event: Event): DatedRead => ({
@@ -531,7 +533,7 @@ function paymentDate(
 ): DatedRead {
   let latest: { readonly at: number; readonly when: AsJson<DateTime> } | null = null;
   const from: DatedBy[] = [];
-  let isUnfound = false;
+  let [isUnfound, isLastFound] = [false, false];
   for (const fact of facts) {
     const read = factDate(state, ctx, fact, by);
     from.push(...read.from);
@@ -540,9 +542,12 @@ function paymentDate(
     const span = bounds(read.when);
     if ("refused" in span || span.latest === null) return { ...UNDATED, from };
     const at = Date.parse(span.latest);
-    if (latest === null || at > latest.at) latest = { at, when: read.when };
+    if (latest === null || at > latest.at) {
+      latest = { at, when: read.when };
+      isLastFound = !read.isDayUnfound;
+    } else if (at === latest.at) isLastFound ||= !read.isDayUnfound;
   }
-  return { when: latest?.when ?? null, from, isDayUnfound: isUnfound };
+  return { when: latest?.when ?? null, from, isDayUnfound: isUnfound, isLastFound };
 }
 
 /** What a match names, but for an exception, which every sight sees. */
@@ -834,15 +839,15 @@ export function deriveOccurrence(
         ? matchDate(state, own, match, sight(match) ?? own)
         : measured === undefined
           ? null
-          : { when: measured.when, from: [], isDayUnfound: false };
+          : { ...UNDATED, when: measured.when };
+    const value = dueValue(due);
+    const met = read === null ? null : metState(read.when, due, dueReason);
     const its = {
       ...on,
       dated: read?.from ?? [],
       evidence: measured === undefined ? null : restOn(measured),
-      isMetUnfound: read !== null && read.isDayUnfound,
+      isMetUnfound: read !== null && read.isDayUnfound && !(met?.state === "met_late" && read.isLastFound === true),
     };
-    const value = dueValue(due);
-    const met = read === null ? null : metState(read.when, due, dueReason);
     // What was still to come when the obligation was withdrawn is called late by nothing that was done, or found, since.
     const isLateSince =
       met?.state === "met_late" &&
