@@ -1,6 +1,6 @@
 # The exchange between Civicsmith and an AI: ideas under talk
 
-Begun 30 December 2026 by Arch #35, for the talk with Bob of items [1306](../../../../harvest/rulings/1306.md) and [1307](../../../../harvest/rulings/1307.md). Decided is only how it is tested (item [1310](../../../../harvest/rulings/1310.md)): the exchange is one module, used by the Assistant and the tests alike. **Nothing else here is decided.** An idea stays until he drops it.
+Begun 30 December 2026 by Arch #35, for the talk with Bob of items [1306](../../../../harvest/rulings/1306.md) and [1307](../../../../harvest/rulings/1307.md). Decided is only how it is tested (item [1310](../../../../harvest/rulings/1310.md)): the exchange is one module, used by the Assistant and the tests alike. **Nothing else here is decided.** An idea stays until he drops it. The first draft of a design: [`ai-exchange-design.md`](ai-exchange-design.md).
 
 ## The skeleton under talk
 
@@ -11,7 +11,7 @@ Begun 30 December 2026 by Arch #35, for the talk with Bob of items [1306](../../
 5. **Score each version, and keep the best** (Bob, the same day: "having the code "score" each successive answer. So if later responses get a lower score, the best answer can be used").
    By field, too (Bob, the same day: "scoring individual fields in a response, not just the overall response"). Values that hold only together, such as a sentence with its quote and its source, are scored and chosen as one. What was left out counts against a version. A field that no check can judge has no score, and its first version stays. What was chosen is checked once more as a whole.
 6. **Stop where it no longer gets better;** then the stubborn value alone goes to a stronger model, if the team has one. The member comes last.
-7. **A budget for each exchange,** of time, tokens and calls: one for work that a member waits for, another for work in the background. Code comes first, since it costs no call; only what failed is sent, not the whole; looks that don't hang on each other go out together. When the next round would cost more than asking the next stronger model once, that is asked instead.
+7. **A budget for each exchange,** of time, tokens and calls: later. Bob, 30 December, typed in chat to Arch #35: "It's too early for use to set a time metric. The focus at this initial point of this development is to test whether the low cost models can meet requirements, and if so how much it will cost in time and tokens, then what the tradoffs of time and tokens is." So the first runs have a generous limit, against running away alone, and keep each round's messages, scores, tokens and time. What any tighter budget would have given is then reckoned from the same record, and nothing is asked again for it. Code still comes first, since it costs no call.
 
 Beside it: a dialect for each model, as data ([`protocols.md`](protocols.md)); tests that run through the Assistant's own modules; the providers' programs driven by their own reply forms and tools; two readers of a poor page, compared by code.
 
