@@ -136,7 +136,7 @@ Port #38 and Port B #18 have stopped. **For whoever lands Port B's joint:** `nmh
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Open in the viewer:** nothing. The second trial of the exchange is done (item [1319](rulings/1319.md); the design, §15), and its leave used up. Its mends are in on `claude/pensive-johnson-arf2kq-exchange-2` (1be7f23708), with `trial-2`. Fresh questions are being written (item [1320](rulings/1320.md)); then somebody else checks them, they go into the store, and Bob is asked for the run with its cost.
+**Open in the viewer:** nothing. The second trial of the exchange is done (item [1319](rulings/1319.md); the design, §15), and its leave used up. Its mends are in on `claude/pensive-johnson-arf2kq-exchange-2` (1be7f23708), with `trial-2`. Fresh questions were asked once (items [1320](rulings/1320.md), [1323](rulings/1323.md); the design, §16): 61 of 70. The leave is used up.
 
 **Only he can do:** what [`setup/README.md`](setup/README.md) asks on the new account.
 
