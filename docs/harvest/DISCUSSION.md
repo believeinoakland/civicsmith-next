@@ -15,7 +15,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - **Don't subscribe to a pull request that holds documents alone;** turn on auto-merge.
 - **Say a thing to Bob once,** and when a status hasn't changed, say what did.
 - **The port state page:** a fresh worker each time, by [`port-state-notes.md`](port-state-notes.md).
-- **Offer Bob a refresh at 40%** (the size is in the session's own transcript), with nothing unpushed. While he is away, start the successor yourself at 50%, up to session depth 6 (490). Bring [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) up to date first: it says what is current, one page, replaced whole.
+- **Refresh at 50%, and offer it no sooner** (item 1352: "We refresh at 50%"; the size is in the session's own transcript), with nothing unpushed. While he is away, start the successor yourself then, up to session depth 6 (490). Bring [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) up to date first: it says what is current, one page, replaced whole.
 
 ## Working with Bob
 
