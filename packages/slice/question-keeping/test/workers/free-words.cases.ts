@@ -199,6 +199,9 @@ export const Cases = casesObject({
       ["surfaced", null, null, false],
     ]);
     value(await removes(ann, why, { form: "whole" }));
-    assert.deepEqual([holding(state, "Zanzibar"), holdsRunWords(w.held, left.id)], [[], false]);
+    // Why she removed them may quote them, so it counts as theirs until it goes too.
+    assert.deepEqual([holding(state, "Zanzibar"), holdsRunWords(w.held, left.id)], [[], true]);
+    value(await removes(ann, [], { form: "whole" }));
+    assert.equal(holdsRunWords(w.held, left.id), false);
   },
 });
