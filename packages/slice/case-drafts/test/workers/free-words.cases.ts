@@ -243,5 +243,9 @@ export const Cases = casesObject({
         [aside, "Zanzibar again.", "Not zanzibar."],
         [his, "Zanzibar once more.", null],
       ]);
+      // Once something that the run had read is expunged they go whole, as they would have with the account.
+      const ground = { ground: "unlawful_to_hold" } as const satisfies ExpungeGround;
+      const forgotten = await w.forgets()({ by: "ai-1", from: at(0) }, { ground, by: actor("ann") });
+      assert.deepEqual([forgotten, await told(w, "ann", { aside: true })], [{ ok: true, value: true }, []]);
     },
 });

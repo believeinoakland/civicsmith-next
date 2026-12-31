@@ -37,6 +37,8 @@ function becameOf(row: Row): Pick<Held, "aside" | "taken"> {
 }
 /** Whether whoever took up what a row holds left every word of it as it was. */
 export const isTheirs = (row: Row): boolean => row.decided === "as_proposed" || Number(row.theirs ?? 0) === 1;
+/** Whether a hold elsewhere alone keeps what a row holds (`Held.isLeft`). */
+export const isLeftIn = (row: Row): boolean => row.decided === "closed" && row.aside !== null;
 function heldOf(shelf: Shelf, row: Row, isAside = false): Held {
   const id = String(row.proposal) as WorkProposalId;
   return {
@@ -50,7 +52,7 @@ function heldOf(shelf: Shelf, row: Row, isAside = false): Held {
     at: String(row.at) as Instant,
     ...(isAside ? becameOf(row) : { aside: null, taken: null }),
     theirs: isTheirs(row),
-    isLeft: isAside && row.decided === "closed" && row.aside !== null,
+    isLeft: isAside && isLeftIn(row),
   };
 }
 /** One that was set aside, taken up since or not; `null` for one that wasn't, and for one whose words went. */

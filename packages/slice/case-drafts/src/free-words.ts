@@ -12,7 +12,7 @@ import {
   withoutFreeWords,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import { type Held, isTheirs } from "./held-proposals.ts";
+import { type Held, isLeftIn, isTheirs } from "./held-proposals.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./names.ts";
 import { accept } from "./outcome.ts";
 import { DraftsState, getText, putText, runIn, type Shelf } from "./state.ts";
@@ -85,7 +85,8 @@ function removesWords(tx: Transaction, shelf: Shelf, rows: ForgettingRows, words
   const text = getText(shelf, words, owner);
   if (text === null) return { went: false, isLeft: false };
   const held = json<JsonValue>(text);
-  const left = withoutFreeWords(DRAFTING_FREE_WORDS, held, isTheirs(row) ? AS_THEIRS : null);
+  // One that a hold alone kept was removed, so it goes whole.
+  const left = isLeftIn(row) ? null : withoutFreeWords(DRAFTING_FREE_WORDS, held, isTheirs(row) ? AS_THEIRS : null);
   if (left === held) return { went: false, isLeft: true };
   rows.take(words, { project: shelf.project, owner });
   if (left !== null) putText(tx, shelf, words, owner, keyOf(left));
