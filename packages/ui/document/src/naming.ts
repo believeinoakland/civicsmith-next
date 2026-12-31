@@ -1,7 +1,7 @@
 // Whom and what a document names: each subject its words were matched to, with how; the names matched to nobody; and what
 // a member says of either.
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
@@ -24,6 +24,7 @@ import {
   tag,
   thing,
   together,
+  undetermined,
   type View,
   withIcon,
   written,
@@ -233,6 +234,105 @@ function whoItIs(view: DocumentView, document: string, unmatched: readonly Unmat
   );
 }
 
+/** Words as they are compared, whatever stands between them and in whichever case. */
+const plainly = (words: string): string => words.trim().replace(/\s+/g, " ").toLowerCase();
+/** Saying whom a passage names that the member chose in the text, by the name as it stands there: the way that needs no
+ *  program to have found the name. */
+// canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
+// canon:27322k — Person
+function whomItNames(view: DocumentView, document: string): View | null {
+  if (!view.offers(OPS.testify)) return null;
+  const { passage, testified } = view.memory;
+  const who = chosenFor(view.memory, "named");
+  const [name, how] = [`named-as-${testified}`, `named-how-${testified}`];
+  return fold(
+    "whom-it-names",
+    "screen.document.names-by-hand",
+    passage === null
+      ? layout("note", said("screen.document.names-choose"))
+      : layout(
+          "stack",
+          layout(
+            "small",
+            said("screen.document.cover-chosen"),
+            space,
+            placeOf(passage.place),
+            called(": "),
+            called(quoteOf(passage.text)),
+          ),
+          finder(view, {
+            name: "named",
+            label: "screen.document.unmatched-who",
+            found: view.readings.subjects,
+            offers: ({ items }) => items.map(({ id, label }) => ({ id, name: label })),
+          }),
+          form(
+            field({ name, label: "screen.document.names-as", help: "screen.document.names-as-help", takes: "line" }),
+            field({
+              name: how,
+              label: "screen.document.unmatched-how",
+              help: "screen.document.unmatched-how-help",
+              takes: "lines",
+              ownWords: true,
+            }),
+            act(OPS.testify, {
+              key: "by-hand",
+              label: "screen.document.unmatched-act",
+              reason: "own",
+              args: ({ typed }) => {
+                const [named, basis] = [typed(name).trim(), typed(how).trim()];
+                if (who === null) return { missing: "screen.document.names-who-needed" };
+                if (named === "" || !plainly(passage.own).includes(plainly(named)))
+                  return { missing: "screen.document.names-not-there" };
+                if (basis === "") return { missing: "screen.document.unmatched-how-needed" };
+                const reference = {
+                  passage: { document, extent: passage.place },
+                  text: named,
+                  key: null,
+                  name: named,
+                };
+                return { document, reference, entity: who.id, basis };
+              },
+              then: () => view.remember({ finds: null, testified: testified + 1 }),
+            }),
+          ),
+        ),
+  );
+}
+
+/** What came of looking for names, where none was matched: that nobody has looked, that it goes on, or that none of
+ *  those found is somebody the team follows; and wherever they couldn't be looked for, that and why. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function lookedFor(view: DocumentView, anyMatched: boolean): View {
+  return state(view.readings.interpreted, ({ items }) => {
+    const names = items.flatMap(({ kinds }) => kinds.filter(({ kind }) => kind === "names").map((one) => one.state));
+    const stands = (how: (typeof names)[number]["stands"]): boolean => names.some((one) => one.stands === how);
+    const why = [...new Set(names.flatMap((one) => (one.stands === "not_done" ? [one.why] : [])))];
+    return together(
+      anyMatched || (why.length > 0 && !stands("done") && !stands("waiting"))
+        ? null
+        : empty(
+            stands("waiting")
+              ? "screen.document.names-waiting"
+              : stands("done")
+                ? "screen.document.names-none"
+                : "screen.document.names-unasked",
+          ),
+      why.length === 0
+        ? null
+        : undetermined(
+            together(
+              said(stands("done") || anyMatched ? "screen.document.names-in-part" : "screen.document.names-not-looked"),
+              ...why.flatMap((code) => {
+                const word = foreignCodeWord("@civicsmith/intake-interpretation" as never, code);
+                return word === null ? [] : [space, said(word), called(".")];
+              }),
+            ),
+          ),
+    );
+  });
+}
+
 type Naming = Reads["naming"]["given"]["items"][number];
 /** The documents of a page of those that name something, each once, but for the one it was asked from. */
 export const namedIn = (items: readonly Naming[], document: string): readonly string[] =>
@@ -350,9 +450,8 @@ export function itNames(view: DocumentView, document: string): View {
         const unmatched = given.filter((one): one is Unmatched => !isMatch(one));
         const shown = subjects.slice(0, memory.names);
         return together(
-          subjects.length === 0
-            ? empty("screen.document.names-none")
-            : layout("sheet", ...shown.map((one) => row(subjectRow(one, labels)))),
+          subjects.length === 0 ? null : layout("sheet", ...shown.map((one) => row(subjectRow(one, labels)))),
+          lookedFor(view, subjects.length > 0),
           shown.length === subjects.length
             ? null
             : press({
@@ -363,6 +462,7 @@ export function itNames(view: DocumentView, document: string): View {
               }),
           wrongMatch(view, document, given.filter(isMatch), labels),
           whoItIs(view, document, unmatched),
+          whomItNames(view, document),
           namedElsewhere(view, unmatched),
         );
       }),

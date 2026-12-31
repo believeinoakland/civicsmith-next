@@ -38,6 +38,7 @@ type Owned = Pick<
   | "compareCaptures"
   | "declineReading"
   | "documentsNaming"
+  | "interpretedParts"
   | "interpretPart"
   | "openReadingProposals"
   | "statedReadings"
@@ -190,6 +191,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   handOver: opRef("hand_over_material"),
   heldAt: opRef("held_at"),
   heldDocument: opRef("held_document"),
+  interpretedParts: opRef("interpreted_parts"),
   interpretPart: opRef("interpret_part"),
   keepCited: opRef("keep_cited"),
   labelsOf: opRef("labels_of"),

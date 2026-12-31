@@ -873,7 +873,8 @@ export type SideUncitable = "side_uncitable";
 /** Takes a candidate; the side the question is asked around; the question in the member's words, with the mark of a
  *  machine's draft; the project it is asked in, or `null`; what it is about; the persons in no public role the member
  *  means to name; and whether something limited to a project is cited knowingly; and opens a question of it, both sides
- *  its legs: the side asked around supports, the other cuts against, and the note of each says which side it is. An
+ *  its legs: the side asked around supports, the other cuts against, and neither has a note, since the member wrote
+ *  none: which side each is `contradictionQuestion` says. An
  *  amount is cited by the passage it was read from. Two conclusions on one question are cited as that question, once in
  *  each role.
  *

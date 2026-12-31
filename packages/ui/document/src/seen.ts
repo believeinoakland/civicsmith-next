@@ -103,6 +103,8 @@ export type Reads = {
   readonly newer: Answer<"newerCopiesOf">;
   /** Whom its words name, with what each is called; and the documents that name one of them too. */
   readonly names: With<Answer<"resolutionsFor">, Answer<"labelsOf">>;
+  /** The parts of it in which names were looked for, and what came of that. */
+  readonly interpreted: Answer<"interpretedParts">;
   readonly naming: With<Answer<"documentsNaming">, HeldDocument>;
   /** That something read of it went with a passage: of whom it names; and of the figures, the tables and the dates read
    *  from it. */

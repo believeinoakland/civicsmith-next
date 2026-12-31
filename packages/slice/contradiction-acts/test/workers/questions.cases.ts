@@ -215,7 +215,10 @@ export const Cases = casesObject({
       assert.deepEqual(shown.difference?.respects[0]?.shownBy, [{ question: child }]);
       const read = await w.done("ann", C.contradictionQuestion, { question });
       const looked = read.respects.find((each) => each.respect === "time_or_occasion");
-      assert.deepEqual(looked?.explored, [{ question: child, state: "concluded", claim: "They were two years." }]);
+      const { words } = explore;
+      assert.deepEqual(looked?.explored, [
+        { question: child, state: "concluded", words, claim: "They were two years." },
+      ]);
       assert.deepEqual([looked?.said?.shown, looked?.said?.by], [true, "ann"]);
       // What showed it no longer stands: it is only explained again.
       const { seen: before } = await w.done("ann", readQuestion, { question: child });

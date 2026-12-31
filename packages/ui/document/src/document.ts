@@ -186,6 +186,9 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     names: each(look(OPS.resolutionsFor, { document }), (names) =>
       names.some(isMatch) ? [look(OPS.labelsOf, { ids: namedIds(names).slice(0, LABELS) })] : [],
     ),
+    // What was asked for is looked through in the background.
+    // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
+    interpreted: refreshed(look(OPS.interpretedParts, { document, after: null, limit: PAGE })),
     namesWent: look(OPS.referencesRemoved, { document }),
     figuresWent: taken(look(OPS.factsRemoved, { document }), ({ removed }) => removed),
     tablesWent: taken(look(OPS.tablesRemoved, { document }), ({ removed }) => removed),
@@ -243,7 +246,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
         finds.chosen !== null && { theirs: piecesOf(finds.chosen.id, `theirs-${finds.chosen.id}`) }),
     }),
     ...(finds !== null &&
-      (finds.for === "who" || finds.for === "figures"
+      (finds.for === "who" || finds.for === "named" || finds.for === "figures"
         ? { subjects: subjectsFound(finds.words) }
         : finds.for === "theme"
           ? { themes: themesFound(finds.words) }
