@@ -349,7 +349,7 @@ Of the 17:
 
 **Tables:** three of the four misses take the wrong one of two columns, and one only calls a column of names a note, where the recipe itself is right.
 
-**Evidence:** the arguable words are no longer what does the harm: six of the 21 wrong papers are in claims that have one. 13 are in two questions where a figure has to be taken from another and compared (signatures handed in, struck out and needed; a bill and what was paid on it). The program adds figures of one kind that stand together, and subtracts none; Luna left such papers out, or gave them as both. Six papers of a bill partly paid are "both" even after the second asking.
+**Evidence:** the arguable words are no longer what does the harm: six of the 21 wrong papers are in claims that have one. 13 are in two questions where a figure has to be taken from another and compared (signatures handed in, struck out and needed; a bill and what was paid on it). The program adds figures of one kind that stand together, and subtracts none; Luna left such papers out, or gave them as both. The six on what an owner owes are "both" even after the second asking.
 
 **What follows** (item [1330](../../../../harvest/rulings/1330.md)): tables are the fourth job. Evidence gets no further round of mends; Bob has the choice between a stronger AI and leaving it out (`qjm1xrspa`). The way of asking stays as it is until then, so that the same questions are still a fair test for another model.
 
