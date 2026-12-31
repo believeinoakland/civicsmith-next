@@ -22,10 +22,11 @@ import { machineOf } from "../../src/machine.ts";
 import { programSignInOver } from "../../src/program-sign-in.ts";
 import { settingsOf } from "../../src/settings.ts";
 import * as program from "../../src/worker.ts";
-import { ADDRESS, NAME, RETURN_TO } from "./world.ts";
+import { cloudflare } from "./cloudflare.ts";
+import { ADDRESS, NAME, RETURN_TO, STORE_AT, STORE_TOKEN } from "./world.ts";
 
 type Env = program.Env;
-const KEY_STORE = JSON.stringify({ account: "a", gateway: "g", store: "s" });
+const KEY_STORE = JSON.stringify(STORE_AT);
 
 /** The platform's container, with a program host in it that does as it is told. */
 function standInContainer(program: string, version: string) {
@@ -211,18 +212,21 @@ export const Cases = casesObject({
   "a key for the gateway's store goes from the public address to Cloudflare, by the object of its place": async (
     state,
   ) => {
-    const { main, browser } = deployed(state, { KEY_STORE, KEY_STORE_TOKEN: "t" });
+    const { main, browser } = deployed(state, { KEY_STORE, KEY_STORE_TOKEN: STORE_TOKEN });
     const place = `key-${"0a".repeat(16)}` as StorePlace;
     const begun = await main.beginKey({ place, provider: "openai" as GatewayProvider });
     assert.ok(begun.ok);
     const { action, ticket, ticketField, givenField } = begun.give;
     const body = new URLSearchParams({ [ticketField]: ticket, [givenField]: "sk-made-up-0123" });
-    const sent: string[] = [];
+    const { answer, account } = cloudflare();
     const real = globalThis.fetch;
-    globalThis.fetch = (async (request: Request) => {
-      sent.push(request.method);
-      return Response.json({ success: true, result: request.method === "GET" ? [] : {} });
-    }) as typeof fetch;
+    globalThis.fetch = (async (request: Request) =>
+      answer({
+        url: request.url,
+        method: request.method,
+        headers: request.headers,
+        body: await request.text(),
+      })) as typeof fetch;
     try {
       const answered = await browser(new Request(action, { method: "POST", body }));
       const query = new URL(answered.headers.get("location") ?? "").searchParams;
@@ -230,7 +234,10 @@ export const Cases = casesObject({
     } finally {
       globalThis.fetch = real;
     }
-    assert.deepEqual(sent, ["GET", "POST"]);
+    assert.deepEqual(
+      [account.keys, account.secrets].map((list) => list.length),
+      [1, 1],
+    );
     assert.equal((await state.storage.list()).size, 0);
   },
 

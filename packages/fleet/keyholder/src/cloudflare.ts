@@ -31,9 +31,9 @@ export function cloudflare<Code extends string>(codeOf: (status: number | null) 
   async function ask(
     { fetch, limit }: Outside,
     { token }: At,
-    method: "GET" | "POST" | "DELETE",
+    method: "GET" | "POST" | "PUT" | "DELETE",
     url: string,
-    { body, nullAt }: { readonly body?: Fields; readonly nullAt?: number } = {},
+    { body, nullAt }: { readonly body?: Fields | readonly Fields[]; readonly nullAt?: number } = {},
   ): Promise<Asked<unknown, Code>> {
     const headers = new Headers({ authorization: `Bearer ${token}` });
     if (body !== undefined) headers.set("content-type", "application/json");
@@ -82,5 +82,8 @@ export function cloudflare<Code extends string>(codeOf: (status: number | null) 
       ? ask(outside, at, "DELETE", `${url}/${encodeURIComponent(id)}`, { nullAt: 404 })
       : Promise.resolve(refused(null));
 
-  return { ask, listed, removed };
+  return { ask, listed, removed, unreadable: codeOf(null) };
 }
+
+/** The requests made for one purpose, and its code for an answer that could not be read. */
+export type Service<Code extends string> = ReturnType<typeof cloudflare<Code>>;

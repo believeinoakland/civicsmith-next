@@ -69,11 +69,12 @@ const EC = { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256" } as const;
 const newKeys = (kind: typeof RSA | typeof EC) =>
   crypto.subtle.generateKey(kind, true, ["sign", "verify"]) as Promise<CryptoKeyPair>;
 
-/** A world whose installation has `registrations`, over a case's object. */
+/** A world whose installation has `registrations`, over a case's object. `service` stands in for Cloudflare's own service
+ *  wherever a case sets no other answer (`cloudflare.ts`). */
 export async function worldOf(
   state: DurableObjectState,
   registrations: Readonly<Record<string, Registration>> = {},
-  given: { readonly secrets?: Record<string, string>; readonly hasStore?: boolean } = {},
+  given: { readonly secrets?: Record<string, string>; readonly hasStore?: boolean; readonly service?: Behaviour } = {},
 ) {
   let clock = START;
   let issued = 0;
@@ -157,7 +158,8 @@ export async function worldOf(
     const ended = new Promise<never>((_, reject) => {
       request.signal.addEventListener("abort", () => reject(new Error("no longer waited for")));
     });
-    return (await Promise.race([behaviours.shift()?.(each), ended])) ?? ordinary(each);
+    const answered = async () => (await behaviours.shift()?.(each)) ?? (await given.service?.(each)) ?? null;
+    return (await Promise.race([answered(), ended])) ?? ordinary(each);
   };
   let draws = 0;
   const random = (length: number): Bytes => {

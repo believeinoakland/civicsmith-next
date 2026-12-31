@@ -1,62 +1,18 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type GatewayProvider, type KeyBegun, keyDoors, type StorePlace, type TestName } from "../../contract.ts";
-import { type Behaviour, event, HOUR, MINUTE, STORE_AT, STORE_TOKEN, TEST, worldOf } from "./world.ts";
+import { cloudflare } from "./cloudflare.ts";
+import { type Behaviour, event, HOUR, MINUTE, TEST, worldOf } from "./world.ts";
 
 const PLACE = `key-${"0a".repeat(16)}` as StorePlace;
 const OTHER = `key-${"0b".repeat(16)}` as StorePlace;
 const OPENAI = "openai" as GatewayProvider;
 const KEY = "sk-made-up/0123456789";
-const KEYS = `https://api.cloudflare.com/client/v4/accounts/${STORE_AT.account}/ai-gateway/gateways/${STORE_AT.gateway}/provider_configs`;
-const SECRETS = `https://api.cloudflare.com/client/v4/accounts/${STORE_AT.account}/secrets_store/stores/${STORE_AT.store}/secrets`;
 const CALLED = "https://ai.provider.example/v1/chat/completions";
 
-type Entry = Readonly<Record<string, unknown>> & { readonly id: string };
-
-/** Cloudflare's gateway and store, as their reference has them: a key stored with the gateway makes a secret, which is
- *  deleted with it. What it would say of a second key under one alias it does not state, so the stand-in takes one. */
-function cloudflare(keys: Entry[] = [], secrets: Entry[] = []) {
-  const said = (result: unknown, status = 200) => Response.json({ success: status < 300, result }, { status });
-  const answer: Behaviour = ({ url, method, headers, body }) => {
-    if (!url.startsWith("https://api.cloudflare.com/")) return null;
-    assert.equal(headers.get("authorization"), `Bearer ${STORE_TOKEN}`);
-    const at = new URL(url);
-    const base = `${at.origin}${at.pathname}`;
-    const page = Number(at.searchParams.get("page")) - 1;
-    const size = Number(at.searchParams.get("per_page"));
-    if (method === "GET" && base === KEYS) return said(keys.slice(page * size, (page + 1) * size));
-    if (method === "GET" && base === SECRETS) {
-      const found = secrets.filter(({ name }) => String(name).includes(at.searchParams.get("search") ?? "?"));
-      return said(found.slice(page * size, (page + 1) * size));
-    }
-    if (method === "POST" && base === KEYS) {
-      const { alias, provider_slug: slug, default_config: isDefault, secret } = JSON.parse(body);
-      const id = `id-${keys.length}`;
-      keys.push({ id, alias, provider_slug: slug, default_config: isDefault });
-      secrets.push({ id: `s-${id}`, name: `${STORE_AT.gateway}_${slug}_${alias}`, value: secret });
-      return said({ id });
-    }
-    for (const [list, of] of [
-      [keys, KEYS],
-      [secrets, SECRETS],
-    ] as const) {
-      const index = list.findIndex(({ id }) => base === `${of}/${id}`);
-      if (method !== "DELETE" || index < 0) continue;
-      const [gone] = list.splice(index, 1);
-      const its = secrets.findIndex(({ id }) => id === `s-${gone?.id}`);
-      if (of === KEYS && its >= 0) secrets.splice(its, 1);
-      return said({ id: gone?.id });
-    }
-    return said(null, 404);
-  };
-  return { answer, keys, secrets };
-}
-
 /** A world whose installation may use the store, with the store standing in for Cloudflare's. */
-async function stored(state: DurableObjectState, store = cloudflare()) {
-  const world = await worldOf(state, {}, { hasStore: true });
-  const answers = (count = 20) => world.next(...Array.from({ length: count }, () => store.answer));
-  answers();
+async function stored(state: DurableObjectState, { answer, account: store } = cloudflare()) {
+  const world = await worldOf(state, {}, { hasStore: true, service: answer });
   const begin = async (place = PLACE): Promise<KeyBegun> => {
     const begun = await world.main.beginKey({ place, provider: OPENAI });
     assert.ok(begun.ok, JSON.stringify(begun));
@@ -94,7 +50,9 @@ export const Cases = casesObject({
     assert.equal(seen.length, 0);
     assert.deepEqual(await main.keyHeld(PLACE), { ok: true, held: false });
     assert.deepEqual(await give(begun.give, `  ${KEY}\n`), { place: PLACE, given: "true" });
-    assert.deepEqual(store.keys, [{ id: "id-0", alias: PLACE, provider_slug: "openai", default_config: false }]);
+    const [kept] = store.keys;
+    assert.equal(store.keys.length, 1);
+    assert.deepEqual([kept?.alias, kept?.provider_slug, kept?.default_config], [PLACE, "openai", false]);
     assert.equal(store.secrets[0]?.value, KEY);
     assert.deepEqual(await main.keyHeld(PLACE), { ok: true, held: true });
     assert.equal((await state.storage.list()).size, 0);
@@ -147,8 +105,7 @@ export const Cases = casesObject({
 
   "a gateway with more keys than are read is never said to have none at a place, and is given none": async (state) => {
     const many = Array.from({ length: 1000 }, (_, n) => ({ id: `k${n}`, alias: `team-${n}` }));
-    const { main, give, begin, next, store } = await stored(state, cloudflare(many));
-    next(...Array.from({ length: 20 }, () => store.answer));
+    const { main, give, begin, store } = await stored(state, cloudflare({ keys: many }));
     assert.deepEqual(await main.keyHeld(PLACE), refusal("store-unavailable"));
     assert.deepEqual(await give((await begin()).give, KEY), { place: PLACE, refused: "store-unavailable" });
     assert.deepEqual(await main.dropKey(PLACE), refusal("store-unavailable"));
@@ -173,11 +130,11 @@ export const Cases = casesObject({
     state,
   ) => {
     const many = Array.from({ length: 100 }, (_, n) => ({ id: `k${n}`, alias: `team-${n}`, provider_slug: "openai" }));
-    const store = cloudflare(many, [
+    const secrets = [
       { id: "mine", name: "team-gateway_openai_default" },
       { id: "near", name: `${PLACE}_notes` },
-    ]);
-    const { main, give, begin } = await stored(state, store);
+    ];
+    const { main, give, begin, store } = await stored(state, cloudflare({ keys: many, secrets }));
     assert.deepEqual(await give((await begin()).give, KEY), { place: PLACE, given: "true" });
     assert.equal(store.keys.length, 101);
     assert.deepEqual(await main.keyHeld(PLACE), { ok: true, held: true });
@@ -221,8 +178,8 @@ export const Cases = casesObject({
   "Cloudflare's refusal is told from its silence, nothing it said is given on, and the form may be sent again": async (
     state,
   ) => {
-    const world = await worldOf(state, {}, { hasStore: true });
-    const store = cloudflare();
+    const { answer } = cloudflare();
+    const world = await worldOf(state, {}, { hasStore: true, service: answer });
     const begun = await world.main.beginKey({ place: PLACE, provider: OPENAI });
     assert.ok(begun.ok);
     const failures: readonly [Behaviour, string][] = [
@@ -241,7 +198,7 @@ export const Cases = casesObject({
       assert.deepEqual(await world.main.keyHeld(PLACE), refusal(refused));
       world.next(failure);
       assert.deepEqual(await world.main.dropKey(PLACE), refusal(refused));
-      world.next(store.answer, failure);
+      world.next(answer, failure);
       assert.deepEqual(await world.give(begun.give, KEY), { place: PLACE, refused });
     }
     const waited = world.main.keyHeld(PLACE);
@@ -249,7 +206,6 @@ export const Cases = casesObject({
     await new Promise((resolve) => setTimeout(resolve, 0));
     world.waits.at(-1)?.end();
     assert.deepEqual(await waited, refusal("store-unavailable"));
-    world.next(store.answer, store.answer);
     assert.deepEqual(await world.give(begun.give, KEY), { place: PLACE, given: "true" });
   },
 
