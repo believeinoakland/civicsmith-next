@@ -13,3 +13,10 @@
 4. `check` never gives `held_against_proof`.
 ## What a job must keep to, and no type says
 `asks` and `check` are asked again and again of the same state, and must come out the same to the letter: the message that waits is made anew each time, and a state whose message comes out otherwise is begun anew. A `Later`'s own message ends in `formOf(elements, "first")` or a form of its own.
+
+## By the first reader (no type changed)
+1. **`inLine` leaves out signs that nobody sees** (`\p{DI}`) where it made a space of them: "per\u200bmit" is now "permit". In `found/ai-jobs`, `test/laid.test.ts` expects `"a per mit."`: it has to be `"a permit."`.
+2. `standsIn`: "30" doesn't stand in "30.5", nor "300" in "1,300". Parts of a day as "26.2.2041" do.
+3. One text in place of an answer's parts is the first part's only where no other part (texts aside) could be it: else `not_offered`. "same" for a label is read as before.
+4. An element whose whole shape is `text` has no answer (`left_out`) where `null` or an empty text came. In a part it is `""` as before.
+5. A sentence's number is never a bare decimal ("3.10").

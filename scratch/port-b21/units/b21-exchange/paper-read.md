@@ -83,3 +83,7 @@ Decisions 1, 3, 4, 5, 6, 7 (with §6.4), 8, 10, 11 (with §6.1): agreed. 2 and 9
 | G (9) | `slice/assistant`, by its own paper | all |
 
 A and B land together at the earliest: neither package has a user before. The reader of C to E holds each first message against `j/` line by line; that is the check that weighs most.
+
+## Added after the reading, 31 December 2026, 20:49 UTC (Arch #38, by design §20 and item 1334; governs over all above for unit 4)
+In "a rule beside the record" the reply takes EVERY sentence of the record, and of the rule, that the verdict rests on, not one alone, and the member sees them all. Where an exception decides, two facts are needed: that the case is one of the exception, and what was done. Read §20 of ai-exchange-design.md and item 1334 on main for the form that was tried, before the job is written.
+Item 1333 (Bob): an answer whose form the program put right counts as without fault, and the count of those put right is shown beside the result (unit 8, the gate).

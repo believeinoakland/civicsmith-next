@@ -1,4 +1,5 @@
 # Port B #21, begun 31 December 2026, 20:05 UTC (main d7a88c96c)
+- PORT is now #41: session_01RAN5emKvT8Q7vMy4fiw4ew (walks from 20:48 UTC on a fixed commit of claude/walk-here; no suite runs there). Name each landing and its screens to it.
 - READY by check.sh. Bob's saved rules are loaded. Arch #38 (session_01RAN5enBp51PUcpZwEeX536) and Port #40 (session_01RAN5en3V25993cSKvoeRtB) told. Port's landing runs its list (14 of 25 at 19:53), lands by itself (land-one.sh), then starts Port #41.
 - Order by Arch #37 (19:13): claude/sm-b20-lasting first, then claude/sm-b20-kept.
 - 20:1x Port's landing 9889eb09c + main taken into sm-b20-lasting (90c94d5cf) and sm-b20-kept (d948895d7); types of both running (types-lasting.log, types-kept.log). Then lasting's list lowest first: fleet/keyholder, slice/ai-catalog, ai-accounts, ai-use, edge/words, ui/ai. No push to main before Port's landing.
@@ -22,3 +23,10 @@
 - places FINISHED 708d529e0 (with nvm8dm6fc, register-imports mended too); MENDER of F1-F4 + nnyvf4vgz going, joins sm-b21-standard + sm-b20-kept in; then READER 2 (new), then the list. Arch: use workers more, 30% at 35 min
 - exchange contract pushed 3d1f5d98f; WRITER of found/ai-jobs base + evidence for/against (unit 3) going on claude/sm-b21-jobs; then units 4 (rule + account), 5 (editions), 6 (table) side by side from its head
 - 20:46 PORT'S LANDING ON MAIN (1386, 063fbcade9); its code = what we ran on. LASTING = PR 1389, land-two.sh lands it, then opens and lands kept. After each: one line to Arch and Port (which screens change: lasting = ui/ai pages + setup words; kept = none visible)
+- 1389 RED once: the formatter's padding of two tables in packages' CLAUDE.md (my miss: run `biome ci --changed --since=origin/main` before EVERY pull request opens; land-two.sh does it now). No suite ran in it.
+- found/ai-exchange BUILT e315037c3 (0 needless); READER 1 going -> b21-exchange/read-exchange-1.md
+- 20:49 Arch: rule beside the record takes EVERY sentence the verdict rests on (design §20, item 1334): written at the end of b21-exchange/paper-read.md for unit 4's writer
+- places MENDED fa8b79e2a (F1-F4, nnyvf4vgz wider than foreseen, Standard + kept joined in); READER 2 going -> b21-places/read-2.md; then its one list by left.md
+- found/ai-jobs base + evidence BUILT 743355340 (0 needless). WRITERS going: unit 4 rule+account on claude/sm-b21-rule, unit 5 editions on claude/sm-b21-editions; unit 6 table: worktree claude/sm-b21-table ready, waits for a free slot; READER of the base + evidence waits too
+- exchange READER 1: mended 6f743c426c, 8c959b6dd8 (replies AGAINST were read as FOR). READER of those two + jobs base + evidence going (sm-b21-jobs) -> b21-exchange/read-jobs-1.md, base-changes.md. Unit 6 (table) takes the next free slot; its branch then merges sm-b21-jobs in
+- 1389 MERGED (lasting key), 8 closed; Arch + Port #41 told. land-two.sh goes on with kept

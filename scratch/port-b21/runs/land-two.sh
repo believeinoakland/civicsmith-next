@@ -8,6 +8,7 @@ git fetch -q origin main && git merge -q --no-edit -m "main taken in: the lastin
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01RAN5emLqXA4pxo2NbwYpqX" origin/main || { echo "kept CONFLICT"; exit 1; }
+pnpm exec biome ci --changed --since=origin/main --no-errors-on-unmatched >/dev/null 2>&1 || { echo "kept: FORMAT"; exit 1; }
 NODE_NO_WARNINGS=1 node tools/canon/cli/canon.mjs merged --dry-run 2>&1 | grep 'not stated' && { echo "NOT STATED"; exit 1; }
 git push -q origin claude/sm-b20-kept || exit 1
 n=$(bash $R/open20.sh kept) || exit 1; echo "PR kept $n"; sleep 60

@@ -9,8 +9,5 @@
 None changes what was built if it isn't folded; 1 to 3 say what was decided (`paper-read.md` §1, §4.2, §5).
 ## For the writer of `found/ai-jobs`
 `contract-changes.md` in this folder. Beside it: an answer's `text` may hold signs that nobody sees; `inLine` it before it is compared with a source.
-## Weigh as reader
-- `src/reading.ts` `takeAll`: ruling 5 (further out goes first) goes beyond `paper-read.md` §4.2, which speaks of two whole JSON values and of names spelled in two ways. Without it a remark that repeats an id would lose a good answer.
-- `{}` as a first JSON value before an answer counts as one that differs, so the reply is none.
-- `inLine` makes a space of a soft hyphen or a joining sign within a word, by `paper-read.md` §4.5: such a word is shown to the AI in two pieces.
-- Lines: contract 355, source 972, tests 464, so 1,790 with their comments, against 1,450 expected.
+## Weighed
+See read-exchange-1.md.
