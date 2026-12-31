@@ -7,7 +7,7 @@ import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { LibraryWizard } from "@civicsmith/slice-wizard-scripts";
 
 const DIGESTS: Readonly<Record<string, string>> = {
-  "set-up": "d58f65f8dbf3034898d72a5a796b380c15a84b578d15d11c611b002a15b91f1b",
+  "set-up": "e356159cd4ff665e0c49f2730bb05aa996ef7798e1b51b65fdbb722e3226b777",
   welcome: "abcfed110d1b96a3c5c52d566b5f1519d75d42d7d75dd3100fbf2aa2591d7834",
   publish: "bfec357b8722b9fc8af5e958ce5292dac58f9c0bef29b156dde1f6fb860b48bd",
   "get-record": "8eb454f6861d2582f7767238c56877c539757c73ecfd33feaf2dc034752d687a",
