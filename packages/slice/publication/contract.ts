@@ -127,7 +127,11 @@ import {
   whereIs as whereIsImpl,
 } from "./src/files.ts";
 import { findingEdition as findingEditionImpl, settleFinding as settleFindingImpl } from "./src/findings.ts";
-import { foreseeEdition as foreseeEditionImpl, nextEdition as nextEditionImpl } from "./src/judge.ts";
+import {
+  foreseeEdition as foreseeEditionImpl,
+  nextEdition as nextEditionImpl,
+  WORDS_REMOVED as WORDS_REMOVEDImpl,
+} from "./src/judge.ts";
 import { readPosition as readPositionImpl } from "./src/positions.ts";
 import {
   CASE_PART_BYTES as CASE_PART_BYTESImpl,
@@ -487,6 +491,15 @@ export type FindingEditionDiffers = "finding_edition_differs";
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
 export type SigningMisdated = "signing_misdated";
 
+/** What stands as a question's words once those an AI raised it in were removed for good, until a member gives it others
+ *  (rule of `slice/question-keeping`: a question in an AI's words). It is here since no case is published with it. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const WORDS_REMOVED: "These words were removed for good." = WORDS_REMOVEDImpl;
+/** A finding of the case, or one that a finding rests on, has `WORDS_REMOVED` for its question, so nobody could read what
+ *  it answers; the detail names it. A member gives the question words of their own, and the case is prepared again. */
+// canon:22ezgr — A case and its findings
+export type QuestionUnworded = "question_unworded";
+
 /** Why a verified edition may not be published as things stand. */
 export type EditionRefusal =
   | EditionHeld
@@ -496,6 +509,7 @@ export type EditionRefusal =
   | NumbersUnsure
   | CaseOtherProject
   | FindingEditionDiffers
+  | QuestionUnworded
   | MaterialUnlawful
   | BytesUnknown
   | SignerNotOwner

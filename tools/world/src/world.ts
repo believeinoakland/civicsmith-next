@@ -76,7 +76,15 @@ import {
   type Scope,
   writesSoFar,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkHold, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRoute,
+  registerRunReads,
+  type WorkHold,
+  type WorkRequest,
+  wordsForgetters,
+} from "@civicsmith/kernel-work";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { PartsReader } from "@civicsmith/substrate-norm-binding";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
@@ -275,6 +283,9 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
     hold: false as boolean | null | string,
     /** The kinds of lawful demand the team's jurisdiction lists. */
     demandKinds: ["records_act_order"] as readonly string[],
+    /** Whether a call may see all that the assistant's runs had read: none may until a test says so, as where nobody keeps
+     *  what they read. */
+    seesRuns: ((): boolean => false) as (ctx: CallContext) => boolean,
   };
   value(
     registerHoldCheck(store, async (over) =>
@@ -375,6 +386,7 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
   value(registerEveryProjectReader(record, authority.everyProject));
   const catalog = createItemCatalog();
   const work = createWork(randomness);
+  value(registerRunReads(work, { seen: (ctx) => () => here.seesRuns(ctx) }));
   /** What packages asked to be done, in the order asked. */
   const requests: WorkRequest[] = [];
   value(
@@ -583,6 +595,10 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
     authority,
     catalog,
     requests,
+    /** What a package gave to remove an AI's words, once something the run had read is expunged. */
+    forgetterOf: (owner: PackageDeclaration["name"]) =>
+      wordsForgetters(work).find((one) => one.owner === owner)?.forget ??
+      assert.fail(`${owner} gave nothing that removes them`),
     resting: given.resting ?? [],
     forgetters: given.forgetters ?? [],
     finds: given.finds === true,

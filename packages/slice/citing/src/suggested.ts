@@ -2,7 +2,7 @@
 // of the question, or sets it aside.
 import type { Id, Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
-import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   DraftMark,
   ProposalSetAside,
@@ -24,6 +24,7 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import type { SuggestedAccount, SuggestedVersionReader } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
+import { readsAllOf, tellingTo } from "./free-words.ts";
 import { sameThing } from "./legs.ts";
 import { runIn, type State, seesProject } from "./state.ts";
 import { SAID_AGAINST, SUGGESTED } from "./tables.ts";
@@ -37,6 +38,9 @@ export type Account = {
   readonly derivedFrom: string | null;
   readonly drafted: DraftMark | null;
   readonly legs: readonly HeldLeg[];
+  /** Whether what a member removed would have taken it whole, but for what a hold elsewhere in the team keeps of the AI's
+   *  words: from then on it is told only to whoever may be told all of those. */
+  readonly isLeft?: boolean;
 };
 export type Suggested = Account & {
   readonly n: number;
@@ -84,8 +88,12 @@ function suggestedOf(row: Row): Suggested {
   };
 }
 
-/** Which of the accounts suggested for questions that a call sees it sees too: by whatever their legs name, and, until a
- *  member takes one up, the project it is held to. One held to a project no longer known here is seen by nobody. */
+/** The accounts whose rows a statement finds, whoever may see them. */
+export const rowsOf = (tx: Transaction, statement: Statement): readonly Suggested[] =>
+  runIn(tx, statement).map(suggestedOf);
+
+/** Which of the accounts suggested for questions that a call sees it sees too, but for whose words they are, which
+ *  `tellingTo` judges after it: by whatever their legs name, and, until a member takes one up, the project it is held to. One held to a project no longer known here is seen by nobody. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 function allSeen(state: State, ctx: CallContext, ones: readonly Suggested[]): readonly Suggested[] {
@@ -108,9 +116,10 @@ const suggestedSeen = (state: State, ctx: CallContext, one: Suggested): boolean 
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export const lineOf = (
   state: State,
-  { proposal, isHeldTo, over, legs }: Suggested,
+  { proposal, isHeldTo, over, legs, machine, by, at }: Suggested,
 ): Omit<SuggestionActed, "stands"> => ({
   proposal,
+  made: machine ? { by, at } : null,
   over: isHeldTo ? over : null,
   limited: legsLimit(state.given.held, legs),
 });
@@ -149,15 +158,14 @@ function standing(question: HeldQuestion, one: Suggested): Suggested {
 }
 
 /** The accounts suggested for a question that the call sees and whose rows are kept, taken up since or not, in the order
- *  they came. */
-export const suggestedEver = (state: State, ctx: CallContext, question: HeldQuestion): readonly Suggested[] =>
-  allSeen(
-    state,
-    ctx,
-    state
-      .rows(sql`SELECT * FROM ${SUGGESTED} WHERE question = ${question.id} ORDER BY n`)
-      .map((row) => standing(question, suggestedOf(row))),
-  );
+ *  they came, each as the call is told it. */
+export function suggestedEver(state: State, ctx: CallContext, question: HeldQuestion): readonly Suggested[] {
+  const tells = tellingTo(state, ctx);
+  const all = state
+    .rows(sql`SELECT * FROM ${SUGGESTED} WHERE question = ${question.id} ORDER BY n`)
+    .map((row) => standing(question, suggestedOf(row)));
+  return allSeen(state, ctx, all).flatMap((one) => tells(question, one) ?? []);
+}
 /** Those of them that nobody took up, set aside or not. */
 export const suggestedFor = (state: State, ctx: CallContext, question: HeldQuestion): readonly Suggested[] =>
   suggestedEver(state, ctx, question).filter(({ taken }) => taken === null);
@@ -166,11 +174,9 @@ export const suggestedFor = (state: State, ctx: CallContext, question: HeldQuest
  *  whether they speak against a claim, which tell that and nothing else, and those taken up without what they said cuts
  *  against, which stand as they stood. */
 export const keptSince = (tx: Transaction, { id, versions }: HeldQuestion): readonly Suggested[] =>
-  runIn(tx, sql`SELECT * FROM ${SUGGESTED} WHERE question = ${id}`)
-    .map(suggestedOf)
-    .filter(
-      ({ taken, proposal }) => taken !== null || versions.some(({ suggested }) => suggested?.proposal === proposal),
-    );
+  rowsOf(tx, sql`SELECT * FROM ${SUGGESTED} WHERE question = ${id}`).filter(
+    ({ taken, proposal }) => taken !== null || versions.some(({ suggested }) => suggested?.proposal === proposal),
+  );
 
 /** The question that an account was suggested for, by its proposal's id, whoever asks; `null` where none is kept. */
 export function questionSuggestedFor(state: State, proposal: string): string | null {
@@ -194,10 +200,15 @@ function keptBy(
   const one = suggestedOf(row);
   if (one.taken !== null && one.aside === null) return null;
   const question = heldQuestion(state.given.held, ctx, one.question);
-  return question.ok && suggestedSeen(state, ctx, one)
-    ? { one: standing(question.value, one), question: question.value }
-    : null;
+  if (!question.ok || !suggestedSeen(state, ctx, one)) return null;
+  const told = tellingTo(state, ctx)(question.value, standing(question.value, one));
+  return told === null ? null : { one: told, question: question.value };
 }
+
+/** Whether the call may be told whatever words an account of which a version was made holds, and that its row is kept, as
+ *  `keptBy` has it: of any other nobody may learn from a refusal that it is. */
+export const isToldAll = (state: State, ctx: CallContext, one: Suggested): boolean =>
+  (one.taken === null || one.aside !== null) && suggestedSeen(state, ctx, one) && readsAllOf(state, ctx, one);
 
 /** Accounts of a question, or of any, no member has decided on that the call sees, or with `aside` those set aside, taken
  *  up since or not, in the order of their proposals' ids, from one on: that one may have been taken up or expunged since, and what follows it is the same. */
@@ -214,6 +225,7 @@ export function* openAfter(
       ? null
       : JSON.stringify(asked.about.filter((id) => state.given.fence(ctx, id as Id<string>) !== "fenced"));
   const questions = asked.about === null ? null : JSON.stringify(asked.about);
+  const tells = tellingTo(state, ctx);
   let from = after ?? "";
   for (;;) {
     const rows = state.rows(
@@ -224,8 +236,8 @@ export function* openAfter(
       from = held.proposal;
       const of = heldQuestion(state.given.held, ctx, held.question);
       if (!of.ok || !suggestedSeen(state, ctx, held)) continue;
-      const one = standing(of.value, held);
-      if (aside || one.taken === null) yield one;
+      const one = tells(of.value, standing(of.value, held));
+      if (one !== null && (aside || one.taken === null)) yield one;
     }
     if (rows.length < 50) return;
   }
@@ -259,6 +271,12 @@ export function keepSuggested(tx: Transaction, one: Omit<Suggested, "n" | "aside
     sql`INSERT INTO ${SUGGESTED} (proposal, question, request, run, over_project, held_to, by_actor, machine, at, sent, account) VALUES (${one.proposal}, ${one.question}, ${one.request}, ${one.run}, ${one.over}, ${one.isHeldTo ? 1 : 0}, ${one.by}, ${one.machine ? 1 : 0}, ${one.at}, ${sent}, ${account})`,
   );
 }
+/** Keeps of an account that it is left so, as `Account` has it. */
+export const leaveSuggested = (tx: Transaction, proposal: WorkProposalId): void =>
+  void runIn(
+    tx,
+    sql`UPDATE ${SUGGESTED} SET account = json_set(account, '$.isLeft', json('true')) WHERE proposal = ${proposal}`,
+  );
 /** Lets an account go, once the question holds it; of one that had been set aside both acts stay, and one of which an
  *  owner said whether it speaks against a claim stays as it was suggested. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

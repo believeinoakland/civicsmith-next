@@ -371,6 +371,7 @@ const REFUSALS: Readonly<Record<EditionRefusal, true>> = {
   numbers_unsure: true,
   case_other_project: true,
   finding_edition_differs: true,
+  question_unworded: true,
   material_unlawful: true,
   bytes_unknown: true,
   signer_not_owner: true,

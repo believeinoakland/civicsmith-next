@@ -103,6 +103,7 @@ export const obligations = vocabulary<
     measure_not_judged: "because what was worked out for it doesn't say whether it is enough",
     first_derived: "It was worked out for the first time.",
     due_passed: "Its due date passed.",
+    due_may_have_passed: "The first day that it may have been due passed.",
     matched: "A member matched it to what met it.",
     evidence_read: "New evidence was read.",
     source_changed: "What it rests on changed.",

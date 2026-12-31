@@ -323,7 +323,9 @@ export const Cases = casesObject({
     });
     const { id } = await write(w, "ann", procedure(COMPLAINT, route()));
     const { id: other } = await write(w, "ann");
+    // Taken up as it was, its words are a member's.
     const hidden = await propose(w, "annRun", reading());
+    await act(w, "ann", acceptGuideProposal, { proposal: hidden, taken: { uptake: "as_proposed" } });
     for (const [answer, code] of [
       [true, "hold_in_place"],
       [null, "hold_unknown"],

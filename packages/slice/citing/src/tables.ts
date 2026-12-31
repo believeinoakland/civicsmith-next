@@ -88,6 +88,7 @@ export const UNDER_HOLD = table(
     sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, question TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
   ],
   { key: ["position"], bundleColumn: null },
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN whole INTEGER`],
 );
 /** How far each feed was read, and the secret that positions are sealed under. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {

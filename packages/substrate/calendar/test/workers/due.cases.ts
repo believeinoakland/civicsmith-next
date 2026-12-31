@@ -314,7 +314,7 @@ export const Cases = casesObject({
         {
           undetermined: true,
           code: "due_undetermined",
-          why: { code: "office_cannot_read", fills: { year: "2026", offices: "Town Clerk; Port Clerk" } },
+          why: { code: "office_bodies_alike", fills: { offices: "Town Clerk; Port Clerk" } },
           basisKind: "rule",
           lawSet: true,
         },

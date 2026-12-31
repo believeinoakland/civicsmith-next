@@ -1133,7 +1133,10 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  that names a thing hidden from the caller too stays, untold, for somebody who may see that; and where none goes there
  *  is nothing there, so a repeated act leaves it out.
  *
- *  While a litigation hold covers the record or its project the confidential ground waits, and the other three go on.
+ *  Of an AI's comparison whoever isn't told all its words removes but why they set it aside themselves.
+ *
+ *  While a litigation hold covers the record or its project the confidential ground waits, and the other three go on;
+ *  of an AI's comparison, while any stands in the team, since its words may rest on anything.
  *  Every hold is asked before anything goes, then each record in one commit. What is gone already is passed over, so
  *  the act may be repeated after a stop. Its reason can't be cut later: one that begins with a web address is
  *  `text_malformed`. It asks for the password. Rung: terminal, never undone. */

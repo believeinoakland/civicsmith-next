@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, at, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   ACTION_DATES_PACKAGE,
@@ -96,6 +97,30 @@ export const Cases = casesObject({
         [risky, "The minutes speak of a fine.", "No fine was set."],
       ]);
     },
+
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  "what a member left as it was in an edit is told as theirs only to whoever sees all that the edit names": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const action = await opened(w, (await oneOfEach(w)).office, { project: null });
+    const { document } = await bring(w, "We answer by 20 January.", { limitedTo: [TIPS] });
+    const proposed = date(action, "Ask about the fine");
+    const dated = await sent(w, { ai: "ann", over: { kind: "record" } }, proposed);
+    await w.done("ann", setActionProposalAside, { proposal: dated, reason: "Not yet." });
+    const cites = { document, extent: { kind: "doc-para", ref: "¶1", para: 0 } } as const;
+    const content = { ...proposed, basis: { basis: "commitment", date: day("2027-01-20"), cites } } as const;
+    const { seen } = await shown(w, action);
+    const taken = { uptake: "edited", content } as const;
+    await w.done("ann", acceptForAction, { proposal: dated, taken, seen, reason: null });
+    runsOf(w).seesAll = (caller) => caller === "ann";
+    // Bo sees the letter that Ann rests the date on, and Cy doesn't.
+    assert.deepEqual(await told(w, "bo", { aside: true }), [[dated, "Ask about the fine", null]]);
+    assert.deepEqual(await told(w, "cy", { aside: true }), []);
+    assert.deepEqual(await told(w, "ann", { aside: true }), [[dated, "Ask about the fine", "Not yet."]]);
+  },
 
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
   // canon:m3nb22 — A count is a disclosure
@@ -257,5 +282,106 @@ export const Cases = casesObject({
       assert.deepEqual(datesExpungedUnderHold(datesOf(w), next, 50), { removed: [], next });
       // Asked again, as after a stop, it finds nothing.
       assert.deepEqual(await forgets(w, from, "unlawful_to_hold"), { ok: true, value: false });
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "an AI's own words that a member removes as confidential are kept while a hold stands anywhere in the team, and a member's go":
+    async (state, env) => {
+      const w = world(state, env);
+      const action = await opened(w, (await oneOfEach(w)).office);
+      const AI = aiIn(TIPS);
+      const risky = await sent(w, AI, tier(action, "The minutes speak of a fine."));
+      const aside = await sent(w, AI, tier(action, "They speak of a pier."));
+      const dated = await sent(w, AI, date(action, "Ask about the lease"));
+      const own = await sent(w, "ann", tier(action, "The clerk said so."));
+      const quay = await sent(w, AI, date(action, "Ask about the quay"));
+      const custom = await sent(w, AI, tier(action, "It is their custom."));
+      await w.done("bo", setActionProposalAside, { proposal: quay, reason: "There is no berth." });
+      await w.done("ann", setActionProposalAside, { proposal: custom, reason: "They speak of none." });
+      const adopting = { proposal: custom, taken: AS_PROPOSED, reason: words("They are late.") };
+      await w.done("ann", acceptForAction, { ...adopting, seen: (await shown(w, action)).seen });
+      runsOf(w).seesAll = (caller) => caller === "ann";
+      await w.done("bo", setActionProposalAside, { proposal: aside, reason: "There is no dock." });
+      await w.done("ann", setActionProposalAside, { proposal: dated, reason: null });
+      const takes = async (proposal: Id, says: string) => {
+        const taken = { uptake: "edited", content: date(action, says) } as const;
+        await w.done("ann", acceptForAction, { proposal, taken, seen: (await shown(w, action)).seen, reason: null });
+      };
+      await takes(dated, "Ask about the child");
+      await takes(quay, "Ask about the harbor");
+      const { items } = await w.done("ann", actionHistory, { action, after: null, limit: 50 });
+      const wrote = items.find((one) => one.wrote?.words === "Ask about the child") ?? assert.fail();
+      const harbor = items.find((one) => one.wrote?.words === "Ask about the harbor") ?? assert.fail();
+      const late = items.find((one) => one.wrote?.words === "They are late.") ?? assert.fail();
+
+      w.here.hold = "elsewhere";
+      const removes = (who: Who, what: { readonly act: string } | { readonly proposal: string }) =>
+        w.refused(who, expungeFromAction, {
+          what: [what],
+          ground: { ground: "confidential" },
+          reason: "It is secret.",
+        });
+      const kept = (...says: readonly string[]) => says.map((one) => w.keeps(ACTION_DATES_PACKAGE, one).length > 0);
+      assert.equal(await removes("ann", { proposal: risky }), "hold_in_place");
+      assert.equal(await removes("ann", { proposal: own }), "accepted");
+      // Beneath what Ann made hers the AI's words stay: she, who is told them, is refused, and Bo isn't told that there are any.
+      assert.equal(await removes("ann", { act: wrote.act }), "hold_in_place");
+      assert.equal(await removes("bo", { act: wrote.act }), "accepted");
+      assert.deepEqual(kept("The clerk said so.", "the child", "the lease"), [false, false, true]);
+      // Why Bo had set one aside himself goes with the act on top of it, though he doesn't name it.
+      assert.equal(await removes("bo", { act: harbor.act }), "accepted");
+      assert.deepEqual(kept("berth", "the quay"), [false, true]);
+      // What a member made theirs goes with their act, and why it was set aside before stays, untold.
+      assert.deepEqual((await told(w, "bo", { aside: true })).at(-1), [custom, "It is their custom.", null]);
+      assert.equal(await removes("bo", { act: late.act }), "accepted");
+      assert.deepEqual(kept("custom", "They speak of none."), [false, true]);
+      // Bo's own reason goes; that the AI's words stay beneath is told to nobody but whoever may read them.
+      for (const _ of [1, 2]) assert.equal(await removes("bo", { proposal: aside }), "accepted");
+      assert.deepEqual(kept("dock", "a pier"), [false, true]);
+      assert.deepEqual(await told(w, "bo", { aside: true }), []);
+      assert.deepEqual(await told(w, "ann", { aside: true }), [
+        [aside, "They speak of a pier.", null],
+        [dated, "Ask about the lease", null],
+        [quay, "Ask about the quay", null],
+        [custom, "", "They speak of none."],
+      ]);
+      w.here.hold = false;
+      assert.equal(await removes("ann", { proposal: aside }), "accepted");
+      assert.deepEqual(kept("a pier"), [false]);
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:m3nb22 — A count is a disclosure
+  "whoever had set aside an AI's proposal that another removes reads the same of it, whether a hold keeps why they did or not":
+    async (state, env) => {
+      const w = world(state, env);
+      const { office } = await oneOfEach(w);
+      const ground = { ground: "confidential" } as const;
+      for (const hold of ["elsewhere", false] as const) {
+        w.here.hold = false;
+        runsOf(w).seesAll = () => true;
+        const action = await opened(w, office, { project: null });
+        const proposal = await sent(w, { ai: "ann", over: { kind: "record" } }, tier(action, "It is their custom."));
+        await w.done("cy", setActionProposalAside, { proposal, reason: "They have none." });
+        const { seen } = await shown(w, action);
+        const taking = { proposal, taken: AS_PROPOSED, seen, reason: words("They are late.") };
+        await w.done("ann", acceptForAction, taking);
+        runsOf(w).seesAll = (caller) => caller === "ann";
+        w.here.hold = hold;
+        const removes = (who: Who) =>
+          w.refused(who, expungeFromAction, { what: [{ proposal }], ground, reason: "It is secret." });
+        const went = async () =>
+          (await w.done("cy", actionHistory, { action, after: null, limit: 50 })).items
+            .filter(({ did }) => did === "expunged")
+            .map(({ by, wrote }) => [by, wrote?.words ?? null]);
+        assert.equal(await removes("bo"), "accepted");
+        assert.deepEqual([await told(w, "cy", { aside: true }), await went()], [[], [["bo", null]]]);
+        assert.equal(w.keeps(ACTION_DATES_PACKAGE, "They have none.").length > 0, hold !== false);
+        // Nor is Cy told that the rest went, once the hold has ended.
+        w.here.hold = false;
+        assert.equal(await removes("ann"), "accepted");
+        assert.deepEqual(await went(), [["bo", null]]);
+      }
     },
 });

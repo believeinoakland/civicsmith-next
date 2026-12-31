@@ -75,6 +75,8 @@ const OPEN: Readonly<Record<string, string>> = {
   business_days_open: "the law counts business days and doesn't say whose",
   office_closures_open:
     "a last day on which the office is closed moves to its next open day, and this office's closed days aren't known",
+  office_lines_open:
+    "it isn't known for certain which body, if any, the office was part of then, and so whose closed days count",
   month_day_missing: "the month in which the time ends has no such day",
 };
 /** That a date is uncertain, between which days, and why: each reason that its count tells. */

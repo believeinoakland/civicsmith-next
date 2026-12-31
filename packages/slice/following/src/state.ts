@@ -24,6 +24,7 @@
 // | whether a subject may be followed | `judgeSubject` of `subjects.ts`, for an act and for a proposal |
 // | what today is for a last day | `today` |
 // | whether a proposal is open, and whether a call may see it | `proposalSeen` of `proposals.ts` |
+// | what of an AI's words in one a call is told, whose they are, and what is left without them | `free-words.ts` |
 // | what a reading's finding is told as, and to whom | `toldBy` of `tellings.ts` |
 
 import { localDay } from "@civicsmith/found-civil-time";

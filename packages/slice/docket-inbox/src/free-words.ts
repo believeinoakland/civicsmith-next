@@ -50,6 +50,20 @@ export function leftOf({ proposal, how }: Pick<Held, "proposal" | "how">): C.Res
   return left === null ? null : withoutSilent(left as unknown as C.ResponseSuggestion);
 }
 
+/** Whether a suggestion holds words that rest on what an AI's run had read: its own that no member made theirs, or why it
+ *  was set aside. */
+export const isResting = (one: Held): boolean =>
+  one.machine === 1 && (leftOf(one) !== one.proposal || (one.aside?.reason ?? null) !== null);
+const ANY_WORDS = { proposal: { from: { name: "any" } } };
+/** Whether a call may be told whatever words a suggestion holds. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const readsAll = (state: State, ctx: CallContext, { by_actor, machine, at }: Held): boolean =>
+  proposalsTold(
+    state.given.work,
+    ctx,
+    RESPONSE_FREE_WORDS,
+  )({ by: String(by_actor), machine: machine === 1, at }, ANY_WORDS) !== null;
+
 // ---- whose the words are, once one was taken up ----
 
 const PLACES = ["name", "why", "summary"] as const;
@@ -72,4 +86,12 @@ export function howTaken(proposal: C.ResponseSuggestion, uptake: unknown, theirs
   const stays = (place: string, words: string | null) => (left.includes(place) ? words : null);
   const content = { from: { name: stays("name", name) }, why: stays("why", why), summary: stays("summary", summary) };
   return { uptake: uptake === "own_words" ? "own_words" : "edited", content };
+}
+/** The words of a suggestion that are the AI's own still, `null` in the place of each that a member made theirs, or that
+ *  is held to the case. */
+export function ofTheAi({ proposal, how }: Pick<Held, "proposal" | "how">): Texts {
+  const held = textsOf(proposal);
+  const made = how === null || how.uptake === "as_proposed" ? held : textsOf(how.content as never);
+  const its = (place: keyof Texts) => (how !== null && made[place] === held[place] ? null : held[place]);
+  return { name: proposal.from.who === "other" ? its("name") : null, why: its("why"), summary: its("summary") };
 }

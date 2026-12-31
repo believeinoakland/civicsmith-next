@@ -178,7 +178,10 @@ export function startQuestionFamily(given: QuestionFamilyGiven): QuestionFamily 
       CALC: calculationsOutside(rest.analysis, rest.hidden, stands),
       ...rows,
     })(asked);
-  const { held, writing } = made(startQuestionKeeping({ ...rest, ...holds(QUESTION_KEEPING.of), record, stands }));
+  const work = workOf(QUESTION_KEEPING.of, QUESTION_KEEPING.kinds);
+  const { held, writing } = made(
+    startQuestionKeeping({ ...rest, ...holds(QUESTION_KEEPING.of), record, work, stands }),
+  );
   const inquiries = made(
     startInquiry({
       ...rest,

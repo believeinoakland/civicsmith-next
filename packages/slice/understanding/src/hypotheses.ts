@@ -4,7 +4,7 @@ import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
-import { personsNamedIn, type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
+import { personsNamedIn, type QuestionId, questionOf, questionWorkedOn } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { ABOUT_MAX, type ArgsOf, HYPOTHESIS_ID, TEXT_MAX, UNDERSTANDING_PAGE_MAX } from "./declare.ts";
 import { Look, mattersEqual, mattersOf, type NamedAs, namedBy, type Role, writeNamed } from "./named.ts";
@@ -268,6 +268,8 @@ export function holdIn(
     texts: { statement: stated.statement, why: to.why },
   });
   writeNamed(state, tx, NAMED, act, question, [...stated.named, ...(finding?.rests ?? [])]);
+  // What they hold on a question is their work, whoever raised it.
+  questionWorkedOn(state.given.inquiries, tx, question);
   return id;
 }
 /** Why nothing more is held on a question: it isn't held for the call, or it was divided. */

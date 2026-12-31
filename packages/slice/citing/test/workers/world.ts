@@ -96,7 +96,14 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRoute,
+  registerRunReads,
+  type WorkRequest,
+  wordsForgetters,
+} from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, biasRebuild, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
 import { CONTENT_PACKAGE, contentRebuild, OBSERVATION, passageReader, startContent } from "@civicsmith/slice-content";
 import { INQUIRY_ITEMS, INQUIRY_PACKAGE, inquiryRebuild, startInquiry } from "@civicsmith/slice-inquiry";
@@ -286,11 +293,18 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     left: new Set<string>(),
     /** Who owns every project they see, beside those who own one. */
     owning: new Set<string>(),
-    hold: false as boolean | null,
+    /** Whether a litigation hold stands: over everything, or over the one thing whose id is given. */
+    hold: false as boolean | null | string,
     /** Whether the team's scanner answers. */
     scans: true,
+    /** Who may not see all that the assistant's runs had read. */
+    blind: new Set<string>(),
   };
-  value(registerHoldCheck(store, async () => here.hold));
+  value(
+    registerHoldCheck(store, async (over) =>
+      typeof here.hold !== "string" ? here.hold : over.form === "whole" || over.bundle === here.hold,
+    ),
+  );
   const credentials = value(
     startCredentials(
       bound(CREDENTIALS_PACKAGE),
@@ -439,6 +453,14 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
+  value(
+    registerRunReads(work, {
+      seen:
+        ({ caller }) =>
+        () =>
+          !here.blind.has(caller),
+    }),
+  );
   const requests: WorkRequest[] = [];
   value(
     registerRoute(work, {
@@ -872,6 +894,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       store: bound(QUESTION_KEEPING_PACKAGE),
       record: meaning(QUESTION_KEEPING_PACKAGE, INQUIRY_TYPES),
       scheduler: schedulerOf(QUESTION_KEEPING_PACKAGE),
+      work: workOf(QUESTION_KEEPING_PACKAGE, []),
       dimensions: dimensionsReader(dimensions),
       entities,
       publication,
@@ -1163,6 +1186,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     /** When the alarm is set for, in milliseconds, or `null`. */
     alarm: () => alarm,
     requests,
+    /** What a package gave to remove an AI's words, once something the run had read is expunged. */
+    forgetterOf: (of: PackageDeclaration) =>
+      wordsForgetters(work).find(({ owner }) => owner === of.name)?.forget ??
+      assert.fail("nothing was given that removes them"),
     own: { name: CITING_PACKAGE.name, store: own.store },
     store,
     publish,

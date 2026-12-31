@@ -135,6 +135,7 @@ import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { TextOriginCheck } from "@civicsmith/substrate-policies";
 import type { TimelineSource } from "@civicsmith/substrate-time";
 import {
+  actionNames as actionNamesImpl,
   actionOfAct as actionOfActImpl,
   actionOf as actionOfImpl,
   actionsChangedAfter as actionsChangedAfterImpl,
@@ -1081,6 +1082,11 @@ export const actionOfAct: (
   act: unknown,
 ) => { readonly act: ActionActId; readonly action: ActionId } | null = actionOfActImpl;
 
+/** Takes the hold and any id, and returns whether an action names it now, an entry taken back among them: as whom it is to,
+ *  what it rests on or seeks, by its letters, or as what arose from one. Internal: it applies no sight, and is told to
+ *  nobody. By it a question that members linked to a reply is kept (`WorkReader` of `slice/question-keeping`). */
+// canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
+export const actionNames: (held: HeldActions, thing: string) => boolean = actionNamesImpl;
 /** Takes the hold and a project, and returns the projects linked to it by a reply either arose from, itself not
  *  among them. Internal: it applies no sight, and names hidden projects. */
 // canon:dswz3g — Each recorded response sets off a re-examination of every action with the same or a linked project as its focus

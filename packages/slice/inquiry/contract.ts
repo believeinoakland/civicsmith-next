@@ -51,6 +51,7 @@ import type {
   PackageName,
   PackageStore,
   Randomness,
+  Transaction,
 } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { Serves } from "@civicsmith/slice-bias";
@@ -86,6 +87,7 @@ import type {
   SurfacedFrom,
   TextMalformed,
   WaitId,
+  WorkReader,
 } from "@civicsmith/slice-question-keeping";
 import type { Norms } from "@civicsmith/substrate-norms";
 import { personsNamedIn as personsNamedInImpl } from "./src/asking.ts";
@@ -119,9 +121,13 @@ import {
 import { INQUIRY_ITEMS as INQUIRY_ITEMSImpl } from "./src/items.ts";
 import { INQUIRY_READINGS as INQUIRY_READINGSImpl } from "./src/readings.ts";
 import {
+  questionInRaisedWords as questionInRaisedWordsImpl,
   questionOf as questionOfImpl,
+  questionSeen as questionSeenImpl,
   questionsChangedAfter as questionsChangedAfterImpl,
+  questionWorkedOn as questionWorkedOnImpl,
   registerWorkOrder as registerWorkOrderImpl,
+  registerWorkReader as registerWorkReaderImpl,
   servesNow as servesNowImpl,
 } from "./src/reads.ts";
 import { startInquiry as startInquiryImpl } from "./src/start.ts";
@@ -168,7 +174,14 @@ export type {
   VersionState,
   WaitId,
 } from "@civicsmith/slice-question-keeping";
-export { INQUIRY_ID, INQUIRY_TYPES, SUBJECTS_MAX, TEXT_MAX } from "@civicsmith/slice-question-keeping";
+export {
+  INQUIRY_ID,
+  INQUIRY_TYPES,
+  QUESTION_FREE_WORDS,
+  SUBJECTS_MAX,
+  TEXT_MAX,
+  WORDS_REMOVED,
+} from "@civicsmith/slice-question-keeping";
 
 // ---- binding ----
 
@@ -378,15 +391,23 @@ export const openQuestion: Op<
 
 /** Takes a question in the assistant's words, what it is about and what it rose from, and surfaces it in the run,
  *  marked as the machine's: one question for everything one check found alike. It cites nothing, groups nothing and
- *  concludes nothing, and until a member takes it up it says that nobody has judged it worth asking.
+ *  concludes nothing, and until a member takes it up it says that nobody has judged it worth asking. It may give no
+ *  reason, a text of nothing.
+ *
+ *  Its words are the AI's own until a member takes it up or words it otherwise (`QUESTION_FREE_WORDS`): whoever may not
+ *  see all that the run had read by then is told of no such question, by this package or any other of the family; and
+ *  once something of that is expunged, its words go for good, and the question with them where no member did work on it
+ *  and nothing cites it. Of one that a member worded otherwise they aren't
+ *  told why it was raised, nor in what words (rule "a question in an AI's words" of `slice/question-keeping`).
  *
  *  One surfaced in a run over a hidden project is seen only in that project until a member's act opens it.
  *
  *  The same words raised again join the question already surfaced with them, where the call may see that one and it is
- *  held as this one would be: to the same project, or to none. Any other is not told of, and this one is surfaced
- *  beside it. The instances are added, however many there are, and move nothing: a question taken up, deferred,
- *  dismissed or concluded stays as a member left it, and one that was divided is answered and is given none. Admitted
- *  to the assistant alone, in a run. */
+ *  held as this one would be: to the same project, or to none; and one that a member has worded otherwise since, only
+ *  where it may be told the words it was raised in. Any other is not told of, and this one is surfaced beside it. The
+ *  instances are added, however many there are, and move nothing: a question taken up, deferred, dismissed or concluded
+ *  stays as a member left it, and one that was divided is answered and is given none. Admitted to the assistant alone,
+ *  in a run. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:m3nb22 — A count is a disclosure
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
@@ -410,7 +431,8 @@ export type OpensToTeam = "opens_to_team";
  *  words for it, or `null` to take it as it stands, and the persons they mean to name; and opens it as a question a
  *  member asks, keeping that the machine raised it, who took it up and whether they reworded it. One surfaced while its
  *  project was a member's own private matter stays limited to it. A finding of a published case is taken up as it
- *  stands, and in other words only once it is reopened. Rung: reversible. */
+ *  stands, and in other words only once it is reopened. One whose words were removed (`WORDS_REMOVED` of
+ *  `slice/question-keeping`) is taken up in the member's own alone: `null` is `text_malformed`. Rung: reversible. */
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -809,6 +831,29 @@ export type Question = {
 /** Takes the handle, the call's context and an id from outside, and returns the question, or refuses. */
 export const questionOf: (inquiries: Inquiries, ctx: CallContext, id: unknown) => Outcome<Question, QuestionUnknown> =
   questionOfImpl;
+/** Takes the handle, the call's context and an id from outside, and returns whether it is a question that the call may
+ *  see, as `questionOf` judges it, and reads nothing more of it. A package that names a question to a caller by its id
+ *  asks this and not the record, which knows nothing of an AI's words (rule: a question in an AI's words). */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const questionSeen: (inquiries: Inquiries, ctx: CallContext, id: unknown) => boolean = questionSeenImpl;
+
+/** Takes the handle, the open transaction of a member's act, which it joins, and a question that the act judged they see,
+ *  for which it keeps work of theirs, as a step, a hypothesis, or what they propose of either: the question then stays,
+ *  with that work, when the words that an AI raised it in go (`countWork` of `slice/question-keeping`). Who is told those
+ *  words it doesn't change. What a project draws on counts so by itself. */
+export const questionWorkedOn: (inquiries: Inquiries, open: Transaction, question: string) => void =
+  questionWorkedOnImpl;
+
+/** Takes the handle, a package above and what says whether it keeps work of a member's on a question, and registers that,
+ *  as the package does at its start (`registerWorkReader` of `slice/question-keeping`). It is for work that names a
+ *  question by no edge and is written where `questionWorkedOn` can't be joined. */
+export const registerWorkReader: (inquiries: Inquiries, owner: PackageName, reader: WorkReader) => void =
+  registerWorkReaderImpl;
+
+/** Takes the handle and a question, and returns whether it still stands in the words that an AI raised it in, which are kept
+ *  from readers that no call stands for (`isInRaisedWords` of `slice/question-keeping`). Internal: it applies no sight. */
+export const questionInRaisedWords: (inquiries: Inquiries, question: string) => boolean = questionInRaisedWordsImpl;
 
 /** Takes the handle and a question, and returns when it was first written in this team's record, or `null` for one
  *  not held: what `slice/publication` asks (`QuestionBegun`). Internal: it applies no sight. */
