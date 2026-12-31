@@ -1,5 +1,5 @@
-// An act that the office itself undid, by a letter that not every owner may see: a case that would say nothing of the
-// undoing for that alone isn't given to whoever may not, and nothing names the letter to them.
+// An act that the office itself undid, by a letter that another project alone holds since: the case is the same for every
+// owner, who isn't kept from it nor told that there is anything, and who may see the letter is told what the case can't show.
 import assert from "node:assert/strict";
 import { linkCure } from "@civicsmith/slice-breach-effects";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -12,9 +12,10 @@ import { breach, carrying } from "./support.ts";
 import { world } from "./world.ts";
 
 export const Cases = casesObject({
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-  "whoever may not see the letter that undid the act is told that something is out of their sight, and no case leaves the undoing out unsaid":
+  "a letter that undid the act and that another project alone holds since keeps nobody from the case, and who may not see it is told nothing of it":
     async (state, env) => {
       const w = world(state, env);
       const its = await breach(w);
@@ -29,7 +30,9 @@ export const Cases = casesObject({
       await limit(w, letter, [DUES]);
       given.kept.add(letter);
       const bo = await given.read("bo");
-      assert.deepEqual([bo?.outcomes, bo?.carried, bo?.unbroken, bo?.unseen], [[], [], [], true]);
+      // Until this rule Bo was kept from the case, which told that something hidden undid the act.
+      assert.deepEqual([bo?.outcomes, bo?.carried, bo?.unbroken, bo?.unseen], [[], [], [], false]);
+      assert.deepEqual(readsOf(bo), [["not_followed"]]);
       assert.equal(JSON.stringify(bo).includes(letter), false);
       // Who may see it is told that the case can't show the undoing, and states the breach.
       const ann = await given.read("ann");

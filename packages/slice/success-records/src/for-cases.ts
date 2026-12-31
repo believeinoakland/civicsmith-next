@@ -644,14 +644,22 @@ class Answering {
     return typeof standsIn(this.state, determining, stated, naming) === "object";
   }
   /** Whether an act undone is unstated for that alone, that its document is kept from the call: judged as though it might
-   *  go. A case that says nothing of the undoing isn't prepared by who can't be told that there is one. */
+   *  go. A case that says nothing of the undoing isn't prepared by who can't be told that there is one. But a letter that
+   *  another project alone holds counts for nothing here, so nobody is kept from the case by it, nor told that there is
+   *  something; who may see it is told that the case can't show the undoing. */
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   #isUndoingKept(naming: Naming): boolean {
-    const { state, ctx, project } = this;
-    const held = naming.isUndone ? undoingHeld(state, naming.one.of.id) : null;
-    if (held === null || !isKeptFrom(state, ctx, project, [held.document])) return false;
+    const { state, project } = this;
+    const letter = this.#undoingUnseen(naming);
+    if (letter === null || !countsIn(state, project, letter)) return false;
     return typeof standsIn(state, this.#determining, ANY_GOES, naming) === "object";
+  }
+  /** The document that shows an act undone, where it is kept from the call; else `null`. */
+  #undoingUnseen({ isUndone, one }: Naming): Id<string> | null {
+    const held = isUndone ? undoingHeld(this.state, one.of.id) : null;
+    return held !== null && isKeptFrom(this.state, this.ctx, this.project, [held.document]) ? held.document : null;
   }
   /** The day that an outcome is dated by, but for an act undone, which its document dates. */
   #dayOf(one: Carried): string {
@@ -749,7 +757,7 @@ class Answering {
           this.#uncarried.push(carried);
           this.#speaksOf(one);
         }
-      } else if (is === "not" && isSeen()) this.#unbroken.push(carried);
+      } else if (is === "not" && this.#undoingUnseen(naming) === null && isSeen()) this.#unbroken.push(carried);
       if (typeof is === "string") return;
       // While a copy is still to come the case waits for it, and nothing is stated of what it may show.
       const isWaiting = [named.breach, named.curedBy].some((of) => {
