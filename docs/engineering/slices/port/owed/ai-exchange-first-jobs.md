@@ -50,7 +50,7 @@ Luna was told trial rules (item [1316](../../../../harvest/rulings/1316.md)). In
 
 | Approved | Tried | Why |
 |---|---|---|
-| Quote each source word for word | Give the number of the sentence; the program sets in its words | A third of the faults that code could notice were bad copies |
+| Quote each source word for word | Give the number of the sentence; the program sets in its words | 33 of the 82 faults that code could notice were bad copies |
 | Use nothing from your own knowledge | The same, but for what everybody can look up and nobody disputes, and say so | It read that a firm is in San Francisco, and wouldn't say that this is in California |
 | Four rules on searching | Left out where there is nothing to search | They speak of tools that aren't offered |
 
