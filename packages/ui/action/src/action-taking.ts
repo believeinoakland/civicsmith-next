@@ -168,7 +168,7 @@ function changing(view: ActionView, action: Action, given: Proposed, of: (part: 
             ? null
             : another(
                 of("law"),
-                "screen.action.which-law",
+                "screen.action.law-belongs",
                 action.laws.map(({ law, citation }) => ({ value: String(law), words: wordsOf(citation) })),
               ),
         ),

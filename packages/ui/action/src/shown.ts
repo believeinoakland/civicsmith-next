@@ -148,32 +148,50 @@ const COMES = {
   undetermined: "screen.action.comes-nobody",
 } as const;
 
-/** The law a date is counted by, where a rule gives one. */
+/** The law a date is counted by. Of one that a rule gives it is the rule's own: the law of the action that a member put
+ *  beside it sets no such day, and stands nowhere as what does. */
 function lawOf({ law, due }: ClockShown): View | null {
-  if (law !== null) return wordsOf(law.citation);
-  if (due === null || !("trace" in due) || due.basisKind !== "rule") return null;
-  const cites = (due.trace as { readonly citation?: unknown }).citation;
+  if (due === null || "statedBy" in due || due.basisKind !== "rule") return law === null ? null : wordsOf(law.citation);
+  const cites = "trace" in due ? (due.trace as { readonly citation?: unknown }).citation : null;
   return typeof cites === "string" && cites.trim() !== "" ? called(cites) : null;
 }
+
+/** A date that passed with a reply recorded: when it was due, the day of the last reply where that can be told, and that
+ *  the date is open. Whether the reply brought what was due is a member's word. */
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
+const repliedSaid = ({ owedBy }: ClockShown, { on }: NonNullable<ClockShown["replied"]>, when: View): View =>
+  together(
+    said(owedBy === "them" ? "screen.action.passed-them-replied" : "screen.action.passed-nobody-replied"),
+    space,
+    when,
+    called(". "),
+    on === null
+      ? said("screen.action.replied-undated")
+      : together(said("screen.action.replied-last"), space, day(on), called(".")),
+    space,
+    said("screen.action.date-open"),
+  );
 
 /** A dated entry as a sentence: what is due, by whom and when; how that stands; where the date comes from; and that
  *  something went of what it is counted from. */
 // canon:9egx2d — The Action dashboard
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 export function clockSaid(view: InLanguage, clock: ClockShown): View {
-  const { says, due, owedBy, stands, ended, metOn, removed, withheld } = clock;
+  const { says, due, owedBy, stands, ended, metOn, removed, replied, withheld } = clock;
   const when = due === null ? withheldSaid() : dueInLine(due as DueTold);
   const law = lawOf(clock);
   const stated =
-    stands === "overdue" || stands === "possibly_overdue"
-      ? together(said(stands === "overdue" ? PASSED[owedBy] : "screen.action.may-be-past"), space, when)
-      : stands === "pending"
-        ? together(said(COMES[owedBy]), space, when)
-        : line(
-            said(codeWord("action-dates", stands)),
-            metOn === null ? null : day(metOn),
-            stands === "undetermined" ? when : null,
-          );
+    replied !== null
+      ? repliedSaid(clock, replied, when)
+      : stands === "overdue" || stands === "possibly_overdue"
+        ? together(said(stands === "overdue" ? PASSED[owedBy] : "screen.action.may-be-past"), space, when)
+        : stands === "pending"
+          ? together(said(COMES[owedBy]), space, when)
+          : line(
+              said(codeWord("action-dates", stands)),
+              metOn === null ? null : day(metOn),
+              stands === "undetermined" ? when : null,
+            );
   return together(
     wordsOf(says),
     called(": "),

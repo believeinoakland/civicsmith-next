@@ -71,3 +71,7 @@ export function asking(
 // canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 export const askingOfSilence = (view: ActionView, action: Action): View =>
   together(said("screen.action.silence-says"), asking(view, action, null));
+
+/** What stands there while a date passed with a reply recorded: that a member says whether it brought what was due. */
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
+export const askingOfReply = (): View => said("screen.action.replied-says");

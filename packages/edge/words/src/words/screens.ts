@@ -10882,7 +10882,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "It has begun, and its dates are running. You can record what was sent and what came back.",
   },
   "screen.glossary.awaiting": {
-    en: "It was sent, and no reply has come. You can record the reply when it comes, or that none came.",
+    en: "It was sent, and no reply in their own words is recorded. You can record the reply when it comes, or that none came.",
   },
   "screen.glossary.awaiting-review": {
     en: "It came in, and no member has vouched for it yet. You can read it, vouch for it, or set it aside with a reason. It can't be cited until a member vouches for it.",
@@ -11118,7 +11118,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.news-means": {
     en: "What else came in under each question and project since you marked it as seen in your queue.",
   },
-  "screen.home.no-reply": { en: "no reply recorded · their move" },
+  "screen.home.no-reply": { en: "past a date, with no reply for it recorded · their move" },
   "screen.home.none-open": { en: "No project is open to you yet. A project's owners can invite you to theirs." },
   "screen.home.none-other": {
     en: "No other project is open to you now. A project's owners can invite you to theirs.",
@@ -11150,6 +11150,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Nothing is here yet. Most teams begin by inviting a few members and starting one project about a problem they already know.",
   },
   "screen.home.release": { en: "this release" },
+  "screen.home.reply-recorded": { en: "past a date, with a reply recorded · our move" },
   "screen.home.rest-in-queue": { en: "See the rest in your queue" },
   "screen.home.some-need-you": { en: "something needs you" },
   "screen.home.step-invite": { en: "Invite your first members" },
@@ -11161,6 +11162,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.step-project": { en: "Start your first project: say below what happened." },
   "screen.home.step-who": { en: "Say who your team is" },
   "screen.home.step-who-says": { en: "What it looks into and why, in a few words. New members read it here." },
+  "screen.home.theirs-passed": { en: "past a date of theirs, some with a reply recorded" },
   "screen.home.tip": { en: "A tip or documents" },
   "screen.home.tip-says": { en: "Something someone handed you" },
   "screen.home.title": { en: "Home" },

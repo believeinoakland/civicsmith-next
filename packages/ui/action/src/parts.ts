@@ -117,6 +117,20 @@ export const joined = (all: readonly (View | null)[], by = ", "): View => {
   const shown = all.filter((one) => one !== null);
   return together(...shown.flatMap((one, at) => (at === 0 ? [one] : [called(by), one])));
 };
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+type Values = Readonly<Record<string, string | number | boolean | null>>;
+/** The values of an item's sentence, a day among them written out as the member's language writes one: the packages give
+ *  each as `YYYY-MM-DD`, and a sentence takes no more than text. */
+export const daysWritten = (values: Values, language: string): Values =>
+  Object.fromEntries(
+    Object.entries(values).map(([name, value]) => [
+      name,
+      typeof value === "string" && DAY.test(value) && !Number.isNaN(Date.parse(value))
+        ? new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).format(Date.parse(value))
+        : value,
+    ]),
+  );
+
 /** Small facts of one line. */
 export const line = (...all: readonly (View | null)[]): View => joined(all, " · ");
 /** Sentences one after another. */
