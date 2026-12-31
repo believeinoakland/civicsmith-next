@@ -261,6 +261,7 @@ export const Cases = casesObject({
   "nobody who may see an AI's other answer agrees, or stays agreed, until an owner decides on it, and only they learn why":
     async (state, env) => {
       const w = world(state, env);
+      w.here.seesRuns = () => true;
       const { draft, question, document } = await ready(w);
       ownersIn(w).add("bo");
       const { preparation } = await prepare(w, draft);
@@ -309,6 +310,7 @@ export const Cases = casesObject({
   "what an AI suggested against a finding beneath the case's own waits for an owner too, and the case names that finding":
     async (state, env) => {
       const w = world(state, env);
+      w.here.seesRuns = () => true;
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
       const beneath = await finding(w, document);
       const question = await finding(w, document, "The Board chose no vote", [

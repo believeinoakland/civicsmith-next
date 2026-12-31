@@ -72,7 +72,13 @@ import {
   parseStoreName,
   registerHoldCheck,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRoute,
+  registerRunReads,
+  type WorkRequest,
+} from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, startContent } from "@civicsmith/slice-content";
 import { INQUIRY_ITEMS, INQUIRY_PACKAGE, startInquiry } from "@civicsmith/slice-inquiry";
@@ -441,6 +447,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
+  value(registerRunReads(work, { seen: () => () => true }));
   const requests: WorkRequest[] = [];
   value(
     registerRoute(work, {
@@ -906,6 +913,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       store: keepingStore,
       record: meaning(QUESTION_KEEPING_PACKAGE, INQUIRY_TYPES),
       scheduler: schedulerOf(QUESTION_KEEPING_PACKAGE),
+      work: workOf(QUESTION_KEEPING_PACKAGE, []),
       dimensions: dimensionsReader(dimensions),
       entities,
       publication,

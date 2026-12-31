@@ -48,8 +48,8 @@ export const CLOCK = table(
  *  it had then; that words of it were expunged, or of a proposal, which is on no date. `wrote` is the slot of the
  *  words the history shows for it. `project` is the one that alone is told of the act, where it removed what a run over
  *  that project proposed; `NULL` for every other act. `proposal` is the one of a machine's whose words it removed, by
- *  which it is judged who is told of the act (`removalTo`), and `aside_by` who had written why it was set aside, which went
- *  with them; `NULL` for every other act, and for one from before this was kept. */
+ *  which it is judged who is told of the act (`removalTo`), and `aside_by` who had written why it was set aside, which they
+ *  read no more; `NULL` for every other act, and for one from before this was kept. */
 export const DEED = table(
   "deed",
   (t) => [
@@ -139,13 +139,20 @@ export const PROPOSAL = kept(
   },
 );
 /** What it proposes, as JSON in the contract's shape; why it was set aside; and of one taken up after that, how a member
- *  did, with what they made of it (`Uptake`). A row that is gone was expunged, or its proposal was taken up while it was
+ *  did, with what they made of it (`Uptake`). `is_left` is 1 where somebody removed what they were told of a machine's, or
+ *  what it stood with, and a hold elsewhere in the team keeps the rest. A row that is gone was expunged, or its proposal was taken up while it was
  *  open, whose words are then the member's; it is open to nobody. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const PROPOSED = kept(
   "proposed",
   (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, action TEXT NOT NULL, content TEXT NOT NULL, why TEXT)`],
-  { key: ["proposal"], migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN made TEXT`] }] },
+  {
+    key: ["proposal"],
+    migrations: [
+      { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN made TEXT`] },
+      { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN is_left INTEGER`] },
+    ],
+  },
 );
 /** The feed: the place of each act in what others read. */
 export const FEED = table(

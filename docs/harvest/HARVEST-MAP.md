@@ -2180,6 +2180,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1322** [The first walk may begin while some flaws are being mended, but none that would affect what it shows](rulings/1322.md). 31 December, Bob
 - **1323** [The exchange is tried once on Luna with fresh questions](rulings/1323.md). 31 December, Bob
 - **1324** [The first walk runs on a fixed commit, and workflows are walked side by side](rulings/1324.md). 31 December, a session, at Bob's suggestion
+- **1325** [The program adds up, arguable questions are made plainer, and code builds the next question from a flawed answer](rulings/1325.md). 31 December, Bob, with what the session makes of it
 
 ### Leaning, not yet firm
 

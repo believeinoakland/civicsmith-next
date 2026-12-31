@@ -31,6 +31,7 @@ import type {
 } from "../contract.ts";
 import { type CodeOf, hold } from "./acts.ts";
 import { workKindOf } from "./declare.ts";
+import { isLeftWhole, tellingTo } from "./free-words.ts";
 import { type Listed, pageOf, viewerOf } from "./held.ts";
 import { addsNoWords, textRefusals } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -48,12 +49,18 @@ function seen(ctx: CallContext, row: Row): boolean {
   return ctx.class !== "assistant" || (ctx.run !== null && row.run === ctx.run.id);
 }
 
-/** A proposal the call may see, with its text (`body`, `NULL` once expunged), or `null`. */
-export const proposalRow = (state: GuidesState, ctx: CallContext, id: string): Row | null => {
+/** A proposal with its text (`body`) and why it was set aside (`reason`), each `NULL` once expunged, as the call is told it,
+ *  whether or not it sees the project of its run; `null` for one it isn't told of, and for none. */
+export const rowTold = (state: GuidesState, ctx: CallContext, id: string): Row | null => {
   const [row] = state.rows(
-    sql`SELECT p.*, x.body FROM ${PROPOSAL} AS p LEFT JOIN ${PROPOSAL_TEXT} AS x ON x.proposal = p.id WHERE p.id = ${id}`,
+    sql`SELECT p.*, x.body, r.reason FROM ${PROPOSAL} AS p LEFT JOIN ${PROPOSAL_TEXT} AS x ON x.proposal = p.id LEFT JOIN ${ASIDE_REASON} AS r ON r.proposal = p.id WHERE p.id = ${id}`,
   );
-  return row !== undefined && seen(ctx, row) ? row : null;
+  return row === undefined ? null : tellingTo(state, ctx)(row);
+};
+/** The same of one that the call may see: the only way to a proposal for a call. */
+export const proposalRow = (state: GuidesState, ctx: CallContext, id: string): Row | null => {
+  const row = rowTold(state, ctx, id);
+  return row !== null && seen(ctx, row) ? row : null;
 };
 
 // ---- receiving ----
@@ -108,21 +115,24 @@ function* listed(
   { request, aside = false, about = null }: ProposalsAsked,
   after: number,
 ): Generator<Listed<OpenProposal<GuideProposal>>> {
+  const tells = tellingTo(state, ctx);
   for (let from = after; ; ) {
     const rows = state.rows(
       sql`SELECT p.*, x.body, r.reason FROM ${PROPOSAL} AS p JOIN ${PROPOSAL_TEXT} AS x ON x.proposal = p.id LEFT JOIN ${ASIDE_REASON} AS r ON r.proposal = p.id WHERE iif(${aside ? 1 : 0}, p.aside_by IS NOT NULL, p.uptake IS NULL AND p.aside_by IS NULL) AND p.seq > ${from} AND (${request} IS NULL OR p.request = ${request}) ORDER BY p.seq LIMIT ${BATCH}`,
     );
-    for (const row of rows) {
-      const made = { by: String(row.proposer), project: textOrNull(row.project) };
-      if (!seen(ctx, row) || !isMadeAbout(state.given.work, ctx, made, about)) continue;
+    for (const held of rows) {
+      const made = { by: String(held.proposer), project: textOrNull(held.project) };
+      if (!seen(ctx, held) || !isMadeAbout(state.given.work, ctx, made, about)) continue;
+      const row = tells(held);
+      if (row === null) continue;
       const id = String(row.id) as WorkProposalId;
-      const held = String(row.body);
+      const body = String(row.body);
       yield {
         position: id,
         item: () => ({
           id,
           request: textOrNull(row.request) as WorkRequestId | null,
-          proposal: json<GuideProposal>(held),
+          proposal: json<GuideProposal>(body),
           by: String(row.proposer) as CallContext["caller"],
           machine: Number(row.machine) === 1,
           at: String(row.made_at) as Instant,
@@ -198,13 +208,14 @@ export const acceptGuideProposalRun = (
     if (refused !== null) return refuse(refused);
     const held = untaken(state, ctx, args.proposal);
     const content = held === null ? null : taken(held, args);
-    if (content === null) throw new TypeError("guides: a proposal judged untaken was not read");
+    if (held === null || content === null) throw new TypeError("guides: a proposal judged untaken was not read");
     const { uptake } = args.taken;
     const began = { proposal: args.proposal, uptake };
     const guide = hold(state, tx, ctx, content.body, { origin: "member" }, content.basedOn, began);
+    const theirs = uptake === "as_proposed" || isLeftWhole(held, content) ? 1 : 0;
     runIn(
       tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${uptake}, taken_by = ${ctx.caller}, taken_at = ${guide.at}, guide = ${guide.id} WHERE id = ${args.proposal}`,
+      sql`UPDATE ${PROPOSAL} SET uptake = ${uptake}, theirs = ${theirs}, taken_by = ${ctx.caller}, taken_at = ${guide.at}, guide = ${guide.id} WHERE id = ${args.proposal}`,
     );
     return accept(guide);
   });

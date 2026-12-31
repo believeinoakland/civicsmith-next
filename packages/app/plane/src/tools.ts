@@ -28,7 +28,13 @@ import {
 } from "@civicsmith/slice-action-dates";
 import { openStatementProposals, proposeStatements, readLens } from "@civicsmith/slice-bias";
 import { DRAFTING_FREE_WORDS, openDraftings, proposeDrafting, readDraft } from "@civicsmith/slice-case-drafts";
-import { openSuggestedVersions, readVersion, suggestVersion, versionsOf } from "@civicsmith/slice-citing";
+import {
+  openSuggestedVersions,
+  readVersion,
+  suggestVersion,
+  VERSION_FREE_WORDS,
+  versionsOf,
+} from "@civicsmith/slice-citing";
 import { contentOfDocument, proposeCitable, readContent, readObservation } from "@civicsmith/slice-content";
 import { readCandidate } from "@civicsmith/slice-contradiction";
 import {
@@ -51,10 +57,16 @@ import {
 import { openSuggestedResponses, RESPONSE_FREE_WORDS, suggestResponse } from "@civicsmith/slice-docket-inbox";
 import { FILINGS_FREE_WORDS, openFilingsProposals, proposeForFilings, readOutgoing } from "@civicsmith/slice-filings";
 import { findInThis, search } from "@civicsmith/slice-find";
-import { openFollowProposals, proposeFollow } from "@civicsmith/slice-following";
-import { guidesInForce, openGuideProposals, procedureGuides, proposeGuide } from "@civicsmith/slice-guides";
+import { FOLLOW_FREE_WORDS, openFollowProposals, proposeFollow } from "@civicsmith/slice-following";
+import {
+  GUIDE_FREE_WORDS,
+  guidesInForce,
+  openGuideProposals,
+  procedureGuides,
+  proposeGuide,
+} from "@civicsmith/slice-guides";
 import { importedFindings } from "@civicsmith/slice-import";
-import { surfaceQuestion } from "@civicsmith/slice-inquiry";
+import { QUESTION_FREE_WORDS, surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { type LookGiven, readFrontier } from "@civicsmith/slice-looks";
 import { readNormAnswers } from "@civicsmith/slice-norm-answers";
 import { legalBeside, optionProposals, planTimeline, proposeOption } from "@civicsmith/slice-plan-replies";
@@ -70,9 +82,10 @@ import { REGISTERS_WAIT, registers } from "@civicsmith/slice-register-list";
 import { readRow, searchRegisters } from "@civicsmith/slice-registers";
 import { type ToolGiven } from "@civicsmith/slice-run-kinds";
 import { readWebPage, searchWeb } from "@civicsmith/slice-run-web";
-import { alikeSteps, openStepProposals, proposeStep, readStep, steps } from "@civicsmith/slice-steps";
-import { openStandingProposals, proposeStanding } from "@civicsmith/slice-sweeps";
+import { alikeSteps, openStepProposals, proposeStep, readStep, STEP_FREE_WORDS, steps } from "@civicsmith/slice-steps";
+import { openStandingProposals, proposeStanding, STANDING_FREE_WORDS } from "@civicsmith/slice-sweeps";
 import {
+  HYPOTHESIS_FREE_WORDS,
   hypotheses,
   noticedFindings,
   openHypothesisProposals,
@@ -671,7 +684,12 @@ const PROPOSALS: readonly Proposal[] = [
       file: (sent) => textAt(sent, "proposal", "structure", "capture"),
     },
   ],
-  [surfaceQuestion, "propose_question", null, { made: (answer) => thingOf(textAt(answer, "question")) }],
+  [
+    surfaceQuestion,
+    "propose_question",
+    null,
+    { made: (answer) => thingOf(textAt(answer, "question")), free: QUESTION_FREE_WORDS },
+  ],
   // It names a finding by the key that `noticedFindings` answers.
   [
     surfaceNoticed,
@@ -683,19 +701,20 @@ const PROPOSALS: readonly Proposal[] = [
     suggestVersion,
     "propose_version",
     listed(openSuggestedVersions, (proposal) => ({ question: at(proposal, "question") })),
+    { free: VERSION_FREE_WORDS },
   ],
   [
     proposeHypothesis,
     "propose_hypothesis",
     listed(openHypothesisProposals, (proposal) => ({ question: at(proposal, "question") })),
     // Its owner has the project of the run itself, and refuses one that is named.
-    { ofProject: (sent) => forProject(sent, null) },
+    { ofProject: (sent) => forProject(sent, null), free: HYPOTHESIS_FREE_WORDS },
   ],
   [
     proposeStep,
     "propose_step",
     listed(openStepProposals, (proposal) => ({ question: questionOfStep(proposal) })),
-    { ofProject: madeFor("place", "project"), worded: `${AS_TASK} ${AS_REASON}` },
+    { ofProject: madeFor("place", "project"), worded: `${AS_TASK} ${AS_REASON}`, free: STEP_FREE_WORDS },
   ],
   ...ofJudging<Proposal>(
     // Of a pair for members alone nothing is told but that; and a conflict that a member flagged came as no proposal.
@@ -748,15 +767,25 @@ const PROPOSALS: readonly Proposal[] = [
     { repeats: ["sentence"], free: FILINGS_FREE_WORDS },
   ],
   [proposeTheory, "propose_for_filing", listed(openTheories), { ofProject: forProject }],
-  [proposeStanding, "propose_standing", listed(openStandingProposals), { ofProject: forProject, worded: AS_REASON }],
-  [proposeFollow, "propose_standing", listed(openFollowProposals), { ofProject: forProject, worded: AS_REASON }],
+  [
+    proposeStanding,
+    "propose_standing",
+    listed(openStandingProposals),
+    { ofProject: forProject, worded: AS_REASON, free: STANDING_FREE_WORDS },
+  ],
+  [
+    proposeFollow,
+    "propose_standing",
+    listed(openFollowProposals),
+    { ofProject: forProject, worded: AS_REASON, free: FOLLOW_FREE_WORDS },
+  ],
   ...ofRegisters<Proposal>([
     proposeForRegisters,
     "propose_standing",
     listed(openRegisterProposals),
     { ofProject: forProject },
   ]),
-  [proposeGuide, "propose_guide", listed(openGuideProposals), { worded: AS_TASK }],
+  [proposeGuide, "propose_guide", listed(openGuideProposals), { worded: AS_TASK, free: GUIDE_FREE_WORDS }],
   [
     flagForRedaction,
     "propose_redaction",

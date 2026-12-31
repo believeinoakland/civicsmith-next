@@ -72,6 +72,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import { bindWorkPackage, createWork, registerRunReads, wordsForgetters } from "@civicsmith/kernel-work";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity, ENTITIES_PACKAGE, startEntities } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
@@ -177,7 +178,13 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
         who === "scheduler"
           ? { caller: "scheduler" as Actor, class: "scheduler", actsFor: null, session: null }
           : who === "assistant"
-            ? { caller: "assistant" as Actor, class: "assistant", actsFor: "ann" as Actor, session: null }
+            ? {
+                caller: "assistant" as Actor,
+                class: "assistant",
+                actsFor: "ann" as Actor,
+                session: null,
+                run: { id: "RUN-1" as never, context: { kind: "record" } },
+              }
             : { caller: who as Actor, class: "interface", actsFor: who as Actor, session: `s-${who}` as never },
     })),
   );
@@ -305,6 +312,17 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   });
   const { docket, publication } = family;
 
+  const work = createWork(randomness);
+  /** Who may not see all that the assistant's runs had read. */
+  const blind = new Set<string>();
+  value(
+    registerRunReads(work, {
+      seen:
+        ({ caller }) =>
+        () =>
+          !blind.has(caller),
+    }),
+  );
   let whole: CallContext | null = null;
   /** The rows whose owner can't tell how they stand. */
   const untold = new Set<string>();
@@ -322,6 +340,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const start: QuestionKeepingStart = {
     ...own,
     scheduler: value(bindSchedulerPackage(scheduler, QUESTION_KEEPING_PACKAGE)),
+    work: value(bindWorkPackage(work, QUESTION_KEEPING_PACKAGE.name, [])),
     dimensions: dimensionsReader(dimensions),
     entities,
     publication,
@@ -361,6 +380,9 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     clock,
     as,
     law,
+    blind,
+    /** What this package gave to remove an AI's words, once something the run had read is expunged. */
+    forget: wordsForgetters(work)[0]?.forget ?? assert.fail("nothing was given that removes them"),
     rows,
     untold,
     lines,

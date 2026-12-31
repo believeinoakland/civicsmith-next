@@ -713,7 +713,11 @@ export type DocketInboxPlace =
  *  stood. A suggestion that was taken up goes with the words of its filing (`expungeFromDocket` of `slice/docket`), and
  *  by itself here. Why a claim was set aside goes though its item is locked, expunged or not held here
  *  (`claimsSetAside`), and `nothing_there` is said of one only where no such reason is held. Under a litigation hold
- *  the confidential ground waits, and the other three go on. All that is named is judged before anything goes. What is
+ *  the confidential ground waits, and the other three go on: of what an AI wrote and no member made theirs, and of why
+ *  that was set aside, under any in the team, since it may rest on anything that its run had read. Where the caller isn't
+ *  told all of that, what they are told goes, and the suggestion is there for nobody any more; the rest goes once no hold
+ *  stands in the team, and that it is held till then is told to nobody who isn't told the words. So does what of a
+ *  suggestion doesn't go with the words of its filing. All that is named is judged before anything goes. What is
  *  of several documents, or a claim beside a suggestion, then goes one after another, since a hold is asked of each
  *  alone: once the first is gone the act stands, and what a stop, or a hold placed since, left of it goes later, on
  *  the same ground and in the same name, by the consumer. Admitted to a session of a member who holds contribute and

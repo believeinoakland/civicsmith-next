@@ -4,12 +4,13 @@ import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerFocusReader, registerReleaseJudge, registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import { registerFollowReader } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { armAll, changeRun, endRun, followRun, stopRun, takeOverRun } from "./acts.ts";
 import { FOLLOW_BUNDLE } from "./bundle.ts";
 import * as D from "./declare.ts";
-import { expungeRun } from "./expunging.ts";
+import { expungeRun, forgetProposedWords } from "./expunging.ts";
 import { itemProducers } from "./items.ts";
 import { followReader } from "./offered.ts";
 import { versionsRun, watchesRun } from "./policy-reads.ts";
@@ -35,6 +36,7 @@ export const startFollowing: typeof C.startFollowing = (start) => {
     ["kernel/record", () => registerReleaseJudge(record, FOLLOW_BUNDLE.name, () => false)],
     ["kernel/record", () => registerRowKind(record, D.POLICY_WATCH_ID, (id, ctx) => seenBy(state, ctx, id) !== null)],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, upkeepConsumer(state))],
+    ["kernel/work", () => registerWordsForgetter(start.work, forgetProposedWords(state))],
     ["substrate/time", () => registerFollowReader(start.time, followReader(held as C.Following))],
     ...itemProducers(state).map((one) => ["kernel/notice", () => registerItemProducer(start.items, one)] as const),
   ];

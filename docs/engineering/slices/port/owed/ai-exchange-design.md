@@ -2,6 +2,8 @@
 
 31 December 2026, by Arch #35, second draft. **Decided by Bob are the four stages and that an answer gets codes (item [1311](../../../../harvest/rulings/1311.md)), and that the tests use this module ([1310](../../../../harvest/rulings/1310.md)). All else is a draft. A first version was built on `claude/arch35-exchange` and tried on `gpt-6-luna` on 31 December (item [1312](../../../../harvest/rulings/1312.md)): §14 has what came of it, and goes before §5 to §7 where they differ.** It follows his aims ([1307](../../../../harvest/rulings/1307.md)) and the ideas in [`ai-exchange.md`](ai-exchange.md). Where it says "today", that was read in the code.
 
+**What goes into the product first, for Bob to read:** [`ai-exchange-first-jobs.md`](ai-exchange-first-jobs.md).
+
 ## 1. In short
 
 One module takes a piece of writing or judging work through four stages (Bob, item 1311):
@@ -292,7 +294,7 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 
 **Asking twice found none of the five wrong papers:** both askings were wrong alike. It cost twice the calls. With §15: of 13 papers that one asking had wrong, in 1,355, the whole way of asking twice and a third time put 1 right and left 1 open; 11 stayed wrong. *Decided by the session (item 1317, reading 1): it is left out, and stays in the package as a choice for a kind of work where it shows a gain.*
 
-**To be tried next, for the two that fell short:**
+**To be tried next, for the two that fell short** (widened by item [1325](../../../../harvest/rulings/1325.md), which goes before this list, its third point too)**:**
 1. "Open" claims nothing, so nothing doubts it. Each row answered "open" is asked once more, afresh and by itself, with no word of the first answer.
 2. The program carries out a proposed recipe, which costs no AI, and shows the AI the question beside what came out: "Does this answer the question? If not, give the recipe anew."
 3. Of two sentences that Luna named and a label, ask nothing more: one such miss in 68 rows.

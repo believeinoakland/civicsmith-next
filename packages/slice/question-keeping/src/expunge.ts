@@ -19,6 +19,7 @@ import { filesOf, land, line, tell } from "./effects.ts";
 import { tellOwed } from "./flag.ts";
 import { never } from "./judge.ts";
 import { surfacedAs } from "./open.ts";
+import { madeIn, RAISED_TITLE, raisedOf } from "./raised.ts";
 import { planned, type Standing } from "./rows.ts";
 import { heldOf, isEarlier, joined, runIn, type State, shaped, versionNumber, viewOf, Writing } from "./state.ts";
 import { EXPUNGING, STATES, toldBy } from "./states.ts";
@@ -40,6 +41,18 @@ function groundRefused(ground: ExpungeGround, { stands }: HoldAnswer) {
     return "ground_incomplete";
   if (ground.ground !== "confidential" || stands === false) return null;
   return stands ? "hold_in_place" : "hold_unknown";
+}
+
+/** Whether what an AI wrote on the question, and why that was set aside, is kept: it may rest on anything that the run had
+ *  read, so an answer of the hold's check for the question alone lets none of it go as confidential. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+const isKeepingRuns = ({ ground, hold }: Asked): boolean =>
+  ground.ground === "confidential" && hold.over.form === "bundle";
+/** Whether a place named holds such words. */
+function isRuns(state: State, question: C.QuestionId, { at }: C.ExpungedPlace): boolean {
+  const raised = raisedOf(state, question);
+  if (raised === null) return false;
+  return at === "surfaced_why" ? raised.why !== null && !raised.isTheirs : at === "words" && raised.isStanding;
 }
 
 const whyOf = (question: C.HeldQuestion): string | null => {
@@ -68,7 +81,12 @@ function judged(state: State, ctx: CallContext, question: C.HeldQuestion, place:
         changedFirst: false,
       };
     case "words":
-      return { fact: { name: "part", code: place.at, owner: PACKAGE_NAME }, holds: true, changedFirst: !closed };
+      // Where an AI's words went and nobody gave others, none stand there, and what was given in their place would be lost.
+      return {
+        fact: { name: "part", code: place.at, owner: PACKAGE_NAME },
+        holds: raisedOf(state, question.id)?.isWordless !== true,
+        changedFirst: !closed,
+      };
     case "note": {
       const legs = [...question.live.legs, ...[...question.withdrawn, ...question.cleared].map(({ leg }) => leg)];
       const holds = legs.some(
@@ -87,15 +105,23 @@ function judged(state: State, ctx: CallContext, question: C.HeldQuestion, place:
 const emptied = (tx: Transaction, ctx: CallContext, { ground, hold }: Asked, table: TableDeclaration, key: Row) =>
   void must(expunge(tx, table, key, ground, ctx.caller, hold), "a table's rows");
 
-/** The words of a question's past acts go. A line about a suggestion that some may not see is emptied as that suggestion
- *  goes, and is left by any other expunging, which would otherwise tell of it. */
-function emptyActs(state: State, tx: Transaction, ctx: CallContext, question: C.QuestionId, asked: Asked): void {
+/** The words of a question's past acts go, and whether any did that an AI's words are no part of. A line about a suggestion that some may not see is emptied as that suggestion
+ *  goes, and is left by any other expunging, which would otherwise tell of it; and so is one of an AI's words where they
+ *  are kept. */
+function emptyActs(state: State, tx: Transaction, ctx: CallContext, question: C.QuestionId, asked: Asked): boolean {
+  const raised = raisedOf(state, question);
   const words = state
     .rows(
-      sql`SELECT w.place, w.reason, w.words, a.proposal FROM ${ACT_WORDS} AS w JOIN ${ACT} AS a ON a.place = w.place WHERE w.question = ${question}`,
+      sql`SELECT a.*, w.reason, w.words FROM ${ACT_WORDS} AS w JOIN ${ACT} AS a ON a.place = w.place WHERE w.question = ${question}`,
     )
-    .map((row) => ({ row, goes: row.proposal === (asked.suggestion?.proposal ?? null) }));
-  if (!words.some(({ goes }) => goes)) return;
+    .map((row) => ({
+      row,
+      goes:
+        row.proposal === (asked.suggestion?.proposal ?? null) &&
+        !(isKeepingRuns(asked) && madeIn(row, raised) !== null),
+    }));
+  const going = words.filter(({ goes }) => goes);
+  if (going.length === 0) return false;
   emptied(tx, ctx, asked, ACT_WORDS, { question });
   for (const { row, goes } of words)
     if (!goes)
@@ -103,6 +129,7 @@ function emptyActs(state: State, tx: Transaction, ctx: CallContext, question: C.
         tx,
         sql`INSERT INTO ${ACT_WORDS} (place, question, reason, words) VALUES (${row.place ?? null}, ${question}, ${row.reason ?? null}, ${row.words ?? null})`,
       );
+  return going.some(({ row }) => madeIn(row, raised) === null);
 }
 
 /** The versions go. Each leaves its number, by which whatever names it still says that there was one; and its name while
@@ -194,7 +221,7 @@ export const suggestionGone: typeof C.suggestionGone = (writing, open, question,
   const tx = joined(Writing.of(writing), open);
   runIn(
     tx,
-    sql`UPDATE ${ACT} SET stands = 0, limited = ${JSON.stringify(limited)} WHERE question = ${question} AND proposal = ${proposal}`,
+    sql`UPDATE ${ACT} SET stands = 0, limited = ${JSON.stringify(limited)} WHERE question = ${question} AND proposal = ${proposal} AND stands = 1`,
   );
 };
 
@@ -225,10 +252,12 @@ export const expungeHeld: typeof C.expungeHeld = (writing, open, ctx, before, as
     return refuse("version_concluded_on", { facts: [{ name: "version", value: on }] });
   const refused = groundRefused(ground, hold);
   if (refused !== null) return refuse(refused);
+  const isKeeping = isKeepingRuns(asked);
+  if (isKeeping && places.some((place) => isRuns(state, id, place))) return refuse("hold_unknown");
 
   const now = state.instant();
   const by = { by: ctx.caller, at: now, ground };
-  emptyActs(state, tx, ctx, id, asked);
+  const isAnyPast = emptyActs(state, tx, ctx, id, asked);
   if (suggestion !== null) {
     line(state, tx, id, "expunged", { reason, suggestion }, by);
     return accept(shaped(state, ctx, view));
@@ -243,26 +272,34 @@ export const expungeHeld: typeof C.expungeHeld = (writing, open, ctx, before, as
   const plan = planned(state, standing, document);
   if (gone.length > 0) emptyVersions(state, tx, ctx, id, gone, asked);
   for (const { wait } of places.filter((place) => place.at === "wait")) emptied(tx, ctx, asked, WAIT, { wait });
-  const [raised] = state.rows(sql`SELECT * FROM ${SURFACED} WHERE question = ${id}`);
-  if (raised !== undefined) {
-    const why = places.some(({ at }) => at === "surfaced_why") ? null : (raised.why ?? null);
+  const raised = raisedOf(state, id);
+  const [row] = state.rows(sql`SELECT * FROM ${SURFACED} WHERE question = ${id}`);
+  const isWhy = places.some(({ at }) => at === "surfaced_why");
+  if (row !== undefined) {
+    const why = isWhy ? null : (row.why ?? null);
     // What stands of the words it was surfaced in goes with them, where they stand no longer.
-    const sameAs = raised.same_as === surfacedAs(standing.words) ? raised.same_as : null;
-    if (why !== (raised.why ?? null) || sameAs !== (raised.same_as ?? null)) {
+    const isKept = isKeeping && raised?.isTheirs === false;
+    const sameAs = isKept || row.same_as === surfacedAs(standing.words) ? (row.same_as ?? null) : null;
+    if (why !== (row.why ?? null) || sameAs !== (row.same_as ?? null)) {
       emptied(tx, ctx, asked, SURFACED, { question: id });
       runIn(
         tx,
-        sql`INSERT INTO ${SURFACED} (question, run, over_project, why, same_as, taken_by, taken_at, reworded, matter_of) VALUES (${id}, ${raised.run ?? null}, ${raised.over_project ?? 0}, ${why}, ${sameAs}, ${raised.taken_by ?? null}, ${raised.taken_at ?? null}, ${raised.reworded ?? null}, ${raised.matter_of ?? null})`,
+        sql`INSERT INTO ${SURFACED} (question, run, over_project, why, same_as, taken_by, taken_at, reworded, matter_of, words, theirs, worked, gone) VALUES (${id}, ${row.run ?? null}, ${row.over_project ?? 0}, ${why}, ${sameAs}, ${row.taken_by ?? null}, ${row.taken_at ?? null}, ${row.reworded ?? null}, ${row.matter_of ?? null}, ${row.words ?? null}, ${row.theirs ?? null}, ${row.worked ?? null}, ${row.gone ?? null})`,
       );
     }
   }
   for (const statement of plan.statements) runIn(tx, statement);
+  // Words that are still the AI's stand in no document.
+  const isRaised = raised?.isStanding === true;
+  if (raised !== null)
+    runIn(tx, sql`UPDATE ${SURFACED} SET words = ${isRaised ? standing.words : null} WHERE question = ${id}`);
+  const titled = isRaised || raised?.isWordless ? { ...standing, words: RAISED_TITLE } : standing;
   land(
     state,
     tx,
     ctx,
     { bundle: id as Id<string>, base: view.version },
-    filesOf(state, view, standing, plan, { did: "expunged", ctx, now }),
+    filesOf(state, view, titled, plan, { did: "expunged", ctx, now }),
   );
   emptyHistory(state, tx, ctx, id, asked);
 
@@ -276,6 +313,19 @@ export const expungeHeld: typeof C.expungeHeld = (writing, open, ctx, before, as
   for (const what of toldBy(EXPUNGING, took))
     if (what !== "version_expunged") tell(tx, id, what, null, now);
     else for (const v of gone) tell(tx, id, what, v, now);
-  line(state, tx, id, "expunged", { reason }, { ...by, v: gone.length === 1 ? (gone[0] ?? null) : null });
+  // That an AI's words went is told in a line of its own, to whoever is told them and to who did it. The line of the rest
+  // then has no reason, which may quote them.
+  // canon:m3nb22 — A count is a disclosure
+  const made = isWhy && raised !== null && raised.why !== null && !raised.isTheirs ? raised.made : null;
+  if (made !== null) line(state, tx, id, "expunged", { reason }, { ...by, made });
+  if (made === null || places.length > 1 || isAnyPast)
+    line(
+      state,
+      tx,
+      id,
+      "expunged",
+      { reason: made === null ? reason : null },
+      { ...by, v: gone.length === 1 ? (gone[0] ?? null) : null },
+    );
   return accept(shaped(state, ctx, viewOf(state, ctx, id) ?? view));
 };

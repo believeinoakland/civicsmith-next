@@ -1540,6 +1540,10 @@ export const REFUSALS = {
     "Another case has published a version of one of its findings since it was prepared.",
     "Prepare it again.",
   ],
+  question_unworded: [
+    "The words of one of its questions were removed for good, and nobody has given it others.",
+    "Reopen that question if it has an answer, give it words of your own, then prepare the case again.",
+  ],
   signing_misdated: [
     "The time of signing doesn't fit when the case was prepared, or when the edition before was published.",
     "Try again in a few minutes. If it happens again, tell an administrator.",

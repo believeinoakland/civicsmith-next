@@ -3,10 +3,11 @@
 //
 // Which one place answers each fact:
 //   whom a question is limited to              the record's restriction (`limitedTo` of `state.ts`)
-//   whether a call may see one                 the record (`viewOf` of `state.ts`)
+//   whether a call may see one                 the record, and `raised.ts` (`viewOf` of `state.ts`)
 //   which project it was asked in              the table `asked_in`; in a copy put back, `question.asked_apart` says
 //                                              that there was one which nothing there names
-//   its asker; its words, state and support    its document (`document.ts`)
+//   its asker; its words, state and support    its document (`document.ts`); while the words are an AI's, `surfaced.words`
+//   whether they are, and who is told them     `raised.ts`
 //   a version's name                           `version.name`; everything else holds its number
 //   how a version counts                       `versionRole`, here
 //   which leg this is                          `legKeyOf` of `targets.ts`

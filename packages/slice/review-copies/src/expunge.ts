@@ -24,6 +24,7 @@ import {
   DRAFTS_PAGE_MAX,
   type DraftFeedPosition,
   type NothingThere,
+  runWordsAt,
   takeOutWords,
   type WordsPlace,
 } from "@civicsmith/slice-case-drafts";
@@ -123,13 +124,26 @@ export const expungeRun: RunOf<typeof C.expungeFromDraft> = async (state, ctx, a
   if (wrong !== null) return refuse(wrong);
   const reason = kept(state, args.reason, "words");
   if (!reason.ok) return reason;
-  const done = await askHold(shelf.store, { form: "bundle", bundle: shelf.project }, (hold) =>
+  const removing = (hold: HoldAnswer) =>
     shelf.transact(ctx.caller, (tx) => {
       const now = reach(state, ctx, args.project, args.draft, EDITS);
       if (!now.ok) return now;
       return expungeIn(tx, ctx, now.value, places, { ground, reason: reason.value, hold });
-    }),
-  );
+    });
+  // An AI's own words may rest on anything in the team, so the whole of it is asked where any would go, which covers the
+  // project too. Where a hold keeps them as confidential, a member who is told them is refused, and for any other the rest
+  // goes by the project's own hold, and nothing says that they stay.
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  const runWords = () => runWordsAt(state.given.drafts, ctx, shelf.project, draft.draft, places.filter(isWords));
+  const all =
+    runWords() === null
+      ? null
+      : await askHold(shelf.store, { form: "whole" }, (hold) => {
+          if (ground.ground !== "confidential" || hold.stands === false) return removing(hold);
+          if (runWords() !== "told") return null;
+          return refuse(hold.stands === null ? ("hold_unknown" as const) : ("hold_in_place" as const));
+        });
+  const done = all ?? (await askHold(shelf.store, { form: "bundle", bundle: shelf.project }, removing));
   if (!done.ok) return done;
   await draw(shelf, ctx, draft.draft, done.value.count);
   const stillInInbox: InboxId[] = [];
@@ -199,7 +213,7 @@ function expungeIn(
   const found = hold.stands === false ? "none" : hold.stands === null ? "unknown" : "in_place";
   runIn(
     tx,
-    sql`INSERT INTO ${EXPUNGING} (project, position, draft, places, ground, reason, by_actor, at, hold) VALUES (${project}, ${position}, ${draft.draft}, ${keyOf(places.map((one) => one.at))}, ${keyOf(ground)}, ${reason}, ${ctx.caller}, ${at}, ${found})`,
+    sql`INSERT INTO ${EXPUNGING} (project, position, draft, places, ground, reason, by_actor, at, hold, whole) VALUES (${project}, ${position}, ${draft.draft}, ${keyOf(places.map((one) => one.at))}, ${keyOf(ground)}, ${reason}, ${ctx.caller}, ${at}, ${found}, ${hold.over.form === "whole" ? 1 : 0})`,
   );
   // Where a part went, the copy is dated by that.
   if (!places.some((one) => one.at === "part"))
@@ -216,7 +230,7 @@ export const draftsExpungedUnderHold: typeof C.draftsExpungedUnderHold = (copies
   const expunged = rows.map((row) => ({
     position: Number(row.position) as DraftFeedPosition,
     draft: idOf(row.draft) as CaseDraftId,
-    over: project,
+    over: row.whole === 1 ? null : project,
     ground: json<ExpungeGround>(row.ground).ground,
     by: String(row.by_actor) as Actor,
     at: String(row.at) as Instant,

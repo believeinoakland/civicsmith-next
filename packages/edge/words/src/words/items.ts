@@ -1305,6 +1305,7 @@ export const ITEMS = {
       flow: "Something may have gone from one to the other: {statement}",
       other: "It may be so: {statement}",
       worked_out_from: "Share of false alarms, as measured: {false_alarms}. How it was worked out: {how}",
+      no_explanation: "Share of false alarms, as measured: {false_alarms}. No explanation is shown.",
     },
   },
   wizard_broken: {

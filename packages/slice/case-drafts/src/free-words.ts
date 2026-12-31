@@ -12,7 +12,7 @@ import {
   withoutFreeWords,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import { type Held, isTheirs } from "./held-proposals.ts";
+import { type Held, isLeftIn, isTheirs } from "./held-proposals.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./names.ts";
 import { accept } from "./outcome.ts";
 import { DraftsState, getText, putText, runIn, type Shelf } from "./state.ts";
@@ -55,6 +55,8 @@ export type Tells = (held: Held) => Held | null;
 export function tellingTo({ state }: Shelf, ctx: CallContext): Tells {
   const told = proposalsTold(state.given.work, ctx, DRAFTING_FREE_WORDS);
   return (held) => {
+    // What a hold kept as somebody removed it is as gone to whoever may not see all that it rests on.
+    if (held.isLeft && told(held, ANY_WORDS) !== ANY_WORDS) return null;
     const one = told(held, { proposal: plain(held.proposal), aside: held.aside }, held.theirs ? AS_THEIRS : null);
     return one === null ? null : { ...held, proposal: one.proposal as unknown as C.Drafting, aside: one.aside };
   };
@@ -83,7 +85,8 @@ function removesWords(tx: Transaction, shelf: Shelf, rows: ForgettingRows, words
   const text = getText(shelf, words, owner);
   if (text === null) return { went: false, isLeft: false };
   const held = json<JsonValue>(text);
-  const left = withoutFreeWords(DRAFTING_FREE_WORDS, held, isTheirs(row) ? AS_THEIRS : null);
+  // One that a hold alone kept was removed, so it goes whole.
+  const left = isLeftIn(row) ? null : withoutFreeWords(DRAFTING_FREE_WORDS, held, isTheirs(row) ? AS_THEIRS : null);
   if (left === held) return { went: false, isLeft: true };
   rows.take(words, { project: shelf.project, owner });
   if (left !== null) putText(tx, shelf, words, owner, keyOf(left));

@@ -82,7 +82,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork, registerRunReads, wordsForgetters } from "@civicsmith/kernel-work";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import {
   heldQuestion,
@@ -147,6 +147,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const here = {
     active: new Set(["ann", "bo", "cy"]),
     contributes: new Set(["ann", "bo", "cy"]),
+    /** Who may not see all that the assistant's runs had read. */
+    blind: new Set<string>(),
     projects: new Map<string, Project>([
       [TIPS, { owner: "ann", joined: new Set(["ann", "bo"]), hidden: false, ownMatter: false }],
       [QUIET, { owner: "ann", joined: new Set(["ann", "bo"]), hidden: true, ownMatter: false }],
@@ -205,6 +207,14 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   value(registerPassageReader(record, () => ({ ok: true, within: "inside" }) as never));
   const dimensions = createDimensions();
   const work = createWork(randomness);
+  value(
+    registerRunReads(work, {
+      seen:
+        ({ caller }) =>
+        () =>
+          !here.blind.has(caller),
+    }),
+  );
   const catalog = createItemCatalog();
   let alarm: number | null = null;
   const scheduler = value(
@@ -379,6 +389,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       store: keeping,
       record: questions,
       scheduler: schedulerOf(QUESTION_KEEPING_PACKAGE),
+      work: value(bindWorkPackage(work, QUESTION_KEEPING_PACKAGE.name, [])),
       dimensions: dimensionsReader(dimensions),
       entities,
       publication,
@@ -482,6 +493,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     inquiries,
     held,
     writing,
+    /** What question-keeping gave to remove an AI's words, once something the run had read is expunged. */
+    forget:
+      wordsForgetters(work).find(({ owner }) => owner === QUESTION_KEEPING_PACKAGE.name)?.forget ??
+      assert.fail("nothing was given that removes them"),
     /** Question-keeping's own holds, by which a test writes what an earlier Civicsmith would have. */
     keeping: { store: keeping, record: questions, attributed },
     clock,
