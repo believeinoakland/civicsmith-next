@@ -14,6 +14,7 @@ import { WORDS_REMOVED as REMOVED } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { isRestedOn, tell } from "./effects.ts";
+import { leftBy } from "./left.ts";
 import { anyViewOf, editionsHaving, joined, runIn, State, Writing } from "./state.ts";
 import {
   ACT,
@@ -181,11 +182,16 @@ export function madeIn(row: Row, raised: Raised | null): C.RunWords | null {
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:m3nb22 — A count is a disclosure
 export const actsTold: typeof C.actsTold = (held, ctx, acts) => {
-  const tells = tellingTo(State.of(held), ctx);
-  return acts.flatMap((act): readonly C.HeldActDone[] => {
-    const { did, made, suggestion } = act;
+  const state = State.of(held);
+  const tells = tellingTo(state, ctx);
+  return acts.flatMap((one): readonly C.HeldActDone[] => {
+    const { did, made, suggestion, place } = one;
     // Whoever keeps a suggestion that stands says who sees it.
-    if (made === null || suggestion?.stands || tells(made)) return [act];
+    if (made === null || suggestion?.stands || tells(made)) return [one];
+    // What a hold alone keeps of a line reads already as it will once that has ended and it goes, their own reason too: so
+    // nobody learns that something was kept, nor on what day a hold ended.
+    const isLeft = suggestion === null && (one.reason !== null || one.words !== null) && leftBy(state, place) !== null;
+    const act = isLeft ? { ...one, reason: null, words: null, removed: true } : one;
     const isOwn = act.by === ctx.caller;
     if (suggestion !== null || did === "expunged") return isOwn ? [act] : [];
     if (did === "set_aside") return [isOwn ? act : { ...act, reason: null, removed: false }];
@@ -230,7 +236,7 @@ function losesWords(state: State, tx: Transaction, question: C.QuestionId, raise
     else {
       rows.take(ACT_WORDS, { place });
       // Nobody is told that there were words which nobody may be told.
-      if (did !== "set_aside") runIn(tx, sql`UPDATE ${ACT} SET worded = 0 WHERE place = ${place}`);
+      if (did !== "set_aside") runIn(tx, sql`UPDATE ${ACT} SET worded = 0 WHERE place = ${place} AND worded = 1`);
     }
   }
   const [row] = runIn(tx, sql`SELECT * FROM ${SURFACED} WHERE question = ${question}`);

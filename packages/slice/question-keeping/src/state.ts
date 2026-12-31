@@ -36,6 +36,7 @@ import { editionsOfFinding } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { INQUIRY, INQUIRY_ID, INQUIRY_TYPES, stateAs } from "./declare.ts";
 import { basisOf, HELD_PATH, type Held, type Marks, readHeld } from "./document.ts";
+import { leftBy } from "./left.ts";
 import { isTold, madeIn, raisedOf, tellingTo, WORDS_REMOVED, whyTold } from "./raised.ts";
 import { STATES } from "./states.ts";
 import {
@@ -264,7 +265,7 @@ const waitsOf = (state: State, ctx: CallContext, question: string): readonly C.H
 
 /** Who set a question aside that stands so, when and why, as its history has it: the reason goes with the words of its
  *  past acts, and a deferral of the system's own writes nothing of the document but its state. A reason that may quote an
- *  AI's words is told as those are, and to whoever wrote it. */
+ *  AI's words is told as those are, and to whoever wrote it, until it was removed. */
 function asideOf(state: State, ctx: CallContext, question: string, stands: C.QuestionState): C.HeldQuestion["aside"] {
   if (!STATES[stands].aside) return null;
   const [row] = state.rows(
@@ -273,9 +274,11 @@ function asideOf(state: State, ctx: CallContext, question: string, stands: C.Que
   if (row === undefined) return null;
   const by = orNull(row.by_actor) as Actor | null;
   const reason = orNull(row.reason);
-  const made = reason === null || by === ctx.caller ? null : madeIn(row, raisedOf(state, question));
-  const isReasonTold = made === null || tellingTo(state, ctx)(made);
-  return { by, at: String(row.at) as Instant, reason: isReasonTold ? reason : null };
+  const made = reason === null ? null : madeIn(row, raisedOf(state, question));
+  // Their own goes for them with what they removed, though a hold keeps it for whoever is told it.
+  const isTold =
+    made === null || tellingTo(state, ctx)(made) || (by === ctx.caller && leftBy(state, Number(row.place)) === null);
+  return { by, at: String(row.at) as Instant, reason: isTold ? reason : null };
 }
 
 /** How many of the instances a question was raised from are shown. */

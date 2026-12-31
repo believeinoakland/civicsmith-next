@@ -62,7 +62,11 @@ export function tellingTo(state: GuidesState, ctx: CallContext): (row: Row) => R
         ? null
         : { by: String(aside_by) as Actor, at: String(aside_at) as Instant, reason: textOrNull(reason) };
     const told = tells(made, { proposal: body === null ? GONE : json<JsonValue>(body), aside }, howTaken(row));
-    return told === null ? null : { ...row, reason: told.aside?.reason ?? null };
+    if (told === null) return null;
+    // Once an AI's text is gone, why it was set aside is what a hold kept: as gone to whoever may not be told all of it,
+    // its writer too, so that nobody sees it go once no hold stands.
+    const isLeft = made.machine && body === null && tells(made, { proposal: GONE }) === null;
+    return { ...row, reason: isLeft ? null : (told.aside?.reason ?? null) };
   };
 }
 

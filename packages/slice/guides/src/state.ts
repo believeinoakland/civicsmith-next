@@ -4,6 +4,7 @@ import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-gramma
 import {
   type Actor,
   append,
+  parseActor,
   type Row,
   read,
   run,
@@ -13,9 +14,12 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import type { Guides, GuidesStart, LibraryGuide, RulesCheck, RulesCheckRegistered } from "../contract.ts";
-import { PRODUCED_BY } from "./declare.ts";
+import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import type { Judges } from "./judge.ts";
-import { accept, refuse } from "./outcome.ts";
+import { accept, must, refuse } from "./outcome.ts";
+
+/** This package, as the actor of what no member asked for. */
+export const ITSELF = must(parseActor(PACKAGE_NAME), "guides as an actor");
 
 export class GuidesState {
   readonly given: GuidesStart;

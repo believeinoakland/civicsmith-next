@@ -8,11 +8,12 @@ import {
 } from "@civicsmith/kernel-record";
 import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { transact } from "@civicsmith/kernel-store";
-import { registerWordsForgetter } from "@civicsmith/kernel-work";
+import { registerLeftWords, registerWordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { registerChecks } from "./checks.ts";
 import { cascadesConsumer } from "./consumer.ts";
 import { INQUIRY_TYPES, ITSELF, PRODUCED_BY } from "./declare.ts";
+import { takeLeftWords } from "./left.ts";
 import { forgetRaisedWords } from "./raised.ts";
 import { askedApart, askedIn, drawStampKey, heldOf, State, stampKey, takenUpBy, viewOf, Writing } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -92,6 +93,8 @@ export const startQuestionKeeping: typeof C.startQuestionKeeping = (start) => {
   }
   const forgets = registerWordsForgetter(start.work, forgetRaisedWords(state));
   if (!forgets.ok) return from("work", forgets.code);
+  const takes = registerLeftWords(start.work, takeLeftWords(state));
+  if (!takes.ok) return from("work", takes.code);
   const consumer = registerConsumer(start.scheduler, cascadesConsumer(state));
   if (!consumer.ok) return from("scheduler", consumer.code);
   if (stampKey(state) === null)

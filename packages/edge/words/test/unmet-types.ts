@@ -1143,6 +1143,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "kernel/work": {
     starting: [
+      "LeftWordsRegistered",
       "RouteRegistered",
       "RunQuestionsRegistered",
       "RunReadsRegistered",
