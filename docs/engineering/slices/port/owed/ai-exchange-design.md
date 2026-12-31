@@ -203,7 +203,7 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 2. A doubt that no code can prove sends nothing back as a fact, changes no choice, and isn't shown to a member. If a look is tried again, then on `hard_sides` alone, with the question and the meaning of the labels before it, its doubt put as a question ("If your answer is right, keep it"), and another AI beside the same one.
 3. "Not settled" never takes the place of a written answer. It stands beside it.
 4. The gain is in the brief. So it is made for more kinds of work next, and `hard_sides` is looked into first: what in the brief or the form made it no better.
-5. Another run needs Bob's yes: the leave of item 1312 is used up. How a task is worded is the session's (item 1315); the 24 rules stay his.
+5. Another run needs Bob's yes: the leave of item 1312 is used up. How a task is worded is the session's (item 1315). Tests may try other rules than the approved 24, which change once, at the end, with his yes (item [1316](../../../../harvest/rulings/1316.md)).
 
 **Why `hard_sides` got no better** (read from the records by a worker of Arch #36, 31 December; no AI was asked). A question holds 26 to 28 papers, and one wrong paper fails it.
 - **By paper the two ways are alike:** 22 of 816 wrong in the new, 14 of 544 in the old. Luna misses evidence, and never invented any. 15 of 20 against 18 of 30 is no more than chance (p = 0.37).
