@@ -118,7 +118,7 @@ function fileOf(run: Run, { address, target }: LinkAt): Id<string> | null {
 
 /** A link of an item's. */
 type Tied = { readonly link: LinkAt; readonly item: number; readonly address: string };
-/** The place that says of which item a file is: the line of the item's number, a paragraph of its own; or, of a page,
+/** The place that a file is an item's by: the line of the item's number, a paragraph of its own; or, of a page,
  *  where nothing says where on it that line stands, the link's own rectangle. Its written form doesn't give the item's
  *  number: whoever holds a place keeps no words in it that its own fields don't say. */
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
