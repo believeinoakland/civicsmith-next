@@ -83,7 +83,7 @@ What came to light as the halves met is in `units/walk/found.md`: each flaw is a
 |---|---|---|
 | Closed by a branch in hand | 46 | 15 joint 40; 1 item 1304; 26 Port B's joint; 4 the one landing |
 | Before the walk, ours | 2 | `nzt3s5hmb`, `nvbjty6hx`: in the one landing |
-| Before the walk, Port B's | 4 | `nhsgmck2h`: in the one landing; `n3d4cwks4`: Port B builds it once joint 40 is on `main`; `njyc51773`: ours after all, with 1301; `ndv3ngsqk` (`ui/ai`, words): nobody's yet, ask Port B and Arch |
+| Before the walk, Port B's | 4 | `nhsgmck2h`: in the one landing; `n3d4cwks4`: Port B builds it once joint 40 is on `main`; `njyc51773`: ours after all, with 1301; `ndv3ngsqk` (`ui/ai`, words of what the assistant tells a member): Port B's, held by the limit on the exchange (Arch) |
 | With the case | 28 | 5 (2) above |
 | Waits for the design of the exchange with an AI | 9 | Arch |
 | After the walk | 72 | 20 the proposed determination; 17 poor pages; 12 like cases; 10 held to; 5 item 1301; 2 with 1297; 6 else |
