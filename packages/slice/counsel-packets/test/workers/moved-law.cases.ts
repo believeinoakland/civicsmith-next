@@ -10,7 +10,7 @@ import {
   withdrawFact,
   writeRelation,
 } from "@civicsmith/substrate-norms";
-import { attest, chooseGoverning, holdEventFound } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, holdEventFound, relateEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
@@ -25,15 +25,15 @@ type Written = Parameters<typeof writeRelation>[2];
 const UNSTATED = { stated: false };
 const on = (written: string) => ({ value: written, precision: "day", zone: "America/Halifax" });
 
-/** An ordinance whose start nothing states, its text in a document of its own. */
-async function law(w: World, citation: string, end: object = UNSTATED) {
+/** An ordinance whose start nothing states unless `more` does, its text in a document of its own. */
+async function law(w: World, citation: string, end: object = UNSTATED, more: object = {}) {
   const { document } = await bring(w, `${citation}: a lease is put to a vote.`);
   const cites = { document, extent: paragraph(0) };
   const { id } = await w.done("ann", declareNorm, {
     ...{ citation, kind: "ordinance", issuer: { name: "The Selectboard" }, held: { state: "text", text: [cites] } },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
     ...{ period: { start: UNSTATED, end }, basis: null, supersedes: null, reason: "It is the law here." },
-    ...{ inquiry: null, restrictedTo: null, detail: null },
+    ...{ inquiry: null, restrictedTo: null, detail: null, ...more },
   });
   return { norm: id, citation, cites };
 }
@@ -151,5 +151,32 @@ export const Cases = casesObject({
       for (const { moved } of made) assert.deepEqual(await moved(), [false, false]);
       await govern(early);
       for (const { moved } of made) assert.deepEqual(await moved(), [true, false]);
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a repeal by a vote that was taken back moves no packet for whoever may not see which vote it was, nor when the next version began":
+    async (state, env) => {
+      const w = world(state, env);
+      const attestation = { testimony: { basis: "I was there.", date: null } };
+      const enacted = ({ event }: { readonly event: string }) => ({ basis: { enactment: { event } } });
+      /** A law that another repealed by a vote, which a later one took back, and a packet about it. */
+      const repealed = async (name: string, day: string, later: string, hides: boolean) => {
+        const [vote, reversal] = [await dated(w, day), await dated(w, later)];
+        if (hides) await vote.hide();
+        const rules = await law(w, name);
+        await does(w, "repeals", await law(w, `${name} code`, UNSTATED, enacted(vote)), rules, { date: day });
+        await w.done("ann", relateEvents, { from: reversal.event, to: vote.event, kind: "reverses", attestation });
+        return { rules, reversal };
+      };
+      // To Bo, who sees no vote that the later one took back, the repeal stands; the packet was made knowing better.
+      const { rules } = await repealed("Harbour rules", "2026-01-05", "2026-02-01", true);
+      assert.deepEqual(await (await packetOn(w, rules)).moved(), [false, false]);
+      // Of the next version, which the later vote enacted and by which the repeal still holds, Bo can't see the first day.
+      const { rules: fees, reversal } = await repealed("Harbour fees", "2026-01-06", "2026-02-02", false);
+      const began = await dated(w, "2026-02-03");
+      await began.hide();
+      const period = { start: { stated: true, event: began.event }, end: UNSTATED };
+      await law(w, "Harbour fees anew", UNSTATED, { ...enacted(reversal), supersedes: fees.norm, period });
+      assert.deepEqual(await (await packetOn(w, fees)).moved(), [false, false]);
     },
 });

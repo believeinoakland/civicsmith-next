@@ -64,13 +64,38 @@ function partsOfNorm(state: State, ctx: CallContext, partOf: PartOf, norm: NormI
   };
   const undone = takenBack(norms, ctx, norm);
   const documentsOf = (events: readonly string[]) => events.map((event) => eventDocuments(time, ctx, event));
-  /** What tells of an act, or of its day: those documents, those of the event that it goes by and, of an end, those by
-   *  which a later vote may have taken it back. */
-  const toldBy = (is: "ended" | "moved" | null, documents: readonly Id<string>[], event: string | null): Part["by"] => {
+  /** What says when a law began, and by which vote it was enacted. */
+  const beginningOf = (law: NormId) => {
+    const its = normOf(norms, ctx, law);
+    if (!its.ok) return [];
+    const { basis, period } = its.value;
+    return basis !== null && "enactment" in basis ? [period.start, basis.enactment] : [period.start];
+  };
+  /** What tells of an act of a law (`law`, `null` for the norm's stated end), or of its day: those documents, those of
+   *  the event that it goes by and, of an end, those by which a later vote may have taken it back: which vote enacted
+   *  that law, and the version of the norm that came of the later one, with what says when this began. */
+  const toldBy = (
+    is: "ended" | "moved" | null,
+    law: NormId | null,
+    documents: readonly Id<string>[],
+    event: string | null,
+  ): Part["by"] => {
     const back = is === "moved" ? [] : undone;
-    const read = documentsOf([...(event === null ? [] : [event]), ...back.map((one) => one.event)]);
+    const laws = back.length === 0 ? [] : [law, ...back.flatMap(({ next, link }) => [next, link ?? null])];
+    const told = laws.flatMap((one) => (one === null ? [] : [one]));
+    const begun = told.flatMap(beginningOf);
+    const events = begun.flatMap((one) => ("event" in one ? [one.event] : []));
+    const read = documentsOf([...(event === null ? [] : [event]), ...back.map((one) => one.event), ...events]);
     if (!read.every((one) => one.ok)) return null;
-    return [...documents, ...back.flatMap((one) => one.documents), ...read.flatMap((one) => one.value)];
+    return [
+      ...new Set([
+        ...documents,
+        ...told,
+        ...begun.flatMap((one) => ("cites" in one ? [one.cites.document] : [])),
+        ...back.flatMap((one) => one.documents),
+        ...read.flatMap((one) => one.value),
+      ]),
+    ];
   };
   const [endPaper, endEvent] = !end.stated
     ? [null, null]
@@ -81,13 +106,13 @@ function partsOfNorm(state: State, ctx: CallContext, partOf: PartOf, norm: NormI
   const documents = new Set(held.state === "text" ? held.text.map(({ document }) => document) : []);
   return [
     partOf("superseded", supersededBy, supersededBy === null ? [] : [supersededBy]),
-    partOf("ended", isEnded !== null, toldBy(isEnded, endPaper === null ? [] : [endPaper], endEvent)),
+    partOf("ended", isEnded !== null, toldBy(isEnded, null, endPaper === null ? [] : [endPaper], endEvent)),
     ...acts.map(({ id, from, cites, effective }) => {
       const event = effective !== null && "event" in effective ? effective.event : null;
       // An event that doesn't count may have been on any day, so the one that this act goes by does.
       const ofEnd = [endPaper, endEvent].flatMap((one) => (one === null || one === event ? [] : [one]));
       const is = did([...acts.flatMap((one) => (one.id === id ? [] : [one.id])), ...ofEnd]);
-      const part = partOf(`act ${id}`, is, toldBy(is, [from.norm, cites.document], event));
+      const part = partOf(`act ${id}`, is, toldBy(is, from.norm, [from.norm, cites.document], event));
       return is === null ? { ...part, is: NOT_THERE } : part;
     }),
     ...[...documents].map((document) => partOf(`text ${document}`, true, [document])),
