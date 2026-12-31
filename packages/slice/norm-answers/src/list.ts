@@ -273,16 +273,22 @@ function answerCounts(
     ])
   );
 }
-/** What says from when a version stood: its stated start, and the two captures that it rests on. */
+/** What says from when a version stood: its stated start, and the two captures that it rests on; either is enough. */
 const startOf = ({ period: { start }, basis }: Norm) => [
-  start.stated ? start : null,
-  basis !== null && "captures" in basis ? basis : null,
+  ...(start.stated ? [start] : []),
+  ...(basis !== null && "captures" in basis ? [basis] : []),
 ];
 /** The documents by which it is told when a version starts. */
 function startDocuments(state: State, norm: NormId): readonly string[] {
   const held = normHeld(state, norm);
   const start = held.ok ? startOf(held.value) : [];
   return [...documentsIn(start), ...[...idsIn(start, "EVT")].flatMap((event) => eventDocuments(state, event))];
+}
+/** Whether something that counts here says from when a version stood, where anything does. Of its stated start and its
+ *  captures, that one which doesn't count is passed over (`uncountedOf`). */
+function startCounts(state: State, within: CallContext | null, project: Rule["project"], norm: Norm): boolean {
+  const start = startOf(norm);
+  return start.length === 0 || start.some((one) => answerCounts(state, within, { project, norm: norm.id }, one));
 }
 /** Whether a version's own answer counts here, with the bounds that it goes by and doesn't name: of several records or
  *  later versions that each give it, one is enough. */
@@ -297,19 +303,22 @@ function aloneCounts(
   const { reason } = answer;
   const held = normHeld(state, rule.norm);
   if (!held.ok) return false;
+  const isStarted = (one: Norm) => startCounts(state, within, rule.project, one);
   if ("excludedBy" in reason && reason.boundBy === null)
-    return counts(reason.excludedBy === "end" ? held.value.period.end : startOf(held.value));
-  if (answer.answer === "in_force" && !counts(startOf(held.value))) return false;
+    return reason.excludedBy === "end" ? counts(held.value.period.end) : isStarted(held.value);
+  if (answer.answer === "in_force" && !isStarted(held.value)) return false;
   return (
     (knownThrough.length === 0 ? counts(reason) : knownThrough.some(({ source }) => counts(source))) &&
-    (laterVersions.length === 0 || laterVersions.some((one) => counts([one.id, startOf(one)])))
+    (laterVersions.length === 0 || laterVersions.some((one) => counts(one.id) && isStarted(one)))
   );
 }
 
 /** What counts for nothing here of all by which these norms may have ended, moved or given way, and of what took back the
  *  votes by which they were enacted, ended or overridden, as it is asked of their owner (`uncounted` of `InForceAsk`): each
  *  by its own papers, an event by those that give its day. A version stands by those of its text: what alone gives its
- *  first day is named by itself, so that one whose text counts may have begun on any day. */
+ *  first day is named by itself, so that one whose text counts may have begun on any day. What gives the first day of one
+ *  of these norms itself is named only where something else that counts gives it too: without either, that isn't told here
+ *  at all (`startCounts`). */
 function uncountedOf(
   state: State,
   within: CallContext | null,
@@ -318,8 +327,18 @@ function uncountedOf(
 ): Uncounted {
   const versions = (all: readonly (NormId | null | undefined)[]) =>
     all.flatMap((one) => (one == null ? [] : [{ id: one, documents: documentsOf(state, one) }]));
+  const started = (norm: NormId) => {
+    const held = normHeld(state, norm);
+    return !held.ok || !startCounts(state, within, project, held.value)
+      ? []
+      : startOf(held.value).flatMap((one) => [
+          ...documentsIn(one).map((id) => ({ id, documents: [id] })),
+          ...[...idsIn(one, "EVT")].map((id) => ({ id, documents: null })),
+        ]);
+  };
   const all = norms.flatMap((norm) => [
     ...mayEndHeld(state, norm),
+    ...started(norm),
     ...undoneHeld(state, norm).flatMap(({ relation, event, documents, next, link }) => [
       { id: relation, documents },
       { id: event, documents: null },
@@ -349,7 +368,9 @@ function cameHere(
   if (over?.supersedes === by) return ended;
   // Of one whose start isn't stated, its end may say that it isn't the later.
   const its = later.ok ? later.value : null;
-  return its !== null && counts([startOf(its), its.period.start.stated ? null : its.period.end])
+  return its !== null &&
+    startCounts(state, within, rule.project, its) &&
+    counts(its.period.start.stated ? null : its.period.end)
     ? ended
     : "undetermined";
 }

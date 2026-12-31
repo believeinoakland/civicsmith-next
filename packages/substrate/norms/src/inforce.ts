@@ -330,12 +330,12 @@ function laterVersions(state: NormsState, ctx: CallContext, row: Row, asked: Ask
   });
 }
 
-/** The date a codifier's copy is current through, where the date asked is past it; else `null`. */
+/** The date a codifier's copy is current through, by a document that counts, where the date asked is past it; else `null`. */
 // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
-function pastThrough(state: NormsState, ctx: CallContext, row: Row, date: string): string | null {
-  const copy = copySeen(state, ctx, row);
-  const through = copy.declared === "codifier" ? (copy.currentThrough?.date ?? null) : null;
-  return through !== null && date > through ? through : null;
+function pastThrough(state: NormsState, ctx: CallContext, row: Row, asked: Asked, date: string): string | null {
+  const { declared, currentThrough: through } = copySeen(state, ctx, row);
+  if (declared !== "codifier" || through === null || isLeftOut(asked, through.cites.document)) return null;
+  return date > through.date ? through.date : null;
 }
 
 /** One version, or what is asked of it, against a date, the overrides that reach that included. */
@@ -412,7 +412,7 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
   if (answer === null)
     answer = decided("in_force", { covered: { start: told(period.start, start), end: told(period.end, end) } }, id);
   // A codifier's copy speaks only through its current-through date.
-  const past = pastThrough(state, ctx, row, date);
+  const past = pastThrough(state, ctx, row, asked, date);
   if (answer.answer === "in_force" && past !== null && laterVersions(state, ctx, row, asked, past).length === 0)
     answer = decided("undetermined", { pastCurrentThrough: past }, null);
   if (answer.answer !== "in_force") return answer;
@@ -432,8 +432,8 @@ const ofDates = (norm: Row): Bearing => ({ norm, asked: WHOLE, only: "dates" });
 
 /** The others of its instrument that a version is read beside past the date its copy is current through, one of which may
  *  start later. */
-const besideIt = (state: NormsState, ctx: CallContext, row: Row, date: string): readonly Bearing[] =>
-  pastThrough(state, ctx, row, date) === null
+const besideIt = (state: NormsState, ctx: CallContext, row: Row, asked: Asked, date: string): readonly Bearing[] =>
+  pastThrough(state, ctx, row, asked, date) === null
     ? []
     : instrumentRows(state, ctx, row)
         .filter((one) => one.id !== row.id)
@@ -451,13 +451,13 @@ function bearingOn(
 ): readonly Bearing[] {
   const over = rows.flatMap((row) => [...overridesOn(state, ctx, row, asked, date)]);
   return [
-    ...rows.flatMap((row) => [{ norm: row, asked }, ...besideIt(state, ctx, row, date)]),
+    ...rows.flatMap((row) => [{ norm: row, asked }, ...besideIt(state, ctx, row, asked, date)]),
     ...over.flatMap(({ row, ends }) => {
       const by = state.normRow(ctx, row.by_norm);
       if (by === null) return [];
       const revisions = ends.map((one) => state.normRow(ctx, one.by)).filter((one) => one !== null);
       const own: Bearing = { norm: by, asked: byPortion(row), only: "own" };
-      return [own, ...besideIt(state, ctx, by, date), ...revisions.map(ofDates)];
+      return [own, ...besideIt(state, ctx, by, asked, date), ...revisions.map(ofDates)];
     }),
   ];
 }
@@ -583,7 +583,7 @@ export function versionInForce(
   const asked = { path, asRule, ...alike(ask) };
   const answer = versionAt(state, ctx, row, asked, ask.date);
   const isKnown = "knownThrough" in answer.reason;
-  const past = answer.answer === "in_force" ? pastThrough(state, ctx, row, ask.date) : null;
+  const past = answer.answer === "in_force" ? pastThrough(state, ctx, row, asked, ask.date) : null;
   return accept({
     answer: withRemoved(state, ctx, () => bearingOn(state, ctx, [row], asked, ask.date), answer),
     ended: endedOf(state, ctx, row, asked, ask.date),

@@ -1040,7 +1040,7 @@ export type MayEnd = { readonly id: Id<string>; readonly documents: readonly Id<
 /** Takes norms, and answers at once all of these for them, each once. Of each norm and of what supersedes it, step after
  *  step: every relation that ends, changes or moves it, by its own letter alone, and the norm that does; every override, by
  *  its own letter too, and the norm that overrides, with all that may end that one; and every other version of the norm and
- *  of one that overrides it. Of each, and of the norm's own end, the event or the document that gives a day stands by
+ *  of one that overrides it. Of each, and of the norm's own end and the date its copy is current through, the event or the document that gives a day stands by
  *  itself; and what took back a vote behind another version or one that overrides it. What took back one behind the norm
  *  itself `takenBack` and `BindingTurnsOn` tell, and its own first day and the days it was known in force aren't among
  *  these. Asked with the whole record's sight, for whoever leaves out what doesn't count: never kept, shown or counted. */

@@ -74,7 +74,8 @@ export const Cases = casesObject({
     assert.deepEqual([both([]).answer, both([next.id]).version], ["undetermined", law.id]);
 
     const doc = captured(w);
-    const currentThrough = { date: "2025-06-30", cites: whole(doc) };
+    const said = captured(w);
+    const currentThrough = { date: "2025-06-30", cites: whole(said) };
     const copy = await norm(
       w,
       {
@@ -90,6 +91,7 @@ export const Cases = casesObject({
     assert.equal(past([]).answer, "in_force");
     for (const one of [later.id, dayAlone])
       assert.deepEqual(past([one]).reason, { pastCurrentThrough: "2025-06-30" }, one);
+    assert.equal(past([later.id, said]).answer, "in_force", "nor does what alone gives the copy's date");
 
     const third = await held(w, "P.E.B.L. § 33", LONG);
     const entry = { citation: "P.E.B.L. § 33", held: { state: "cited", citedBy: whole(doc) } };

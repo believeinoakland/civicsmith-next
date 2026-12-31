@@ -1235,7 +1235,7 @@ export type InForceAnswer = {
  *  of which it is true counts as none. `uncounted` counts for nothing: of what took a vote back, as `isTakenBack` says; a
  *  relation or an override by its own id, a later version or correction by its norm's, is as not recorded; an override
  *  by such a norm may hold; an event, or the document a day is cited to, gives no day, so what goes by it may have come
- *  on any, but that of a stated end is as none. */
+ *  on any, but that of a stated end, or of the date a copy is current through, is as none. */
 export type InForceAsk = ({ readonly norm: NormId } | { readonly instrument: InstrumentKey }) & {
   readonly path: PortionPath | null;
   readonly date: string;
@@ -1544,16 +1544,14 @@ export const portionOf: (
   path: PortionPath,
 ) => Outcome<HeldPortion, NormUnknown | PortionUnknown> = reads.portionOf;
 
-/** Answers a norm's portions the call may see, oldest first, withdrawn ones too: none where the
- *  norm's text is kept from the caller (`portionOf`). */
+/** Answers a norm's portions the call may see, oldest first, withdrawn ones too: none where its text is kept from it. */
 export const portionsOf: (
   norms: Norms,
   ctx: CallContext,
   norm: NormId,
 ) => Outcome<readonly HeldPortion[], NormUnknown> = reads.portionsOf;
 
-/** Answers the documents of the portion withdrawn at a path, where none was held since, to whoever sees them, or could as
- *  one went; else `null`. */
+/** Answers the documents of the portion that stands withdrawn at a path, one gone to whoever saw it; else `null`. */
 export const withdrawnPapers: (
   norms: Norms,
   ctx: CallContext,
@@ -1570,9 +1568,8 @@ export const forcesOf: (
   norm: NormId,
 ) => Outcome<readonly ProvisionForce[], NormUnknown> = reads.forcesOf;
 
-/** Answers the norms of a layer's kinds that the call may see, in the
- *  order they were declared, after a position, at most 500, for a layer's own listings. A position is the id of one of
- *  these; any other is `position_malformed`, a hidden norm's as one never issued. */
+/** Answers the norms of a layer's kinds that the call may see, in the order declared, after a position, at most 500. A
+ *  position is the id of one of these; any other is `position_malformed`, a hidden norm's as one never issued. */
 export const normsOfKinds: (
   norms: Norms,
   ctx: CallContext,
