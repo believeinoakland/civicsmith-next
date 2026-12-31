@@ -136,7 +136,6 @@ import { WITHHOLDING_READINGS as WITHHOLDING_READINGSImpl } from "./src/readings
 import { FLAG_FREE_WORDS as FLAG_FREE_WORDSImpl } from "./src/redacting.ts";
 import {
   registerDocumentForgetter as registerDocumentForgetterImpl,
-  registerHiddenFields as registerHiddenFieldsImpl,
   registerPublishedReader as registerPublishedReaderImpl,
   registerRestingReader as registerRestingReaderImpl,
   registerSentLetters as registerSentLettersImpl,
@@ -825,30 +824,14 @@ export type Redactor = (
   >
 >;
 
-/** Takes the call's context and a document that the call sees, and answers the names of the hidden fields that the
- *  document's reading gave it, as they are told to that call; `null` where none were read, or the call isn't told them.
- *  It awaits nothing and writes nothing. */
-export type HiddenFieldsReader = (ctx: CallContext, document: Id<string>) => readonly string[] | null;
-
-/** A reader of the hidden fields of documents is already registered. */
-export type HiddenFieldsRegistered = "hidden_fields_registered";
-
-/** Takes the handle and the reader of the hidden fields that a document's reading gave (from `intake/text`), and
- *  registers it; there is one. Until it is, a machine flags no hidden field (`flagForRedaction`). */
-// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-export const registerHiddenFields: (
-  withholding: WithholdingActs,
-  reader: HiddenFieldsReader,
-) => Outcome<true, HiddenFieldsRegistered> = registerHiddenFieldsImpl;
-
 /** Takes a document, places that may need redacting, 1 to 1,000, each with its class and why, all of them together at
  *  most 500,000 bytes as JSON in UTF-8, and flags them as candidates, for a member to look at: nothing is removed. A
  *  place is flagged once while it stands, a machine doesn't bring up again one that a member took or passed over, and
  *  `flagged` counts what is new. A machine may leave a reason empty, and a member never does: another is refused
  *  `words_malformed`. An `extent` is held as `readExtent` of `found/passages` reads it, and what it can't read is
- *  refused. A hidden field that a machine flags is one that the document's reading gave it (`registerHiddenFields`):
- *  another name, and any where none were read, is refused `arguments_malformed`, which doesn't say which of these it is.
- *  Admitted to a member's session and to the assistant. */
+ *  refused. A machine names a hidden field by one of the names that the formats give theirs, as `Author` and `creator`:
+ *  any other is refused `arguments_malformed`, for it could hold words of the machine's. A member may name any, as an
+ *  office file's own. Admitted to a member's session and to the assistant. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
 export const flagForRedaction: Op<

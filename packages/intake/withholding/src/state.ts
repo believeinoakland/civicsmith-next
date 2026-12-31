@@ -82,7 +82,6 @@
 //   what a document was cut or made from, and what from it                           `arrivalsOf`, `madeFrom` of `intake/capture`
 //   which redaction made which copy, whether it is approved, and what it became      `REDACTION`, `APPROVAL`
 //   whether a document is a letter that the team sent                                the reader of `registerSentLetters`
-//   which hidden fields a document's reading gave the call                           the reader of `registerHiddenFields`
 //   how a document came whose file gave way, and what it holds                       `cameAs`, `capturesOf` of `intake/capture`
 //   of which files that went from it nobody was told                                `untoldOf` (`remains.ts`)
 //   when a file gave way, and by which act                                          `originalsOf` of `kernel/record`
@@ -121,7 +120,6 @@ export class State {
   readonly resting = new Map<PackageName, C.RestingReader>();
   published: C.PublishedReader | null = null;
   sentLetters: C.SentLetterReader | null = null;
-  hiddenFields: C.HiddenFieldsReader | null = null;
   constructor(given: C.WithholdingStart) {
     this.given = given;
   }

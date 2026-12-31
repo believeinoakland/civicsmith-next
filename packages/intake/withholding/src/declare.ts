@@ -18,6 +18,7 @@ import {
   either,
   flag,
   ground,
+  HIDDEN_FIELDS,
   list,
   must,
   number,
@@ -232,7 +233,12 @@ export const flagForRedaction: typeof C.flagForRedaction = must(
               }),
               inFile("page", "A whole page.", { page: whole("The page, counted from 0.") }),
               inFile("metadata", "One of the file's own hidden fields.", {
-                field: said("The field's name, as the text's properties give it."),
+                field: shapes.word(
+                  "The field, by the name the file gives it: whoever made it is Author in a PDF, where Creator is a " +
+                    "program; creator in an office file; and initial-creator in an OpenDocument file, where creator is " +
+                    "whoever saved it last.",
+                  HIDDEN_FIELDS,
+                ),
               }),
             ]),
             class: shapes.word("What kind of thing stands there.", REMOVAL_CLASSES),

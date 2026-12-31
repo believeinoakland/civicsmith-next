@@ -85,7 +85,6 @@ import {
   WITHDRAWAL_ITEMS,
 } from "@civicsmith/intake-sources";
 import {
-  besideOf,
   keptFrom,
   registerKeptTexts,
   registerRegisterFiles,
@@ -99,7 +98,6 @@ import {
   passageToldOf,
   type RestingReader,
   registerDocumentForgetter,
-  registerHiddenFields,
   registerPublishedReader,
   registerRestingReader,
   startWithholding,
@@ -1418,14 +1416,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       safety,
       ocr: fleet.ocr !== null,
       record: recordOf(TEXT_PACKAGE),
-    }),
-  );
-  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-  kept(
-    registerHiddenFields(withholding, (ctx, document) => {
-      const read = besideOf(text, ctx, document, "name");
-      if (!read.ok || read.value.properties === null) return null;
-      return Object.entries(read.value.properties).flatMap(([name, said]) => (said === null ? [] : [name]));
     }),
   );
   const { interpreting, kinds } = kept(

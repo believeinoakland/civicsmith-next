@@ -80,13 +80,6 @@ export const registerSentLetters: typeof C.registerSentLetters = (withholding, r
   return accept(true);
 };
 
-export const registerHiddenFields: typeof C.registerHiddenFields = (withholding, reader) => {
-  const state = State.of(withholding);
-  if (state.hiddenFields !== null) return refuse("hidden_fields_registered");
-  state.hiddenFields = reader;
-  return accept(true);
-};
-
 export const registerDocumentForgetter: typeof C.registerDocumentForgetter = (withholding, owner, forget) => {
   const state = State.of(withholding);
   if (!state.given.forgetters.includes(owner)) return refuse("document_forgetter_unexpected");

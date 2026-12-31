@@ -23,7 +23,7 @@ import { copyFiled } from "./remains.ts";
 import { keepRemoval } from "./removing.ts";
 import { actRefused, addressIn, isSeen, isSession, nextNumber, runIn, type State } from "./state.ts";
 import { APPROVAL, CANDIDATE, COPY_REFUSED, REDACTION } from "./tables.ts";
-import { accept, bytesIn, isWords, refuse } from "./values.ts";
+import { accept, bytesIn, HIDDEN_FIELDS, isWords, refuse } from "./values.ts";
 
 type Document = Id<string>;
 type Seen = NonNullable<ReturnType<typeof documentsSeen>[number]>;
@@ -71,15 +71,11 @@ const candidatesOf = (state: State, document: string): readonly Candidate[] =>
     row,
   }));
 
-/** Whether each hidden field that is flagged is one that the document's reading gave the call. A machine is held to
- *  that, so that it can write no words of its own there; a member isn't, since a file may have a field that no reading
- *  gives, and what they write stands under their name. */
-const areFieldsRead = (state: State, ctx: CallContext, document: string, removals: readonly C.Removal[]): boolean => {
-  const fields = removals.flatMap(({ place }) => (place.at === "metadata" ? [place.field] : []));
-  if (fields.length === 0) return true;
-  const known = state.hiddenFields?.(ctx, document as Document) ?? [];
-  return fields.every((field) => known.includes(field));
-};
+/** Whether a machine may name a place so: a hidden field by one of the formats' own names alone, since any other would be
+ *  words of its own, told to whoever sees the document. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+const isNamedByFormat = ({ place }: C.Removal): boolean =>
+  place.at !== "metadata" || HIDDEN_FIELDS.includes(place.field);
 
 /** A place that stands flagged is not flagged twice, and one that a member dealt with is not brought up again by a
  *  machine. */
@@ -91,13 +87,12 @@ export async function flagRun(
 ) {
   const removals = removalsRead(sent);
   if (removals === null || !fits(removals)) return refuse("arguments_malformed");
+  const isMachine = ctx.class === "assistant";
+  if (isMachine && !removals.every(isNamedByFormat)) return refuse("arguments_malformed");
   return state.transact(ctx, (tx) => {
     const seen = seenOf(state, ctx, document);
     if (seen === null) return refuse("document_unknown");
     if (seen.heldFrom !== null) return notInUse(seen);
-    const isMachine = ctx.class === "assistant";
-    // Asked once the document is known to be seen; and one answer for a name it hasn't, and for fields that weren't read.
-    if (isMachine && !areFieldsRead(state, ctx, document, removals)) return refuse("arguments_malformed");
     if (!areReasons(state, ctx, document, isMachine ? removals.filter(isReasoned) : removals))
       return refuse("words_malformed");
     const held = candidatesOf(state, document);

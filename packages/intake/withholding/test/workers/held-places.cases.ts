@@ -1,15 +1,14 @@
-// What is kept of a place that is flagged or taken out: a passage by the name that its place bears out, and of the hidden
-// fields that a machine flags none but those that the document's reading gave.
+// What is kept of a place that is flagged or taken out: a passage by the name that its place bears out, and a hidden
+// field that a machine names by a name of the formats' own.
 import assert from "node:assert/strict";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { flagForRedaction, type Removal, redactDocument, redactionsOf, registerHiddenFields } from "../../contract.ts";
+import { flagForRedaction, type Removal, redactDocument, redactionsOf } from "../../contract.ts";
 import { codeOf, value, type Who, world } from "./world.ts";
 
 const OWN = "Jane Doe, 12 Elm Street";
 const of = (place: Removal["place"]): Removal => ({ place, class: "other", reason: "It may be private." });
 const passage = (extent: JsonValue): Removal => of({ at: "extent", extent });
-const field = (name: string): Removal => of({ at: "metadata", field: name });
 const nameOf = ({ place }: Pick<Removal, "place">): unknown =>
   place.at === "extent" ? (place.extent as { readonly ref: string }).ref : place.at === "metadata" ? place.field : null;
 
@@ -34,28 +33,18 @@ export const Cases = casesObject({
     },
 
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-  "a machine flags a hidden field by no name but one that the document's reading gave, and a member by any": async (
+  "a machine names a hidden field by a name of the formats' own and no other, and a member by any": async (
     state,
     env,
   ) => {
     const w = await world(state, env);
     const document = await w.bring("ann", "The plan is by J. Doe.");
-    const flag = (who: Who, ...removals: readonly Removal[]) => w.ask(who, flagForRedaction, { document, removals });
-    const refused = async (...removals: readonly Removal[]) =>
-      assert.equal(codeOf(await flag("assistant", ...removals)), "arguments_malformed");
-    await refused(field("creator"));
-    let read: readonly string[] | null = null;
-    value(registerHiddenFields(w.withholding, (_, one) => (one === document ? read : null)));
-    assert.equal(codeOf(registerHiddenFields(w.withholding, () => null)), "hidden_fields_registered");
-    await refused(field("creator"));
-    read = ["creator", "title"];
-    await refused(field("creator"), field(OWN));
-    // Of a document that the call doesn't see it is told nothing by way of a name.
-    const elsewhere = { document: "INFO-999", removals: [field(OWN)] };
-    assert.equal(await w.refused("assistant", flagForRedaction, elsewhere), "document_unknown");
-    assert.deepEqual(value(await flag("assistant", field("creator"))), { flagged: 1 });
-    assert.deepEqual(value(await flag("bo", field("Client"))), { flagged: 1 });
+    const flag = (who: Who, ...fields: readonly string[]) =>
+      w.ask(who, flagForRedaction, { document, removals: fields.map((field) => of({ at: "metadata", field })) });
+    assert.equal(codeOf(await flag("assistant", "Author", OWN)), "arguments_malformed");
+    assert.deepEqual(value(await flag("assistant", "Author", "creator")), { flagged: 2 });
+    assert.deepEqual(value(await flag("bo", "Client")), { flagged: 1 });
     const { candidates } = await w.done("bo", redactionsOf, { document });
-    assert.deepEqual(candidates.map(nameOf), ["creator", "Client"]);
+    assert.deepEqual(candidates.map(nameOf), ["Author", "creator", "Client"]);
   },
 });

@@ -117,7 +117,7 @@ export const besideOf: typeof C.besideOf = (text, ctx, document, what) => {
       for (const { item } of listed(state, body, what, null)) yield item;
     },
   };
-  return accept({ items, properties: propertiesOf(state, body), lookedFor: isLookedFor(state, body, LISTS[what]) });
+  return accept({ items, lookedFor: isLookedFor(state, body, LISTS[what]) });
 };
 
 export type BesideAsked = PageAsked & { readonly what: What };

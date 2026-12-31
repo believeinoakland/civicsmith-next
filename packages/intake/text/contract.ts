@@ -809,8 +809,7 @@ export const besideText: Op<
 > = besideTextImpl;
 
 /** Takes the handle, the call's context, a document and which kind of thing to list, and returns all of them at once,
- *  as `besideText` lists them to a member, with what the file says of itself and whether they were looked for in all of
- *  it, both as it tells them; or refuses as it does. It
+ *  as `besideText` lists them to a member, with whether they were looked for in all of it; or refuses as it does. It
  *  answers the scheduler's own call too, which reaches no such op, for `intake/interpretation`. What is kept from the
  *  call is among them: whoever answers the call by it asks `keptFrom`. */
 export const besideOf: (
@@ -819,11 +818,7 @@ export const besideOf: (
   document: Id<string>,
   what: BesideItem["of"],
 ) => Outcome<
-  {
-    readonly items: Iterable<BesideItem>;
-    readonly properties: AsData<DocumentProperties> | null;
-    readonly lookedFor: boolean;
-  },
+  { readonly items: Iterable<BesideItem>; readonly lookedFor: boolean },
   DocumentUnknown | DocumentNotInUse | NoText
 > = besideOfImpl;
 
