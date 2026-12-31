@@ -538,17 +538,23 @@ export const connectionBehind: (
 ) => Outcome<ConnectionBehind, ConnectionUnderived | ConnectionUnseen | ConnectionUnread> = connectionBehindImpl;
 
 /** Takes the handle, the call's context, the project of a case, and an occurrence with the instant it is read as of, and
- *  answers it as that case has it (`read`): as the call sees it; but where the call has none only because its law or order
- *  had ended before the day that set it running (`ended`, by what the call sees), as the project's own papers have it, if
- *  they have it, whoever asks. `reachOf` goes by it, and so does whoever states the leg. */
+ *  answers it as that case has it (`read`): as the call sees it; but as the project's own papers have it, whoever asks, where
+ *  these have the duty and the call, which sees all that they do, has none, or has it set running or due on another day
+ *  (`apart`): something that not all the project may see tells it otherwise. So it is whatever that tells: that its law or
+ *  order wasn't in force that day, or that the event was on another or was called off; but not of an amount outside the
+ *  limits of its duty, by which the call's refusal stands. `ended`: the end of its law or order, by what the call sees,
+ *  where that came before the day that set it running. `reachOf` goes by it, and so does whoever states the leg. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 export const dutyBehind: (
   evidencing: Evidencing,
   ctx: CallContext,
   project: Id<string>,
   asked: Parameters<typeof occurrenceAt>[2],
-) => Promise<{ readonly read: Awaited<ReturnType<typeof occurrenceAt>>; readonly ended: SourceEnded | null }> =
-  dutyBehindImpl;
+) => Promise<{
+  readonly read: Awaited<ReturnType<typeof occurrenceAt>>;
+  readonly ended: SourceEnded | null;
+  readonly apart: boolean;
+}> = dutyBehindImpl;
 
 /** Takes the handle, the call's context and an occurrence as `occurrenceAt` of `substrate/obligations` reads it, and
  *  returns the documents that hold the amounts of its event and the limits of its duty: none where the duty states no

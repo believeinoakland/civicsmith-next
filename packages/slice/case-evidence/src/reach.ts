@@ -67,9 +67,9 @@ function ofCalculation(state: State, who: CallContext, id: Id<"CALC">): Behind |
   };
 }
 /** What a case states of an occurrence, or stands on, and a call may see wrongly: what set it running, when it was due, and
- *  whether its event lies within the limits of its duty. That what it rests on had ended by then, or before
- *  the day that set it running, by something the call may not see, keeps nothing out of its sight: the case itself says
- *  that a record not shown tells it otherwise. */
+ *  whether its event lies within the limits of its duty. To whoever sees all that the project does the first two are the
+ *  project's own (`dutyIn`), so that something they may not see keeps it out of nobody's sight, whether the law had ended or
+ *  the event was on another day: the case itself says that a record not shown tells it otherwise. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 const daysOf = ({ occurrence: { derivation } }: OccurrenceRead): string =>
   json([derivation.triggerDate, derivation.dueDate, derivation.heldAgainst?.lies ?? null]);
