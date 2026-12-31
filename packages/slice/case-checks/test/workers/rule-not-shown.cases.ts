@@ -48,11 +48,12 @@ async function theirs(w: World, citation: string, from: string, project: Id<stri
   return { document, norm };
 }
 type By = { readonly norm: string; readonly document: string };
-/** Has one norm repeal another, or a portion of it, from a day on, by its own first paragraph. */
-async function repeals(w: World, by: By, norm: string, date: string, path: string | null = null) {
+/** Has one norm repeal another, or a portion of it, from a day or an event on, by its own first paragraph. */
+async function repeals(w: World, by: By, norm: string, on: string, path: string | null = null) {
+  const effective = on.startsWith("EVT") ? { event: on } : { date: on };
   const relation = {
     ...{ kind: roleKinds(normsOf(w)).repeals, from: { norm: by.norm, path: null }, to: { norm, path } },
-    ...{ effective: { date }, cites: first(by.document), detail: null, reason, proposal: null },
+    ...{ effective, cites: first(by.document), detail: null, reason, proposal: null },
   };
   value(await writeRelation(lawsOf(w), await w.as("ann"), relation as Parameters<typeof writeRelation>[2]));
 }
@@ -244,7 +245,7 @@ export const Cases = casesObject({
   // canon:zpzwpr — A member may record that a held version is known to be in force through a date
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  "a leg says that a rule binds only where the paper by which it, or the section of a law that imposes it, was known to be in force may go too, which the words of a standard that is sold may":
+  "a leg says that a rule binds only where the paper by which it, or the section of a law that imposes it, was known to be in force may go too, which the words of a standard that is sold may, and so may what gives the day of its repeal":
     async (state, env) => {
       const w = world(state, env);
       const board = await office(w);
@@ -280,12 +281,18 @@ export const Cases = casesObject({
         await repeals(w, by, law, "2023-01-01", "1");
         return norm;
       };
+      // One with a stated end of which an open order says that it was repealed, on a day that only the other paper gives.
+      const { document: vote } = await bring(w, "They voted on 1 January 2023.", { limitedTo: [TIPS] });
+      const until = { start: bound("2019-01-01", code), end: bound(LAST, code) };
+      const undated = await normIn(w, code, { kind: "policy", citation: "Harbour rules 10", issuer, period: until });
+      await repeals(w, seen, undated, await eventOn(w, vote, "2023-01-01"));
       const legs = [
         await rule("Harbour rules 6", gazette),
         await rule("Harbour rules 7", letter),
         await known(await normIn(w, own, { ...standard(), issuer, period: from(own) }, 1), own),
         await imposed("Harbour rules 8", await theirs(w, "Order 8", "2023-01-01", TIPS)),
         await imposed("Harbour rules 9", seen),
+        undated,
       ].map((norm) => ({ target: { kind: "standard", norm, portion: null } }) as never);
       const question = await finding(w, legs, { about: [{ entity: board }] as never });
       const acted = { first: "2020-06-01", last: "2020-06-30", shownBy: [minutes] };
@@ -303,6 +310,7 @@ export const Cases = casesObject({
       const answers = (made.evidence.facts.chain ?? assert.fail(wants(made).join())).flatMap((one) =>
         one.legs.flatMap((leg) => ("standard" in leg ? [leg.standard.binding.answer] : [])),
       );
-      assert.deepEqual([answers, disclosed(made)], [["binds", "undetermined", "binds", "undetermined", "binds"], []]);
+      const told = ["binds", "undetermined", "binds", "undetermined", "binds", "undetermined"];
+      assert.deepEqual([answers, disclosed(made)], [told, []]);
     },
 });

@@ -17,6 +17,7 @@ import {
   daysToAsk,
 } from "@civicsmith/substrate-norm-binding";
 import {
+  endOn,
   knownThroughOf,
   type NormId,
   normDocuments,
@@ -135,8 +136,9 @@ type OnWay = { readonly norm: NormId; readonly path: PortionPath | null; readonl
 /** Whether what was in force on a day, by all that is held, was so only by a paper of which something isn't so. Its
  *  first day is given by its stated start, or by the two captures between which it began; and that it hadn't ended yet by a
  *  day given for its end, by a record that it was known to be in force, or, past the day a codifier's copy is current
- *  through, by a later version. Of several that show the same one that is so is enough, and each paper is asked of.
- *  `without`: what counts for nothing, as the read had it. */
+ *  through, by a later version. Of several that show the same one that is so is enough, and each paper is asked of. But
+ *  where one that is so tells of an end, a change or a move, and only another gives its day, that may have come before:
+ *  nothing beside it shows otherwise (`endOn`). `without`: what counts for nothing, as the read had it. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 function stoodByLost(
   { state: { given } }: Making,
@@ -145,14 +147,14 @@ function stoodByLost(
   without: ReadonlySet<string>,
   is: Is,
 ): boolean {
-  const [whole, { norm, path }] = [given.whole(), one];
-  const [held, stood, known, acting] = [
+  const [whole, { norm, path, asRule }] = [given.whole(), one];
+  const [held, stood, known, temporal] = [
     normOf(given.norms, whole, norm),
     versionInForce(given.norms, whole, { ...one, date, uncounted: without }),
     knownThroughOf(given.norms, whole, norm),
     relationsAt(given.norms, whole, norm, "temporal"),
   ];
-  if (!held.ok || !stood.ok || !known.ok || !acting.ok || stood.value.answer.answer !== "in_force") return false;
+  if (!held.ok || !stood.ok || !known.ok || !temporal.ok || stood.value.answer.answer !== "in_force") return false;
   const isLost = (documents: readonly string[]) => documents.filter((one) => !is(one as Id<string>)).length > 0;
   const ofEvent = (event: Id<string>) => {
     const by = eventDocuments(given.time, whole, event);
@@ -168,25 +170,39 @@ function stoodByLost(
   const records = known.value
     .filter(({ withdrawn, through }) => withdrawn === null && through >= date)
     .map(({ source }) => isLost([source.document]));
-  /** Whether it ends the whole of what is asked, as its owner has it (`relationEnds` of `substrate/norms`). */
-  const isEnd = ({ to, kind }: (typeof acting.value)[number]): boolean => {
-    if (to.norm !== norm || to.path === null) return to.norm === norm;
-    const reach = path === null ? null : portionRelation(to.path, path, true);
-    return reach === "same" || (reach === "within" && kind !== roleKinds(given.norms).amends);
+  /** How far what is done to a portion, `null` for the whole, reaches what is asked, as its owner has it (`relationEnds`
+   *  of `substrate/norms`). Whether it is a law only settles more of the numbering, and what isn't settled ends nothing. */
+  const reachOf = (at: PortionPath | null) => {
+    if (at === null) return "same";
+    return path === null ? (asRule ? "around" : "apart") : portionRelation(at, path, false);
   };
-  const ended = acting.value.filter(isEnd).flatMap(({ cites, effective }) => {
-    if (effective === null) return [];
-    const isDayLost = "event" in effective && ofEvent(effective.event);
-    return [isLost([cites.document]) || isDayLost];
-  });
+  const acting = temporal.value
+    .filter(({ to }) => to.norm === norm && reachOf(to.path) !== "apart")
+    .map(({ id, to, kind, cites, effective }) => {
+      const event = effective !== null && "event" in effective ? effective.event : null;
+      const reach = reachOf(to.path);
+      const isEnd = reach === "same" || (reach === "within" && kind !== roleKinds(given.norms).amends);
+      const lost = { itself: isLost([cites.document]), day: event !== null && ofEvent(event) ? event : null };
+      return { id, isEnd: isEnd && effective !== null, lost };
+    });
+  const ended = acting.filter(({ isEnd }) => isEnd).map(({ lost }) => lost.itself || lost.day !== null);
   const later = laterVersions.map((one) => {
     const documents = normDocuments(given.norms, whole, one.id);
     return [!documents.ok || isLost(documents.value), ...ofBound(one.period.start)].includes(true);
   });
   // Where no day of an end is known, a record alone shows that it hadn't ended.
-  const ends = "covered" in answer.reason ? [...ofBound(period.end), ...ended] : [];
+  const last = ofBound(period.end);
+  const ends = "covered" in answer.reason ? [...last, ...ended] : [];
   const showing = [[...ofBound(period.start), ...captures], [...ends, ...records], later];
-  return showing.some((all) => all.length > 0 && !all.includes(false));
+  if (showing.some((all) => all.length > 0 && !all.includes(false))) return true;
+  const { end } = period;
+  const uncounted = new Set<string>([
+    ...without,
+    ...acting.flatMap(({ id, lost }): readonly string[] => (lost.itself ? [id] : lost.day === null ? [] : [lost.day])),
+    ...(end.stated && last.includes(true) ? ["event" in end ? end.event : end.cites.document] : []),
+  ]);
+  const come = endOn(given.norms, whole, { norm, path, asRule, date, uncounted });
+  return !come.ok || come.value !== null;
 }
 /** Whether the norm binds the body on a day with what is lost left out, and with each norm on the way by which it would bind
  *  that was in force only by a lost paper (`stoodByLost`): the norm, one that takes it in, or a law that imposes one of
