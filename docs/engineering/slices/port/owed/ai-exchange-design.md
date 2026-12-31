@@ -497,4 +497,4 @@ With the other four questions Bob agrees with the key on 11 of 18.
 1. **The keys were better than his first answers made them look:** one of 14 papers was wrong, a loan paid within its days of grace, which counts as on time. Opus shares that mistake with the key, and so do Haiku and Luna. In the run of §18 to §20 that makes one paper more wrong for each: Opus 1 of 537, Haiku 4, Luna 22. Haiku stays within 1 in 60.
 2. **A mistake that every model makes shows only to a person who answers blind.** Asking models where they differ would never have found it.
 3. **A person's first answer isn't a key either.** One of his was a misreading of the claim. What makes a key is the blind answer and then the second look, with reasons on both sides. The second look isn't blind, and leans to what is argued there.
-4. **So one person in two steps may do** where two people were asked for. It is before him as `qdb2p2b4g`.
+4. **One person in two steps might do** where two people were asked for. He has settled it otherwise (item [1350](../../../../harvest/rulings/1350.md)): evidence and rules wait until he and one other judge, and the next run is on tables and editions alone.
