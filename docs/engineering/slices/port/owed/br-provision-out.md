@@ -1,6 +1,6 @@
 # A provision that was entered wrongly can be withdrawn
 
-`substrate/norms`, `substrate/norm-binding`, `substrate/obligations`, `substrate/analysis`, `slice/norm-answers`, `slice/following`, `slice/inquiry`, `edge/words`, `ui/matter` and `ui/subjects`, to `nxy87nzpv`.
+`substrate/norms`, `substrate/norm-binding`, `substrate/obligations`, `substrate/analysis`, `slice/norm-answers`, `slice/following`, `slice/inquiry`, `edge/words`, `ui/matter` and `ui/subjects`, to `nxy87nzpv`; and in the same joint what only a paper that doesn't count tells of a law (`nb0k0387x`, `npn2recxk`), with the second and third report of `nzt3s5hmb`, and `nvbjty6hx`.
 
 ## For the canon
 
@@ -11,6 +11,11 @@
 
 - `substrate/norms` `HeldPortion`, `portionsOf`, `portionOf`, `InForceReason`, `withdrawFact`, `holdPortion`, `endOn` -> none: every package that lists portions leaves out those withdrawn in this change; one that asks for a portion is answered as of one not held, and one that asks whether it was in force, that this isn't known.
 - `substrate/norms` `forcesOf` -> none: a force withdrawn with its portion is told to whoever sees that portion; every reader takes what it is given.
+- `substrate/norms` `withdrawnPapers` -> none: a new read; `substrate/norm-binding`, `substrate/obligations`, `substrate/analysis` and `slice/norm-answers` ask it in this change.
+- `substrate/norms` `InForceAsk`, `inForce`, `versionInForce`, `overridesAt`, `endOn` -> slice/case-checks: `uncounted` passes over a later version, a correction, an override and the date of a codifier's copy too. `slice/case-checks` names them by `mayEndBy` in `restingElse` (src/bound.ts), in the same joint; `slice/norm-answers` does in this change, and nobody else gives `uncounted`.
+- `substrate/norms` `versionsBeside` -> none: a new read, for `mayEndBy`.
 - `substrate/norms` * -> none: comments.
+- `substrate/norm-binding` `mayEndBy`, `MayEnd`, `bindsWithout` -> slice/case-checks: the same; the last argument of `bindsWithout` may be left out.
+- `slice/norm-answers` * -> none: comments, and answers that rest on what counts in a project alone.
 - `substrate/norm-binding` `NormRead` -> none: `portions` holds those that stand, as before, and `ui/subjects` draws the others; the force that went with one is left out for all but a member's own call.
 - `substrate/analysis` * -> none: one that was measured against a portion withdrawn since is stale, by `threshold`, as where its target's norm stands no more; every reader takes that already.
