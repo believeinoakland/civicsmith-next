@@ -65,6 +65,9 @@ export class GivenHere {
   readonly #changed: () => void;
   /** Of each line that is told once its member pauses, the wait that is running. */
   readonly #pauses = new Map<string, ReturnType<typeof setTimeout>>();
+  /** What each such line is to tell, as it was drawn last: a drawing between the last key and the pause may stand on what
+   *  the member has given since, which the one they typed in doesn't know of. */
+  readonly #paused = new Map<string, (value: string) => void>();
   /** The text that was copied last, whose button says so. */
   #copied: string | null = null;
   /** The middle each wide picture was last brought to: from then on where it stands is the member's. */
@@ -170,16 +173,18 @@ export class GivenHere {
     const drafted = this.#drafted(name, starts ?? "", draft !== undefined);
     if (starts !== undefined && !this.#typed.has(name)) this.#typed.set(name, starts);
     if (takes === "password") this.#secrets.add(name);
+    if (options.paused === undefined || takes === "password") this.#paused.delete(name);
+    else this.#paused.set(name, options.paused);
 
     const typed = (_: Event, field: HTMLElement): void => {
       this.#typed.set(name, (field as HTMLInputElement).value);
       this.#theirs.add(name);
-      if (options.paused !== undefined && takes !== "password") {
+      if (this.#paused.has(name)) {
         const { value } = field as HTMLInputElement;
         clearTimeout(this.#pauses.get(name));
         this.#pauses.set(
           name,
-          setTimeout(() => options.paused?.(value), PAUSED),
+          setTimeout(() => this.#paused.get(name)?.(value), PAUSED),
         );
       }
       if (drafted) this.#redraw();
