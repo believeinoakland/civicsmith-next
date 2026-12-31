@@ -63,3 +63,4 @@
 - HELD WORDS: READER 2 mended a70bd5e2aa, page d51b0ac422; pr.md + left.md joined; READER 3 (a70bd5e2aa alone) going -> read-3.md. Then its list, after Port's landing. nd3fwv4gz stays open (filings, following, case-drafts, review-copies). slice/looks flaw raised nvm8dm6fc
 - 1375: second red of the same kind, slice/aspirations removal.cases.ts copy put back 31.3 s: pauses added; both files pass here (kept). Pushed; reader of the two small commits going; then bg.sh 1375 again
 - HELD WORDS READ TO THE END 661a494105 (read by me). Suites by left.md AFTER Port's landing.
+- 19:12 1375 MERGED (5a38344821), 27 closed; Port + Arch told; nm3f4yw4a raised (Standard's form). HANDOVER: page by PR from claude/sm-b20-handover; prompt runs/PROMPT-PORT-B21.md. NEXT for #21: Port's landing, then sm-b20-lasting + sm-b20-kept, then n8qqnrppr step A.

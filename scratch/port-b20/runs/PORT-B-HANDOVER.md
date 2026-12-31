@@ -1,4 +1,4 @@
-# Port B: where it stands (31 December 2026, @@HOUR@@ UTC)
+# Port B: where it stands (31 December 2026, 19:20 UTC)
 
 **The exchange with an AI is being designed anew** (items [1307](rulings/1307.md) to [1312](rulings/1312.md)). Until Arch says that the design is decided (item [1313](rulings/1313.md)), **nothing new is built or mended in `found/ai-gate`, `fleet/agent`, `fleet/ai-tester`, `slice/answer-check`, `slice/run-kinds`, `slice/assistant`, `dist/ai-*`, nor in what an AI is told or answers, wherever it stands** (Arch's limit). Notices on those wait, but for one that shows somebody what they may not see: tell Arch of it.
 
@@ -14,13 +14,20 @@ For a session that starts with nothing but this repository. Port B #20 (`session
 
 ## First: land what is built
 
-@@STATE@@
+**Landed on 31 December 2026:** the runner of tests (1374, item [1321](rulings/1321.md)) and `claude/sm-b18-joint` with item 1304 (1375, 27 notices closed).
+
+**Next, by Port #40:** `claude/br-provision-out`, with all of Port B's that was read to the end in it: `nb0k0387x` and `npn2recxk`, `nhsgmck2h` and `nyr6py0q8`, `n3d4cwks4` (`b20-stale/`), `nsm09n3t9` (`b20-named/`) and `nf9kwrvzr` (`b20-setup/`). Port runs its list, lands it and closes the notices. Nothing of them is to be built again.
+
+**After it, ours, together in one pull request where that spares a run.** Before the first run `main` is taken in; the suites run at Port B's machine, since the first walk runs at Port's.
+
+1. **`claude/sm-b20-lasting`** (641165c886 or later): Port's item 1301, a team's own lasting key, given to Port B to run and to land. Read to the end, its last two commits too (`br-lasting-key/reading-4.md`). What runs here and what is `ci`'s stands in `br-lasting-key/left.md`: `dist/installer` is `ci`'s. The text is `body.md` there, the notices `ids-final.txt` (`ndaa5cdqj` stays open on purpose). No real call to Cloudflare or to an AI is made by any of it.
+2. **`claude/sm-b20-kept`** (661a494105 or later): an AI's words that a hold kept go for good a day after the last hold has ended, in `slice/` action-dates, guides, question-keeping, citing, sweeps and steps, told of it by `slice/litigation-holds` through `kernel/work`. Read by three readers (`b20-kept/`). "To run" is in `left.md`, the text in `pr.md` with the canon texts for Arch. It mends its part of `nd3fwv4gz`, which stays open for `slice/following`, `slice/filings`, `slice/case-drafts` and `slice/review-copies`. Ten packages that it doesn't change were named "who must act is not stated" by the branch beneath: look again once Port's landing is on `main`.
 
 ## Then, in order
 
 1. **`n8qqnrppr`, step A** (`found/passages`: anybody may word a passage's place, `ref`, by a hand-made request, and everybody who sees the document is told it). Drawn and read blind: `b20-places/paper-read.md` governs over `paper.md`. Ten packages keep what was sent; 18 suites, some of them by hand, since the tool sees no change behind an unchanged contract; about 110 lines and one writer. Build it on `claude/sm-b20-kept`, which changes some of the same packages. **The notice stays open after it,** for `element`, `name`, `part` and `sheet`: step B changes what an AI is answered, so Arch is asked first (item 1313).
 2. **`nvm8dm6fc`** (`slice/looks`, and the same door in `slice/steps`: any JSON is taken as a passage's place): after 1, some 15 lines.
-3. **A low flaw to be raised** on `ui/subjects`, item `standard`, now that `n88p1v700` is closed, and mended, 25 lines: `b19-aside/notice-form.md`.
+3. **`nm3f4yw4a`** (`ui/subjects`, page Standard, low): an open form lingers where another member has decided meanwhile; 25 lines.
 4. **`nd3fwv4gz`**, what a hold kept in `slice/following` and `slice/filings` (ours, once Port's landing is on `main`); `slice/case-drafts` and `slice/review-copies` are Port's with the case.
 5. **What is then left and ours,** asked of Port and Arch before it is begun. `b20-flaws/table.md` has every open flaw outside the case as of 31 December, 18:15 UTC, sorted by the groups A to H of the walk, with whom each is for: by item [1322](rulings/1322.md) no workflow is walked that is known to be flawed in ways that affect what comes of it, and the rest is mended beside the walk.
 
