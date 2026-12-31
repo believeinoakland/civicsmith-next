@@ -67,7 +67,7 @@ export const keyholderLastingGiveCode = vocabulary<Codes<Keyholder.LastingGiveCo
     "This key may not change Civicsmith's AI gateway. Make one with the permission “AI Gateway”, “Edit”, or a smaller key for that gateway.",
   "store-unavailable": "Cloudflare did not answer. Try the same key again in a few minutes.",
   "store-refused":
-    "Cloudflare refused what Civicsmith has to do with this key. Check that Civicsmith's AI gateway still stands in that account, and that a smaller key was made for that gateway.",
+    "Cloudflare refused what Civicsmith has to do with this key. Check that Civicsmith's AI gateway still stands in that account. If you made a smaller key, check that it is for that gateway.",
 });
 
 /** Why the key to the team's Cloudflare account serves no more. */
