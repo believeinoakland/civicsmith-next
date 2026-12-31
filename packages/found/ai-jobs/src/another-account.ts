@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/found-ai-exchange";
 import type { AccountOutcome, AnotherAccount, Document, Handed, Made } from "../contract.ts";
 import { aiWords, Findings, faultsOf, listIn, textIn } from "./found.ts";
-import { around, beyond, laidOut, type Paper, shownPaper, withPointing } from "./laid.ts";
+import { around, beyond, laidOut, lengthOf, type Paper, shownPaper, withPointing } from "./laid.ts";
 import { figuresNotIn, idsIn, joined, namedIn, namesIn } from "./names.ts";
 
 const VERSION = "1";
@@ -75,20 +75,21 @@ export function anotherAccount(
   const grown = beyond("text", matter.length * withWords.length);
   if (grown !== null) return grown;
   const list = (some: readonly string[]): string => (some.length === 0 ? "none" : some.join(", "));
-  const shown = new Map(
+  const numbers = new Map(
     withWords.map((paper) => {
       const ofMatter =
         matter === "" ? "" : ` Of ${matter} it names: ${list(namedIn(paper.document.text, own, names))}.`;
-      const [title = "", ...sentences] = shownPaper(paper).split("\n");
-      const numbers = `Numbers of papers in it: ${list(numbersOf.get(paper) ?? [])}.${ofMatter}`;
-      return [paper, [title, numbers, ...sentences].join("\n")] as const;
+      return [paper, `Numbers of papers in it: ${list(numbersOf.get(paper) ?? [])}.${ofMatter}`] as const;
     }),
   );
-  const isTooLong = beyond(
-    "text",
-    [...shown.values()].reduce((all, { length }) => all + length, claim.length),
-  );
+  const isTooLong = beyond("text", laid.length + lengthOf([...numbers.values()]));
   if (isTooLong !== null) return isTooLong;
+
+  /** A paper with its numbers beneath its title. */
+  const shown = (paper: Paper): string => {
+    const [title = "", ...sentences] = shownPaper(paper).split("\n");
+    return [title, numbers.get(paper) ?? "", ...sentences].join("\n");
+  };
 
   const restsOn = rests.filter(hasWords).map(({ number }) => number);
   const question = questionOf(claim, restsOn);
@@ -129,10 +130,7 @@ export function anotherAccount(
         again?.way === "narrow" && !again.ids.includes(ANSWER)
           ? withWords.filter((paper) => isBasis(paper) || again.ids.includes(paper.number))
           : withWords;
-      return around(
-        question,
-        some.map((paper) => shown.get(paper) ?? ""),
-      );
+      return around(question, some.map(shown));
     },
     cite: lineOf,
     mend(id, value) {

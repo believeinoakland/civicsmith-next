@@ -16,7 +16,7 @@ import type { DayKind, DaysCounted, Document, Handed, Made, RuleBesideRecord, St
 import { type DayLimit, dayLimitIn, setsDays } from "./day-limit.ts";
 import { daysIn } from "./days.ts";
 import { aiWords, Findings, faultsOf, listIn, textIn } from "./found.ts";
-import { around, beyond, laidOut, type Paper, shownPaper, withPointing } from "./laid.ts";
+import { around, beyond, laidOut, lengthOf, type Paper, shownPaper, withPointing } from "./laid.ts";
 import { listed } from "./names.ts";
 import { type Near, nearestTo, stemsOf, withLeads } from "./nearest.ts";
 
@@ -98,6 +98,9 @@ export function ruleBesideRecord(
       return many === null ? [] : [{ ...one, days: many }];
     })
     .map((one, n) => ({ ...one, at: `D${n + 1}` }));
+  const countLines = counts.map((one) => `${one.at} ${lineOfCount(one)}`);
+  const isTooLong = beyond("text", laid.length + lengthOf(countLines));
+  if (isTooLong !== null) return isTooLong;
   const countAt = new Map(counts.map((one) => [one.at, one] as const));
 
   /** What is asked, of all points or of those left open. */
@@ -179,7 +182,7 @@ export function ruleBesideRecord(
     )} ${only !== undefined && others.length === 0 ? "tells" : "tell"} of`;
     const counted = [
       `Days counted by the program between the days that ${tells}. The first day isn't counted itself, and the last day is.`,
-      ...counts.map((one) => `${one.at} ${lineOfCount(one)}`),
+      ...countLines,
     ];
     const rows = elements.filter(({ id }) => ids?.includes(id) ?? true).map(({ id, words }) => `[${id}] ${words}`);
     return [...blocks, ...(counts.length === 0 ? [] : [counted.join("\n")]), rows.join("\n")];
