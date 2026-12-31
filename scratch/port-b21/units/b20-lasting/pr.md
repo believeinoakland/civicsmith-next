@@ -14,12 +14,13 @@ Closes: see ids-final.txt. No account, AI or other real service was called.
 
 ## Beside it: a needless run of `ci` ended
 
-`dist/installer`'s test of Dockerfiles read files of `fleet/browser` and `fleet/provider-programs` that its `turbo.json` didn't name, so its pass was never kept and the suite ran in every `ci`. They are named now (`6arkxn`); nothing in the repository reads what it doesn't declare any more. Tradeoff: a change in those two packages' `src` or `container` runs the installer's suite too, as it should.
+`dist/installer`'s test of Dockerfiles read files of `fleet/browser` and `fleet/provider-programs` that its `turbo.json` didn't name (nor the pictures of `ui/assets` that its page is built from), so its pass was never kept and the suite ran in every `ci`. They are named now (`6arkxn`); nothing in the repository reads what it doesn't declare any more. Tradeoff: a change in those two packages' `src` or `container` runs the installer's suite too, as it should.
 
 ## For Arch to fold (his to word)
 - `gb4xz2`: a new copy's keyholder is told which account and gateway; the key is the team's. "(not built yet)" goes out of `gb4xz2`, `7gsw18`, `x25wvn`, `rkzt3a`.
 - `7gsw18` says "with both rights filled in": until the two permission groups' ids are read at the trial installation, the page opens with none chosen and the words beside the button name both (his word, 31 December).
 - `x25wvn` says that the wider right is used only when an administrator adds or removes an AI. It is used twice more, to read: as a key is tried, to learn whether it is the wider one; and where the gateway names its secrets by internal ids, to look up a custom provider's id as a key for it is pasted.
+- Beside the buttons' names, the trial installation has to show that Cloudflare's role is called "API Token Provisioning" (`screen.ai.lasting-who-may`); OWED.md doesn't name that one.
 - Item 1279's reading 8, with dist.md 21 and 22 (changed here) and OWED.md (changed here: the ids and what only an account can show).
 
 - Open in `ndaa5cdqj`, a piece of work of its own: Bedrock, Google Cloud and Foundry (more hosts than Anthropic's in `src/reach.ts`, a form for more than one value, a row for each kind of account). Nothing asks for `CLAUDE_CODE_OAUTH_TOKEN` or a Console sign-in either.

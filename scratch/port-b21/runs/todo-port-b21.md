@@ -9,3 +9,8 @@
 - 20:15 ARCH #38: the hold of 1313 has ENDED for what the design settles (1327, 1329, 1330, 1332; 9mfang; checked on main). OURS on branches: found/ai-exchange (18vwa4), found/ai-jobs (0cznyk) from claude/arch38-exchange (no common history: files carried over); then slice/assistant, found/ai-gate, fleet/agent. Free with it: n8qqnrppr step B, n7dwgtf13, nbtmhyvq1. Limits: no AI asked; product tells the approved 24; no team offered (3axwg0); nothing lands before Port's landing; answers put right by the program are COUNTED APART (qgtb4y7hc open with Bob). Tell Arch at 42% of context.
 - exchange: DRAWER going -> p19/b21-exchange/paper.md, branch claude/sm-b21-exchange (from sm-b20-kept)
 - sm-b20-kept takes sm-b20-lasting in before its first run (lasting lands first)
+- lasting: keyholder, ai-catalog, ai-accounts, ai-use, ui/ai PASSED; edge/words red by one word ("doesn't know"), two more behind it found by a script (runs/words-all.mjs): mended; edge/words runs again. 1 avoidable run. sm-b20-kept has it merged in.
+- nm3f4yw4a READ: dca22af19 (read by me, sound). Suite ui/subjects once in the joint.
+- lasting READ TO THE END 5b2052916. Waits for edge/words' run and Port's landing. places builder told to stop at 399k; its left.md says what is left
+- exchange PAPER ready (b21-exchange/paper.md; 9 units, about 5,200 lines with tests); BLIND READER going -> b21-exchange/paper-read.md, governs
+- lasting: ALL SIX SUITES PASSED (edge/words second run green). kept: types ok (join), left-words files running, then 15 suites (kept-check.log). places: step A code whole 00e9c4bb3; FINISHER (cases of 5 packages + nvm8dm6fc) and READER 1 (reads only, 00e9c4bb3) going -> b21-places/read-1.md; then the finisher mends

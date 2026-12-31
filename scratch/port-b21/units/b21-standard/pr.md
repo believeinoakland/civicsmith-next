@@ -8,8 +8,9 @@
 2. **A proposal set aside meanwhile keeps its form,** since it can still be taken up. Where it falls on another page of those set aside, it is added to the page shown, once, with its form. Without this the form would be out of sight and "Enter a rule" still not drawn.
 3. **Drawing still remembers nothing.** The shell gives a page no call as its readings arrive, so the view is drawn as if the form were forgotten, and that is remembered with whatever the member does next. No contract changes.
 4. **Not told apart:** where a member may not see what a proposal was taken up as, the program answers it as open (`ProposalAdopted`, substrate/norm-binding). It stays listed as open and keeps its form, as before; the form's own button closes it.
+5. **What is known to be gone is offered no more by a list read before.** The page's lists are asked again only after an act of the member, or once the page is unlocked. So a member may press "Adopt" on a proposal that somebody else took up since; the form would then be forgotten as soon as it opened, while its row stayed with an act that leads nowhere. The row is left out of a list read before; one that already tells who took it up stays. *Tradeoff:* the row goes without a line that says why.
 
-**Sister pages.** The fault stands on no other page of the package: Calculation also remembers the proposal being changed, but what it draws beside turns on `form` and not on that; Power and Money trail remember no proposal.
+**Sister pages.** The fault stands on no other page of the package: Calculation also remembers the proposal being changed, but what it draws beside turns on `form` and not on that; Power remembers the one being changed (`changing`), and nothing drawn beside turns on it; Money trail remembers no proposal.
 
 **Canon.** No text needs changing.
 
