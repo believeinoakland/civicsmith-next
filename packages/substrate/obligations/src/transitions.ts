@@ -36,6 +36,7 @@ import { lastAhead } from "./how-far.ts";
 import { documentsOfLine, type LineBy, limitsOfLine, linesAbove, linesFound, officeCounted } from "./lines.ts";
 import { givenNow, ofEvent, recorded } from "./named.ts";
 import {
+  comesAt,
   dayOf,
   deriveOccurrence,
   dueValue,
@@ -573,7 +574,11 @@ async function recordPart(
         const now: Said = {
           ...{ state: reached, ground: back, match: met.match, evidence: met.evidence, isBetween },
           ...{ lies: lies?.lies, isCalledOff: others.calledOff === true },
-          isDayUnfound: reached === "undetermined" && standing.reason === "due_day_not_found",
+          // One whose source ended before that day came is undetermined by that, and not since the day passed.
+          isDayUnfound:
+            reached === "undetermined" &&
+            standing.reason === "due_day_not_found" &&
+            (comesAt(its.occurrence.due as unknown as DueDate) ?? 0) <= Date.parse(asOf),
         };
         const as = {
           ...{ set, by, its, force, others, isOwn, holds: standing.holds, reached, back, met, lies, isBetween },

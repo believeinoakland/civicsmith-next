@@ -334,7 +334,7 @@ function lateStands(
   const trigger = json<OccurrenceTrigger>(row.trigger);
   if (trigger.kind === "event") {
     const event = eventOf(state.time, ctx, trigger.ref);
-    const { governing = null, statusBy } = event.ok ? eventRests(event.value) : { statusBy: null };
+    const { governing = null, statusBy } = event.ok ? eventRests(state, ctx, event.value) : { statusBy: null };
     if (governing !== (rests.governing ?? null) || statusBy !== (rests.status ?? null)) return false;
   }
   const named = (lines: readonly LineBy[] | null) => canonical(lines?.map(({ line }) => line) ?? []);
@@ -379,7 +379,7 @@ function amountsSeen(
   const event = eventOf(state.time, ctx, trigger.ref);
   if (!event.ok) return {};
   // Merged into another since, it is that one, under whose id its amounts may be held.
-  const ids = idsOfEvent({ ref: event.value.id }, eventRests(event.value));
+  const ids = idsOfEvent({ ref: event.value.id }, eventRests(state, ctx, event.value));
   return { heldAgainst: heldAgainst(liesTo(state, ctx, amounts.condition, ids)) };
 }
 

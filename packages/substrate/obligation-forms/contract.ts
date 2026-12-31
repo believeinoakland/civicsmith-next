@@ -384,7 +384,8 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; it was due, and it
  *  can't be told whether what it was matched to had happened (`Match`); it was due, or was met, by a day that the passage
  *  cited for it was found not to give, its own (`DueInText`) or that of the event it is counted from or that met it
- *  (`substrate/time`'s `Attestation.inText`), so that nobody is told late, or in time, by it; the order of the
+ *  (`substrate/time`'s `Attestation.inText`), so that nobody is told late, or in time, by it, nor, its source having
+ *  ended, that this was before it was due; the order of the
  *  match and the due date is not settled; a trigger or evidence source could not be read; or it was due, and a
  *  calculation made for it doesn't say whether that was enough. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
@@ -420,7 +421,8 @@ export type DueRead = AsJson<DueDate>;
  *  What a match names counts once it has surely happened by the instant asked: an event on a day once that local day is
  *  here, one at a time of day once that comes, and one that may have been on any of several days once the last of these is
  *  here. Until then the occurrence stands as without the match, which is given beside it all the while: pending until it is
- *  due, and overdue after, unless measured evidence meets it. Where it may have happened and that can't be told, it is
+ *  due, and overdue after, unless measured evidence meets it. Where it may have happened and that can't be told, as where the
+ *  day still to come was found not to be in the passage cited for it, it is
  *  pending until it is due, and undetermined after (`match_unsure`). A match that it corrected doesn't come back.
  *
  *  A payment has happened only where every one of its money facts stands, not withdrawn, and is of what was actually paid
@@ -533,6 +535,9 @@ export type Derivation = {
  *  (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other
  *  trigger; and `matchRemoved` what went of an event or a payment matched to it, or of a calculation that measured it where no match
  *  governs, without which an earlier one counts, or none, so that it may be met no more, or on another day. No recorded change has either.
+ *  `isDueUnfound` is there only where the passage cited for the day it is due by was found not to give it, or that for the
+ *  day of the event it is counted from (`DueInText`, `isDayUnfound` of `substrate/time`), however it stands, before that day
+ *  too: "due" is then as a member read it, and is told as no law's, order's or paper's.
  *
  *  A norm or an order as the source is asked of the day that sets the occurrence off: its trigger's, or its due date where
  *  that comes first; and of each, where the date may be any of several. Known not to have been in force then, or overridden by a norm that binds whoever owes, it
@@ -561,6 +566,7 @@ export type Occurrence = {
   readonly triggerRemoved: Event["removed"];
   readonly matchRemoved: Event["removed"];
   readonly due: DueRead;
+  readonly isDueUnfound?: true;
   readonly state: OccurrenceState;
   readonly reason: UndeterminedReason | null;
   readonly met: AsJson<DateTime> | null;
