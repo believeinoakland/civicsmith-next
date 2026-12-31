@@ -138,6 +138,9 @@ test("no word uses an exclamation mark, the words Civicsmith avoids, or British 
     "screen.security.credential-token",
     "screen.security.setting-instance",
     "screen.security.setting-rule",
+    // What Cloudflare's own page calls a button and a role, which the member has to find there.
+    "screen.ai.lasting-create",
+    "screen.ai.lasting-who-may",
     // The name of a published format.
     "export.fiscal_data_package",
     // A member's own word that they know who a source is, which a published case prints (canon:c9t9tb).
