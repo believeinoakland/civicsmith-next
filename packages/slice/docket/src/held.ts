@@ -5,6 +5,7 @@ import { type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-gramm
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Tombstone, tombstonesFor } from "@civicsmith/kernel-store";
+import type { HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
 import { takenBackBy } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { FILING_ID } from "./declare.ts";
@@ -247,7 +248,7 @@ export type StatedWords = {
   readonly on?: string;
   readonly says?: string;
   readonly drafted?: Extract<C.FilingStated, { kind: "outcome" }>["drafted"];
-  readonly printed?: C.HomeDetailsPrinted | null;
+  readonly printed?: HomeDetailsPrinted | null;
 };
 
 /** Parts what is stated in two: what outlives an expunging, and the words that go with one. */
@@ -298,7 +299,7 @@ export function statedTo(state: State, ctx: CallContext, held: Held): C.FilingSt
   return { ...head, ...rest, from, received, contests, where } as C.FilingStated;
 }
 
-/** Who said that anybody can get the document in force of a filing that states it, and where: whoever has restated the
+/** Who said that anybody can get the document in force of a filing that states it: whoever has restated the
  *  rest since repeats that word, and the first of them to give it is the one told. `null` where it isn't stated. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export function publicSaid(
@@ -306,7 +307,7 @@ export function publicSaid(
   ctx: CallContext,
   { filing, stated }: Held,
   says: C.FilingStated,
-): C.PublicBySaid | null {
+): Actor | null {
   if (!("printed" in says) || says.printed?.is !== "public") return null;
   let member: Actor | null = null;
   for (const { act, document, by_actor } of state.rows(
@@ -317,7 +318,7 @@ export function publicSaid(
     if (JSON.stringify(printed) !== JSON.stringify(says.printed)) break;
     member = String(by_actor) as Actor;
   }
-  return member === null ? null : { member, where: says.printed.where };
+  return member;
 }
 
 /** What a filing states as a call is shown it: `statedTo`, a filing in place of which it stands that the call may not see

@@ -2,6 +2,7 @@
 // and this package over both.
 import type { PackageStore } from "@civicsmith/kernel-store";
 import { DOCKET_PACKAGE, type Docket, startDocket } from "@civicsmith/slice-docket";
+import { DOCKET_DOCUMENTS_PACKAGE, startDocketDocuments } from "@civicsmith/slice-docket-documents";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { aboveOf, type World as Beneath, type CallerName, startBeneathDocket, value } from "@civicsmith/world-docket";
 import { OFFICE } from "@civicsmith/world-docket/cases";
@@ -15,8 +16,6 @@ import {
   startDocketInbox,
 } from "../../contract.ts";
 
-type Given = Parameters<typeof startDocket>[0];
-
 /** What is beneath the docket; the two handles over it; this package's own store, by which a case reads the tombstones
  *  left in it; and what somebody outside sends in words about a case's first
  *  edition, by who they say they are: its receipt. */
@@ -28,16 +27,16 @@ export type World = Beneath & {
 };
 
 export async function world(state: DurableObjectState, env: CasesEnv): Promise<World> {
-  const above = aboveOf([DOCKET_PACKAGE, DOCKET_INBOX_PACKAGE]);
+  const above = aboveOf([DOCKET_DOCUMENTS_PACKAGE, DOCKET_PACKAGE, DOCKET_INBOX_PACKAGE]);
   const w = await startBeneathDocket(state, env, { above, resting: [] });
-  const beneath: Omit<Given, "store" | "ops" | "record" | "docket"> = w.gives;
-  const { publicDocket } = w.gives;
+  const beneath = { ...w.gives, docket: w.gives.publicDocket };
+  const documents = startDocketDocuments({ ...beneath, record: w.recordOf(DOCKET_DOCUMENTS_PACKAGE) });
   const docket = value(
     startDocket({
       ...beneath,
       ...w.holds(DOCKET_PACKAGE),
       record: w.recordOf(DOCKET_PACKAGE),
-      docket: publicDocket,
+      documents,
     }),
   );
   const holds = w.holds(DOCKET_INBOX_PACKAGE);

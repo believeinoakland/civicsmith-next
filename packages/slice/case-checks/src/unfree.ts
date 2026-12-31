@@ -50,7 +50,7 @@ import { call } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { materialBehind } from "@civicsmith/slice-case-evidence";
 import type { StandardAccess, Travels } from "@civicsmith/slice-case-facts";
-import type { SoldTextKnown, SoldTextReader } from "@civicsmith/slice-docket";
+import type { SoldTextKnown, SoldTextReader } from "@civicsmith/slice-docket-documents";
 import { docketOf, documentBroughtBy, type PublishedPosition } from "@civicsmith/slice-public-docket";
 import { editionAsSigned, editionsOf, removedFrom } from "@civicsmith/slice-publication";
 import { type SoldText, soldTextAskable, soldTextWords } from "@civicsmith/slice-renditions";

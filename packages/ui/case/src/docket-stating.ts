@@ -2,7 +2,8 @@
 // suggested, or a filing stated anew; and what the op is given from it.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CameNamed, FiledWhere, FilingKind, FilingStated, HomeDetailsPrinted } from "@civicsmith/slice-docket";
+import type { CameNamed, FiledWhere, FilingKind, FilingStated } from "@civicsmith/slice-docket";
+import type { HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
 import {
   type Choice,
   called,

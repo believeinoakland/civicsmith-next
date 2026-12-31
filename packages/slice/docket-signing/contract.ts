@@ -143,14 +143,13 @@ import type {
   FilingKind,
   FilingSettled,
   FilingUnknown,
-  HomeDetailsPrinted,
   NothingThere,
   PlacingBar,
   PositionMalformed,
-  PublicBySaid,
   TextMalformed,
   TodayReader,
 } from "@civicsmith/slice-docket";
+import type { HomeDetailsPrinted, PublicBySaid } from "@civicsmith/slice-docket-documents";
 import type { Inquiries, PersonNamed } from "@civicsmith/slice-inquiry";
 import type {
   CaseUnknown,
@@ -697,7 +696,7 @@ export type ContactTold = {
  *  - `copy`: what is told of the copy it carries, or `null` for none;
  *  - `pointsToOriginal`: whether where its document came from, or its copy in a public archive, as the entry gives
  *    them, may show the original, though the entry carries a copy in which something may be left out, a redacted copy
- *    or a file cut from one too (`slice/docket`'s `HomeDetailsPrinted`, `covered`): the owner may say where it came
+ *    or a file cut from one too (`HomeDetailsPrinted` of `slice/docket-documents`, `covered`): the owner may say where it came
  *    from in other words, for a filing by `restateFiling`. Of a file cut from a redacted archive it stays so once the
  *    original is expunged, but where a document still held shows that the original held the same file; and once the
  *    redacted archive is, it is `true` of every such file, since which archive was the original isn't known then. Where

@@ -89,6 +89,9 @@
       "path": "../../slice/docket"
     },
     {
+      "path": "../../slice/docket-documents"
+    },
+    {
       "path": "../../slice/docket-inbox"
     },
     {

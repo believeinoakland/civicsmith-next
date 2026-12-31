@@ -29,7 +29,6 @@ export class State {
   readonly given: C.DocketStart;
   stop: C.StopsPlacing | null = null;
   expunged: C.FilingExpunged | null = null;
-  soldText: C.SoldTextReader | null = null;
   constructor(given: C.DocketStart) {
     this.given = given;
   }

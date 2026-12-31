@@ -3,7 +3,6 @@
 import assert from "node:assert/strict";
 import { DAY } from "@civicsmith/clock";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { markPhoto } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS } from "@civicsmith/world-docket";
 import {
@@ -19,11 +18,6 @@ import { type World, world } from "./world.ts";
 
 const WORDS = { words: "A neighbor writes that the lease was never put to a vote.", drafted: null };
 const none = { is: "none" } as const;
-/** A picture of one point. */
-const PHOTO = Uint8Array.from(
-  atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="),
-  (one) => one.charCodeAt(0),
-);
 /** Files it, and answers what bars it. */
 async function bars(w: World, states: FilingStated, document: string | null): Promise<readonly string[]> {
   const { filing } = await w.file(states, w.on(document));
@@ -159,22 +153,6 @@ export const Cases = casesObject({
     // It is seen by whoever could see the document as it last was.
     assert.equal(await w.refused("dee", readFiling, { filing: response }), "filing_unknown");
   },
-
-  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-  "a photo that the team adds waits until a member checked it, and is covered only where its copy covers something":
-    async (state, env) => {
-      const w = await world(state, env);
-      const photo = await w.brought(PHOTO, { name: "sign.png", mediaType: "image/png" });
-      await w.settle();
-      const { filing } = await w.file(w.states("disclosure", { printed: { is: "covered" } }), w.on(photo));
-      const told = async () => (await w.shown(filing)).bars.filter((bar) => bar !== "source_protected").sort();
-      assert.deepEqual(await told(), ["home_to_cover", "photo_unchecked"]);
-      await w.done("ann", markPhoto, { document: photo, areas: [], lists: false, publicAt: null });
-      assert.deepEqual(await told(), ["home_to_cover"]);
-      const area = { box: [0, 0, 1, 1], shows: "person", reason: null } as const;
-      await w.done("ann", markPhoto, { document: photo, areas: [area], lists: false, publicAt: null });
-      assert.deepEqual(await told(), []);
-    },
 
   // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
   // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen

@@ -166,10 +166,9 @@ import {
   docketFilingActDid,
   docketFilingStandsIs,
   docketHomeDetails,
-  docketHomeDetailsPrinted,
-  docketLookTold,
   docketPressureKind,
 } from "./slice-docket.ts";
+import { docketHomeDetailsPrinted, docketLookTold } from "./slice-docket-documents.ts";
 import {
   docketSigning,
   docketSigningDeletionToldOwnWords,

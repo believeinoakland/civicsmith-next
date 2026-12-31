@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { recordGiver, sourcesOf } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { fileToDocket, type HomeDetailsPrinted, readFiling } from "@civicsmith/slice-docket";
+import { fileToDocket, readFiling } from "@civicsmith/slice-docket";
+import type { HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { actor, bytesOf, DUES } from "@civicsmith/world-docket";
 import { fileOf, MINUTES, published } from "@civicsmith/world-docket/cases";

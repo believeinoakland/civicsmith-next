@@ -190,7 +190,7 @@ import type {
 import type { Citing } from "@civicsmith/slice-citing";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
 import type { Contradictions } from "@civicsmith/slice-contradiction";
-import type { Docket } from "@civicsmith/slice-docket";
+import type { DocketDocuments } from "@civicsmith/slice-docket-documents";
 import type { DocketSigning } from "@civicsmith/slice-docket-signing";
 import type { ImportedFindingRef, Importing } from "@civicsmith/slice-import";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
@@ -280,7 +280,7 @@ export type CaseChecksStart = {
   readonly caseDrafts: CaseDrafts;
   readonly copies: ReviewCopies;
   readonly docketSigning: DocketSigning;
-  readonly filings: Docket;
+  readonly docketDocuments: DocketDocuments;
   readonly docket: PublicDocket;
   readonly publication: Publication;
   readonly publicRead: PublicRead;
@@ -332,7 +332,7 @@ export type CaseChecksStart = {
 
 /** Takes what this package is given; gives `slice/review-copies` its composer (`registerDraftComposer`), by which a
  *  review copy shows the evidence of a draft and what is missing from it, and `slice/docket-signing` what a case signed
- *  today would have to disclose (`registerLateDisclosures`, in the codes of `LateDisclosureCode`), `slice/docket` what a
+ *  today would have to disclose (`registerLateDisclosures`, in the codes of `LateDisclosureCode`), `slice/docket-documents` what a
  *  document holds of a standard that is sold (`registerSoldTexts`), by the judgment a case is held to, and
  *  `substrate/norms` what tells of documents' texts (`registerTextsRead`); provides every op below; and returns the
  *  handle, or refuses. Called once, by the composition root, after `startCaseEvidence` of `slice/case-evidence`. It has

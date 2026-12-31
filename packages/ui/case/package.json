@@ -37,6 +37,7 @@
     "@civicsmith/slice-contradiction": "workspace:*",
     "@civicsmith/slice-determinations": "workspace:*",
     "@civicsmith/slice-docket": "workspace:*",
+    "@civicsmith/slice-docket-documents": "workspace:*",
     "@civicsmith/slice-docket-inbox": "workspace:*",
     "@civicsmith/slice-docket-signing": "workspace:*",
     "@civicsmith/slice-find": "workspace:*",

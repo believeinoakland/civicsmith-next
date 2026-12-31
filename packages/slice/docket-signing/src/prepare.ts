@@ -15,7 +15,6 @@ import {
   DOCKET_TEXT_MAX,
   type FilingNow,
   filingFor,
-  type HomeDetailsPrinted,
   type MayPublish,
   mayPublish,
   type PlacingBar,
@@ -24,6 +23,7 @@ import {
   type WeighedToPublish,
   weigh,
 } from "@civicsmith/slice-docket";
+import type { HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
 import { personsNamedIn } from "@civicsmith/slice-inquiry";
 import {
   type CapturedAsSent,

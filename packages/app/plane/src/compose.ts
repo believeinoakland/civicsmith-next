@@ -364,6 +364,7 @@ import {
   startDeterminations,
 } from "@civicsmith/slice-determinations";
 import { DOCKET_PACKAGE, restingReader as docketResting, startDocket } from "@civicsmith/slice-docket";
+import { DOCKET_DOCUMENTS_PACKAGE, startDocketDocuments } from "@civicsmith/slice-docket-documents";
 import { DOCKET_INBOX_PACKAGE, DOCKET_ITEMS, RESPONSE_WORK, startDocketInbox } from "@civicsmith/slice-docket-inbox";
 import {
   DOCKET_SIGNING_ITEMS,
@@ -2232,6 +2233,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   const today = () => teamDay(new Date(clock.now()).toISOString());
+  const docketDocuments = startDocketDocuments({
+    record: recordOf(DOCKET_DOCUMENTS_PACKAGE),
+    sources,
+    capturing,
+    attesting,
+    safety,
+    renditions,
+    docket: publicDocket,
+    publication,
+    clock,
+  });
   const docket = kept(
     startDocket({
       ...holds(DOCKET_PACKAGE),
@@ -2240,9 +2252,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       sources,
       capturing,
       withholding,
-      attesting,
-      safety,
-      renditions,
+      documents: docketDocuments,
       docket: publicDocket,
       publication,
       today,
@@ -2597,7 +2607,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       caseDrafts: drafts,
       copies: reviewCopies,
       docketSigning: signing,
-      filings: docket,
+      docketDocuments,
       docket: publicDocket,
       publication,
       publicRead,
