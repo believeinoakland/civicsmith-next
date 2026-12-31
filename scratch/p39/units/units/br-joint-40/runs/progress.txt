@@ -52,3 +52,5 @@
 17:11:10 slice/review-copies check passed
 17:13:52 slice/project-stances check passed
 17:13:52 slice/case-check-forms begins
+17:14:30 slice/case-check-forms check passed
+17:14:30 slice/case-checks begins
