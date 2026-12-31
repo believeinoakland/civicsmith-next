@@ -352,7 +352,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const atOnce = asked.some((word) => word.startsWith("--concurrency")) ? [] : [`--concurrency=${inCi ? 100 : 50}%`];
   const args = [...asked.flatMap(withParts), ...atOnce];
   const own = environment(ROOT, process.env);
-  const replaced = writeBeneath(ROOT, beneath);
+  let replaced = writeBeneath(ROOT, beneath);
   if (args.some((arg) => /^(--dry|--graph|--help$|-h$)/.test(arg))) return bare(["run", ...args], own);
 
   if (!areInstalled()) return 1;
@@ -596,7 +596,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   // Turborepo's own folder would take every pass, whatever the relay says of it.
   const flags = ["--cache=remote:rw", "--summarize", "--output-logs=new-only", "--log-order=grouped"];
   // Turborepo takes the hashes anew: they are to be those planned, whatever another run wrote meanwhile.
-  writeBeneath(ROOT, beneath);
+  replaced = writeBeneath(ROOT, beneath);
   const child = spawn(turbo, ["run", ...args, ...flags], {
     cwd: ROOT,
     env: { ...own, ...relay.env },

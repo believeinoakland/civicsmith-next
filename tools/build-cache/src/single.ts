@@ -82,6 +82,7 @@ export async function runSingly(
   const touched = watchOf(root);
   const known = knownOf(root);
   const bearing = bearingOn(root, known.packages, known.beneath);
+  const changed = (its: Pick<Due, "file" | "files">): boolean => touched().some((file) => bearing.onFile(its, file));
   const due: Due[] = [];
   for (const job of jobsOf(root, from, words)) {
     const { file, args, name } = job;
@@ -94,7 +95,10 @@ export async function runSingly(
     let isPassed = isSure && (await isHeld(hash, stores));
     // One kept before there were marks has none, and its package would run it again.
     if (isPassed && common !== undefined && !(await isHeld(common, stores, isMark))) await keepMark(common, stores);
-    if (isSure && !isPassed && folder !== undefined && (await withAll(folder, relative(join(root, folder), file)))) {
+    const isInSuite =
+      isSure && !isPassed && folder !== undefined && (await withAll(folder, relative(join(root, folder), file)));
+    // The suite's pass is of the code as it stands by now, this hash of what stood before.
+    if (isInSuite && !changed({ file, files })) {
       await keepFile({ hash, common }, stores);
       isPassed = true;
     }
@@ -115,7 +119,7 @@ export async function runSingly(
         await keepFile(its, stores);
         passed(its);
       },
-      changed: (its) => touched().some((file) => bearing.onFile(its, file)),
+      changed,
     },
   );
   return Math.max(out.length > 0 ? 1 : 0, ...codes.map((code) => code ?? 1));

@@ -2,7 +2,7 @@
 // the rest of those contracts nor the code behind them. It is written before each run to a file of the package, which
 // Turborepo counts (the task `beneath` in the root's turbo.json).
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Lockfile } from "./lockfile.ts";
 import { digest, type Package, packagesOf, pathsRead, restsOn, usedBy } from "./packages.ts";
@@ -78,7 +78,8 @@ export function beneathOf(root: string, whole = false, only?: string): Map<strin
 }
 
 /** Writes each package's list where Turborepo counts it. What it returns names those that no longer stand as written, by
- *  their paths from the root: another run in the same checkout may have written its own since. */
+ *  their paths from the root: another run in the same checkout may have written its own since, also one put back as it was,
+ *  whose hash may have been taken in between. */
 export function writeBeneath(root: string, lists: ReadonlyMap<string, string>): () => string[] {
   const placed = [...lists].map(([folder, list]) => [`${folder}/${LIST}`, list] as const);
   const stands = ([file, list]: readonly [string, string]): boolean =>
@@ -88,5 +89,8 @@ export function writeBeneath(root: string, lists: ReadonlyMap<string, string>): 
     mkdirSync(dirname(join(root, each[0])), { recursive: true });
     writeFileSync(join(root, each[0]), each[1]);
   }
-  return () => placed.filter((each) => !stands(each)).map(([file]) => file);
+  const writtenAt = (file: string) => statSync(join(root, file), { throwIfNoEntry: false })?.ctimeMs;
+  const times = new Map(placed.map(([file]) => [file, writtenAt(file)]));
+  return () =>
+    placed.filter((each) => !stands(each) || writtenAt(each[0]) !== times.get(each[0])).map(([file]) => file);
 }
