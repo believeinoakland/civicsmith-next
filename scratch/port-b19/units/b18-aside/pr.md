@@ -12,7 +12,7 @@ Where a member set aside a recipe, a table's columns, a table's place in a file 
 **Contract:** `calculation` of `ui/subjects` changes in its comment alone. Who must act: nobody.
 
 **For the canon** (Arch), as on [the unit's page](docs/engineering/slices/port/owed/b18-aside.md):
-- `b386fv`: the page Calculation joins the pages that show what was set aside with the act that takes it up. Its "Not built yet" stays true of the other kinds; for the pages Power, Money trail and Standard, whose words promise the same, flaw notices stand on `ui/subjects`.
+- `b386fv`: the page Calculation joins the pages that show what was set aside with the act that takes it up. The pages Power, Money trail and Standard join them too, by the part after this one; "Not built yet" stays true of the other kinds.
 - `x6e7zq`: among its acts, "Take up what is proposed, as it is or with your changes, one that was set aside too"; and it must show what was set aside, apart, with both acts of one taken up since.
 
 **Meets** `n9405thrp` (`b386fv`) in `ui/subjects`, for analysis.

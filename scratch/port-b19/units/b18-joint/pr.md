@@ -1,6 +1,6 @@
 # An AI's own words in the packages that followed, and a vote taken back
 
-Seven finished branches of the open notices (item 1255), landing together so that the suites above run once. What decides who may learn of what was drawn on paper and read blind first, and its code read by somebody new.
+Nine finished branches of the open notices (item 1255), landing together so that the suites above run once. What decides who may learn of what was drawn on paper and read blind first, and its code read by somebody new.
 
 # An AI's own words of an office's acts (item 1261)
 
@@ -187,12 +187,81 @@ Where a member set aside a recipe, a table's columns, a table's place in a file 
 **Contract:** `calculation` of `ui/subjects` changes in its comment alone. Who must act: nobody.
 
 **For the canon** (Arch), as on [the unit's page](docs/engineering/slices/port/owed/b18-aside.md):
-- `b386fv`: the page Calculation joins the pages that show what was set aside with the act that takes it up. Its "Not built yet" stays true of the other kinds; for the pages Power, Money trail and Standard, whose words promise the same, flaw notices stand on `ui/subjects`.
+- `b386fv`: the page Calculation joins the pages that show what was set aside with the act that takes it up. The pages Power, Money trail and Standard join them too, by the part after this one; "Not built yet" stays true of the other kinds.
 - `x6e7zq`: among its acts, "Take up what is proposed, as it is or with your changes, one that was set aside too"; and it must show what was set aside, apart, with both acts of one taken up since.
 
 **Meets** `n9405thrp` (`b386fv`) in `ui/subjects`, for analysis.
 
 **Checks:** the types of both packages; the two new test files, once each, that of the page once more after the reader's mend. The suites of `ui/subjects` and `ui/projects` run once after the reader.
+
+# What was set aside on Power, Money trail and Standard can be taken up (nm5w1896p, nekfe2qxh, n88p1v700)
+
+Three pages told a member that a proposal set aside "can still be taken up later", and no page took one up. Now each shows, at the foot of what is proposed there, what was set aside: whole, marked as a machine's where it is, with who set it aside, when and why, and with the acts of an open one. One taken up since says by whom and when, and has no act. The form is that of the page Calculation. A project's list leads from each to the page that has the act.
+
+- **Power:** by a second read of the power's proposals (`aside`, `of`). One set aside here keeps its place, for its receipt, until the list has it; one taken up from the list is told there alone.
+- **Money trail:** `openMoneyProposals` of `substrate/money` takes a trail (`of`) and answers what was proposed for it alone. Beneath the trail's table each stands with its amount, its source, why it was proposed and, where the figure was withdrawn, that.
+- **Standard:** what was set aside stands beneath the open ones, for no project or for the one chosen; `/app/standard/<project>` opens the list of rules with that project's. "Nothing is proposed here." stands only where nothing was set aside either.
+- **A project's list:** a figure's inclusion leads to its trail, what is proposed of an office's act to its power, and what is proposed of a rule to the list that has it.
+
+Two more flaws on the same rule ("with a reason if they wish") are mended in commits of their own, with the words that Power has: Standard never asked why, and Money trail demanded a reason.
+
+### Decided here, as rulings
+
+1. **`openMoneyProposals` takes a trail, as the read of office acts takes a power.** By it a proposed figure, which is of no trail, is never answered, and an id of no trail finds none. *Tradeoff:* a change low in the tiers, whose packages run in `ci`. Without it each trail would read the team's whole list, and past 200 show less than there is. What an AI is told of the op is unchanged.
+2. **A figure that a member put in the trail since by their own act is told as that, with no act.** Taking the proposal up would be refused. *Tradeoff:* the proposal never reads as taken up; it wasn't.
+3. **Setting a proposal aside on Standard closes its own form, and leaves what is written in any other.** Before, its form stayed remembered, so "Enter a rule" stayed hidden with no form in sight.
+4. **On the list of rules one form stands open for both lists,** since both keep what is chosen in one place. *Tradeoff:* opening one empties another, as before among the open ones.
+5. **What the member chooses in "Made for" governs over the address.** A project in the address that isn't theirs reads as an id that names nothing, and nothing says so.
+6. **The project's list asks twice for what was proposed of rules:** about the project and its questions, and for the project alone. What came from a run over a question is held for no project, and would else lead to a page that says "Nothing is proposed here." While the second hasn't come the list says that it is still reading, and where it can't be read, that; the links then lead to the list for no project, but for a rule itself, whose proposal says for which project it is. *Tradeoff:* one read more.
+7. **A link stands only where a page takes that one up:** none for a proposed figure of no trail, nor for what a document says of a time that a duty fell due.
+8. **Money's and Standard's set-aside acts lose their receipt as the row moves to the list,** where who and when is told at once. Power keeps the row until the list has it. Each as its page did.
+9. **On Standard, closing the form of a proposed rule by its button now empties the kind too.** Before, "Enter a rule" came back with the kind of the proposal chosen, against "nothing is preselected" (`jszacq`).
+
+### For the canon (Arch)
+
+The words are in `docs/engineering/slices/port/owed/sm-b19-aside.md`: `b386fv` (the three pages join those that show what was set aside; "Not built yet" stays true of the rest), `a1s848`, `ctghwy` and `pex8b5`.
+
+### Who must act
+
+Nobody: `of` may be left out, the other contract changes are comments, and `canon merged --dry-run` raises no contract notice.
+
+### Notices
+
+- Met: `nm5w1896p` (Power); `nekfe2qxh` (Money trail), which now also holds that a reason was demanded; `n88p1v700` (Standard), which now also holds that none was asked. The canon keeps one open notice an item, so those two were added to them.
+- Raised, not touched here: `ndv3ngsqk` on `assistant` of `ui/ai`. "Each waits where it is kept, until a member takes it up there or not." isn't true of nine kinds that no page takes up: proposed figures, statements on a time that a duty fell due, dates and events, duties, people and organizations, follows, standing work, followed registers, and guides. What the assistant says waits for the design of the exchange (items 1306 to 1312).
+
+### Tests
+
+New, in small files of their own, each passed at its first run (`standard-aside` once more after its reader's mend, with one case more): `trail-aside` of `substrate/money`; `power-aside`, `money-aside` and `standard-aside` of `ui/subjects` (with `shown.ts`, which draws a page from given readings); `aside-links` of `ui/projects`.
+
+Old case changed: `ui/projects/test/aside.test.ts`, the made-up answer of the kind "rules" alone, which is now two reads. No other old case becomes untrue, by reading.
+
+# A packet for a lawyer says that a law in it was renumbered or moved (nzwg3fyp6)
+Meets `nzwg3fyp6` (`slice/counsel-packets`, on `InForceReason` of `substrate/norms`).
+
+**What is so now.** Once a law that a packet rests on, or a part of it, was renumbered or moved to another place, the packet says that something it draws on has changed, as it did for a law that ended. It says so from the day of the move on, and no longer once that is withdrawn. Whoever may not see the paper that tells of the move learns nothing of it.
+
+**A fault mended beside it.** How a law stood was read as one answer. So a hidden paper that put off a law's end made a packet say "something changed" to a member who couldn't see that paper, though to them nothing had. That showed them that something is kept from them. The same would have come of a move.
+
+### Rulings (a session's, under items 208 and 243; none is in Bob's words)
+1. **Of a law that was renumbered or moved, a packet says that something moved, and not what.** *Tradeoff:* the member opens the packet's laws to find which. The words of the page fit already, so none are new.
+2. **A move of a part of a law counts as one of the law.** A packet names whole laws, never a part of one. *Tradeoff:* it is said too where the part has nothing to do with the matter.
+3. **Each act of another law is kept as a part of its own, read as though nothing else had ended or moved the law.** Otherwise a hidden repeal hides an open move from the packet, which then seems new to whoever sees the move alone. *Tradeoff:* an act that changes nothing in the end, as a second repeal, also reads as a change.
+4. **An act whose day is still to come is kept with the papers that tell of it, and by itself says nothing.** So one that a hidden paper put off isn't told as new. *Tradeoff:* whoever may not see one of those papers isn't told by that packet when the day does come; the next version starts anew.
+5. **A law's end by another law is told to whoever may see what tells of it.** Until now it was told to nobody unless it was new. An end that a later vote may have taken back also needs sight of what tells of that vote. So it does of which vote had enacted the law that ended it, and of the version that the later vote enacted, with its first day and every version before it. All that bears on any end of the law, or on its own enactment or an override of it, is asked for together. *Tradeoff:* a member who may not see one of these isn't told by that packet when the end is withdrawn, or when an act still to come comes, even where the one they can't see bears on another end; the next version starts anew.
+
+### What a member meets once
+A packet made before this lands, about a law that another had moved or ended by then, reads once as changed; so does one about a law held only by its citation that had ended. The next version clears it.
+
+### Who must act
+Nobody: no item of a contract changed, only the comment at the head of `contract.ts`.
+
+### Texts for Arch
+None. The rules cited (`pegwa2`, `p80hn5`, `m3nb22`) already say it.
+
+### Tests
+`test/moved-law.test.ts`, five cases: the move, its day, a part, and its withdrawal; hidden acts beside an open one; a day put off by a hidden paper, of a move and of an end; a repeal by a vote that was taken back, where a hidden paper says which vote it was, or when the next version began; an end taken back by the vote for a later version, where a hidden version lies between. No old case became untrue.
+`tools/world`: the made-up law claims renumbering and recodifying beside repealing, as the real one does. No slice could test a move before.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

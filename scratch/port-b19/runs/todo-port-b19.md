@@ -31,3 +31,6 @@
 - stale READ, ready with F1-F7; builds after joint 40; asked Port for the 22 lines in substrate/obligations; builder raises a flaw on case-checks moved.ts:548
 - Port AGREES to stale's 22 lines in substrate/obligations after joint 40 (contract 99,935 bytes: room first); the case-checks moved.ts:548 flaw: raise after checking none stands
 - aside BUILT aa9cea9ab9 (0 needless runs; ndv3ngsqk raised on ui/ai, stays open); READER 1 going -> b19-aside/read-1.md; then merge into the joint
+- 16:25 ARCH is now #36: session_01RAN5ekW1eaJ7KkWFtZBg2D
+- aside READ, sound (b5fa1b956b read by me), MERGED into the joint. AFTER n88p1v700 is closed raise b19-aside/notice-form.md on ui/subjects standard (flaw, low)
+- joint pr.md made by joint19.py, ids.txt 26. WAITING for joint 40, then: merge main, look at thingsSeen + b16-why + tools.ts, types, suites (2 at a time), open18.sh joint, bg.sh

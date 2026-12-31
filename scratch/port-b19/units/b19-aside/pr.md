@@ -4,7 +4,7 @@ Three pages told a member that a proposal set aside "can still be taken up later
 
 - **Power:** by a second read of the power's proposals (`aside`, `of`). One set aside here keeps its place, for its receipt, until the list has it; one taken up from the list is told there alone.
 - **Money trail:** `openMoneyProposals` of `substrate/money` takes a trail (`of`) and answers what was proposed for it alone. Beneath the trail's table each stands with its amount, its source, why it was proposed and, where the figure was withdrawn, that.
-- **Standard:** what was set aside stands beneath the open ones, for no project or for the one chosen; `/app/standard/<project>` opens the list of rules with that project's.
+- **Standard:** what was set aside stands beneath the open ones, for no project or for the one chosen; `/app/standard/<project>` opens the list of rules with that project's. "Nothing is proposed here." stands only where nothing was set aside either.
 - **A project's list:** a figure's inclusion leads to its trail, what is proposed of an office's act to its power, and what is proposed of a rule to the list that has it.
 
 Two more flaws on the same rule ("with a reason if they wish") are mended in commits of their own, with the words that Power has: Standard never asked why, and Money trail demanded a reason.
@@ -16,7 +16,7 @@ Two more flaws on the same rule ("with a reason if they wish") are mended in com
 3. **Setting a proposal aside on Standard closes its own form, and leaves what is written in any other.** Before, its form stayed remembered, so "Enter a rule" stayed hidden with no form in sight.
 4. **On the list of rules one form stands open for both lists,** since both keep what is chosen in one place. *Tradeoff:* opening one empties another, as before among the open ones.
 5. **What the member chooses in "Made for" governs over the address.** A project in the address that isn't theirs reads as an id that names nothing, and nothing says so.
-6. **The project's list asks twice for what was proposed of rules:** about the project and its questions, and for the project alone. What came from a run over a question is held for no project, and would else lead to a page that says "Nothing is proposed here." While the second hasn't come the list says that it is still reading, and where it can't be read, that; the links then lead to the list for no project. *Tradeoff:* one read more.
+6. **The project's list asks twice for what was proposed of rules:** about the project and its questions, and for the project alone. What came from a run over a question is held for no project, and would else lead to a page that says "Nothing is proposed here." While the second hasn't come the list says that it is still reading, and where it can't be read, that; the links then lead to the list for no project, but for a rule itself, whose proposal says for which project it is. *Tradeoff:* one read more.
 7. **A link stands only where a page takes that one up:** none for a proposed figure of no trail, nor for what a document says of a time that a duty fell due.
 8. **Money's and Standard's set-aside acts lose their receipt as the row moves to the list,** where who and when is told at once. Power keeps the row until the list has it. Each as its page did.
 9. **On Standard, closing the form of a proposed rule by its button now empties the kind too.** Before, "Enter a rule" came back with the kind of the proposal chosen, against "nothing is preselected" (`jszacq`).
@@ -36,7 +36,7 @@ Nobody: `of` may be left out, the other contract changes are comments, and `cano
 
 ## Tests
 
-New, in small files of their own, each passed at its first run: `trail-aside` of `substrate/money`; `power-aside`, `money-aside` and `standard-aside` of `ui/subjects` (with `shown.ts`, which draws a page from given readings); `aside-links` of `ui/projects`.
+New, in small files of their own, each passed at its first run (`standard-aside` once more after its reader's mend, with one case more): `trail-aside` of `substrate/money`; `power-aside`, `money-aside` and `standard-aside` of `ui/subjects` (with `shown.ts`, which draws a page from given readings); `aside-links` of `ui/projects`.
 
 Old case changed: `ui/projects/test/aside.test.ts`, the made-up answer of the kind "rules" alone, which is now two reads. No other old case becomes untrue, by reading.
 
