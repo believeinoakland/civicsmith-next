@@ -66,7 +66,8 @@ export type Fault = {
 export type Part = { readonly faults: readonly Fault[]; readonly open: AiWords | null };
 
 /** More was handed in than a job takes. `text` counts characters, of all that is handed in or, with the sentences' numbers
- *  and what the program adds up, shown. The refusal says what was read, so it is told only to the member whose work it is. */
+ *  and what the program adds up, shown. `counts` are those of a rule beside the record, between every two days that the record
+ *  tells of: some 25 days are the most, or 17 where business days are counted too. The refusal says what was read, so it is told only to the member whose work it is. */
 export type JobTooLarge = {
   readonly ok: false;
   readonly code: "job_too_large";
@@ -289,7 +290,7 @@ export type TableRecipe = {
   readonly came: CameOut | null;
   readonly apart: readonly DoneApart[];
   /** What the AI, shown what came out, said of whether it answers the question. `false`: it said no, and gave no change that can
-   *  be carried out, so that `came` is what it said no to. `null` where it wasn't shown or didn't say, and where it changed the
+   *  be read and carried out whole, so that `came` is what it said no to. `null` where it wasn't shown or didn't say, and where it changed the
    *  recipe, for what came out then it isn't shown. */
   readonly stands: boolean | null;
   /** Rows that may be counted twice in `came`, as a line "Total" kept with what it sums up is: each is kept, and its number is as

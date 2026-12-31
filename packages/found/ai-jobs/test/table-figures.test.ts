@@ -160,5 +160,7 @@ test("a member is told that the AI said no to what came out and had nothing bett
   assert.equal(stands({ stands: "no" }), false);
   assert.equal(stands({ stands: "no", of: "A" }), false);
   assert.equal(stands({ stands: "no", r02: "leave" }), null);
+  // Half of a change isn't the one that it gave.
+  assert.equal(stands({ stands: "no", r02: "leave", take: "the mean" }), false);
   assert.equal(stands({ r02: "leave" }), null);
 });

@@ -331,9 +331,13 @@ function takeLater(job: Job, state: State, tried: Ended, reply: string): State {
   const given = new Map<string, JsonValue>();
   const beside = new Map<string, JsonValue>();
   const repairs: Tally = { ...read.repairs };
+  const unusable: string[] = [];
   // One to which nothing was said stays as it stood, and that is no fault.
-  for (const [id, { value: said, repairs: own, findings, open }] of read.items) {
-    if (said === null) continue;
+  for (const [id, { value: said, repairs: own, findings, open, isSaid }] of read.items) {
+    if (said === null) {
+      if (isSaid) unusable.push(id);
+      continue;
+    }
     const mended = job.mend(id, said);
     const all: Tally = { ...own };
     for (const one of mended.repairs) count(all, one);
@@ -352,7 +356,7 @@ function takeLater(job: Job, state: State, tried: Ended, reply: string): State {
   let { chosen } = state;
   const better: string[] = [];
   const weigh = (one: Chosen) => weightOf([...findingsOf(job, now, one).values()].flat().filter(isFlawed));
-  for (const together of job.later?.takes(stood, given) ?? []) {
+  for (const together of job.later?.takes(stood, given, unusable) ?? []) {
     // Only what this reply answered can take a place.
     if (!together.every((id) => versions[id]?.at(-1)?.try === state.try)) continue;
     const other = { ...chosen, ...Object.fromEntries(together.map((id) => [id, (versions[id]?.length ?? 1) - 1])) };

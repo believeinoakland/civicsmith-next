@@ -319,10 +319,10 @@ export function tableRecipe(
         elements: [{ id: STANDS, words: "", form: "", shape: choice(["yes", "no"]) }, ...recipeElements],
       };
     },
-    // What changes is taken together, and only where it is a recipe that can be carried out as well.
-    takes(standing, given) {
+    // What changes is taken together, and only where all of it is usable and makes a recipe that can be carried out as well.
+    takes(standing, given, unusable) {
       const changed = [...given].filter(([id, value]) => id !== STANDS && standing.get(id) !== value);
-      if (given.get(STANDS) !== "no" || changed.length === 0) return [];
+      if (given.get(STANDS) !== "no" || changed.length === 0 || unusable.length > 0) return [];
       return madeBy(new Map([...standing, ...changed])) === null ? [] : [changed.map(([id]) => id)];
     },
   };

@@ -168,8 +168,9 @@ export type Later = {
   readonly asks: (standing: Values) => { readonly said: string; readonly elements: readonly Element[] } | null;
   /** Which of the new answers are to take the place of those that stand: lists of ids of the job's elements. What stands in one
    *  list is taken whole or not at all, and isn't where it has a worse fault than what stood. `given` has only what was
-   *  answered, already put right by `Job.mend`; a list with any other id isn't taken. */
-  readonly takes: (standing: Values, given: Values) => readonly (readonly string[])[];
+   *  answered, already put right by `Job.mend`; a list with any other id isn't taken. `unusable` are the ids to which something
+   *  was said that is no usable answer: where the answers hold only together, what is left of them isn't what the AI meant. */
+  readonly takes: (standing: Values, given: Values, unusable: readonly string[]) => readonly (readonly string[])[];
 };
 
 /** A job, made for one matter. Each of its functions is pure: the same for the same things given, as long as `version` stands. */
