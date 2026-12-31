@@ -5,3 +5,8 @@
 > node --no-warnings tools/build-cache/src/cli.ts check packages/slice/action
 
 ran and passed: packages/slice/action/test/above.test.ts
+ran and passed: packages/slice/action/test/changing.test.ts
+ran and passed: packages/slice/action/test/carrying.test.ts
+ran and passed: packages/slice/action/test/letters.test.ts
+ran and passed: packages/slice/action/test/relied.test.ts
+ran and passed: packages/slice/action/test/removing.test.ts
