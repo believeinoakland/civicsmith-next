@@ -24,13 +24,13 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { type BindingBasis, binds } from "@civicsmith/substrate-norm-binding";
 import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { dutyEnded, type Obligation, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
-import { dateGiven, eventListed, isDayUnfound } from "@civicsmith/substrate-time";
+import { datedFactOf, dateGiven, type Event, eventListed, isDayUnfound } from "@civicsmith/substrate-time";
 import { boundOver, type Span, turnsOn } from "./bound.ts";
 import { endedStated, endOwn } from "./ended.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { measuredPin } from "./measured.ts";
-import { addressGiven, asCarried } from "./quoted.ts";
+import { addressGiven, asCarried, standsCarried } from "./quoted.ts";
 import {
   ASKED_ON,
   BINDING_NOW,
@@ -294,7 +294,7 @@ export async function occurrenceStated(
   // Of a duty the call sees whole, one that it doesn't give is given to nobody.
   if (!read.ok && read.code === "occurrence_unknown") citedAgain(making, at);
   if (held === null || !read.ok || read.value.unread.length > 0) return null;
-  const { obligor, obligee, performance } = held.fields;
+  const { obligor, obligee, performance, due: basis } = held.fields;
   const { source, trigger } = read.value;
   const { due, isDueUnfound, trigger: by, match, triggerRemoved, matchRemoved, derivation } = read.value.occurrence;
   const amounts = amountsBehind(evidencing, making.ctx, read.value);
@@ -316,11 +316,14 @@ export async function occurrenceStated(
   // An uncertain day, between several, is no one day; and one that the passage cited for it was found not to give is no
   // law's or order's, so a published case never tells it as the day on which something was due.
   // canon:8ghvb1 — Undetermined is a first-class answer
+  const isCounted = by.kind === "event" && !("date" in basis && basis.date !== null);
+  const setOff = isCounted ? eventListed(making.state.given.time, making.ctx, by.ref as Id<string>) : null;
+  const isUnfound = isDueUnfound === true || (setOff !== null && isDayUnshown(making, setOff));
   return {
     duty,
     owedBy,
     owedTo,
-    due: own === null && isDueUnfound !== true && "due" in due && !("candidates" in due.due) ? due.due : null,
+    due: own === null && !isUnfound && "due" in due && !("candidates" in due.due) ? due.due : null,
     heldIn,
     ...ended,
   };
@@ -398,16 +401,30 @@ export const isTime = ({ precision, value }: When): boolean => precision !== "ed
 export function daySaid(making: Making, when: When): string | null {
   return isTime(when) ? (daysGiven(when, zoneOf(making) ?? when.zone)?.first ?? null) : when.value;
 }
+/** Whether the passage cited for an event's day was found not to give it, and nothing that the case carries may: that a
+ *  paper outside it does is told by no case. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+function isDayUnshown(making: Making, { when, attestations }: Event): boolean {
+  const { time } = making.state.given;
+  const carried = attestations.filter(({ by, governs }) => {
+    if (governs || !("datedFact" in by)) return governs;
+    const passage = datedFactOf(time, making.ctx, by.datedFact)?.passage;
+    const one = passage === undefined ? null : making.stated(passage.document);
+    return passage !== undefined && one !== null && standsCarried(making, one, passage.extent as Extent);
+  });
+  return isDayUnfound(time, making.ctx, { when, attestations: carried });
+}
 /** An event by its kind, its day and the bodies it concerns, and never by a person, as the timeline tells one, and
- *  whether it was canceled or put off; `null` for one whose standing isn't known. A day that the passage cited for it was
- *  found not to give isn't known. */
+ *  whether it was canceled or put off; `null` for one whose standing isn't known. A day that nothing
+ *  in the case gives (`isDayUnshown`) isn't known. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function eventSaid(making: Making, id: string, at: At): { readonly words: string; readonly isUnheld: boolean } | null {
   const { time } = making.state.given;
   const event = eventListed(time, making.ctx, id as Id<string>);
   legLeft(making, at, event?.removed);
   if (event === null || event.status === null) return null;
-  const when = isDayUnfound(time, making.ctx, event) ? null : dateGiven(event);
+  const when = isDayUnshown(making, event) ? null : dateGiven(event);
   const on = when === null ? null : daySaid(making, when);
   const day = on === null ? UNDATED : ` of ${on}`;
   const bodies = event.concerns.flatMap((one) => {
