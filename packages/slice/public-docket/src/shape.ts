@@ -7,6 +7,8 @@ export interface Shape<T> {
   (value: unknown, at: string): string | null;
   /** Never set: it ties a shape to the type it admits. */
   readonly admits?: T;
+  /** Set on the shape of a field that may be left out. */
+  readonly mayLack?: true;
 }
 
 type Row = Readonly<Record<string, unknown>>;
@@ -36,6 +38,10 @@ export const day: Shape<string> = when(isDay);
 export const dayAt = (instant: Instant, somewhere: "earliest" | "latest"): string =>
   instantAt(Date.parse(instant) + (somewhere === "earliest" ? -12 : 14) * 3_600_000, "second").slice(0, 10);
 
+/** A field that is left out where there is nothing to say: never `null`, so that a text has one spelling. */
+export const leftOut = <T>(shape: Shape<T>): Shape<T> =>
+  Object.assign((value: unknown, at: string) => shape(value, at), { mayLack: true } as const);
+
 export const orNull =
   <T>(shape: Shape<T>): Shape<T | null> =>
   (value, at) =>
@@ -57,13 +63,16 @@ export type Fields<T> = { readonly [K in keyof T]-?: Shape<T[K]> };
 
 export const below = (at: string, name: string): string => (at === "" ? name : `${at}.${name}`);
 
-/** An object with these fields and no other, each its own. */
+/** An object with these fields and no other, each its own, and all of them but those that may be left out. */
 export function object<T>(fields: Fields<T>): Shape<T> {
   const named = Object.entries(fields) as [string, Shape<unknown>][];
   return (value, at) => {
     if (!isRow(value)) return at;
     for (const [name, shape] of named) {
-      if (!Object.hasOwn(value, name)) return below(at, name);
+      if (!Object.hasOwn(value, name)) {
+        if (shape.mayLack) continue;
+        return below(at, name);
+      }
       const bad = shape(value[name], below(at, name));
       if (bad !== null) return bad;
     }
