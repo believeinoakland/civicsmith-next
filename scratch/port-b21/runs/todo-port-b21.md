@@ -47,3 +47,9 @@
 - left (following, filings) READ 4878314bdd; READER of 792b0ffb9b + mend of the same in slice/sweeps going -> b21-left/read-2.md; then pnpm check following filings sweeps, open21.sh left
 - unit 9 PAPER ready (9a run-kinds/answer-check/driver/editions 800 lines; 9b another account 250; 9c n7dwgtf13+nbtmhyvq1 150); only 2 of 5 jobs wired, 3 need acts that don't exist (notices to determinations, analysis-proposals, citing). BLIND READER going -> b21-assistant/paper-read.md, governs; it also writes unit F's contract part
 - nv39mc0m0 BUILT dc41e795b2; READER going (runs found/redaction once) -> b21-hidden/read-1.md; lands with sm-b21-left in one PR if both are ready
+- places: 22 SUITES PASSED at first run; PR 1397, bg.sh lands it
+- left READ TO THE END 358be98e3f (2fc75f720c, f3be6142d5 read by me); types + 3 suites running (left-check.log); then PR with ids nezh5pfq5. Arch told at 41%
+- 21:31 Arch #39: BEGIN NOTHING NEW. Land 1397, then left (nezh5pfq5), then the joined jobs after its last reader, nv39mc0m0 only if ready before 48%. Rest on branches + handover. One line to Arch as each is on main, with canon texts. Prompt for #22 by NEXT-SESSION-PROMPT.md, with item 1337.
+- unit 9 paper READ BLIND: 9c, F (gate + fleet/agent), 9a, 9b READY for #22; b21-assistant/paper-read.md governs, its §7 is F's contract and overrules b21-exchange/paper-read.md §6.1. 9c changes app/plane src/named.ts (shared: tell Port) and may go first. Arch told of the untrue lines in 1329/1330. NOTICES for the three missing acts being raised by a worker.
+- nv39mc0m0 READ TO THE END 439fc9da7 (36a4a46b35 read by me), suite green. Lands WITH left in one PR: after left's suites merge claude/sm-b21-hidden into sm-b21-left; text b21-left/pr-both.md; ids nezh5pfq5,nv39mc0m0
+- 1397 MERGED (places), 3 closed
