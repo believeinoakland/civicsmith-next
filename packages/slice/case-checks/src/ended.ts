@@ -1,7 +1,7 @@
 // What shows that the law or the order behind a cited duty ended before the duty fell due: found in the sight of the
-// project itself, so that it comes out alike whoever asks. Where the whole record tells the end otherwise than that sight, by
-// something not open to all the project, the case says no more than that a record not shown is in conflict with the finding
-// (`conflicts.ts`).
+// project itself, so that it comes out alike whoever asks. Where the whole record tells otherwise than that sight whether
+// the duty was owed, or when, by something not open to all the project, the case says no more than that a record not shown
+// is in conflict with the finding (`conflicts.ts`).
 
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
@@ -18,7 +18,7 @@ import { datedFactOf, type EventId, eventListed } from "@civicsmith/substrate-ti
 import type { At } from "./legs.ts";
 import type { Making } from "./making.ts";
 import { standsCarried } from "./quoted.ts";
-import { ownSight } from "./seen.ts";
+import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
 import { unique } from "./values.ts";
 
@@ -120,15 +120,16 @@ export type LawApart = {
   readonly unseen: boolean;
   readonly end: EndToldOtherwise | RuleToldOtherwise;
 };
-/** A cited duty of whose end that is so: where it is cited, and what the case calls it. */
+/** A cited duty of which that is so: where it is cited, and what the case calls it. */
 export type EndApart = At & LawApart & { readonly duty: string };
 type Occurring = Extract<LegTarget, { readonly kind: "occurrence" }>;
 /** One name for a duty as it fell due once: nothing of what tells its end is in it. */
 export const endKey = ({ obligation, occurrence }: Pick<Occurring, "obligation" | "occurrence">): EndUnshown =>
   `${obligation} ${occurrence}` as EndUnshown;
 /** The end of a cited duty's law or order as the project's own sight has it, `null` for none, as the case states it whoever
- *  asks; what tells it otherwise is kept for `conflicts.ts`, once for a finding, since one may cite a duty in both roles and
- *  an owner acknowledges it by the finding and the duty. */
+ *  asks. Whatever else tells otherwise whether the duty was owed, or when, as that its law began later or that its event was
+ *  on another day (`apart` of `dutyBehind`), or tells that end otherwise, is kept for `conflicts.ts`, once for a finding,
+ *  since one may cite a duty in both roles and an owner acknowledges it by the finding and the duty. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export async function endOwn(
@@ -142,17 +143,22 @@ export async function endOwn(
   const { obligation, occurrence } = target;
   const asked = { obligation, occurrence, asOf };
   const { evidencing, whole: ofAll } = state.given;
-  const seen = async (sight: CallContext): Promise<End> => endOf(await dutyBehind(evidencing, sight, project, asked));
-  const [own, whole, mine] = [await seen(ownSight(state, project)), await seen(ofAll()), await seen(ctx)];
+  const seen = async (sight: CallContext) => {
+    const read = await dutyBehind(evidencing, sight, project, asked);
+    return { end: endOf(read), apart: read.apart };
+  };
+  const { end: own } = await seen(ownSightOfRules(state, project));
+  const [whole, mine] = [await seen(ofAll()), await seen(ctx)];
+  const isApart = ({ end, apart }: typeof whole): boolean => apart || isOtherwise(own, end);
   const key = endKey(target);
   const isKept = making.endsApart.some((one) => one.key === key && one.question === at.question);
-  if (isOtherwise(own, whole) && !isKept) {
-    const unseen = !isOtherwise(own, mine);
+  if (isApart(whole) && !isKept) {
+    const { end } = mine;
     const last =
-      unseen || mine === null || mine === "met"
+      end === null || end === "met" || !isOtherwise(own, end)
         ? null
-        : { day: mine.lastDay, exact: mine.exact, of: openedBy(endFound(making, source, mine.lastDay, ctx)) };
-    making.endsApart.push({ ...at, key, duty, unseen, end: { leg: at.leg, last } });
+        : { day: end.lastDay, exact: end.exact, of: openedBy(endFound(making, source, end.lastDay, ctx)) };
+    making.endsApart.push({ ...at, key, duty, unseen: !isApart(mine), end: { leg: at.leg, last } });
   }
   return own === "met" ? null : own;
 }
@@ -165,7 +171,7 @@ export function isStillApart(state: State, project: Id<string>, obligation: stri
   const { obligations, whole } = state.given;
   const held = obligationOf(obligations, whole(), obligation, today);
   if (!held.ok || held.value.withdrawn !== null) return true;
-  const [own, all] = [ownSight(state, project), whole()].map((sight) =>
+  const [own, all] = [ownSightOfRules(state, project), whole()].map((sight) =>
     dutyEnded(obligations, sight, obligation, today),
   );
   return own?.lastDay !== all?.lastDay;
@@ -182,7 +188,7 @@ export function endedStated(
   { lastDay, exact }: SourceEnded,
   source: ObligationFields["source"],
 ): Pick<CitedOccurrence, "ended"> {
-  const found = endFound(making, source, lastDay, ownSight(making.state, making.project));
+  const found = endFound(making, source, lastDay, ownSightOfRules(making.state, making.project));
   const shown = (found?.from ?? []).flatMap(({ document, extent }) => {
     const one = making.stated(document);
     return one !== null && standsCarried(making, one, extent) ? [{ id: document, stated: one.stated }] : [];

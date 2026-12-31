@@ -50,7 +50,7 @@ import {
   UNTOLD_HERE,
   WITHDRAWN,
 } from "./said.ts";
-import { ownSight } from "./seen.ts";
+import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
 import { accessOf, passagesOnly } from "./unfree.ts";
 import { asJson } from "./values.ts";
@@ -276,8 +276,8 @@ const forceLeft = (read: Obligation["inForce"]): readonly RemovedNote[] =>
 /** One occurrence of an obligation, read as of the instant the case is prepared. One whose law or order ended first, by
  *  what is open to all the project, never fell due: no day is given of it, as of one whose event was canceled, and that it
  *  ended is said with what shows it. One that was excused keeps the day it was due. One
- *  that only something not open to all the project takes away, its law having ended before the day that set it running, is
- *  stated as the project's own papers have it (`dutyBehind` of `slice/case-evidence`), beside that conflict (`endOwn`). */
+ *  that only something not open to all the project takes away, or gives another day, is stated as the project's own papers
+ *  have it (`dutyBehind` of `slice/case-evidence`), beside that conflict (`endOwn`). */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export async function occurrenceStated(
@@ -445,7 +445,7 @@ export function derivedMark(
   { target, ended }: { readonly target: Of<"derived_connection" | "occurrence">; readonly ended: boolean },
 ): Sha256Hex | null {
   const { given } = state;
-  const [whole, own] = [given.whole(), ownSight(state, project)];
+  const [whole, own] = [given.whole(), ownSightOfRules(state, project)];
   const today = instantAt(given.clock.now(), "second").slice(0, 10);
   const marked = (value: unknown) => state.under(project, `derived ${canonicalJson(asJson(value))}`);
   const dutyStands = (id: string) => {
