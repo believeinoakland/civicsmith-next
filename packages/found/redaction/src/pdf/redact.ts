@@ -5,6 +5,7 @@
 import { type PdfReading, readPdf } from "@civicsmith/found-formats-pdf";
 import type { Extent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
+import { isCalled, mayBeCalled } from "../called.ts";
 import { pictureTells } from "../details.ts";
 import type { Asked } from "../places.ts";
 import { bytesOf, concat, digestOf, latin1 } from "../platform.ts";
@@ -639,18 +640,35 @@ async function dropAnnotations(
   return left;
 }
 
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 function removeFields(g: Graph, fields: ReadonlyMap<number, string>, passages: Passages): void {
-  const packet = g.get(g.dict(ref(g.root))?.Metadata);
+  if (!fields.size) return;
+  const second = namesIn(g.get(g.dict(ref(g.root))?.Metadata));
+  const listed = Object.keys(g.info ?? {});
+  const gone = new Set<string>();
   for (const [index, field] of fields) {
-    const said = g.info && field in g.info ? g.info[field] : undefined;
-    // The second record of a file's properties never stays, so a property only it states is gone with it.
-    if (said === undefined && !(isStream(packet) && latin1(packet.raw).includes(field)))
+    // The second record never stays, so what only it states is gone with it; what the list states too goes from there.
+    if (!listed.includes(field) && (!second.has(field) || listed.some((name) => mayBeCalled(name, field))))
       throw noPlace("place_absent", index);
-    if (said === undefined) continue;
-    passages.add(index, textOf(g.get(said)) ?? "", false);
-    delete g.info![field];
+    for (const name of listed) {
+      if (!isCalled("pdf", name, field)) continue;
+      passages.add(index, textOf(g.get(g.info![name]!)) ?? "", false);
+      gone.add(name);
+    }
   }
+  // Taken out together, since two places may name one property.
+  for (const name of gone) delete g.info![name];
 }
+
+/** The names a PDF's second record gives what it states, in its elements and their attributes. */
+const namesIn = (packet: Obj): ReadonlySet<string> =>
+  new Set(
+    isStream(packet)
+      ? [...latin1(packet.raw).matchAll(/<(?:[\w.-]+:)?([\w.-]+)(?=[\s/>])|\s[\w.-]+:([\w.-]+)\s*=/g)].map(
+          ([, element, attribute]) => (element ?? attribute)!,
+        )
+      : [],
+  );
 
 // Whether the file was saved more than once: each time adds an index of its own, and a file laid out for the web has two
 // from one. The bytes are searched where they are, since a large file as text would be held a second time.
