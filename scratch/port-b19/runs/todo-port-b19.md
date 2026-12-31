@@ -29,3 +29,5 @@
 - Port: nxy87nzpv on claude/br-provision-out touches norms (portionOf, readNorm; cuts four canon lines of the contract), norm-binding provisionsOf, norm-answers versionOn+normThen, ui/subjects standard.ts + standard-provisions.ts. Our aside touches standard.ts too: told Port.
 - Port: its br-provision-out goes OVER our versions branch: TELL IT THE COMMIT once versions is read to the end; canon lines of VersionInForce/inForce are ours to cut
 - stale READ, ready with F1-F7; builds after joint 40; asked Port for the 22 lines in substrate/obligations; builder raises a flaw on case-checks moved.ts:548
+- Port AGREES to stale's 22 lines in substrate/obligations after joint 40 (contract 99,935 bytes: room first); the case-checks moved.ts:548 flaw: raise after checking none stands
+- aside BUILT aa9cea9ab9 (0 needless runs; ndv3ngsqk raised on ui/ai, stays open); READER 1 going -> b19-aside/read-1.md; then merge into the joint
