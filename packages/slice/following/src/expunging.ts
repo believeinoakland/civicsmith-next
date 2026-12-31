@@ -98,7 +98,8 @@ function followGone(of: Expunging, kept: KeptFollow) {
   // What an AI wrote beneath of its own goes by itself (`restGone`), what a member made theirs of it here.
   let isTaken = isAny;
   for (const held of beneath) {
-    const rest = isResting(held) ? restOf(held, false) : null;
+    // Why the member set it aside is their own, and goes by the follow's hold.
+    const rest = isResting(held) ? restOf(held, held.aside?.by === ctx.caller) : null;
     if (rest !== null && isSame(rest, held)) continue;
     const from = replaced(of, held, rest);
     if (!from.ok) return from;
