@@ -83,8 +83,9 @@ export type ToolUse =
 // canon:0gw5ah — A plan of where to look is a proposal, never a fetch
 export const PART_USES: { readonly [P in AiPart]: readonly ToolUse[] } = PART_USESImpl;
 /** What some words are of, or a proposal names, by which it is judged who may see them: each document; each other thing
- *  the record holds; and each act or thing of a project's own work, by its id, with the project. Where all three are
- *  empty, as of a look that found nothing, they are judged by what the run is over. */
+ *  the record holds, or a document held no more that was limited to projects, by who could see it as it went; and each
+ *  act or thing of a project's own work, by its id, with the project. Where all three are empty, as of a look that found
+ *  nothing, they are judged by what the run is over. */
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 // canon:m3nb22 — A count is a disclosure
 export type WordsOf = {
