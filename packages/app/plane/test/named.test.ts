@@ -25,7 +25,7 @@ const LIMITS: { readonly [id: string]: readonly Id<string>[] } = {
   [LIMITED]: [A],
   [BOTH]: [A, B],
   [LATE]: [A],
-  [NORM]: [A],
+  [NORM]: [A, B],
 };
 const KNOWN: Known = {
   isHeld: (one) => one === HELD,
@@ -42,36 +42,35 @@ const KNOWN: Known = {
 const of = (answered: JsonValue) => named(KNOWN)({}, answered);
 
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
-test("words of a table that rests on a limited paper gone long ago are of the projects that the paper was limited to", () => {
+test("words of a table that rests on a limited paper gone long ago are of that paper, among the things", () => {
   assert.deepEqual(of({ table: OF_LIMITED }), {
     documents: [HELD],
-    things: [],
-    work: [{ project: A, what: LIMITED }],
+    things: [LIMITED],
+    work: [],
   });
   assert.deepEqual(of({ table: OF_OPEN }), { documents: [HELD], things: [], work: [] });
-  // Of each of several, though the table was made in one of them: another may be kept from AI.
+  // One limited to several is named once, beside the project that the table was made in.
   assert.deepEqual(of({ table: OF_BOTH }), {
     documents: [],
-    things: [],
+    things: [BOTH],
     work: [
       { project: A, what: OF_BOTH },
       { project: A, what: BOTH },
-      { project: B, what: BOTH },
     ],
   });
 });
 
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-test("so are words that name such a paper or a norm outright, and one just removed is named beside", () => {
+test("so are words that name such a paper outright; a norm's are of each project it was limited to; and a paper just removed is named beside", () => {
   assert.deepEqual(of([HELD, LIMITED, NORM]), {
     documents: [HELD],
-    things: [],
+    things: [LIMITED],
     work: [
-      { project: A, what: LIMITED },
       { project: A, what: NORM },
+      { project: B, what: NORM },
     ],
   });
-  assert.deepEqual(of(LATE), { documents: [LATE], things: [], work: [{ project: A, what: LATE }] });
+  assert.deepEqual(of(LATE), { documents: [LATE], things: [LATE], work: [] });
 });
 
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
