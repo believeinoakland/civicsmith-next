@@ -22,9 +22,11 @@ From the first internal walk: findings F16, F18, F19, D30, E10 and E22, and part
 - `substrate/time` `isDayUnfound` -> none: `substrate/obligations`, `slice/filings`, `slice/case-checks` and `slice/determinations` ask it here, for a letter's day of an act and a case's connection too.
 - `substrate/time` `DayReader`, `registerDayReader` -> none: `app/plane` fills the slot here.
 - `substrate/time` `ownDaysOf`, `statedOrder` -> none: a day that its passage was found not to give is none of its document's own, as one marked stale; whoever asks them takes the answer as it comes.
+- `substrate/time` `TeamEvent`, `TeamDocument` -> none: `substrate/calendar` takes `isDayUnfound` here, and a day found not to be in its passage is none on which a document says it was published.
 - `substrate/time` * -> none: comments made shorter, which promise the same.
 - `substrate/norms` `InForceReason` -> `ui/subjects`: where `boundNotStated` has `lastKnown`, say that day (`screen.standard.last-known`). `ui/matter` does here.
 - `substrate/norms` `InForceReason`, `inForce`, `versionInForce`, `inForceTurns` -> none: on the one day a version is stated to start it is in force though no end is stated, and the day after is one on which it turns; whoever asks takes both as they come.
 - `substrate/norms` * -> none: comments made shorter, which promise the same.
 - `substrate/dataset-forms` * -> `ui/subjects`: an empty reason or decision whose `reason_said` or `decision_said` is `not_found` or `not_checked` is told by that word of `acts-table`, as `none_stated` is.
 - `substrate/dataset-forms` * -> none: `substrate/like-cases` counts such an act apart already, as `reason_not_told` or `ending_not_told`.
+- `substrate/calendar` `StageUndetermined`, `LateStageMeasure` -> none: a stage timed from an event whose day its passage was found not to give is undetermined (`anchor_undated`, whose words in `edge/words` say so now), never overdue, and bears out no lateness.

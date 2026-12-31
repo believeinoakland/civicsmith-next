@@ -1232,7 +1232,7 @@ export const timeline: Op<
  *  they say it concerns; and the events it answers, by a standing relation resting on such an attestation. An event
  *  among `concerns` and `answers` is named, as it stands, only where the whole team sees it too; `namesUnseen` says
  *  that by such an attestation it also concerns or answers an event the whole team does not see, which any member may
- *  read there, so that it is never taken for one that names none. `dateGiven` takes it.
+ *  read there. `dateGiven` takes it. `isDayUnfound`: as that of this name says of an event, by such attestations.
  *
  *  `putOffFrom` is each day it was put off from, once, the earliest first, by every status that such an attestation
  *  states and that puts it off (`postponed`, `rescheduled`), not by the latest alone. The day it gives now (`dateGiven`)
@@ -1247,10 +1247,11 @@ export type TeamEvent = Pick<Event, "id" | "status" | "putOff" | "when" | "conce
   readonly putOffFrom: readonly AsJson<DateTime>[];
   readonly answers: readonly EventId[];
   readonly namesUnseen: boolean;
+  readonly isDayUnfound?: true;
 };
 
 /** A document open to the whole team: the dates it states that it was published on (its dated facts of that kind, one a
- *  later reading no longer gives among them), each as the band it is; and the standing events it attests, by an
+ *  later reading no longer gives among them, and none that its passage was found not to give), each as the band it is; and the standing events it attests, by an
  *  attestation open to every member that rests on a dated fact of it or cites a passage of it. */
 // canon:m3nb22 — A count is a disclosure
 export type TeamDocument = {
@@ -1272,8 +1273,7 @@ export type TeamTime = {
   readonly document: (id: Id<string>) => TeamDocument | null;
 };
 
-/** Takes the handle and the call's context, and answers time as the whole team sees it, whoever calls and whatever they
- *  see besides. Made for one reading and never kept, since it reads each document's limits once. A reader that sets
+/** Takes the handle and the call's context, and answers time as the whole team sees it, whoever calls. Made for one reading and never kept. A reader that sets
  *  `TeamEvent.putOffFrom` beside days counted in other zones than the team's names those (`zones`, none by default); they
  *  change nothing else. */
 // canon:m3nb22 — A count is a disclosure
