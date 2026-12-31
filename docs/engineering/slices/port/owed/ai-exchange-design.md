@@ -481,6 +481,20 @@ With the other four questions Bob agrees with the key on 11 of 18.
 
 **What follows,** *decided by the session (item [1345](../../../../harvest/rulings/1345.md)):*
 1. The two keys are mended. Where an exception decides, the fact that shows the exception is what is needed; what was done may stand beside it and isn't asked for. That takes the place of what §20 decided on its first three misses.
-2. The five papers are set aside in the records of the runs. No question is asked again for it, and no figure of §16 to §20 is reckoned anew: they stand under §21.
-3. A key that is a judgment needs two people who don't see each other's answers. Who the second is, Bob is asked in `qtfhtws0z`.
+2. The five papers were set aside until he had looked at them again (below). No figure of §16 to §20 is reckoned anew but for the one named there: they stand under §21.
+3. A key that is a judgment needs a person who answers blind, and a second look at what differs (below).
 4. **What a word of a claim means is the member's to say, and not the AI's to guess.** An AI that was asked for second readings named them where there are none (§17), so it isn't asked. When a member changes the label of one paper because they mean a word otherwise, they can say so in the claim's remarks, and the other papers are then judged again by it. To be drawn on paper with evidence's act (`nr48trbre`).
+
+**His second look** (item [1347](../../../../harvest/rulings/1347.md)). He then saw the key, the models' answers and the session's thinking beside his own, and settled all seven differences: his answer counts on three, the key's on four. So 15 of the 18 keys stand.
+
+| Of 14 papers, right by what he settled | |
+|---|---|
+| Opus, and the key | 13 |
+| Haiku | 10 |
+| Bob's first answers | 10 |
+| Luna | 7 |
+
+1. **The keys were better than his first answers made them look:** one of 14 papers was wrong, a loan paid within its days of grace, which counts as on time. Opus shares that mistake with the key, and so do Haiku and Luna. In the run of §18 to §20 that makes one paper more wrong for each: Opus 1 of 537, Haiku 4, Luna 22. Haiku stays within 1 in 60.
+2. **A mistake that every model makes shows only to a person who answers blind.** Asking models where they differ would never have found it.
+3. **A person's first answer isn't a key either.** One of his was a misreading of the claim. What makes a key is the blind answer and then the second look, with reasons on both sides. The second look isn't blind, and leans to what is argued there.
+4. **So one person in two steps may do** where two people were asked for. It is before him as `qdb2p2b4g`.

@@ -49,7 +49,7 @@ A part holds at most 28 documents, 64,000 characters and 8 points. The 120 sente
 - **Cut:** the AI gets only the open sentences, each with its neighbors, as "asked again" shows them today. The limit of 120 then counts what is shown, not the edition. Most amended ordinances should then fit (a guess).
 - **If more is open:** groups run from one unchanged sentence to the next. Likeness of words brings in candidates from elsewhere. Section numbers come second: one new section shifts the rest.
 - **Joined:** the program's labels stand. A pair that one group names goes before "gone" or "new" from a group that didn't see the other sentence. What is still gone or new in different groups is asked about once more, together.
-- **A part failed:** its sentences have no label, and none elsewhere is called gone or new if its likeliest partner is among them.
+- **A part failed:** its sentences have no label, and nothing in any part is called gone or new (item 1344 (2); so built).
 - **New risk:** a sentence both moved far and wholly reworded is called gone and new.
 
 ### Working from a table
@@ -67,7 +67,7 @@ A part holds at most 28 documents, 64,000 characters and 8 points. The 120 sente
   1. **Find.** Every piece of rule and record is read with the points: "which sentences bear on each point, or could except it, define its words or change its time?"
   2. **Judge.** Today's question, with the sentences found and their neighbors.
 - **A far-off exception** is kept in three ways: the finder reads every sentence; the program adds each one with "except", "unless", "notwithstanding", "does not apply" or "waive", and each that names a section shown or is named by one; and the 24 nearest by words are added. Nearness alone missed the right sentence for 7 of 116 points.
-- **Days:** only those in the sentences shown are counted against each other. Over 300 counts, fewer points go into a part.
+- **Days:** only those in the sentences shown are counted against each other. Over 300 counts the job is refused, with the number: parts by points don't make them fewer (so built).
 - **A part failed:** if it was a piece of the rule, no point gets a label, since an exception may stand there. If of the record, no point is "open", and the piece is named beside the others.
 - **New risk:** the finder passes over an exception that has none of those words and matters only by a fact of the record.
 
