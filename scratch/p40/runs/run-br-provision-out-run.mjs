@@ -24,9 +24,11 @@ const LIST = [
   ["slice/case-preparation", "preparing-later"],
   ["edge/words"],
   ["ui/assets", "scrolls"],
+  ["ui/entry", "setup-signed-out"],
   ["ui/action", "rule-otherwise", "send", "counsel", "way-there"],
   ["ui/matter", "plan-aside", "no-address"],
   ["ui/subjects", "withdrawn-provisions", "provisions"],
+  ["app/plane", "named"],
 ];
 const file = `${out}/state.json`, done = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
 const log = (s) => appendFileSync(`${out}/progress.txt`, `${new Date().toISOString().slice(11, 19)} ${s}\n`);

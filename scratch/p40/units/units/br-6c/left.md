@@ -34,3 +34,6 @@ Each: its new or changed file by `pnpm -w once`, then its one `pnpm check`.
 
 ## Elsewhere
 - S/p18/runs/parse.mjs refuses packages/slice/standing-acts/src/expunge.ts:322, `for (const of of [...])`. origin/main hasn't that line, but claude/br-provision-out (25420ff5) and so this branch have it: Node can't load that module until main is merged in or it is mended there. Not this unit's; no notice was raised.
+
+## Added by reading 1 (300f5d8401), for the ONE list of runs
+slice/case-checks test/undone.test.ts; slice/success-records test/undone-unseen.test.ts; ui/case test/undone.test.ts; and changed again: slice/case-document and ui/published test/undone.test.ts, ui/matter test/matter.test.ts.

@@ -3,6 +3,8 @@ A case can state that the office itself undid the act, as Bob's item 1099 has it
 - An outcome that nothing in the case shows brings none of the papers of its breach (`nypft64td`).
 - The page no longer puts the day on which a member recorded a cure or a harm put right before it, as if it were the day of either; it says that a member recorded it on that day.
 - What a statement on a rule's open words says of the purpose of a bylaw, a charter, a regulation or an article is shown to the publisher, as it was of a law.
+- The day of the office's document is told as that document's, and never as the day on which the act was undone.
+- An owner who may not see that document can't prepare a case that leaves the undoing out: the case waits for one who may, and names nothing.
 
 To tell Bob: whose word it is that the document is the office's own (the team's); that a covered passage may stand with its cover in sight, but never a covered day; and that a document dated by a month or a year alone counts inside the team and not in a case.
 

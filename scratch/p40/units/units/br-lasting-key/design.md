@@ -1,3 +1,15 @@
+> **As built (31 December 2026), where it differs from this paper; what is below is corrected by these lines.**
+> 1. **The two rights' ids stay out** (Arch, 31 December): `RIGHTS` in `fleet/keyholder/src/lasting-key.ts`, both `null`. `release.mts` refuses nothing for it. Cloudflare's page opens with the name alone filled in, and the steps name both rights as if nothing were.
+> 2. **"Edit" is proved after all,** without writing: a DELETE by an id drawn at random, once in the list of the gateway's provider keys and once in the store's. With the rights chosen by hand, "Read" in place of "Edit" is a likely slip. Only a 401 or 403 there refuses the key.
+> 3. **The order of trying:** verify, the gateway, its right, custom providers, the store, its right; what changes anything (making the store, `PUT` of the gateway) comes last.
+> 4. **The settings aren't read back after the `PUT`:** there is nothing to do with a difference. Each setting that the update's page lists is sent back as it was read.
+> 5. `LastingKeyState` has `name` where a key is held or ended, and `ended` has no `since`: for one that lapsed or doesn't open there is no honest instant.
+> 6. `LastingGiveCode` has `store-refused` too, for a refusal that isn't a right's; `KeyGiveCode` has `lasting-key-absent`, for a lasting key that ended while an AI key's form was open.
+> 7. **A pasted key:** what an act cut short left at the place is cleared before the next secret is made; a 5xx or no answer to the second request leaves the secret (the gateway may know it), a refusal takes it away. Where Cloudflare names another `secret_name` than ours, all is undone and refused.
+> 8. **The smaller key can't look up a custom provider's id,** so where the gateway names secrets by `internal_id`, keys of listed providers the gateway doesn't know by itself are refused with it. The words of the smaller key say so.
+> 9. `beginKeyStore` refuses with `key_store_not_installed` where the copy has no gateway or no keyholder.
+> 10. On the page of an AI that isn't listed the steps stand below the form, and the save waits behind "Go on without it".
+
 # br-lasting-key: the team makes the keyholder's lasting Cloudflare key (item 1301)
 
 A paper. No code was written and no test run. Read on `main` at 47f2a196; `claude/br-provision-out` changes none of these packages but `edge/words`, in other files' lines. Line numbers are `main`'s. "Decided" marks a technical choice of this paper, each with its reason.
