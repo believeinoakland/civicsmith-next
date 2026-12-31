@@ -2208,6 +2208,12 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1345** [What follows from Bob's blind judgments of 18 test questions](rulings/1345.md). 31 December, a session, under Bob's delegation
 - **1346** [Only a member named to read a source's stored detail records that the source agreed to its being shown](rulings/1346.md). 31 December, Bob
 - **1347** [Bob settled the seven test questions on which he and the key differed](rulings/1347.md). 31 December, Bob
+- **1348** [A certificate that an office handed to a member counts as the office's word once a second member agrees](rulings/1348.md). 31 December, Bob
+- **1349** [A litigation hold goes by what the dispute is about](rulings/1349.md). 31 December, Bob
+- **1350** [Evidence and rules wait for people's judgments, and the next AI run is on tables and editions alone](rulings/1350.md). 31 December, Bob
+- **1351** [What rests on a paper that is gone is told to whoever could see the paper as it went](rulings/1351.md). 31 December, a session, under Bob's delegation
+- **1352** [A session is refreshed at 50% of its context](rulings/1352.md). 31 December, Bob
+- **1353** [Opus is asked the new test questions first, on the subscription](rulings/1353.md). 31 December, Bob
 
 ### Leaning, not yet firm
 
