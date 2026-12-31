@@ -217,4 +217,37 @@ export const Cases = casesObject({
       assert.equal(await removes(), "accepted");
       assert.deepEqual(kept("Zanzibar"), [false]);
     },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:m3nb22 — A count is a disclosure
+  "an account that a member took in part, removed by its proposal's id by whoever isn't told its notes, leaves them to a hold elsewhere":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.document(LETTER);
+      const question = await asked(w, "Was the port billed once?");
+      const [supports] = legsOn(document, "Zanzibar wrote it.");
+      assert.ok(supports !== undefined);
+      const against = { ...supports, rests: { document, place: paragraph(0) }, role: "cuts_against" } as const;
+      const proposal = await suggested(w, "ai", question, [supports, against], { name: "Part" });
+      const { proposal: content } = proposed(question, legsOn(document, "The clerk wrote it."), { name: "Part" });
+      await w.done("ann", acceptSuggestedVersion, { proposal, taken: { uptake: "edited", content } });
+      w.here.blind.add("bo");
+      assert.deepEqual(await told(w, "bo", question), [["Part", null]]);
+
+      const removes = async (who: "ann" | "bo", ...versions: readonly string[]) =>
+        w.refused(who, expungeFromQuestion, {
+          ...{ question, seen: (await w.read(question)).seen, reason: "It is secret." },
+          places: versions.map((version) => ({ at: "version", version }) as const),
+          ground: { ground: "confidential" },
+        });
+      const isKept = () => JSON.stringify(TABLES.map(w.rows)).includes("Zanzibar");
+      w.here.hold = "elsewhere";
+      assert.equal(await removes("ann", proposal), "hold_in_place");
+      assert.equal(await removes("bo", proposal), "accepted");
+      assert.deepEqual([await told(w, "bo", question), isKept()], [[], true]);
+      assert.equal(await removes("bo", proposal), `nothing_there, version ${proposal}`);
+      w.here.hold = false;
+      assert.equal(await removes("ann"), "accepted");
+      assert.equal(isKept(), false);
+    },
 });

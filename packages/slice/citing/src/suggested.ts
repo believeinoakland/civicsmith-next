@@ -38,6 +38,9 @@ export type Account = {
   readonly derivedFrom: string | null;
   readonly drafted: DraftMark | null;
   readonly legs: readonly HeldLeg[];
+  /** Whether what a member removed would have taken it whole, but for what a hold elsewhere in the team keeps of the AI's
+   *  words: from then on it is told only to whoever may be told all of those. */
+  readonly isLeft?: boolean;
 };
 export type Suggested = Account & {
   readonly n: number;
@@ -268,6 +271,12 @@ export function keepSuggested(tx: Transaction, one: Omit<Suggested, "n" | "aside
     sql`INSERT INTO ${SUGGESTED} (proposal, question, request, run, over_project, held_to, by_actor, machine, at, sent, account) VALUES (${one.proposal}, ${one.question}, ${one.request}, ${one.run}, ${one.over}, ${one.isHeldTo ? 1 : 0}, ${one.by}, ${one.machine ? 1 : 0}, ${one.at}, ${sent}, ${account})`,
   );
 }
+/** Keeps of an account that it is left so, as `Account` has it. */
+export const leaveSuggested = (tx: Transaction, proposal: WorkProposalId): void =>
+  void runIn(
+    tx,
+    sql`UPDATE ${SUGGESTED} SET account = json_set(account, '$.isLeft', json('true')) WHERE proposal = ${proposal}`,
+  );
 /** Lets an account go, once the question holds it; of one that had been set aside both acts stay, and one of which an
  *  owner said whether it speaks against a claim stays as it was suggested. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
