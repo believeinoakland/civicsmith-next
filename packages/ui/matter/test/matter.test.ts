@@ -310,7 +310,7 @@ test("of a rule whose answers are withheld the page tells no outcome, no reading
   for (const told of [
     "screen.matter.reads-",
     "outcomes-had",
-    "72000",
+    "72,000",
     "not_followed",
     "screen.matter.asked-for-it",
     "INQ-2",

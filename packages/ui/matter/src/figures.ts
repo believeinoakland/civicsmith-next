@@ -8,6 +8,8 @@ type FigureHeld = {
   readonly sign?: string;
   readonly unit?: string;
   readonly currency?: string;
+  readonly precision?: string;
+  readonly approximate?: boolean;
   readonly asRead?: string;
 };
 
@@ -29,13 +31,16 @@ function currencyMark(currency: string): string {
   }
 }
 
-/** A figure in full, with its sign, its currency or its unit: never rounded here. Of the currency alone the sign is the
- *  browser's: its digits stay as the record holds them. */
+/** A figure in full, with its sign, its currency or its unit: never rounded here, and one given as about so much with "≈"
+ *  before it. Of the currency alone the sign is the browser's: its digits stay as the record holds them. A range's two
+ *  ends carry their own signs. */
 export function figureText(held: FigureHeld): string {
-  const { value, low = "", high = "", sign, unit, currency } = held;
+  const { value, low = "", high = "", sign, unit, currency, precision, approximate } = held;
   const mark = currency === undefined ? "" : currencyMark(currency);
-  const amount = (digits: string): string => `${mark}${grouped(digits)}`;
+  const amount = (digits: string): string =>
+    digits.startsWith("-") ? `−${mark}${grouped(digits.slice(1))}` : `${mark}${grouped(digits)}`;
+  const about = approximate === true || precision === "approximate" ? "≈ " : "";
   const amounts =
     value === undefined ? `${amount(low)} – ${amount(high)}` : `${sign === "-" ? "−" : ""}${amount(value)}`;
-  return `${amounts}${unit === "percent" ? "%" : unit === undefined ? "" : ` ${unit}`}`;
+  return `${about}${amounts}${unit === "percent" ? "%" : unit === undefined ? "" : ` ${unit}`}`;
 }

@@ -129,6 +129,9 @@ test("a sum of money is written as a reader writes it, with every digit the reco
   assert.equal(figureText({ low: "1200", high: "1500", currency: "EUR" }), "€1,200 – €1,500");
   assert.equal(figureText({ value: "1200", currency: "CHF" }), "CHF 1,200");
   assert.equal(figureText({ value: "5", unit: "percent" }), "5%");
+  // The two ends of a range carry their own signs, and what was given as about so much is told as that.
+  assert.equal(figureText({ low: "-1200", high: "300", sign: "-", currency: "USD" }), "−$1,200 – $300");
+  assert.equal(figureText({ value: "40", sign: "+", precision: "approximate" }), "≈ 40");
 });
 
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
