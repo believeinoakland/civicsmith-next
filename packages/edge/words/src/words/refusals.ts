@@ -846,6 +846,10 @@ export const REFUSALS = {
     "Name at least one active member.",
   ],
   source_unknown: ["There is no such source that you can see.", "Choose one of the sources offered."],
+  source_link_unknown: [
+    "Nothing of that kind is said of this source that you may read.",
+    "Open the page again to see what is there now.",
+  ],
   administrator_needs_vote: [
     "This member is an administrator. One is removed by a vote of all administrators.",
     "Start a vote.",

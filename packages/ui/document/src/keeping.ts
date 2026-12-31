@@ -89,7 +89,8 @@ function cameOf(attested: NonNullable<Memory["attested"]>): View {
     case "failed":
       return turnedAway(
         said(attested.kind === "timestamp" ? "screen.document.timestamp-failed" : "screen.document.archive-failed"),
-        space, said(codeWord("fetch", attested.why)),
+        space,
+        said(codeWord("fetch", attested.why)),
       );
     case "paced":
       return row({

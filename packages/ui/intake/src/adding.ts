@@ -9,6 +9,7 @@ import type { CaptureOutcome, CaptureRequest, FileStated, PageAs, UploadOpen } f
 import type { SourceLogin } from "@civicsmith/intake-member-sign-ins";
 import type { SourcePartStanding } from "@civicsmith/intake-source-parts";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
+import type { ContentPage, ObservationShown } from "@civicsmith/slice-content";
 import type { Looked } from "@civicsmith/slice-operations";
 import type { InquiryPage, QuestionListed, QuestionShown } from "@civicsmith/slice-question-reading";
 import {
@@ -26,7 +27,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { isQuestion, projectNamed, type Turned } from "./parts.ts";
+import { isQuestion, projectNamed, type Turned, type WithProjects } from "./parts.ts";
 
 export type Reads = {
   readonly from: QuestionShown;
@@ -38,6 +39,8 @@ export type Reads = {
   readonly logins: readonly SourceLogin[];
   readonly uploads: readonly UploadOpen[];
   readonly parts: SourcePartStanding;
+  /** What the member recorded of what they saw or heard, newest first. */
+  readonly accounts: WithProjects<ContentPage<ObservationShown>>;
 };
 
 export type Way = "address" | "file" | "saw";
@@ -68,6 +71,7 @@ export type Memory = {
   readonly filed: Captured | AlreadyHeld | null;
   readonly relays: "none" | "named" | "unnamed";
   readonly recorded: boolean;
+  readonly turnedAccounts: Turned;
 };
 export const UNBEGUN: Memory = {
   way: "address",
@@ -88,6 +92,7 @@ export const UNBEGUN: Memory = {
   filed: null,
   relays: "none",
   recorded: false,
+  turnedAccounts: [],
 };
 export type Adding = ScreenView<Reads, Memory>;
 

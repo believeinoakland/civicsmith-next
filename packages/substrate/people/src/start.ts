@@ -34,6 +34,7 @@ import {
   linkSourceToPersonRun,
   personFactsOfRun,
   personFactsRemovedRun,
+  readSourceLinkRun,
   recordPersonFactRun,
   sourceLinksOfRun,
   withdrawPersonFactRun,
@@ -104,6 +105,7 @@ export function startPeople(
     provide(D.personAt, personAtRun),
     provide(D.linkSourceToPerson, linkSourceToPersonRun),
     provide(D.sourceLinksOf, sourceLinksOfRun),
+    provide(D.readSourceLink, readSourceLinkRun),
     provide(D.expungeOfPerson, expungeRun),
     provide(D.removedOfPerson, removedOfPersonRun),
   ];

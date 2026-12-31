@@ -230,9 +230,7 @@ export function sideShown(view: Parameters<typeof wentFrom>[0], title: Phrase, o
             ? together(
                 said("screen.contradiction.dated"),
                 space,
-                one.document === null
-                  ? unstated(date.undetermined)
-                  : undated(date.undetermined, one.document.id),
+                one.document === null ? unstated(date.undetermined) : undated(date.undetermined, one.document.id),
               )
             : together(said("screen.contradiction.dated"), space, dateShown(date.value.value)),
         kind === null

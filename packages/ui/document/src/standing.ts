@@ -131,11 +131,11 @@ export function textStands({ state: stands, bytes, reading }: Text): FactShown {
             ? "screen.document.text-no-words"
             : stands.complete === "whole"
               ? "screen.document.text-whole"
-            : stands.complete === "none"
-              ? "screen.document.text-none"
-              : stands.onlyPictures
-                ? "screen.document.text-but-pictures"
-                : "screen.document.text-partial",
+              : stands.complete === "none"
+                ? "screen.document.text-none"
+                : stands.onlyPictures
+                  ? "screen.document.text-but-pictures"
+                  : "screen.document.text-partial",
         ),
         ...(stands.overLimit && {
           says: sentences(said("screen.document.over-limit"), bytes === null ? null : fileSize(bytes)),

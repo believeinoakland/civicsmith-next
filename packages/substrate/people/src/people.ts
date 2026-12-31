@@ -16,7 +16,7 @@ import {
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type { AsJson, EntityId, Removed } from "@civicsmith/substrate-entities";
 import type { CitationRefused, ContactInText } from "@civicsmith/substrate-organisations";
-import type { PersonFact, PersonFactId, PersonFactKind, SourceLink } from "../contract.ts";
+import type { PersonFact, PersonFactId, PersonFactKind, SourceLink, SourceLinkHeld } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { contactIn } from "./contacts.ts";
@@ -27,6 +27,7 @@ import {
   parseLinkSource,
   parsePersonArgs,
   parsePersonFact,
+  parseReadSourceLink,
   parseSourceLinksOf,
   parseWithdrawFact,
   ROW_ID,
@@ -42,6 +43,7 @@ import {
   PERSON_FACT,
   PERSON_FACTS,
   SOURCE_LINK,
+  SOURCE_LINK_READ,
   SOURCE_LINK_REMOVED,
   SOURCE_LINK_REPLACED,
 } from "./tables.ts";
@@ -323,15 +325,58 @@ export async function linkSourceToPersonRun(
   });
 }
 
-/** The links on a source or a person that name the caller among their readers; none to the assistant's class, and to
- *  any other caller exactly as if none were held. */
+/** The most readings of one link that its readers are told of at once, the latest. */
+const READINGS_TOLD = 50;
+/** What a reader of a link is told without a reading being written down: that it is held, and who read it, any link of the
+ *  pair that it replaced and that named them included. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+function heldLink(state: PeopleState, caller: Actor, row: Row): SourceLinkHeld {
+  const named = state
+    .rows(sql`SELECT version, sight FROM ${SOURCE_LINK_REPLACED} WHERE link = ${text(row.link)}`)
+    .filter((one) => namesReader(one, caller));
+  const versions = new Set([row, ...named].map((one) => text(one.version)));
+  const reads = state
+    .rows(sql`SELECT version, by_member, at FROM ${SOURCE_LINK_READ} WHERE link = ${text(row.link)} ORDER BY at DESC`)
+    .filter((one) => versions.has(text(one.version)))
+    .slice(0, READINGS_TOLD)
+    .map((one) => ({ by: text(one.by_member) as Actor, at: text(one.at) as Instant }));
+  const { sight, by, at } = linkOf(row);
+  return { link: text(row.version) as Id<string>, sight, by, at, reads };
+}
+
+/** Tells a reader of a link whom it joins and what shows it, once that they were told is written down in the same
+ *  commit. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+export async function readSourceLinkRun(
+  state: PeopleState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<SourceLink, "arguments_malformed" | "not_a_member" | "source_link_unknown"> {
+  const args = parseReadSourceLink(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  return inTransaction(state, ctx, (tx) => {
+    const [row] = runIn(tx, sql`SELECT * FROM ${SOURCE_LINK} WHERE version = ${args.value.link}`);
+    if (row === undefined || !namesReader(row, ctx.caller)) return refuse("source_link_unknown");
+    const read = must(allocate(tx, ROW_ID, state.year(), null), "a reading's id");
+    runIn(
+      tx,
+      sql`INSERT INTO ${SOURCE_LINK_READ} (read, link, version, by_member, at) VALUES (${read}, ${text(row.link)}, ${text(row.version)}, ${ctx.caller}, ${state.now()})`,
+    );
+    return accept(linkOf(row));
+  });
+}
+
+/** The links on a source or a person that name the caller among their readers, and nothing of whom they join; none to the
+ *  assistant's class, and to any other caller exactly as if none were held. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export async function sourceLinksOfRun(
   state: PeopleState,
   ctx: CallContext,
   given: unknown,
-): Answer<readonly SourceLink[], "arguments_malformed"> {
+): Answer<readonly SourceLinkHeld[], "arguments_malformed"> {
   const args = parseSourceLinksOf(given);
   if (!args.ok) return args;
   const { source, person } = args.value;
@@ -341,5 +386,5 @@ export async function sourceLinksOfRun(
     source !== null
       ? state.rows(sql`SELECT * FROM ${SOURCE_LINK} WHERE source = ${source} ORDER BY person`)
       : state.rows(sql`SELECT * FROM ${SOURCE_LINK} WHERE person = ${person} ORDER BY source`);
-  return accept(rows.filter((row) => namesReader(row, ctx.caller)).map(linkOf));
+  return accept(rows.filter((row) => namesReader(row, ctx.caller)).map((row) => heldLink(state, ctx.caller, row)));
 }
