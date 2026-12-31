@@ -14,6 +14,8 @@ Four things that the first internal walk showed Civicsmith saying of a governmen
 - **substrate/people, slice/breach-effects, slice/case-checks:** a day found not to be in its passage is no document's own there either; a published case's timeline leaves such an event out and counts it.
 - **slice/filings, slice/case-checks:** no sentence of a letter rests on a due day that its passage was found not to give, and a published case says that no day is given. **slice/norm-answers, slice/success-records, slice/determinations:** nor does the outcome of a rule go by such a day of an act, nor is it told outside the team.
 - The same holds in substrate/obligations of the day of an event that a duty is counted from, or that met it; that such a day passed is recorded as `due_may_have_passed`.
+- An occurrence says at all times, before it is due too, that the day it goes by wasn't found (`isDueUnfound`), and a letter and a case give no such day; nor is it told that its law ended before such a day. What a member says met a duty on such a day still to come may have been, so nobody is overdue by it. Where another paper gives the same day, it is that paper's (`isDayUnfound` of `substrate/time`).
+- **slice/filings, slice/case-checks:** a letter's blank for the day of an act, a sentence that says it, and a case's words for an event that met a duty go by no such day either.
 - "Found" is said only of whole words and numbers. A paper in Spanish or Chinese reads "it can't be told" where its days are written in words.
 - "Not found" is said only of a text read whole and by no machine; a line's hyphen, capitals, a page's foot between, words left out by "...", a day in a list of days, without its year or in another order make it "it can't be told", or found.
 

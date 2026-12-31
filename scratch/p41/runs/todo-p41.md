@@ -55,3 +55,6 @@
 - 23:02 br-walk-keeping READ TO THE END 618324b7f8.
 - 23:03 br-walk-people BUILT 614295b2f1 (nj2a2vkye nq1n75gbs nm045k0rr; claimsOfPerson in Port B's shape). STARTED its first reader.
 - 23:05 br-walk-words SECOND READING 8cc3f0fe17 (weighed again: an event's unfound day; letters + cases told it). STARTED third reader (ce7aaa5d74 2ab0d90687 e4c6f6ed6f 80a0703e5e). JOINT claude/br-walk-joint begun: find (with words 4a55e5dc78) + keeping; words + people go in after their readings. ci runs the suites (4 shares, minutes), no local list.
+- 23:12 br-walk-people FIRST READING 516bda021f; Port #41 reads names.ts, items.ts, isShared, hasStated. ids-final: nj2a2vkye only.
+- 23:12 br-walk-people READ TO THE END 516bda021f; joined.
+- 23:25 HANDOVER: PR 1417 (claude/p41-handoff). JOINT claude/br-walk-joint d1297fee89 pushed, types pass; units/br-walk-joint/left.md says what is left: 4th reader of the words, main in, PR, ci. No worker runs any more. Then start Port #42 and STOP.
