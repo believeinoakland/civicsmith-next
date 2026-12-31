@@ -212,7 +212,7 @@ export const Cases = casesObject({
   "an account with no store gets one, and a gateway with none is given it with every other setting as it stood": async (
     state,
   ) => {
-    const { send, account, paste, seen } = await team(state);
+    const { send, account, paste, seen, instead } = await team(state);
     account.stores.splice(0);
     const rules = [{ id: "monthly", limit: 50, limitType: "cost", window: 2_592_000 }];
     const settings = {
@@ -221,6 +221,16 @@ export const Cases = casesObject({
     };
     account.gateway = { ...gatewayOf("internal_id", null), ...settings };
     const before = account.gateway;
+    // Somebody changes a setting while the key is tried: that stays too.
+    instead.push({
+      method: "GET",
+      of: STORES,
+      says: () => {
+        instead.splice(0);
+        account.gateway = { ...account.gateway, cache_ttl: 60 };
+        return Response.json({ success: true, result: [] });
+      },
+    });
     assert.deepEqual(await send(), DONE);
     assert.deepEqual(
       account.stores.map(({ id }) => id),
@@ -228,6 +238,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(account.gateway, {
       ...before,
+      cache_ttl: 60,
       store_id: "store-made",
       modified_at: account.gateway.modified_at,
     });
@@ -262,46 +273,62 @@ export const Cases = casesObject({
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   "a form sent twice at once keeps one key, and one taken away while it is tried is not kept": async (state) => {
     const { begin, give, main, standing, instead, account } = await team(state);
+    /** Sends a key, and has something else happen while Cloudflare is asked about it. */
+    const sentWhile = async (form: GiveForm, key: string, meanwhile: () => Promise<void>) => {
+      const asked = event();
+      const goesOn = event();
+      const says = async () => {
+        asked.happen();
+        await goesOn.happened;
+        return Response.json({ success: true, result: account.gateway });
+      };
+      instead.push({ method: "GET", of: GATEWAY, says });
+      const sent = give(form, key);
+      await asked.happened;
+      instead.splice(0);
+      await meanwhile();
+      goesOn.happen();
+      return sent;
+    };
     const { give: form } = await begin();
-    const came = await Promise.all([give(form, KEY), give(form, NEXT)]);
-    assert.deepEqual(came.map(({ refused }) => refused ?? "kept").sort(), ["kept", "ticket-unknown"]);
-    assert.equal((await standing()).state, "held");
+    account.tokens.set(KEY, { gateways: "one" });
+    const late = await sentWhile(form, KEY, async () => assert.deepEqual(await give(form, NEXT), DONE));
+    assert.deepEqual(late, back("ticket-unknown"));
+    // The one that was kept first is held, and not the other.
+    const its = await standing();
+    assert.equal(its.state === "held" && its.gateways, "every");
 
     const again = await begin();
-    const asked = event();
-    const goesOn = event();
-    const says = async () => {
-      asked.happen();
-      await goesOn.happened;
-      return Response.json({ success: true, result: account.gateway });
-    };
-    instead.push({ method: "GET", of: GATEWAY, says });
-    const sent = give(again.give, NEXT);
-    await asked.happened;
-    assert.deepEqual(await main.dropLastingKey(), { ok: true });
-    goesOn.happen();
-    assert.deepEqual(await sent, back("ticket-unknown"));
+    const gone = await sentWhile(again.give, NEXT, async () =>
+      assert.deepEqual(await main.dropLastingKey(), { ok: true }),
+    );
+    assert.deepEqual(gone, back("ticket-unknown"));
     assert.deepEqual(await standing(), { state: "none" });
   },
 
-  "a 401 ends the key only where Cloudflare's own word on it bears that out, and a 403 never does": async (state) => {
-    const { send, standing, main, instead, account, to } = await team(state);
-    assert.deepEqual(await send(), DONE);
-    instead.push({ method: "GET", of: KEYS, says: no(403) });
-    const looks = to(VERIFY).length;
-    assert.deepEqual(await main.keyHeld(PLACE), refusal("store-refused"));
-    assert.equal(to(VERIFY).length, looks);
-    instead.splice(0, 1, { method: "GET", of: KEYS, says: no(401) });
-    assert.deepEqual(await main.keyHeld(PLACE), refusal("store-refused"));
-    instead.push({ method: "GET", of: VERIFY, says: no(503) });
-    assert.deepEqual(await main.keyHeld(PLACE), refusal("store-refused"));
-    assert.equal((await standing()).state, "held");
-    instead.splice(0);
+  "a refusal ends the key only where Cloudflare's own word on it bears that out, whichever status refuses it": async (
+    state,
+  ) => {
+    const { send, standing, main, instead, account } = await team(state);
+    // Which of the two refuses a key that was deleted there, Cloudflare's pages don't say.
+    for (const status of [401, 403]) {
+      account.tokens.set(KEY, {});
+      assert.deepEqual(await send(), DONE);
+      instead.push({ method: "GET", of: KEYS, says: no(status) });
+      assert.deepEqual(await main.keyHeld(PLACE), refusal("store-refused"));
+      instead.push({ method: "GET", of: VERIFY, says: no(503) });
+      assert.deepEqual(await main.keyHeld(PLACE), refusal("store-refused"));
+      assert.equal((await standing()).state, "held");
+      instead.pop();
 
-    account.tokens.delete(KEY);
-    assert.deepEqual(await main.tellGateway(OWN_AT), refusal("lasting-key-absent"));
-    assert.deepEqual(await standing(), { state: "ended", name: NAME, why: "refused" });
-    assert.deepEqual(await main.keyHeld(PLACE), refusal("lasting-key-absent"));
+      account.tokens.delete(KEY);
+      if (status === 403) instead.push({ method: "GET", of: VERIFY, says: no(403) });
+      assert.deepEqual(await main.keyHeld(PLACE), refusal("lasting-key-absent"));
+      instead.splice(0);
+      assert.deepEqual(await standing(), { state: "ended", name: NAME, why: "refused" });
+      assert.deepEqual(await main.keyHeld(PLACE), refusal("lasting-key-absent"));
+      assert.deepEqual(await main.tellGateway(OWN_AT), refusal("lasting-key-absent"));
+    }
     assert.deepEqual(await send(NEXT), DONE);
     assert.equal((await standing()).state, "held");
   },

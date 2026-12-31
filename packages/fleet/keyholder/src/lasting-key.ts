@@ -101,7 +101,8 @@ async function tried(outside: Outside, at: At, random: (length: number) => Bytes
   if (!gateway.ok) return gateway;
   const lacksGateway = await mayDelete(ofGateway, outside, at, `${gatewayOf(at)}/provider_configs`, random);
   if (lacksGateway !== null) return lacksGateway;
-  // Custom providers are the account's, so a key for one gateway is refused their list.
+  // Custom providers are the account's, and a key for one gateway can't make, change or delete one. That it is refused
+  // their list too is taken from that, and not said.
   // https://developers.cloudflare.com/ai-gateway/configuration/authentication/, "What a gateway-scoped token can access"
   const every = await ofGateway.ask(outside, at, "GET", `${accountOf(at)}/ai-gateway/custom-providers?per_page=1`);
   if (!every.ok && every.code === "store-unavailable") return every;
@@ -118,8 +119,13 @@ async function tried(outside: Outside, at: At, random: (length: number) => Bytes
     if (lacksStore !== null) return lacksStore;
   }
   if (gateway.value.store === null) {
-    const given = await giveStore(ofGateway, outside, at, gateway.value.settings, its);
-    if (!given.ok) return given;
+    // Read again, since an update states every setting: one changed while the rest was asked would be undone.
+    const latest = await gatewayAt(ofGateway, outside, at);
+    if (!latest.ok) return latest;
+    if (latest.value.store === null) {
+      const given = await giveStore(ofGateway, outside, at, latest.value.settings, its);
+      if (!given.ok) return given;
+    }
   }
   return { ok: true, endsAt, gateways: every.ok ? "every" : "one" } as const;
 }
@@ -198,7 +204,8 @@ export function lastingKeyOver(
       if (at === null || its?.state !== "held" || its.serial !== serial) return false;
       const key = await sealer.open(OWNER, "lasting-key", its.sealed);
       if (key === null) return false;
-      const { ask } = cloudflare((status) => (status === 401 ? "ended" : "unsure"));
+      // This request takes no right, so a 403 here is of the key itself.
+      const { ask } = cloudflare((status) => (status === 401 || status === 403 ? "ended" : "unsure"));
       const said = await ask(outside, { ...at, token: key }, "GET", `${accountOf(at)}/tokens/verify`);
       const status = said.ok && isFields(said.value) ? said.value.status : null;
       const isEnded = said.ok ? status === "disabled" || status === "expired" : said.code === "ended";
@@ -220,8 +227,9 @@ export function lastingKeyOver(
 /** What asking Cloudflare by the team's key takes. */
 export type ByLastingKey = Outside & Pick<Deps, "lastingKey"> & Pick<Settings, "sealer"> & { readonly at: KeyStoreAt };
 
-/** Asks Cloudflare by the team's key, which is opened here, for this alone. Cloudflare's 401 says that the key has ended
- *  only where its own word on the key bears that out; a right that is lacking (403) never does. */
+/** Asks Cloudflare by the team's key, which is opened here, for this alone. Cloudflare's pages don't say whether a key
+ *  that has ended is refused with 401 or 403, and a right that is lacking may be refused alike: so either has Cloudflare
+ *  asked for its own word on the key, which alone ends it. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 export async function byLastingKey<Answer>(
   { at, sealer, lastingKey, fetch, limit, now }: ByLastingKey,
@@ -235,7 +243,7 @@ export async function byLastingKey<Answer>(
   let isDoubted = false;
   const watched = async (request: Request): Promise<Response> => {
     const response = await fetch(request);
-    if (response.status === 401) isDoubted = true;
+    if (response.status === 401 || response.status === 403) isDoubted = true;
     return response;
   };
   const answer = await use({ fetch: watched, limit, now }, { ...at, token });

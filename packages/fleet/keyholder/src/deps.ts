@@ -158,7 +158,7 @@ export type LastingKeyObject = {
   state(): Promise<LastingKeyStanding>;
   /** Lends the key, still sealed. `serial` changes with every key that is given. */
   lend(): Promise<{ readonly ok: true; readonly sealed: string; readonly serial: string } | Refused<LastingKeyAbsent>>;
-  /** Asks Cloudflare whether the key of a serial has ended, once it took it for no key, and answers whether that is so. */
+  /** Asks Cloudflare whether the key of a serial has ended, once it was refused, and answers whether that is so. */
   doubt(serial: string): Promise<boolean>;
   /** Forgets the key and any form begun for one. */
   drop(): Promise<void>;

@@ -11733,7 +11733,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.ai.lasting-since": { en: "Since" },
   "screen.ai.lasting-smaller": { en: "I don't want to allow every gateway" },
   "screen.ai.lasting-smaller-says": {
-    en: "You can make a smaller key instead, for Civicsmith's own gateway alone. You then add an AI that isn't on Civicsmith's list by hand at Cloudflare. In some accounts, the keys of a few listed providers can't be kept with it either.",
+    en: "You can make a smaller key instead. Of your AI gateways it reaches Civicsmith's own alone, but it still reaches your account's whole store of secrets. You then add an AI that isn't on Civicsmith's list by hand at Cloudflare. In some accounts, Civicsmith can't keep the key of such an AI with it, nor the keys of a few listed providers.",
     protected: true,
   },
   "screen.ai.lasting-smaller-send": { en: "Then send it from the same box, below." },

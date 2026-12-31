@@ -834,8 +834,10 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string };
  *  over every AI gateway in the account, because an AI the team brings is told to the gateway as a custom provider, which
  *  is the whole account's: a permission for one gateway makes and deletes none. A team may keep to the narrower one in
  *  its place, "Individual AI Gateway" with "Write" for the one gateway `keyStore` names: `tellGateway` and
- *  `forgetAtGateway` then answer `gateway-not-granted`, an administrator does that step in Cloudflare's dashboard, and all
- *  else works. Whoever asks a team for the key says how far it reaches, and that the wider one may be declined.
+ *  `forgetAtGateway` then answer `gateway-not-granted`, and an administrator does that step in Cloudflare's dashboard.
+ *  Where the gateway names its secrets by internal ids, a key pasted for any custom provider is refused with it too, since
+ *  the provider's id can't be looked up. All else works. Whoever asks a team for the key says how far it reaches, and that
+ *  the wider one may be declined.
  *
  *  With either, the key can read no secret of the store and deploy nothing; with the narrower one it can make no call
  *  through a gateway either. Whoever took it with the narrower one could replace or delete any secret in the account's
