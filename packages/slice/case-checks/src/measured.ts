@@ -2,6 +2,7 @@
 // body otherwise since: also by what the body is part of, by a record that one is outside, and by a correction of any body
 // that bears on it. No feed tells of a line, or of the day of an event, so these have a mark.
 import { canonicalJson, type Id, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import {
   type BindingChanged,
@@ -67,10 +68,9 @@ function eventsBehind({ given }: State, norms: readonly NormId[]): readonly Id<s
   });
 }
 /** The events by which one of the norms on the way may have ended, moved or given way, as a later version that starts at one,
- *  by what the project's own sight sees alone: that the day of another moved is told to nobody. */
+ *  by what the project's own sight (`own`) sees alone. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function eventsEnding(state: State, project: Id<string>, ask: Ask): readonly Id<string>[] {
-  const own = ownSightOfRules(state, project);
+function eventsEnding(state: State, own: CallContext, ask: Ask): readonly Id<string>[] {
   const all = mayEndBy(state.given.bindings, own, onWay(turnsOn(state, ask, own) ?? []));
   return all.flatMap(({ id, documents }) => (documents === null ? [id] : []));
 }
@@ -107,14 +107,17 @@ export function measuredMark(
   const marks = from.map((one) => [one, linesAboveMark(organisations, one as Id<string>)]);
   const by = [...new Set(above.flatMap(({ lines }) => lines))].sort().map((line) => lineSeenBy(organisations, line));
   const papers = [...new Set(by.flatMap((one) => one?.documents ?? []))].sort();
+  const own = ownSightOfRules(state, project as Id<string>);
   const events = new Set<Id<string>>([
     ...by.flatMap((one) => one?.events ?? []),
     ...leads.flatMap((one) => one.events),
     ...eventsBehind(state, normsBehind(state, leads)),
-    ...eventsEnding(state, project as Id<string>, ask),
+    ...eventsEnding(state, own, ask),
   ]);
+  // Each as the project's own sight has it: that a paper it may not see gives another day is told to nobody as a change. A
+  // rule by which that makes a difference is judged again (`ruleMark`).
   const stands = [...events].sort().map((event) => {
-    const { status, putOff, when } = eventListed(time, whole(), event) ?? {};
+    const { status, putOff, when } = eventListed(time, own, event) ?? {};
     return [event, status, putOff, when];
   });
   // Only where there are any, so that no other mark made before differs.
