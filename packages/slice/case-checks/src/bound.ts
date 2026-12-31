@@ -21,6 +21,7 @@ import {
 import { knownThroughOf, type NormId, normDocuments, normOf, takenBack } from "@civicsmith/substrate-norms";
 import { lineSeenBy, officeReadAs } from "@civicsmith/substrate-organisations";
 import { eventDocuments, limitedTo } from "@civicsmith/substrate-time";
+import { keptFrom, keptOf } from "./kept.ts";
 import type { Making } from "./making.ts";
 import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
@@ -45,20 +46,23 @@ export const onWay = (leads: readonly BindingTurnsOn[]): readonly NormId[] => [
 /** What bears on whether the norm binds the body and rests on documents that aren't so, as `bindsWithout` takes it: what
  *  puts it in force, by which each norm on the way was in force, and all by which one may have ended, moved or given way
  *  (`may`). A norm goes by the documents of its text alone: what gives its first day is named by itself, so that one whose
- *  text is so may have begun on any day. */
+ *  text is so may have begun on any day. What is kept from the project counts for nothing whatever its papers (`kept`),
+ *  and nothing is asked of these. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 function restingElse(
   { state: { given } }: Making,
   leads: readonly BindingTurnsOn[],
   may: readonly MayEnd[],
+  kept: ReadonlySet<string>,
   are: Are,
 ): ReadonlySet<string> {
   const whole = given.whole();
   const isLost = (documents: readonly string[] | null) =>
     documents === null || !are(documents as readonly Id<string>[]);
-  const ofNorm = (norm: NormId) => {
+  const isLostNorm = (norm: NormId): boolean => {
+    if (kept.has(norm)) return true;
     const read = normDocuments(given.norms, whole, norm);
-    return read.ok ? read.value : null;
+    return isLost(read.ok ? read.value : null);
   };
   const ofEvent = (event: string) => {
     const read = eventDocuments(given.time, whole, event as Id<string>);
@@ -80,20 +84,23 @@ function restingElse(
     ];
   };
   return new Set([
-    ...onWay(leads).flatMap(lostOf),
-    ...may.filter(({ id, documents }) => isLost(documents ?? ofEvent(id))).map(({ id }) => id),
+    ...kept,
+    ...onWay(leads)
+      .filter((norm) => !kept.has(norm))
+      .flatMap(lostOf),
+    ...may.filter(({ id, documents }) => !kept.has(id) && isLost(documents ?? ofEvent(id))).map(({ id }) => id),
     ...leads.flatMap(({ norm, facts, lines, laws, events, reversals }): string[] => [
-      ...facts.filter(({ document }) => isLost([document])).map(({ fact }) => fact),
+      ...facts.filter(({ fact, document }) => !kept.has(fact) && isLost([document])).map(({ fact }) => fact),
       // Of a line whose event is lost, and not the document it was read in, only the day isn't known.
       ...lines.filter((line) => isLost(ofLine(line)?.documents ?? null)),
       ...lines.flatMap((line) => ofLine(line)?.events ?? []).filter((event) => isLost(ofEvent(event))),
-      ...[norm, ...laws].filter((one) => isLost(ofNorm(one))),
+      ...[norm, ...laws].filter(isLostNorm),
       ...[...events, ...reversals.map(({ event }) => event)].filter((event) => isLost(ofEvent(event))),
       ...reversals.filter(({ documents }) => isLost(documents)).map(({ relation }) => relation),
-      ...reversals.flatMap(({ next }) => (next !== null && isLost(ofNorm(next)) ? [next] : [])),
+      ...reversals.flatMap(({ next }) => (next !== null && isLostNorm(next) ? [next] : [])),
       ...[norm, ...laws]
         .flatMap((one) => takenBack(given.norms, whole, one))
-        .flatMap(({ link }) => (link !== undefined && isLost(ofNorm(link)) ? [link] : [])),
+        .flatMap(({ link }) => (link !== undefined && isLostNorm(link) ? [link] : [])),
     ]),
   ]);
 }
@@ -179,8 +186,14 @@ export function boundOver(
   // Which may go is asked of a thing alone that counts, and then of each of its documents, also after one was refused: the
   // case keeps which were asked of, and of one that another project's paper is part of nothing may tell.
   const goes: Are = (documents) => counts(documents) && documents.filter((one) => !making.mayGo(one)).length === 0;
+  const isKept = keptFrom(making.state, own);
   const may = mayEndBy(bindings, whole(), onWay(leads));
-  const [lost, lostGoing] = [restingElse(making, leads, may, counts), restingElse(making, leads, may, goes)];
+  const isNorm = (id: string): id is NormId => id.startsWith("STD-");
+  const kept = keptOf(making.state, isKept, [...onWay(leads), ...may.map(({ id }) => id as string).filter(isNorm)]);
+  const [lost, lostGoing] = [
+    restingElse(making, leads, may, kept, counts),
+    restingElse(making, leads, may, kept, goes),
+  ];
   const isActs = "acts" in on;
   const days = isActs ? on.acts.flatMap((act) => daysToAsk(act, leads)) : [on.day];
   const reads: BindingRead[] = [];

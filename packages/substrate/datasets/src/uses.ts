@@ -39,7 +39,7 @@ import { accept, refuse } from "./outcome.ts";
 import { about, over } from "./refusals.ts";
 import { idText } from "./shapes.ts";
 import { type DatasetsState, isMember } from "./state.ts";
-import { idsOf, powersRest, Stated } from "./stated.ts";
+import { idsOf, restedOn, Stated } from "./stated.ts";
 
 /** The kinds of event that use a power. */
 const USE_KINDS: readonly EventKind[] = ["discretion", "waiver", "assessment"];
@@ -165,9 +165,8 @@ export function composeUses(
   return accept({
     frozen: { of: "uses", classBy, undated, canceled, powers, office, from, to, unlinked: beside.length } as FrozenOf,
     acts: rows,
-    stated,
     places,
-    powers: powersRest(state, ctx, [...(powers ?? []), ...held.value.uses.map(({ power }) => power)]),
+    ...restedOn(state, ctx, stated, [...(powers ?? []), ...held.value.uses.map(({ power }) => power)]),
   });
 }
 

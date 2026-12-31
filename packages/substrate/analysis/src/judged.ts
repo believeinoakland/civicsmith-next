@@ -3,16 +3,16 @@
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
-import type { Table, TableKey } from "@civicsmith/substrate-datasets";
-import { documentUnder, factOf, type MoneyFact, type MoneyFactId } from "@civicsmith/substrate-money";
+import { countedThrough, type Table, type TableKey } from "@civicsmith/substrate-datasets";
+import { documentUnder, factOf, type MoneyFact, type MoneyFactId, statesOf } from "@civicsmith/substrate-money";
 import type { FiguresChosen } from "../contract.ts";
 import { chosenHeld } from "./chosen.ts";
 import { heldAs, heldOrNone } from "./held.ts";
-import { type Bound, bindInput, countedSeen, type InputGiven, inputsHeld } from "./inputs.ts";
+import { type Bound, bindInput, type InputGiven, inputsHeld } from "./inputs.ts";
 import type { EvaluationRead, FiguresJudged } from "./settings.ts";
 import { text } from "./shapes.ts";
-import type { AnalysisState } from "./state.ts";
-import { type AcrossInputs, acrossInputs, tableTold, type Wait, wholeOf } from "./states.ts";
+import { type AnalysisState, asProject } from "./state.ts";
+import { type AcrossInputs, acrossInputs, factsBeside, tableTold, type Wait, wholeOf } from "./states.ts";
 
 /** A money input as bound, by which its facts are judged. */
 type MoneyBound = Pick<Bound, "fingerprint" | "money">;
@@ -114,7 +114,12 @@ export const toldNow = (
 ): FiguresJudged["told"] => judgedNow(state, ctx, inputs, chosen).kept.told;
 
 /** That a call reads a held calculation's figures otherwise: the first input whose it does; and the documents by which it
- *  does, that is those that its own judgment names and that the calculation's didn't, none where an act alone did it. */
+ *  does, that is those that its own judgment names and that the calculation's didn't; every payment that members spoke of
+ *  together with its own, by each of which it sees what they said, by its own id, since money alone tells all that one is
+ *  seen by; and each from which it sees declared a table that reads otherwise, or a state of the same, with the project
+ *  that this was made in. None where an act on its own payments alone did it; nor is an event or a line named, since to
+ *  see one more only tells payments apart, and a calculation isn't made while two of its may be one. Nothing is named that
+ *  the call doesn't see, or no reading would be concerned by the mark. */
 export type ReadOtherwise = { readonly input: string; readonly papers: () => readonly string[] };
 
 /** Whether the call would now read a figure of a held calculation as judged otherwise, `null` where none: another
@@ -136,26 +141,50 @@ export function judgedOtherwise(state: AnalysisState, ctx: CallContext, row: Row
     const by = tableTold(state, ctx, ref.table)?.supersededBy ?? null;
     return by === null || among.has(by) ? null : by;
   };
-  const input = inputs.find((one) => now.kept.told[one.name] !== held.told[one.name] || passedBy(one) !== null)?.name;
+  const isOtherwise = (one: InputGiven) => now.kept.told[one.name] !== held.told[one.name] || passedBy(one) !== null;
+  const input = inputs.find(isOtherwise)?.name;
   if (input === undefined) return null;
   const under = (facts: readonly MoneyFactId[]) => facts.flatMap((fact) => documentUnder(state.money, ctx, fact) ?? []);
+  /** Whether a fact rests on a table's row in the end. */
+  const isOfRow = (id: MoneyFactId): boolean => {
+    const fact = factOf(state.money, ctx, id, "all");
+    if (!fact.ok) return false;
+    const { source } = fact.value;
+    return "tableRow" in source || ("fact" in source && isOfRow(source.fact));
+  };
   const papers = (): readonly string[] => {
     const given = inputs.flatMap(({ ref }) => ("moneyFacts" in ref ? ref.moneyFacts : []));
-    const before = new Set<string>([...held.saidIn, ...under([...given, ...Object.values(held.beside).flat()])]);
+    // Whoever can't see one of these sees no such calculation.
+    const before = new Set<string>([...held.saidIn, ...given, ...Object.values(held.beside).flat()]);
     const waiting = now.waits.flatMap(({ figures }) => figures.flatMap(({ fact }) => fact ?? []));
-    const news = [
+    const inPlay = [...given, ...Object.values(now.kept.beside).flat(), ...waiting];
+    // A state of the very amount that counts is told nowhere, though it may be why that counts.
+    const states = statesOf(state.money, ctx, inPlay, "all").held.flatMap((one) => one?.states ?? []);
+    // A table declared again from a later paper, or read by another now, may stand otherwise beside its states by that.
+    const beside = inputs.some((one) => "table" in one.ref && isOtherwise(one))
+      ? new Set([...held.states, ...now.kept.states])
+      : new Set<string>();
+    const tables = inputs.flatMap((one) =>
+      "table" in one.ref && (isOtherwise(one) || beside.has(one.name))
+        ? [one.ref.table, passedBy(one) ?? []].flat()
+        : [],
+    );
+    const facts = [...factsBeside(state, ctx, inPlay)];
+    const news: readonly string[] = [
       ...now.kept.saidIn,
-      ...waiting.flatMap((id) => {
+      ...[...waiting, ...states.map(({ fact }) => fact)].flatMap((id) => {
         const fact = factOf(state.money, ctx, id, "all");
         return fact.ok ? saidIn(fact.value) : [];
       }),
-      ...under([...Object.values(now.kept.beside).flat(), ...waiting]),
-      ...inputs.flatMap((one) => {
-        const by = passedBy(one);
-        return by === null ? [] : (countedSeen(state, ctx, { table: by })?.document ?? []);
-      }),
+      ...facts,
+      // A table's row may be read by another paper now than it was then, and is seen by the first still.
+      ...under(facts.filter(isOfRow)),
+      ...tables
+        .flatMap((table) => countedThrough(state.datasets, table).flat())
+        .filter(({ project, ids }) => state.open(ctx, project) && ids.every((id) => state.sees(ctx, id)))
+        .flatMap(({ project, ids }) => [...ids, ...(project === null ? [] : [asProject(project)])]),
     ];
-    return [...new Set(news)].filter((one) => !before.has(one)).sort();
+    return [...new Set(news)].filter((one) => !before.has(one) && state.shows(ctx, one)).sort();
   };
   return { input, papers };
 }

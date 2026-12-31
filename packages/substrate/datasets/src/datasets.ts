@@ -432,6 +432,8 @@ export type UsesRead = {
   readonly grades: readonly Grade[];
   readonly rests: Rests;
   readonly powers: readonly PowerRests[];
+  /** The documents among these that had been expunged before the table was made (`goneAmong`). */
+  readonly gone: readonly string[];
   /** Where its quotations, and the table its class came from, were read. */
   readonly places: readonly Place[];
 };
@@ -443,12 +445,13 @@ type UseHeld = { readonly event: string; readonly grade: Grade };
 export function holdUses(
   tx: Transaction,
   declaration: number,
-  { events, grades, rests, powers, places }: UsesRead,
+  { events, grades, rests, powers, gone, places }: UsesRead,
 ): void {
   const uses = events.map((event, i) => ({ event, grade: grades[i] as unknown as JsonValue }));
   holdList(tx, listOf.uses(declaration), uses);
   holdList(tx, listOf.rests(declaration), rests);
   holdList(tx, listOf.powers(declaration), powers);
+  holdList(tx, listOf.gone(declaration), gone);
   holdList(tx, listOf.places(declaration), places as unknown as readonly JsonValue[]);
 }
 
@@ -460,6 +463,7 @@ export function usesOf(state: DatasetsState, row: Row): UsesRead {
     grades: uses.map(({ grade }) => grade),
     rests: heldList(state, listOf.rests(Number(row.seq))),
     powers: heldList(state, listOf.powers(Number(row.seq))),
+    gone: heldList(state, listOf.gone(Number(row.seq))),
     places: placesOf(state, row),
   };
 }
@@ -528,10 +532,10 @@ export const tableSeen = (state: DatasetsState, ctx: CallContext, row: Row): boo
 export function isReadSeen(state: DatasetsState, ctx: CallContext, row: Row): boolean {
   const at = text(row.made_at) as Instant;
   if (row.document !== null) return state.sees(ctx, text(row.document)) && state.standsIn(text(row.document), at);
-  const { events, rests } = usesOf(state, row);
+  const uses = usesOf(state, row);
   const office = frozenOf(row)?.of === "uses" ? (frozenOf(row) as { office: string | null }).office : null;
   if (office !== null && !entityOf(state.entities, ctx, office).ok) return false;
-  return restsSeen(state, ctx, rests, at) && events.every((event) => restSeen(state, ctx, event, at));
+  return restsSeen(state, ctx, uses, at) && uses.events.every((event) => restSeen(state, ctx, event, at, []));
 }
 
 /** A declaration by its number. */

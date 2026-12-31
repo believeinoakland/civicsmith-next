@@ -2,7 +2,6 @@
 // that it was in force, this version of it and not another, or overridden; and that it bound the office. Both are asked of
 // the rule's own owners, in two sights and day by day, and on the days that a paper which the call sees gives the act
 // besides. It is no outcome, and moves none.
-import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type BindingBasis,
@@ -16,7 +15,7 @@ import {
 import { inForce, inForceTurns, type NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { actHeld } from "./act.ts";
-import { allSeen } from "./counts.ts";
+import { allSeen, ownSight } from "./counts.ts";
 import { officeNow } from "./spelling.ts";
 import { State } from "./state.ts";
 import { isOutside, zoneOf } from "./then.ts";
@@ -24,17 +23,6 @@ import { isOutside, zoneOf } from "./then.ts";
 type Rule = Parameters<typeof C.isRuleToldOtherwise>[2];
 /** How a rule stood to a sight on a day, each `null` where that isn't known. */
 type Stood = { readonly force: "in_force" | "overridden" | "not_in_force" | null; readonly binds: string | null };
-
-/** The sight of a project itself, which is no caller's: what is limited to nobody, or to this project. It stays the
- *  scheduler's call, since of a text kept inside the team only that call and a member's own are told of the portions, the
- *  overrides and what says that it was known to be in force. */
-// canon:yw3b6b — A hidden project answers as an id that names nothing
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-const ownSight = ({ given }: State, project: string): CallContext =>
-  ({
-    ...given.whole(),
-    sight: { projects: [project as Id<string>], skeleton: [], administers: false },
-  }) as unknown as CallContext;
 
 /** Whether something puts a norm in force for the body, if not on the day asked about: then nothing firm is known of it. */
 const isAnotherDays = (basis: BindingBasis): boolean =>

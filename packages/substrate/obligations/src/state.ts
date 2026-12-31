@@ -38,6 +38,7 @@ import type { Norm, Norms } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
 import type {
+  EvidenceAgain,
   HypothesisTest,
   ObligationsStart,
   OccurrenceEvidence,
@@ -51,6 +52,8 @@ import { EXPUNGED } from "./tables.ts";
 /** What higher packages registered at startup. */
 export type Slots = {
   readonly evidence: Map<string, OccurrenceEvidence>;
+  /** Of the sources of evidence by their names, what has one ask anew by what its evidence is stale, where it gave that. */
+  readonly again: Map<string, EvidenceAgain>;
   readonly triggers: Map<string, TriggerSource>;
   proceedings: ProceedingReader | null;
   hypothesis: HypothesisTest | null;
@@ -86,7 +89,13 @@ export class ObligationsState {
   kinds: KindNames | null = null;
   /** Whether obligations has served a call: from then on no slot is filled. */
   served = false;
-  readonly slots: Slots = { evidence: new Map(), triggers: new Map(), proceedings: null, hypothesis: null };
+  readonly slots: Slots = {
+    evidence: new Map(),
+    again: new Map(),
+    triggers: new Map(),
+    proceedings: null,
+    hypothesis: null,
+  };
 
   constructor(given: ObligationsStart) {
     this.store = given.store;

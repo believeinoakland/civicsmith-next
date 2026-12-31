@@ -4,7 +4,7 @@ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { HypothesisTest, SlotClosed } from "@civicsmith/substrate-datasets";
-import type { OccurrenceEvidence } from "@civicsmith/substrate-obligations";
+import type { EvidenceAgain, OccurrenceEvidence } from "@civicsmith/substrate-obligations";
 import type {
   Analysis,
   CalculationForCase,
@@ -20,6 +20,7 @@ import {
   occurrenceEvidence as evidenceOf,
   gradeFactsOfRun,
   markedStaleRun,
+  staleAgainRun,
   staleSinceRun,
 } from "./calculations.ts";
 import { calculationForCaseRun } from "./for-case.ts";
@@ -43,6 +44,11 @@ export function registerAccountTest(analysis: Analysis, test: (id: Id<string>) =
 
 export function occurrenceEvidence(analysis: Analysis): OccurrenceEvidence {
   return evidenceOf(AnalysisState.of(analysis));
+}
+
+export function staleAgain(analysis: Analysis): EvidenceAgain {
+  const state = AnalysisState.of(analysis);
+  return (ctx, calculation) => staleAgainRun(state.serve(), ctx, calculation);
 }
 
 export function gradeFactsOf(
@@ -74,11 +80,12 @@ export function staleSince(
   ctx: CallContext,
   after: StalePosition | null,
   limit: number,
+  of?: CalculationId,
 ): Outcome<
   { readonly items: readonly Staled[]; readonly next: StalePosition | null },
   "arguments_malformed" | "position_malformed"
 > {
-  return staleSinceRun(AnalysisState.of(analysis).serve(), ctx, after, limit);
+  return staleSinceRun(AnalysisState.of(analysis).serve(), ctx, after, limit, of);
 }
 
 export const markedStale = (analysis: Analysis, ctx: CallContext, calculation: CalculationId): readonly Instant[] =>

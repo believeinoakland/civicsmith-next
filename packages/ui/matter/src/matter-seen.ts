@@ -223,6 +223,8 @@ export const asks = (
   return {
     own: look(OPS.ownProjects, {}),
     court: look(OPS.courtNotice, {}),
+    // Where the address names none, the program is asked for that all the same and says that there is no such one.
+    ...(id === null && { judged: askJudged("", memory.whole) }),
     ...(id !== null &&
       id !== NEW &&
       !isEscalation(id) && {

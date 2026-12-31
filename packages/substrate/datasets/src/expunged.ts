@@ -78,10 +78,13 @@ const wentUses = (state: DatasetsState, went: Went): readonly number[] => {
 /** Whether any of the documents, as they were read when a frozen table of acts was made, states something of it: as what
  *  a value told rests on, or as what a power that is answered to nobody any more was adopted from. A calculation or a
  *  money fact that is answered to nobody any more went with what it was read of, which only its own package knows: the
- *  table is shown to nobody again, so it goes too. */
+ *  table is shown to nobody again, so it goes too. One that had gone before the table was made states nothing of it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function statedIn(state: DatasetsState, ctx: CallContext, row: Row, documents: readonly Id<string>[]): boolean {
-  const ids = [...new Set(usesOf(state, row).rests.flat(2))];
+function statedIn(state: DatasetsState, ctx: CallContext, row: Row, went: readonly Id<string>[]): boolean {
+  const { rests, gone } = usesOf(state, row);
+  const documents = went.filter((one) => !gone.includes(one));
+  if (documents.length === 0) return false;
+  const ids = [...new Set(rests.flat(2))];
   if (ids.some((id) => (documents as readonly string[]).includes(id))) return true;
   const stands = dutiesOutside(state.obligations, () => ctx)({ documents, within: [], projects: [] });
   return ids.some((id) => {
