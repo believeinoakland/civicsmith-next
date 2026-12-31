@@ -1,4 +1,4 @@
-// The one consumer, `action-holds`: each of its pieces of work says whether it has anything to do, and does a bounded
+// The consumer `action-holds`: each of its pieces of work says whether it has anything to do, and does a bounded
 // batch, written before it is marked done, so that it may be stopped at any instant and run twice.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";

@@ -78,6 +78,7 @@ import {
 import {
   bindWorkPackage,
   createWork,
+  leftWordsTakers,
   registerRoute,
   registerRunReads,
   type WorkRequest,
@@ -993,6 +994,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     forget:
       wordsForgetters(work).find(({ owner }) => owner === STEPS_PACKAGE.name)?.forget ??
       assert.fail("nothing was given that removes them"),
+    /** What steps gave to take what a hold kept of them. */
+    takeLeft:
+      leftWordsTakers(work).find(({ owner }) => owner === STEPS_PACKAGE.name)?.take ??
+      assert.fail("nothing was given that takes them"),
     scheduler,
     draw,
     as,

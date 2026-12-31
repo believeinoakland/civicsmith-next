@@ -747,7 +747,7 @@ export type WordsExpunged = {
  *  `proposal_unknown` says that alone. While a litigation hold stands, or it cannot be told, the confidential ground is
  *  refused: a hold on the project for a proposal from a run over one that a member made or made theirs, any hold in the
  *  team for the rest, since they belong to no project, or rest on what an AI's run had read, as why an AI's was set aside
- *  may too. Where the caller isn't told why another set one aside, that alone stays by a hold elsewhere, and neither
+ *  may too. Where the caller isn't told why another set one aside, that alone stays until no hold stands, and neither
  *  whether it stands nor what keeps it is said. The other grounds proceed; a lawful demand only of a kind an active profile lists, though the profiles differ on what that kind
  *  covers. Admitted to a member's session. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

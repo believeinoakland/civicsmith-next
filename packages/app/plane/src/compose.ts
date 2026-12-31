@@ -226,7 +226,7 @@ import {
   registerHoldCheck,
   writesSoFar,
 } from "@civicsmith/kernel-store";
-import { registerRoute, registerRunQuestions, wordsForgetters } from "@civicsmith/kernel-work";
+import { leftWordsTakers, registerRoute, registerRunQuestions, wordsForgetters } from "@civicsmith/kernel-work";
 import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
   ACTION_DATES_ITEMS,
@@ -449,6 +449,7 @@ import {
   LITIGATION_HOLDS_ITEMS,
   LITIGATION_HOLDS_PACKAGE,
   registerBundleAction,
+  registerLeftWordsTakers,
   registerRemovedUnderHold,
   startLitigationHolds,
 } from "@civicsmith/slice-litigation-holds";
@@ -2843,6 +2844,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   // canon:6v3f9w — Nothing named in a litigation hold is purged
   kept(registerHoldCheck(bound.store, holdCheck(litigation)));
+  kept(registerLeftWordsTakers(litigation, () => leftWordsTakers(bound.work)));
   const feeds = holdFeeds({
     ...{
       members,

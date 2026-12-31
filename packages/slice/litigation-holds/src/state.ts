@@ -34,6 +34,8 @@ export class State {
   readonly bundleActions = new Map<string, C.BundleActionSource>();
   /** What tells of the expungings of a package that went on under a hold, by that one's name. */
   readonly removals = new Map<string, C.RemovedUnderHoldSource>();
+  /** What takes for good, in each package, the words of an AI that a hold kept; `null` until the root gives it. */
+  takers: Parameters<typeof C.registerLeftWordsTakers>[1] | null = null;
   /** Whether anything was read yet: startup is then over, and no slot is filled any more. */
   hasBegun = false;
   constructor(given: C.LitigationHoldsStart) {
