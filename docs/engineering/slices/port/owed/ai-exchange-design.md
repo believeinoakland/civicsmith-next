@@ -2,6 +2,8 @@
 
 31 December 2026, by Arch #35, second draft. **Decided by Bob are the four stages and that an answer gets codes (item [1311](../../../../harvest/rulings/1311.md)), and that the tests use this module ([1310](../../../../harvest/rulings/1310.md)). All else is a draft. A first version was built on `claude/arch35-exchange` and tried on `gpt-6-luna` on 31 December (item [1312](../../../../harvest/rulings/1312.md)): §14 has what came of it, and goes before §5 to §7 where they differ.** It follows his aims ([1307](../../../../harvest/rulings/1307.md)) and the ideas in [`ai-exchange.md`](ai-exchange.md). Where it says "today", that was read in the code.
 
+**What goes into the product first, for Bob to read:** [`ai-exchange-first-jobs.md`](ai-exchange-first-jobs.md).
+
 ## 1. In short
 
 One module takes a piece of writing or judging work through four stages (Bob, item 1311):
@@ -233,3 +235,68 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 **Being built (item [1317](../../../../harvest/rulings/1317.md)): comparing in place of doubting.** On `hard_sides` the three first tries disagreed on 12 of 272 papers, and 19 of the 22 wrong answers lie there; one paper was wrong all three times. So asking twice, each afresh, and asking once more, neutrally, only where the two differ, would find most misses without a false doubt. Taking the majority of three alone would have gained nothing (6 of 10 questions). It roughly doubles the calls for that kind of work. Not tried.
 
 **The records** are in the tests' store (`canon ai-tests material <digest> --out <file>`; each has a README): run 1 `a73d0c9b0422d2827c08e0f9f801d27106d9d154d2d30d4a081dc92796138af5`, run 3 `b79be40f278e4ee4124e586d5e9b0c372ba44ca732506f40de0e7fe86caa3e91`, run 5 `e2da6abd6302773d58208f2855a8f7d061eaee1d2d57ea3810d9ec0d45d66d82`, the old way `0fb13bcab3a011e13961953a0f461b74ce2fc5a243b38800e4955558434c39a1`, notes, figures and scripts `706e5bbcd208a51ac64263ff2f15dbf97768cdfc1d5885b2b8ad6f8d473fd73d`.
+
+## 15. What the second trial showed (31 December 2026)
+
+`gpt-6-luna`, exchange-2, rules `trial-1`, by item [1319](../../../../harvest/rulings/1319.md). Scored by the program. Known questions, few of them: it shows what works, not that Luna is capable.
+
+| Test | Old way, of 20 | First trial at the end, of 30 | Second trial at the end |
+|---|---|---|---|
+| `hard_sides` | 15 | 14 | 27 of 30 (1 open) |
+| `real_norm` | 9 | 26 | 10 of 10 |
+| `hard_editions` | 11 | 24 | 8 of 10 |
+| `table_recipe` | 17 | 8 | 10 of 10 |
+| `investigate_no_account` | 15 | 30 | 10 of 10 |
+| `investigate_account` | not asked | not asked | 10 of 10 |
+
+**Later requests no longer spoil what code sent back:** five answers had a fault that code proved, and all five came back right, each paper whole.
+
+**Evidence for and against, by paper, of 816:**
+
+| | Wrong | Open | Calls |
+|---|---|---|---|
+| First trial, first try | 22 | 0 | 30 |
+| One asking alone | 8 | 0 | 34 |
+| Two, compared | 0 | 17 | 67 |
+| With the third | 6 | 1 | 75 |
+
+- **Most of the gain is in the message:** the claim before and after, the lost line, sentences in place of labels (22 to 8). Which of them, isn't known.
+- **Comparing found every wrong paper.** The two askings were never wrong alike.
+- **The third asking is the weak step:** of 17 it settled 10 rightly and 6 wrongly, and left 1. By the measure set beforehand asking twice stays.
+
+**All six wrong papers come from an approved rule.** The claim speaks of firms outside California. Luna wrote that a passage "gives the firm's location as San Francisco but does not state whether that location is inside or outside California": the rule says "Use no fact, rule or figure from your own knowledge". The next set of trial rules, `trial-2`, lets it use what everybody can look up and nobody disputes, if it says so. *Tradeoff:* what an AI takes for common knowledge may be wrong; so it is said, and a member sees it.
+
+**The rest is the program's to mend:** every message sent back was for a sentence named "12" where "P373.12" was meant; both faults in `hard_editions` are in the words that differ ("275,152" for "$275,152", "half" for "half a"), which code can find by itself.
+
+**Each `hard_sides` answer used more text than reckoned,** since Luna thinks longer over the new form: about 6,600 tokens out for an exchange, where 2,800 were expected.
+
+**After the mends,** the stored first tries of `hard_editions` come out right in all 40 (32 before), and nothing in `hard_sides` would go back any more. That shows that the known faults are gone, and no gain on new questions. **The records:** `hard_sides` `c5b6b9e4f0cf30f32de1e8eef038246ebc625f1230035bcbdeb5cbb1715b4b16`, `1b8b43cb4b95a0f98be4f0ce0ee22387a562e421fc0e75bf9b1cff23f1b295d3`, `44eff229c9dbfdb13c946d4409f5331bc4e953c282d4f2267c8333460632a4f0`; the other five `fa5452f2f2ec8c8330e2619ea8c7b33b147da9e76c0ad0ea263c3d4e0c23f64d`.
+
+## 16. What fresh questions showed (31 December 2026)
+
+`gpt-6-luna`, exchange-3, rules `trial-2`, by item [1323](../../../../harvest/rulings/1323.md): 50 questions on invented matters, written by workers who weren't shown this design and checked blind by others, and 20 on payments drawn anew. Once each.
+
+| Test | Right |
+|---|---|
+| `hard_sides` | 18 of 20; of 539 papers 534 |
+| `real_norm` | 7 of 10; of 68 rows 65 |
+| `hard_editions` | 9 of 10 |
+| `table_recipe` | 7 of 10 |
+| `investigate_no_account`, `investigate_account` | 20 of 20 |
+| **All** | **61 of 70** |
+
+**By the measure set beforehand:** 60 of 70 is reached, and wrong papers are 1 in 108 where 1 in 60 was allowed. `real_norm` and `table_recipe` fall below 8 of 10, so nothing is built on them until the reasons below are met. The other four go on.
+
+**Nothing went back:** code found no fault in any of the 70. So all nine misses are of the kind that code can't see:
+- **Three rows of `real_norm`.** Twice Luna answered "open", naming no sentence, where the rule and the record settle it. Once it named the right two sentences (the fee isn't charged in such a case; the fee was charged) and answered that they agree.
+- **Three recipes.** A sum of the wrong one of two columns whose headings are swapped; "party" for a school; the one row that comes first, where all were asked for in order.
+- **Three where the question is arguable:** two papers that tell of billing after the work, where the claim speaks of paying; three that tell of a gift or of nothing bought, where the claim says "bought under another body's contract"; and "denies that it was to blame" beside "says that it was not to blame". They are counted as wrong here all the same.
+
+**Asking twice found none of the five wrong papers:** both askings were wrong alike. It cost twice the calls. With §15: of 13 papers that one asking had wrong, in 1,355, the whole way of asking twice and a third time put 1 right and left 1 open; 11 stayed wrong. *Decided by the session (item 1317, reading 1): it is left out, and stays in the package as a choice for a kind of work where it shows a gain.*
+
+**To be tried next, for the two that fell short** (widened by item [1325](../../../../harvest/rulings/1325.md), which goes before this list, its third point too)**:**
+1. "Open" claims nothing, so nothing doubts it. Each row answered "open" is asked once more, afresh and by itself, with no word of the first answer.
+2. The program carries out a proposed recipe, which costs no AI, and shows the AI the question beside what came out: "Does this answer the question? If not, give the recipe anew."
+3. Of two sentences that Luna named and a label, ask nothing more: one such miss in 68 rows.
+
+**The records:** `1a009b605e684d3945696100ea7289ad9c99305717e71cc38510af54e5303ee4`; the scripts by which all three trials were read: `bb45b74b6a85ba03e0bf2d90d2b6b854b44c8da94c24883ed8f549d08e4484d1`.

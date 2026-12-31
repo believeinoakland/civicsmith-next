@@ -2174,6 +2174,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1316** [Tests may tell an AI other rules; the approved rules change only at the end](rulings/1316.md). 31 December, Bob
 - **1317** [For evidence for and against a claim, an AI is asked twice and the answers are compared](rulings/1317.md). 31 December, Bob
 - **1318** [A letter to an authority doesn't say that a record not shown disagrees; only an approving member who may see it is warned](rulings/1318.md). 31 December, Bob
+- **1319** [The second version of the exchange is tried once on Luna](rulings/1319.md). 31 December, Bob
+- **1320** [Fresh questions are written for the test of the exchange, and Cloudflare's list of permissions is read once](rulings/1320.md). 31 December, Bob
+- **1321** [Two changes to the test runner come first](rulings/1321.md). 31 December, Bob
+- **1322** [The first walk may begin while some flaws are being mended, but none that would affect what it shows](rulings/1322.md). 31 December, Bob
+- **1323** [The exchange is tried once on Luna with fresh questions](rulings/1323.md). 31 December, Bob
+- **1324** [The first walk runs on a fixed commit, and workflows are walked side by side](rulings/1324.md). 31 December, a session, at Bob's suggestion
+- **1325** [The program adds up, arguable questions are made plainer, and code builds the next question from a flawed answer](rulings/1325.md). 31 December, Bob, with what the session makes of it
 
 ### Leaning, not yet firm
 
