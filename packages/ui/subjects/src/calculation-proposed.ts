@@ -1,6 +1,7 @@
 // What is proposed in analysis and waits for the member: a recipe, the kinds of a table's columns, where a table is in its
 // file, or what a remark on a spreadsheet means. Each is told whole, with who proposed it, what taking it up would make and
-// what it rests on, and is then taken up as it is or with the member's changes, or set aside.
+// what it rests on, and is then taken up as it is or with the member's changes, or set aside. Those set aside stand at the
+// foot, each to be taken up as an open one is.
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
@@ -19,12 +20,14 @@ import {
   look,
   machineWork,
   moment,
+  origin,
   type Phrase,
   press,
   type Reading,
   row,
   said,
   section,
+  setAside,
   state,
   strong,
   subsection,
@@ -80,10 +83,15 @@ type Part<K extends "types" | "structure" | "lint"> = Extract<Proposal, Readonly
 type More = ProposedRead["more"];
 
 const PROPOSALS = 10;
-/** A page of them, the oldest first, with what each names. */
-export const askProposed = (turned: Turned): Ask<ProposedRead> =>
+/** A page of them, the oldest first, with what each names: of the open ones, or of those that members set aside. */
+export const askProposed = (turned: Turned, which: "open" | "aside"): Ask<ProposedRead> =>
   bundled<ProposedRead["given"], Record<string, Beside>>(
-    look(OPS.openAnalysisProposals, { request: null, after: after(turned), limit: PROPOSALS }),
+    look(OPS.openAnalysisProposals, {
+      request: null,
+      aside: which === "aside",
+      after: after(turned),
+      limit: PROPOSALS,
+    }),
     ({ items }) => Object.fromEntries(items.flatMap(({ proposal }) => besides(proposal))),
   );
 function besides(proposal: Proposal): readonly (readonly [string, Ask<Beside>])[] {
@@ -243,6 +251,11 @@ function decided({ readings }: CalculationView, held: Held, how: Decided["how"])
   return { [`decided-${held.id}` as const]: { held, how, more: read?.is === "read" ? read.value.more : {} } };
 }
 const decidedOf = (memory: Memory, { id }: Held): Decided | null => memory[`decided-${id}`] ?? null;
+/** Whether nothing more is to be sent of one here. One set aside here can still be taken up from among those set aside. */
+const isDecided = (memory: Memory, held: Held): boolean => {
+  const how = decidedOf(memory, held)?.how;
+  return how !== undefined && !(how === "aside" && held.aside !== undefined);
+};
 const DECIDED = /^decided-/;
 /** All that were decided here. */
 const allDecided = (memory: Memory): readonly Held[] =>
@@ -267,7 +280,7 @@ function takingUp(view: CalculationView, held: Held, changed: ((given: Given) =>
   const { memory, remember, go } = view;
   const { id, proposal } = held;
   const recipe = "recipe" in proposal ? proposal.recipe : null;
-  const isDone = decidedOf(memory, held) !== null;
+  const isDone = isDecided(memory, held);
   return act(OPS.acceptAnalysisProposal, {
     key: changed === null ? id : `changed-${id}`,
     label: changed === null ? "screen.calculation.take-up" : "screen.calculation.take-up-changed",
@@ -312,7 +325,7 @@ function takingUp(view: CalculationView, held: Held, changed: ((given: Given) =>
   });
 }
 
-/** Setting one aside, for good, with why where the member wants to say. */
+/** Setting one aside, with why where the member wants to say. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function settingAside(view: CalculationView, held: Held): View {
   const { memory, remember } = view;
@@ -476,21 +489,35 @@ function changingWords(view: CalculationView, held: Held, lint: Part<"lint">): V
 
 // ---- all of them ----
 
+/** What it is, whole, its first part naming it. */
+function whatIsProposed(proposal: Proposal, more: More): readonly ViewPart[] {
+  if ("recipe" in proposal) return recipeSaid(proposal.recipe);
+  if ("types" in proposal) return typesSaid(proposal.types);
+  return "structure" in proposal ? structureSaid(proposal.structure, more) : lintSaid(proposal.lint, more);
+}
+const isChanging = ({ memory }: CalculationView, { id }: Held): boolean => memory.proposal?.id === id;
+/** The way to the form in which one is changed, and back. */
+function openingChange(view: CalculationView, held: Held): ViewPart {
+  const { memory, remember } = view;
+  const isOpen = isChanging(view, held);
+  return !view.offers(OPS.acceptAnalysisProposal)
+    ? null
+    : press({
+        key: `change-${held.id}`,
+        label: isOpen ? "screen.calculation.change-close" : "screen.calculation.change-open",
+        means: isOpen ? "screen.calculation.change-close-means" : "screen.calculation.change-open-means",
+        tone: "quiet",
+        does: () => remember({ ...cleared(memory), form: "", proposal: isOpen ? null : held }),
+      });
+}
+const proposedWhen = ({ at: when }: Held): View =>
+  together(said("screen.calculation.proposed-on"), gapless, moment(when));
+
 /** One proposal: what it is, whose it is, and what the member can do with it. Once decided here, only what became of it. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function proposedRow(view: CalculationView, held: Held, read: More): View {
-  const { memory, remember } = view;
-  const { id, proposal, by, machine, at: when } = held;
-  const { how = null, more = read } = decidedOf(memory, held) ?? {};
-  const isOpen = memory.proposal?.id === id;
-  const what =
-    "recipe" in proposal
-      ? recipeSaid(proposal.recipe)
-      : "types" in proposal
-        ? typesSaid(proposal.types)
-        : "structure" in proposal
-          ? structureSaid(proposal.structure, more)
-          : lintSaid(proposal.lint, more);
+  const { id, proposal, by, machine } = held;
+  const { how = null, more = read } = decidedOf(view.memory, held) ?? {};
   const acts =
     how === "aside"
       ? null
@@ -500,55 +527,99 @@ function proposedRow(view: CalculationView, held: Held, read: More): View {
           how === "changed" ? null : takingUp(view, held, null),
           // Once taken up with changes, the act stays for its receipt, and its form goes.
           how === "changed" ? takingUp(view, held, () => ({ missing: "screen.calculation.proposal-decided" })) : null,
-          how !== null || !view.offers(OPS.acceptAnalysisProposal)
-            ? null
-            : press({
-                key: `change-${id}`,
-                label: isOpen ? "screen.calculation.change-close" : "screen.calculation.change-open",
-                means: isOpen ? "screen.calculation.change-close-means" : "screen.calculation.change-open-means",
-                tone: "quiet",
-                does: () => remember({ ...cleared(memory), form: "", proposal: isOpen ? null : held }),
-              }),
+          how !== null ? null : openingChange(view, held),
         );
   const body = [
-    ...what,
+    ...whatIsProposed(proposal, more),
     how === null ? note(makes(proposal)) : null,
     acts,
-    how !== null || !isOpen ? null : changing(view, held),
+    how !== null || !isChanging(view, held) ? null : changing(view, held),
     (how !== null && how !== "aside") || !view.offers(OPS.setAsideAnalysisProposal)
       ? null
       : fold(`aside-${id}`, "screen.calculation.aside", settingAside(view, held)),
   ];
-  const proposedOn_ = together(said("screen.calculation.proposed-on"), gapless, moment(when));
   return machine
-    ? machineWork(proposedOn_, ...body)
-    : layout("box", ...body, layout("small", inLine(proposedOn_, called(by))));
+    ? machineWork(proposedWhen(held), ...body)
+    : layout("box", ...body, layout("small", inLine(proposedWhen(held), called(by))));
 }
 
-/** All that waits for the member. Nothing is said of any other, nor how many there are: the op doesn't tell it. */
+/** Those that members set aside, apart, each whole and to be taken up as an open one is; `null` for none. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function asideHere(view: CalculationView): View | null {
+  const { readings, memory, remember } = view;
+  const read: Reading<ProposedRead> = atTimes(readings.proposedAside) ?? { is: "waiting" };
+  const { given, more } = read.is === "read" ? read.value : { given: { items: [], next: null }, more: {} };
+  const ways = pager("proposed-aside", memory.turnedAside, given.next, (turnedAside) =>
+    // One set aside here would stand again where it waited, once it is on another page of them.
+    remember({ ...cleared(memory), form: "", ...noneDecided(memory), turnedAside }),
+  );
+  return setAside(
+    "proposed",
+    given.items.map((held) => {
+      const { id, proposal, by, machine, aside, taken: since } = held;
+      const [words = null, ...rest] = whatIsProposed(proposal, more);
+      return {
+        key: id,
+        ...(machine && { mark: origin({ by: "machine" }) }),
+        words,
+        by: aside === undefined ? null : { who: called(aside.by), at: aside.at },
+        reason: aside?.reason ?? null,
+        says: layout("stack", ...rest, layout("small", inLine(proposedWhen(held), machine ? null : called(by)))),
+        ...(since !== undefined && { taken: { by: called(since.by), at: since.at } }),
+        act: layout(
+          "stack",
+          note(makes(proposal)),
+          layout("acts", takingUp(view, held, null), isDecided(memory, held) ? null : openingChange(view, held)),
+          isDecided(memory, held) || !isChanging(view, held) ? null : changing(view, held),
+        ),
+      };
+    }),
+    {
+      rest:
+        read.is === "refused" || read.is === "unreached"
+          ? state(read, () => null)
+          : ways === null
+            ? null
+            : layout("stack", layout("small", said("screen.shell.aside-more")), ways),
+    },
+  );
+}
+
+/** All that waits for the member, and at the foot what was set aside. Nothing is said of any other, nor how many there
+ *  are: the op doesn't tell it. */
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export function proposedOn(view: CalculationView): View {
   const { readings, memory, remember } = view;
+  const asides = atTimes(readings.proposedAside);
+  const apart = new Set(asides?.is === "read" ? asides.value.given.items.map(({ id }) => id) : []);
+  // One set aside here stands where it waited, for its receipt, until it is told among those set aside; one taken up from
+  // among them is told there alone.
+  const decidedHere = allDecided(memory).filter(({ id, aside }) => aside === undefined && !apart.has(id));
   return section(
     "screen.calculation.proposed",
-    state(
-      atTimes(readings.proposed) ?? { is: "waiting" },
-      ({ given: { items, next }, more }) => {
-        const listed = new Set(items.map(({ id }) => id));
-        const all = [...items, ...allDecided(memory).filter(({ id }) => !listed.has(id))];
-        return together(
-          ...all.sort((one, other) => one.at.localeCompare(other.at)).map((held) => proposedRow(view, held, more)),
-          pager("proposed", memory.turnedProposed, next, (turnedProposed) =>
-            remember({ ...cleared(memory), form: "", ...noneDecided(memory), turnedProposed }),
-          ),
-        );
-      },
-      {
-        none: ({ given: { items } }) =>
-          items.length === 0 && memory.turnedProposed.length === 0 && allDecided(memory).length === 0,
-        empty: note("screen.calculation.proposed-none"),
-      },
+    together(
+      state(
+        atTimes(readings.proposed) ?? { is: "waiting" },
+        ({ given: { items, next }, more }) => {
+          const listed = new Set(items.map(({ id }) => id));
+          const all = [...items.filter(({ id }) => !apart.has(id)), ...decidedHere.filter(({ id }) => !listed.has(id))];
+          return together(
+            ...all.sort((one, other) => one.at.localeCompare(other.at)).map((held) => proposedRow(view, held, more)),
+            pager("proposed", memory.turnedProposed, next, (turnedProposed) =>
+              remember({ ...cleared(memory), form: "", ...noneDecided(memory), turnedProposed }),
+            ),
+          );
+        },
+        {
+          none: ({ given: { items } }) =>
+            items.length === 0 && memory.turnedProposed.length === 0 && decidedHere.length === 0,
+          empty: note("screen.calculation.proposed-none"),
+        },
+      ),
+      // Not lost with the open ones where those can't be read.
+      asideHere(view),
     ),
   );
 }

@@ -100,6 +100,7 @@ export type Memory = {
   readonly turnedTables: Turned;
   readonly askedWork: AskedMemory;
   readonly turnedProposed: Turned;
+  readonly turnedAside: Turned;
   /** The proposal whose form of changes stands open, empty for none; and those decided on here. */
   readonly changing: string;
   readonly decided: readonly DecidedOn[];
@@ -119,6 +120,7 @@ export const BEGUN: Memory = {
   turnedTables: [],
   askedWork: NOTHING_ASKED,
   turnedProposed: [],
+  turnedAside: [],
   changing: "",
   decided: [],
 };
@@ -134,9 +136,10 @@ export type Reads = {
   readonly powers?: Bundle<Page<Obligation> & Removed, Readonly<Record<string, unknown>>>;
   readonly projects?: readonly ProjectStanding[];
   readonly tables?: TablesRead;
-  /** The work asked for about this power, and what is proposed of its acts. */
+  /** The work asked for about this power, and what is proposed of its acts, with those of it that members set aside. */
   readonly askedWork?: AskedRead;
   readonly proposed?: Named<Page<Held>>;
+  readonly proposedAside?: Named<Page<Held>>;
 };
 export type PowerView = ScreenView<Reads, Memory>;
 

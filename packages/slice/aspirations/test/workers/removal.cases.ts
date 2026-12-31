@@ -27,6 +27,9 @@ import {
 } from "../../contract.ts";
 import { aimed, aspired, aspiringOf, say, world } from "./world.ts";
 
+/** Ends one storage operation, which the platform allows thirty seconds, as requests in production are apart. */
+const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
 const TEAM = { of: "team" } as const;
 const own = (project: string) => ({ of: "project", project }) as const;
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
@@ -218,11 +221,13 @@ export const Cases = casesObject({
     const w = world(state, env);
     const aspiring = aspiringOf(w);
     const { aspiration } = await aspired(w, TEAM, "Watch the board.");
+    await pause();
     await aspired(w, own(MINE), "Find the land deal.");
     w.here.hold = true;
     const { goal, statement } = await aimed(w, "Meet the board.", aspiration, "bo");
     await w.done("bo", linkObjective, { goal, project: TIPS, serves: true, why: null });
     await w.done("ann", expungeFromAspirations, { acts: [statement.act], ground: UNLAWFUL, reason: "It is hers." });
+    await pause();
     const [changed, removed] = [
       aspirationsChangedAfter(aspiring, null, 50),
       aspirationsExpungedUnderHold(aspiring, null, 50),
@@ -235,14 +240,17 @@ export const Cases = casesObject({
     await state.storage.deleteAll();
     const again = world(state, env);
     await again.ready();
+    await pause();
     putBack(store as never, again.store, ASPIRATIONS_PACKAGE.name, taken);
     rebuilt(aspirationsRebuild(aspiringOf(again)));
+    await pause();
     const mine = differing(state, taken).filter((name) => name.includes("slice-aspirations"));
     assert.deepEqual(
       mine,
       ["changed", "under_hold"].map((name) => `meaning/slice-aspirations/${name}`),
     );
     assert.deepEqual(await again.done("bo", pursuit, asked), before);
+    await pause();
     // Whoever read either feed before reads on in the copy from where they were, and misses nothing done there.
     again.here.hold = true;
     const { statement: later } = await aspired(again, TEAM, "Watch the port.");

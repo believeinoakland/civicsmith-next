@@ -12,7 +12,7 @@ import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { draftOn } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
-import { account, finding, hereOf, lapsed, lookThrough, on, pinned } from "./support.ts";
+import { account, finding, hereOf, lapsed, lookThrough, on, pause, pinned } from "./support.ts";
 import { evidenceOf, PREPARING, world } from "./world.ts";
 
 const did = (w: World) => C.evidenceMovedAfter(evidenceOf(w), TIPS, null, 100).moved.map((one) => one.did);
@@ -141,16 +141,20 @@ export const Cases = casesObject({
       const choose = (of: World) =>
         of.done("bo", C.chooseCredit, { on: mine, credit: { level: "name" }, reason: "It is mine." });
       await choose(w);
+      await pause();
       const its = [{ everythingElse: "bo" as Actor }] as const;
       const { pins } = C.creditOf(evidenceOf(w), hereOf(w, draft), its);
       assert.deepEqual(await lapsed(w, draft, [pins], null), []);
       const { next } = C.evidenceMovedAfter(evidenceOf(w), TIPS, null, 100);
 
+      await pause();
       const copy = takeCopy(kernelStore, state, w.store, PREPARING.name);
       await state.storage.deleteAll();
       const back = world(state, env);
       putBack(kernelStore, back.store, PREPARING.name, copy);
+      await pause();
       rebuilt(C.caseEvidenceRebuild(evidenceOf(back)));
+      await pause();
       const [credit] = C.creditOf(evidenceOf(back), hereOf(back, draft), its).credits;
       assert.deepEqual([credit?.credit, credit?.chosen], [{ level: "name", name: "bo" }, true]);
       assert.deepEqual(await lapsed(back, draft, [pins], null), ["credit_changed"]);

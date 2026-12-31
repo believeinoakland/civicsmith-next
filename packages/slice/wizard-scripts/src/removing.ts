@@ -5,9 +5,11 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor, ExpungeGround, HoldAnswer, Row, TableDeclaration, Transaction } from "@civicsmith/kernel-store";
 import { askHold, expunge, sql } from "@civicsmith/kernel-store";
+import type { WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { type ArgsOf, note } from "./acts.ts";
-import { projectOf, proposalSeen } from "./proposals.ts";
+import { isTheAis } from "./free-words.ts";
+import { heldOver, kept, proposalSeen } from "./proposals.ts";
 import { actRefused, hasVersion, runIn, State, standingOf } from "./state.ts";
 import {
   ACT,
@@ -27,7 +29,7 @@ import { accept, limitOf, refuse } from "./values.ts";
 
 /** One row to remove: a version's text, a reason or a proposal's words. */
 type Piece = { readonly table: TableDeclaration; readonly key: Row };
-/** What an item names: its rows, and the project they are of, or `null`. */
+/** What an item names: its rows, and the project whose hold covers them, or `null` for any in the team. */
 type Named = { readonly pieces: readonly Piece[]; readonly project: string | null };
 type Tied = { readonly scripts: ReadonlySet<string>; readonly proposals: ReadonlySet<string> };
 
@@ -41,7 +43,7 @@ function piecesOf(state: State, ctx: CallContext, item: C.ScriptWordsItem) {
     const key = { proposal: one.id };
     return accept<Named>({
       pieces: [PROPOSED, ASIDE_REASON].map((table) => ({ table, key })),
-      project: projectOf(one),
+      project: heldOver(state, one),
     });
   }
   const one = standingOf(state, item.script);
@@ -118,6 +120,15 @@ function remove(tx: Transaction, { table, key }: Piece, ground: ExpungeGround, b
   throw new TypeError(`wizard-scripts: an expunging was refused (${code})`);
 }
 
+/** Keeps, for the feed below, that a removal went on under a hold, or while none could be asked of. */
+function noteHold(state: State, tx: Transaction, { ground }: ExpungeGround, by: Actor, { stands }: HoldAnswer): void {
+  if (stands === false) return;
+  runIn(
+    tx,
+    sql`INSERT INTO ${UNDER_HOLD} (ground, by_actor, at, hold) VALUES (${ground}, ${by}, ${state.instant()}, ${stands === null ? "unknown" : "in_place"})`,
+  );
+}
+
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.expungeScriptWords>) {
@@ -133,7 +144,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
   };
   const first = judge();
   if (!first.ok) return first;
-  // A script belongs to no project, so any hold in the team covers it; a proposal may be of one.
+  // A script belongs to no project, so any hold in the team covers it, and an AI's own words; a proposal may be of one.
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   const { project } = first.value;
   const over =
@@ -153,11 +164,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
           note(state, tx, ctx, String(piece.key.script), "text_expunged", Number(piece.key.version));
       }
       if (removed === 0) return refuse("nothing_to_expunge");
-      if (hold.stands !== false)
-        runIn(
-          tx,
-          sql`INSERT INTO ${UNDER_HOLD} (ground, by_actor, at, hold) VALUES (${ground.ground}, ${ctx.caller}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"})`,
-        );
+      noteHold(state, tx, ground, ctx.caller, hold);
       const start = "proposal" in item ? item.proposal : "act" in item ? null : String(pieces[0]?.key.script);
       return accept({
         expunged: true as const,
@@ -166,6 +173,33 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     }),
   );
 }
+
+/** Removes for good what an AI proposed from an instant on, since something that its run had read is expunged, with why
+ *  members set it aside, which may quote it: all in one commit, or nothing goes. What a member took up as it was stays,
+ *  and so does every script. */
+// canon:2fvj3r — Expunging
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const forgetProposedWords =
+  (state: State): WordsForgetter =>
+  ({ by, from }, { ground, by: actor }) =>
+    askHold(state.given.store, { form: "whole" }, (hold) =>
+      state.transactAs(actor, (tx): Awaited<ReturnType<WordsForgetter>> => {
+        let went = false;
+        for (const row of runIn(
+          tx,
+          sql`SELECT p.*, t.body FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} t ON t.proposal = p.proposal WHERE p.by_actor = ${by} AND p.machine = 1 AND p.at >= ${from} ORDER BY p.write_order`,
+        )) {
+          const one = kept(row);
+          for (const table of isTheAis(state, one) ? [PROPOSED, ASIDE_REASON] : [ASIDE_REASON]) {
+            const done = remove(tx, { table, key: { proposal: one.id } }, ground, actor, hold);
+            if (!done.ok) return done;
+            went ||= done.value;
+          }
+        }
+        if (went) noteHold(state, tx, ground, actor, hold);
+        return accept(went);
+      }),
+    );
 
 export const scriptWordsExpungedUnderHold: typeof C.scriptWordsExpungedUnderHold = (handle, after, limit) => {
   const expunged = State.of(handle)

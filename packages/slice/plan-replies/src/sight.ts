@@ -1,27 +1,23 @@
-// Who sees a proposal, and what one may rest on: its plan alone doesn't tell, since it names things of the record that
-// fewer may see.
-import type { CallContext, RunId } from "@civicsmith/kernel-ops";
-import type { WorkProposalId } from "@civicsmith/kernel-work";
+// Who sees what a proposal names, and what one may rest on: its plan alone doesn't tell, since it names things of the record
+// that fewer may see.
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Reason } from "@civicsmith/slice-action";
 import { BIAS_SET_ID } from "@civicsmith/slice-bias";
 import { consequenceOf } from "@civicsmith/slice-breach-effects";
 import { determinationOf } from "@civicsmith/slice-determinations";
 import { INQUIRY_ID, questionOf } from "@civicsmith/slice-inquiry";
 import {
-  adoptedProposal,
   type OptionAsked,
-  type OptionId,
   type OptionProposal,
   optionSeen,
   type PlanAt,
   type PlanId,
   planWhole,
 } from "@civicsmith/slice-plans";
-import { tellsOfSource } from "@civicsmith/slice-project-stances";
 import { chainOf } from "@civicsmith/slice-question-reading";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { type Held, planSeen, type State } from "./state.ts";
+import { planSeen, type State } from "./state.ts";
 import { isOf } from "./values.ts";
 
 /** In the place of each reason that whoever takes the proposal up writes, until they do. Nothing keeps it. */
@@ -159,38 +155,6 @@ export async function supportHunches(
 }
 
 /** Whether the call sees everything that what is proposed names. */
-const namesSeen = (state: State, ctx: CallContext, at: PlanAt, proposed: OptionProposal): boolean =>
+export const namesSeen = (state: State, ctx: CallContext, at: PlanAt, proposed: OptionProposal): boolean =>
   optionSeen(state.given.plans, ctx, at.plan, asAsked(proposed)) &&
   supportMissing(state, ctx, at, proposed.from).length === 0;
-
-/** A proposal as the call may read it, `null` where something of it is kept from the call, its words gone or not. `at` is
- *  its plan, which the call sees. */
-// canon:yw3b6b — A hidden project answers as an id that names nothing
-export function shown(state: State, ctx: CallContext, at: PlanAt, held: Held): C.OptionProposed | null {
-  if (at.reads === "opened" && at.project !== null && tellsOfSource(state.given.stances, at.project, held.proposal, []))
-    return null;
-  if (!namesSeen(state, ctx, at, held.names)) return null;
-  const answer = (states: OptionProposal | null): C.OptionProposed => ({
-    proposal: held.proposal as WorkProposalId,
-    states,
-    run: held.run as RunId | null,
-    instructions: held.instructions,
-    machine: held.machine,
-    by: held.by as C.OptionProposed["by"],
-    at: held.at as C.OptionProposed["at"],
-    became:
-      held.option !== null ? { option: held.option as OptionId } : held.stands === "set_aside" ? "set_aside" : null,
-    // Why may quote what the words said, and goes with them. No machine is told of it, or it would draw on it.
-    ...(held.aside === null || ctx.class === "assistant"
-      ? {}
-      : { aside: states === null ? { ...held.aside, reason: null } : held.aside }),
-    ...(held.taken === null || ctx.class === "assistant" ? {} : { taken: held.taken }),
-  });
-  if (held.option !== null) {
-    const now = adoptedProposal(state.given.plans, ctx, held.option as OptionId);
-    if (now === null) return null;
-    if (now.gone === "withheld") return null;
-    return answer(now.gone === null ? now.proposed : null);
-  }
-  return answer(held.states);
-}

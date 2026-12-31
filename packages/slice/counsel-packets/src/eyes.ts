@@ -5,6 +5,7 @@ import { type CallContext, call } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
+import { proposalsTold } from "@civicsmith/kernel-work";
 import { type ActionHeld, type ActionId, actionOf, sightOf } from "@civicsmith/slice-action";
 import type { FrozenStrength } from "@civicsmith/slice-basis";
 import { CONTENT_PAGE_MAX, type Content, contentNamed, type PieceNamed } from "@civicsmith/slice-content";
@@ -24,6 +25,7 @@ import { strengthOf } from "@civicsmith/slice-question-reading";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { THEORY_FREE_WORDS } from "./declare.ts";
 import type { PacketRow, State, VersionRow } from "./state.ts";
 import { hasMoved, type Part, standingOf } from "./stood.ts";
 import { PIN } from "./tables.ts";
@@ -166,6 +168,11 @@ export class Eyes {
     return this.#kept.get(key) as T;
   }
 
+  /** What tells the call the theories proposed: an AI's own words only where it may see all that their run had read. */
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  get tells(): ReturnType<typeof proposalsTold> {
+    return this.#once("tells", () => proposalsTold(this.state.given.work, this.ctx, THEORY_FREE_WORDS));
+  }
   /** Whether the call sees a project by its own sight. A published case opens no packet, nor anything by one. */
   // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
   project(project: Id<string>): boolean {

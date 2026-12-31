@@ -19,6 +19,7 @@ import {
 import type * as C from "../contract.ts";
 import { type Act, type ArgsOf, type CodesOf, held, notApproved, words, write } from "./acts.ts";
 import { SCRIPT_WORK } from "./declare.ts";
+import { isTheAis, type Sent, tellingTo } from "./free-words.ts";
 import { cleaned, drafted, usable, within } from "./judge.ts";
 import { actRefused, add, runIn, type State, standingOf } from "./state.ts";
 import { ASIDE_REASON, ASKED, DECISION, PROPOSAL, PROPOSED, SOURCE, TAKEN } from "./tables.ts";
@@ -80,10 +81,13 @@ export const foreseeAsk = async (state: State, ctx: CallContext, args: ArgsOf<ty
 
 // ---- a proposal held ----
 
-export type Kept = { readonly row: Row; readonly id: WorkProposalId; readonly proposal: C.ScriptProposal | null };
-const kept = (row: Row): Kept => ({
+export type Kept = Sent & { readonly row: Row; readonly id: WorkProposalId };
+export const kept = (row: Row): Kept => ({
   row,
   id: String(row.proposal) as WorkProposalId,
+  by: String(row.by_actor),
+  machine: Number(row.machine) === 1,
+  at: String(row.at) as Sent["at"],
   proposal:
     row.body === null
       ? null
@@ -96,18 +100,25 @@ const kept = (row: Row): Kept => ({
 const isSeen = ({ sight }: CallContext, { project }: Row): boolean =>
   project === null || sight.projects === "all" || sight.projects.some((one) => one === project);
 /** The project whose thinking a proposal is, or `null`. */
-export const projectOf = ({ row }: Kept): string | null => (row.project === null ? null : String(row.project));
+const projectOf = ({ row }: Kept): string | null => (row.project === null ? null : String(row.project));
+/** What a hold on a proposal's words is asked of: the project it is kept to, and `null`, the whole store, for one of no
+ *  project and for an AI's own words, which may rest on whatever its run had read. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const heldOver = (state: State, one: Kept): string | null => (isTheAis(state, one) ? null : projectOf(one));
 /** The scripts a proposal may say the words of: the one it is for, and the one its request started from. */
 export function sourcesOf(state: State, { row }: Kept): ReadonlySet<string> {
   const from = state.rows(sql`SELECT script FROM ${ASKED} WHERE request = ${row.request ?? null}`);
   return new Set([row, ...from].flatMap(({ script }) => (script === null ? [] : [String(script)])));
 }
-/** The only way from a proposal's id, as somebody names it, to the proposal, decided or not. */
+/** The only way from a proposal's id, as somebody names it, to the proposal, decided or not, its text held or gone. One
+ *  that the call isn't told of is none. */
 export function proposalSeen(state: State, ctx: CallContext, id: string): Kept | null {
   const [row] = state.rows(
     sql`SELECT p.*, t.body FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} t ON t.proposal = p.proposal WHERE p.proposal = ${id}`,
   );
-  return row === undefined || !isSeen(ctx, row) ? null : kept(row);
+  if (row === undefined || !isSeen(ctx, row)) return null;
+  const one = kept(row);
+  return tellingTo(state, ctx)(one, {}) === null ? null : one;
 }
 type Untaken = Kept & { readonly proposal: C.ScriptProposal; readonly isAside: boolean };
 /** A proposal that the call may see and take up, set aside or not. */
@@ -172,25 +183,28 @@ export async function openRun(state: State, ctx: CallContext, asked: ArgsOf<type
   const { aside = false, about = null } = asked;
   let after = Number(from?.row.write_order ?? -1);
   const items: OpenProposal<C.ScriptProposal>[] = [];
+  const tells = tellingTo(state, ctx);
   for (;;) {
     const batch = state.rows(
       sql`SELECT p.*, t.body, d.by_actor AS aside_by, d.at AS aside_at, r.reason, k.by_actor AS taken_by, k.at AS taken_at FROM ${PROPOSAL} p JOIN ${PROPOSED} t ON t.proposal = p.proposal LEFT JOIN ${DECISION} d ON d.proposal = p.proposal LEFT JOIN ${ASIDE_REASON} r ON r.proposal = p.proposal LEFT JOIN ${TAKEN} k ON k.proposal = p.proposal WHERE iif(${aside ? 1 : 0}, d.proposal IS NOT NULL AND d.script IS NULL, d.proposal IS NULL) AND p.write_order > ${after} AND (${asked.request} IS NULL OR p.request = ${asked.request}) ORDER BY p.write_order LIMIT ${BATCH}`,
     );
     for (const row of batch) {
-      const { id, proposal } = kept(row);
+      const one = kept(row);
+      const { id, proposal, by, machine, at } = one;
       if (proposal === null || !isSeen(ctx, row)) continue;
-      const made = { by: String(row.by_actor), project: row.project === null ? null : String(row.project) };
-      if (!isMadeAbout(state.given.work, ctx, made, about)) continue;
+      if (!isMadeAbout(state.given.work, ctx, { by, project: projectOf(one) }, about)) continue;
+      const decided = tells(one, asideOf(row));
+      if (decided === null) continue;
       const last = items.at(-1);
       if (last !== undefined && items.length === asked.limit) return accept({ items, next: last.id });
       items.push({
         id,
         request: row.request as OpenProposal<C.ScriptProposal>["request"],
         proposal,
-        by: String(row.by_actor) as CallContext["caller"],
-        machine: Number(row.machine) === 1,
-        at: String(row.at) as OpenProposal<C.ScriptProposal>["at"],
-        ...asideOf(row),
+        by: by as CallContext["caller"],
+        machine,
+        at,
+        ...decided,
       });
     }
     const last = batch.at(-1);
@@ -237,7 +251,7 @@ export const acceptAct: Act<
     const sound = drafted(state, ctx, body.value, into?.script ?? null);
     if (!sound.ok) return sound;
     return accept((tx) => {
-      const began = { proposal: one.id, machine: Number(one.row.machine) === 1, uptake: taken.uptake };
+      const began = { proposal: one.id, machine: one.machine, uptake: taken.uptake };
       const written = write(state, tx, ctx, into, body.value, { how: "proposed", began });
       for (const source of sourcesOf(state, one))
         if (source !== written.script) add(tx, SOURCE, { ...written, source });

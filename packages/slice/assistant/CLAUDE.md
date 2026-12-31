@@ -86,6 +86,7 @@ Beside the rules of the contract's head, four a change must keep:
 | which account explores a question, and may it now                    | `choosesToExplore`, `explorerOf` (`src/choosing.ts`)                                                               |
 | how often was a run's AI measured to be wrong                        | `alarmsOf` (`src/finds.ts`)                                                                                        |
 | may a call see a find, and how it was judged                         | `findSeen` (`src/expunging.ts`), `wordsTold` (`src/finds.ts`)                                                      |
+| may a call remove a find's words                                     | `judge` (`src/expunging.ts`), by `restsFor` (`src/read.ts`) and `ownReason`                                        |
 | what is asked of an AI outside a run, and what came of it            | `asks` (`src/once.ts`), which judges once more, by the asking's `bars`, right before it goes                       |
 | what of a limited document, and which questions, a look may send     | `sentNow` (`src/looking.ts`); by no reader's word, since the scheduler's call sees everything                      |
 | what of several things that wait goes first                          | `inOrder` (`src/order.ts`)                                                                                         |

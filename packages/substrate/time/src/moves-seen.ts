@@ -62,7 +62,7 @@ export function keepReaders(
  *  That tells nothing of one purged, in a copy put back too. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-const documentSeen = (state: TimeState, ctx: CallContext, document: string): boolean =>
+export const documentSeen = (state: TimeState, ctx: CallContext, document: string): boolean =>
   state.sees(ctx, document) || bundleHistory(state.record, ctx, document as Id<string>, 0, 1).ok;
 
 type Change = { readonly source: Id<string>; readonly at: Instant };

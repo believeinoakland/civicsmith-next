@@ -52,7 +52,8 @@ export const REPLY = table(
   ],
   { key: ["entry", "plan"] },
 );
-/** What was expunged of one plan's by one act, with why, and whether a litigation hold stood over it. */
+/** What was expunged of one plan's by one act, with why, and whether a litigation hold stood over it: an AI's proposals in
+ *  a row of their own, whose hold is one anywhere in the team (`stoodOf` of `expunge.ts`). */
 export const REMOVAL = table("removal", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, plan TEXT NOT NULL, project TEXT, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT)`,
 ]);

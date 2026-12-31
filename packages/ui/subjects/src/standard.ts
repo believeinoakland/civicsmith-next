@@ -7,6 +7,7 @@ import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { HeldProposal, NormRead, NormsProposal, PartTaken } from "@civicsmith/substrate-norm-binding";
 import type { Norm, Relation } from "@civicsmith/substrate-norms";
 import {
+  type Address,
   type Ask,
   act,
   called,
@@ -20,6 +21,8 @@ import {
   link,
   look,
   machineWork,
+  moment,
+  origin,
   type Phrase,
   paragraph,
   press,
@@ -30,6 +33,7 @@ import {
   said,
   searchBox,
   section,
+  setAside,
   state,
   strong,
   subsection,
@@ -56,6 +60,7 @@ import {
   gapless,
   gradeOf,
   inLine,
+  isProject,
   LABELS,
   labelIn,
   menu,
@@ -71,6 +76,7 @@ import {
   placeZone,
   proceedingAt,
   removedSaid,
+  settingAside,
   standardAt,
   type Turned,
   wordFor,
@@ -104,6 +110,7 @@ import {
   type LawKey,
   type Memory,
   normIn,
+  type Proposed,
   provision,
   type Reads,
   type Relations,
@@ -220,15 +227,21 @@ const askInForce = (norm: string, path: string, date: string): Ask<NonNullable<R
         : []),
     ]),
   }));
-/** What was proposed for a project, or for none, with the rules, bodies, documents and events that each names. */
+/** The project whose proposals are listed, empty for none: the one chosen here, or else the one that the address names. */
+const listedFor = ({ subject }: Address, { project }: Pick<Memory, "project">): string =>
+  project ?? (subject !== null && isProject(subject) ? subject : "");
+/** The most of those set aside that are listed at a time. */
+const SET_ASIDE = 10;
+/** What was proposed for a project, or for none, with the rules, bodies, documents and events that each names: what is
+ *  open, or what members set aside. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
-const askProposals = (project: string, turned: Turned): Ask<NonNullable<Reads["proposals"]>> =>
+const askProposals = (project: string, turned: Turned, which: "open" | "set_aside"): Ask<Proposed> =>
   bundled(
     look(OPS.proposals, {
       project: project === "" ? null : project,
-      state: "open",
+      state: which,
       after: after(turned),
-      limit: LISTED,
+      limit: which === "open" ? LISTED : SET_ASIDE,
     }),
     ({ items }) => {
       const all = items.map(({ proposal }) => namedIn(proposal));
@@ -1063,11 +1076,137 @@ function proposalSaid({ proposal, placeUndetermined }: HeldProposal, more: Bundl
   );
 }
 
-/** What was proposed, each as a proposal and never as a rule. */
+const whyOf = ({ proposal }: HeldProposal): string => Object.values(proposal)[0]?.why ?? "";
+/** What is remembered once the form that takes a proposal up closes, with nothing chosen or written in it. */
+function closed(memory: Memory): Memory {
+  const emptied = { ...memory, ...sent(memory, "declare") };
+  return { ...emptied, ...sent(emptied, "adopt"), proposal: "" };
+}
+/** The act that takes a proposal up; or, where it leaves something open, the way to the form in which that is given. */
+function takingUpHere({ memory, remember }: StandardView, { id, proposal }: HeldProposal): View {
+  if (!leavesOpen(proposal))
+    return act(OPS.acceptNormsProposal, {
+      key: `take-${id}`,
+      label: "screen.standard.adopt-proposed",
+      args: ({ reason }) => ({ proposal: id, taken: { uptake: "as_proposed" }, declaration: null, reason }) as never,
+    });
+  const norm = "norm" in proposal ? proposal.norm : null;
+  return press({
+    key: `adopt-${id}`,
+    label: "screen.standard.adopt-proposed",
+    means: "screen.standard.adopt-means",
+    does: () =>
+      remember(
+        memory.proposal === id
+          ? closed(memory)
+          : {
+              ...closed(memory),
+              proposal: id,
+              kind: norm?.kind ?? "",
+              // Nobody can hold it as a rule without its text: the proposal's, or what the member names.
+              held: norm === null ? "" : "text",
+            },
+      ),
+  });
+}
+/** That form, where it stands open. */
+function takingUpForm(view: StandardView, { id, proposal }: HeldProposal, more: Bundled["more"]): ViewPart {
+  if (view.memory.proposal !== id || "relation" in proposal) return null;
+  return section(
+    "screen.standard.adopt-proposed",
+    "norm" in proposal
+      ? takingUp(view, id, proposal.norm)
+      : takingUpOpen(
+          view,
+          id,
+          proposal,
+          "adoption" in proposal ? (more[proposal.adoption.norm] as Reading<Norm> | undefined) : undefined,
+        ),
+  );
+}
+function proposedRow(view: StandardView, held: HeldProposal, more: Bundled["more"]): View {
+  const { memory, remember } = view;
+  const { id, by, machine } = held;
+  const what = together(
+    paragraph(together(said("screen.standard.proposal"), gapless, proposalSaid(held, more))),
+    explained(whyOf(held)),
+    gapless,
+    said("screen.standard.not-yet"),
+  );
+  const acts = [
+    layout("acts", takingUpHere(view, held)),
+    !view.offers(OPS.setAsideNormsProposal)
+      ? null
+      : settingAside(id, (reasonIn) =>
+          act(OPS.setAsideNormsProposal, {
+            key: id,
+            tone: "quiet",
+            reason: "own",
+            args: (given) => ({ proposal: id, reason: reasonIn(given) }),
+            // Its own form goes with it. What is written in any other stays.
+            then: () => {
+              if (memory.proposal === id) remember(closed(memory));
+            },
+          }),
+        ),
+  ];
+  return together(
+    machine ? machineWork(called(by), what, ...acts) : layout("box", what, called(" · "), called(by), ...acts),
+    takingUpForm(view, held, more),
+  );
+}
+
+/** Those that members set aside, apart, each to be taken up as an open one is; `null` for none. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function asideHere(view: StandardView, read: Reading<Proposed>): View | null {
+  const { memory, remember } = view;
+  const { given, more } = read.is === "read" ? read.value : { given: { items: [], next: null }, more: {} };
+  const ways = pager("proposed-aside", memory.turnedAside, given.next, (turnedAside) =>
+    remember({ ...closed(memory), turnedAside }),
+  );
+  return setAside(
+    "proposed",
+    given.items.map((held) => {
+      const { id, by, machine, at, setAside: aside, taken } = held;
+      return {
+        key: id,
+        ...(machine && { mark: origin({ by: "machine" }) }),
+        words: proposalSaid(held, more),
+        by: aside === null ? null : { who: called(aside.by), at: aside.at },
+        reason: aside?.reason ?? null,
+        says: layout(
+          "stack",
+          explained(whyOf(held)),
+          layout(
+            "small",
+            inLine(together(said("screen.power.proposed-on"), gapless, moment(at)), machine ? null : called(by)),
+          ),
+          taken === null ? said("screen.standard.not-yet") : null,
+        ),
+        ...(taken !== null && { taken: { by: called(taken.by), at: taken.at } }),
+        act: layout("stack", layout("acts", takingUpHere(view, held)), takingUpForm(view, held, more)),
+      };
+    }),
+    {
+      rest:
+        read.is === "refused" || read.is === "unreached"
+          ? state(read, () => null)
+          : ways === null
+            ? null
+            : layout("stack", layout("small", said("screen.shell.aside-more")), ways),
+    },
+  );
+}
+
+/** What was proposed, each as a proposal and never as a rule, and at the foot what was set aside of it. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 function proposedOn(view: StandardView): ViewPart {
-  const { readings, memory, remember } = view;
+  const { address, readings, memory, remember } = view;
   const proposals = atTimes(readings.proposals);
+  const asides: Reading<Proposed> = atTimes(readings.proposalsAside) ?? { is: "waiting" };
+  const apart = new Set<string>(asides.is === "read" ? asides.value.given.items.map(({ id }) => id) : []);
+  const isNoneAside = asides.is === "read" && apart.size === 0 && memory.turnedAside.length === 0;
   const projects = atTimes(readings.projects);
   const mine = projects?.is === "read" ? projects.value.filter(({ position }) => SEES.includes(position)) : [];
   if (
@@ -1075,7 +1214,8 @@ function proposedOn(view: StandardView): ViewPart {
     mine.length === 0 &&
     proposals?.is === "read" &&
     proposals.value.given.items.length === 0 &&
-    memory.turnedProposals.length === 0
+    memory.turnedProposals.length === 0 &&
+    (asides.is === "waiting" || isNoneAside)
   )
     return null;
   return section(
@@ -1091,85 +1231,31 @@ function proposedOn(view: StandardView): ViewPart {
               { value: "", words: said("screen.standard.proposed-for-none") },
               ...mine.map(({ project, name }) => ({ value: project, words: called(name) })),
             ],
-            memory.project,
-            (project) => remember({ ...sent(memory, "declare"), project, turnedProposals: [] }),
+            listedFor(address, memory),
+            (project) => remember({ ...sent(memory, "declare"), project, turnedProposals: [], turnedAside: [] }),
           ),
       state(
         proposals ?? { is: "waiting" },
         ({ given: { items, next }, more }) =>
           together(
-            ...items.map((held) => {
-              const { id, proposal, by, machine } = held;
-              const norm = "norm" in proposal ? proposal.norm : null;
-              const why = Object.values(proposal)[0]?.why ?? "";
-              const what = together(
-                paragraph(together(said("screen.standard.proposal"), gapless, proposalSaid(held, more))),
-                explained(why),
-                gapless,
-                said("screen.standard.not-yet"),
-              );
-              const acts = layout(
-                "acts",
-                !leavesOpen(proposal)
-                  ? act(OPS.acceptNormsProposal, {
-                      key: `take-${id}`,
-                      label: "screen.standard.adopt-proposed",
-                      args: ({ reason }) =>
-                        ({ proposal: id, taken: { uptake: "as_proposed" }, declaration: null, reason }) as never,
-                    })
-                  : press({
-                      key: `adopt-${id}`,
-                      label: "screen.standard.adopt-proposed",
-                      means: "screen.standard.adopt-means",
-                      does: () => {
-                        const emptied = { ...memory, ...sent(memory, "declare") };
-                        remember({
-                          ...emptied,
-                          ...sent(emptied, "adopt"),
-                          proposal: memory.proposal === id ? "" : id,
-                          kind: norm?.kind ?? "",
-                          // Nobody can hold it as a rule without its text: the proposal's, or what the member names.
-                          held: norm === null ? "" : "text",
-                        });
-                      },
-                    }),
-                act(OPS.setAsideNormsProposal, {
-                  key: id,
-                  tone: "quiet",
-                  reason: "none",
-                  args: () => ({ proposal: id, reason: null }),
-                }),
-              );
-              return together(
-                machine ? machineWork(called(by), what, acts) : layout("box", what, called(" · "), called(by), acts),
-                memory.proposal !== id
-                  ? null
-                  : norm !== null
-                    ? section("screen.standard.adopt-proposed", takingUp(view, id, norm))
-                    : !("norm" in proposal || "relation" in proposal)
-                      ? section(
-                          "screen.standard.adopt-proposed",
-                          takingUpOpen(
-                            view,
-                            id,
-                            proposal,
-                            "adoption" in proposal
-                              ? (more[proposal.adoption.norm] as Reading<Norm> | undefined)
-                              : undefined,
-                          ),
-                        )
-                      : null,
-              );
-            }),
+            ...items.filter(({ id }) => !apart.has(id)).map((held) => proposedRow(view, held, more)),
             pager("proposals", memory.turnedProposals, next, (turnedProposals) =>
               remember({ ...sent(memory, "declare"), turnedProposals }),
             ),
           ),
         {
           none: ({ given: { items } }) => items.length === 0 && memory.turnedProposals.length === 0,
-          empty: note("screen.standard.proposed-none"),
+          // Never above one that was set aside, to which a project's list leads.
+          empty:
+            asides.is === "waiting"
+              ? note("screen.shell.loading")
+              : isNoneAside
+                ? note("screen.standard.proposed-none")
+                : together(),
         },
       ),
+      // Not lost with the open ones where those can't be read.
+      asideHere(view, asides),
     ),
   );
 }
@@ -1245,11 +1331,12 @@ export const standard: Screen<Reads, Memory> = {
   place: "projects",
   opens: ["norm"],
   memory: BEGUN,
-  asks: ({ subject }, memory, _me, _beside, now) => {
+  asks: (address, memory, _me, _beside, now) => {
+    const { subject } = address;
     const { source, whom, law, turned, words, listed: kind, held, adoptedBy, within } = memory;
     const events = adoptedBy === "event" ? whom.adopt.chosen : null;
     return {
-      ...(subject === null
+      ...(subject === null || isProject(subject)
         ? {
             list: named(
               look(OPS.normsIn, {
@@ -1263,7 +1350,8 @@ export const standard: Screen<Reads, Memory> = {
               }),
               ({ items }) => ({ entities: items.flatMap(({ issuer }) => ("entity" in issuer ? [issuer.entity] : [])) }),
             ),
-            proposals: askProposals(memory.project, memory.turnedProposals),
+            proposals: askProposals(listedFor(address, memory), memory.turnedProposals, "open"),
+            proposalsAside: askProposals(listedFor(address, memory), memory.turnedAside, "set_aside"),
             projects: look(OPS.ownProjects, {}),
             ...(held === "text" && { zone: placeZone(now) }),
           }
@@ -1319,7 +1407,8 @@ export const standard: Screen<Reads, Memory> = {
     return read?.is === "read" ? called(read.value.given.norm.citation) : null;
   },
   draw: (view) => {
-    if (view.address.subject === null) return listed(view);
+    const { subject } = view.address;
+    if (subject === null || isProject(subject)) return listed(view);
     const read = atTimes(view.readings.read) ?? { is: "waiting" };
     const told = read.is === "read" ? read.value : null;
     const norm = told?.given.norm ?? null;

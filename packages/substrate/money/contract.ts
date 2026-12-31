@@ -1705,15 +1705,16 @@ export const proposeToMoney: Op<
 > = proposeToMoneyImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
- *  it and whether it is machine work, its words by what its run had read (rule of `kernel/work`); one that names
- *  anything the call may not see is neither listed nor counted. By `about`, those alone of runs over ids named. An inclusion that a member has since decided by an act of their
- *  own in the trail is not among the undecided. */
+ *  of those not yet decided, or with `aside` of those set aside, oldest first, each with who proposed it and whether it
+ *  is machine work, its words by what its run had read (rule of `kernel/work`); one that names anything the call may
+ *  not see is neither listed nor counted. By `about`, those alone of runs over ids named; by `of`, a trail's inclusions
+ *  alone, never a fact, none for an id of no trail. An inclusion that a member decided since by their own act in the
+ *  trail is not undecided. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const openMoneyProposals: Op<
-  ProposalsAsked,
+  ProposalsAsked & { readonly of?: string | null },
   Page<OpenProposal<MoneyProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
@@ -1724,10 +1725,9 @@ export const openMoneyProposals: Op<
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal, set aside or not, and performs what it proposes as the member's own act: a fact
- *  through `recordFact`, its parties not stated, since a proposed fact states none; an inclusion through `actInSet`;
- *  each refusing as that act does, after `kernel/work`'s `judgeUptake`. The member's own reason is kept with the
- *  uptake, and is the inclusion's in place of the one proposed. Rung: reasoned, the heaviest of the acts it performs.
- *  */
+ *  through `recordFact`, with no parties, since a proposed fact states none; an inclusion through `actInSet`; each
+ *  refusing as that act does, after `kernel/work`'s `judgeUptake`. The member's own reason is kept with the uptake, and
+ *  as the inclusion's. Rung: reasoned, the heaviest of its acts. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptMoneyProposal: Op<
   Acceptance<MoneyProposal> & { readonly reason: string },
@@ -1752,8 +1752,8 @@ export const acceptMoneyProposal: Op<
   "authored"
 > = acceptMoneyProposalImpl;
 
-/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: nothing it
- *  proposes is written, and it is kept apart from those open until a member takes it up. */
+/** Takes a proposal and why, or `null` for no reason, and sets it aside as the member's own act: nothing it proposes
+ *  is written; it is kept apart from those open until taken up. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideMoneyProposal: Op<

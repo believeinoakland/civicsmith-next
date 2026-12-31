@@ -5,6 +5,7 @@ import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authorit
 import { type Instant, instantAt, type Outcome, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
+  type Actor,
   append,
   parseActor,
   type Row,
@@ -43,7 +44,11 @@ export class State {
   }
   /** Runs the work as one transaction, attributed to the caller; a refusal it returns undoes it. */
   transact<R extends Outcome<unknown, string, object>>(ctx: CallContext | null, work: (tx: Transaction) => R): R {
-    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as R;
+    return this.transactAs(ctx?.caller ?? ITSELF, work);
+  }
+  /** The same, attributed to whoever is named. */
+  transactAs<R extends Outcome<unknown, string, object>>(actor: Actor, work: (tx: Transaction) => R): R {
+    return transact(this.given.store, { producedBy: PRODUCED_BY, actor }, work) as R;
   }
 }
 

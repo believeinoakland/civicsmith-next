@@ -41,16 +41,24 @@ export const takenBackBy =
     return found;
   };
 
+/** These events by the ids they stand under, each once, those the call may not see left out: a norm names an event by the id
+ *  it had, which may have been merged into another record of the same event since. */
+const standingOf = (state: NormsState, ctx: CallContext, events: readonly EventId[]): readonly EventId[] => [
+  ...new Set(
+    events.flatMap((one) => {
+      const its = eventOf(state.given.time, ctx, one);
+      return its.ok ? [its.value.id] : [];
+    }),
+  ),
+];
+
 /** What the record says reversed or amended any of these events, one that was canceled marked so: it took nothing back, but
  *  whoever doesn't see what says that it was canceled reads otherwise, so whoever keeps an answer has to name it. How much of what was decided
  *  one takes back, and from when, isn't said by that, so none ends anything for certain. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export function ofEvents(state: NormsState, ctx: CallContext, events: readonly EventId[]): readonly C.Undoing[] {
   const { time, takenBackBy: read } = state.given;
-  const all = [...new Set(events)].flatMap((made) => {
-    const its = eventOf(time, ctx, made);
-    return its.ok ? read(ctx, its.value.id) : [];
-  });
+  const all = standingOf(state, ctx, events).flatMap((one) => read(ctx, one));
   return all.flatMap((one) => {
     const by = eventOf(time, ctx, one.event);
     if (!by.ok) return [];
@@ -78,7 +86,7 @@ export function enactmentTakenBack(state: NormsState, ctx: CallContext, row: Row
   if (all.length === 0) return [];
   const next = successorOf(state, ctx, text(row.id));
   const its = next === null ? null : state.normRow(ctx, next);
-  const byNext = its === null ? [] : enactedAt(state, ctx, its);
+  const byNext = its === null ? [] : standingOf(state, ctx, enactedAt(state, ctx, its));
   return all.map((one) => (byNext.includes(one.event) ? { ...one, next } : one));
 }
 
@@ -126,9 +134,13 @@ export function endTakenBack(
   ];
   const all = events.length === 0 ? [] : ofEvents(state, ctx, events);
   if (all.length === 0) return [];
-  const others = othersOf(state, ctx, row).map((one) => ({ one, made: enactedAt(state, ctx, one) }));
+  const endedBy = standingOf(state, ctx, events);
+  const others = othersOf(state, ctx, row).map((one) => ({
+    one,
+    made: standingOf(state, ctx, enactedAt(state, ctx, one)),
+  }));
   const inChain = others
-    .filter(({ made }) => made.some((at) => events.includes(at)))
+    .filter(({ made }) => made.some((at) => endedBy.includes(at)))
     .flatMap(({ one }) =>
       enactmentTakenBack(state, ctx, one).map((its) => ({ ...its, link: text(one.id) as C.NormId })),
     )

@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import * as store from "@civicsmith/kernel-store";
-import { parseWorkProposalId } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
-import { aiIn, DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { DUES, TIPS, type Who } from "@civicsmith/world";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
@@ -15,27 +14,13 @@ import {
   expungeFromPackets,
   openTheories,
   packetsExpungedUnderHold,
-  proposeTheory,
   readPacket,
   setTheoryAside,
-  type TheoryProposal,
 } from "../../contract.ts";
-import { asking, assembled, holdsOf, LAWYER, next, theory, wrote } from "./saying.ts";
+import { AI, asking, assembled, holdsOf, LAWYER, next, proposed, theory, wrote } from "./saying.ts";
 import { packetsOf, world } from "./world.ts";
 
 const EVERY = { request: null, after: null, limit: 50 };
-const AI = aiIn(TIPS);
-const idOf = (proposal: unknown) => {
-  const read = parseWorkProposalId(proposal);
-  if (!read.ok) assert.fail("no proposal's id");
-  return read.value;
-};
-/** Has somebody propose a theory about a question, and answers the proposal's id. */
-async function proposed(w: World, who: Who, question: string, says: string, over: Partial<TheoryProposal> = {}) {
-  const proposal = { project: TIPS, about: [{ question }], says, remedy: null, norms: [], why: "It fits.", ...over };
-  return idOf((await w.done(who, proposeTheory, { request: null, proposal })).proposal);
-}
-
 export const Cases = casesObject({
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   "a theory the assistant proposes in a run over a project is that project's, though it says otherwise": async (
@@ -184,6 +169,8 @@ export const Cases = casesObject({
         removed.map(({ over, project, ground, by, hold }) => [over, project, ground, by, hold]),
         [
           [packet.packet, TIPS, "unlawful_to_hold", "ann", "in_place"],
+          // What the AI had proposed and the member changed is asked of the whole team.
+          [null, TIPS, "unlawful_to_hold", "ann", "in_place"],
           [null, TIPS, "unlawful_to_hold", "ann", "in_place"],
         ],
       );

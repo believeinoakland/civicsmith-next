@@ -18,7 +18,7 @@ import type { FindingResolved } from "@civicsmith/slice-question-reading";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
 import type { ChainMade } from "./chain.ts";
-import type { EndApart } from "./ended.ts";
+import type { EndApart, LawApart } from "./ended.ts";
 import { type Making, thingKey } from "./making.ts";
 import type { FindingPin } from "./pins.ts";
 import { asCarried } from "./quoted.ts";
@@ -115,10 +115,22 @@ export async function contradictionsStated(
  *  acknowledges, is the same whatever that something says and whoever asks. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-function endApartStated(making: Making, pin: FindingPin, { key, leg, duty, unseen, end }: EndApart): CopyContradiction {
+function endApartStated(making: Making, pin: FindingPin, one: EndApart): CopyContradiction {
+  const { key, leg, duty } = one;
+  const how = making.state.how(making.project, "conflict", [pin.question, pin.version, leg, key]);
+  return lawApartStated(making, pin, one, { at: { to: "leg", finding: pin.key, leg }, says: duty }, how);
+}
+/** The same of anything that the case says of a law: by the side that says it, and nothing of what tells otherwise. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+export function lawApartStated(
+  making: Making,
+  pin: FindingPin,
+  { key, unseen, end }: LawApart,
+  side: CarriedSide,
+  how: How,
+): CopyContradiction {
   const stated = "record_not_shown";
   const finding = pin.question as C.CaseMoved["findings"][number];
-  const how = making.state.how(making.project, "conflict", [pin.question, pin.version, leg, key]);
   const act = acknowledgedBy(making, key, pin.question, how);
   if (act === null)
     making.want({ want: "conflict_acknowledged", finding, conflict: key, end, stated, unseen, shown: how.shown });
@@ -131,7 +143,7 @@ function endApartStated(making: Making, pin: FindingPin, { key, leg, duty, unsee
     acknowledged: act === null ? null : { by: making.creditOf(act.by), at: making.moment(act.at) },
     publisherSays: null,
     standing: "not_shown",
-    sides: [{ at: { to: "leg", finding: pin.key, leg }, says: duty }],
+    sides: [side],
   };
 }
 /** The act by which an owner acknowledged a conflict for a finding, as it stands (`how`); `null` for none. */
