@@ -75,8 +75,9 @@ const PIECES = (t: Creating): readonly Statement[] => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, owner TEXT NOT NULL, piece INTEGER NOT NULL, words TEXT NOT NULL, PRIMARY KEY (project, owner, piece))`,
 ];
 /** The proposals no member has decided on, which never leave; and those decided, which were moved from the first:
- *  taken up (and how), set aside (and why), or closed since the sentences flagged were changed. Of one taken up after
- *  it was set aside, `aside` keeps who had done that, when and why, as JSON. `theirs` is 1 where whoever took one up left
+ *  taken up (and how), set aside (and why), or closed since the sentences flagged were changed or removed. Of one
+ *  taken up after it was set aside, `aside` keeps who had done that, when and why, as JSON; and of one closed as it was
+ *  removed, while a hold elsewhere in the team keeps what the AI wrote. `theirs` is 1 where whoever took one up left
  *  every word of it as it was, so that its words are theirs and no longer an AI's. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const PROPOSAL = table("proposal", ["proposal"], "never", PROPOSED);

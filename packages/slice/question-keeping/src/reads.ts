@@ -4,6 +4,7 @@ import type { ExpungeGround, Row } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { circleFrom } from "./checks.ts";
+import { madeIn, raisedOf } from "./raised.ts";
 import { State, shaped, stoodOf, unpacked, versionName, viewOf } from "./state.ts";
 import { ACT, ACT_WORDS, ASKED_IN, CHANGE, LEG, LEG_NAMES, QUESTION, SUBJECT, VERSION, WAIT } from "./tables.ts";
 import { hunchesOf } from "./targets.ts";
@@ -16,6 +17,8 @@ export const heldQuestion: typeof C.heldQuestion = (held, ctx, id) => {
   const view = viewOf(state, ctx, id);
   return view === null ? refuse("question_unknown") : accept(shaped(state, ctx, view));
 };
+
+export const questionSeen: typeof C.questionSeen = (held, ctx, id) => viewOf(State.of(held), ctx, id) !== null;
 
 // canon:crekvg — Clearing a hunch means the case still holds without it
 export const hunchOwed: typeof C.hunchOwed = (question, target) => hunchesOf(question)(target);
@@ -99,6 +102,7 @@ export const heldChangesAfter: typeof C.heldChangesAfter = (held, after, limit) 
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const actsHeld: typeof C.actsHeld = (held, question, after, limit) => {
   const state = State.of(held);
+  const raised = raisedOf(state, question);
   return state
     .rows(
       sql`SELECT a.*, w.place AS has_words, w.reason, w.words FROM ${ACT} AS a LEFT JOIN ${ACT_WORDS} AS w ON w.place = a.place WHERE a.question = ${question} AND (${after} IS NULL OR a.place < ${after}) ORDER BY a.place DESC LIMIT ${limit}`,
@@ -134,9 +138,11 @@ export const actsHeld: typeof C.actsHeld = (held, question, after, limit) => {
                 over: orNull(row.over),
                 limited: JSON.parse(String(row.limited)),
                 stands: row.stands === 1,
+                made: madeIn(row, raised),
               } as C.SuggestionActed),
         removed: nameGone || (row.worded === 1 && row.has_words === null),
         ground: parsed<ExpungeGround>(row.ground),
+        made: madeIn(row, raised),
       };
     });
 };

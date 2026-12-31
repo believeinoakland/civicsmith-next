@@ -39,7 +39,7 @@ import type * as C from "../contract.ts";
 import { namedIn } from "./basis.ts";
 import { ACTION_FREE_WORDS, ACTION_WORK, type CodesOf } from "./declare.ts";
 import { Eyes, isToldOf } from "./eyes.ts";
-import { audienceOf, readingAll, wentTo } from "./gone.ts";
+import { readingAll, wentTo } from "./gone.ts";
 import { actionWhole } from "./page.ts";
 import { actRefused, isSession, runIn, type State } from "./state.ts";
 import { CLOCK, PROPOSAL, PROPOSED, TAKEN } from "./tables.ts";
@@ -204,14 +204,14 @@ export function proposalsOfGone(eyes: Eyes, action: string) {
   const readsAll = readingAll(state, ctx);
   return state
     .rows(
-      sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.action = ${action} ORDER BY p.n`,
+      sql`SELECT p.*, d.content, d.why, d.made, d.is_left FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.action = ${action} ORDER BY p.n`,
     )
     .filter((row) => {
       if (!readsAll(row)) return false;
       const unseen = [...namedBy(jsonOf<C.ActionProposal>(row.content))].filter((isSeenBy) => !isSeenBy(eyes));
       return unseen.length > 0 && unseen.every((isSeenBy) => !isSeenBy(whole));
     })
-    .map((row) => ({ proposal: String(row.proposal), audience: audienceOf(row) }));
+    .map((row) => String(row.proposal));
 }
 
 // ---- asking for it, and holding what comes ----
@@ -272,14 +272,26 @@ const withoutSilent = (proposal: C.ActionProposal): C.ActionProposal =>
     : proposal;
 /** What tells each proposal whose words are held, by its row, of one answer to a call: `null` where that may not be told of
  *  it, by the project of its run or since what the machine's words rest on is kept from the call and they are what is
- *  proposed; else as `proposalsTold` tells it. */
+ *  proposed; else as `proposalsTold` tells it, what a member left as it was in an edit being theirs only to whoever sees all
+ *  that this names. What a hold kept as somebody removed the rest of one is as gone to the call, until it may be told all
+ *  of it. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function tellingTo(state: State, ctx: CallContext): (row: Row) => Held | null {
   const told = proposalsTold(state.given.work, ctx, ACTION_FREE_WORDS);
+  const readsAll = readingAll(state, ctx);
+  const eyes = new Eyes(state, ctx);
+  // An edit may name what the call may not see, or what is gone since: it isn't told what a member made theirs by that.
+  const madeTo = (row: Row): Uptake<JsonValue> | null => {
+    const made = row.made === null ? null : jsonOf<Uptake<JsonValue>>(row.made);
+    if (made === null || !("content" in made)) return made;
+    const named = [...namedBy(made.content as unknown as C.ActionProposal)];
+    return named.every((isSeenBy) => isSeenBy(eyes)) ? made : null;
+  };
   return (row) => {
     if (!isToldOf(ctx, row)) return null;
+    if (Number(row.machine) === 1 && !readsAll(row) && Number(row.is_left) === 1) return null;
     const held = heldIn(row) as Held & { readonly proposal: JsonValue };
-    const one = told(held, held, row.made === null ? null : jsonOf<Uptake<JsonValue>>(row.made));
+    const one = told(held, held, madeTo(row));
     return one === null ? null : { ...one, proposal: withoutSilent(one.proposal) };
   };
 }
@@ -295,7 +307,7 @@ export function saysWords({ proposal, aside }: Held): boolean {
  *  be; and what it says as it is held. */
 function heldNow(state: State, ctx: CallContext, proposal: string) {
   const [row] = state.rows(
-    sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${proposal} AND p.state <> 'taken'`,
+    sql`SELECT p.*, d.content, d.why, d.made, d.is_left FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${proposal} AND p.state <> 'taken'`,
   );
   const held = row === undefined ? null : tellingTo(state, ctx)(row);
   return row === undefined || held === null ? null : { held, whole: withoutSilent(heldIn(row).proposal) };
@@ -322,19 +334,19 @@ export async function openRun(
   // One taken up while it was open has no words left here, which could be kept from the call; any other without words, one
   // set aside before it was taken up too, had them removed, and is a place only for whoever may know that.
   const isPlace = (row: Row): boolean => {
-    if (row.content !== null) return told(row) !== null;
+    if (row.content !== null && told(row) !== null) return true;
     return row.state === "taken" && row.aside === null ? isToldOf(ctx, row) : wentTo(state, ctx)(row);
   };
   const [from] = (
     after === null
       ? []
       : state.rows(
-          sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${after}`,
+          sql`SELECT p.*, d.content, d.why, d.made, d.is_left FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${after}`,
         )
   ).filter(isPlace);
   const held = state
     .rows(
-      sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE iif(${aside ? 1 : 0}, p.aside IS NOT NULL, p.state = 'held') AND p.n > ${Number(from?.n ?? 0)} ORDER BY p.n`,
+      sql`SELECT p.*, d.content, d.why, d.made, d.is_left FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE iif(${aside ? 1 : 0}, p.aside IS NOT NULL, p.state = 'held') AND p.n > ${Number(from?.n ?? 0)} ORDER BY p.n`,
     )
     .filter((row) => (request === null || row.request === request) && isAbout(eyes, about, row))
     .flatMap((row) => told(row) ?? []);

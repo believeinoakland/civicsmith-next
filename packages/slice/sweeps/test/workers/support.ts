@@ -103,7 +103,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork, registerRoute, registerRunReads, wordsForgetters } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import {
   OPERATIONS_ITEMS,
@@ -299,6 +299,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     asked: null as (() => Promise<void>) | null,
     /** Whether the file scanner answers. */
     scanning: true,
+    /** Who may not see all that the assistant's runs had read. */
+    blind: new Set<string>(),
   };
   value(
     registerHoldCheck(store, async (target) => {
@@ -426,6 +428,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
+  value(
+    registerRunReads(work, {
+      seen:
+        ({ caller }) =>
+        () =>
+          !here.blind.has(caller),
+    }),
+  );
   /** What each request that a route took concerns. */
   const subjects: (Id<string> | null)[] = [];
   if (options.routeless !== true)
@@ -892,6 +902,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   return {
     subjects,
+    /** What sweeps gave that removes the words of an AI's, once something the run had read is expunged. */
+    forgets:
+      wordsForgetters(work).find(({ owner }) => owner === SWEEPS_PACKAGE.name)?.forget ??
+      assert.fail("nothing was given that removes an AI's words"),
     fetched,
     pages,
     asked,

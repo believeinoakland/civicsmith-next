@@ -160,7 +160,7 @@ import {
 import { CASE_DRAFTS_READINGS as CASE_DRAFTS_READINGSImpl } from "./src/readings.ts";
 import { draftsResting as draftsRestingImpl } from "./src/resting.ts";
 import { registerCopyKeeper as registerCopyKeeperImpl, startCaseDrafts as startCaseDraftsImpl } from "./src/start.ts";
-import { takeOutWords as takeOutWordsImpl } from "./src/taking-out.ts";
+import { runWordsAt as runWordsAtImpl, takeOutWords as takeOutWordsImpl } from "./src/taking-out.ts";
 
 // ---- binding ----
 
@@ -1396,8 +1396,11 @@ export type WordsPlace =
  *  whether or not anything of it is kept from them, stays, untold, for somebody who may see that; and where none goes
  *  there is nothing there. Where a part goes, the copy is dated by it, as a change of words; else the caller says what
  *  changed (`copyJoined`). Whether the member may expunge and whether the ground is complete and listed, the caller
- *  judges first, and the caller takes the evidence away, which `CopyKeeper` is not asked to do from here. A throw or a
- *  refusal undoes the whole act. */
+ *  judges first, and the caller takes the evidence away, which `CopyKeeper` is not asked to do from here. As
+ *  confidential, an AI's own words in a proposal, with why it was set aside, go only by an answer for the whole store
+ *  (`runWordsAt`): by one for the project the call is refused as `hold_unknown` where the caller is told them, and else
+ *  they stay, and nothing says so: the proposal is then as one gone to whoever may not be told all of it, and one that was
+ *  open, of an account that goes, to everybody. A throw or a refusal undoes the whole act. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -1414,6 +1417,19 @@ export const takeOutWords: (
   NothingThere | ChangedFirst | GroundIncomplete | HoldInPlace | HoldUnknown,
   Pick<RefusedWhy, "facts">
 > = takeOutWordsImpl;
+
+/** Takes the handle, the context of a member who expunges, the project, the draft and the places, and answers whether what
+ *  would go there holds an AI's own words that no member made theirs, or why such a proposal was set aside: `told` where the
+ *  member may be told all that some proposal among them says, `untold` where they may of none, `null` where there are no
+ *  such words. Since they may rest on anything, the litigation hold of the whole team is asked then. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const runWordsAt: (
+  drafts: CaseDrafts,
+  ctx: CallContext,
+  project: Id<string>,
+  draft: CaseDraftId,
+  places: readonly WordsPlace[],
+) => "told" | "untold" | null = runWordsAtImpl;
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns, in order, what
  *  went of a machine's own words in the project's proposals, since something that their run had read was expunged, while

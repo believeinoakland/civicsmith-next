@@ -39,6 +39,8 @@ export const publicationEditionRefusal = vocabulary<
     case_not_drawn: "The case has a number that your team's Civicsmith never gave out.",
     case_other_project: "The earlier editions of this case belong to another project.",
     finding_edition_differs: "Another case has published a version of one of its findings since it was prepared.",
+    question_unworded:
+      "The words of one of its questions were removed for good. Reopen that question if it has an answer, give it words of your own, then prepare the case again.",
     signing_misdated:
       "The date it was signed doesn't fit when it was prepared or when the edition before was published.",
   },

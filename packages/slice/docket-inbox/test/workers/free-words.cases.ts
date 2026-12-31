@@ -1,6 +1,7 @@
 // An AI's own words in a response that it suggests: told to whoever may see all that its run had read, and gone for good
 // once something of that is. Bo, once blind, may not see all of it; Ann and Dee may.
 import assert from "node:assert/strict";
+import { DAY } from "@civicsmith/clock";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { read, sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -205,5 +206,41 @@ export const Cases = casesObject({
         later.map(({ what }) => what),
         [{ suggestion: apart }],
       );
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "an AI's own words that a member removes as confidential are kept while a hold stands anywhere in the team, and a member's go":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of } = await published(w);
+      const [first, second] = [await w.read("The office answers the case."), await w.read("It answers again.")];
+      const open = await sent(w, "run", fromSubject(of, first, "Zanzibar signed it."));
+      const aside = await sent(w, "run", fromSubject(of, second, "Zanzibar signed that."));
+      w.here.blind.add("bo");
+      await w.done("bo", setResponseAside, { proposal: aside, reason: "It came late." });
+      const says = () =>
+        JSON.stringify([SUGGESTION, DECIDED_WORDS].map((table) => read(w.own, sql`SELECT * FROM ${table}`)));
+      const removes = (who: CallerName, ...ids: readonly string[]) => {
+        const places = ids.map((suggestion) => ({ at: "suggestion", suggestion }) as const);
+        return w.refused(who, expungeFromDocketInbox, {
+          ...{ places, ground: { ground: "confidential" }, reason: "It is secret." },
+        });
+      };
+
+      w.here.hold = "elsewhere";
+      assert.equal(await removes("ann", open), "hold_in_place");
+      assert.equal(await removes("bo", open, aside), "accepted");
+      assert.deepEqual([await told(w, "bo"), await told(w, "bo", true)], [[], []]);
+      for (const one of [open, aside]) assert.equal(await removes("bo", one), "nothing_there");
+      const kept = ["Zanzibar signed it.", "Zanzibar signed that.", "It came late."];
+      assert.deepEqual(
+        kept.map((one) => says().includes(one)),
+        [true, true, false],
+      );
+      assert.equal(await removes("ann", open), "hold_in_place", "whoever may be told them is");
+      w.here.hold = false;
+      await w.pass(2 * DAY);
+      assert.equal(says().includes("Zanzibar"), false);
     },
 });

@@ -18,7 +18,7 @@ const namesOf = (which: (table: (typeof tables)[number]) => boolean): readonly s
 test("proposals and what is under way never leave, and every table that travels has a reading", () => {
   assert.deepEqual(
     namesOf(({ exportClass }) => exportClass === "never"),
-    ["open", "proposal", "reached"],
+    ["open", "proposal", "reached", "under_hold"],
   );
   assert.deepEqual(
     Object.keys(SWEEPS_READINGS.tables).sort(),

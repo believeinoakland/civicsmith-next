@@ -26,7 +26,7 @@ import type {
 import type { DimensionsReader } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RunId } from "@civicsmith/kernel-ops";
-import type { OutsideReader } from "@civicsmith/kernel-passages";
+import type { DespiteHold, OutsideReader } from "@civicsmith/kernel-passages";
 import type { BundleType, CascadeEvent, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -46,7 +46,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
-import type { DraftMark, Uptake, WorkProposalId } from "@civicsmith/kernel-work";
+import type { DraftMark, FreeWords, MadeBy, Uptake, WorkHold, WorkProposalId } from "@civicsmith/kernel-work";
 import type {
   AppliedStatement,
   BasisVersion,
@@ -79,6 +79,16 @@ import {
 } from "./src/open.ts";
 import { personsHeld as personsHeldImpl } from "./src/persons.ts";
 import {
+  actsTold as actsToldImpl,
+  countWork as countWorkImpl,
+  holdsRunWords as holdsRunWordsImpl,
+  isInRaisedWords as isInRaisedWordsImpl,
+  QUESTION_FREE_WORDS as QUESTION_FREE_WORDSImpl,
+  raisedWordsExpungedUnderHold as raisedWordsExpungedUnderHoldImpl,
+  registerWorkReader as registerWorkReaderImpl,
+  WORDS_REMOVED as WORDS_REMOVEDImpl,
+} from "./src/raised.ts";
+import {
   QUESTION_KEEPING_READINGS as QUESTION_KEEPING_READINGSImpl,
   questionKeepingRebuild as questionKeepingRebuildImpl,
 } from "./src/readings.ts";
@@ -89,6 +99,7 @@ import {
   heldQuestion as heldQuestionImpl,
   hunchOwed as hunchOwedImpl,
   legsNaming as legsNamingImpl,
+  questionSeen as questionSeenImpl,
   questionsFrom as questionsFromImpl,
 } from "./src/reads.ts";
 import {
@@ -189,19 +200,20 @@ export const INQUIRY_TYPES: readonly BundleType[] = INQUIRY_TYPESImpl;
 // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
 export type OwnMatterReader = (project: Id<string>) => boolean;
 
-/** What it is given at startup: its store handle; its holds on the record, bound with `INQUIRY_TYPES`, and on the
- *  scheduler; the registries by which a person's public role is read; the published record's handle; the root's reader
- *  of how whatever the record names stands with whoever sees none of some projects (`standsOutside` of
- *  `kernel/passages`), and that of every project, by which it is told to whom a row is limited; authority's readers,
- *  with whether a project is hidden and whether it is a member's own matter; the clock and the randomness; and the
- *  scheduler's own context, admitted by the composition root once the whole Durable Object is started, which sees the
- *  whole record, so that a circle is found through any question, and under which nothing is written and nothing read
- *  is shown. */
+/** What it is given at startup: its store handle; its holds on the record, bound with `INQUIRY_TYPES`, on the
+ *  scheduler, and on work, bound with no kind; the registries by which a person's public role is read; the published
+ *  record's handle; the root's reader of how whatever the record names stands with whoever sees none of some projects
+ *  (`standsOutside` of `kernel/passages`), and that of every project, by which it is told to whom a row is limited;
+ *  authority's readers, with whether a project is hidden and whether it is a member's own matter; the clock and the
+ *  randomness; and the scheduler's own context, admitted by the composition root once the whole Durable Object is
+ *  started, which sees the whole record, so that a circle is found through any question, and under which nothing is
+ *  written and nothing read is shown. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type QuestionKeepingStart = {
   readonly store: PackageStore;
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
+  readonly work: WorkHold;
   readonly dimensions: DimensionsReader;
   readonly entities: Entities;
   readonly publication: Publication;
@@ -228,8 +240,9 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what it is given; registers with the record the checks of a question's document, the kinds of edge below,
  *  the reader of the project a question was asked in as its focus, which refuses in a copy put back that no longer
- *  knows which it was, and who may open a limited question; registers its consumer; and returns the two handles, or
- *  refuses. Called once by the composition root, at startup.
+ *  knows which it was, and who may open a limited question; registers with work what removes the words an AI raised
+ *  questions in (rule: a question in an AI's words); registers its consumer; and returns the two handles, or refuses.
+ *  Called once by the composition root, at startup.
  *
  *  **Edges.** A question holds a `rests_on` edge to what each leg names, but an entity at an end of a derived
  *  connection, which is no object of the record: confirmed while the leg is in its live basis or in an accepted
@@ -285,6 +298,81 @@ export const armQuestions: (held: HeldQuestions) => Promise<void> = armQuestions
  *  above it. The composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const questionKeepingRebuild: (held: HeldQuestions) => OwnerRebuild = questionKeepingRebuildImpl;
+
+// ---- a question in an AI's words ----
+
+// Rule: a question in an AI's words. The words an AI raises a question in are its own, and may draw on anything that its
+// run had read by then (the rule "on what a machine's words rest" of `kernel/work`). They are what is proposed, and why it
+// was raised stands beside.
+//
+//   it stands                             whoever may not see all that the run had read
+//   nobody took it up or worded it        is answered as if there were no question, in every item that takes a context;
+//     otherwise, whatever else members      a leg on it is withheld. So is a member who worked on it: a reader who judges
+//     did on it                             by the call and then reads the words by none would else give them away
+//   a member took it up as it stood, or   is told all of it: the words, and why, are the members'. Whoever becomes its
+//     owners published it as a finding      asker by another act, as concluding it, takes it up by that
+//   its words went, and no member gave    is told the question, with `WORDS_REMOVED` for its words, as everybody is: nothing
+//     it others                             in it rests on what is hidden
+//   a member worded it otherwise,         is told the question; and neither what it was first, nor why it was raised,
+//     as they took it up or before          each `null` as where there is none
+//
+// Why a member set it aside before anybody took it up may quote the words, and is told as they are, and to who wrote it.
+// The scheduler's own context is told all, since it answers nobody; whoever uses it to answer a call judges by that call.
+// Where a package opened the question for the machine, why is that package's code, and is told to everybody.
+//
+// Once something that the run had read is expunged, the AI's words go for good: of a question that stands in them, the words
+// themselves; of any, what was first, why, and why it was set aside. The question stays, with all that was done on it, where
+// a member did work on it or for it, whatever they did but to set it aside (`countWork`, `WorkReader`), or where anything
+// cites it; and goes whole
+// where neither is so. So nothing of a member's goes with an AI's words but why they set such a question aside. While they
+// are the AI's, the words stand in no document of the record, which keeps every state of one.
+
+/** Where an AI's own words stand in what `surfaceQuestion` of `slice/inquiry` is sent: the question, which is what is
+ *  proposed, and why. */
+// canon:3c03sk — Proposal
+export const QUESTION_FREE_WORDS: FreeWords = QUESTION_FREE_WORDSImpl;
+/** What stands as a question's words once those an AI raised it in went, until a member gives it others: taking it up as it
+ *  stands is refused to them as a text of nothing is, and so is removing it (`nothing_there`). One concluded or divided
+ *  meanwhile keeps it, and no case is published with it (`question_unworded` of `slice/publication`). */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const WORDS_REMOVED: "These words were removed for good." = WORDS_REMOVEDImpl;
+/** Takes the writing handle, the open transaction of the act, which it joins, and a question, for which a member who sees
+ *  it does work that another package keeps: a step, a hypothesis, an account of its support, or a project that draws on
+ *  it. The question then stays when an AI's words for it go; whose the words are, and who is told them, it leaves. */
+export const countWork: (writing: HeldQuestionsWriter, open: Transaction, question: string) => void = countWorkImpl;
+/** Answers whether a package keeps work of a member's on a question: anything a member did there that names it. It is asked
+ *  within the removal's transaction, of any question, waits for nothing and applies no sight. */
+export type WorkReader = (question: QuestionId) => boolean;
+/** Takes the reading handle, a package above and its reader, and registers it, as that package does at its start; a second
+ *  for one package throws. It is for a package whose work names a question by no edge and that can't join the question's
+ *  transaction to say so (`countWork`): it is asked as an AI's words must go, and the question then stays too. */
+export const registerWorkReader: (held: HeldQuestions, owner: PackageName, reader: WorkReader) => void =
+  registerWorkReaderImpl;
+/** Takes the reading handle and a question, and returns whether the words it stands in are still an AI's, which rest on all
+ *  that its run had read. It applies no sight: it is for who reads a question by no call and gives it out to readers that
+ *  no call stands for, as to the public, which such words are kept from. */
+export const isInRaisedWords: (held: HeldQuestions, question: string) => boolean = isInRaisedWordsImpl;
+/** Takes the same, and returns whether anything held of how an AI raised the question is still its own: the words, why it
+ *  raised it, or a line of the history that holds words of the run's or why they were set aside. Whoever expunges from the
+ *  question asks the litigation hold of the whole team then (`expungeHeld`). It applies no sight. */
+export const holdsRunWords: (held: HeldQuestions, question: string) => boolean = holdsRunWordsImpl;
+/** Whose words something holds: the run's id, or the name of the call that sent them, and when they were held. */
+export type RunWords = Pick<MadeBy, "by" | "at">;
+/** A position in the feed of what went of the words that AIs raised questions in. */
+export type RaisedWordsPosition = Branded<number, "RaisedWordsPosition">;
+/** Takes the reading handle, a position to read after (`null` for the start) and a limit, and returns one entry for each
+ *  question whose AI's words went while a litigation hold stood in the team, or could not be asked, as `despiteHold` of
+ *  `kernel/passages` tells it. What a member expunges is told by `questionsExpungedUnderHold` of `slice/citing`.
+ *  Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const raisedWordsExpungedUnderHold: (
+  held: HeldQuestions,
+  after: RaisedWordsPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly DespiteHold<RaisedWordsPosition>[];
+  readonly next: RaisedWordsPosition | null;
+} = raisedWordsExpungedUnderHoldImpl;
 
 // ---- why a question is not read or written ----
 
@@ -421,7 +509,8 @@ export const personsHeld: (
 ) => { readonly persons: readonly PersonNamed[]; readonly truncated: boolean } = personsHeldImpl;
 
 /** What the machine raises a question from: what was found alike, by id, at least one and at most 200, each of which
- *  the call may see; and why, as a code of its owner's or in the assistant's words. */
+ *  the call may see; and why, as a code of its owner's or in the assistant's words, a text of nothing where it gives
+ *  none. */
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 export type SurfacedFrom = { readonly instances: readonly string[]; readonly why: string };
 /** An instance named is not held, or the call may not see it. */
@@ -430,7 +519,8 @@ export type InstanceUnknown = "instance_unknown";
 /** What the machine raised a question from, as whoever sees the question reads it: the run, or `null`; the
  *  instances, the newest 200 the call may see, and in `more` whether it may see others; why; and the member who took
  *  it up, when, and whether they reworded it, or `null` while nobody has. `run` and `why` are `null` where the
- *  caller may not learn of the project the run was over, and `why` once it was expunged, which the history says. */
+ *  caller may not learn of the project the run was over; and `why` alike where the caller may not be told it (rule: a
+ *  question in an AI's words), none was given, or it was expunged. */
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
@@ -696,7 +786,7 @@ export type HeldWait = {
 };
 
 /** A question as it is held:
- *  - its words, with the mark of a machine's draft; its state; when it was asked or surfaced; its origin, as the
+ *  - its words, or `WORDS_REMOVED`, with the mark of a machine's draft; its state; when it was asked or surfaced; its origin, as the
  *    call may see it; what it is about, with who tied each and when, and whether the call may see it, which of a
  *    document it may not; the requirement it asks about, or `null`;
  *  - `limitedTo`: every project it is limited to, or `null`; `ownMatter`: whether that was a member's own private
@@ -714,7 +804,8 @@ export type HeldWait = {
  *  - its versions in the order written, less any expunged, and in `namesGone` the names of those that a
  *    version held was derived from, which are not given again: any other name goes with its version;
  *  - its own conclusion that stands, or `null`; and `concludedBy`: the package that alone concludes it, or `null`;
- *  - why it was set aside, `null` once that was expunged, by whom, `null` for the system, and when; the questions it
+ *  - why it was set aside, `null` once that was expunged or where the call may not be told it, by whom, `null` for the
+ *  system, and when; the questions it
  *    was divided into, with the legs each took; and its waits, oldest first;
  *  - `published`: whether it is a finding of a published case: `never`; `locked`; or `reopened` since the last
  *    edition that has it. Editions withdrawn count. It is told by which editions there were as it was
@@ -773,6 +864,10 @@ export const heldQuestion: (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<HeldQuestion, QuestionUnknown> = heldQuestionImpl;
+/** Takes the reading handle, the call's context and an id from outside, and returns whether it is a question that the
+ *  call may see, as `heldQuestion` judges it, and reads nothing more of it. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const questionSeen: (held: HeldQuestions, ctx: CallContext, id: unknown) => boolean = questionSeenImpl;
 
 /** Takes a question and a target, and returns whether the question holds that thing as a hunch: whether a leg on it,
  *  in either role, in its live basis or withdrawn from it, has the mark. A thing is a hunch in both roles or in
@@ -920,8 +1015,8 @@ export type ActSaid = {
 };
 /** An account suggested, as the line of the act that set it aside or expunged it keeps it, so that the line is told to
  *  whoever may see the account and to nobody else. None of it is ever shown. It is: its proposal's id; `over`, the project of the run it came of, where that alone sees it, else `null`; to whom each thing its legs
- *  name was limited (`legsLimit`), as it was set aside or, once it is gone, as it went; and whether it `stands`: while
- *  `slice/citing` still holds it, that says who sees it now. */
+ *  name was limited (`legsLimit`), as it was set aside or, once it is gone, as it went; whether it `stands`: while
+ *  `slice/citing` still holds it, that says who sees it now; and `made`, whose words it was, `null` for a member's. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type SuggestionActed = {
@@ -929,9 +1024,11 @@ export type SuggestionActed = {
   readonly over: Id<string> | null;
   readonly limited: readonly TargetLimit[];
   readonly stands: boolean;
+  readonly made: RunWords | null;
 };
 /** A line of a question's history: its place; what was done, by whom, `null` for the system, and when; what is said
- *  of it; whether words, a reason or a name that stood in it were expunged since; and for an expunging, its ground,
+ *  of it; whether words, a reason or a name that stood in it were expunged since; for an expunging, its ground, else
+ *  `null`; and `made`: the run whose words it holds or tells of beside the member's own, by which `actsTold` judges,
  *  else `null`. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type HeldActDone = ActSaid & {
@@ -941,9 +1038,11 @@ export type HeldActDone = ActSaid & {
   readonly at: Instant;
   readonly removed: boolean;
   readonly ground: ExpungeGround | null;
+  readonly made: RunWords | null;
 };
 /** Takes the reading handle, a question, a place to read after (`null` for the newest) and a limit, and returns its
- *  history, newest first, with no sight applied: `linesSeen` says which lines a call is told. What was done to a
+ *  history, newest first, with no sight applied: `linesSeen` says which lines a call is told, and `actsTold` what of
+ *  them. What was done to a
  *  document captured for it isn't here: `asideActsOf` of `intake/review` tells that, oldest first. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const actsHeld: (
@@ -969,6 +1068,16 @@ export const linesSeen: (
   question: QuestionId,
   places: readonly number[],
 ) => readonly ("seen" | "withheld")[] = linesSeenImpl;
+
+/** Takes the reading handle, the call's context and lines of a question's history that `linesSeen` lets it be told of,
+ *  and returns them, in the order given, as the call is told them: without an AI's words that it may not be told, nor
+ *  why another member set the question aside while it stood in these; and without a line of an act by which such words,
+ *  or a suggestion in them, were removed, or set aside where that suggestion is gone since. Whoever did an act is told
+ *  of it, and why they did it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:m3nb22 — A count is a disclosure
+export const actsTold: (held: HeldQuestions, ctx: CallContext, acts: readonly HeldActDone[]) => readonly HeldActDone[] =
+  actsToldImpl;
 
 // ---- writing a question ----
 
@@ -1133,11 +1242,12 @@ export type HeldOpening = {
  *  Whom it is limited to, and whether that was a private matter, is settled here, as `openQuestion` and
  *  `surfaceQuestion` of `slice/inquiry` say. Of one the same package opened for the same `of` that the call may see,
  *  it answers that one, whomever it is limited to; and of one the machine raised in the same words, neither of them
- *  opened by a package, that the call may see, that one, where it is held as this one would be. The instances are added to it and nothing else changes; one
- *  that was divided is given none. A part of a division has the sight of the question divided and its asker, or,
- *  where nobody had asked that one, whom the division makes its asker (`HeldQuestion.askedBy`); the parts are made
- *  first, and `writeHeld` then divides the question in the same transaction, naming them all, by which each names
- *  its parent and the others. */
+ *  opened by a package, that the call may see, that one, where it is held as this one would be, and where a member has
+ *  worded it otherwise since, only for a call that may be told the words it was raised in. The instances are added to
+ *  it and nothing else changes; one that was divided is given none. A part of a division has the sight of the question
+ *  divided and its asker, or, where nobody had asked that one, whom the division makes its asker
+ *  (`HeldQuestion.askedBy`); the parts are made first, and `writeHeld` then divides the question in the same
+ *  transaction, naming them all, by which each names its parent and the others. */
 // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
@@ -1173,8 +1283,9 @@ export type NothingThere = "nothing_there";
  *  this act then removes what they were. Facts name each, as `NothingThere` does. */
 export type ChangedFirst = "changed_first";
 /** Takes the writing handle, the open transaction of the act, which it joins, a question, and the proposal's id of a
- *  suggestion for it that is expunged in that act, with to whom what it names is limited as it goes (`legsLimit`), and keeps that
- *  with every earlier line about it, since nothing says so once it is gone. */
+ *  suggestion for it that is expunged in that act, or with what its AI had read, with to whom what it names is limited
+ *  as it goes (`legsLimit`), and keeps that with every earlier line about it, since nothing says so once it is gone. A
+ *  line that it was said of before stays as it is. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export const suggestionGone: (
   writing: HeldQuestionsWriter,
@@ -1186,9 +1297,13 @@ export const suggestionGone: (
 /** Takes the writing handle, the open transaction of the act, which it joins, the act's context, the question as it
  *  was read, the places to empty, the ground, why, what the litigation hold's check answered, and `suggestion`, or `null`;
  *  and removes what stands there, with every earlier state of the question and the reasons, words and names of its
- *  past acts, leaving who acted and when and a tombstone for each table; or refuses, having written nothing. A
- *  version goes from every place that names it, `CitedReading` of other questions among them, since each holds its
- *  number and looks its name up. It is undone with the caller's transaction.
+ *  past acts, leaving who acted and when and a tombstone for each table; or refuses, having written nothing. Why an AI
+ *  raised the question goes only by who is told it, with a line that `actsTold` gives to nobody else; the line of what
+ *  else goes in that act then has no reason. What of an AI's own words is held of how it raised the question
+ *  (`holdsRunWords`) may rest on something else than the question: as confidential it goes only by an answer for the whole
+ *  store. By one for the question alone it stays, untold, and where it is named the call is refused as `hold_unknown`. A
+ *  version goes from every place that names it, `CitedReading` of other
+ *  questions among them, since each holds its number and looks its name up. It is undone with the caller's transaction.
  *
  *  A suggestion no member has taken up is `slice/citing`'s own, and is not among the places. For the removal of one
  *  that not everybody who sees the question may see, `suggestion` is what its line keeps of it, after

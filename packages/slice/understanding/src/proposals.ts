@@ -13,7 +13,7 @@ import {
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
-import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
+import { type QuestionId, questionOf, questionWorkedOn } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import {
   ABOUT_MAX,
@@ -23,6 +23,7 @@ import {
   TEXT_MAX,
   UNDERSTANDING_PAGE_MAX,
 } from "./declare.ts";
+import { asideOf } from "./free-words.ts";
 import {
   given,
   holdIn,
@@ -72,8 +73,8 @@ export type ProposalSeen = {
   readonly keptTo: string | null;
   /** What was decided of it, of what the call may see, oldest first. */
   readonly decided: readonly Decided[];
-  /** Its texts by their parts; `null` once they were expunged, from the moment a document it names is gone, and once the
-   *  same words were expunged from what was taken up from it. */
+  /** Its texts by their parts, as far as the call is told them (`tellingTo`); `null` once they were expunged, from the moment
+   *  a document it names is gone, and once the same words were expunged from what was taken up from it. */
   readonly words: ReadonlyMap<string, string> | null;
   /** How it stands, as far as the call may see: `open`, a member may take it up or set it aside; `aside`, one set it
    *  aside, and one may still take it up; `closed`, it was taken up, or its words are gone. */
@@ -81,7 +82,8 @@ export type ProposalSeen = {
 };
 
 /** Whether the call may see a proposal, and how it stands for it: its question; the project it is kept to while that is
- *  hidden, unless it was opened to the team; and everything it names or was worked out from. */
+ *  hidden, unless it was opened to the team; everything it names or was worked out from; and, of an AI's own words, all
+ *  that its run had read. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 export function proposalFor(look: Look, asked: unknown): ProposalSeen | null {
@@ -107,6 +109,10 @@ export function proposalIn(look: Look, tables: ProposalTables, row: Row): Propos
   const at = String(row.at) as Instant;
   const held = state.rows(sql`SELECT part, words FROM ${tables.words} WHERE owner = ${id}`);
   const words = new Map(held.map((one) => [String(one.part), String(one.words)]));
+  const by = String(row.by_actor) as Actor;
+  const machine = Number(row.machine) === 1;
+  const told = look.tells({ by, machine, at, words, decided: machine ? decided.filter(isSaid(look)) : decided });
+  if (told === null) return null;
   const isTold = words.has("statement") && !look.withholds(at, named) && !isLeft(state, id);
   return {
     id,
@@ -114,24 +120,36 @@ export function proposalIn(look: Look, tables: ProposalTables, row: Row): Propos
     request: textOrNull(row.request) as WorkRequestId | null,
     question: String(row.question) as QuestionId,
     project,
-    by: String(row.by_actor) as Actor,
-    machine: Number(row.machine) === 1,
+    by,
+    machine,
     at,
     falseAlarms: textOrNull(row.false_alarms),
     kind: String(row.kind) as C.HypothesisKind,
     named,
     keptTo: isOpened ? null : keptTo(state, project),
     decided,
-    words: isTold ? words : null,
+    words: isTold ? told : null,
     stands: isTold ? standsBy(decided) : "closed",
   };
 }
+/** Whether what a member made theirs by a decision is said to the call where they said it: whoever takes one up in an edit
+ *  may name more there than it named, which the call may not see, or which is gone with every word on it. */
+const isSaid =
+  (look: Look) =>
+  ({ did, hypothesis, uptake }: Decided): boolean => {
+    if (did !== "taken_up") return true;
+    const held = hypothesisFor(look, hypothesis);
+    if (held === null) return false;
+    return (
+      uptake === "as_proposed" || !held.acts.some((act) => act.did === "held" && look.withholds(act.at, held.named))
+    );
+  };
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function standsBy(decided: readonly Decided[]): ProposalSeen["stands"] {
   if (decided.length === 0) return "open";
   return decided.some(({ did }) => did === "taken_up") ? "closed" : "aside";
 }
-const decidedIn = (row: Row): Decided => ({
+export const decidedIn = (row: Row): Decided => ({
   n: Number(row.n),
   did: String(row.did) as Decided["did"],
   side: textOrNull(row.side),
@@ -218,7 +236,10 @@ export async function proposeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     const inputs = from.map(({ matter }) => matter);
     const stated = statedJudged(new Look(state, ctx), { ...proposal, statement }, inputs);
     if (!stated.ok) return stated;
-    const how = textJudged(proposal.how, TEXT_MAX.statement, "how");
+    // An AI may give no reason: if none could, a text left out would show that something is hidden.
+    const judgedBeside = (words: string, most: number, field: string) =>
+      isMachine && words === "" ? accept(words) : textJudged(words, most, field);
+    const how = judgedBeside(proposal.how, TEXT_MAX.statement, "how");
     if (!how.ok) return how;
     const { named } = stated.value;
     const words: [part: string, words: string][] = [
@@ -226,7 +247,7 @@ export async function proposeRun(state: State, ctx: CallContext, args: ArgsOf<ty
       ["how", how.value],
     ];
     for (const [i, { contributes }] of from.entries()) {
-      const judged = textJudged(contributes, TEXT_MAX.reason, "contributes");
+      const judged = judgedBeside(contributes, TEXT_MAX.reason, "contributes");
       if (!judged.ok) {
         const place = given(proposal).length + i;
         return refuse("text_malformed", { facts: [...judged.facts, fact("place", place)] });
@@ -242,10 +263,12 @@ export async function proposeRun(state: State, ctx: CallContext, args: ArgsOf<ty
       tx,
       sql`INSERT INTO ${OFFERED.proposal} (proposal, request, question, project, by_actor, machine, at, false_alarms, kind) VALUES (${id}, ${request}, ${about}, ${project}, ${ctx.caller}, ${isMachine ? 1 : 0}, ${state.instant()}, ${falseAlarms}, ${proposal.kind})`,
     );
-    for (const [part, text] of words) writeWords(tx, OFFERED, id, part, text, about);
+    for (const [part, text] of words) if (text !== "") writeWords(tx, OFFERED, id, part, text, about);
     writeNamed(state, tx, OFFERED.named, id, about, named);
     if (isMachine && ctx.run !== null)
       runIn(tx, sql`INSERT INTO ${RUN} (proposal, question, run) VALUES (${id}, ${about}, ${ctx.run.id})`);
+    // What a member proposes is work of theirs on the question, whoever raised it.
+    if (!isMachine) questionWorkedOn(state.given.inquiries, tx, about);
     return accept({ proposal: id });
   });
 }
@@ -348,7 +371,6 @@ export async function readProposalRun(state: State, ctx: CallContext, args: Args
     }),
   });
 }
-const asideOf = (n: number): string => `aside/${n}`;
 
 // ---- what becomes of one ----
 

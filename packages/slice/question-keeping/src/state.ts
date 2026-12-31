@@ -36,6 +36,7 @@ import { editionsOfFinding } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { INQUIRY, INQUIRY_ID, INQUIRY_TYPES, stateAs } from "./declare.ts";
 import { basisOf, HELD_PATH, type Held, type Marks, readHeld } from "./document.ts";
+import { isTold, madeIn, raisedOf, tellingTo, WORDS_REMOVED, whyTold } from "./raised.ts";
 import { STATES } from "./states.ts";
 import {
   ACT,
@@ -64,6 +65,8 @@ export class State {
   registered: Registered | null = null;
   /** What arms the alarm for the consumers of each package above that reads the feed of questions. */
   readonly wakes = new Map<PackageName, () => Promise<void>>();
+  /** What says, for each package above that keeps members' work on questions by no edge, whether it does on one. */
+  readonly workReaders = new Map<PackageName, C.WorkReader>();
   constructor(given: C.QuestionKeepingStart) {
     this.given = given;
   }
@@ -120,9 +123,16 @@ export function drawStampKey(state: State, tx: Transaction): void {
 // ---- whose a question is, and who may see it ----
 
 const TYPES: ReadonlySet<string> = new Set(INQUIRY_TYPES.map(({ name }) => name));
-/** The one door to a question's document: the record judges whether the call may see it. */
+/** The one door to a question's document: the record judges whether the call may see it, and one that stands in an AI's
+ *  words is there only for whoever may be told them. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function viewOf(state: State, ctx: CallContext, id: unknown): BundleView | null {
+  const view = anyViewOf(state, ctx, id);
+  return view !== null && isTold(state, ctx, view.id) ? view : null;
+}
+/** The same by the record alone, for what a call has just made, and for a removal. */
+export function anyViewOf(state: State, ctx: CallContext, id: unknown): BundleView | null {
   const question = parseId(INQUIRY_ID, id);
   if (!question.ok) return null;
   const view = readBundle(state.given.record, ctx, question.value);
@@ -253,36 +263,40 @@ const waitsOf = (state: State, ctx: CallContext, question: string): readonly C.H
   );
 
 /** Who set a question aside that stands so, when and why, as its history has it: the reason goes with the words of its
- *  past acts, and a deferral of the system's own writes nothing of the document but its state. */
-function asideOf(state: State, question: string, stands: C.QuestionState): C.HeldQuestion["aside"] {
+ *  past acts, and a deferral of the system's own writes nothing of the document but its state. A reason that may quote an
+ *  AI's words is told as those are, and to whoever wrote it. */
+function asideOf(state: State, ctx: CallContext, question: string, stands: C.QuestionState): C.HeldQuestion["aside"] {
   if (!STATES[stands].aside) return null;
   const [row] = state.rows(
-    sql`SELECT a.by_actor, a.at, w.reason FROM ${ACT} AS a LEFT JOIN ${ACT_WORDS} AS w ON w.place = a.place WHERE a.question = ${question} AND a.did = 'set_aside' ORDER BY a.place DESC LIMIT 1`,
+    sql`SELECT a.*, w.reason FROM ${ACT} AS a LEFT JOIN ${ACT_WORDS} AS w ON w.place = a.place WHERE a.question = ${question} AND a.did = 'set_aside' ORDER BY a.place DESC LIMIT 1`,
   );
-  return row === undefined
-    ? null
-    : { by: orNull(row.by_actor) as Actor | null, at: String(row.at) as Instant, reason: orNull(row.reason) };
+  if (row === undefined) return null;
+  const by = orNull(row.by_actor) as Actor | null;
+  const reason = orNull(row.reason);
+  const made = reason === null || by === ctx.caller ? null : madeIn(row, raisedOf(state, question));
+  const isReasonTold = made === null || tellingTo(state, ctx)(made);
+  return { by, at: String(row.at) as Instant, reason: isReasonTold ? reason : null };
 }
 
 /** How many of the instances a question was raised from are shown. */
 const INSTANCES_SHOWN = 200;
-function raisedOf(state: State, ctx: CallContext, question: string, asked: Id<string> | null): C.MachineRaised | null {
+function raisedFor(state: State, ctx: CallContext, question: string, asked: Id<string> | null): C.MachineRaised | null {
   const [row] = state.rows(sql`SELECT * FROM ${SURFACED} WHERE question = ${question}`);
   if (row === undefined) return null;
   const instances: Id<string>[] = [];
-  for (const { instance } of state.rows(
-    sql`SELECT instance FROM ${INSTANCE} WHERE question = ${question} ORDER BY n DESC`,
-  )) {
+  for (const row of state.rows(sql`SELECT instance FROM ${INSTANCE} WHERE question = ${question} ORDER BY n DESC`)) {
     if (instances.length > INSTANCES_SHOWN) break;
-    if (heldAndVisible(state.given.record, ctx, String(instance) as Id<string>).ok)
-      instances.push(String(instance) as Id<string>);
+    const instance = String(row.instance) as Id<string>;
+    if (heldAndVisible(state.given.record, ctx, instance).ok && isTold(state, ctx, instance)) instances.push(instance);
   }
   const learnt = row.over_project === 0 || told(state, ctx, asked) !== null;
+  const raised = raisedOf(state, question);
+  const why = raised === null ? null : (raised.code ?? whyTold(state, ctx, raised));
   return {
     run: learnt ? (orNull(row.run) as C.MachineRaised["run"]) : null,
     instances: instances.slice(0, INSTANCES_SHOWN),
     more: instances.length > INSTANCES_SHOWN,
-    why: learnt ? orNull(row.why) : null,
+    why: learnt ? why : null,
     takenUp:
       row.taken_by === null
         ? null
@@ -301,7 +315,7 @@ function originOf(
   asked: Id<string> | null,
 ): C.QuestionOrigin {
   if (origin.from === "member") return { from: "member" };
-  const raised = () => raisedOf(state, ctx, question, asked);
+  const raised = () => raisedFor(state, ctx, question, asked);
   if (origin.from === "package")
     return { from: "package", package: origin.package as PackageName, of: origin.of, raised: raised() };
   if (origin.from !== "division")
@@ -445,9 +459,10 @@ export function shaped(state: State, ctx: CallContext, view: BundleView): C.Held
   const on = concluded === null ? null : versions[held.versions.findIndex(({ v }) => v === concluded.v)];
   const asked = askedIn(state, question);
   const [row] = state.rows(sql`SELECT concluded_by FROM ${QUESTION} WHERE question = ${question}`);
+  const raised = raisedOf(state, question);
   const whole: Omit<C.HeldQuestion, "seen"> = {
     id: question,
-    words: String(view.fields.title),
+    words: raised?.isWordless ? WORDS_REMOVED : (raised?.words ?? String(view.fields.title)),
     drafted: held.drafted,
     state: stateAs(view.state),
     at: held.at,
@@ -469,7 +484,7 @@ export function shaped(state: State, ctx: CallContext, view: BundleView): C.Held
     namesGone: names.flatMap((row) => (row.gone && row.name !== null ? [row.name] : [])),
     conclusion: concluded === null || on === undefined || on === null ? null : conclusionOn(on, concluded),
     concludedBy: orNull(row?.concluded_by) as C.HeldQuestion["concludedBy"],
-    aside: asideOf(state, question, stateAs(view.state)),
+    aside: asideOf(state, ctx, question, stateAs(view.state)),
     dividedInto: held.dividedInto,
     waits: waitsOf(state, ctx, question),
     published: publishedOf(state, question, held.reopened),

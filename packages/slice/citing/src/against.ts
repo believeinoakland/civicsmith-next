@@ -68,7 +68,8 @@ type Rests = ReturnType<C.ProposalsReadReader>[number];
 /** Every account ever suggested for a question of which a call sees all that it rests on, with what its AI had read. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 function accountsOn(state: State, ctx: CallContext, question: HeldQuestion) {
-  const suggested = suggestedEver(state, ctx, question);
+  // What a hold alone keeps of one that was removed counts no more than one that is gone.
+  const suggested = suggestedEver(state, ctx, question).filter(({ isLeft }) => isLeft !== true);
   const machines = suggested.filter(({ machine }) => machine).map(({ proposal }) => proposal);
   // `null` of one that rests on what the call may not see, though no leg names it: its claim and notes may tell of it.
   const had = new Map<string, Rests>(

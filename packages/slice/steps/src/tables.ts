@@ -208,7 +208,8 @@ export const FOLLOW = table("follow", "question", "never", (t) => [
 /** What was proposed, apart from every step until a member decides. `became` is the step it was taken up as, and
  *  `stands_on` how many things it does (`PROPOSAL_ON`). `gone` says that its words were expunged.
  *  `decided_*` say who set it aside, or took it up; and `aside_*`, of one taken up after it was set aside, who had done
- *  that. Why is with its words. */
+ *  that. Why is with its words. `theirs` says which of its words the member who took it up was told and left as they were
+ *  (`free-words.ts`), and is null in one taken up before that was kept. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const PROPOSAL = table(
   "proposal",
@@ -219,7 +220,10 @@ export const PROPOSAL = table(
     sql`CREATE INDEX ${t}_by_became ON ${t} (became)`,
   ],
   [],
-  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN aside_by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN aside_at TEXT`]],
+  [
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN aside_by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN aside_at TEXT`],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN theirs TEXT`, sql`ALTER TABLE ${t} ADD COLUMN made TEXT`],
+  ],
 );
 /** The questions and projects a proposal goes with once one of them is purged; `hides` marks the hidden project its run
  *  was over. */

@@ -23,17 +23,22 @@ export type Held = {
   readonly taken: Omit<SetAside, "reason"> | null;
   /** Whether its words are those of the member who took it up, since they left each as it was. */
   readonly theirs: boolean;
+  /** Whether it was removed, and a hold elsewhere in the team keeps what the AI wrote: it is told only to whoever may be
+   *  told all of that. */
+  readonly isLeft: boolean;
 };
 
-/** What became of one that was set aside. */
+/** What became of one that was set aside. One that was closed was so by nobody. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function becameOf(row: Row): Pick<Held, "aside" | "taken"> {
   const decided = { by: String(row.decided_by) as Actor, at: String(row.decided_at) as Instant };
   if (row.decided === "set_aside") return { aside: { ...decided, reason: textOrNull(row.reason) }, taken: null };
-  return { aside: json<SetAside>(String(row.aside)), taken: decided };
+  return { aside: json<SetAside>(String(row.aside)), taken: row.decided === "closed" ? null : decided };
 }
 /** Whether whoever took up what a row holds left every word of it as it was. */
 export const isTheirs = (row: Row): boolean => row.decided === "as_proposed" || Number(row.theirs ?? 0) === 1;
+/** Whether a hold elsewhere alone keeps what a row holds (`Held.isLeft`). */
+export const isLeftIn = (row: Row): boolean => row.decided === "closed" && row.aside !== null;
 function heldOf(shelf: Shelf, row: Row, isAside = false): Held {
   const id = String(row.proposal) as WorkProposalId;
   return {
@@ -47,6 +52,7 @@ function heldOf(shelf: Shelf, row: Row, isAside = false): Held {
     at: String(row.at) as Instant,
     ...(isAside ? becameOf(row) : { aside: null, taken: null }),
     theirs: isTheirs(row),
+    isLeft: isAside && isLeftIn(row),
   };
 }
 /** One that was set aside, taken up since or not; `null` for one that wasn't, and for one whose words went. */
@@ -117,6 +123,22 @@ export function moveDecided(
   putText(tx, shelf, DECIDED_WORDS, id, getText(shelf, PROPOSAL_WORDS, id));
   putText(tx, shelf, PROPOSAL_WORDS, id, null);
   runIn(tx, sql`DELETE FROM ${PROPOSAL} WHERE project = ${project} AND proposal = ${id}`);
+}
+
+/** Closes one that goes with its account, of which a hold elsewhere in the team keeps what the AI wrote (`Held.isLeft`).
+ *  One that was open is told to nobody any more, and is no place in their order, as one that went is none. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export function leaveClosed(tx: Transaction, shelf: Shelf, { id, aside }: Held, isOpen: boolean): void {
+  const { project } = shelf;
+  if (isOpen) {
+    moveDecided(tx, shelf, id, null, "closed", null);
+    runIn(tx, sql`UPDATE ${DECIDED} SET n = 0 WHERE project = ${project} AND proposal = ${id}`);
+  } else if (aside !== null && getText(shelf, DECIDED_WORDS, id) !== null)
+    // One that was named too has lost what of it was the caller's by now, and is closed.
+    runIn(
+      tx,
+      sql`UPDATE ${DECIDED} SET aside = ${JSON.stringify(aside)}, decided = 'closed', reason = NULL WHERE project = ${project} AND proposal = ${id} AND decided = 'set_aside'`,
+    );
 }
 
 /** Keeps that one set aside is taken up, by whom and how, beside who had set it aside, when and why. */

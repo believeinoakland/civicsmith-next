@@ -308,8 +308,10 @@ export function atFile(w: World, nth: number, act: () => unknown): void {
     await act();
   };
 }
-/** Has the AI suggest another answer to the question that a case relies on, and answers the suggestion's id. */
+/** Has the AI, all of whose reading everybody may see, suggest another answer to the question that a case relies on, and
+ *  answers the suggestion's id. */
 export async function answeredOtherwise(w: World, { rests: { question, document } }: Case): Promise<string> {
+  w.here.seesRuns = () => true;
   const legs = [{ rests: { document, place: paragraph(0) }, role: "supports", note: null, limited: false }] as const;
   const account = { question, derivedFrom: null, name: "Voted on", description: "What the minutes show.", legs };
   const sent = { request: null, proposal: { ...account, claim: "The lease was put to a vote" } };

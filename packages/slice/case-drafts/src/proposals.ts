@@ -138,7 +138,7 @@ function shownTo(shelf: Shelf, ctx: CallContext): (held: Held | null) => Held | 
 function placeAfter(shelf: Shelf, shown: ReturnType<typeof shownTo>, after: string | null): number {
   if (after === null) return 0;
   const held = heldProposal(shelf, after) ?? decidedProposal(shelf, after);
-  return held !== null && shown(held) === null ? 0 : placeOf(shelf, after);
+  return held !== null && !held.isLeft && shown(held) === null ? 0 : placeOf(shelf, after);
 }
 
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides

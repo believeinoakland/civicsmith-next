@@ -14,12 +14,14 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import type { WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { type Judged, judgedOn, legsOf, standing, weighedSeen, whyOf } from "./bearings.ts";
 import { type ArgsOf, TEXT_MAX, UNDERSTANDING_PAGE_MAX } from "./declare.ts";
+import { asideOf, partsForgotten, readsAllOf } from "./free-words.ts";
 import { hypothesisFor, standsNow, writtenOf } from "./hypotheses.ts";
 import { isPurged, Look, restingOn } from "./named.ts";
-import { proposalFor } from "./proposals.ts";
+import { decidedIn, type ProposalSeen, proposalFor } from "./proposals.ts";
 import { actRefused, nextPosition, type Part, positionRefused, runIn, type State } from "./state.ts";
 import {
   ACT,
@@ -30,6 +32,7 @@ import {
   LEFT,
   NAMED,
   OFFERED,
+  type ProposalTables,
   SAID,
   TAKEN,
   UNDER_HOLD,
@@ -89,6 +92,8 @@ type Cut = {
   readonly table: TableDeclaration;
   readonly key: Readonly<Record<string, string>>;
   readonly project: string | null;
+  /** Whether they rest on what an AI's run had read, which may be anything in the team. */
+  readonly rests?: boolean;
 };
 /** What an act wrote, whose words are still held. */
 const cutsOfAct = (state: State, act: string, project: string | null): readonly Cut[] =>
@@ -96,11 +101,22 @@ const cutsOfAct = (state: State, act: string, project: string | null): readonly 
     .rows(sql`SELECT part FROM ${WORDS} WHERE owner = ${act}`)
     .map(({ part }) => ({ table: WORDS, key: { owner: act, part: String(part) }, project }));
 const cutsOfProposal = (state: State, proposal: string, project: string | null): readonly Cut[] =>
-  [TAKEN.words, OFFERED.words].flatMap((table) =>
-    state
-      .rows(sql`SELECT part FROM ${table} WHERE owner = ${proposal}`)
-      .map(({ part }) => ({ table, key: { owner: proposal, part: String(part) }, project })),
-  );
+  [TAKEN, OFFERED].flatMap((tables) => {
+    const resting = new Set(partsResting(state, tables, proposal));
+    return state.rows(sql`SELECT part FROM ${tables.words} WHERE owner = ${proposal}`).map((row) => {
+      const part = String(row.part);
+      return { table: tables.words, key: { owner: proposal, part }, project, rests: resting.has(part) };
+    });
+  });
+/** The parts of a proposal that are an AI's own words, that no member made theirs, or why it was set aside. */
+function partsResting(state: State, tables: ProposalTables, proposal: string): readonly string[] {
+  const ai = sql`SELECT 1 FROM ${tables.proposal} WHERE proposal = ${proposal} AND machine = 1`;
+  if (state.rows(ai).length === 0) return [];
+  const held = state.rows(sql`SELECT part, words FROM ${tables.words} WHERE owner = ${proposal}`);
+  const words = new Map(held.map((one) => [String(one.part), String(one.words)]));
+  const decided = state.rows(sql`SELECT * FROM ${tables.decided} WHERE proposal = ${proposal} ORDER BY n`);
+  return partsForgotten(state, decided.map(decidedIn), words);
+}
 const cutsOfSaid = (state: State, act: string, project: string | null): readonly Cut[] =>
   state.rows(sql`SELECT act FROM ${SAID} WHERE act = ${act}`).map(() => ({ table: SAID, key: { act }, project }));
 
@@ -234,6 +250,42 @@ export function cutsNaming(state: State, record: string, until: Instant | null, 
   ]);
 }
 
+// ---- an AI's words, once something its run had read is gone ----
+
+/** The words of all that one run proposed from an instant on, but for what a member made theirs. */
+const cutsOfRun = (state: State, by: string, from: Instant): readonly Cut[] =>
+  [TAKEN, OFFERED].flatMap((tables) =>
+    state
+      .rows(sql`SELECT proposal FROM ${tables.proposal} WHERE machine = 1 AND by_actor = ${by} AND at >= ${from}`)
+      .flatMap(({ proposal }) => {
+        const id = String(proposal);
+        return partsResting(state, tables, id).map((part) => ({
+          ...{ table: tables.words, key: { owner: id, part }, project: null },
+        }));
+      }),
+  );
+/** Removes them for good, by the hold's answer for the whole team, since what they rest on is another thing than what they
+ *  are about. That each was proposed and decided, by whom and when stays, and what a member holds of it. */
+// canon:2fvj3r — Expunging
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const forgetProposedWords =
+  (state: State): WordsForgetter =>
+  async ({ by: proposer, from }, { ground, by }) => {
+    let went = false;
+    const judge = () => accept(cutsOfRun(state, proposer, from));
+    const done = await removeAsking<never>(
+      state,
+      null,
+      { ground, by, isWholeTeam: true },
+      judge,
+      (_tx, _over, cuts) => {
+        went = cuts.length > 0;
+      },
+    );
+    return done.ok ? accept(went) : done;
+  };
+
 // ---- a member's act ----
 
 /** The words of an act that the call may name, or none. */
@@ -284,13 +336,29 @@ function cutsShared(state: State, proposal: string) {
     })),
   };
 }
-/** What of the same words the caller may see the place of, which goes in their act. */
+/** Of a proposal's words those that go in the act of a member who names it: all, by the hold's answer for the whole team
+ *  where they rest on what an AI's run had read, and the member may be told all of them; else but those of them that they
+ *  aren't told, which are left (`noteLeft`), so that neither whether they stand nor what keeps them is said. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+function cutsTold({ state, ctx }: Look, seen: ProposalSeen): readonly Cut[] {
+  const all = cutsOfProposal(state, seen.id, seen.project);
+  if (!seen.machine || readsAllOf(state, ctx, seen)) return all.map(asRun);
+  const own = seen.decided.flatMap((one) => (one.did === "set_aside" && one.by === ctx.caller ? [asideOf(one.n)] : []));
+  return all.filter(({ rests, key }) => rests !== true || own.includes(key.part ?? ""));
+}
+/** Words that rest on what an AI's run had read are asked of the whole team, as what was made for no project is. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+const asRun = (one: Cut): Cut => (one.rests === true ? { ...one, project: null } : one);
+
+/** What of the same words the caller may see the place of, which goes in their act: not what an AI wrote beneath that no
+ *  member made theirs, which is left. */
 function sameWords(look: Look, acts: readonly string[], proposals: readonly string[]): readonly Cut[] {
   const shared = [...new Set([...proposals, ...sharedWith(look.state, acts)])];
   return shared.flatMap((proposal) => {
     const { own, taken } = cutsShared(look.state, proposal);
     const seen = taken.filter(({ act }) => cutsAsked(look, act).length > 0);
-    return [...(proposalFor(look, proposal) === null ? [] : own), ...seen.flatMap(({ cuts }) => cuts)];
+    const theirs = proposalFor(look, proposal) === null ? [] : own.filter(({ rests }) => rests !== true);
+    return [...theirs, ...seen.flatMap(({ cuts }) => cuts)];
   });
 }
 /** Notes which of the proposals still show their words somewhere once a member's act removed what it could, so that they
@@ -307,8 +375,8 @@ function noteLeft(state: State, tx: Transaction, shared: Iterable<string>, groun
     );
   }
 }
-/** Removes what is left of words expunged elsewhere, each project's own as its own hold lets, and none waiting for
- *  another; answers whether anything was due. */
+/** Removes what is left of words expunged elsewhere, each project's own as its own hold lets, an AI's own as every
+ *  hold in the team does, and none waiting for another; answers whether anything was due. */
 export async function removeLeft(state: State, isDue: (tried: string | null) => boolean): Promise<boolean> {
   const due = state
     .rows(sql`SELECT * FROM ${LEFT} ORDER BY proposal`)
@@ -318,7 +386,7 @@ export async function removeLeft(state: State, isDue: (tried: string | null) => 
     const proposal = String(row.proposal);
     const all = () => {
       const { own, taken } = cutsShared(state, proposal);
-      return [...own, ...taken.flatMap(({ cuts }) => cuts)];
+      return [...own.map(asRun), ...taken.flatMap(({ cuts }) => cuts)];
     };
     const as = {
       ground: JSON.parse(String(row.ground)) as ExpungeGround,
@@ -356,7 +424,7 @@ function cutsNamed(
   }
   for (const proposal of proposals) {
     const seen = proposalFor(look, proposal);
-    const own = seen === null ? [] : cutsOfProposal(state, seen.id, seen.project);
+    const own = seen === null ? [] : cutsTold(look, seen);
     if (own.length === 0) missing.push(fact("proposal", proposal));
     cuts.push(...own);
   }
