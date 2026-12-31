@@ -1232,7 +1232,10 @@ export type InForceAnswer = {
 
 /** What the in-force read is asked, `path` `null` for the whole: of an instrument with a key its versions are read.
  *  `asRule`: something is judged by the whole, so what was done to a part of it counts. `without`: an override by a norm
- *  of which it is true counts as none. `uncounted`: what counts for nothing of what took a vote back (`isTakenBack`). */
+ *  of which it is true counts as none. `uncounted` counts for nothing: of what took a vote back, as `isTakenBack` says; a
+ *  relation or an override by its own id, a later version or correction by its norm's, is as not recorded; an override
+ *  by such a norm may hold; an event, or the document a day is cited to, gives no day, so what goes by it may have come
+ *  on any, but that of a stated end is as none. */
 export type InForceAsk = ({ readonly norm: NormId } | { readonly instrument: InstrumentKey }) & {
   readonly path: PortionPath | null;
   readonly date: string;
@@ -1276,29 +1279,30 @@ export const isTakenBack: (all: readonly Undoing[], date: string, uncounted: Rea
  *  scheduler's call as in a member's (`portionOf`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:7twzkr — The in-force read writes nothing
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
-// canon:zpzwpr — A member may record that a held version is known to be in force through a date
 export const inForce: (
   norms: Norms,
   ctx: CallContext,
   ask: InForceAsk,
 ) => Outcome<InForceAnswer, NormUnknown | PortionUnknown | DateMalformed> = inforce.inForce;
 
-/** One version's own in-force answer on a date, with what it rests on beside the norm and its relations, whose bounds,
- *  basis and copy `normOf` and `relationsAt` give: where its reason is a known-through record, every standing one that
- *  the call may see and that names that date or a later, any of which gives the answer, the latest first; and where it is
- *  in force past the date its codifier's copy is current through, the versions of its instrument that the call may see
- *  and that start after it, any of which allows it. Each list is empty otherwise. `ended`: `yes` past a repeal, or
- *  its stated last day; `not_known` once it may have ended, or was amended, moved, overridden, changed in part or
- *  taken back, a later version may have begun, or its correction differs; else `no`, though no end is stated. */
-// canon:zpzwpr — A member may record that a held version is known to be in force through a date
-// canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
+/** One version's own in-force answer on a date, with what it rests on beside what `normOf` and `relationsAt` give:
+ *  where its reason is a known-through record, every standing one the call may see that names that date or a later, any
+ *  of which gives the answer, the latest first; and in force past the date its codifier's copy is current through, the
+ *  versions of its instrument the call may see that start after it, any of which allows it; else none. `ended`: `yes`
+ *  past a repeal, or its stated last day; `not_known` once it may have ended, or was amended, moved, overridden, changed
+ *  in part or taken back, a later version may have begun, or its correction differs; else `no`, though no end is stated. */
 export type VersionInForce = {
   readonly answer: InForceAnswer;
   readonly ended: "yes" | "not_known" | "no";
   readonly knownThrough: readonly KnownThrough[];
   readonly laterVersions: readonly Norm[];
 };
+
+/** Answers the other versions of a norm that the call sees, oldest declared first: those of its instrument, and each it
+ *  supersedes or that supersedes it, step after step, by those the call sees alone. */
+// canon:3nfd2b — Norms that share an instrument key are its versions
+export const versionsBeside: (norms: Norms, ctx: CallContext, norm: NormId) => Outcome<readonly NormId[], NormUnknown> =
+  reads.versionsBeside;
 
 /** Answers whether a version, or a portion of it, was in force on a date, read alone: another version of its instrument
  *  changes `ended` alone. For a package that keeps an answer resting on it, and shows that only to who may see what
@@ -1312,8 +1316,7 @@ export const versionInForce: (
 
 /** Answers what had ended a version, or a portion of it (held or not), or moved it, by a date, by that alone, as `inForce`
  *  judges it: `not_in_force`; `undetermined` where it may have, its end was taken back or the portion was withdrawn; `null`
- *  for nothing. `uncounted` names, beside what `isTakenBack` says, each relation that is as not recorded, each event that gives no day, so that what
- *  goes by it may have come on any, and the document of a stated end that is as none. `eventUndated`: nothing dates it. */
+ *  for nothing. `eventUndated`: nothing dates it. */
 // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 export const endOn: (
   norms: Norms,

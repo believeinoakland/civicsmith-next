@@ -9,6 +9,7 @@ import {
   type Op,
   provideOp,
 } from "@civicsmith/kernel-ops";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { type Act, copyAct, foresee, recordAct, retireAct, reviseAct, runAct, useAct } from "./acts.ts";
 import * as D from "./declare.ts";
@@ -16,7 +17,7 @@ import { finishRun, timesRun } from "./finishing.ts";
 import { producer } from "./items.ts";
 import { acceptAct, askRun, foreseeAsk, openRun, proposeRun, setAsideAct } from "./proposals.ts";
 import { historyRun, inUseRun, listRun, readRun, versionsRun } from "./reads.ts";
-import { expungeRun } from "./removing.ts";
+import { expungeRun, forgetProposedWords } from "./removing.ts";
 import { approveAct, shareAct, takeInAct } from "./sharing.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -27,6 +28,8 @@ export const startWizardScripts: typeof C.startWizardScripts = (start) => {
   const { PARSE } = D;
   const told = registerItemProducer(start.items, producer(state));
   if (!told.ok) return refuse("registration_refused", { package: "kernel/notice", packageCode: told.code });
+  const forgets = registerWordsForgetter(start.work, forgetProposedWords(state));
+  if (!forgets.ok) return refuse("registration_refused", { package: "kernel/work", packageCode: forgets.code });
   /** Reads an op's arguments by its own parser, so that a package's call is held to what a request is. */
   const reading =
     <A, T, K extends string>(

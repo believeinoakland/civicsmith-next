@@ -213,7 +213,8 @@ export function groundsOf(
     const decisions = (lead?.events ?? []).filter((event) => !ofAdoptions.has(event));
     const relied = facts.filter(({ is }) => is === "reliance").map(({ fact }) => fact);
     if (relied.length > 0) grounds.push(on(further(way, relied, []), { events: decisions }));
-    // By what relation a vote took one back no feed names, so it is told by what the call itself sees now, and not pinned.
+    // That a vote took one back is told by that adoption's own events. That such a vote moved is told by what the call
+    // itself sees now, and not pinned, since the relation is a document's, and goes with it.
     else if (decisions.length > 0 && ctx !== state.given.whole()) grounds.push(on(way, { events: decisions }));
     const throughs = (body: string) =>
       upward.lines

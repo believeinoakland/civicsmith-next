@@ -15,22 +15,12 @@ import type { WordsOf } from "@civicsmith/slice-run-kinds";
 import type * as C from "../contract.ts";
 import type { AtWork } from "./composed.ts";
 import { ASSISTANT_LIMITS, act, FIND_ID, look } from "./declare.ts";
-import { findSeen } from "./expunging.ts";
+import { findSeen, ownReason } from "./expunging.ts";
 import { parseFinds, parseSetAside } from "./parsing.ts";
-import {
-  hadRead,
-  isAllSeen,
-  isWorkOpen,
-  type Rests,
-  readItself,
-  restAs,
-  restsOf,
-  seeing,
-  wordsOfRows,
-} from "./read.ts";
+import { hadRead, isAllSeen, isWorkOpen, readItself, restAs, restsFor, restsOf, wordsOfRows } from "./read.ts";
 import { inSession, runAt } from "./runs.ts";
 import { orderAfter, positionAt, runIn, State } from "./state.ts";
-import { FIND, FIND_WORDS, PROPOSAL, RESTS, RUN } from "./tables.ts";
+import { FIND, FIND_WORDS, PROPOSAL, RUN } from "./tables.ts";
 import {
   accept,
   asText,
@@ -126,15 +116,6 @@ export function keepFinds(state: State, tx: Transaction, run: AtWork, said: read
 
 // ---- as members read it ----
 
-/** What a find's words, how it was judged and why it was set aside, may quote, and whether the call may see all of that;
- *  `null` where it is not kept, as in a team's copy taken before that travelled. */
-function restsFor(state: State, ctx: CallContext, find: string): { readonly of: Rests; readonly seen: boolean } | null {
-  const [from] = state.rows(sql`SELECT n, answer FROM ${RESTS} WHERE role = 'found' AND id = ${find} LIMIT 1`);
-  const run = from === undefined ? null : runAt(state, Number(from.n));
-  if (from === undefined || run === null) return null;
-  const of = restsOf(state, run, Number(from.answer), "found").get(find);
-  return of === undefined ? null : { of, seen: seeing(state, ctx, run)(of) };
-}
 /** A find's words, where the call may see all that they may quote, and they are still held. Why it was set aside is a
  *  member's own, and stays where a letter that was read gave way to a newer file of it. */
 function wordsTold(state: State, ctx: CallContext, find: string, rests = restsFor(state, ctx, find)) {
@@ -156,6 +137,9 @@ async function findFrom(state: State, ctx: CallContext, row: Row): Promise<C.Fin
   const find = asText(row.find) as C.FindId;
   const found = asText(row.found) as Id<string>;
   const { how, why } = wordsTold(state, ctx, find);
+  // Whoever set it aside knows what they wrote: their own reason, gone, would tell them that something is hidden.
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  const reason = why ?? ownReason(state, ctx, row);
   return {
     find,
     question: asText(row.question) as QuestionId,
@@ -167,7 +151,7 @@ async function findFrom(state: State, ctx: CallContext, row: Row): Promise<C.Fin
       falseAlarms: readBack(row.false_alarms),
     },
     at: asText(row.at) as Instant,
-    setAside: asideOf(row, why),
+    setAside: asideOf(row, reason),
   };
 }
 

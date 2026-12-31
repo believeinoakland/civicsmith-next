@@ -112,7 +112,7 @@ export const Cases = casesObject({
       const { document: theirs } = await bring(w, "The new hall opened on 1 January 2026.", { limitedTo: [DUES] });
       const opened = (await eventOn(w, theirs, "2026-01-01")) as EventId;
       await does(w, "repeals", law, "4", { event: opened });
-      assert.deepEqual(binds(), open("not_recorded"));
+      assert.deepEqual(binds(), open("in_force_undetermined"));
       await does(w, "repeals", law, "4", { date: "2026-02-01" });
       assert.deepEqual(binds(), { reads: "no" });
     },
@@ -173,6 +173,6 @@ export const Cases = casesObject({
       const { document: told } = await bring(w, "The revised act holds from 1 January 2027.", { limitedTo: [DUES] });
       const start = { stated: true, event: await eventOn(w, told, "2027-01-01") };
       await declared(w, revised, "2027-01-01", undefined, "P.E.B.L. § 8", undefined, { kind: "statute", start });
-      assert.deepEqual(binds(imposed), open("not_recorded"));
+      assert.deepEqual(binds(imposed), open("in_force_undetermined"));
     },
 });

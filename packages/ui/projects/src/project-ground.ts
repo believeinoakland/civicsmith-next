@@ -27,7 +27,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { byAndWhen, courtBefore, courtBeforeAny, line, orNull } from "./parts.ts";
+import { byAndWhen, CALCULATION, courtBefore, courtBeforeAny, line, orNull } from "./parts.ts";
 import { removingWords } from "./project-removing.ts";
 import { from, isIn, isOwner, type ProjectView, projectOf } from "./project-seen.ts";
 
@@ -245,7 +245,7 @@ export const ways = (view: ProjectView): View => {
       way(from("money", project), "money", "screen.money.title"),
       way(from("registers", project), "document", "screen.registers.title"),
       way(from("leads", project), "hint", "screen.leads.title"),
-      way("/app/calculation", "finding", "screen.project.calculations"),
+      way(CALCULATION, "finding", "screen.project.calculations"),
       way("/app/proceeding", "status", "screen.project.proceedings"),
       way("/app/standard", "standard", "screen.project.standards"),
     ),

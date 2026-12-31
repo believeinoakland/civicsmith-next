@@ -16,6 +16,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { observationsChangedAfter } from "@civicsmith/slice-content";
 import { bindingsChangedAfter } from "@civicsmith/substrate-norm-binding";
 import { type NormId, normDocuments, normsChangedAfter } from "@civicsmith/substrate-norms";
+import { eventRelationsChangedAfter } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { keepGone } from "./gone.ts";
 import { eventDocuments } from "./list.ts";
@@ -73,7 +74,7 @@ type Hearing = { readonly name: string; readonly read: (after: Place | null, lim
 /** The feeds beneath. None tells of a line between bodies, of an attestation added on the same day, of an office
  *  corrected, of a text that a member checked or of a correction of the calendar: the daily round finds these. */
 function hearings(state: State): readonly Hearing[] {
-  const { capturing, text, record, contents, norms, bindings, whole } = state.given;
+  const { capturing, text, record, contents, norms, bindings, time, whole } = state.given;
   let here: ReadonlySet<string> | null = null;
   const isHere = ({ document }: { readonly document: string }): boolean => {
     here ??= documentsHere(state);
@@ -94,6 +95,13 @@ function hearings(state: State): readonly Hearing[] {
       read: (after, limit) => {
         const { changes, next } = bindingsChangedAfter(bindings, after as never, limit);
         return { bears: changes.length > 0, next };
+      },
+    },
+    {
+      name: "reversals",
+      read: (after, limit) => {
+        const { changes, next } = eventRelationsChangedAfter(time, after as never, limit);
+        return { bears: changes.some(({ kind }) => kind === "reverses" || kind === "amends"), next };
       },
     },
     {

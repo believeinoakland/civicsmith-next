@@ -75,17 +75,26 @@ function saysBy({ answer: { answer, reason }, ended }: VersionInForce, isAct: bo
 }
 
 /** How the norms that one answer turns on stood on its day, each asked once: a version by itself; and what one says of
- *  another. A norm that counts for nothing was not in force and says nothing. What a norm says by a portion that only its
+ *  another. A norm that counts for nothing was not in force and says nothing (`isSilent`), nor does one that is only `silent`,
+ *  which how others stood goes by still. What a norm says by a portion that only its
  *  passage tells is surely over with the whole norm alone. That a later vote took back the one by which a norm was enacted
  *  is its owner's to judge, by what doesn't count here (`uncounted`). */
 export type Force = {
   readonly version: (norm: NormId) => InForceAnswer["answer"];
   readonly says: (said: Said, isAct: boolean) => Says;
+  readonly isSilent: (norm: NormId) => boolean;
   /** What the call is told went from any of these, as each was asked. */
   readonly removed: () => readonly RemovedNote[];
 };
 
-export function forceOn(state: BindingState, ctx: CallContext, date: string, without: ReadonlySet<string>): Force {
+export function forceOn(
+  state: BindingState,
+  ctx: CallContext,
+  date: string,
+  without: ReadonlySet<string>,
+  silent: ReadonlySet<string>,
+): Force {
+  const isSilent = (norm: NormId): boolean => without.has(norm) || silent.has(norm);
   const asked = new Map<string, VersionInForce>();
   const read = (key: string, ask: Omit<Parameters<typeof versionInForce>[2], "date">): VersionInForce => {
     const known =
@@ -95,9 +104,10 @@ export function forceOn(state: BindingState, ctx: CallContext, date: string, wit
     return known;
   };
   return {
-    version: (norm) => (without.has(norm) ? "not_in_force" : read(norm, { norm }).answer.answer),
+    isSilent,
+    version: (norm) => (isSilent(norm) ? "not_in_force" : read(norm, { norm }).answer.answer),
     says: (said, isAct) => {
-      if (without.has(said.norm)) return "gone";
+      if (isSilent(said.norm)) return "gone";
       const found = provisionsOf(state, ctx, said);
       const each = found.map(({ norm, path }) =>
         saysBy(read(`${norm} ${path ?? ""}`, { norm, path, asRule: true }), isAct),

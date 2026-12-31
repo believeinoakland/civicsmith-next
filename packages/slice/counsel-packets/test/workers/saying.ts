@@ -1,8 +1,16 @@
 // What these tests say again and again: a packet stated whole, with what one test changes of it.
+import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
+import { parseWorkProposalId } from "@civicsmith/kernel-work";
 import { createAction } from "@civicsmith/slice-action";
-import { type ArgsOf, TIPS, type Who, type World } from "@civicsmith/world";
-import { assemblePacket, type PacketAsked, type PacketShown } from "../../contract.ts";
+import { type ArgsOf, aiIn, TIPS, type Who, type World } from "@civicsmith/world";
+import {
+  assemblePacket,
+  type PacketAsked,
+  type PacketShown,
+  proposeTheory,
+  type TheoryProposal,
+} from "../../contract.ts";
 
 export const wrote = (words: string) => ({ words, drafted: null });
 export const LAWYER = { name: "Robin Vance", of: "Vance & Bell", contact: null };
@@ -26,6 +34,18 @@ export const theory = (says: string, over: Partial<PacketAsked["theories"][numbe
   ...{ says: wrote(says), remedy: null, norms: [], proposal: null },
   ...over,
 });
+
+export const AI = aiIn(TIPS);
+const idOf = (proposal: unknown) => {
+  const read = parseWorkProposalId(proposal);
+  if (!read.ok) assert.fail("no proposal's id");
+  return read.value;
+};
+/** Has somebody propose a theory about a question, and answers the proposal's id. */
+export async function proposed(w: World, who: Who, question: string, says: string, over: Partial<TheoryProposal> = {}) {
+  const proposal = { project: TIPS, about: [{ question }], says, remedy: null, norms: [], why: "It fits.", ...over };
+  return idOf((await w.done(who, proposeTheory, { request: null, proposal })).proposal);
+}
 
 /** An action toward an office, that rests on nothing yet. */
 export const acting = async (

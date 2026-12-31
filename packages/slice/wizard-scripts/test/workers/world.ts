@@ -10,11 +10,11 @@ import {
   recordScript,
   reviseScript,
   SCRIPT_ITEMS,
-  SCRIPT_WORK,
   startWizardScripts,
   useScript,
   WIZARD_SCRIPTS_PACKAGE,
 } from "../../contract.ts";
+import { workOf } from "./runs.ts";
 
 /** Acts of this package's own, by what they weigh, since a case needs acts that exist: one that is simply taken
  *  back, one that asks for a reason, and a look. */
@@ -45,7 +45,7 @@ export const scriptsOf = starter("wizard-scripts", (w) => {
     startWizardScripts({
       store: own.store,
       ops: own.ops,
-      work: own.work(SCRIPT_WORK),
+      work: workOf(w),
       items: own.items(SCRIPT_ITEMS),
       screens: () => there.screens,
       acts: (ctx) => offered(w.ops, ctx).filter(({ name }) => !there.gone.includes(name)),

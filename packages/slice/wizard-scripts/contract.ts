@@ -73,6 +73,7 @@ import type {
   Acceptance,
   DraftMark,
   DraftMarkMalformed,
+  FreeWords,
   OpenProposal,
   ProposalSetAside,
   ProposalsAsked,
@@ -112,6 +113,7 @@ import {
   useScript as useScriptImpl,
   WIZARD_SCRIPTS_PACKAGE as WIZARD_SCRIPTS_PACKAGEImpl,
 } from "./src/declare.ts";
+import { SCRIPT_FREE_WORDS as SCRIPT_FREE_WORDSImpl } from "./src/free-words.ts";
 import { SCRIPT_ITEMS as SCRIPT_ITEMSImpl } from "./src/items.ts";
 import {
   WIZARD_SCRIPTS_READINGS as WIZARD_SCRIPTS_READINGSImpl,
@@ -351,7 +353,8 @@ export type WizardScriptsStart = {
 };
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
-/** Takes what it is given; registers its producer of items; provides every op below; and returns the handle, or
+/** Takes what it is given; registers its producer of items, and with `kernel/work` what removes an AI's words from its
+ *  proposals once something that its run had read is expunged; provides every op below; and returns the handle, or
  *  refuses. Called once, at startup. */
 export const startWizardScripts: (
   start: WizardScriptsStart,
@@ -645,6 +648,12 @@ export type ScriptProposal = { readonly script: string | null; readonly body: Sc
  *  proposal up vouches for nothing. */
 // canon:37g14z — A member authors a script by recording a walk-through or by asking the assistant
 export const SCRIPT_WORK: readonly [WorkKind<ScriptAsked, ScriptProposal>] = SCRIPT_WORKImpl;
+/** Where an AI's own words stand in a script it proposes (rule of `kernel/work`: on what a machine's words rest): a script
+ *  is its words, so whoever may not see all that the AI's run had read is told of no such proposal, neither while its
+ *  text stands nor once it went. One that a member took up as proposed, or left as it was throughout in an edit, is
+ *  theirs. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const SCRIPT_FREE_WORDS: FreeWords = SCRIPT_FREE_WORDSImpl;
 /** Takes what the member wishes for and a version to start from, or `null`, and asks for a script through
  *  `kernel/work`: what comes back is a proposal. Another team's script is no start until it is approved. Whoever takes
  *  the request keeps what it says, the text it starts from included, and a refusal of theirs is passed on. Admitted to a member's session. */
@@ -665,7 +674,7 @@ export const askForScript: Op<
 /** Receives a proposed script, and holds it apart under an id of its own, labeled, until a member's act decides. It
  *  is no script: nothing offers it as a wizard. It is refused for any fault but that an act isn't there or weighs too much
  *  for a draft, which are judged only once a member takes it up, since no act is offered to the assistant's class. One sent in a run over a project keeps that project, and is seen, taken up, set
- *  aside or removed only by whoever sees it. Admitted to a member's session and to the assistant's class. */
+ *  aside or removed only by whoever sees it; an AI's, only by whoever is told of it (`SCRIPT_FREE_WORDS`). Admitted to a member's session and to the assistant's class. */
 // canon:3c03sk — Proposal
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:37g14z — A member authors a script by recording a walk-through or by asking the assistant
@@ -677,7 +686,8 @@ export const proposeScript: Op<
 > = proposeScriptImpl;
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, that the caller may see, oldest first; by
- *  `about`, those alone that came from runs over projects or questions named. Admitted to a member's session and to
+ *  `about`, those alone that came from runs over projects or questions named. An AI's words, and why another member set
+ *  its proposal aside, are told as `SCRIPT_FREE_WORDS` says. Admitted to a member's session and to
  *  the assistant's class. */
 // canon:3c03sk — Proposal
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -688,7 +698,8 @@ export const openScriptProposals: Op<
   "look"
 > = openScriptProposalsImpl;
 /** No proposal of that id is held; or it is already taken up, or set aside where the act is to set it aside, or its
- *  text was removed for good; or it came from a run over a project the caller does not see. */
+ *  text was removed for good; or it came from a run over a project the caller does not see, or is an AI's of which the
+ *  caller is not told (`SCRIPT_FREE_WORDS`). */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal, set aside or not, and keeps it as a draft: the first version of a new script, or
@@ -739,9 +750,9 @@ export type TextHeld = Written | { readonly proposal: WorkProposalId };
  *  names every other one still held that may say the same: of this script, and of whatever is tied to it, at any
  *  distance, as a copy, as what it was copied from, or as a proposal for it, made on a request that started from it, or
  *  that became it. It names none for a
- *  reason, and leaves out a proposal the caller may not see. A file already given away is beyond reach, and so is what
- *  a request for a script said. While a litigation hold stands, on the team's record or, for a proposal kept to a project, on that
- *  project, or it can't be told, the confidential ground is refused; a lawful demand is taken only of a kind an active profile lists. Any member who contributes may do it. It
+ *  reason, and leaves out a proposal the caller may not see or is not told of. A file already given away is beyond reach, and so is what
+ *  a request for a script said. While a litigation hold stands, on anything in the team or, for a proposal kept to a project whose
+ *  words are a member's, on that project, or it can't be told, the confidential ground is refused; a lawful demand is taken only of a kind an active profile lists. Any member who contributes may do it. It
  *  asks for the password, and can never be undone. Admitted to a member's session. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -765,7 +776,7 @@ export const expungeScriptWords: Op<
 > = expungeScriptWordsImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 200 count, and returns
  *  the acts that removed words here for good while a litigation hold stood, or could not be asked, in order, each once
- *  however many texts it took: the ground, by whom and when, and never of which script. `next` is the position to read
+ *  however many texts it took, those among them that took an AI's words after something its run had read was expunged: the ground, by whom and when, and never of which script. `next` is the position to read
  *  after, the one given where nothing followed. For the package that keeps the holds. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const scriptWordsExpungedUnderHold: (

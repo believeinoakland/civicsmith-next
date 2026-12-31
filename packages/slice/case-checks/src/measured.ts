@@ -77,7 +77,8 @@ export function isVersionOf({ given }: State, norm: string, norms: readonly stri
 }
 
 /** A mark over what leads up from the body, by the lines of each office kept (`from`), with the days that their papers and
- *  events give, and the days of the events by which the standard holds, or a norm by whose force it does: another once a line there was recorded, corrected
+ *  events give, the days of the events by which the standard holds, or a norm by whose force it does, and each relation by
+ *  which a vote behind either was taken back, with the version that the later vote enacted: another once a line there was recorded, corrected
  *  or withdrawn, though it was put back. That an office came to be read as one of these is told apart (`isTurned`).
  *  Under the project's secret, since by a plain digest whoever has a body's id could find by trial whether it has a line;
  *  `null` where that can't be told. */
@@ -103,8 +104,13 @@ export function measuredMark(
     const { status, putOff, when } = eventListed(time, whole(), event) ?? {};
     return [event, status, putOff, when];
   });
+  // Only where there are any, so that no other mark made before differs.
+  const undone = leads.flatMap(({ reversals }) =>
+    reversals.map(({ relation, next }) => canonicalJson([relation, next])),
+  );
+  const reversed = undone.length === 0 ? [] : [[...new Set(undone)].sort()];
   const days = ownDaysOf(time, whole(), papers as Parameters<typeof ownDaysOf>[2]);
-  return state.under(project, `measured ${canonicalJson(asJson([marks, days, stands]))}`);
+  return state.under(project, `measured ${canonicalJson(asJson([marks, days, stands, ...reversed]))}`);
 }
 
 /** What is kept of a body measured against a standard, or `null` where that can't be read. */

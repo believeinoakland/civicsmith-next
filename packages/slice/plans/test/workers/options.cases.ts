@@ -6,7 +6,7 @@ import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { ACTION_PACKAGE, actionOf, changeWithReason } from "@civicsmith/slice-action";
 import { settleClock, stateClock } from "@civicsmith/slice-action-dates";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type ArgsOf, DAY, DUES, id, TIPS, value, type Who } from "@civicsmith/world";
+import { type ArgsOf, at, DAY, DUES, id, TIPS, value, type Who } from "@civicsmith/world";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
@@ -488,6 +488,7 @@ export const Cases = casesObject({
     const from = (proposed: OptionProposal): AdoptedFrom => ({
       ...{ proposal: `proposal-${"0".repeat(32)}` as WorkProposalId, proposed, machine: true },
       ...{ run: null, instructions: ["options@3"], uptake: "as_proposed" },
+      ...{ at: at(w.clock.now()), left: [] },
     });
     /** A member takes a proposal up, by an act of the package above in a transaction of its own. */
     const takes = async (what: OptionAsked, proposed: OptionProposal, who: Who = "ann") => {
@@ -524,16 +525,17 @@ export const Cases = casesObject({
     );
     assert.deepEqual(adoptedProposal(plans, ann, adopted.value), {
       proposed: proposal([one.determination]),
-      gone: null,
+      ...{ gone: null, uptake: "as_proposed", left: [] },
     });
-    assert.deepEqual(adoptedProposal(plans, cy, adopted.value), { gone: "withheld" });
+    const taken = { uptake: "as_proposed", left: [] } as const;
+    assert.deepEqual(adoptedProposal(plans, cy, adopted.value), { gone: "withheld", ...taken });
     const written = await writes(w, plan.plan, states);
     assert.equal(adoptedProposal(plans, ann, written.option), null);
 
     await w.done("ann", expungeFromPlan, {
       ...{ what: [{ act: summary.act }], ground: { ground: "unlawful_to_hold" }, reason: "It names a tenant." },
     });
-    assert.deepEqual(adoptedProposal(plans, ann, adopted.value), { gone: "expunged" });
+    assert.deepEqual(adoptedProposal(plans, ann, adopted.value), { gone: "expunged", ...taken });
     assert.equal((await read(w, plan.plan, adopted.value)).summary.gone, "expunged");
   },
 

@@ -52,8 +52,8 @@ else say MISSING D "Cloudflare can't be tried before CLOUDFLARE_ACCOUNT_ID is se
 
 # E. The network: package registries, and a few of the hosts in allowed-hosts.txt (the session compares the whole list)
 [ "$(code https://registry.npmjs.org/)" = 200 ] && say OK E "packages can be fetched" || say MISSING E "registry.npmjs.org isn't reached"
-for h in developers.cloudflare.com leginfo.legislature.ca.gov www.oaklandca.gov; do
-  [ "$(code "https://$h/")" != 000 ] && say OK E "$h is allowed" || say MISSING E "$h isn't allowed"
+for h in www.oaklandca.gov developers.cloudflare.com leginfo.legislature.ca.gov; do
+  [ "$(code "https://$h/")" != 000 ] && say OK E "$h is allowed" || say LATER E "$h isn't allowed: wanted by workers who read there"
 done
 [ "$(code https://www.fec.gov/)" != 000 ] && say OK E "www.fec.gov is allowed" || say LATER E "www.fec.gov isn't allowed: wanted for the federal bulk files"
 
@@ -64,7 +64,7 @@ node -e "$want process.exit(s.idleCompaction===false && s.env?.CLAUDE_AUTOCOMPAC
 node -e "$want process.exit((s.autoMode?.environment??[]).length>1 && (s.permissions?.allow??[]).some((a)=>a.includes('canon.mjs'))?0:1)" 2>/dev/null \
   && say OK F "auto mode knows the team's repositories and services" || say MISSING F "auto mode isn't told of the team's repositories and services"
 grep -q "Bob's saved rules" "$HOME/.claude/CLAUDE.md" 2>/dev/null \
-  && say OK F "Bob's saved rules are loaded" || say MISSING F "Bob's saved rules aren't there (private: never in this repository)"
+  && say OK F "Bob's saved rules are loaded" || say LATER F "Bob's saved rules aren't in the setup script: they may be in this account's memory instead (the session looks)"
 
 # G. The machine
 v=$(node -p 'const [a,b]=process.versions.node.split(".").map(Number); a>22||(a===22&&b>=18)' 2>/dev/null)

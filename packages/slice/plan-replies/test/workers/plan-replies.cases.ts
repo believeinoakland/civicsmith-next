@@ -33,9 +33,9 @@ import {
   expungeOptionProposal,
   legalBeside,
   optionProposals,
+  optionWordsExpungedUnderHold,
   PLAN_REPLIES_PACKAGE,
   planTimeline,
-  proposalsExpungedUnderHold,
   proposeOption,
   type ReasonsLeft,
   setOptionProposalAside,
@@ -600,15 +600,17 @@ export const Cases = casesObject({
     assert.notDeepEqual(w.keeps(PLAN_REPLIES_PACKAGE, "Name the caretaker"), []);
     await w.done("ann", expungeOptionProposal, { ...asked, ground: { ground: "unlawful_to_hold" } });
     assert.deepEqual(w.keeps(PLAN_REPLIES_PACKAGE, "caretaker"), []);
-    const { removed, next } = proposalsExpungedUnderHold(replies, null, 10);
+    // An AI's words may rest on anything, so each is told of over no one plan.
+    const { expunged, next } = optionWordsExpungedUnderHold(replies, null, 10);
+    const line = [null, "unlawful_to_hold", "ann", "in_place"];
     assert.deepEqual(
-      removed.map(({ over, project, ground, by, hold }) => [over, project, ground, by, hold]),
-      [[other.plan, TIPS, "unlawful_to_hold", "ann", "in_place"]],
+      expunged.map(({ over, ground, by, hold }) => [over, ground, by, hold]),
+      [line, line, line],
     );
-    assert.deepEqual(proposalsExpungedUnderHold(replies, next, 10), { removed: [], next });
+    assert.deepEqual(optionWordsExpungedUnderHold(replies, next, 10), { expunged: [], next });
     // Done again after a stop, it passes over what is gone.
     await w.done("ann", expungeOptionProposal, { ...asked, ground: { ground: "unlawful_to_hold" } });
-    assert.equal(proposalsExpungedUnderHold(replies, null, 10).removed.length, 1);
+    assert.equal(optionWordsExpungedUnderHold(replies, null, 10).expunged.length, 3);
 
     const statesNow = async () =>
       (await w.done("ann", optionProposals, { plan: on.plan, run: null })).proposals.map(({ states, became }) => [

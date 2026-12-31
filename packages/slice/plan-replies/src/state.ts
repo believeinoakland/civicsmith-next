@@ -10,7 +10,7 @@
 // | how a proposal stands | the column `stands` of `PROPOSAL`, moved by `decide` alone, along `HELD` |
 // | what a proposal states | `WORDS` while no option was made of it; from then on `adoptedProposal` of `slice/plans` |
 // | what a proposal names, by which it is seen | the column `names` of `PROPOSAL`, written as it is sent |
-// | whether the call sees a proposal whole | `shown` of `sight.ts` |
+// | whether the call is told of a proposal, and what of it | `tellingTo` of `free-words.ts` |
 // | whether it is the machine's, from which run, under which instructions | `PROPOSAL`, written as it is sent |
 // | what a reply came to for a plan | the column `came` of `REPLY`, moved by `cameTo` alone, along `CAME_TO` |
 // | whether a run is going, and what starts one | `ReplyRuns`, asked each time |

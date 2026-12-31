@@ -73,7 +73,8 @@ export const WORDS = table(
   { key: ["act", "slot"], bundleColumn: "packet" },
 );
 /** Each expunging: the act or the proposal whose words went (`what`), of which packet and project, the ground, why, by
- *  whom, when, and what the hold's check answered. Of no bundle, so that a purge of the packet loses none that
+ *  whom, when, and what the hold's check answered. The packet is there only where the hold was asked of it, and why is a
+ *  text of nothing where an AI's words went since something it had read did. Of no bundle, so that a purge of the packet loses none that
  *  `slice/litigation-holds` had not read yet. */
 export const REMOVED = table("removed", (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, what TEXT NOT NULL, over TEXT, project TEXT, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,

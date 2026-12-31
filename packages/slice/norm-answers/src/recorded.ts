@@ -6,7 +6,7 @@ import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture"
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { bindingTurnsOn, bindsWithout, bodiesAbove } from "@civicsmith/substrate-norm-binding";
+import { bindingTurnsOn, bindsWithout, bodiesAbove, mayEndBy } from "@civicsmith/substrate-norm-binding";
 import {
   endOn,
   inForce,
@@ -67,7 +67,11 @@ export const knownHeld = (state: State, norm: NormId) =>
 export const undoneHeld = (state: State, of: Parameters<typeof takenBack>[2]) =>
   onceHeld(state, named("taken back", of), () => takenBack(state.given.norms, state.given.whole(), of));
 
-/** What counts for nothing of what took such a vote back (`InForceAsk`). */
+/** All by which a norm may have ended, moved or given way, each with the documents that show it. */
+export const mayEndHeld = (state: State, norm: NormId) =>
+  onceHeld(state, named("may end by", norm), () => mayEndBy(state.given.bindings, state.given.whole(), [norm]));
+
+/** What counts for nothing of all these (`InForceAsk`). */
 export type Uncounted = ReadonlySet<string>;
 export const COUNTED: Uncounted = new Set();
 const among = (uncounted: Uncounted): JsonValue => [...uncounted].sort();
@@ -89,8 +93,7 @@ export const versionHeld = (state: State, { norm, path, date, asRule = false }: 
   onceHeld(state, named("version in force", [norm, path, date, asRule, among(uncounted)]), () =>
     versionInForce(state.given.norms, state.given.whole(), { norm, path, date, asRule, uncounted }),
   );
-/** What had ended or moved it by the day, of what isn't `uncounted`, which names the relations and the events by which it
- *  ends, and the paper of its stated end, too. */
+/** What had ended or moved it by the day, of what isn't `uncounted`. */
 export const endHeld = (state: State, { norm, path, date, asRule = false }: OnDay, uncounted: Uncounted) =>
   onceHeld(state, named("ended", [norm, path, date, asRule, among(uncounted)]), () =>
     endOn(state.given.norms, state.given.whole(), { norm, path, date, asRule, uncounted }),
@@ -121,9 +124,14 @@ export const turnsOnHeld = (state: State, norm: NormId, office: EntityId) =>
       aboveHeld(state, office),
     ),
   );
-export const boundHeld = (state: State, of: OnDay & { readonly body: EntityId }, without: ReadonlySet<string>) =>
-  onceHeld(state, named("binds", [of.norm, of.path, of.body, of.date, [...without].sort()]), () =>
-    bindsWithout(state.given.bindings, state.given.whole(), of, without),
+export const boundHeld = (
+  state: State,
+  of: OnDay & { readonly body: EntityId },
+  without: ReadonlySet<string>,
+  silent: ReadonlySet<string>,
+) =>
+  onceHeld(state, named("binds", [of.norm, of.path, of.body, of.date, [...without].sort(), [...silent].sort()]), () =>
+    bindsWithout(state.given.bindings, state.given.whole(), of, without, silent),
   );
 export const lineSeenHeld = (state: State, line: LineId) =>
   onceHeld(state, named("line", line), () => lineSeenBy(state.given.organisations, line));

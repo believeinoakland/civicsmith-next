@@ -26,7 +26,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, documentAmong, line, pageAt, sentences, space, subjectAmong, type Turned } from "./parts.ts";
+import { AT, CALCULATION, documentAmong, line, pageAt, sentences, space, subjectAmong, type Turned } from "./parts.ts";
 import { type Beside, from, type Named, namesOf } from "./project-seen.ts";
 
 /** The most of one kind that is asked for at a time. */
@@ -391,8 +391,9 @@ export const KINDS: readonly Kind[] = [
   proposed("analysis", {
     heading: "screen.project-aside.analysis",
     ask: (asked) => look(OPS.openAnalysisProposals, asked),
-    told: (one) =>
-      "recipe" in one
+    told: (one) => ({
+      to: CALCULATION,
+      ...("recipe" in one
         ? { words: written(one.recipe.question) }
         : "lint" in one
           ? { words: said("screen.calculation.proposed-lint"), says: explained(one.lint.words) }
@@ -400,7 +401,8 @@ export const KINDS: readonly Kind[] = [
               words: said(
                 "types" in one ? "screen.calculation.proposed-types" : "screen.calculation.proposed-structure",
               ),
-            },
+            }),
+    }),
   }),
   proposed("figures", {
     heading: "screen.project-aside.figures",

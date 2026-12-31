@@ -72,7 +72,7 @@ export function laterEditions(
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 export function stillHolds(state: BindingState, ctx: CallContext, row: Row, { date, without, force }: Asked): Says {
   const act = actSaid(row);
-  const says = act === null ? "holds" : without.has(act.norm) ? "not_known" : force.says(act, true);
+  const says = act === null ? "holds" : force.isSilent(act.norm) ? "not_known" : force.says(act, true);
   if (says !== "holds") return says;
   const isSign = ({ from }: Sign): boolean => from === null || date >= from;
   // The letter by which another edition was adopted tells of it by itself, though the act or the event that it names counts
