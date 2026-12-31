@@ -1,4 +1,5 @@
 // A redacted copy: places flagged for it, the copy made and looked at, and its approval, by which it is a document.
+import { readExtent } from "@civicsmith/found-passages";
 import {
   armCapture,
   type DocumentFiling,
@@ -16,6 +17,7 @@ import { type Actor, askHold, expunge, type Row, sql, type Transaction } from "@
 import { type FreeWords, proposalsTold, type WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { mayOpen } from "./confiding.ts";
+import { removals as fits } from "./declare.ts";
 import { itemsIn } from "./limiting.ts";
 import { copyFiled } from "./remains.ts";
 import { keepRemoval } from "./removing.ts";
@@ -50,14 +52,35 @@ const candidatesOf = (state: State, document: string): readonly Candidate[] =>
     row,
   }));
 
+/** Places to be flagged, each passage at its place as `found/passages` reads it: a machine flags too, and what it flags is
+ *  told to whoever sees the document, so the place's name may be no words of its own. `null` where one is no place. Where
+ *  a removal is, is asked of the redactor, which judges its places itself. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export function flagsRead(sent: readonly C.Removal[]): readonly C.Removal[] | null {
+  const read: C.Removal[] = [];
+  for (const one of sent) {
+    const { place } = one;
+    if (place.at !== "extent") {
+      read.push(one);
+      continue;
+    }
+    const at = readExtent(place.extent);
+    if (!at.ok) return null;
+    read.push({ ...one, place: { ...place, extent: at.extent as unknown as JsonValue } });
+  }
+  return read;
+}
+
 /** A place that stands flagged is not flagged twice, and one that a member dealt with is not brought up again by a
  *  machine. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export async function flagRun(
   state: State,
   ctx: CallContext,
-  { document, removals }: { readonly document: string; readonly removals: readonly C.Removal[] },
+  { document, removals: sent }: { readonly document: string; readonly removals: readonly C.Removal[] },
 ) {
+  const removals = flagsRead(sent);
+  if (removals === null || !fits(removals)) return refuse("arguments_malformed");
   return state.transact(ctx, (tx) => {
     const seen = seenOf(state, ctx, document);
     if (seen === null) return refuse("document_unknown");
