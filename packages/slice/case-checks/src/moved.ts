@@ -538,24 +538,33 @@ export function goneSince(state: State, of: Pick<Looked, "draft" | "opens" | "ev
  *  came to be, only the session of whoever prepared the case can read. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-function apartMoved(looking: Looking, state: State, project: Id<string>, pins: Pins, after: Mark | null): void {
+function apartMoved(
+  looking: Looking,
+  state: State,
+  { pins, draft: { project }, document }: Looked,
+  after: Mark | null,
+): void {
   const today = instantAt(state.given.clock.now(), "second").slice(0, 10);
   const moved = (finding: string) => looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
   /** What can't be compared with how it stood is dealt with once, by how it stands now. */
-  const isAnother = (key: string, was: string | null, now: string): boolean => {
+  const compared = (key: string, was: string | null, now: string): void => {
     looking.marks[key] = now;
-    const isIt = now !== (after?.marks[key] ?? was);
-    looking.untold ||= isIt;
-    return isIt;
+    looking.untold ||= now !== (after?.marks[key] ?? was);
   };
   for (const { question, leg, target, by, apart } of pins.derived) {
     if (target.kind !== "occurrence") continue;
-    const now = looking.ask(() => dutyApart(state, project, target.obligation, by, today), null);
+    const finding = pins.findings.find((one) => one.question === question)?.key;
+    const stated = document.chain.find((one) => one.key === finding)?.legs[leg];
+    const due = stated !== undefined && "occurrence" in stated ? stated.occurrence.due : null;
+    const { obligation } = target;
+    const now = looking.ask(() => dutyApart(state, project, { obligation, by, due }, today), null);
     if (now === null) continue;
     const key = endKey(target);
-    const isSaid = pins.conflicts.some(({ candidate, finding }) => candidate === key && finding === question);
-    isAnother(`apart ${question} ${leg}`, apart, now);
-    if (isSaid && isApartNoMore(now)) moved(question);
+    const isSaid = pins.conflicts.some((one) => one.candidate === key && one.finding === question);
+    compared(`apart ${question} ${leg}`, apart, now);
+    // Of a conflict that none of the three told as the case was prepared, only judging it again tells.
+    const wasTold = apart === null || !isApartNoMore(apart);
+    if (isSaid && wasTold && isApartNoMore(now)) moved(question);
   }
   for (const { finding, determination, ...act } of pins.actsStood)
     if (looking.ask(() => isActApart(state, project, act), act.apart) !== act.apart) moved(finding);
@@ -565,7 +574,7 @@ function apartMoved(looking: Looking, state: State, project: Id<string>, pins: P
       null,
     );
     if (now === null) continue;
-    if (finding === null || on === null || apart === null) isAnother(`rule ${place}`, null, String(now));
+    if (finding === null || on === null || apart === null) compared(`rule ${place}`, null, String(now));
     else if (now !== apart) moved(finding);
   }
   if (!pins.rulesStood.some(({ on }) => on === null)) return;
@@ -627,7 +636,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
   }
-  apartMoved(looking, state, project, pins, after);
+  apartMoved(looking, state, of, after);
   // An office corrected since, or whose correction was taken back, is another than the case names, though that was undone
   // since; and so may whether a standard binds the body measured be (`isTurned`).
   const isCorrected = looking.ask(() => lastOfficeAct(given.organisations) !== pins.officeAct, true);

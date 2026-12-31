@@ -1,0 +1,25 @@
+# What a hidden record tells
+
+`substrate/norm-binding`, `substrate/analysis`, `slice/norm-answers`, `slice/question-reading`, `slice/case-evidence`, `slice/success-records`, `slice/case-checks`, `slice/case-check-forms`, `slice/case-words`, `slice/case-document`, `edge/words` and `ui/case`. A case says what the project's own papers say. Where a paper that not all the project may see tells something of it otherwise, the case says that a record not shown disagrees, and no more; where such a paper makes no difference to what the case says, nobody is told that it is there.
+
+## Met
+
+- `slice/case-checks`, of [`br-letter-apart`](br-letter-apart.md): the comparison of how a rule stood is `slice/norm-answers`' alone (`ruleToldApart`); no mark over every day on which the two differ is kept any more, so the second item asked for there isn't needed.
+
+## Owed by others
+
+- `slice/counsel-packets`, as [`br-letter-apart`](br-letter-apart.md) says (`nhsgmck2h`): nothing here touches it.
+
+## For the canon
+
+- `w6sevv`, after the sentence of item 1304: "Or when the act was that the case speaks of, or whether it took place; whether another law was in force by which it judges the act; and whether, or when, a duty that a finding cites was owed."
+
+## Must act
+
+- `substrate/norm-binding` `adoptionsBy` -> none: a new item.
+- `substrate/norm-binding` `MayEnd` -> none: `slice/norm-answers` and `slice/case-checks` pass over what only gives a kept policy's day in this change; whoever doesn't look at `of` asks as before.
+- `slice/norm-answers` `ruleToldApart`, `actToldApart`, `keptHere` -> none: new items; `slice/success-records` and `slice/case-checks` ask them in this change.
+- `slice/norm-answers` `stoodFor` -> none: `rests` may name papers of a rival version that had ended too; whoever keeps them compares them anew.
+- `slice/case-evidence` `dutyBehind` -> none: `slice/case-checks` looks at `apart` in this change.
+- `slice/case-check-forms` `RuleToldOtherwise` -> none: `ui/case` draws it in this change.
+- `slice/case-checks` `CaseChecksStart` -> none: `app/plane` and the tests' worlds of `slice/case-preparation`, `slice/case-signing` and `slice/success-records` give `answers` in this change.

@@ -129,8 +129,8 @@ export type Pins = {
     readonly staleHere: boolean | null;
   }[];
   /** Each connection and each occurrence that a leg names, whether the law or order of that had ended first, and the mark
-   *  by which it stood (`derivedMark`), `null` where that couldn't be told. And of an occurrence what set it running and
-   *  when it was due, as the project's own papers have it, and what something not open to all the project then told
+   *  by which it stood (`derivedMark`), `null` where that couldn't be told. And of an occurrence what set it running, as
+   *  the project's own papers have it, and what something not open to all the project then told
    *  otherwise of it (`dutyApart`); `null` for a connection, and where a case of the form before doesn't say. */
   readonly derived: readonly {
     readonly question: string;

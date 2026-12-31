@@ -170,18 +170,20 @@ export async function endOwn(
 }
 const openedBy = (found: EndFound | null): Id<string> | null => found?.by ?? found?.from[0].document ?? null;
 
-/** What set a cited duty running, by the event, or by the day where it was none, and the day on which it was due, `null`
- *  where that is no one day: as the project's own papers have it. */
-export type SetRunning = { readonly event: string | null; readonly day: string | null; readonly due: string | null };
-export function setRunning({ occurrence: { trigger, derivation, due } }: OccurrenceRead): SetRunning {
+/** What set a cited duty running, as the project's own papers have it: the event, whose day is asked for anew, so that none
+ *  is kept once the paper that gives it is expunged; or, where it was none, the day that its schedule gives. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export type SetRunning = { readonly event: string | null; readonly day: string | null };
+export function setRunning({ occurrence: { trigger, derivation } }: OccurrenceRead): SetRunning {
   const isEvent = trigger.kind === "event";
-  const at = "due" in due && !("candidates" in due.due) && due.due.precision === "day" ? due.due.value : null;
-  return { event: isEvent ? trigger.ref : null, day: isEvent ? null : dayGiven(derivation.triggerDate), due: at };
+  return { event: isEvent ? trigger.ref : null, day: isEvent ? null : dayGiven(derivation.triggerDate) };
 }
 const dayGiven = (when: unknown): string | null => {
   const its = when as DateTime | null;
   return its === null ? null : (daysGiven(its as unknown as Parameters<typeof daysGiven>[0], its.zone)?.first ?? null);
 };
+/** The day a duty was due, as the case states it. */
+type DueSaid = { readonly value: string; readonly precision: string } | null;
 /** What something not open to all the project tells of a cited duty otherwise than the project's own sight, one yes or no
  *  each: whether its law or order had ended before it fell due, and when; whether that was out of force on the day that set
  *  it running; and when the event was that did, or that it was called off. Asked at once and of nobody, as one text, and
@@ -191,15 +193,15 @@ const dayGiven = (when: unknown): string | null => {
 export function dutyApart(
   state: State,
   project: Id<string>,
-  obligation: string,
-  by: SetRunning | null,
+  { obligation, by, due }: { readonly obligation: string; readonly by: SetRunning | null; readonly due: DueSaid },
   today: string,
 ): string {
   const { obligations, time, whole } = state.given;
   const held = obligationOf(obligations, whole(), obligation, today);
   if (!held.ok || held.value.withdrawn !== null) return NOT_ASKED;
   const [own, all] = [ownSightOfRules(state, project), whole()];
-  const { event = null, due = null } = by ?? {};
+  const event = by?.event ?? null;
+  const last = due?.precision === "day" ? due.value : null;
   const whenOf = (sight: CallContext) => {
     const its = event === null ? null : eventListed(time, sight, event as Id<string>);
     return its === null ? null : dateGiven(its);
@@ -211,7 +213,7 @@ export function dutyApart(
     isTold((sight) => {
       const ended = dutyEnded(obligations, sight, obligation, today);
       // One that came once the duty was due is nothing to it.
-      return ended === null || (due !== null && ended.lastDay >= due) ? null : ended.lastDay;
+      return ended === null || (last !== null && ended.lastDay >= last) ? null : ended.lastDay;
     }),
     day !== null &&
       isTold((sight) => {

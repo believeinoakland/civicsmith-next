@@ -26,7 +26,7 @@ import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } fro
 import { dutyEnded, type Obligation, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
 import { dateGiven, eventListed } from "@civicsmith/substrate-time";
 import { boundOver, type Span, turnsOn } from "./bound.ts";
-import { dutyApart, endedStated, endOwn, type SetRunning, setRunning } from "./ended.ts";
+import { dutyApart, endedStated, endOwn, setRunning } from "./ended.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { measuredPin } from "./measured.ts";
@@ -310,16 +310,17 @@ export async function occurrenceStated(
   if (heldIn === null || owedBy === null || (owedTo === null && obligee !== null)) return null;
   const duty = held.withdrawn === null ? performance.act : `${performance.act} (${WITHDRAWN})`;
   const own = await endOwn(making, target, at, asOf, { source: held.fields.source, duty });
-  derivedPinned(making, target, at, own !== null, setRunning(read.value));
+  // An uncertain day, between several, is no one day.
+  const stated = own === null && "due" in due && !("candidates" in due.due) ? due.due : null;
+  derivedPinned(making, target, at, { ended: own !== null, by: setRunning(read.value), due: stated });
   if (by.kind === "event") making.eventsBehind.add(by.ref);
   if (match?.event != null) making.eventsBehind.add(match.event);
   const ended = own === null ? {} : endedStated(making, at, own, held.fields.source);
-  // An uncertain day, between several, is no one day.
   return {
     duty,
     owedBy,
     owedTo,
-    due: own === null && "due" in due && !("candidates" in due.due) ? due.due : null,
+    due: stated,
     heldIn,
     ...ended,
   };
@@ -423,17 +424,21 @@ function eventSaid(making: Making, id: string, at: At): { readonly words: string
 
 export const citedAgain = (making: Making, { question, leg }: At): void =>
   making.want({ want: "cited_again", finding: question as never, leg });
+/** What a case states of a cited duty: whether its law or order had ended, what set it running, and the day it was due. */
+type DutyStated = { readonly ended: boolean } & Pick<Parameters<typeof dutyApart>[2], "by" | "due">;
 /** Keeps how a thing that the record derives stood, by which it is known later to stand so. */
 function derivedPinned(
   making: Making,
   target: Of<"derived_connection" | "occurrence">,
   { question, leg }: At,
-  ended = false,
-  by: SetRunning | null = null,
+  { ended, by, due }: DutyStated = { ended: false, by: null, due: null },
 ): void {
   const { state, project, rests } = making;
   const mark = derivedMark(state, project, { target, ended, by });
-  const apart = target.kind === "occurrence" ? dutyApart(state, project, target.obligation, by, dayOf(making)) : null;
+  const apart =
+    target.kind === "occurrence"
+      ? dutyApart(state, project, { obligation: target.obligation, by, due }, dayOf(making))
+      : null;
   rests.derived.push({ question, leg, target, ended, mark, by, apart });
 }
 /** A mark over all that a case states of a connection or an occurrence that can be told at once: another once it is

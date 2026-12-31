@@ -493,7 +493,7 @@ export type MovedCause =
  *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
  *    change: a stake, the counsel mark, a withdrawal that waits, what the published record would refuse
  *    (`foreseeEdition` of `slice/publication`), what the project itself sees held or suggested against the case's claims,
- *    whether something that not all the project may see still tells the end of a duty's law otherwise (`EndUnshown`), or how a rule stood (`RuleUnshown`),
+ *    whether something that not all the project may see still tells otherwise of a duty (`EndUnshown`), of how a rule stood or of when an act was (`RuleUnshown`),
  *    whether the lists and calendars it names are still shipped (`ruleFiles`
  *    there), whether a document that only shows how a rule stood was limited to projects, whether a comment's words or a reader's name were expunged
  *    (`saidExpunged` of `slice/review-copies`), whether whoever prepared the case is an owner still and may see what it
