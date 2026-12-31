@@ -1,7 +1,7 @@
 // What is told before a letter is approved where only a paper limited to another project shows that a rule in it had
 // ended: the rule, to a member who may see that paper, and nothing to one who may not; and that nothing keeps it.
 import assert from "node:assert/strict";
-import { declareNorm, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
+import { declareNorm, type NormId, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, value, type Who, type World } from "@civicsmith/world";
@@ -10,10 +10,10 @@ import { paragraph } from "@civicsmith/world/slice-content";
 import { lawsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
-import { beforeApproving, FILINGS_PACKAGE } from "../../contract.ts";
+import { type BlankName, beforeApproving, FILINGS_PACKAGE, rulesToldOtherwise } from "../../contract.ts";
 import { carrying, mark, statementsOpened } from "./cited.ts";
 import { approve, prepare, readAs, send } from "./saying.ts";
-import { opened, world } from "./world.ts";
+import { filingsOf, opened, world } from "./world.ts";
 
 const ENDED = "2026-04-01";
 /** Has a policy that only the other project may see repeal a norm, a month before the acts here; and answers that policy
@@ -112,5 +112,30 @@ export const Cases = casesObject({
       await repealedUnseen(w, "Order 3", rule.by.norm);
       assert.deepEqual(await both(), [[one.norm], [rule.norm]]);
       assert.deepEqual([await told(w, naming, "bo"), await told(w, citing, "bo")], [[], []]);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a packet for counsel is told it of the rules it names, and of those that a blank of its briefing speaks of for its action":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w, { outcome: "compliant" });
+      const action = await opened(w, one.office, carrying(one, "followed"));
+      const [rule] = [{ determination: one.determination, norm: one.norm as NormId, portion: null }];
+      const asked = async (who: Who, ...[rules, ...blanks]: [readonly (typeof rule)[], ...BlankName[]]) =>
+        rulesToldOtherwise(filingsOf(w), await w.as(who), rules, action, blanks).map(({ norm }) => norm);
+      assert.deepEqual(await asked("ann", [rule], "statement", "norms"), []);
+      await repealedUnseen(w, "Order 4", one.norm);
+      for (const [rules, ...blanks] of [
+        [[rule]],
+        [[], "statement"],
+        [[], "norms"],
+        [[rule], "statement", "norms"],
+      ] as const)
+        assert.deepEqual(
+          [await asked("ann", rules, ...blanks), await asked("bo", rules, ...blanks)],
+          [[one.norm], []],
+          `${rules.length} ${blanks}`,
+        );
+      assert.deepEqual(await asked("ann", [], "laws"), []);
     },
 });
