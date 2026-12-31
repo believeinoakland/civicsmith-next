@@ -15,3 +15,7 @@
 - b19-aside READ, ready; BUILDER going on claude/sm-b19-aside (also raises 7.7 a,b,c; mends a,b). Then a NEW code reader, then into the joint if joint 40 isn't landed yet
 - moved BUILT 20b0c4bb6d (tools/world line changes: must go INTO THE JOINT); READER 1 going -> b19-moved/read-1.md
 - COUNT avoidable runs: joint 1 (#18's) + 1 (moved: made-up law lacked a claim, one small file)
+- requirement notices READ (p18/requirements-19.md): 11 owed = item 1300 (Port), 5 = item 1301 (Port, held), 6 closable. Port+Arch told. versions blind reader RESUMED.
+- closed-days: NOT BUILT, nothing to land (no source states the closed days); Arch told; nnnrew9xp to be closed by Arch
+- raised a flaw on slice/ai-accounts KeyNotFound (held)
+- FREE SLOT: one (running: aside builder, moved reader, versions reader)
