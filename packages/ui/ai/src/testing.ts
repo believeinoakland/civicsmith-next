@@ -45,8 +45,9 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { type KeyStore, keyFirst, type LastingBegun, lacksKey } from "./lasting.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { currencyOf, NOTHING_STATED, ownShown, type RemovedAi, type Stated, statingForm } from "./own.ts";
+import { currencyOf, NOTHING_STATED, ownShown, type RemovedAi, type Stated, statingForm, waitsForKey } from "./own.ts";
 import {
   AT,
   type Catalog,
@@ -77,9 +78,11 @@ type Reads = {
     readonly each: readonly Reading<Answer<"aiTestHolds">>[];
   };
   readonly estimate: Answer<"estimateTest">;
+  readonly keyStore: KeyStore;
 };
 type Memory = Saved & {
   readonly stated: Stated;
+  readonly lasting: LastingBegun | null;
   /** The parts to test, once they were chosen. */
   readonly parts: readonly AiPart[];
   /** The form by which the key of a test just started is given, answered once. */
@@ -539,7 +542,7 @@ const otherTests = (its: readonly AiTest[], shown: AiTest, view: Testing): View 
         }),
       );
 
-const savesOf = ({ memory, remember, go, now }: Testing) => ({
+const savesOf = ({ memory, remember, go, now, readings }: Testing) => ({
   fields: fieldsOf({ memory, remember }),
   chosen: memory.stated,
   choose: (some: Partial<Stated>) => remember({ stated: { ...memory.stated, ...some } }),
@@ -548,7 +551,16 @@ const savesOf = ({ memory, remember, go, now }: Testing) => ({
     go(screenAddress(AT.test, { subject: ai }));
   },
   now,
+  lacksKey: lacksKey(readings.keyStore),
 });
+
+/** The team's own key, asked for before an AI that takes a key is added, since the gateway is told of that by it. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+function keyBefore({ memory, remember, readings: { keyStore } }: Testing): View | null {
+  if (!lacksKey(keyStore) || !waitsForKey({ chosen: memory.stated, lacksKey: true })) return null;
+  const begin = (lasting: LastingBegun | null) => remember({ lasting });
+  return keyFirst(keyStore.value, { begun: memory.lasting, begin, administers: true });
+}
 
 /** One AI of the team's own: what it is, its test, and what became of the results. */
 function one(view: Testing, own: OwnAi, tests: Reads["tests"], known: Known): View {
@@ -610,7 +622,7 @@ function all(view: Testing, catalog: Catalog, tests: readonly AiTest[], known: K
           ),
     ),
     ...gone.map((test) => underWay(test, view, true)),
-    section("screen.test-ai.add", statingForm(null, savesOf(view), known)),
+    section("screen.test-ai.add", layout("stack", statingForm(null, savesOf(view), known), keyBefore(view))),
   );
 }
 
@@ -641,12 +653,13 @@ export const testing: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.test-ai.title",
   place: "settings",
-  memory: { stated: NOTHING_STATED, parts: [], give: null, looked: null, removed: null },
+  memory: { stated: NOTHING_STATED, lasting: null, parts: [], give: null, looked: null, removed: null },
   asks: ({ subject }, { parts, looked }, me) =>
     ({
       // Another member is refused these.
       ...(me?.administrator === true && {
         catalog: look(OPS.aiCatalog, { project: null }),
+        keyStore: look(OPS.teamsKeyStore, {}),
         tests: each(refreshed(look(OPS.aiTests, {})), (given): readonly Ask<Answer<"aiTestHolds">>[] => {
           const shown = shownOf(given, subject, looked);
           return shown !== null && isToSettle(shown) ? [look(OPS.aiTestHolds, { test: shown.test })] : [];

@@ -218,6 +218,11 @@ test("nobody is asked where there is no paper with a word, and too much is refus
   const many = Array.from({ length: 41 }, (_, n) => ({ ...NOTICE, id: String(n) }));
   const refused = forAndAgainst(HANDED, { ...MATTER, papers: many });
   assert.deepEqual(refused, { ok: false, code: "job_too_large", what: "documents", most: 40 });
+  // 90,000 characters, whose sums would be shown in three times as many.
+  const text = "It had 2 cats in hall, 3 in shed, 4 in barn. ".repeat(2_000);
+  assert.deepEqual(forAndAgainst(HANDED, { ...MATTER, papers: [{ ...NOTICE, text }] }), {
+    ...{ ok: false, code: "job_too_large", what: "text", most: 120_000 },
+  });
   assert.throws(() => forAndAgainst(HANDED, { claim: " .", meaning: null, papers: [] }), /no claim/);
 });
 
@@ -248,8 +253,10 @@ test("numbers of one kind that stand side by side in a sentence, and those that 
   for (const none of [
     "There are 200 pupils. It has 96 pupils in the east hall and 104 in the west.",
     "It has 96 pupils in the east hall and 104 in the west hall, 200 in all.",
-    // What a member reads as 96 an AI is shown as 9 and 6.
-    "It has 9\u200b6 pupils in the east hall and 104 in the west.",
+    // A member may read two numbers where an AI is shown one: a sign that is left out can look like a space.
+    "It has 9\u31646 pupils in the east hall and 104 in the west.",
+    "It hasn't 96 pupils in the east hall and 104 in the west.",
+    "It has 90–96 pupils in the east hall and 104 in the west.",
     `It has 96 pupils in the east hall and 104 in the west, ${"x ".repeat(800)}and 5 in the north.`,
   ])
     assert.deepEqual(linesOf(none), [], none);

@@ -12,8 +12,13 @@ const MOST_DEEP = 32;
 const MOST_AROUND = 2;
 /** What says in an answer's place that there is none. It is taken as said beside it, and the element as not answered. */
 const NOT_SETTLED = /^(?:notsettled|unsettled|leftopen)$/;
-/** No sentence has a longer number. */
+/** So many digits a JSON number keeps as they were written. */
+const MOST_DIGITS = 15;
+/** No sentence has a longer number, and no field that names an element a longer name. */
 const LONGEST_NUMBER = 100;
+/** What a list may call the one answer that stands beside an element's id. By another name, as "not", it may say the opposite. */
+const ANSWER =
+  /^(?:answer|value|label|verdict|result|outcome|choice|decision|judge?ment|assessment|evaluation|conclusion|finding|classification|category|kind|type|status|change|action)$/;
 
 export type Tally = { [R in Repair]?: number };
 export const count = (tally: Tally, repair: Repair, times = 1): void => {
@@ -29,6 +34,8 @@ export type ReadItem = {
   readonly open: string | null;
   /** The sentences that the AI names to hold to its answer. */
   readonly kept: readonly string[];
+  /** Whether anything stands in the answer's place, usable or not. */
+  readonly isSaid: boolean;
   readonly repairs: Repairs;
   readonly findings: readonly Finding[];
 };
@@ -36,12 +43,15 @@ type Fields = { readonly [name: string]: JsonValue };
 export const isFields = (value: JsonValue | undefined): value is Fields =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const isList = (value: JsonValue | undefined): value is readonly JsonValue[] => Array.isArray(value);
-/** A name without case, spaces, marks or brackets. */
+const isDigit = (sign: string | undefined): boolean => sign !== undefined && /\d/.test(sign);
+/** A name without case, spaces, marks or brackets, but for those between two digits: "P1.1" is a sentence, and not "P11". */
 const bare = (text: string): string =>
   text
     .toLowerCase()
     .replace(/[‘’]/g, "'")
-    .replace(/[\s_\-."'`[\]()*]+/g, "");
+    .replace(/[\s_\-."'`[\]()*]+/g, (marks, at: number, all: string) =>
+      isDigit(all[at - 1]) && isDigit(all[at + marks.length]) ? "." : "",
+    );
 const isEmpty = (value: JsonValue | undefined): boolean =>
   value === undefined ||
   value === null ||
@@ -71,8 +81,8 @@ function isAlike(one: JsonValue | undefined, other: JsonValue | undefined, deep 
   );
 }
 
-/** Whatever stands between two brackets of a text that belong together, and in no other such pair, in one run through it. After
- *  a bracket that never closes there is none. */
+/** Whatever stands between two brackets of a text that belong together, and in no other such pair, in one run through it. From a
+ *  bracket that never closes on, all the rest is the last of them. */
 function bracketed(text: string): string[] {
   const found: string[] = [];
   let [from, deep] = [0, 0];
@@ -89,7 +99,7 @@ function bracketed(text: string): string[] {
       else if ((sign === "}" || sign === "]") && --deep === 0) found.push(text.slice(from, at + 1));
     }
   }
-  return found;
+  return deep > 0 ? [...found, text.slice(from)] : found;
 }
 const parsed = (text: string): JsonValue | undefined => {
   try {
@@ -98,23 +108,26 @@ const parsed = (text: string): JsonValue | undefined => {
     return undefined;
   }
 };
-/** The one JSON value that a reply holds, or `undefined`. Two that differ, as a draft and then another answer, are none. */
+/** The one JSON value that a reply holds, or `undefined`. Two that differ, as a draft and then another answer, are none, also
+ *  where one of them can't be read. */
 function jsonOf(reply: string, repairs: Tally): JsonValue | undefined {
   const text = reply.trim();
   const whole = parsed(text);
   if (whole !== undefined) return whole;
+  let isUnread = false;
   const found = bracketed(text).flatMap((part) => {
     const value = parsed(part);
     // A comma after the last of a list says nothing. One within a text stays.
     const mended =
       value ?? parsed(part.replace(/"[^"\\]*(?:\\[^][^"\\]*)*"|,(?=\s*[}\]])/g, (one) => (one === "," ? "" : one)));
-    // Such as "[P2]" and "[2]" are words of the text, and no answers.
-    return isFields(mended) || (isList(mended) && mended.some(isFields))
+    if (mended === undefined && /["']\s*:/.test(part)) isUnread = true;
+    // Such as "[P2]", "[2]" and "{}" are words of the text, and no answers.
+    return (isFields(mended) && Object.keys(mended).length > 0) || (isList(mended) && mended.some(isFields))
       ? [{ value: mended, isMended: value === undefined, isWhole: part === text }]
       : [];
   });
   const [first] = found;
-  if (first === undefined || !found.every(({ value }) => isAlike(value, first.value))) return undefined;
+  if (first === undefined || isUnread || !found.every(({ value }) => isAlike(value, first.value))) return undefined;
   if (!first.isWhole) count(repairs, "words_around");
   if (first.isMended) count(repairs, "json_mended");
   return first.value;
@@ -124,6 +137,11 @@ type Part = { readonly value: JsonValue; readonly findings: readonly Finding[] }
 const good = (value: JsonValue): Part => ({ value, findings: [] });
 const bad = (value: JsonValue, finding: Finding): Part => ({ value, findings: [finding] });
 
+/** Whether a remark on an answer begins with one word by itself, as "no" or "nein": that may take the answer back. */
+const isTakenBack = (remark: string): boolean => {
+  const word = /^[\s"*_`(:;,.–—-]*([\p{L}\p{M}'’]+)\s*(?:[^\p{L}\p{N}\s]|$)/u.exec(remark)?.[1];
+  return word !== undefined && bare(word) !== "yes";
+};
 const literally = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function choiceOf(shape: Extract<Shape, { is: "choice" }>, given: JsonValue | undefined, repairs: Tally): Part {
   let value = given;
@@ -154,10 +172,13 @@ function choiceOf(shape: Extract<Shape, { is: "choice" }>, given: JsonValue | un
     new RegExp(`(?<![\\p{L}\\p{N}_])${literally(each)}(?![\\p{L}\\p{N}_])`, "iu").test(said),
   );
   if (one !== undefined && other !== undefined) return bad(null, { code: "unclear", ways: [one, other] });
-  // The choice first, and then a remark on it.
-  if (one !== undefined && new RegExp(`^\\W*${literally(one)}\\s*[(:;,.\\-–—]`, "iu").test(said)) {
-    count(repairs, "spelling");
-    return good(one);
+  // The choice first, and then a remark on it. No word stands before it, in whatever script.
+  if (one !== undefined) {
+    const lead = new RegExp(`^[\\s"'*_\`(]*${literally(one)}\\s*(?:[(:;,.–—]|-(?![\\p{L}\\p{N}]))`, "iu").exec(said);
+    if (lead !== null && !isTakenBack(said.slice(lead[0].length))) {
+      count(repairs, "spelling");
+      return good(one);
+    }
   }
   return bad(null, said.trim() === "" ? { code: "not_offered" } : { code: "not_offered", words: said });
 }
@@ -214,37 +235,65 @@ function partOf(shape: Shape, given: JsonValue | undefined, repairs: Tally): Par
       }
       if (typeof given === "string") return good(given);
       if (typeof given === "number") {
+        const text = String(given);
+        // Of more digits a JSON number keeps others than were written.
+        if (!/^-?[\d.]+$/.test(text) || text.replace(/\D/g, "").length > MOST_DIGITS)
+          return bad(nothingOf(shape), { code: "not_offered" });
         count(repairs, "spelling");
-        return good(String(given));
+        return good(text);
       }
       return bad(nothingOf(shape), { code: "not_offered" });
     case "parts":
       return partsOf(shape.parts, given, repairs);
   }
 }
+/** Whether this could be the answer of a part that nothing was given for by its own name. */
+const isMeantFor = (shape: Shape, value: JsonValue): boolean =>
+  shape.is === "sentences"
+    ? !isEmpty(value) && sentencesIn(shape, value, {}).findings.length === 0
+    : shape.is === "choice" && typeof value === "string" && shape.of.includes(value);
+/** Whether this, under a name that nobody asked for, is another answer than the one that was read, and no remark. Of texts
+ *  nobody can tell. */
+function isOther(parts: Extract<Shape, { is: "parts" }>["parts"], value: JsonValue, read: Fields): boolean {
+  if (!isFields(value)) return false;
+  const named = new Set(Object.keys(value).map(bare));
+  const given = Object.entries(parts).filter(([name, { is }]) => is !== "text" && named.has(bare(name)));
+  if (given.length === 0) return false;
+  const { value: other, findings } = partsOf(Object.fromEntries(given), value, {});
+  return isFields(other) && findings.length === 0 && given.some(([name]) => !isAlike(other[name], read[name]));
+}
 function partsOf(parts: Extract<Shape, { is: "parts" }>["parts"], given: JsonValue | undefined, repairs: Tally): Part {
   const names = Object.keys(parts);
   const [first] = names;
   let fields: Fields;
   if (isFields(given)) fields = given;
-  // The first part alone, where an element's whole answer is that.
+  // The first part alone, where an element's whole answer is that. What another part could be too may be meant for that one.
   else if (first !== undefined && typeof given === "string") {
+    const isOthers = ([name, shape]: readonly [string, Shape]): boolean =>
+      name !== first && shape.is !== "text" && partOf(shape, given, {}).findings.length === 0;
+    if (!isEmpty(given) && Object.entries(parts).some(isOthers))
+      return bad(null, { code: "not_offered", words: given });
     count(repairs, "unwrapped");
     fields = { [first]: given };
   } else return bad(null, { code: given === undefined || given === null ? "left_out" : "not_offered" });
   const taken = new Map<string, JsonValue>();
   /** Those that were given twice, and not alike. */
   const unclear = new Set<string>();
+  const dropped: JsonValue[] = [];
   for (const [name, value] of Object.entries(fields)) {
     const own = names.find((one) => one === name) ?? names.find((one) => bare(one) === bare(name));
-    if (own === undefined) count(repairs, "field_dropped");
-    else {
+    if (own === undefined) {
+      count(repairs, "field_dropped");
+      dropped.push(value);
+    } else {
       if (own !== name) count(repairs, "spelling");
       if (taken.has(own) && !isAlike(taken.get(own), value)) unclear.add(own);
       taken.set(own, value);
     }
   }
   if (taken.size === 0) return bad(null, { code: "left_out" });
+  for (const [name, shape] of Object.entries(parts))
+    if (!taken.has(name) && dropped.some((value) => isMeantFor(shape, value))) unclear.add(name);
   const read = Object.entries(parts).map(
     ([name, shape]) =>
       [
@@ -252,21 +301,25 @@ function partsOf(parts: Extract<Shape, { is: "parts" }>["parts"], given: JsonVal
         unclear.has(name) ? bad(nothingOf(shape), { code: "left_out" }) : partOf(shape, taken.get(name), repairs),
       ] as const,
   );
+  const value = Object.fromEntries(read.map(([name, part]) => [name, part.value]));
+  if (dropped.some((one) => isOther(parts, one, value))) return bad(null, { code: "left_out" });
   return {
-    value: Object.fromEntries(read.map(([name, part]) => [name, part.value])),
+    value,
     findings: read.flatMap(([name, part]) => part.findings.map((one) => ({ ...one, parts: [name] }))),
   };
 }
 
 type Item = { readonly id: string; readonly shape: Shape };
 /** A field that nobody asked for, within which answers may stand. */
-type Around = { readonly within: Around | null; holds: boolean };
+type Around = { readonly name: string; readonly within: Around | null; holds: boolean };
 
 /** The answers of a reply by their elements, and what it says beside them. */
 class Reply {
   readonly given = new Map<string, JsonValue>();
   /** Those that were given twice, and not alike. */
   readonly unclear = new Set<string>();
+  /** What stands under an element's name further in than its answer, or under a name that holds its own, as "P1 corrected". */
+  private readonly further = new Map<string, JsonValue[]>();
   readonly spelled = new Set<string>();
   readonly beside = { [LEFT_OPEN]: new Map<string, string>(), [KEPT]: new Map<string, string>() };
   private readonly items: readonly Item[];
@@ -303,8 +356,32 @@ class Reply {
     }
     return true;
   }
-  /** Takes the answers wherever they stand. One that stands further out goes before one within a field that nobody asked for,
-   *  such as a remark on it. */
+  private shapeOf(id: string): Shape | undefined {
+    return this.items.find((one) => one.id === id)?.shape;
+  }
+  private putFurther(id: string, value: JsonValue): void {
+    const before = this.further.get(id);
+    if (before === undefined) this.further.set(id, [value]);
+    else before.push(value);
+  }
+  /** Whether an answer stands within a field that is named as one of its parts or as one of its choices, as "against" or
+   *  "nothing": what it then says of the other ones, nobody can tell. */
+  private isHalf(id: string, within: Around | null): boolean {
+    const shape = this.shapeOf(id);
+    const names =
+      shape?.is === "parts"
+        ? Object.keys(shape.parts)
+        : shape?.is === "choice"
+          ? [...shape.of, ...Object.keys(shape.also ?? {})]
+          : [];
+    for (let field = within; field !== null; field = field.within) {
+      const own = bare(field.name);
+      if (names.some((name) => bare(name) === own)) return true;
+    }
+    return false;
+  }
+  /** Takes the answers wherever they stand. One that stands further out goes before what stands within a field that nobody asked
+   *  for, such as a remark on it, unless that is another whole answer (`isTwofold`). */
   takeAll(whole: JsonValue): void {
     const fields: Around[] = [];
     let level: { readonly value: JsonValue; readonly within: Around | null }[] = [{ value: whole, within: null }];
@@ -315,29 +392,52 @@ class Reply {
       const put = (name: string, value: JsonValue, within: Around | null): boolean => {
         const id = this.idOf(name);
         if (id === undefined) return false;
-        if (before.has(id)) return true;
+        if (before.has(id)) {
+          this.putFurther(id, value);
+          return true;
+        }
         if (this.given.has(id) && !isAlike(this.given.get(id), value)) this.unclear.add(id);
+        if (this.isHalf(id, within)) this.unclear.add(id);
         if (id !== name) this.spelled.add(id);
         this.given.set(id, value);
         for (let field = within; field !== null; field = field.within) field.holds = true;
         return true;
+      };
+      /** A field that names one element beside other words, if it does, may be another answer to it. */
+      const putBeside = (name: string, value: JsonValue): void => {
+        if (name.length > LONGEST_NUMBER || typeof value === "boolean") return;
+        const ids = new Set(name.split(/[^\p{L}\p{N}.]+/u).flatMap((word) => this.idOf(word) ?? []));
+        const [id] = ids;
+        if (id !== undefined && ids.size === 1) this.putFurther(id, value);
       };
       for (const { value, within } of level) {
         if (isList(value)) {
           // A list of answers, each with its element's id beside it.
           for (const one of value) {
             if (!isFields(one)) continue;
-            const { id, item, row, passage, ...rest } = one;
-            const name = [id, item, row, passage].find((each) => typeof each === "string");
-            const [only, ...others] = Object.values(rest);
-            if (typeof name === "string" && only !== undefined && put(name, others.length === 0 ? only : rest, within))
-              count(this.repairs, "list_as_object");
-            else inner.push({ value: one, within });
+            const key = ["id", "item", "row", "passage"].find(
+              (each) => typeof one[each] === "string" && this.idOf(one[each]) !== undefined,
+            );
+            const rest = Object.entries(one).filter(([name]) => name !== key);
+            const [only, ...others] = rest;
+            const name = key === undefined ? undefined : one[key];
+            if (typeof name !== "string" || only === undefined) {
+              inner.push({ value: one, within });
+              continue;
+            }
+            // One field beside the id is the answer itself, unless it is a part of it.
+            const shape = this.shapeOf(this.idOf(name) ?? "");
+            const isPart =
+              shape?.is === "parts" && Object.keys(shape.parts).some((part) => bare(part) === bare(only[0]));
+            const isAnswer = others.length === 0 && !isPart && ANSWER.test(bare(only[0]));
+            put(name, isAnswer ? only[1] : Object.fromEntries(rest), within);
+            count(this.repairs, "list_as_object");
           }
         } else if (isFields(value))
           for (const [name, one] of Object.entries(value)) {
             if (this.isBeside(name, one) || put(name, one, within)) continue;
-            const field: Around = { within, holds: false };
+            putBeside(name, one);
+            const field: Around = { name, within, holds: false };
             fields.push(field);
             if (typeof one === "object") inner.push({ value: one, within: field });
           }
@@ -356,17 +456,33 @@ class Reply {
         : whole,
     );
   }
+  /** Whether what stands further in under an element's name is another answer to it, as whole as the one that was read, and no
+   *  remark. Of texts nobody can tell. */
+  private isTwofold({ id, shape }: Item, read: JsonValue): boolean {
+    if (read === null || shape.is === "text") return false;
+    return (this.further.get(id) ?? []).some((one) => {
+      if (isTooDeep(one) || (shape.is === "parts" && !isFields(one))) return false;
+      const { value, findings } = partOf(shape, one, {});
+      return value !== null && findings.length === 0 && !isAlike(value, read);
+    });
+  }
   itemOf({ id, shape }: Item): ReadItem {
     const [open, named] = [this.beside[LEFT_OPEN].get(id) ?? null, this.beside[KEPT].get(id)];
     const kept = named === undefined ? [] : [...new Set([named, ...(named.match(/[\p{L}\d]+(?:\.\d+)*/gu) ?? [])])];
     const value = this.given.get(id);
     const repairs: Tally = this.spelled.has(id) ? { spelling: 1 } : {};
-    const none = { ...bad(null, { code: "left_out" }), repairs, open, kept };
+    const isSaid = value !== undefined && value !== null && value !== "";
+    const none = { ...bad(null, { code: "left_out" }), repairs, open, kept, isSaid };
     if (value === undefined || this.unclear.has(id) || isTooDeep(value)) return none;
     const first = isFields(value) && shape.is === "parts" ? value[Object.keys(shape.parts)[0] ?? ""] : value;
     if (this.isAgain && typeof first === "string" && NOT_SETTLED.test(bare(first)))
       return { ...none, open: open ?? first };
-    return { ...partOf(shape, value, repairs), repairs, open, kept };
+    // A text without a word is no answer, where the whole answer is a text.
+    if (shape.is === "text" && (value === null || (typeof value === "string" && value.trim() === ""))) return none;
+    const read = partOf(shape, value, repairs);
+    if (this.isTwofold({ id, shape }, read.value)) return none;
+    const isUsable = shape.is !== "text" || read.findings.length === 0;
+    return { ...read, value: isUsable ? read.value : null, repairs, open, kept, isSaid };
   }
 }
 

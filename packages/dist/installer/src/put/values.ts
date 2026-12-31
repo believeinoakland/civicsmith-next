@@ -80,6 +80,7 @@ export async function valuesFor(work: Work): Promise<{ readonly ok: true; readon
   const others = (hosts.value ?? "").split(",").map((host) => host.trim());
   const own = [...others.filter((host) => host !== "" && !isOfPlatform(host)), new URL(addresses.keyholder).host];
   const programs = programsMade(work);
+  const gateway = nameOf(plan.name, "ai");
   // The place and the profiles are a new copy's alone: once there is a main program, they stay as it holds them.
   const isNew = plan.do === "install" && !work.has("main");
   return {
@@ -89,7 +90,9 @@ export async function valuesFor(work: Work): Promise<{ readonly ok: true; readon
       ...{ address: addresses.main, keyholder_address: addresses.keyholder, own_hosts: [...new Set(own)].join(",") },
       ...(isNew && plan.place !== null && "near" in plan.place ? { store_location: plan.place.near } : {}),
       ...(isNew && !plan.forCopy ? { profiles: JSON.stringify(plan.profiles) } : {}),
-      ...(isMade(work) ? { ai_gateway: nameOf(plan.name, "ai"), search_gateway: nameOf(plan.name, "search") } : {}),
+      ...(isMade(work) ? { ai_gateway: gateway, search_gateway: nameOf(plan.name, "search") } : {}),
+      // Where the keyholder keeps the keys that a team pastes: the account and its gateway, and never a key.
+      ...(isMade(work) ? { key_store: JSON.stringify({ account: plan.account, gateway }) } : {}),
       ...(Object.keys(programs).length > 0 || had.value !== null
         ? { installed_programs: JSON.stringify(programs) }
         : {}),

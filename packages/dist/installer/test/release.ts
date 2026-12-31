@@ -48,7 +48,6 @@ const STATED: Partial<Record<ProgramName, Stated>> = {
     bindings: [
       { name: "CLIENT_SECRETS", needed: false, is: "secret", secret: "given" },
       { name: "KEY_STORE", needed: false, is: "value", value: "key_store" },
-      { name: "KEY_STORE_TOKEN", needed: false, is: "secret", secret: "given" },
     ],
     images: [{ ...provider, name: "codex", supplied: false, version: "0.1.0" }],
   },

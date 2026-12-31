@@ -175,6 +175,9 @@ export function fakeKeyholder(clock: Clock) {
     dropKey: neverAsked,
     tellGateway: neverAsked,
     forgetAtGateway: neverAsked,
+    lastingKey: neverAsked,
+    beginLastingKey: neverAsked,
+    dropLastingKey: neverAsked,
     beginTest: neverAsked,
     endTest: neverAsked,
     disconnect: async (connection) => {

@@ -23,7 +23,8 @@ import { yours as yoursImpl } from "./src/yours.ts";
 /** The team's AI, at `/app/ai-providers`: how things stand, and what waits for whoever reads it; the team's accounts in
  *  the order they are used, each with its status, its health and how its plan is listed; and every AI there is, by
  *  provider and plan, with a way to connect each; and what binds them: limits and what was used, the checks required,
- *  which AIs members may use, the team's material kept away from AI, the search engine, and every change. An
+ *  which AIs members may use, the team's material kept away from AI, where the keys of its AIs are kept, the search
+ *  engine, and every change. An
  *  administrator sets all of it here. Any other member reads what is theirs to read, with no act on it. Of each part that
  *  no AI in use passed the test for it says why, and which AIs can do it, those not allowed apart. */
 // canon:a77h97 — AI providers
@@ -48,8 +49,10 @@ export const aiForProject: AnyScreen = defineScreen(forProjectImpl);
  *  is sent, with the provider's terms to read or not; signing up with the provider; each way the plan offers of giving
  *  its key or signing in, with the keyholder's limits told first; the warning to accept, where the provider may train
  *  on what is sent; a harmless test of the connection, which may be left out; and turning it on in its place. A key, a
- *  token or a code goes from the browser straight to the program that keeps it. Whoever may not set that owner's
- *  accounts is told who does, with no act. */
+ *  token or a code goes from the browser straight to the program that keeps it. Where a key is to be given and the team
+ *  has none to its own Cloudflare account, by which alone an AI's is kept, that one comes first: an administrator is told
+ *  what it can do and led through making it there and sending it, and anybody else is told who can. Whoever may not set
+ *  that owner's accounts is told who does, with no act. */
 // canon:7gsw18 — Connect an AI
 export const connectAi: AnyScreen = defineScreen(connectImpl);
 
@@ -57,7 +60,7 @@ export const connectAi: AnyScreen = defineScreen(connectImpl);
  *  alone (`Screen.takesBrought` of `ui/shell`): it finishes what was begun, by its reader's press, or says why nothing
  *  came of it, with the way to begin again. A sign-in, or a key or token that the keyholder keeps, is finished by
  *  whoever began it, and refused to anybody else; a key in the gateway's store by anybody who sets the account that
- *  waits for it. */
+ *  waits for it. Of the team's own key to its Cloudflare account it says that it is kept only where the program does. */
 // canon:7gsw18 — Connect an AI
 export const aiConnected: AnyScreen = defineScreen(backImpl);
 
@@ -77,7 +80,8 @@ export const yourAi: AnyScreen = defineScreen(yoursImpl);
 
 /** The AIs a team brings itself, at `/app/test-ai`, and one of them, at `/app/test-ai/<ai>`, for administrators: stating
  *  what it is, where it answers and what it costs; what the team's gateway knows of its address, with the step in
- *  Cloudflare's dashboard only where Civicsmith can't tell it; what a test of chosen parts would cost and the most it may
+ *  Cloudflare's dashboard only where Civicsmith can't tell it, which takes the team's own key to its account, asked for
+ *  before an AI that takes a key is added; what a test of chosen parts would cost and the most it may
  *  spend, before it runs; the key for it, by a form that goes straight to the program that keeps it; how far it is, what
  *  it spent, and stopping it; the result, part by part; exactly what its sealed results hold, and then sending them or
  *  not; and removing the AI. Any other member is told whose this is, and is led to the results. */

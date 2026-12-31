@@ -15,7 +15,8 @@
 // A `tx` is the asker's own open transaction, which this package joins and in which it writes its own tables alone.
 //
 // Rule: the password. Connecting an account asks at the door for the password of the member whose session makes it
-// (`asksPassword` of `kernel/ops`), so no act takes it among its arguments, and the door's refusals are its own.
+// (`asksPassword` of `kernel/ops`), and so do beginning and ending the team's way to its key store; so no act takes it
+// among its arguments, and the door's refusals are its own.
 
 import type {
   ConnectionName,
@@ -23,6 +24,8 @@ import type {
   GiveForm,
   Keyholder,
   KeyholderLimit,
+  LastingKeyBegun,
+  LastingKeyEnd,
   ProgramReturned,
   ProviderId,
   Receipt,
@@ -128,27 +131,32 @@ export type AccountOwner =
  *  never used twice and shared by no two accounts, so a key found in it is the one entered for that connecting. */
 export type KeyPlace = Branded<string, "KeyPlace">;
 
-/** The gateway's key store did not answer, this copy has not been given leave to use it, or it has no form for a
- *  key. */
+/** The gateway's key store did not answer, this copy has no keyholder, or it has no form for a key. */
 export type KeyStoreUnavailable = "key_store_unavailable";
+/** The team has not yet made its key store reachable, or what it made has ended: an administrator does so by
+ *  `beginKeyStore`, where this copy has a gateway. Until then no key can be entered, looked for or taken away. */
+export type KeyStoreNotSetUp = "key_store_not_set_up";
 
 /** The gateway's key store, in the team's own hosting account, which this package never hands a key: `form` answers the
  *  form that puts a key of the plan's provider at a place, `null` where this copy has none, a key then being entered in
- *  the gateway's dashboard; `held` says whether the place holds one, `null` when that cannot be told; `remove` empties
- *  the place. Nothing reads a key back. */
+ *  the gateway's dashboard; `held` says whether the place holds one, `null` when that cannot be told now, which is never
+ *  said to be no; `remove` empties the place. Each tells apart a store that the team has not set up. Nothing reads a key
+ *  back. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 export type KeyStore = {
-  readonly form: ((place: KeyPlace, plan: ListedPlan) => Promise<Outcome<SecretForm, KeyStoreUnavailable>>) | null;
-  readonly held: (place: KeyPlace) => Promise<boolean | null>;
-  readonly remove: (place: KeyPlace) => Promise<Outcome<true, KeyStoreUnavailable>>;
+  readonly form:
+    | ((place: KeyPlace, plan: ListedPlan) => Promise<Outcome<SecretForm, KeyStoreUnavailable | KeyStoreNotSetUp>>)
+    | null;
+  readonly held: (place: KeyPlace) => Promise<boolean | null | KeyStoreNotSetUp>;
+  readonly remove: (place: KeyPlace) => Promise<Outcome<true, KeyStoreUnavailable | KeyStoreNotSetUp>>;
 };
 
 /** Takes the keyholder's client, and what names a plan's provider as the gateway does, `null` for one the gateway is
  *  not set up for, which left out is by the plan's door; and returns the key store by it: the form sends a key from the
  *  browser to the keyholder's own address, which puts it in Cloudflare's store and keeps nothing of it. A keyholder
- *  that is not there, was given no leave to the store or does not answer is a store that is unavailable. The browser is
- *  sent on from the form with `KeyReturned`, which proves nothing: `confirmKeyEntered` asks the store. */
+ *  that is not there or does not answer is a store that is unavailable, and one with no gateway or no lasting key that
+ *  still works a store that is not set up. The browser is sent on from the form with `KeyReturned`, which proves nothing: `confirmKeyEntered` asks the store. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 export const gatewayKeys: (
@@ -563,6 +571,7 @@ export type ConnectCode =
   | WayNotOffered
   | LimitsNotTold
   | KeyStoreUnavailable
+  | KeyStoreNotSetUp
   | FederationAbsent
   | FederationTaken
   | ReferenceUnreachable;
@@ -616,7 +625,8 @@ export const reconnectAccount: Op<
   "authored"
 > = OPS.reconnectAccount.op;
 
-/** The gateway's store holds no key at the place one is due, or cannot say, or none is due. */
+/** The gateway's store holds no key at the place one is due, or none is due. A store that cannot say is refused as
+ *  unavailable, and never as this. */
 export type KeyNotFound = "key_not_found";
 
 /** Takes an account whose key was to be entered, by the form or in the gateway's own dashboard, and, where the place it
@@ -626,9 +636,68 @@ export type KeyNotFound = "key_not_found";
 export const confirmKeyEntered: Op<
   { readonly account: AiAccountId },
   AiAccount,
-  AccountCode | WayNotOffered | KeyStoreUnavailable | KeyNotFound,
+  AccountCode | WayNotOffered | KeyStoreUnavailable | KeyStoreNotSetUp | KeyNotFound,
   "authored"
 > = OPS.confirmKeyEntered.op;
+
+// ---- the team's way to its key store ----
+
+/** How the team's way to its key store stands, by the keyholder's own word: this copy has no keyholder, or not a whole one
+ *  (`not_installed`); it was installed without a gateway, which an update can add; the team has given no lasting key; it
+ *  is `held`, as `LastingKeyState` of `fleet/keyholder` says; it `ended`, and keys entered before go on serving; or the
+ *  keyholder does not say now (`not_told`). Never the key, or anything it could be worked out from. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export type KeyStoreStanding =
+  | { readonly state: "not_installed" | "no_gateway" | "none" | "not_told" }
+  | {
+      readonly state: "held";
+      readonly name: string;
+      readonly since: Instant;
+      readonly endsAt: Instant | null;
+      readonly gateways: "every" | "one";
+    }
+  | { readonly state: "ended"; readonly name: string; readonly why: LastingKeyEnd };
+
+/** The same, and who can set it up: the team's administrators. */
+export type TeamsKeyStore = { readonly standing: KeyStoreStanding; readonly decide: readonly Actor[] };
+
+/** Takes nothing, and answers how the team's way to its key store stands and who decides on it, to every member, since
+ *  whether anyone can enter a key rests on it. A session's look. */
+// canon:a77h97 — AI providers
+export const teamsKeyStore: Op<Record<string, never>, TeamsKeyStore, ArgumentsMalformed | NotASession, "look"> = OPS
+  .teamsKeyStore.op;
+
+/** What an administrator needs to make the lasting key and hand it over: Cloudflare's pages, the gateway's name there and
+ *  the one the key is to have (`LastingKeyBegun` of `fleet/keyholder`), and the form that sends the key from the browser to
+ *  the keyholder. */
+export type KeyStoreBegun = Pick<LastingKeyBegun, "pages" | "gateway" | "name"> & { readonly give: SecretForm };
+
+/** This copy has no keyholder, or no gateway to keep a key for: an installation's or an update's to mend. */
+export type KeyStoreNotInstalled = "key_store_not_installed";
+
+/** Begins the giving of the team's lasting key. What was given before serves until a new one is kept, and a form begun
+ *  earlier serves no more. The browser is sent on from the form with `KeyReturned`, which proves nothing:
+ *  `teamsKeyStore` says how it stands. An administrator's act, which asks for the password (rule: the password). */
+// canon:7gsw18 — Connect an AI
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export const beginKeyStore: Op<
+  Record<string, never>,
+  KeyStoreBegun,
+  ArgumentsMalformed | NotASession | NotAnAdministrator | KeyStoreNotInstalled | KeyStoreUnavailable,
+  "authored"
+> = OPS.beginKeyStore.op;
+
+/** Has the keyholder forget the team's lasting key, and answers how it stands then. Accounts connected already go on. No
+ *  key can be entered until another is given, and one of an account removed meanwhile stays at the gateway until then. The
+ *  lasting key itself stays one at Cloudflare until a person deletes it there. An administrator's act, which asks for the
+ *  password (rule: the password). */
+// canon:9wkf8f — The member can disconnect at any time
+export const removeKeyStore: Op<
+  Record<string, never>,
+  KeyStoreStanding,
+  ArgumentsMalformed | NotASession | NotAnAdministrator | KeyStoreUnavailable,
+  "authored"
+> = OPS.removeKeyStore.op;
 
 /** A sign-in with a provider that a member has begun. */
 export type SignInId = Branded<string, "SignInId">;
@@ -1128,6 +1197,8 @@ export type AiChange = {
     | "connected"
     | "reconnected"
     | "key_entered"
+    | "key_store_begun"
+    | "key_store_removed"
     | "removed"
     | "switched"
     | "warning_accepted"

@@ -228,6 +228,19 @@ test("an answer that the AI holds to isn't sent back for the same fault: what co
     ["figure_not_read", "held_against_proof"],
   ]);
   assert.ok(!JSON.stringify(run.outcome).includes("You wrote"));
+  // Of two that clash, a sentence for one is enough.
+  const [yes, first] = ['"A":"yes","B":"yes"', '{"A":"yes","B":"yes"}'];
+  const byOne = driven(
+    ({ purpose }) => (purpose === "first" ? first : `{${yes},"kept":{"A":"S2.3","B":"my reading"}}`),
+    clashing,
+  );
+  assert.deepEqual([byOne.outcome.ended, byOne.outcome.tries], ["met", 2]);
+  // Another answer, though none that can be used, doesn't hold to the former one.
+  const other = driven(
+    ({ purpose }) => (purpose === "first" ? first : '{"A":{"no":1},"B":"yes","kept":{"A":"S2.3"}}'),
+    clashing,
+  );
+  assert.deepEqual([other.outcome.ended, other.outcome.lacking], ["no_better", ["A", "B"]]);
 });
 
 test("what the source settles is put right, and counted apart from the form", () => {

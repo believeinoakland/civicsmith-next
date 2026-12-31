@@ -26,6 +26,9 @@ export type RequestName =
   | "drop-key"
   | "tell-gateway"
   | "forget-at-gateway"
+  | "lasting-key"
+  | "begin-lasting-key"
+  | "drop-lasting-key"
   | "begin-test"
   | "end-test";
 

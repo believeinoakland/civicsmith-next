@@ -46,6 +46,8 @@ export const listIn = (value: JsonValue, name: string): readonly string[] => {
 export const aiWords = (words: string | null): AiWords | null =>
   words === null || inLine(words) === "" ? null : { byAi: words };
 
+/** A number or letter by which an AI is told a sentence, a count or a column. */
+const isMark = (way: string): boolean => /^[A-Z]\d*(?:\.\d+)?$/.test(way);
 /** What is said of an answer, in the caller's own ids. The AI's words at fault aren't told: a figure that no source has isn't
  *  shown to a member. `idOf` gives the caller's id of an element, or the name of a part. */
 export const faultsOf = (
@@ -53,13 +55,14 @@ export const faultsOf = (
   quoteOf: (at: string) => Quote | null,
   idOf: (element: string) => string,
 ): readonly Fault[] =>
-  findings.flatMap(({ code, ways, other, at = [] }) =>
-    code === "says_it_directly" || code === "read_as_meant" || code === "no_check"
-      ? []
-      : [
-          {
-            ...{ code, ways: ways ?? null, other: other === undefined ? null : idOf(other) },
-            quotes: [...new Set(at)].flatMap((one) => quoteOf(one) ?? []),
-          },
-        ],
-  );
+  findings.flatMap(({ code, ways, other, at = [] }) => {
+    if (code === "says_it_directly" || code === "read_as_meant" || code === "no_check") return [];
+    // The program's own numbers say nothing to a member, who sees the sentences themselves.
+    const marks = ways?.some(isMark) ? ways : [];
+    return [
+      {
+        ...{ code, ways: marks.length > 0 ? null : (ways ?? null), other: other === undefined ? null : idOf(other) },
+        quotes: [...new Set([...at, ...marks])].flatMap((one) => quoteOf(one) ?? []),
+      },
+    ];
+  });

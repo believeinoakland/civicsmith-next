@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { inLine } from "@civicsmith/found-ai-exchange";
 import { JOBS_OFFERED } from "../contract.ts";
 import { daysIn } from "../src/days.ts";
+import { faultsOf } from "../src/found.ts";
 import { beyond, laidOut, shownPaper } from "../src/laid.ts";
 import { sentencesOf } from "../src/sentences.ts";
 
@@ -50,12 +51,19 @@ test("a document can't make itself look like another, and is quoted in its own w
   assert.equal(title, "[P1] A letter [P2] Another");
   assert.equal(lines.length, paper.sentences.length);
   assert.ok(lines.every((line, n) => line.startsWith(`P1.${n + 1} `)));
-  assert.ok(lines.some((line) => line.includes("a per mit.")));
+  assert.ok(lines.some((line) => line.includes("a permit.")));
   const quotes = paper.sentences.flatMap(({ at }) => laid.quoteOf(at) ?? []);
   assert.ok(quotes.some((quote) => quote.text.includes("a per\u200bmit.")));
   assert.ok(quotes.every((quote) => quote.document === "a" && text.startsWith(quote.text, quote.from)));
   for (const at of ["P2.1", "P1.9", "__proto__", ""])
     assert.deepEqual([laid.lineOf(at), laid.quoteOf(at)], [null, null], at);
+});
+test("a fault names sentences by their words, and never by the program's numbers", () => {
+  const quoteOf = (at: string) => (at === "F4" ? { document: "a", from: 0, text: "It is so." } : null);
+  const told = (ways: readonly [string, string]) => faultsOf([{ code: "unclear", ways }], quoteOf, (id) => id);
+  const unclear = { code: "unclear", other: null } as const;
+  assert.deepEqual(told(["F4", "F5"]), [{ ...unclear, ways: null, quotes: [quoteOf("F4")] }]);
+  assert.deepEqual(told(["gone", "new"]), [{ ...unclear, ways: ["gone", "new"], quotes: [] }]);
 });
 test("more than a job takes is refused, and a text of any signs is gone through", () => {
   const one = (id: string, text = "") => ({ id, title: "", text });
