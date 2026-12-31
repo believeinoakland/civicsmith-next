@@ -14,13 +14,13 @@ import type { ConsentEntry, DetailOpenedCode, WithdrawalFoundCode } from "../con
 import { seesConsent } from "./consent.ts";
 import { recordWithdrawal, settleConsent } from "./declare.ts";
 import { inDoubt } from "./doubts.ts";
-import { History } from "./history.ts";
+import { detailRow, History } from "./history.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
 import type { SourcesState } from "./state.ts";
 import { CONSENT, READER } from "./tables.ts";
-import { isSet, json } from "./values.ts";
+import { json, textOrNull } from "./values.ts";
 import { ownSession, View } from "./view.ts";
 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
@@ -91,13 +91,15 @@ const doubted = (state: SourcesState): ItemProducerSpec => ({
   },
 });
 
-/** What a consent shows of a stored detail now, or `null` for nothing. */
+/** What a consent shows of a stored detail now, or `null` for nothing: of one that is held still and counts as the
+ *  source's, as `mayBeShown` judges it. */
 function opensNow(view: View, row: Row): DetailOpenedCode | null {
   const of = json<ConsentEntry["of"]>(row.given_of);
   if (of === "everything" || !("detail" in of) || of.detail === "pseudonym") return null;
+  const { entry } = of.detail;
   const history = new History(view, String(row.source));
-  const found = history.find(of.detail.entry);
-  if (found === null || found.supersededBy !== null || !isSet(found.row.stored)) return null;
+  const isFirm = history.firm().some((one) => one.row.entry === entry);
+  if (!isFirm || textOrNull(detailRow(view.state, entry)?.value) === null) return null;
   const opens = history.consents.opens(row);
   return opens.includes("public") ? "public_may_be_told" : opens.length > 0 ? "team_may_be_told" : null;
 }
