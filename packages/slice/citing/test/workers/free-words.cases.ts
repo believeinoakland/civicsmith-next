@@ -11,14 +11,17 @@ import {
   openSuggestedVersions,
   questionsExpungedUnderHold,
   readVersion,
+  sayWhetherAgainst,
   setAsideSuggestedVersion,
+  suggestionsAgainst,
   suggestVersion,
   type VersionProposal,
   versionsOf,
+  writeVersion,
 } from "../../contract.ts";
 import { TABLES } from "../../src/tables.ts";
-import { asked, paragraph, proposed, type World } from "./support.ts";
-import { MINE, world } from "./world.ts";
+import { asked, cited, paragraph, proposed, type World, writing } from "./support.ts";
+import { MINE, TIPS, world } from "./world.ts";
 
 const LETTER = "The port paid Harbor Freight twice.\n\nHarbor Freight sent one invoice.\n\nNobody asked why.";
 const AS_PROPOSED = { uptake: "as_proposed" } as const;
@@ -253,15 +256,25 @@ export const Cases = casesObject({
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   // canon:m3nb22 — A count is a disclosure
-  "why a member set an AI's account aside themselves goes with the version that they expunge, and they still read that they did":
+  "why a member set an AI's account aside themselves goes with the version that they expunge, they still read that they did, and it counts no more":
     async (state, env) => {
       const w = await world(state, env);
       const document = await w.document(LETTER);
       const question = await asked(w, "Was the port billed once?");
-      const proposal = await suggested(w, "ai", question, legsOn(document, "Zanzibar wrote it."), { name: "Taken" });
+      const ours = await cited(w, question, { document, place: paragraph(1) });
+      await w.done("ann", writeVersion, await writing(w, question, "Ours", [ours]));
+      const given = { name: "Taken", claim: "The port was billed twice." };
+      const proposal = await suggested(w, "ai", question, legsOn(document, "Zanzibar wrote it."), given);
       await w.done("bo", setAsideSuggestedVersion, { proposal, reason: "The mayor denies it." });
-      const { proposal: content } = proposed(question, legsOn(document, "The clerk wrote it."), { name: "Taken" });
+      const finding = { question, version: "Ours" };
+      await w.done("bo", sayWhetherAgainst, { project: TIPS, version: "Ours", proposal, against: true });
+      const { proposal: content } = proposed(question, legsOn(document, "The clerk wrote it."), given);
       await w.done("ann", acceptSuggestedVersion, { proposal, taken: { uptake: "edited", content } });
+      const against = async () =>
+        suggestionsAgainst(w.citing, await w.as("ann"), TIPS, [finding]).flatMap(({ takenUp }) =>
+          takenUp.map(({ id }) => id),
+        );
+      assert.deepEqual(await against(), [proposal]);
       w.here.blind.add("bo");
       w.here.hold = "elsewhere";
       await w.done("bo", expungeFromQuestion, {
@@ -272,6 +285,7 @@ export const Cases = casesObject({
       assert.deepEqual(await told(w, "bo", question, true), []);
       assert.deepEqual(await told(w, "ann", question, true), [["", "Zanzibar wrote it.", null]]);
       assert.equal(JSON.stringify(TABLES.map(w.rows)).includes("The mayor"), false);
+      assert.deepEqual(await against(), [], "as one that went with its version");
       const { items } = await w.done("bo", questionHistory, { question, after: null, limit: 10 });
       const his = items.filter(({ by }) => by === "bo").map(({ did }) => did);
       assert.deepEqual(his, ["expunged", "suggestion_set_aside"]);
