@@ -42,11 +42,13 @@ export const openOf = (state: State, id: string): string | null =>
 /** What tells one fault from another. Of two answers that clash, it is the same seen from either. */
 const faultOf = (id: string, { code, words, other, parts = [] }: Finding): string =>
   JSON.stringify([code, other === undefined ? [id, words, parts] : [id, other].sort()]);
-/** How the AI holds to a fault, among these answers, if it does. */
-const heldOf = (state: State, values: Values, id: string, finding: Finding): State["held"][number] | undefined =>
-  state.held.findLast(
+/** How the AI holds to a fault, among these answers, if it does. Of two answers that clash, a sentence for either is enough. */
+function heldOf(state: State, values: Values, id: string, finding: Finding): State["held"][number] | undefined {
+  const all = state.held.filter(
     (one) => one.fault === faultOf(id, finding) && one.value === JSON.stringify(values.get(one.id) ?? null),
   );
+  return all.findLast(({ isRefuted }) => !isRefuted) ?? all.at(-1);
+}
 /** Whether code can still prove a fault, given the sentences that the AI names for its answer. */
 function isRefuted(job: Job, { code, words = "", isFirm }: Finding, named: readonly string[]): boolean {
   const held = isFirm === true ? "never" : (TOLD[code]?.held ?? "never");
@@ -282,7 +284,8 @@ function takeAnswers(
     const former = way === "told" || way === "narrow" ? best.get(id) : undefined;
     const faults = toTell(state, best, id, before.get(id));
     let [value, found, keeps] = [given, findings, null as number | null];
-    if (value === null && kept.length > 0 && former !== undefined) {
+    const isUnsaid = value === null && findings.every(({ code }) => code === "left_out");
+    if (isUnsaid && kept.length > 0 && former !== undefined) {
       // It names what shows its answer, and doesn't write the answer again.
       keeps = state.chosen[id] ?? 0;
       [value, found] = [former, state.versions[id]?.[keeps]?.read ?? []];
