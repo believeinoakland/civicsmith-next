@@ -237,8 +237,6 @@ export function whatDiffers(was: string, now: string, first: string, second: str
 export const idsIn = (text: string): readonly string[] => [
   ...new Set([...text.matchAll(/\b(?:[A-Z]{1,5}-?\d{3,}(?:-\w+)*)\b|(?<=\bNos?\. )\d{3,}\b/g)].map(([id]) => id)),
 ];
-/** What a number has in common with others of its sort: "AG-4708" and "AG-7047" are of one. */
-export const sortOf = (id: string): string => id.replace(/\d/g, "0");
 /** The names in a sentence: two or more words with a capital, one after another. */
 export const namesIn = (text: string): readonly string[] => [
   ...new Set(

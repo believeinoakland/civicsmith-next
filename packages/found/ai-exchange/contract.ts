@@ -8,14 +8,11 @@ export {
   type Ended,
   type Kind,
   type Limits,
-  LOOKED,
-  type Look,
   type Message,
   next,
   type Outcome,
   outcomeOf,
   type Round,
-  type Seen,
   type State,
   take,
   type Values,
@@ -23,6 +20,6 @@ export {
   valuesAfter,
   type Way,
 } from "./src/exchange.ts";
-export { type JsonValue, NOT_SETTLED, type Repair, type Shape } from "./src/read.ts";
+export { type JsonValue, LEFT_OPEN, type Repair, type Shape } from "./src/read.ts";
 export { inLine, leadOf, type Sentence, sentencesOf, shownAs } from "./src/sentences.ts";
-export { POINTING } from "./src/words.ts";
+export { claimed, LOOKS, OF_MANY, POINTING, READ_WHOLE, SIDES, SORTS } from "./src/words.ts";

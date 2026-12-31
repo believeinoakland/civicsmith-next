@@ -17,6 +17,7 @@ import { guard, newLedger, statedCost } from "./guard.ts";
 import { papersIn, pictureOf } from "./papers.ts";
 import { type Print, printed } from "./print.ts";
 import { PROTOCOLS } from "./protocols.ts";
+import { APPROVED, recordOf, ruleSet, toldBy, workOf } from "./rule-sets.ts";
 import { type Call, DOORS, overHttps, type Send, sent } from "./send.ts";
 import { FULL_TRIAL, INCOMPLETE, inDollars, lowered, MODEL, modelOf, type Provider, TRIAL, TRIAL_BYTES, TRIAL_WRITES, VAIN_OF_ITEM } from "./settings.ts";
 import { misbehaving } from "./stand-ins.ts";
@@ -34,7 +35,7 @@ let isLeaving = (): boolean => false;
 process.channel?.unref();
 const given = process.argv.slice(2);
 // One misspelt would be passed over, and more asked than was meant.
-const unknown = given.find((one) => !/^--(real-ai|poor|practice|words|(each|pace|most|model|part|forms|protocol|draw|print|papers|store|items|task)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|poor|practice|words|(each|pace|most|model|part|forms|protocol|draw|print|papers|store|items|task|rules)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const names = given.map((one) => one.split("=")[0]);
 const twice = names.find((name, at) => names.indexOf(name) !== at);
@@ -76,7 +77,11 @@ const secret = draw === undefined ? randomBytes(32).toString("hex") : sha256(dra
 const papers = option("papers");
 const drawn = papers === undefined ? drawSet(secret, EACH, sha256, instructionsFor) : { ok: true as const, ...papersIn(papers, GATE_VERSION, EACH, given.includes("--words")) };
 if (!drawn.ok) throw new Error(`no set was drawn: ${drawn.code}`);
-const { set, answers } = drawn;
+/** `--rules=<set>`: the AI is told the rules of a set of `rule-sets.ts` in place of the approved ones, in this run alone. It
+ *  is for practice: the store's tests are of the approved rules, and results under others are never added to theirs. */
+const rules = ruleSet(option("rules") ?? APPROVED.name);
+const { answers } = drawn;
+const set = { ...drawn.set, items: drawn.set.items.map((item) => ({ ...item, told: toldBy(rules, item.told, workOf(item.form)) })) };
 const expects = (item: Item) => answers.expects[item.id] ?? [];
 
 /** `--forms=<name,name>` and `--part=<name>`: the set is drawn as ever, and only the items of these are asked. With
@@ -101,9 +106,9 @@ const isWhole = chosen.length === set.items.length;
 const canon = option("store");
 if (canon !== undefined && !isReal && !process.env.CANON_DB) throw new Error("a stand-in's answers go to no store but one on this machine: set CANON_DB");
 if (canon !== undefined && isReal && process.env.CANON_DB) throw new Error("money that is really spent is held in the store that all sessions share: unset CANON_DB");
-const isPractice = given.includes("--practice") || draw !== undefined || option("print") !== undefined;
+const isPractice = given.includes("--practice") || draw !== undefined || option("print") !== undefined || rules !== APPROVED;
 /** The run's name ends with the state of the scoring (`tried.ts`), so that a list of answers tells by which each was scored. */
-const run = `${isPractice ? "practice" : "trial"}-${new Date().toISOString()}-${randomBytes(3).toString("hex")}-scored-${scoringState().slice(0, 8)}`.replaceAll(":", "-");
+const run = `${isPractice ? "practice" : "trial"}-${rules === APPROVED ? "" : `rules-${rules.name}@${rules.version}-`}${new Date().toISOString()}-${randomBytes(3).toString("hex")}-scored-${scoringState().slice(0, 8)}`.replaceAll(":", "-");
 const step = `trial-${Date.now()}`;
 const scratch = mkdtempSync(join(tmpdir(), "ai-trial-"));
 const ledger = isReal ? join(here, "ledger", "real.jsonl") : join(scratch, "ledger");
@@ -402,7 +407,7 @@ function keep(ran: Run, why: string | null): void {
   if (runs.length < item.times) return;
   const { failed, ms, cost, ...whole } = wholeOf(item, runs);
   try {
-    appendFileSync(coming, `${JSON.stringify({ run, model, protocol, gate: GATE_VERSION, ms, cost, failed, ...whole })}\n`, { mode: 0o600 });
+    appendFileSync(coming, `${JSON.stringify({ run, model, protocol, gate: GATE_VERSION, ...(rules === APPROVED ? {} : { rules: recordOf(rules) }), ms, cost, failed, ...whole })}\n`, { mode: 0o600 });
   } catch (failure) {
     endFor("disk", `an answer can't be written down: ${failure instanceof Error ? failure.message : "unknown"}`);
   }
@@ -509,7 +514,7 @@ const test = runTest(
     // The whole test asks for a limit here too. A call's own bound is in `send.ts`.
     limit: (ms) => AbortSignal.timeout(ms),
     random: (bytes) => randomBytes(bytes),
-    ...{ image: null, interrupted: ending.signal, broke: (failure) => console.error(failure), only: isChosen, ran: keep, within: (item, asking) => asked.run(item.id, asking), ...(papers === undefined ? {} : { drawn: { set, answers } }) },
+    ...{ image: null, interrupted: ending.signal, broke: (failure) => console.error(failure), only: isChosen, ran: keep, within: (item, asking) => asked.run(item.id, asking), ...(papers === undefined && rules === APPROVED ? {} : { drawn: { set, answers } }) },
   },
 );
 const ticking = setInterval(() => {
@@ -523,7 +528,7 @@ const counted = counts();
 // The ledger of a hold that is still open is needed by the run that settles it.
 if (store?.isOpen() !== true) rmSync(scratch, { recursive: true, force: true });
 
-console.log(`${model}, ${isReal ? "asked" : "a stand-in"}; the most it may cost: ${inDollars(CEILING)}`);
+console.log(`${model}, ${isReal ? "asked" : "a stand-in"}, rules ${rules.name}@${rules.version}; the most it may cost: ${inDollars(CEILING)}`);
 console.log(`calls: ${[...told].map(([kind, count]) => `${count} ${kind}`).join("; ")}`);
 console.log(`answers that could be read: ${answered}`);
 /** What the tester's own word for its end means, and what to do. */
@@ -620,7 +625,7 @@ if (EACH <= 3 || papers !== undefined) for (const { form, part, failed } of shor
 if (isReal) {
   mkdirSync(join(here, "ledger"), { recursive: true, mode: 0o700 });
   const file = join(here, "ledger", `trial-${new Date().toISOString().replaceAll(":", "-")}.json`);
-  writeFileSync(file, JSON.stringify({ ...(store === null ? {} : { run }), model, protocol, draw, print, measure, spent, endedEarly, items: each }, null, 1), { mode: 0o600 });
+  writeFileSync(file, JSON.stringify({ ...(store === null ? {} : { run }), model, protocol, rules: recordOf(rules), draw, print, measure, spent, endedEarly, items: each }, null, 1), { mode: 0o600 });
   rmSync(coming, { force: true });
   console.log(`every item, whole: ${file}`);
 }

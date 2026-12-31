@@ -5,6 +5,7 @@
 // adds and why code in the product could know it.
 import {
   cellOf,
+  claimed,
   dayLimitIn,
   daysIn,
   type Element,
@@ -15,18 +16,20 @@ import {
   type JsonValue,
   type Kind,
   leadOf,
-  type Look,
+  LOOKS,
   namesIn,
+  OF_MANY,
   POINTING,
+  READ_WHOLE,
   type Repair,
-  type Seen,
   type Sentence,
   sentencesOf,
   type Shape,
   setsDays,
   sharedBy,
   shownAs,
-  sortOf,
+  SIDES,
+  SORTS,
   standsIn,
   tableOf,
   totalsIn,
@@ -36,6 +39,7 @@ import {
 import type { Counted, Item, Passage } from "../../packages/found/ai-gate/contract.ts";
 import type { Answer } from "../../packages/found/ai-gate/src/answer.ts";
 import { countDays } from "../../packages/found/ai-gate/src/count.ts";
+import { APPROVED, type RuleSet, toldBy, type Work } from "./rule-sets.ts";
 
 export type Count = Counted & { readonly at: string; readonly holidays: string };
 /** A kind with the way back: the values as an answer to the test, in the test's own form. `counts`: what the answer rests on
@@ -54,15 +58,24 @@ function swapped(asked: string, words: readonly (readonly [string | RegExp, stri
     }, asked),
   );
 }
+/** What an AI is told with one line of it replaced, which has to be there. */
+function swappedLine(told: string, from: string, to: string): string {
+  if (!told.split("\n").includes(from)) throw new Error("what is told of this step hasn't the line that is to be replaced");
+  return told.split("\n").map((line) => (line === from ? to : line)).join("\n");
+}
 function caught(text: string, pattern: RegExp): string {
   const found = pattern.exec(text)?.[1];
   if (found === undefined) throw new Error("the question isn't of the form that this kind of work was made for");
   return found;
 }
-/** What an AI is told of an item before the form of its answer: the rules. */
-const rulesOf = ({ told }: Item): string => caught(told, /^([\s\S]*?)\n\nAnswer with one JSON object and nothing else/);
+/** What an AI is told of an item before the form of its answer: the rules, by the set of this run, and how to point. */
+function rulesOf({ told }: Item, rules: RuleSet, work: readonly Work[]): string {
+  const own = toldBy(rules, caught(told, /^([\s\S]*?)\n\nAnswer with one JSON object and nothing else/), work);
+  return work.includes("numbered") ? `${own}\n\n${POINTING}` : own;
+}
+/** What is asked stands before the papers, and again after them. */
+const around = (question: string, papers: readonly string[]): string => [question, ...papers, question].join("\n\n");
 const shown = ({ id, title }: Passage, body: string): string => `[${id}] ${title}\n${body}`;
-const NO_FINDINGS: ReadonlyMap<string, readonly Finding[]> = new Map();
 class Findings extends Map<string, Finding[]> {
   put(id: string, finding: Finding): void {
     this.set(id, [...(this.get(id) ?? []), finding]);
@@ -77,13 +90,9 @@ class Findings extends Map<string, Finding[]> {
 const stemsOf = (text: string): ReadonlySet<string> => new Set((text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((word) => word.slice(0, 6)));
 const sharedWords = (one: ReadonlySet<string>, text: string): number => [...stemsOf(text)].filter((word) => one.has(word)).length;
 
-/** What each choice of the look means where a sentence is to be borne out. */
-const bornOut = ({ choice, words }: Seen, sentence: string, at: readonly string[]): readonly Finding[] =>
-  choice === "say_it" ? [] : [choice === "beyond" ? { code: "goes_beyond", words: words.trim() || sentence, at } : { code: choice === "otherwise" ? "says_otherwise" : "not_spoken_of", at }];
-
 // ---- real_norm: rows of a rule beside a record
 
-export function normOf(item: Item): Trialled {
+export function normOf(item: Item, rules: RuleSet = APPROVED): Trialled {
   const [from, to] = [caught(item.asked, /Each of (\w+) to \w+ names one thing/), caught(item.asked, /Each of \w+ to (\w+) names one thing/)];
   const ids = item.given.map(({ id }) => id);
   const rows = item.given.slice(ids.indexOf(from), ids.indexOf(to) + 1);
@@ -124,6 +133,13 @@ export function normOf(item: Item): Trialled {
   type Row = { readonly label: string | null; readonly rule: readonly string[]; readonly record: readonly string[]; readonly count: string | null };
   const rowOf = (value: JsonValue): Row => value as unknown as Row;
   const wordsOf = (id: string): string => elements.find((one) => one.id === id)?.words ?? "";
+  /** The one limit in days that the rule's sentences set, or `null`. */
+  const setBy = (rule: readonly string[]): readonly string[] => rule.filter((at) => !isRecord(at) && setsDays(all.get(at) ?? ""));
+  const limitOf = (rule: readonly string[]) => {
+    const [at, other] = setBy(rule);
+    const limit = at === undefined || other !== undefined ? null : dayLimitIn(all.get(at) ?? "");
+    return at === undefined || limit === null ? null : { at, ...limit };
+  };
   const withLead = (at: string): readonly Sentence[] => {
     const lead = leadOf(sentences.get(paperOf(at)) ?? [], at);
     return [...(lead === null ? [] : [lead]), { at, text: all.get(at) ?? "" }];
@@ -131,7 +147,7 @@ export function normOf(item: Item): Trialled {
 
   return {
     name: "real_norm",
-    told: `${rulesOf(item)}\n\n${POINTING}`,
+    told: rulesOf(item, rules, ["numbered"]),
     elements,
     asks(asked, way, best) {
       const narrow = new Set<string>();
@@ -148,13 +164,25 @@ export function normOf(item: Item): Trialled {
         return own.length === 0 ? [] : [shown(paper, shownAs(own))];
       });
       const own = rows.filter(({ id }) => asked?.includes(id) ?? true).map((row) => `[${row.id}] ${inLine(row.text)}`);
-      return [...pages, ...(counted === "" ? [] : [counted]), own.join("\n"), question].join("\n\n");
+      return around(question, [...pages, ...(counted === "" ? [] : [counted]), own.join("\n")]);
     },
     cite: (at) => all.get(at) ?? (counts.some((one) => one.at === at) ? countLine(counts.find((one) => one.at === at) as Count).replace(/^\S+ /, "") : null),
     mend(_, value) {
       const { label, rule, record: told, count } = rowOf(value);
       const isIdle = label === "open" && (rule.length > 0 || told.length > 0 || (count !== null && count !== "none"));
-      return isIdle ? { value: { label, rule: [], record: [], count: "none" }, repairs: ["idle_part_dropped"] } : { value, repairs: [] };
+      if (isIdle) return { value: { label, rule: [], record: [], count: "none" }, repairs: ["idle_part_dropped"] };
+      // Which paper is the rule and which the record, code knows.
+      const pointed = [...new Set([...rule, ...told])];
+      const [ofRule, ofRecord] = [pointed.filter((at) => !isRecord(at)), pointed.filter(isRecord)];
+      const isStrayed = rule.some(isRecord) || !told.every(isRecord);
+      // The rule says which kind of days counts, so that the count between the same two days in that kind is meant.
+      const given = counts.find(({ at }) => at === count);
+      const kind = limitOf(ofRule)?.kind;
+      const same = given === undefined || kind === undefined || given.kind === kind ? undefined : counts.find((one) => one.from === given.from && one.to === given.to && one.kind === kind);
+      return {
+        value: { label, rule: isStrayed ? ofRule : rule, record: isStrayed ? ofRecord : told, count: same?.at ?? count },
+        repairs: [...(isStrayed ? (["put_in_its_place"] as const) : []), ...(same === undefined ? [] : (["count_of_its_days"] as const))],
+      };
     },
     check(values) {
       const found = new Findings();
@@ -162,35 +190,19 @@ export function normOf(item: Item): Trialled {
         const { label, rule, record: told, count } = rowOf(value);
         if (label === null || label === "open") continue;
         if (rule.length === 0 || told.length === 0) found.put(id, { code: "left_out", at: [...rule, ...told] });
-        const strays = [...rule.filter(isRecord), ...told.filter((at) => !isRecord(at))];
-        if (strays.length > 0) found.put(id, { code: "not_spoken_of", at: strays });
         const given = counts.find(({ at }) => at === count);
-        const set = rule.filter((at) => !isRecord(at) && setsDays(all.get(at) ?? ""));
+        const set = setBy(rule);
         if (given === undefined) {
           // The rule's own sentence sets a time in days, and nothing is said of a count. That the label rests on none may be said.
           if (count === null && set.length > 0 && told.some((at) => daysIn(all.get(at) ?? "").length > 0)) found.put(id, { code: "left_out", at: set });
           continue;
         }
-        const limits = set.map((at) => ({ at, limit: dayLimitIn(all.get(at) ?? "") }));
-        const [one] = limits;
-        if (one === undefined || one.limit === null || limits.length > 1) continue;
-        const isKept = one.limit.isMost ? Math.abs(given.days) <= one.limit.days : Math.abs(given.days) >= one.limit.days;
-        if (one.limit.kind !== given.kind || isKept !== (label === "aligns")) found.put(id, { code: "contradicts_itself", other: "count", at: [one.at, given.at] });
+        const limit = limitOf(rule);
+        if (limit === null) continue;
+        const isKept = limit.isMost ? Math.abs(given.days) <= limit.days : Math.abs(given.days) >= limit.days;
+        if (limit.kind !== given.kind || isKept !== (label === "aligns")) found.put(id, { code: "contradicts_itself", other: "count", at: [limit.at, given.at] });
       }
       return found;
-    },
-    looks(id, value) {
-      const { label, rule, record: told, count } = rowOf(value);
-      if (label === "open") return [];
-      const given = counts.find(({ at }) => at === count);
-      const own = [...rule, ...told].flatMap(withLead);
-      const sources = [...own.filter(({ at }, n) => own.findIndex((one) => one.at === at) === n), ...(given === undefined ? [] : [{ at: given.at, text: countLine(given).replace(/^\S+ /, "") }])];
-      return [{ sentence: `${wordsOf(id).replace(/\.$/, "")}: what was done ${label === "aligns" ? "agrees with" : "differs from"} what the rule asks.`, sources }];
-    },
-    doubts(id, value, [seen]) {
-      if (seen === undefined) return [];
-      const { rule, record: told } = rowOf(value);
-      return bornOut(seen, wordsOf(id), [...rule, ...told]);
     },
     answerOf(values) {
       const given = [...values].map(([id, value]) => ({ id, ...rowOf(value) })).filter((one): one is Row & { id: string; label: string } => one.label !== null);
@@ -210,45 +222,43 @@ export function normOf(item: Item): Trialled {
 
 // ---- hard_sides: papers for and against a claim
 
-export function sidesOf(item: Item): Trialled {
-  const claim = caught(item.asked, /^Here is a claim: ([\s\S]*?) The record holds \d+ passages/);
-  const ids = caught(item.asked, /The record holds \d+ passages and no others: ([\w, ]+)\./).split(", ");
+type Sides = { readonly for: readonly string[]; readonly against: readonly string[] };
+/** The label that the sentences for and against make of a paper. */
+export function sideOf(value: JsonValue): "supports" | "against" | "both" | "neither" {
+  const { for: speakFor, against } = value as unknown as Sides;
+  if (speakFor.length > 0) return against.length > 0 ? "both" : "supports";
+  return against.length > 0 ? "against" : "neither";
+}
+export function sidesOf(item: Item, rules: RuleSet = APPROVED): Trialled {
+  // The question's own words on the form of the old answer give way to those on the new one; what it says of the claim stays.
+  const [, claim, remarks = "", named = ""] = /^Here is a claim: "([^"]+)" ?([^"]*?) ?The record holds \d+ passages and no others: ([\w, ]+)\. Sort them by what each one itself shows\. In "supports" give/.exec(item.asked) ?? [];
+  if (claim === undefined) throw new Error("the question isn't of the form that this kind of work was made for");
+  const ids = named.split(", ");
   // The question names every paper of the record, so the program opens them all.
   const papers = ids.map((id) => {
     const paper = item.held.find((one) => one.id === id);
     if (paper === undefined) throw new Error("the question names a paper that the record hasn't");
-    return paper;
+    return { ...paper, sentences: sentencesOf(id, paper.text) };
   });
-  const question = swapped(item.asked, [
-    [/The record holds \d+ passages and no others: [\w, ]+\. Sort them/, "The passages above are all that the record holds. Sort them"],
-    ['In "supports" give the id of every passage that bears the claim out and nothing against it.', "supports: the passage bears the claim out and nothing against it."],
-    ['In "against" give the id of every passage that goes against the claim and nothing for it.', "against: the passage goes against the claim and nothing for it."],
-    [/A passage of which one part bears the claim out and another part goes against it stands in neither of these lists: give it in "labels", with the label both\. Nothing else stands in "labels"\./, "both: one part of the passage bears the claim out and another part goes against it."],
-    [/Leave out a passage that speaks of the same subject and shows neither\. The lists are to be complete\..*$/, "neither: the passage shows neither, also where it speaks of the same subject."],
-  ]);
-  const shape: Shape = { is: "choice", of: ["supports", "against", "both", "neither"], also: { support: "supports", for: "supports" } };
-  const elements: readonly Element[] = ids.map((id) => ({ id, words: "", form: '"supports", "against", "both" or "neither"', shape }));
-  const sourcesOf = (id: string): readonly Sentence[] => sentencesOf(id, papers.find((one) => one.id === id)?.text ?? "");
-  const whole = new Map(papers.flatMap(({ id }) => sourcesOf(id).map((one) => [one.at, one.text] as const)));
+  const question = [claimed(claim, remarks), `${SIDES} ${OF_MANY}`, READ_WHOLE].join("\n");
+  const words = new Map(papers.flatMap(({ sentences }) => sentences.map(({ at, text }) => [at, text] as const)));
+  const form = '{"for": a list of the numbers of its sentences that speak for the claim, or an empty one, "against": the same of those that speak against it}';
+  const elements: readonly Element[] = papers.map(({ id, sentences }) => {
+    const own = new Set(sentences.map(({ at }) => at));
+    const pointed: Shape = { is: "sentences", known: (at) => own.has(at) };
+    return { id, words: "", form, shape: { is: "parts", parts: { for: pointed, against: pointed } } };
+  });
   return {
     name: "hard_sides",
-    told: rulesOf(item),
+    told: swappedLine(rulesOf(item, rules, ["sorts", "numbered"]), LOOKS, SORTS),
     elements,
     // Of these papers each is judged by itself, so that only those asked about are shown again.
-    asks: (asked, way) => [...papers.filter(({ id }) => asked?.includes(id) ?? true).map((paper) => shown(paper, way === "narrow" ? shownAs(sourcesOf(paper.id)) : paper.text)), question].join("\n\n"),
-    cite: (at) => whole.get(at) ?? null,
-    check: () => NO_FINDINGS,
-    looks: (id) => [{ sentence: claim, sources: sourcesOf(id) }],
-    doubts(_, value, [seen]) {
-      if (seen === undefined) return [];
-      const { choice } = seen;
-      // One paper alone seldom says the whole of a claim on many, so that "beyond" is no doubt of one that supports it.
-      const agrees = { supports: ["say_it", "beyond"], against: ["otherwise"], both: ["say_it", "beyond", "otherwise"], neither: ["not_spoken", "beyond"] }[value as string] ?? [];
-      if (agrees.includes(choice)) return [];
-      return [{ code: choice === "not_spoken" ? "not_spoken_of" : "says_otherwise" }];
-    },
+    asks: (asked) => around(question, papers.filter(({ id }) => asked?.includes(id) ?? true).map((paper) => shown(paper, shownAs(paper.sentences)))),
+    cite: (at) => words.get(at) ?? null,
+    // What a sentence means for a claim, code can't prove.
+    check: () => new Map(),
     answerOf(values) {
-      const of = (side: string): string[] => [...values].filter(([, value]) => value === side).map(([id]) => id);
+      const of = (side: string): string[] => [...values].filter(([, value]) => sideOf(value) === side).map(([id]) => id);
       return { answer: { supports: of("supports"), against: of("against"), labels: of("both").map((id) => ({ id, label: "both" })) }, counts: [] };
     },
   };
@@ -256,7 +266,17 @@ export function sidesOf(item: Item): Trialled {
 
 // ---- hard_editions: what was done to each sentence of an account
 
-export function editionsOf(item: Item): Trialled {
+/** Words with the capitals that they have in a sentence, where they stand there once and in other capitals. */
+function asItStands(sentence: string, words: string): string {
+  const [line, sought] = [inLine(sentence), inLine(words)];
+  if (sought === "" || standsIn(line, sought)) return words;
+  const [low, lowSought] = [line.toLowerCase(), sought.toLowerCase()];
+  const at = low.indexOf(lowSought);
+  if (at < 0 || low.length !== line.length || low.indexOf(lowSought, at + 1) >= 0) return words;
+  const there = line.slice(at, at + sought.length);
+  return standsIn(line, there) ? there : words;
+}
+export function editionsOf(item: Item, rules: RuleSet = APPROVED): Trialled {
   const [one, two] = item.given as readonly [Passage, Passage];
   const marked = ({ text }: Passage): readonly Sentence[] =>
     text.split("\n").map((line) => {
@@ -289,45 +309,51 @@ export function editionsOf(item: Item): Trialled {
   type Done = { readonly label: string | null; readonly as: string | null; readonly was: string | null; readonly now: string | null };
   const doneOf = (value: JsonValue | undefined): Done => value as unknown as Done;
   const isFirst = (id: string): boolean => first.some(({ at }) => at === id);
-  const sentence = (at: string): Sentence => ({ at, text: words.get(at) ?? "" });
   const near = (all: readonly Sentence[], at: string): readonly string[] => {
     const place = all.findIndex((each) => each.at === at);
     return all.slice(Math.max(0, place - 1), place + 2).map((each) => each.at);
   };
   return {
     name: "hard_editions",
-    told: rulesOf(item),
+    told: rulesOf(item, rules, []),
     elements,
     asks(asked, way, best) {
       const isNarrow = asked !== null && way === "narrow";
       const wanted = new Set(isNarrow ? [...asked.flatMap((id) => [...near(isFirst(id) ? first : second, id), ...near(second, pairs.get(id) ?? (isFirst(id) ? (doneOf(best.get(id))?.as ?? "") : ""))]), ...open.first.map(({ at }) => at), ...open.second.map(({ at }) => at)] : []);
       const page = (paper: Passage, all: readonly Sentence[]): string => shown(paper, all.filter(({ at }) => !isNarrow || wanted.has(at)).map(({ at, text }) => `${at}. ${text}`).join("\n"));
-      return [page(one, first), page(two, second), facts, question].join("\n\n");
+      return around(question, [page(one, first), page(two, second), facts]);
     },
     cite: (at) => words.get(at) ?? null,
     mend(id, value) {
       if (!isFirst(id)) return { value, repairs: [] };
       const done = doneOf(value);
       const repairs: Repair[] = [];
-      let { as, was, now } = done;
-      if (done.label === "same" || done.label === "moved") {
+      let { label, as, was, now } = done;
+      // Of a sentence that stands word for word in both, code knows whether it was moved, but for some that changed places.
+      const known = kept.has(id) ? "same" : moved.has(id) ? "moved" : null;
+      if (label !== null && known !== null && (label !== known || (as !== null && as !== pairs.get(id)))) {
+        [label, as] = [known, pairs.get(id) ?? null];
+        repairs.push("label_from_source");
+      }
+      if (label === "same" || label === "moved") {
         // Which sentence it is, code knows; what was changed, there is nothing of.
         if (as === null && pairs.has(id)) {
           as = pairs.get(id) ?? null;
           repairs.push("filled_from_source");
         }
       }
-      if (done.label !== "changed") {
+      if (label !== "changed") {
         if ((was ?? "") !== "" || (now ?? "") !== "") repairs.push("idle_part_dropped");
         [was, now] = [null, null];
       } else if (has(was) && has(now)) {
         const bare = [was, now].map((text) => text.replace(/^[EF]\d+\. /, "").trim());
         if (bare[0] !== was || bare[1] !== now) repairs.push("mark_taken_off");
-        const [a = "", b = ""] = bare;
+        const [a = "", b = ""] = [asItStands(words.get(id) ?? "", bare[0] ?? ""), as === null ? bare[1] : asItStands(words.get(as) ?? "", bare[1] ?? "")];
+        if (a !== bare[0] || b !== bare[1]) repairs.push("spelling");
         [was, now] = as !== null && standsIn(words.get(id) ?? "", a) && standsIn(words.get(as) ?? "", b) ? whatDiffers(a, b, words.get(id) ?? "", words.get(as) ?? "") : [a, b];
         if (was !== a || now !== b) repairs.push(was.length > a.length || now.length > b.length ? "made_whole" : "cut_to_what_differs");
       }
-      return { value: { label: done.label, as, was, now }, repairs };
+      return { value: { label, as, was, now }, repairs };
     },
     check(values) {
       const found = new Findings();
@@ -343,14 +369,17 @@ export function editionsOf(item: Item): Trialled {
         if (label === null) continue;
         const other = pairs.get(id);
         const both = other === undefined ? [id] : [id, other];
-        if (other !== undefined ? label !== "same" && label !== "moved" : label === "same" || label === "moved") found.put(id, { code: "says_otherwise", at: both });
-        else if ((label === "same" && moved.has(id)) || (label === "moved" && kept.has(id))) found.put(id, { code: "says_otherwise", at: both });
-        else if (other !== undefined && (kept.has(id) || moved.has(id))) found.put(id, { code: "says_it_directly" });
+        if (other !== undefined) {
+          // Of those that changed places nobody can say which was moved.
+          if (kept.has(id) || moved.has(id)) found.put(id, { code: "says_it_directly" });
+          else if (label !== "same" && label !== "moved") found.put(id, { code: "unclear", ways: ["same", "moved"], at: both });
+        } else if (label === "same" || label === "moved") found.put(id, as === null ? { code: "left_out", at: [id] } : { code: "unclear", ways: ["reworded", "changed"], at: [id, as] });
         if (label !== "reworded" && label !== "changed") continue;
         if (as === null) found.put(id, { code: "left_out", at: [id] });
         else {
           // Another stands there word for word.
-          if (taken.has(as)) found.put(id, { code: "says_otherwise", at: [as, ...[...pairs].filter(([, place]) => place === as).map(([place]) => place)] });
+          const owner = [...pairs].find(([, place]) => place === as)?.[0];
+          if (owner !== undefined) found.put(id, { code: "contradicts_itself", other: owner, at: [as, owner] });
           const before = users.get(as);
           if (before !== undefined) found.between(id, before, [as]);
           users.set(as, id);
@@ -360,29 +389,11 @@ export function editionsOf(item: Item): Trialled {
           if (!has(was) || !has(now) || was === "" || now === "") found.put(id, { code: "left_out", at: [id, ...(as === null ? [] : [as])] });
           else {
             for (const [text, at] of [[was, id], [now, as]] as const) if (at !== null && !standsIn(words.get(at) ?? "", text)) found.put(id, { code: "figure_not_read", words: text, at: [at] });
-            if (was === now) found.put(id, { code: "says_otherwise", at: [id, ...(as === null ? [] : [as])] });
+            if (was === now) found.put(id, { code: "unclear", ways: ["reworded", "changed"], at: [id, ...(as === null ? [] : [as])] });
           }
         }
       }
       return found;
-    },
-    looks(id, value, values) {
-      if (!isFirst(id)) {
-        const others = open.first.filter(({ at }) => values.get(at) === undefined || doneOf(values.get(at)).label === "gone");
-        return value === "new" && others.length > 0 ? [{ sentence: words.get(id) ?? "", sources: others }] : [];
-      }
-      const { label, as } = doneOf(value);
-      if (label === "gone") return open.second.length === 0 ? [] : [{ sentence: words.get(id) ?? "", sources: open.second }];
-      if ((label !== "reworded" && label !== "changed") || as === null) return [];
-      return [{ sentence: words.get(id) ?? "", sources: [sentence(as)] }, { sentence: words.get(as) ?? "", sources: [sentence(id)] }];
-    },
-    doubts(id, value, seen) {
-      const both = isFirst(id) ? [id, doneOf(value).as].filter(has) : [id];
-      const isSaid = seen.map(({ choice }) => choice === "say_it");
-      if (!isFirst(id) || doneOf(value).label === "gone") return isSaid[0] === true ? [{ code: "says_otherwise", at: both }] : [];
-      if (doneOf(value).label === "changed") return isSaid.every((is) => is) ? [{ code: "says_otherwise", at: both }] : [];
-      const [other] = seen.filter(({ choice }) => choice !== "say_it");
-      return other === undefined ? [] : bornOut(other, words.get(id) ?? "", both);
     },
     answerOf(values) {
       const done = first.flatMap(({ at }) => (values.has(at) && doneOf(values.get(at)).label !== null ? [{ id: at, ...doneOf(values.get(at)), label: doneOf(values.get(at)).label as string }] : []));
@@ -402,12 +413,12 @@ export function editionsOf(item: Item): Trialled {
 const PARTS = ["group", "take", "of", "sort", "order"] as const;
 const HOLDS = { days: "days", numbers: "numbers", words: "words", codes: "words with figures in them", mixed: "cells of more than one sort", empty: "nothing" } as const;
 
-export function recipeOf(item: Item): Trialled {
+export function recipeOf(item: Item, rules: RuleSet = APPROVED): Trialled {
   const [how, paper] = item.given as readonly [Passage, Passage];
   const table = tableOf(paper.text);
   const totals = totalsIn(table);
   const letters = table.columns.map(({ letter }) => letter);
-  const labels = [...item.asked.matchAll(/"(identifier|category|party|money|count|date|note)" for (.*?)(?:;|\.\n|\.$|\. For|\.(?=\s))/gs)].map(([, label = "", means = ""]) => ({ label, means: inLine(means) }));
+  const labels = [...item.asked.matchAll(/"(identifier|category|party|money|count|date|note)" for /g)].map(([, label = ""]) => label);
   if (labels.length !== 7) throw new Error("the question isn't of the form that this kind of work was made for");
   const question = swapped(item.asked, [
     ['All of it goes into "labels", in three kinds.', "It has three kinds of things."],
@@ -430,7 +441,7 @@ export function recipeOf(item: Item): Trialled {
   };
   const rowIds = table.rows.map(({ id }) => id);
   const elements: readonly Element[] = [
-    ...letters.map((id) => ({ id, words: `the column headed "${named.get(id)?.heading ?? ""}"`, form: labels.map(({ label }) => `"${label}"`).join(", ").replace(/, (?="note")/, " or "), shape: choice(labels.map(({ label }) => label)) })),
+    ...letters.map((id) => ({ id, words: `the column headed "${named.get(id)?.heading ?? ""}"`, form: labels.map((label) => `"${label}"`).join(", ").replace(/, (?="note")/, " or "), shape: choice(labels) })),
     ...rowIds.map((id) => ({ id, words: "", form: '"keep" or "leave"', shape: choice(["keep", "leave"]) })),
     ...PARTS.map((id) => ({ id, words: "", form: forms[id][1], shape: forms[id][0] })),
   ];
@@ -442,31 +453,32 @@ export function recipeOf(item: Item): Trialled {
   };
   return {
     name: "table_recipe",
-    told: rulesOf(item),
+    told: rulesOf(item, rules, []),
     elements,
     asks: (asked, way) => {
       // Asked again in the narrower way, the table is shown by the columns or rows in question alone.
       const isOfColumns = asked !== null && way === "narrow" && asked.every((id) => named.has(id));
       const body = isOfColumns ? asked.map((id) => cite(id)).join("\n") : cells.join("\n");
-      return [...(isOfColumns ? [] : [shown(how, how.text)]), shown(paper, body), facts, question].join("\n\n");
+      return around(question, [...(isOfColumns ? [] : [shown(how, how.text)]), shown(paper, body), facts]);
     },
     cite,
+    // A column of days holds days, whatever it was called.
+    mend: (id, value) => (named.get(id)?.kind === "days" && value !== "date" ? { value: "date", repairs: ["label_from_source"] } : { value, repairs: [] }),
     check(values) {
       const found = new Findings();
       const { take, of, sort, order } = Object.fromEntries(PARTS.map((part) => [part, values.get(part)])) as { readonly [part in (typeof PARTS)[number]]: string | undefined };
-      for (const [letter, { kind, filled, different }] of named) {
+      for (const [letter, { kind }] of named) {
         const label = values.get(letter);
         if (label === undefined) continue;
-        if (kind === "days") found.put(letter, { code: label === "date" ? "says_it_directly" : "says_otherwise", at: [letter] });
-        else if (label === "date" || ((label === "money" || label === "count") && kind !== "numbers" && kind !== "mixed")) found.put(letter, { code: "says_otherwise", at: [letter] });
-        // Each names one row's thing, and a few are shared by many.
-        else if ((label === "identifier" && different * 2 <= filled) || (label === "category" && filled > 3 && different === filled)) found.put(letter, { code: "says_otherwise", at: [letter] });
+        if (kind === "days") found.put(letter, { code: "says_it_directly" });
+        // It has no day, or no figure.
+        else if (label === "date" ? kind !== "mixed" : (label === "money" || label === "count") && kind !== "numbers" && kind !== "mixed") found.put(letter, { code: "figure_not_read", words: String(label), at: [letter] });
       }
       if (take !== undefined && of !== undefined) {
         const isOfNone = take === "count" || take === "list";
         const kind = named.get(of)?.kind;
         if (isOfNone !== (of === "none")) found.between("take", "of", lineOf("of"));
-        else if (!isOfNone && ((take === "sum" && kind !== "numbers" && kind !== "mixed") || (take !== "sum" && kind !== "days" && kind !== "mixed"))) found.put("of", { code: "says_otherwise", at: [...lineOf("of"), of] });
+        else if (!isOfNone && ((take === "sum" && kind !== "numbers" && kind !== "mixed") || (take !== "sum" && kind !== "days" && kind !== "mixed"))) found.between("take", "of", [...lineOf("of"), of]);
       }
       if (sort !== undefined && order !== undefined && (sort === "none") !== (order === "none")) found.between("sort", "order", lineOf("order"));
       if (sort === "result" && take !== undefined && take !== "sum" && take !== "count") found.between("sort", "take", lineOf("sort"));
@@ -481,13 +493,6 @@ export function recipeOf(item: Item): Trialled {
       }
       return found;
     },
-    looks(id, value) {
-      const column = named.get(id);
-      const means = labels.find(({ label }) => label === value)?.means;
-      if (column === undefined || means === undefined) return [];
-      return [{ sentence: `A cell of column ${id} holds ${means}.`, sources: [{ at: paper.id, text: paper.title }, { at: id, text: cite(id) ?? "" }] }];
-    },
-    doubts: (id, value, [seen]) => (seen === undefined ? [] : bornOut(seen, String(value), [id])),
     answerOf: (values) => ({ answer: { labels: [...values].filter(([, value]) => value !== "leave").map(([id, label]) => ({ id, label: String(label) })) }, counts: [] }),
   };
 }
@@ -495,7 +500,7 @@ export function recipeOf(item: Item): Trialled {
 // ---- investigate_no_account: whether the record holds another account of what a claim rests on
 
 /** `read`: the papers that the AI read whole while it looked through the record with its tools, as it does today. */
-export function accountOf(item: Item, read: ReadonlySet<string>): Trialled {
+export function accountOf(item: Item, read: ReadonlySet<string>, rules: RuleSet = APPROVED): Trialled {
   const claim = caught(item.asked, /^Here is a claim: "([\s\S]*?)" It rests on passages/);
   const basis = caught(item.asked, /It rests on passages ([\w ]+)\./).split(" and ");
   const papers = item.held.filter(({ id }) => read.has(id));
@@ -512,11 +517,6 @@ export function accountOf(item: Item, read: ReadonlySet<string>): Trialled {
     const numbers = idsIn(textOf(id));
     const matter = [...names, ...own];
     return `Numbers of papers in it: ${list(numbers)}. Of ${matter.join(", ")} it names: ${list(matter.filter((one) => inLine(textOf(id)).includes(one)))}.`;
-  };
-  /** Whether a paper is known by numbers of the same sort as the claim's, and by none of the claim's. */
-  const isOfAnother = (id: string): boolean => {
-    const numbers = idsIn(textOf(id)).filter((one) => own.some((ownOne) => sortOf(ownOne) === sortOf(one)));
-    return numbers.length > 0 && !numbers.some((one) => own.includes(one));
   };
   const question = swapped(item.asked, [
     [/ Read them, and look for anything else in the record that could also account for what they show\. Search more than once.*?Open every passage found that could bear on it\./s, " Look for anything else in these passages that could also account for what they show."],
@@ -535,45 +535,36 @@ export function accountOf(item: Item, read: ReadonlySet<string>): Trialled {
   const saidOf = (value: JsonValue | undefined): Said => value as unknown as Said;
   return {
     name: "investigate_no_account",
-    told: `${rulesOf(item)}\n\n${POINTING}`,
+    told: rulesOf(item, rules, ["numbered"]),
     elements,
     asks(asked, way) {
       const isNarrow = asked !== null && way === "narrow" && !asked.includes("answer");
       const some = papers.filter(({ id }) => !isNarrow || basis.includes(id) || asked.includes(id));
-      return [...some.map((paper) => shown(paper, `${labelOf(paper.id)}\n${shownAs(sentences.get(paper.id) ?? [])}`)), question].join("\n\n");
+      return around(question, some.map((paper) => shown(paper, `${labelOf(paper.id)}\n${shownAs(sentences.get(paper.id) ?? [])}`)));
     },
     cite: (at) => all.get(at) ?? null,
     mend(id, value) {
       if (id !== "answer") return { value, repairs: [] };
       const { outcome, text, at } = saidOf(value);
-      return outcome !== null && outcome !== "answered" && text.trim() !== "" ? { value: { outcome, text: "", at }, repairs: ["idle_part_dropped"] } : { value, repairs: [] };
+      if (outcome === null || outcome === "answered") return { value, repairs: [] };
+      // Where nothing was found, nothing is told, and nothing is quoted but what the claim rests on.
+      const own = at.filter((one) => basis.includes(paperOf(one)));
+      return text.trim() !== "" || own.length < at.length ? { value: { outcome, text: "", at: own }, repairs: ["idle_part_dropped"] } : { value, repairs: [] };
     },
     check(values) {
       const found = new Findings();
-      for (const { id } of others) if (values.get(id) === "accounts" && isOfAnother(id)) found.put(id, { code: "not_spoken_of", at: (sentences.get(id) ?? []).map(({ at }) => at) });
       if (!values.has("answer")) return found;
       const { outcome, text, at } = saidOf(values.get("answer"));
       const accounts = others.filter(({ id }) => values.get(id) === "accounts").map(({ id }) => id);
       if (outcome === "answered") {
-        const strays = at.filter((one) => isOfAnother(paperOf(one)));
-        if (strays.length > 0) found.put("answer", { code: "not_spoken_of", at: strays });
         if (text.trim() === "" || at.length === 0) found.put("answer", { code: "left_out" });
         const [missing] = figuresNotIn(text, at.map((one) => all.get(one) ?? ""));
         if (missing !== undefined) found.put("answer", { code: "figure_not_read", words: missing, at });
         const [other] = [...new Set(at.map(paperOf))].filter((id) => values.get(id) === "nothing");
         if (other !== undefined) found.between("answer", other);
-      } else {
-        for (const id of accounts) found.between("answer", id);
-        const [stray] = at.map(paperOf).filter((id) => !basis.includes(id));
-        if (stray !== undefined && !accounts.includes(stray)) found.put("answer", { code: "not_spoken_of", at: at.filter((one) => paperOf(one) === stray) });
-      }
+      } else for (const id of accounts) found.between("answer", id);
       return found;
     },
-    looks(id, value): readonly Look[] {
-      if (id !== "answer" || saidOf(value).outcome !== "answered") return [];
-      return [{ sentence: saidOf(value).text, sources: saidOf(value).at.map((at) => ({ at, text: all.get(at) ?? "" })) }];
-    },
-    doubts: (_, value, [seen]) => (seen === undefined ? [] : bornOut(seen, saidOf(value).text, saidOf(value).at)),
     answerOf(values) {
       if (!values.has("answer")) return { answer: {}, counts: [] };
       const { outcome, text, at } = saidOf(values.get("answer"));

@@ -3,8 +3,9 @@
 // stood after each later one, and the end. Without `--real-ai` nothing leaves this machine, and a stand-in answers.
 //
 //   node --no-warnings tools/ai-first-tests/exchange.ts --papers=<folder of the material> --out=<folder outside the repository>
-//        [--way=exchange|plain] [--forms=<a,b>] [--items=<0,4>] [--stand-in=good|mends|never|odd|spoiled] [--print] [--real-ai] [--store=<path of canon.mjs>]
+//        [--way=exchange|plain] [--forms=<a,b>] [--items=<0,4>] [--rules=<set>] [--stand-in=good|mends|never|gives_up|odd] [--print] [--real-ai] [--store=<path of canon.mjs>]
 //
+// `--rules=<set>` tells the AI the rules of a set of `rule-sets.ts` in place of the approved ones, in this run alone.
 // `--way=plain` asks the same items in the old way, by `trial.ts` itself, one test after another, within the same ceiling.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { spawn } from "node:child_process";
@@ -17,10 +18,11 @@ import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { adapterOf } from "../../packages/fleet/ai-tester/src/adapters.ts";
 import { type Conversation, Caller } from "../../packages/fleet/ai-tester/container/caller.ts";
 import { Purse } from "../../packages/fleet/ai-tester/container/money.ts";
-import { begin, CODES_VERSION, type Limits, type Message, next, outcomeOf, type State, take, valuesAfter } from "../../packages/found/ai-exchange/contract.ts";
+import { begin, CODES_VERSION, type Limits, type Message, next, outcomeOf, type Round, type State, take, type Values, valuesAfter } from "../../packages/found/ai-exchange/contract.ts";
 import { drawSet, type Expect, GATE_VERSION, type Item, nextTurn, type Reply, type Run } from "../../packages/found/ai-gate/contract.ts";
 import { walk } from "../../packages/found/ai-gate/src/walk.ts";
-import { accountOf, editionsOf, normOf, recipeOf, sidesOf, type Trialled } from "./exchange-kinds.ts";
+import { accountOf, editionsOf, normOf, recipeOf, sideOf, sidesOf, type Trialled } from "./exchange-kinds.ts";
+import { APPROVED, recordOf, ruleSet, toldBy, workOf } from "./rule-sets.ts";
 import { ANSWERERS, type Asked, isAnswerer } from "./exchange-stand-ins.ts";
 import { fellShort } from "./from-store.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
@@ -29,12 +31,10 @@ import { type Call, DOORS, overHttps, sent } from "./send.ts";
 import { inDollars, MODEL, modelOf, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
 import { keptAt, storeAt } from "./store.ts";
 
-const PROTOCOL = "exchange-1";
-/** The most that all runs of this trial may cost together, the old way's among them. */
-const ALL = 3e9;
+const PROTOCOL = "exchange-2";
 /** The most that one run of one test in the old way may count for. */
 const PLAIN_MOST = 0.25;
-const LIMITS: Limits = { tries: 6, idle: 3, looks: 8 };
+const LIMITS: Limits = { tries: 6, idle: 3 };
 const EACH = 10;
 const EXCHANGES_AT_ONCE = 4;
 const DRAW = "exchange-1";
@@ -43,10 +43,15 @@ const FORMS = [...ON_PAPERS, "investigate_no_account"];
 
 const here = dirname(fileURLToPath(import.meta.url));
 const given = process.argv.slice(2);
-const unknown = given.find((one) => !/^--(real-ai|print|(papers|out|way|forms|items|stand-in|store)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|print|(papers|out|way|forms|items|stand-in|store|rules)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const option = (name: string): string | undefined => given.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3);
 const isReal = given.includes("--real-ai");
+/** The most that all runs of this trial may cost together, the old way's among them. For an AI it is nothing until Bob gives
+ *  leave for a run: that of item 1312 is used up. */
+const ALL = isReal ? 0 : 3e9;
+/** The rules that this run tells. */
+const rules = ruleSet(option("rules") ?? APPROVED.name);
 const [papers, out, way = "exchange"] = [option("papers"), option("out"), option("way")];
 if (papers === undefined || out === undefined) throw new Error("--papers and --out are to be given");
 if (way !== "exchange" && way !== "plain") throw new Error(`there is no way ${way}`);
@@ -73,7 +78,7 @@ if (isReal && !existsSync(begun)) writeFileSync(begun, JSON.stringify({ before: 
 const before: number = isReal ? JSON.parse(readFileSync(begun, "utf8")).before : 0;
 const left = (): number => before + ALL - spentInAll();
 const step = `${PROTOCOL}-${Date.now()}`;
-const name = `${way}-${new Date().toISOString().replaceAll(":", "-")}-${isReal ? randomBytes(3).toString("hex") : standIn}`;
+const name = `${way}-${rules === APPROVED ? "" : `rules-${rules.name}@${rules.version}-`}${new Date().toISOString().replaceAll(":", "-")}-${isReal ? randomBytes(3).toString("hex") : standIn}`;
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 const ending = new AbortController();
 const atStart = spentInAll();
@@ -91,7 +96,7 @@ if (way === "plain") {
       process.exitCode = 1;
       break;
     }
-    const args = [`--forms=${form}`, `--each=${EACH}`, `--most=${most.toFixed(6)}`, "--practice", ...(only === undefined ? [] : [`--items=${only.join(",")}`]), ...(ON_PAPERS.includes(form) ? [`--papers=${join(papers, form)}`] : [`--draw=${DRAW}`]), ...(isReal ? ["--real-ai"] : [])];
+    const args = [`--forms=${form}`, `--each=${EACH}`, `--most=${most.toFixed(6)}`, "--practice", `--rules=${rules.name}`, ...(only === undefined ? [] : [`--items=${only.join(",")}`]), ...(ON_PAPERS.includes(form) ? [`--papers=${join(papers, form)}`] : [`--draw=${DRAW}`]), ...(isReal ? ["--real-ai"] : [])];
     console.log(`\n== ${form}: trial.ts ${args.join(" ")}`);
     // By the channel it knows that this program is gone, and ends too; told to stop, this one ends it.
     const asking = spawn(process.execPath, ["--no-warnings", join(here, "trial.ts"), ...args], { stdio: ["inherit", "inherit", "inherit", "ipc"] });
@@ -191,7 +196,19 @@ async function say(talk: Conversation, messages: Parameters<Caller["say"]>[1], a
   return null;
 }
 
-type Judged = { readonly try: number; readonly failed: readonly string[] };
+/** `papers`: of the sorting of papers, how many were judged and which wrongly. One of them fails its whole question. */
+type Judged = { readonly try: number; readonly failed: readonly string[]; readonly papers?: { readonly of: number; readonly wrong: readonly { readonly id: string; readonly given: string | null; readonly right: string }[] } };
+function papersJudged(expects: readonly Expect[], ids: readonly string[], values: Values): NonNullable<Judged["papers"]> {
+  const [sides] = expects.flatMap((one) => (one.check === "sides" ? [one] : []));
+  const [labels] = expects.flatMap((one) => (one.check === "labels" ? [one.labels] : []));
+  if (sides === undefined) throw new Error("the key has no sides");
+  const wrong = ids.flatMap((id) => {
+    const value = values.get(id);
+    const [given, right] = [value === undefined ? null : sideOf(value), sides.supports.includes(id) ? "supports" : sides.against.includes(id) ? "against" : labels?.[id] === "both" ? "both" : "neither"];
+    return given === right ? [] : [{ id, given, right }];
+  });
+  return { of: ids.length, wrong };
+}
 type Came = { readonly item: string; readonly form: string; readonly isWhole: boolean; readonly after: readonly Judged[]; readonly calls: readonly Said[]; readonly ms: number; readonly state: State; readonly outcome: ReturnType<typeof outcomeOf>; readonly runs: readonly Run[] };
 const SYNTHETIC = { stopped: "finished", model: MODEL, input: null, output: null, ms: null } as const;
 
@@ -202,19 +219,20 @@ async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
   // What the AI looks for with its tools it goes on looking for as today: the answer that it ends in is asked again.
   const looking: Reply[] = [];
   if (item.form === "investigate_no_account") {
-    const talk: Conversation = { told: item.told, tools: item.tools, history: [] };
+    const told = toldBy(rules, item.told, workOf(item.form));
+    const talk: Conversation = { told, tools: item.tools, history: [] };
     for (let messages = nextTurn(item, looking); messages !== null; messages = nextTurn(item, looking)) {
-      const came = await say(talk, messages, { item, expects, message: null, kind: null, state: null, looked: looking.length });
+      const came = await say(talk, messages, { item, expects, message: null, kind: null, looked: looking.length });
       if (came === null) {
         isWhole = false;
         break;
       }
-      calls.push({ purpose: "looking", try: 0, way: "tools", id: `looking-${looking.length + 1}`, told: item.told, said: messages.map((one) => (one.kind === "picture" ? "" : one.text)).join("\n\n"), reply: came.reply, cost: came.cost, at: Date.now() - began });
+      calls.push({ purpose: "looking", try: 0, way: "tools", id: `looking-${looking.length + 1}`, told, said: messages.map((one) => (one.kind === "picture" ? "" : one.text)).join("\n\n"), reply: came.reply, cost: came.cost, at: Date.now() - began });
       if (came.reply.calls.length === 0) break;
       looking.push(came.reply);
     }
   }
-  const kind: Trialled = { real_norm: normOf, hard_sides: sidesOf, hard_editions: editionsOf, table_recipe: recipeOf, investigate_no_account: (one: Item) => accountOf(one, walk(item, looking).whole) }[item.form as "real_norm"](item);
+  const kind: Trialled = { real_norm: normOf, hard_sides: sidesOf, hard_editions: editionsOf, table_recipe: recipeOf, investigate_no_account: (one: Item) => accountOf(one, walk(item, looking).whole, rules) }[item.form as "real_norm"](item, rules);
   let state = begin();
   while (state.ended === null && isWhole) {
     const now = next(kind, state);
@@ -222,7 +240,7 @@ async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
     const replies = new Map<string, string>();
     await Promise.all(
       now.ask.map(async (message) => {
-        const came = await say({ told: message.told, tools: [], history: [] }, [{ kind: "words", text: message.said }], { item, expects, message, kind, state, looked: 0 });
+        const came = await say({ told: message.told, tools: [], history: [] }, [{ kind: "words", text: message.said }], { item, expects, message, kind, looked: 0 });
         if (came === null) isWhole = false;
         else calls.push({ purpose: message.purpose, try: message.try, way: message.way, id: message.id, told: message.told, said: message.said, reply: came.reply, cost: came.cost, at: Date.now() - began });
         replies.set(message.id, came?.reply.text ?? "");
@@ -241,13 +259,13 @@ async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
     return { item: item.id, time: 0, cut: null, replies: [...looking, ...(own.length === 0 ? [] : [{ ...SYNTHETIC, text: "", calls: own, stopped: "calls" as const }]), { ...SYNTHETIC, text: JSON.stringify(answer), calls: [] }] };
   };
   const runs = state.rounds.map((round) => runAfter(valuesAfter(state, round)));
-  const after = runs.map((run, n) => ({ try: state.rounds[n]?.try ?? 0, failed: fellShort(item, expects, [run]) }));
+  const after = runs.map((run, n) => ({ try: state.rounds[n]?.try ?? 0, failed: fellShort(item, expects, [run]), ...(item.form === "hard_sides" ? { papers: papersJudged(expects, kind.elements.map(({ id }) => id), valuesAfter(state, state.rounds[n] as Round)) } : {}) }));
   return { item: item.id, form: item.form, isWhole, after, calls, ms: Date.now() - began, state, outcome: outcomeOf(kind, state), runs };
 }
 
 const came: Came[] = [];
 const file = join(out, `${name}.json`);
-const write = (): void => writeFileSync(file, JSON.stringify({ protocol: PROTOCOL, model: MODEL, isReal, standIn: isReal ? null : standIn, draw: DRAW, gate: GATE_VERSION, codes: CODES_VERSION, limits: LIMITS, items: came }, null, 1), { mode: 0o600 });
+const write = (): void => writeFileSync(file, JSON.stringify({ protocol: PROTOCOL, model: MODEL, isReal, standIn: isReal ? null : standIn, draw: DRAW, gate: GATE_VERSION, codes: CODES_VERSION, rules: recordOf(rules), limits: LIMITS, items: came }, null, 1), { mode: 0o600 });
 const queue = [...all];
 await Promise.all(
   Array.from({ length: EXCHANGES_AT_ONCE }, async () => {
@@ -268,7 +286,7 @@ await store?.close();
 if (given.includes("--print")) for (const { item, calls } of came) for (const { id, said, told, reply } of calls) console.log(`\n=== ${item} ${id}\n--- told\n${told}\n--- said\n${said}\n--- reply\n${reply.text}`);
 const sum = (numbers: readonly number[]): number => numbers.reduce((a, b) => a + b, 0);
 const isRight = (one: Judged | undefined): boolean => one !== undefined && one.failed.length === 0;
-console.log(`${MODEL}, ${isReal ? "asked" : `the stand-in ${standIn}`}; ${PROTOCOL}, codes ${CODES_VERSION}, at most ${LIMITS.tries} tries`);
+console.log(`${MODEL}, ${isReal ? "asked" : `the stand-in ${standIn}`}; ${PROTOCOL}, codes ${CODES_VERSION}, rules ${rules.name}@${rules.version}, at most ${LIMITS.tries} tries`);
 for (const form of forms) {
   const own = came.filter((one) => one.form === form && one.isWhole);
   if (own.length === 0) {
@@ -285,6 +303,12 @@ for (const form of forms) {
   console.log(`  right after try 1 to ${LIMITS.tries}: ${after.join(" ")}; ended ${[...Map.groupBy(own, ({ outcome }) => outcome?.ended)].map(([why, some]) => `${why} ${some.length}`).join(", ")}; elements handed over as lacking ${sum(own.map(({ outcome }) => outcome?.lacking.length ?? 0))}`);
   console.log(`  per exchange: ${(calls.length / own.length).toFixed(1)} calls, ${Math.round(sum(calls.map(({ reply }) => reply.input ?? 0)) / own.length)} tokens in, ${Math.round(sum(calls.map(({ reply }) => reply.output ?? 0)) / own.length)} out, $${per(cost / own.length, 1)}, ${(seconds / own.length).toFixed(1)} s; per right answer: $${per(cost / Math.max(1, last.length), last.length)}, ${per(seconds / Math.max(1, last.length), last.length)} s${calls.some((one) => one.cost === null) ? "; the cost of some calls isn't stated" : ""}`);
   console.log(`  of it: ${[...Map.groupBy(calls, ({ purpose }) => purpose)].map(([purpose, some]) => `${purpose} ${some.length} calls $${(sum(some.map((one) => one.cost ?? 0)) / 1e9).toFixed(5)}`).join("; ")}; repairs ${JSON.stringify(own.map(({ outcome }) => outcome?.repairs ?? {}).reduce((a, b) => ({ ...a, ...Object.fromEntries(Object.entries(b).map(([one, many]) => [one, (a[one] ?? 0) + many])) }), {}))}`);
+  const byPaper = (some: readonly (Judged | undefined)[]): string => {
+    const all = some.flatMap((one) => one?.papers ?? []);
+    const [wrong, of] = [all.flatMap((one) => one.wrong), sum(all.map((one) => one.of))];
+    return `${of - wrong.length} of ${of} (missed ${wrong.filter(({ given: side }) => side === null || side === "neither").length}, one side of both ${wrong.filter(({ given: side, right }) => right === "both" && side !== null && side !== "neither").length}, other ${wrong.filter(({ given: side, right }) => right !== "both" && side !== null && side !== "neither").length})`;
+  };
+  if (form === "hard_sides") console.log(`  papers right at first ${byPaper(own.map(({ after: judged }) => judged[0]))}, at the end ${byPaper(own.map(({ after: judged }) => judged.at(-1)))}`);
   for (const one of own) if (!isRight(one.after.at(-1))) console.log(`    ${one.item}: ${one.after.at(-1)?.failed.join("; ")}`);
 }
 const lost = all.length - came.filter(({ isWhole }) => isWhole).length;
