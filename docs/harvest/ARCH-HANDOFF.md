@@ -15,6 +15,13 @@ As of 31 December 2026, 18:40 UTC, by **Arch #36**, for **Arch #37**, on the sam
 2. `table_recipe`: the program carries out the proposed recipe and shows the AI what came out: "Does this answer the question?"
 3. The design is written out whole for the four that hold, for him to read before anything goes into the product. Then it is folded, and the hold of item 1313 on the Assistant's packages can end.
 
+**Instead of a yes or no he wrote,** typed in chat to Arch #36, 31 December, about 18:30 UTC (to be recorded as item 1325, with what comes of it):
+- "Civicsmith has a spreadhsheet-like construct that could do the adding of figures instead of relying on an AI to do it correctly, right?"
+- "What can be improved in those situations when our questions were arguable? Is there a way for Civicsmith to prepare those questions to be less arguable? If not, might it make sense to the AI to clean up the questions, get those cleaned up questions back, and then present those queries?"
+- "If asking a second time doesn't improve results (and might even result in worse answers) we need to ask ourselves whether the code can do a better job of reading the flawed earlier answers and improving the subsequent question to increase the opportunity for better results."
+
+*Answered to him by Arch #36, nothing of it decided:* (a) yes, and the program does all adding already; the AI names the column, and that is where it went wrong. (b) Before the work, one short call asks in which ways the question can be read; the program takes what it can settle from the kind of work's own definitions, puts the reading used into the query, and shows it beside the answer, where the member changes it with one click. The member's own question stays as they wrote it (a rule of the 24). (c) Yes: the second question is built from the first answer by what code can see without knowing the right one: "open" with no sentence named (it asks of the likeliest sentences, found by shared words); an answer of one row where all were asked for; an exception ("shall not") named beside an act that was done. This widens 1 and 2 above.
+
 After 1 and 2 comes a small run on new questions, for which he is asked by itself, in the viewer, with its cost. Asking twice is left out (item 1317, reading 1).
 
 **What is the session's and what is his:** how a task is worded to an AI is the session's (1315); tests may try other rules than the approved 24, which change once, at the end, with his yes (1316). His are the rules, the pass marks, every run that asks an AI, and whatever lets a wrong answer pass.
@@ -30,7 +37,7 @@ After 1 and 2 comes a small run on new questions, for which he is asked by itsel
 1. **This account is ready** (Arch #35, 30 December, 17:32 UTC): `bash docs/harvest/setup/check.sh` ends `READY`. Bob's private rules are in the environment's setup script and never go into this repository.
 2. **Look for new answers of Bob's:** `canon questions answered --json`, by `answered_at`. Recorded are all up to 31 December, 18:27 UTC. In that list stay, with nothing to fold, `qr107ezzv`, `qr4qt9eas`, `qdc4d3b34`, `qpaheapwz`, `qzecvm6qd`, `qgbzh60ca`, `qq1jwhbs1`, `q2p7brf62`, `qanphsb1e` and `q4htrq4a3`.
 3. **Item 1302,** the five mends of the AI tests: see "In hand" below.
-4. **Record what merges after 1371** (up to it nothing is owed), several in one pull request. **The next free item is 1325.** 1305 is Port B's: that a vote taken back, or two events merged, is told to what rests on it (`b18-votes/pr.md` on `claude/port-b18-scratch`). Write its page with the merge.
+4. **Record what merges after 1371** (up to it nothing is owed), several in one pull request. **The next free item is 1325** (kept for his words above). 1305 is Port B's: that a vote taken back, or two events merged, is told to what rests on it (`b18-votes/pr.md` on `claude/port-b18-scratch`). Write its page with the merge.
 5. **Bob's two private pages** are made anew on this account: "Civicsmith port state", slug `30b62910-e888-4b13-be4e-1df08ef309ba` (how it is counted: [`port-state-notes.md`](port-state-notes.md)), and "Civicsmith AI model map", slug `34e44e0d-7556-4880-91fe-9e2e13ebfa36`. On another account they are made again, from the store's material (the table below).
 
 ## The AI tests
