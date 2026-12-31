@@ -1,8 +1,8 @@
-// What of a place that is flagged for redaction is kept: a passage by its own name, and never by words that were sent.
+// What of a place that is flagged for redaction or taken out is kept: a passage by its own name, and never by words that were sent.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Removal } from "../contract.ts";
-import { flagsRead } from "../src/redacting.ts";
+import { removalsRead } from "../src/redacting.ts";
 
 const flag = (place: Removal["place"]): Removal => ({ place, class: "other", reason: "It may be private." });
 
@@ -11,11 +11,11 @@ test("a passage is flagged at its place as it was read, and what is no place is 
   const place = { kind: "doc-para", para: 3 };
   const chars = [0, 4] as const;
   assert.deepEqual(
-    flagsRead([
+    removalsRead([
       flag({ at: "extent", extent: { ...place, ref: "Jane Doe, 12 Elm Street" }, chars }),
       flag({ at: "page", page: 2 }),
     ]),
     [flag({ at: "extent", extent: { ...place, ref: "¶4" }, chars }), flag({ at: "page", page: 2 })],
   );
-  assert.equal(flagsRead([flag({ at: "extent", extent: { note: "Jane Doe lives at 12 Elm Street" } })]), null);
+  assert.equal(removalsRead([flag({ at: "extent", extent: { note: "Jane Doe lives at 12 Elm Street" } })]), null);
 });

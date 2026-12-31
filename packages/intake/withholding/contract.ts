@@ -829,7 +829,7 @@ export type Redactor = (
  *  place is flagged once while it stands, a machine doesn't bring up again one that a member took or passed over, and
  *  `flagged` counts what is new. A machine may leave a reason empty, and a member never does: another is refused
  *  `words_malformed`. An `extent` is held as `readExtent` of `found/passages` reads it, and what it can't read is
- *  refused. Admitted to a member's session and to the assistant. */
+ *  refused.  Admitted to a member's session and to the assistant. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
 export const flagForRedaction: Op<
@@ -915,7 +915,9 @@ export type CopyUnchanged = "copy_unchanged";
  *  becomes of a passage that stands elsewhere too; or by the member, who brings under an upload of theirs a copy they
  *  made with a tool of their own, and says what it removes. The copy waits, is no document yet, is judged for safety as
  *  any file is, and is then seen by whoever sees the original; an upload taken so is spent. A copy over its kind's
- *  limit is refused, however it is made, and an upload that is one is dropped. Nothing happens to the original.
+ *  limit is refused, however it is made, and an upload that is one is dropped. Nothing happens to the original. An
+ *  `extent` of a removal is held as `readExtent` of `found/passages` reads it; of a copy that the member brings, one
+ *  that it can't read is refused.
  *  Admitted to a session of a member who holds contribute. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts

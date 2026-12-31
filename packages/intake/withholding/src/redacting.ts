@@ -1,5 +1,5 @@
 // A redacted copy: places flagged for it, the copy made and looked at, and its approval, by which it is a document.
-import { readExtent } from "@civicsmith/found-passages";
+import { canonicalExtent, type Extent, readExtent } from "@civicsmith/found-passages";
 import {
   armCapture,
   type DocumentFiling,
@@ -38,8 +38,27 @@ const areReasons = (state: State, ctx: CallContext, document: string, removals: 
   removals.every((one) => isKept(state, ctx, document, one.reason));
 /** A machine's flags alone may have no reason. */
 const isReasoned = ({ reason }: C.Removal): boolean => reason !== "";
-/** A place as it is compared with another. */
-const placeOf = (removal: C.Removal): string => canonicalJson(removal.place as unknown as JsonValue);
+/** A place as it is compared with another: a passage by its canonical form, whatever name it is told by. */
+const placeOf = ({ place }: C.Removal): string =>
+  canonicalJson(
+    (place.at === "extent"
+      ? { ...place, extent: canonicalExtent(place.extent as unknown as Extent) }
+      : place) as unknown as JsonValue,
+  );
+/** A removal, a passage at its place as `found/passages` reads it, since whoever sees the document is told of it and the
+ *  place's name may be no words of whoever sent it; `null` where that is no place. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+const removalRead = (one: C.Removal): C.Removal | null => {
+  const { place } = one;
+  if (place.at !== "extent") return one;
+  const at = readExtent(place.extent);
+  return at.ok ? { ...one, place: { ...place, extent: at.extent as unknown as JsonValue } } : null;
+};
+/** Removals, each as it is read; `null` where the place of one is none. */
+export function removalsRead(sent: readonly C.Removal[]): readonly C.Removal[] | null {
+  const read = sent.flatMap((one) => removalRead(one) ?? []);
+  return read.length === sent.length ? read : null;
+}
 
 // ---- places flagged ----
 
@@ -52,25 +71,6 @@ const candidatesOf = (state: State, document: string): readonly Candidate[] =>
     row,
   }));
 
-/** Places to be flagged, each passage at its place as `found/passages` reads it: a machine flags too, and what it flags is
- *  told to whoever sees the document, so the place's name may be no words of its own. `null` where one is no place. Where
- *  a removal is, is asked of the redactor, which judges its places itself. */
-// canon:ca9j12 — An extent names its kind and carries a form a person can read
-export function flagsRead(sent: readonly C.Removal[]): readonly C.Removal[] | null {
-  const read: C.Removal[] = [];
-  for (const one of sent) {
-    const { place } = one;
-    if (place.at !== "extent") {
-      read.push(one);
-      continue;
-    }
-    const at = readExtent(place.extent);
-    if (!at.ok) return null;
-    read.push({ ...one, place: { ...place, extent: at.extent as unknown as JsonValue } });
-  }
-  return read;
-}
-
 /** A place that stands flagged is not flagged twice, and one that a member dealt with is not brought up again by a
  *  machine. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
@@ -79,7 +79,7 @@ export async function flagRun(
   ctx: CallContext,
   { document, removals: sent }: { readonly document: string; readonly removals: readonly C.Removal[] },
 ) {
-  const removals = flagsRead(sent);
+  const removals = removalsRead(sent);
   if (removals === null || !fits(removals)) return refuse("arguments_malformed");
   return state.transact(ctx, (tx) => {
     const seen = seenOf(state, ctx, document);
@@ -288,8 +288,12 @@ type Made = {
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
-export async function redactRun(state: State, ctx: CallContext, args: Redacting) {
+export async function redactRun(state: State, ctx: CallContext, sent: Redacting) {
   const { given } = state;
+  // Of a copy made here the redactor refuses what is no place; of one that a member brings nobody else would.
+  if (sent.copy.made === "by_member" && removalsRead(sent.removals) === null) return refuse("arguments_malformed");
+  const args = { ...sent, removals: sent.removals.map((one) => removalRead(one) ?? one) };
+  if (!fits(args.removals)) return refuse("arguments_malformed");
   const judge = () => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
