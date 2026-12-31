@@ -288,7 +288,8 @@ function joinedOf(
     (rests.includes(read.document) ? isAnswered : (ofPapers.get(read.document)?.every((one) => one.isRead) ?? false));
   const [looked, unread] = [reads.filter(isRead), reads.filter((read) => !isRead(read))];
   const holding = (document: Document) => (ofPapers.get(document) ?? []).filter(({ holds }) => holds);
-  const accounts = others.filter((document) => holding(document).some(({ isShown }) => isShown));
+  const isShown = (document: Document): boolean => (ofPapers.get(document) ?? []).some((one) => one.isShown);
+  const accounts = others.filter((document) => holding(document).length > 0 && isShown(document));
   const finds = all.flatMap(({ find }) => find ?? []);
   const isNothing =
     all.length > 0 &&

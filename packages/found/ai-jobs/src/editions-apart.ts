@@ -18,6 +18,8 @@ export type Texts = Shared & {
   readonly isFirst: { readonly has: (at: string) => boolean };
   /** Whether a sentence doesn't stand word for word in the other edition. */
   readonly isOpen: (at: string) => boolean;
+  /** The places in the second of words that it has more often than the first. One of them may stand for another sentence. */
+  readonly spare: ReadonlySet<string>;
   /** Those that the program doesn't settle by itself, by their marks, in the order of the texts. */
   readonly asked: { readonly first: readonly string[]; readonly second: readonly string[] };
 };
@@ -29,7 +31,7 @@ export type View = {
   readonly has: (at: string) => boolean;
 };
 
-/** So many copies of a sentence that is repeated are shown with it, and so many are set beside one that is asked again. */
+/** So many copies of a sentence that is repeated are shown with it, so many copies too many with one that they may stand for, and so many are set beside one that is asked again. */
 const BESIDE = 4;
 /** So many sentences that are like it, from elsewhere in the other edition, are shown with one, and from which likeness on. */
 const LIKE = { most: 2, least: 1 / 3 } as const;
@@ -129,7 +131,7 @@ export type Again = {
 
 /** Cuts two editions. `lengthOf`: how many characters a message with these sentences shows. */
 export function editionsApart(texts: Texts, lengthOf: (first: readonly string[], second: readonly string[]) => number) {
-  const { first, second, copies, pairs, owners, placeOf, isFirst, isOpen, asked } = texts;
+  const { first, second, copies, pairs, owners, bound, spare, placeOf, isFirst, isOpen, asked } = texts;
   const spots = spotsOf(texts);
   const spotOf = (at: string): Spot => {
     const spot = spots.get(at);
@@ -159,6 +161,36 @@ export function editionsApart(texts: Texts, lengthOf: (first: readonly string[],
     return leastOf(all, most, (a, b) => a.like > b.like || (a.like === b.like && a.far < b.far)).map((each) => each.at);
   }
 
+  /** What stands in each stretch, in its order: the copies too many, and the sentences that one of them may stand for. */
+  const sparesIn = new Map<number, string[]>();
+  const loseIn = new Map<number, string[]>();
+  for (const [those, all] of [
+    [sparesIn, second.flatMap(({ at }) => (spare.has(at) ? [at] : []))],
+    [loseIn, asked.first.filter((at) => !bound.has(at))],
+  ] as const)
+    for (const at of all) {
+      const { stretch } = spotOf(at);
+      const own = those.get(stretch);
+      if (own === undefined) those.set(stretch, [at]);
+      else own.push(at);
+    }
+  /** Of a sentence of the first that may be gone, the copies too many in its stretch; and of such a copy, those sentences. */
+  function sparesBy(at: string): readonly string[] {
+    const { stretch } = spotOf(at);
+    if (isFirst.has(at)) return bound.has(at) ? [] : (sparesIn.get(stretch) ?? []);
+    return spare.has(at) ? (loseIn.get(stretch) ?? []) : [];
+  }
+  /** The nearest of the copies too many that may stand for a sentence of the first. */
+  function sparesNear(own: Spot): readonly string[] {
+    const all = isFirst.has(own.at) ? sparesBy(own.at) : [];
+    const from = all.findIndex((at) => spotOf(at).spot >= own.spot);
+    const place = from < 0 ? all.length : from;
+    const some = all.slice(Math.max(0, place - BESIDE), place + BESIDE).map(spotOf);
+    return leastOf(some, BESIDE, (a, b) => Math.abs(a.spot - own.spot) < Math.abs(b.spot - own.spot)).map(
+      (one) => one.at,
+    );
+  }
+
   const near = (at: string): readonly string[] => {
     const place = spotOf(at).place;
     return (isFirst.has(at) ? first : second).slice(Math.max(0, place - 1), place + 2).map((each) => each.at);
@@ -178,7 +210,7 @@ export function editionsApart(texts: Texts, lengthOf: (first: readonly string[],
             if (isNear !== isOtherNear) return isNear;
             return Math.abs(a.spot - own.spot) < Math.abs(b.spot - own.spot);
           }).map((copy) => copy.at);
-    const all = [...near(at), ...(pair === undefined ? elsewhere() : near(pair))];
+    const all = [...near(at), ...(pair === undefined ? elsewhere() : near(pair)), ...sparesNear(own)];
     shown.set(at, all);
     return all;
   }
@@ -319,5 +351,5 @@ export function editionsApart(texts: Texts, lengthOf: (first: readonly string[],
       ought: placed,
     };
   }
-  return { parts, askedAgain };
+  return { parts, askedAgain, sparesBy };
 }

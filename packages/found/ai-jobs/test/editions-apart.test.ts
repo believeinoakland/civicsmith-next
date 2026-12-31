@@ -278,6 +278,46 @@ test("what no part showed together is asked about once more, and a failed part l
   }
 });
 
+const RESERVED = "Reserved.";
+test("a copy too many stands in a sentence's place, or was shown beside what is said to be gone", () => {
+  // Both editions have the line at slot 0. The second has it at slot 50 too, where the first has `OWLS`.
+  const matterWith = (many: number): Matter => {
+    const { old, now, pairs } = matterOf({ 0: [RESERVED, RESERVED], 50: [OWLS, null] }, []);
+    return { old, now: now.toSpliced(202, 0, ...from(many, () => RESERVED)), pairs };
+  };
+  const answered = (matter: Matter, owls: { readonly label: string; readonly as: string | null }) => {
+    const right = knowing(matter, matter.pairs);
+    const own = { E3: { label: "same", as: "F3" }, E203: owls };
+    const { sent, second, result } = drive(made(matter), (message, at) => {
+      const asked = askedIn(message.said);
+      const some = Object.entries(own).filter(([id]) => asked.includes(id));
+      const full = some.map(([id, one]) => [id, { ...one, was: null, now: null }] as const);
+      return { ...(right(message, at) as object), ...Object.fromEntries(full) };
+    });
+    assert.deepEqual([sent.length, second.length], [3, 0]);
+    const rows = result.second.slice(202, 202 + matter.now.filter((one) => one === RESERVED).length - 1);
+    return {
+      shown: [...shownIn(sent[1]?.said ?? "")].filter((id) => matter.now[Number(id.slice(1)) - 1] === RESERVED),
+      owls: told(result, OWLS),
+      copies: rows.map(({ label, of, faults }) => [label, of?.text ?? null, faults.map(({ code }) => code)]),
+    };
+  };
+  const gone = { label: "gone", as: null };
+  assert.deepEqual(answered(matterWith(1), { label: "changed", as: "F203" }), {
+    ...{ shown: ["F203"], owls: ["changed", RESERVED, []], copies: [[null, OWLS, []]] },
+  });
+  assert.deepEqual(answered(matterWith(1), gone), {
+    ...{ shown: ["F203"], owls: ["gone", null, []], copies: [["new", null, []]] },
+  });
+  // Of six in one place the four nearest by their share of it are shown, and what stands for `OWLS` may be one of the others.
+  const isNew = ["new", null, []];
+  const isLeft = [null, null, ["not_compared"]];
+  assert.deepEqual(answered(matterWith(6), gone), {
+    ...{ shown: ["F203", "F206", "F207", "F208"], owls: [null, null, ["not_compared new"]] },
+    copies: [isNew, isLeft, isLeft, isNew, isNew, isNew],
+  });
+});
+
 test("a text written anew without one shared sentence is cut twice, and what there is no room for has no label", () => {
   const matter: Matter = { old: from(400, closes), now: from(400, (n) => `${word("Xi", n)} opens.`), pairs: [] };
   const all = drive(made(matter), knowing(matter, []));

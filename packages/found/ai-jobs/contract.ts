@@ -56,7 +56,7 @@ export type Quote = { readonly document: string; readonly from: number; readonly
 export type AiWords = { readonly byAi: string };
 /** What a result itself says of an answer, beside the exchange's codes. `not_reached`: no reply came to the message that asked it.
  *  `not_compared`: a sentence isn't said to be gone or new, since some of the other edition (`other`) weren't set beside it, or
- *  have no answer. `not_shown`: the AI named no sentence that shows it, of the rule or of the document that is `other`.
+ *  have no sure answer. `not_shown`: the AI named no sentence that shows it, of the rule or of the document that is `other`.
  *  `not_its_to_say`: the AI says that this isn't for it to answer. Each has no `ways` and no `quotes`. */
 export type ResultFault = "not_reached" | "not_compared" | "not_shown" | "not_its_to_say";
 /** What is said of an answer that stands, or of one that isn't there: a flaw of it, or that the AI holds to it or leaves
@@ -83,7 +83,8 @@ export type JobTooLarge = {
   readonly what: "documents" | "rows" | "columns" | "counts" | "text" | "parts" | "claim" | "rests";
   /** The most that a job takes. */
   readonly most: number;
-  /** How many there are of what is counted: of documents, rows, columns and characters a member can take `many - most` less. */
+  /** How many there are of what is counted: of documents, rows, columns and characters a member can take `many - most` less.
+   *  Of `parts` it is the least that there would be. */
   readonly many: number;
 };
 /** What came of a job's exchange so far; `null` where no reply was taken. */
@@ -267,7 +268,9 @@ export type TwoEditions = {
     readonly quote: Quote;
     /** `null` where no usable answer came, or where the two texts refute the one that did: its faults say so. "gone" is said only
      *  where every part came back (item 1344), and every sentence of the second edition that has no answer was shown beside this
-     *  one; else it is `null`, with the fault `not_compared`. */
+     *  one; else it is `null`, with the fault `not_compared`. Where the second edition has the same words more often than the
+     *  first, as "Reserved.", nobody is asked about those copies: one that stands for none of the first, and between the same
+     *  unchanged sentences as this one, was shown beside it too. */
     readonly label: Exclude<WhatWasDone, "new"> | null;
     /** The sentence of the second edition that stands for it. */
     readonly as: Quote | null;

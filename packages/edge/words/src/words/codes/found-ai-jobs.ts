@@ -37,7 +37,7 @@ export const aiJobs = vocabulary<Met>()({
   // What a result says of an answer, beside what the exchange found.
   not_reached: "No answer came to this.",
   not_compared:
-    "Some sentences of the other edition weren't set beside this one, or have no answer. So it isn't said whether this one is gone or new.",
+    "Some sentences of the other edition weren't set beside this one, or have no sure answer. So it isn't said whether this one is gone or new.",
   not_shown: "The AI named no sentence that shows this.",
   not_its_to_say: "The AI says that this isn't for it to answer.",
   // Where a document stands on a claim.

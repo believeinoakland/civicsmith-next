@@ -84,6 +84,9 @@ function compared({ papers: [one, two], lineOf }: { readonly papers: readonly Pa
   const owners = new Map([...pairs].map(([at, place]) => [place, at] as const));
   const isFirst = new Set(marks(first));
   const inSecond = new Set([...new Set(copies.values())].flat());
+  // How often the first edition has the words of each of these lists of places.
+  const times = new Map<readonly string[], number>();
+  for (const places of copies.values()) times.set(places, (times.get(places) ?? 0) + 1);
   /** Whether a sentence doesn't stand word for word in the other edition. */
   const isOpen = (at: string): boolean => (isFirst.has(at) ? !copies.has(at) : !inSecond.has(at));
   /** Whether one that does stands more than once in one of the two: which of them is which, the words don't settle. */
@@ -93,6 +96,7 @@ function compared({ papers: [one, two], lineOf }: { readonly papers: readonly Pa
     ...{ ...shared, one, two, first, second, owners, open, isFirst, isOpen, isOften },
     /** What the program doesn't settle by itself. */
     asked: { first: marks(first).filter((at) => !labels.has(at)), second: open.second },
+    spare: new Set([...times].flatMap(([places, many]) => (places.length > many ? places : []))),
     placeOf: new Map([first, second].flatMap((all) => all.map(({ at }, n) => [at, n] as const))),
     byMark: new Map([...first, ...second].map((each) => [each.at, each] as const)),
     wordsOf: (at: string | null): string => (at === null ? null : lineOf(at)) ?? "",
@@ -585,13 +589,23 @@ export function twoEditions(
     }
     const isShownAll = (those: readonly string[], shown: readonly (View | undefined)[]): boolean =>
       !isFailed && those.every((id) => shown.some((view) => view?.has(id)));
-    /** Whether it may be said of a sentence, as its answer has it, that nothing in the other edition stands for it. */
-    const isAlone = (id: string): boolean => {
-      const usable = [before.get(id), after.get(id)].flatMap((each) =>
+    /** The messages with a usable answer to a sentence, by what they show. */
+    const seeing = (id: string): readonly (View | undefined)[] =>
+      [before.get(id), after.get(id)].flatMap((each) =>
         each === undefined || saidIn(id, each) === undefined ? [] : [viewOf(each.source)],
       );
+    /** Whether a copy too many was shown to all that it may stand for, by the answers that nothing does. */
+    const isSeen = (at: string): boolean =>
+      (apart?.sparesBy(at) ?? []).every(
+        (id) => saidIn(id, standing(id)) !== null || seeing(id).some((view) => view?.has(at)),
+      );
+    /** Whether it may be said of a sentence, as its answer has it, that nothing in the other edition stands for it. */
+    const isAlone = (id: string): boolean => {
+      const usable = seeing(id);
       return (
         isShownAll(isFirst.has(id) ? unanswered.second : unanswered.first, usable) &&
+        // Nobody is asked about a copy too many, which may stand in a sentence's place, as "Reserved." does.
+        (apart?.sparesBy(id) ?? []).every((at) => namedBy.has(at) || usable.some((view) => view?.has(at))) &&
         [...(namedBy.get(id) ?? [])].every((source) => source === sourceOf(id)) &&
         (!again?.ought.has(id) || isAnsweredAgain.has(id))
       );
@@ -646,6 +660,7 @@ export function twoEditions(
           : stands === null &&
             unread.length === 0 &&
             !unsure.has(line) &&
+            isSeen(at) &&
             isShownAll(
               unanswered.first,
               views.filter((view) => view.has(at)),

@@ -83,14 +83,10 @@ export function numbered(
   };
 }
 /** Lays out a whole matter for one message, or refuses it where it is more than one takes. */
-export function laidOut(
-  documents: readonly Document[],
-  beside: readonly string[],
-  atOf?: (paper: number, sentence: number) => string,
-): Laid | JobTooLarge {
+export function laidOut(documents: readonly Document[], beside: readonly string[]): Laid | JobTooLarge {
   const isTooLarge = beyond("documents", documents.length) ?? beyond("text", handedIn(documents, beside));
   if (isTooLarge !== null) return isTooLarge;
-  const laid = numbered(readOf(documents), beside, atOf);
+  const laid = numbered(readOf(documents), beside);
   // A text of the shortest sentences grows by their numbers.
   return beyond("text", laid.length) ?? { ok: true, ...laid };
 }
