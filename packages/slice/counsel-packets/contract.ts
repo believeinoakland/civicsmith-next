@@ -553,8 +553,9 @@ export const assemblePacket: Op<
   "authored"
 > = assemblePacketImpl;
 /** Takes a packet and a version, or `null` for the latest, and answers it, with how many versions it has; and `otherwise`,
- *  each rule that the version speaks of whose standing on the act's day something tells otherwise that the caller may see,
- *  and not everyone in the project of the determination (`rulesToldOtherwise` of `slice/filings`). It is told by the
+ *  each rule of its determinations, or that its briefing speaks of for its action, whose standing on the act's day, or on
+ *  another that it gives the act, something tells otherwise that the caller may see, and not everyone in the project of
+ *  the determination (`rulesToldOtherwise` of `slice/filings`). It is told by the
  *  caller's own sight to a member who may act in the packet's project, sees the version whole and sees the determination's
  *  project in full. It stands in no version, file or list, moves none, and refuses nothing. Empty, it says only that
  *  nothing is told to this call, and never that nothing disagrees. */
