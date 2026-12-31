@@ -11,6 +11,7 @@ import { acquireClaim, releaseClaim, sql, type Transaction } from "@civicsmith/k
 import { actRunning, dueActs, noteTurn, type StandingAct } from "@civicsmith/slice-standing-acts";
 import type { SweepFields, SweepsConsumer } from "../contract.ts";
 import { backlogOf } from "./backlog.ts";
+import { expungedNext, settleExpunged } from "./free-words.ts";
 import { ITSELF } from "./names.ts";
 import { must } from "./outcome.ts";
 import { beginRun, endRun, goOn, goOnWaiting, noteHeld, noteServed, openRun, takeUpForRun } from "./running.ts";
@@ -174,7 +175,7 @@ function findingsNext(state: SweepsState): number | null {
   const captures = numberOrNull(state.row(sql`SELECT MIN(check_ms) AS next FROM ${OPEN}`)?.next);
   const runs = numberOrNull(state.row(sql`SELECT MIN(check_ms) AS next FROM ${RUN} WHERE ended IS NULL`)?.next);
   if ((captures !== null && hasMoved(state, "ended")) || (runs !== null && hasMoved(state, "uses"))) return state.now();
-  return sooner(captures, runs, goneOverNext(state));
+  return sooner(captures, runs, goneOverNext(state), expungedNext(state));
 }
 
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
@@ -189,8 +190,8 @@ function goOver(state: SweepsState): void {
 }
 
 async function settleWaiting(state: SweepsState, ctx: CallContext): Promise<boolean> {
+  let did = await settleExpunged(state);
   const until = state.now() + RUN_MS;
-  let did = false;
   const now = state.now();
   const captureEnded = hasMoved(state, "ended");
   if (captureEnded) drain(state, "ended");

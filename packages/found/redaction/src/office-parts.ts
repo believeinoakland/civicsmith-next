@@ -148,6 +148,17 @@ export async function* relationships(parts: Parts) {
   }
 }
 
+/** The parts that state properties wherever they stand: those the package's own relationships say do, and what an
+ *  embedded object of an OpenDocument file states of itself. */
+export async function propertyParts(parts: Parts): Promise<ReadonlySet<string>> {
+  const named = new Set<string>();
+  for await (const r of relationships(parts))
+    if (!r.external && /\/(?:metadata\/core-properties|(?:extended|custom)-?properties)$/i.test(r.type ?? ""))
+      for (const name of namesOf(targetOf(r.source, r.target))) named.add(name.toLowerCase());
+  // Part names are the same whatever their case.
+  return new Set(parts.names().filter((name) => name.endsWith("/meta.xml") || named.has(name.toLowerCase())));
+}
+
 /** Takes out the package of its own that an older drawing may keep in an attribute, with its words and pictures; and
  *  refuses a file with a picture written in its markup, which no place names and nobody is told of. */
 export async function dropWritten(parts: Parts, leftOut: LeftOuts): Promise<void> {

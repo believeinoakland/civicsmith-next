@@ -107,6 +107,10 @@ export function setReached(tx: Transaction, name: string, value: number): void {
   runIn(tx, sql`INSERT OR REPLACE INTO ${REACHED} (name, value) VALUES (${name}, ${value})`);
 }
 
+/** What the name begins with of a document expunged of which an AI had written why to watch it. */
+export const EXPUNGED = "expunged:";
+export const expungedMark = (document: string): string => `${EXPUNGED}${document}`;
+
 /** The pause of unattended fetching that goes on, or `null`; or that it cannot be read. */
 export function pauseNow(state: SweepsState): PauseNow {
   const paused = fetchingPause(state.given.acts);
