@@ -60,3 +60,6 @@
 - lasting key READ: mended 641165c886 (masked in JSON's form too), read by me; head of claude/sm-b20-lasting; ready for its list once 1375 is on main
 - 1375 RED once: share 4, slice/case-evidence still.cases.ts "in a team's copy put back a level chosen stands" 30.3 s of 30 (never paused; package untouched by us): pause() x4 added (Port told). Push only once share 2 has ended; land6 restarted after
 - n8qqnrppr READ: step A ready under b20-places/paper-read.md (ten keepers, 18 suites, 110 lines), after Port's landing, base on sm-b20-kept (both change citing, plan-replies, action-dates) = FOR #21; step B is held (ask Arch); the notice stays open after A
+- HELD WORDS: READER 2 mended a70bd5e2aa, page d51b0ac422; pr.md + left.md joined; READER 3 (a70bd5e2aa alone) going -> read-3.md. Then its list, after Port's landing. nd3fwv4gz stays open (filings, following, case-drafts, review-copies). slice/looks flaw raised nvm8dm6fc
+- 1375: second red of the same kind, slice/aspirations removal.cases.ts copy put back 31.3 s: pauses added; both files pass here (kept). Pushed; reader of the two small commits going; then bg.sh 1375 again
+- HELD WORDS READ TO THE END 661a494105 (read by me). Suites by left.md AFTER Port's landing.
