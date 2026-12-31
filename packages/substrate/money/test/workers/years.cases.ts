@@ -26,7 +26,9 @@ const labeled = (label: string) => ({ period: { period: null, fiscal: { label, b
 const TWO_YEARS = (town: typeof HARBOR) => ({
   ...town,
   fiscal_year: town.fiscal_year.map((year) => ({ ...year, named_by: "start", label: "FY{start}-{end2}" })),
-  fiscal_year_forms: [{ pattern: { re: "\\bYear\\s+(\\d{4})/(\\d{2})\\b", flags: "i" }, basis: "TEST" }],
+  vocabulary: {
+    fiscal_year_forms: [{ pattern: { re: "\\bYear\\s+(\\d{4})/(\\d{2})\\b", flags: "i" }, basis: "TEST" }],
+  },
 });
 
 /** The days a fact's label was placed at, or why it isn't. */

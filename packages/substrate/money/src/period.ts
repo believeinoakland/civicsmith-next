@@ -208,8 +208,9 @@ function yearWritten(
 /** Whether a label, whole, is one of the forms in which the place's papers write a fiscal year. */
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
 function isFormThere(j: Jurisdiction, label: string): boolean {
-  const forms = Array.isArray(j.view.fiscal_year_forms) ? (j.view.fiscal_year_forms as unknown[]) : [];
-  return forms.some((form) => {
+  const { vocabulary } = j.view;
+  const forms: unknown = isObject(vocabulary) ? vocabulary.fiscal_year_forms : null;
+  return (Array.isArray(forms) ? (forms as readonly unknown[]) : []).some((form) => {
     const pattern = isObject(form) && isObject(form.pattern) ? form.pattern : {};
     const { re, flags } = pattern;
     if (typeof re !== "string") return false;
