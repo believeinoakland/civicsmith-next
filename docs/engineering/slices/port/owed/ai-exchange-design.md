@@ -290,7 +290,7 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 - **Three recipes.** A sum of the wrong one of two columns whose headings are swapped; "party" for a school; the one row that comes first, where all were asked for in order.
 - **Three where the question is arguable:** two papers that tell of billing after the work, where the claim speaks of paying; three that tell of a gift or of nothing bought, where the claim says "bought under another body's contract"; and "denies that it was to blame" beside "says that it was not to blame". They are counted as wrong here all the same.
 
-**Asking twice found none of the five wrong papers:** both askings were wrong alike. It cost twice the calls. With §15: of 13 papers that one asking had wrong, in 1,355, the whole way of asking twice and a third time put 2 right and left 1 open. *Decided by the session (item 1317, reading 1): it is left out, and stays in the package as a choice for a kind of work where it shows a gain.*
+**Asking twice found none of the five wrong papers:** both askings were wrong alike. It cost twice the calls. With §15: of 13 papers that one asking had wrong, in 1,355, the whole way of asking twice and a third time put 1 right and left 1 open; 11 stayed wrong. *Decided by the session (item 1317, reading 1): it is left out, and stays in the package as a choice for a kind of work where it shows a gain.*
 
 **To be tried next, for the two that fell short:**
 1. "Open" claims nothing, so nothing doubts it. Each row answered "open" is asked once more, afresh and by itself, with no word of the first answer.
