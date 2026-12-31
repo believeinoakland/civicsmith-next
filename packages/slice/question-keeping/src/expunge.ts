@@ -123,12 +123,14 @@ function emptyActs(state: State, tx: Transaction, ctx: CallContext, question: C.
     });
   if (going.every(({ row, left }) => left === row)) return false;
   emptied(tx, ctx, asked, ACT_WORDS, { question });
-  for (const { left } of going)
-    if (left !== null)
-      runIn(
-        tx,
-        sql`INSERT INTO ${ACT_WORDS} (place, question, reason, words) VALUES (${left.place ?? null}, ${question}, ${left.reason ?? null}, ${left.words ?? null})`,
-      );
+  for (const { row, left } of going) {
+    if (left === null) continue;
+    runIn(
+      tx,
+      sql`INSERT INTO ${ACT_WORDS} (place, question, reason, words) VALUES (${left.place ?? null}, ${question}, ${left.reason ?? null}, ${left.words ?? null})`,
+    );
+    if (left !== row) runIn(tx, sql`UPDATE ${ACT} SET worded = 2 WHERE place = ${left.place ?? null}`);
+  }
   return going.some(({ row, left }) => left === null && madeIn(row, raised) === null);
 }
 

@@ -236,7 +236,7 @@ function losesWords(state: State, tx: Transaction, question: C.QuestionId, raise
     else {
       rows.take(ACT_WORDS, { place });
       // Nobody is told that there were words which nobody may be told.
-      if (did !== "set_aside") runIn(tx, sql`UPDATE ${ACT} SET worded = 0 WHERE place = ${place}`);
+      if (did !== "set_aside") runIn(tx, sql`UPDATE ${ACT} SET worded = 0 WHERE place = ${place} AND worded = 1`);
     }
   }
   const [row] = runIn(tx, sql`SELECT * FROM ${SURFACED} WHERE question = ${question}`);

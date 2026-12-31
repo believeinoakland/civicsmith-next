@@ -50,7 +50,7 @@ export const Cases = casesObject({
         [
           removed,
           ["set_aside", "Zanzibar did not.", null, false],
-          ["reworded", null, "Did Zanzibar pay?", false],
+          ["reworded", null, "Did Zanzibar pay?", true],
           surfaced,
         ],
       ]);
@@ -85,4 +85,20 @@ export const Cases = casesObject({
       ]);
       assert.equal(await takes(), 0);
     },
+
+  "the digest of an AI's words stays while a member's own words in the history are the same": async (state, env) => {
+    const w = await world(state, env);
+    const [ai, ann, bo] = [await w.as("assistant"), await w.as("ann"), await w.as("bo")];
+    const raising = { words: "Did Zanzibar pay?", surfaced: { instances: [], why: "Two dates differ." } };
+    const reworded = wrote(w, bo, asked(w, ai, raising), "reworded", { words: "Did they pay?" });
+    const { id } = wrote(w, ann, reworded, "reworded", { words: raising.words });
+    w.blind.add("bo");
+    const alone = { form: "bundle", bundle: id } as const;
+    value(await expunged(w, bo, w.read(bo, id), [], { ground: "confidential" }, null, alone));
+    wrote(w, ann, w.read(ann, id), "reworded", { words: "Who paid?" });
+    // The AI's own line alone goes.
+    const takes = () => askHold(w.start.store, { form: "whole" }, (hold) => w.takeLeft(hold, 2));
+    assert.deepEqual([await takes(), await takes()], [1, 0]);
+    assert.equal(value(open(w, ai, raising)).already, true);
+  },
 });

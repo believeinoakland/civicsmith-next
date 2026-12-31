@@ -36,7 +36,7 @@ export function leftBy(state: State, line: number): Actor | null {
 }
 
 /** Whether such an act left the digest of the words that a question was surfaced in: a member had given it others by
- *  then, whatever words it was given since. */
+ *  then, whatever words it was given since. It stays while a member's own words in the history are the same. */
 function isDigestLeft(state: State, question: C.QuestionId, raised: Raised): boolean {
   const last = emptyings(state, question).at(-1);
   if (raised.isTheirs || last === undefined) return false;
@@ -44,11 +44,12 @@ function isDigestLeft(state: State, question: C.QuestionId, raised: Raised): boo
   if (row === undefined) return false;
   const words = raised.words ?? orNull(anyViewOf(state, state.given.whole(), question)?.fields.title);
   if (words === null || row.same_as === surfacedAs(words)) return false;
-  return state
-    .rows(
-      sql`SELECT * FROM ${ACT} WHERE question = ${question} AND did IN ('reworded', 'taken_up') AND place < ${last.place}`,
-    )
-    .some((line) => madeIn(line, raised) !== null);
+  const lines = state.rows(
+    sql`SELECT a.*, w.words FROM ${ACT} AS a LEFT JOIN ${ACT_WORDS} AS w ON w.place = a.place WHERE a.question = ${question} AND a.did IN ('reworded', 'taken_up')`,
+  );
+  const isSaid = (said: string | null) => said !== null && surfacedAs(said) === row.same_as;
+  if (lines.some((line) => madeIn(line, raised) === null && isSaid(orNull(line.words)))) return false;
+  return lines.some((line) => Number(line.place) < last.place && madeIn(line, raised) !== null);
 }
 
 /** Takes for good what is left, each line with what else it says, as the act that left it would have. A digest goes
