@@ -481,7 +481,8 @@ const entityLabel = ({ names }: Row, id: string): View => {
 };
 
 /** How two that are set side by side stand as states of a figure: which is the earlier, or why this isn't told; and the
- *  way to say whether they state one payment. */
+ *  ways to say whether they are one amount. Both are offered wherever nobody has said, also where something tells the two
+ *  apart: a member may know better, and the act refuses what can't be. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 function relatedOn(
   pair: readonly [string, string],
@@ -493,7 +494,7 @@ function relatedOn(
   return layout(
     "stack",
     related.figure === "undetermined"
-      ? undetermined(said(codeWord("money-sums", "one_or_two_unsaid")))
+      ? undetermined(said(codeWord("money-sums", related.why)))
       : note(codeWord("money-sums", related.figure)),
     related.figure === "one" ? earlierOf(pair, two, related.earlier) : null,
     isStanding

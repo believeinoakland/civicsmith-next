@@ -2072,7 +2072,7 @@ test("what is said of some figures, and the reason typed for it, is never that o
         { "MNY-1": fact(), "MNY-2": fact({ id: "MNY-2" }), "MNY-3": fact({ id: "MNY-3" }) },
         ["MNY-1", "MNY-2", "MNY-3"].map((id) => included(id)),
         { pair },
-        { pair: yes({ related: { figure: "undetermined" }, consistent: true, removed: [] }) },
+        { pair: yes({ related: { figure: "undetermined", why: "one_or_two_unsaid" }, consistent: true, removed: [] }) },
       ).view,
     )
       .filter(({ op }) => op === OPS.sayWhetherSame.name)
