@@ -4,10 +4,11 @@
 // https://developers.cloudflare.com/ai-gateway/configuration/bring-your-own-keys/ and in the reference of
 // `ai-gateway/gateways`, `ai-gateway/gateways/{gateway}/provider_configs` and `secrets_store`.
 
-import type { GatewayProvider, KeyGiveCode, Refused, StoreCode, StorePlace } from "../contract.ts";
+import type { GatewayProvider, KeyGiveCode, KeyStoreAt, Refused, StoreCode, StorePlace } from "../contract.ts";
 import { type At, accountOf, cloudflare, isRefusal } from "./cloudflare.ts";
 import type { Outside, PlaceObject } from "./deps.ts";
 import { type Gateway, gatewayAt, gatewayOf, isPart, storesOf } from "./gateway.ts";
+import { type ByLastingKey, byLastingKey } from "./lasting-key.ts";
 import { isToken } from "./sign-in.ts";
 import { type Fields, isFields, isStorePlace } from "./wire.ts";
 
@@ -67,12 +68,12 @@ async function forgetSecrets(outside: Outside, at: At, store: string, place: Sto
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 async function giveToStore(
   outside: Outside,
-  at: At | null,
+  at: At,
   { place, provider, lapsesAt }: Fields,
   key: string,
 ): Promise<{ readonly ok: true } | Refused<KeyGiveCode>> {
   // Marked by this keyholder, so in another form only where another build made it.
-  if (at === null || !isStorePlace(place) || !isGatewayProvider(provider) || typeof lapsesAt !== "string")
+  if (!isStorePlace(place) || !isGatewayProvider(provider) || typeof lapsesAt !== "string")
     return refused("ticket-unknown");
   if (!(Date.parse(lapsesAt) > outside.now())) return refused("ticket-lapsed");
   if (!isToken(key)) return refused("token-malformed");
@@ -82,7 +83,7 @@ async function giveToStore(
   const gateway = await gatewayAt(service, outside, at);
   if (!gateway.ok) return gateway;
   const { naming, named, store } = gateway.value;
-  // The gateway is given its store as the installation's credential is taken.
+  // The gateway was given one as the team's key was taken (`lasting-key.ts`), so somebody took it away since.
   if (store === null) return refused("store-refused");
   const slug = await slugOf(outside, at, gateway.value, provider);
   if (!slug.ok) return slug;
@@ -110,11 +111,15 @@ async function giveToStore(
 
 /** Returns the one place at which keys are given to it, one after another: two forms sent at once would each find the
  *  place empty, and Cloudflare is not known to refuse the second. */
-export function placeOver(outside: Outside, at: At | null): PlaceObject {
+export function placeOver({ at: its, ...by }: Omit<ByLastingKey, "at"> & { at: KeyStoreAt | null }): PlaceObject {
   let last: Promise<unknown> = Promise.resolve();
   return {
     give(ticket, key) {
-      const given = last.then(() => giveToStore(outside, at, ticket, key));
+      // Without a gateway no ticket was made here.
+      if (its === null) return Promise.resolve(refused("ticket-unknown"));
+      const given = last.then(() =>
+        byLastingKey({ ...by, at: its }, (outside, at) => giveToStore(outside, at, ticket, key)),
+      );
       last = given.catch(() => undefined);
       return given;
     },

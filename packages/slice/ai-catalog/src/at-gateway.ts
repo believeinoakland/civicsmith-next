@@ -125,6 +125,7 @@ function saidBy(answer: Answered): "done" | Because | "unanswered" | "not_now" {
     case "gateway-not-granted":
       return "declined";
     case "store-not-installed":
+    case "lasting-key-absent":
     case "not-installed":
     case "keyholder-absent":
       return "not_installed";

@@ -5,7 +5,8 @@
 // main program. A provider is a row of data, and so is each door where one takes a key. By the same address it takes
 // two keys that no connection holds: an API key for the installation's gateway, which it puts in Cloudflare's store and
 // keeps nowhere; and the key of one test of an AI, which it holds for that test alone and adds to the tester's calls.
-// It tells the account's gateway of the address of an AI that the team brings, without which the gateway adds no key to
+// And the team's one lasting key to its own Cloudflare account, which it keeps: by that alone it stores a pasted key.
+// By it too it tells the account's gateway of the address of an AI that the team brings, without which the gateway adds no key to
 // a call there, and takes that away again. Where a provider has a program of its own, the keyholder starts and runs it
 // for each member's sign-in, by the code of `fleet/provider-programs`, which it bundles; it keeps that sign-in between
 // the program's runs, takes the code its page gave or the key the program runs by, and is the program's one way to its
@@ -338,11 +339,14 @@ export type Disconnected = {
 export type KeyBegun = { readonly ok: true; readonly lapsesAt: string; readonly give: GiveForm };
 
 /** What the browser brings to the main program, in the address's query, once a key was sent by a form: the place or the
- *  test it was for, and that it was `given` or a `refused` code. It is no proof that a key is there, since anyone may
- *  write an address: `keyHeld` tells of a place, and a test goes on by itself. A ticket that is not the keyholder's
- *  names neither, and comes as `Returned` has it, with no connection. */
-export type KeyReturned = ({ readonly place: StorePlace } | { readonly test: TestName }) &
-  ({ readonly given: "true" } | { readonly refused: KeyGiveCode });
+ *  test it was for, or that it was the team's lasting key; and that it was `given` or a `refused` code. It is no proof
+ *  that a key is there, since anyone may write an address: `keyHeld` tells of a place, `lastingKey` of the lasting key,
+ *  and a test goes on by itself. A ticket that is not the keyholder's names neither a place nor a test, and comes as
+ *  `Returned` has it, with no connection. */
+export type KeyReturned =
+  | (({ readonly place: StorePlace } | { readonly test: TestName }) &
+      ({ readonly given: "true" } | { readonly refused: KeyGiveCode }))
+  | ({ readonly lasting: "true" } & ({ readonly given: "true" } | { readonly refused: LastingGiveCode }));
 
 /** Why nothing came of a key that was sent. */
 export type KeyGiveCode =
@@ -354,6 +358,8 @@ export type KeyGiveCode =
   | "token-malformed"
   /** The place holds a key already, and keeps it. */
   | "place-taken"
+  /** The team's lasting key ended or was taken away since the form was begun. The ticket still serves. */
+  | LastingKeyAbsent
   /** The ticket still serves. */
   | StoreCode;
 
@@ -361,22 +367,85 @@ export type KeyGiveCode =
 export type PlaceMalformed = "place-malformed";
 /** The provider's name is not in the form `GatewayProvider` has. */
 export type GatewayProviderMalformed = "gateway-provider-malformed";
-/** This installation gave the keyholder no leave to use the store (`KEY_STORE`). */
+/** This installation has no gateway to keep a key for (`KEY_STORE`). */
 export type StoreNotInstalled = "store-not-installed";
 
 /** Why the store did not do what was asked. */
 export type StoreCode =
   /** Cloudflare did not answer, or not in a way it documents. A key that was sent may be in the store: `keyHeld` tells. */
   | "store-unavailable"
-  /** Cloudflare refused: the credential is ended or lacks leave, the gateway or store is not there, or the store is full.
-   *  It is the installation's to mend. */
+  /** Cloudflare refused: the lasting key lacks a right, the gateway or its store is not there, the gateway does not know
+   *  the provider, or the store is full. The team mends it at Cloudflare. */
   | "store-refused";
+
+// ---- the team's lasting key ----
+
+/** The team has given no lasting key, or the one it gave has ended. */
+export type LastingKeyAbsent = "lasting-key-absent";
+
+/** Where the team's lasting key to its own Cloudflare account stands, and never the key, any part of it, its id or its
+ *  length: this installation has no gateway, so none is of use; none was given; it is held; or it ended, and a new one
+ *  is to be given. While a new one is awaited the state is that of the one before.
+ *
+ *  `name` is what the key was to be called at Cloudflare, by which a person finds it there; `since` when it was given;
+ *  `endsAt` when it ends by its own terms, `null` for never. `gateways` says what it reached as it was given: `every`
+ *  gateway of the account, or this installation's `one`, and then `tellGateway` and `forgetAtGateway` are refused. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+export type LastingKeyState =
+  | { readonly state: "no-gateway" }
+  | { readonly state: "none" }
+  | {
+      readonly state: "held";
+      readonly name: string;
+      readonly since: string;
+      readonly endsAt: string | null;
+      readonly gateways: "every" | "one";
+    }
+  | { readonly state: "ended"; readonly name: string; readonly why: LastingKeyEnd };
+
+/** Why the lasting key serves no more. AI keys stored before it ended go on serving, since the gateway has them. */
+export type LastingKeyEnd =
+  /** Cloudflare takes it no more: it was deleted, turned off or replaced there. */
+  | "refused"
+  /** It reached the end it was made with. */
+  | "lapsed"
+  /** What is held does not open: the keyholder's sealing key was changed. */
+  | "unreadable";
+
+/** The giving of a lasting key begun. `pages` are Cloudflare's own page on which the account's keys are made, for the key
+ *  that reaches `every` gateway and for the one that reaches `one`. The name is filled in there. A right is chosen there
+ *  already only where the release knows Cloudflare's id for it, and the one over a single gateway never is: so whoever
+ *  gives the page to a person also says which rights to choose (`WorkerConfiguration`). `gateway` is this
+ *  installation's, as Cloudflare lists it, and `name` what the key is to be called. */
+export type LastingKeyBegun = KeyBegun & {
+  readonly pages: { readonly every: string; readonly one: string };
+  readonly gateway: string;
+  readonly name: string;
+};
+
+/** Why a lasting key that was sent is not kept. One held before serves on. */
+export type LastingGiveCode =
+  /** Nothing waits for it: the ticket is not one of the keyholder's or was used, a later one took its place, or the key
+   *  was taken away meanwhile. */
+  | "ticket-unknown"
+  /** The time to send it ran out. */
+  | "ticket-lapsed"
+  /** What was given cannot be a key, by the rule tokens have. This ticket still serves, as with each code below. */
+  | "token-malformed"
+  /** It is no working key of the account this installation is in: another account's, a person's own, or one that ended. */
+  | "key-not-accepted"
+  /** It may not change the account's store of secrets. */
+  | "no-right-to-store"
+  /** It may not change this installation's gateway. */
+  | "no-right-to-gateway"
+  /** As for an AI key, `store-refused` being a refusal for another cause than a right. */
+  | StoreCode;
 
 // ---- what the gateway is told of a team's own AI ----
 
 /** The name is not in the form `OwnAiName` has. */
 export type OwnAiNameMalformed = "own-ai-name-malformed";
-/** The team did not grant the permission this takes, or took it back: the credential lacks `AI Gateway Write` over the
+/** The team did not grant the permission this takes, or took it back: its lasting key lacks `AI Gateway Write` over the
  *  account. An administrator does the step in Cloudflare's dashboard. */
 // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export type GatewayNotGranted = "gateway-not-granted";
@@ -386,8 +455,7 @@ export type GatewayCode =
   /** Cloudflare did not answer, or not in a way it documents. It may have done what was asked: asked again under the same
    *  name, it is found done, or is done. */
   | "gateway-unavailable"
-  /** Cloudflare refused for another cause than the permission: the credential is ended, or it takes no more or not this.
-   */
+  /** Cloudflare refused for another cause than the permission: it takes no more, or not this. */
   | "gateway-refused";
 /** What stands at the gateway under the name is not what would be told: somebody has changed its address there, or
  *  turned it off. It is left as it is. */
@@ -510,7 +578,7 @@ export type SettingName =
   | "CLIENT_SECRETS"
   | "CONNECTIONS"
   | "KEY_STORE"
-  | "KEY_STORE_TOKEN"
+  | "LASTING_KEYS"
   | "PLACES"
   | "PROGRAM_SIGN_INS"
   | "REGISTRATIONS"
@@ -543,7 +611,8 @@ export type Unanswered =
 export type Refused<Code extends string> = { readonly ok: false; readonly code: Code };
 
 /** What a running keyholder says of itself: its build, as it was installed (`null` when it was given none); each provider
- *  it serves, with the ways this installation can take its token; and whether it can put a key in the gateway's store. */
+ *  it serves, with the ways this installation can take its token; and whether it can put a key in the gateway's store now, for which it
+ *  needs the team's lasting key. */
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 export type KeyholderVersion = {
   readonly ok: true;
@@ -612,25 +681,31 @@ export type Keyholder = {
   /** Begins the giving of an API key to the gateway's store: the form by which the browser of the person who has the key
    *  sends it, to be kept at `place` as a key of the gateway's `provider`. The keyholder passes it to Cloudflare as it
    *  comes and keeps nothing of it. Nothing is put in the store before the form is sent, and a form not sent within 15
-   *  minutes lapses by itself. A place takes one key. */
+   *  minutes lapses by itself. A place takes one key. It takes the team's lasting key, as do the four after it. */
   // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
   readonly beginKey: (request: {
     readonly place: StorePlace;
     readonly provider: GatewayProvider;
-  }) => Promise<KeyBegun | Refused<PlaceMalformed | GatewayProviderMalformed | StoreNotInstalled> | Unanswered>;
+  }) => Promise<
+    KeyBegun | Refused<PlaceMalformed | GatewayProviderMalformed | StoreNotInstalled | LastingKeyAbsent> | Unanswered
+  >;
 
   /** Whether the gateway has a key at a place, one entered in Cloudflare's own dashboard under that alias among them. */
   readonly keyHeld: (
     place: StorePlace,
   ) => Promise<
-    { readonly ok: true; readonly held: boolean } | Refused<PlaceMalformed | StoreNotInstalled | StoreCode> | Unanswered
+    | { readonly ok: true; readonly held: boolean }
+    | Refused<PlaceMalformed | StoreNotInstalled | LastingKeyAbsent | StoreCode>
+    | Unanswered
   >;
 
   /** Empties a place in the gateway and in the store. One that is empty answers alike. A form still open for it may bring
    *  a key afterwards, until it lapses. */
   readonly dropKey: (
     place: StorePlace,
-  ) => Promise<{ readonly ok: true } | Refused<PlaceMalformed | StoreNotInstalled | StoreCode> | Unanswered>;
+  ) => Promise<
+    { readonly ok: true } | Refused<PlaceMalformed | StoreNotInstalled | LastingKeyAbsent | StoreCode> | Unanswered
+  >;
 
   /** Tells the account's gateway of an AI the team brings, as a custom provider called `name`, turned on, for the
    *  scheme and host of `address` alone, with its port where it names one: the rest of an address is asked for call by
@@ -646,7 +721,13 @@ export type Keyholder = {
   }) => Promise<
     | { readonly ok: true; readonly gateway: GatewayProvider }
     | Refused<
-        OwnAiNameMalformed | AddressNotPublic | StoreNotInstalled | GatewayNotGranted | GatewayCode | GatewayChanged
+        | OwnAiNameMalformed
+        | AddressNotPublic
+        | StoreNotInstalled
+        | LastingKeyAbsent
+        | GatewayNotGranted
+        | GatewayCode
+        | GatewayChanged
       >
     | Unanswered
   >;
@@ -661,9 +742,27 @@ export type Keyholder = {
     name: OwnAiName,
   ) => Promise<
     | { readonly ok: true }
-    | Refused<OwnAiNameMalformed | StoreNotInstalled | GatewayNotGranted | GatewayCode>
+    | Refused<OwnAiNameMalformed | StoreNotInstalled | LastingKeyAbsent | GatewayNotGranted | GatewayCode>
     | Unanswered
   >;
+
+  /** Where the team's lasting key stands, without asking Cloudflare: that it was deleted there shows once a use of it was
+   *  refused. */
+  readonly lastingKey: () => Promise<({ readonly ok: true } & LastingKeyState) | Unanswered>;
+
+  /** Begins the giving of the team's lasting key: the pages it is made on, and the form by which the browser of the
+   *  administrator who made it sends it. A form begun earlier serves no more, and one not sent within 15 minutes lapses.
+   *  The key held serves until a new one is kept. One is kept only once Cloudflare has said that it is a working key of
+   *  this installation's own account that may change the store and the gateway; where the account has no store one is
+   *  made, and where the gateway reads none it is given the account's. Called only for an administrator, since the key
+   *  is the whole team's. */
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  readonly beginLastingKey: () => Promise<LastingKeyBegun | Refused<StoreNotInstalled> | Unanswered>;
+
+  /** Forgets the lasting key and any form begun for one. It stays a key at Cloudflare until a person deletes it there,
+   *  which the keyholder has no right to do. AI keys stored before go on serving; none can be stored, looked for or
+   *  taken away until another is given. */
+  readonly dropLastingKey: () => Promise<{ readonly ok: true } | Unanswered>;
 
   /** Begins the giving of the key for one test, bound from now to the one address the test's calls go to and to how they
    *  carry it. The key is kept, sealed, from when it is given until the test ends (`endTest`, or the tester's own `end`),
@@ -693,24 +792,23 @@ export const keyholder: (binding: KeyholderBinding | null | undefined) => Keyhol
 export type Registration =
   { readonly by: "client"; readonly client: string } | { readonly by: "self"; readonly name: string };
 
-/** Where the installation's gateway and the account's Secrets Store are, as the `KEY_STORE` setting gives it. None of it
- *  is secret. */
-export type KeyStoreAt = { readonly account: string; readonly gateway: string; readonly store: string };
+/** The installation's account and its gateway, as the `KEY_STORE` setting gives them. Neither is secret. They come from
+ *  the installer and never from the lasting key, so a key of another account can't have the team's AI keys sent there. */
+export type KeyStoreAt = { readonly account: string; readonly gateway: string };
 
 /** What an installation of the keyholder sets.
  *
  *  Secrets, each a secret of the keyholder's own Worker and bound to nothing else: `sealingKey`, 32 random characters
- *  or more; `clientSecrets`, a JSON object of client secrets by provider, only where a provider issued one; and
- *  `keyStoreToken`, the credential below.
+ *  or more; and `clientSecrets`, a JSON object of client secrets by provider, only where a provider issued one.
  *
  *  Settings: `address`, the keyholder's own public `https` origin; `returnTo`, the main program's address to which a
  *  browser is sent on; `registrations`, a JSON object of `Registration` by provider; `keyStore`, a `KeyStoreAt` as
- *  JSON; `version`, the build. `keyStore` and `keyStoreToken` are given both or neither: with neither, no key is put in
- *  the gateway's store, the gateway is told of no AI, and all else works.
+ *  JSON, wherever the installation has a gateway; `version`, the build. Without `keyStore` no key is put in the gateway's
+ *  store, the gateway is told of no AI, and all else works.
  *
  *  `connections` binds the Durable Object class `connectionClass`, `testKeys` the class `testKeyClass`, `places` the
- *  class `placeClass`, which stores nothing and sees that a place is given one key at a time, and `programSignIns` the
- *  class `programSignInClass`. The main program's binding, and that of the assistant's worker, name the entrypoint
+ *  class `placeClass`, which stores nothing and sees that a place is given one key at a time, `lastingKeys` the class
+ *  `lastingKeyClass`, and `programSignIns` the class `programSignInClass`. The main program's binding, and that of the assistant's worker, name the entrypoint
  *  `entrypoint`, which answers this package's client and that of `fleet/provider-programs`; the AI tester's names
  *  `testerEntrypoint`. Every class named here is bound to the keyholder and to no other program of the account: an
  *  object takes what reaches it as checked already, so whoever had such a binding could start a container. Nothing
@@ -729,34 +827,37 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string; r
  *  the server behind it. `cpuMs` is the CPU limit of one invocation, `null` for the platform's own; `schedules` are
  *  cron lines, of which it has none.
  *
- *  `keyStoreToken` is a token of the account's own (not a person's) with two permissions: `AI Gateway Write`, which is
- *  over every AI gateway in the account, and `Secrets Store Write`, which cannot be narrowed to one store or secret.
- *  The first is so wide because an AI the team brings is told to the gateway as a custom provider, which is the whole
- *  account's: a permission for one gateway makes and deletes none. A team may keep to the narrower one in its place,
- *  `Individual AI Gateway Write` for the one gateway `keyStore` names: `tellGateway` and `forgetAtGateway` then answer
- *  `gateway-not-granted`, an administrator does that step in Cloudflare's dashboard, and all else works. Whoever asks a
- *  team for the token says how far it reaches, and that the wider one may be declined.
+ *  The lasting key is no setting: the installer never has it, and an administrator gives it by a form (`beginLastingKey`).
+ *  It is a token of the account's own (not a person's, so it outlasts whoever made it) with two permissions over the
+ *  entire account, which Cloudflare's form calls "AI Gateway" and "Secrets Store", each with "Edit"; its reference calls
+ *  them `AI Gateway Write` and `Secrets Store Write`. The second cannot be narrowed to one store or secret. The first is
+ *  over every AI gateway in the account, because an AI the team brings is told to the gateway as a custom provider, which
+ *  is the whole account's: a permission for one gateway makes and deletes none. A team may keep to the narrower one in
+ *  its place, "Individual AI Gateway" with "Write" for the one gateway `keyStore` names: `tellGateway` and
+ *  `forgetAtGateway` then answer `gateway-not-granted`, an administrator does that step in Cloudflare's dashboard, and all
+ *  else works. Whoever asks a team for the key says how far it reaches, and that the wider one may be declined.
  *
- *  With either, the token can read no secret of the store and deploy nothing; with the narrower one it can make no call
+ *  With either, the key can read no secret of the store and deploy nothing; with the narrower one it can make no call
  *  through a gateway either. Whoever took it with the narrower one could replace or delete any secret in the account's
  *  store, change or delete that gateway, and read what its logs hold. Whoever took it with the wider one could do so
  *  with every AI gateway in the account, whose logs may hold what was asked and answered; spend the provider keys kept
  *  with any of them, by what Cloudflare says of such a token; and send any custom provider's calls to another address,
- *  or read the headers it sends, which may hold a credential. So it is given to the keyholder alone, which uses what
- *  the wider permission adds for those two requests and nothing else; the main program can reach through the keyholder
- *  only places and names it drew itself; and what calls say is kept out of the logs of the installation's own gateway.
- *  Without it a key would pass through the main program, or be entered in Cloudflare's dashboard, which stays open to a
- *  team that will not give it.
+ *  or read the headers it sends, which may hold a credential. So the keyholder alone has it, and uses what the wider
+ *  permission adds for those two requests, and to look up the id of a custom provider where the gateway names its
+ *  secrets by ids; the main program can reach through the keyholder only places and names it drew itself; and what calls
+ *  say is kept out of the logs of the installation's own gateway. Without it no pasted AI key can be used, not one that a
+ *  person enters in Cloudflare's dashboard either, since nobody could look whether it is there.
  *
  *  What Cloudflare's secrets do here, and do not. They keep the sealing key: encrypted, shown to nobody once set, given
  *  only to this program. They keep a pasted API key, which the gateway itself adds to each call. They cannot keep the
  *  tokens of connections: each secret is bound to a program by a deployment, and the account's store holds 100, while
  *  these tokens are one for each person and some change every hour; nor a test's key, which the tester could then read;
- *  nor the files a provider's own program keeps its sign-in in, which it writes anew as it renews it. So each is kept
+ *  nor the files a provider's own program keeps its sign-in in, which it writes anew as it renews it; nor the lasting
+ *  key, since nothing that runs here may deploy. So each is kept
  *  sealed under that key in the keyholder's own storage, and is in the open only in its memory, while it is used.
  *  Whoever can deploy to the account could deploy a program that is given the key: that is the second of
  *  `keyholderLimits`. With the key changed or lost no token opens, and each account is connected again. An erased token
- *  or test's key stays, still sealed, in the platform's own recovery copies of the storage for up to 30 days. */
+ *  or key stays, still sealed, in the platform's own recovery copies of the storage for up to 30 days. */
 // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export type WorkerConfiguration = {
   readonly entrypoint: string;
@@ -767,6 +868,8 @@ export type WorkerConfiguration = {
   readonly testKeyClass: string;
   readonly places: "PLACES";
   readonly placeClass: string;
+  readonly lastingKeys: "LASTING_KEYS";
+  readonly lastingKeyClass: string;
   readonly programSignIns: "PROGRAM_SIGN_INS";
   readonly programSignInClass: string;
   readonly programs: "PROGRAMS";
@@ -780,7 +883,6 @@ export type WorkerConfiguration = {
   readonly returnPath: string;
   readonly registrations: "REGISTRATIONS";
   readonly keyStore: "KEY_STORE";
-  readonly keyStoreToken: "KEY_STORE_TOKEN";
   readonly version: "VERSION";
   readonly invocationLogs: false;
   readonly cpuMs: number | null;

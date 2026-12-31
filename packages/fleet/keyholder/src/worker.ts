@@ -2,7 +2,7 @@
 // `MainProgram` through their bindings, the AI tester `Tester` through its own, and a provider's own program in its
 // container `ProgramDoor`; nothing outside the account can reach any of them. The public address reaches the default
 // export, which takes only what a browser brings. `Connection` is each connection's own object, `TestKey` that of each test's key, and
-// `Place` that of each place in the gateway's store. A sign-in in a provider's own program has two: `ProgramSignIn` keeps
+// `Place` that of each place in the gateway's store, `LastingKey` that of the team's key to its Cloudflare account. A sign-in in a provider's own program has two: `ProgramSignIn` keeps
 // it, and `ProgramContainer` has the container the program runs in.
 
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
@@ -23,12 +23,14 @@ import type {
   ConnectionObject,
   Deps,
   Installed,
+  LastingKeyObject,
   Outside,
   PlaceObject,
   ProgramSignInObject,
   TestKeyObject,
 } from "./deps.ts";
 import { placeOver } from "./key-store.ts";
+import { lastingKeyOver } from "./lasting-key.ts";
 import { machineOf } from "./machine.ts";
 import { answerMainProgram } from "./main-program.ts";
 import { answerProgram, keepingOver } from "./program-door.ts";
@@ -45,6 +47,7 @@ export type Env = GivenSettings & {
   readonly CONNECTIONS?: DurableObjectNamespace<Connection>;
   readonly TEST_KEYS?: DurableObjectNamespace<TestKey>;
   readonly PLACES?: DurableObjectNamespace<Place>;
+  readonly LASTING_KEYS?: DurableObjectNamespace<LastingKey>;
   readonly PROGRAM_SIGN_INS?: DurableObjectNamespace<ProgramSignIn>;
   readonly PROGRAM_CONTAINERS?: DurableObjectNamespace<ProgramContainer>;
   /** The providers' own programs whose images were installed, as a JSON object of each one's version. */
@@ -64,6 +67,9 @@ declare global {
 /** The object asked whether the class was given containers. No sign-in has this name, and nothing is kept under it. */
 const NO_SIGN_IN = "no-sign-in";
 
+/** The one object that keeps the team's key to its Cloudflare account. */
+const THE_LASTING_KEY = "lasting-key";
+
 const random = (length: number): Bytes => crypto.getRandomValues(new Uint8Array(length));
 
 const outside: Outside = {
@@ -73,8 +79,8 @@ const outside: Outside = {
 };
 
 function depsOf(env: Env): Deps {
-  const { CONNECTIONS, TEST_KEYS, PLACES, PROGRAM_SIGN_INS } = env;
-  const lacking = (["CONNECTIONS", "TEST_KEYS", "PLACES", "PROGRAM_SIGN_INS"] as const).find(
+  const { CONNECTIONS, TEST_KEYS, PLACES, LASTING_KEYS, PROGRAM_SIGN_INS } = env;
+  const lacking = (["CONNECTIONS", "TEST_KEYS", "PLACES", "LASTING_KEYS", "PROGRAM_SIGN_INS"] as const).find(
     (name) => env[name] === undefined,
   );
   const installed: Installed =
@@ -94,6 +100,10 @@ function depsOf(env: Env): Deps {
     place(name) {
       if (PLACES === undefined) throw new Error("no place is reached before the settings are checked");
       return PLACES.get(PLACES.idFromName(name)) as unknown as PlaceObject;
+    },
+    lastingKey() {
+      if (LASTING_KEYS === undefined) throw new Error("no key is reached before the settings are checked");
+      return LASTING_KEYS.get(LASTING_KEYS.idFromName(THE_LASTING_KEY)) as unknown as LastingKeyObject;
     },
     programSignIn(name) {
       if (PROGRAM_SIGN_INS === undefined) throw new Error("no sign-in is reached before the settings are checked");
@@ -222,13 +232,47 @@ export class Place extends DurableObject<Env> implements PlaceObject {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    const installed = settingsOf(env, random);
+    const { installed, lastingKey } = depsOf(env);
     if (!installed.ok) throw new Error(`a place was reached without ${installed.setting}`);
-    this.#place = placeOver(outside, installed.settings.keyStore);
+    const { keyStore, sealer } = installed.settings;
+    this.#place = placeOver({ ...outside, at: keyStore, sealer, lastingKey });
   }
 
   give(ticket: Fields, key: string) {
     return this.#place.give(ticket, key);
+  }
+}
+
+/** The object of the team's key to its Cloudflare account. It is reached only through this program's own doors, and answers
+ *  no key opened. */
+export class LastingKey extends DurableObject<Env> implements LastingKeyObject {
+  readonly #kept: LastingKeyObject;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    const installed = settingsOf(env, random);
+    if (!installed.ok) throw new Error(`the team's key was reached without ${installed.setting}`);
+    const { keyStore: at, sealer } = installed.settings;
+    this.#kept = lastingKeyOver(ctx.storage, { at, sealer, random, ...outside });
+  }
+
+  begin() {
+    return this.#kept.begin();
+  }
+  give(ticket: string, key: string) {
+    return this.#kept.give(ticket, key);
+  }
+  state() {
+    return this.#kept.state();
+  }
+  lend() {
+    return this.#kept.lend();
+  }
+  doubt(serial: string) {
+    return this.#kept.doubt(serial);
+  }
+  drop() {
+    return this.#kept.drop();
   }
 }
 

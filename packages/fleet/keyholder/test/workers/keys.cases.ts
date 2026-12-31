@@ -113,14 +113,16 @@ export const Cases = casesObject({
   },
 
   "a ticket altered, another installation's, or made for something else opens nothing": async (state) => {
-    const { main, run, give, begin, seen } = await stored(state);
+    const { main, run, give, begin, seen, now } = await stored(state);
     const { give: form } = await begin();
     const test = await main.beginTest({ test: TEST, address: CALLED, credential: "bearer" });
-    const elsewhere = await run("t".repeat(32)).main.beginKey({ place: PLACE, provider: OPENAI });
-    assert.ok(test.ok && elsewhere.ok);
-    const [says = "", mark = ""] = form.ticket.split(".");
-    const other = btoa(atob(says).replace(PLACE, OTHER)).replace(/=+$/, "");
-    for (const ticket of ["", "a.b", `${other}.${mark}`, `${form.ticket}.x`, elsewhere.give.ticket, test.give.ticket])
+    const { installed } = run("t".repeat(32)).deps;
+    assert.ok(test.ok && installed.ok);
+    const says = { place: PLACE, provider: OPENAI, lapsesAt: new Date(now() + 15 * MINUTE).toISOString() };
+    const elsewhere = await installed.settings.sealer.slip("store", says);
+    const [named = "", mark = ""] = form.ticket.split(".");
+    const other = btoa(atob(named).replace(PLACE, OTHER)).replace(/=+$/, "");
+    for (const ticket of ["", "a.b", `${other}.${mark}`, `${form.ticket}.x`, elsewhere, test.give.ticket])
       assert.deepEqual(await give({ ...form, ticket }, KEY), { refused: "ticket-unknown" });
     assert.deepEqual(await give({ ...test.give, ticket: form.ticket }, KEY), { refused: "ticket-unknown" });
     assert.equal(seen.length, 0);
@@ -167,7 +169,7 @@ export const Cases = casesObject({
     assert.equal(seen.length, 0);
   },
 
-  "a keyholder given no leave to the store says so, and takes no key for it": async (state) => {
+  "a keyholder of an installation with no gateway says so, and takes no key for one": async (state) => {
     const { main } = await worldOf(state);
     const no = refusal("store-not-installed");
     assert.deepEqual(await main.beginKey({ place: PLACE, provider: OPENAI }), no);

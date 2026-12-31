@@ -39,6 +39,9 @@ test("a copy with no keyholder is told so by every method", async () => {
   assert.deepEqual(await main.dropKey(place), absent);
   assert.deepEqual(await main.tellGateway({ name: ownAi, address: "https://ai.example/v1" }), absent);
   assert.deepEqual(await main.forgetAtGateway(ownAi), absent);
+  assert.deepEqual(await main.lastingKey(), absent);
+  assert.deepEqual(await main.beginLastingKey(), absent);
+  assert.deepEqual(await main.dropLastingKey(), absent);
   assert.deepEqual(await main.beginTest({ test: named, address: "", credential: "bearer" }), absent);
   assert.deepEqual(await main.endTest(named), absent);
   const tester = testCalls(null);

@@ -18,6 +18,7 @@ import { answerBrowser } from "../../src/browser.ts";
 import { connectionOver } from "../../src/connection.ts";
 import type { Deps } from "../../src/deps.ts";
 import { placeOver } from "../../src/key-store.ts";
+import { lastingKeyOver } from "../../src/lasting-key.ts";
 import { answerMainProgram } from "../../src/main-program.ts";
 import { answerProgram, keepingOver } from "../../src/program-door.ts";
 import { programSignInOver } from "../../src/program-sign-in.ts";
@@ -28,6 +29,7 @@ import { answerTester } from "../../src/tester.ts";
 
 export const NAME = "connection-1" as ConnectionName;
 export const TEST = "AITEST-1" as TestName;
+/** The installation's account and gateway, and the store the gateway reads. */
 export const STORE_AT = { account: "acc0", gateway: "team-gateway", store: "store0" } as const;
 export const STORE_TOKEN = "the-stand-in-of-a-token";
 /** Far ahead of the runtime's own clock, by which it would run an alarm set in the past at once. */
@@ -69,12 +71,48 @@ const EC = { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256" } as const;
 const newKeys = (kind: typeof RSA | typeof EC) =>
   crypto.subtle.generateKey(kind, true, ["sign", "verify"]) as Promise<CryptoKeyPair>;
 
+/** Storage in memory, for a second object of a case: a case has one of the runtime's. */
+export function inMemory(kept = new Map<string, unknown>()): DurableObjectStorage {
+  const storage = {
+    get: async (key: string) => kept.get(key),
+    async put(key: string | object, value?: unknown) {
+      for (const [k, v] of typeof key === "string" ? [[key, value] as const] : Object.entries(key)) kept.set(k, v);
+    },
+    delete: async (key: string) => kept.delete(key),
+    deleteAll: async () => kept.clear(),
+    setAlarm: async () => {},
+    deleteAlarm: async () => {},
+  };
+  return storage as unknown as DurableObjectStorage;
+}
+
+/** What Cloudflare says to a key that may do everything, as far as a key is tried when it is given. */
+async function toAnyKey({ url, method }: Request): Promise<Response> {
+  if (method === "DELETE") return json({ success: false }, 404);
+  const { pathname } = new URL(url);
+  const gateway = { id: STORE_AT.gateway, secret_name_format: "id", store_id: STORE_AT.store };
+  const result = pathname.endsWith("/verify")
+    ? { id: "token-1", status: "active" }
+    : pathname.endsWith(`/gateways/${STORE_AT.gateway}`)
+      ? gateway
+      : pathname.endsWith("/stores")
+        ? [{ id: STORE_AT.store }]
+        : [];
+  return json({ success: true, result });
+}
+
 /** A world whose installation has `registrations`, over a case's object. `service` stands in for Cloudflare's own service
- *  wherever a case sets no other answer (`cloudflare.ts`). */
+ *  wherever a case sets no other answer (`cloudflare.ts`). With `hasGateway` the installation has a gateway, and with
+ *  `hasStore` the team has given its lasting key to it too, `STORE_TOKEN`. */
 export async function worldOf(
   state: DurableObjectState,
   registrations: Readonly<Record<string, Registration>> = {},
-  given: { readonly secrets?: Record<string, string>; readonly hasStore?: boolean; readonly service?: Behaviour } = {},
+  given: {
+    readonly secrets?: Record<string, string>;
+    readonly hasGateway?: boolean;
+    readonly hasStore?: boolean;
+    readonly service?: Behaviour;
+  } = {},
 ) {
   let clock = START;
   let issued = 0;
@@ -175,10 +213,13 @@ export async function worldOf(
         RETURN_TO,
         REGISTRATIONS: JSON.stringify(registrations),
         CLIENT_SECRETS: JSON.stringify(given.secrets ?? {}),
-        ...(given.hasStore ? { KEY_STORE: JSON.stringify(STORE_AT), KEY_STORE_TOKEN: STORE_TOKEN } : {}),
+        ...(given.hasGateway || given.hasStore ? { KEY_STORE: JSON.stringify(STORE_AT) } : {}),
       },
       random,
     );
+
+  /** What the object of the team's lasting key keeps. */
+  const lastingKept = new Map<string, unknown>();
 
   /** The program over the case's object, as one run of it. A later run finds what an earlier one kept. */
   function run(sealingKey = "s".repeat(32)) {
@@ -202,6 +243,10 @@ export async function worldOf(
       later: (promise) => work.push(promise),
     });
     const programSignIn = programSignInOver(state.storage, { sealer: settled.settings.sealer, now: () => clock });
+    const { keyStore: at, sealer } = settled.settings;
+    const lastingOver = (reached: typeof outside) =>
+      lastingKeyOver(inMemory(lastingKept), { at, sealer, random, ...reached });
+    const lasting = lastingOver(outside);
     const places = new Map<string, ReturnType<typeof placeOver>>();
     const deps: Deps = {
       providers,
@@ -216,10 +261,11 @@ export async function worldOf(
         return testKey;
       },
       place: (name) => {
-        const place = places.get(name) ?? placeOver(outside, settled.settings.keyStore);
+        const place = places.get(name) ?? placeOver({ ...outside, at, sealer, lastingKey: () => lasting });
         places.set(name, place);
         return place;
       },
+      lastingKey: () => lasting,
       programSignIn: () => programSignIn,
       ...outside,
     };
@@ -228,9 +274,14 @@ export async function worldOf(
     const host = keepingOver(deps);
     /** What the container of a program is answered. */
     const out = (program: string, request: Request) => answerProgram(deps, program, request);
-    return { deps, kept, testKey, main, tester, host, out };
+    return { deps, kept, testKey, main, tester, host, out, lastingOver };
   }
-  const { deps, kept, testKey, main, tester, host, out } = run();
+  const { deps, kept, testKey, main, tester, host, out, lastingOver } = run();
+  if (given.hasStore) {
+    const lasting = lastingOver({ fetch: toAnyKey, limit: () => new AbortController().signal, now: () => clock });
+    const { ticket } = await lasting.begin();
+    assert.deepEqual(await lasting.give(ticket, STORE_TOKEN), { ok: true });
+  }
 
   /** Sends the browser to the keyholder, and returns what it then brings the main program. */
   async function browse(
@@ -260,6 +311,7 @@ export async function worldOf(
     identity,
     work,
     waits,
+    lastingKept,
     browse,
     /** Makes the provider answer the next requests so, one each. */
     next: (...answers: Behaviour[]) => behaviours.push(...answers),
