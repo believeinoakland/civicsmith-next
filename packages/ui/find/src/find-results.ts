@@ -64,7 +64,7 @@ import {
   waysFrom,
   withWords,
 } from "./parts.ts";
-import { type Called, calledIn, openedAs, recordSaid } from "./records-said.ts";
+import { type Called, calledIn, openedAs, recordMarks, recordSaid } from "./records-said.ts";
 
 /** One thing found, as a row and as what holding it names. */
 type Hit = { readonly row: RowParts & { readonly key: string; readonly pick: View }; readonly thing: Thing };
@@ -253,6 +253,7 @@ export function hitsOf(answer: Found, lane: Searched, names: Called): readonly H
               letter === null || grade === null
                 ? tag("screen.find.ungraded")
                 : gradeMark({ scale: grade.scale, letter }),
+              ...recordMarks(found),
               untold(found.undetermined.map(asText)),
             ),
             end: followed(key, waysFrom([exploring(id), "subject", "screen.find.explore"])),
@@ -502,7 +503,7 @@ export const warned = (warning: Warning): View =>
 
 /** That nothing held all of the words, so that any of them was looked for. */
 // canon:k8nvg1 — When all the words find nothing, the any-of-them reading is run and the answer says so
-export function widened({ allFoundNone, lanes, tally }: Found, lookOn: () => void): View | null {
+export function widened({ allFoundNone, lanes, tally, unread }: Found, lookOn: () => void): View | null {
   if (allFoundNone === null) return null;
   // Text that nobody has read may hold all of them, and is in no part that a further look reaches.
   const { cut } = allFoundNone;
@@ -522,7 +523,7 @@ export function widened({ allFoundNone, lanes, tally }: Found, lookOn: () => voi
       said(
         lanes.some((lane) => lane.searched && lane.hits.length > 0)
           ? "screen.find.any-of-them"
-          : isInPart({ lanes, tally })
+          : isInPart({ lanes, tally, unread })
             ? "screen.find.nor-any-so-far"
             : "screen.find.nor-any-of-them",
       ),
@@ -547,9 +548,12 @@ type Tally = NonNullable<Found["tally"]>;
 /** Whether some text of the documents looked in was not searched, so that what wasn't found may stand in it. */
 // canon:5bp3ng — Absence at one level is not evidence of absence at the next
 const lacksText = (tally: Found["tally"]): boolean => tally !== null && !tally.allSearched;
-/** Whether something that was asked was not looked through, or could not be read. */
-const isInPart = ({ lanes, tally }: Pick<Found, "lanes" | "tally">): boolean =>
-  lacksText(tally) || lanes.some((lane) => (lane.searched ? lane.looked === "bounded" : lane.not.why === "unreadable"));
+/** Whether something that was asked was not looked through, could not be read, or changed too lately to be in the
+ *  answer. */
+const isInPart = ({ lanes, tally, unread }: Pick<Found, "lanes" | "tally" | "unread">): boolean =>
+  unread ||
+  lacksText(tally) ||
+  lanes.some((lane) => (lane.searched ? lane.looked === "bounded" : lane.not.why === "unreadable"));
 
 type Counted = "whole" | "part" | "underway" | "not-yet" | "none" | "held" | "uncaptured" | "undetermined" | "better";
 /** How the text of the documents looked in stands: each count apart, and never a proportion. */
@@ -606,7 +610,10 @@ export function covered(answer: Found, counting: { readonly on: boolean; readonl
             words: strong(said(codeWord("dimension", level))),
             beneath: line(
               said(codeWord("find", came)),
-              came === "none" ? said(whole ? "screen.find.none-whole" : "screen.find.none-in-part") : null,
+              // Where there is no document to look in, nothing was looked through.
+              came === "none" && !(level === "content" && tally?.inScope === 0)
+                ? said(whole ? "screen.find.none-whole" : "screen.find.none-in-part")
+                : null,
               level === "internet" ? said("screen.find.not-the-internet") : null,
             ),
             says: level === "content" && tally !== null ? textRead(tally) : null,

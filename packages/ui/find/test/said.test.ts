@@ -106,6 +106,8 @@ test("that nothing matches, or holds all of the words, is said only where all te
   const widened = (all: boolean) => searched(answer(all, { joined: "any", allFoundNone: { cut: [] } }));
   assert.ok(widened(true).says("screen.find.none-of-all") && widened(true).says("screen.find.nor-any-of-them"));
   assert.ok(widened(false).says("screen.find.none-of-all-so-far") && widened(false).says("screen.find.nor-any-so-far"));
+  const late = searched(answer(true, { unread: true }));
+  assert.ok(late.says("screen.find.nothing-so-far") && !late.says("screen.find.nothing"));
   // No further look reaches text that nobody has read.
   assert.ok(!widened(false).says("screen.find.look-on-for-all"));
 });
@@ -129,6 +131,15 @@ test("a record found is said by what a member needs of it, and leads to its own 
   const names = yes([{ id: "ENT-1", label: "Dray and Sons", kind: "institution" }]);
   const { has } = searched(answer(true, { lanes }), [names]);
   assert.ok(has("Dray and Sons") && has('"event"'));
+  const marked = (...shown: readonly object[]) =>
+    searched(
+      answer(true, {
+        lanes: [lane({ lane: "ties", of: "records", hits: [{ key: "r", found: { ...found, shown } }] })],
+      }),
+    );
+  const machine = marked({ part: "inferred", value: true }, { part: "stale", value: AT });
+  assert.ok(machine.says("mark.origin.machine.name") && machine.says("screen.document.given-no-longer"));
+  assert.ok(!marked({ part: "inferred", value: false }).says("mark.origin.machine.name"));
   for (const kept of ["America/Halifax", "2026-12-31T20:50:42.763Z", '"ann"', '"ENT-1"']) assert.ok(!has(kept), kept);
 });
 
@@ -143,12 +154,29 @@ test("each part of the record has a name of its own", () => {
 // canon:r36beb — "Find in this", and browse
 test("the team's questions are listed by their keeper, and a list of what is held says that it has none of them", () => {
   const question = {
-    ...{ question: "INQ-1", words: "Was it voted on?", state: "open", origin: "asked", askedBy: "bo", at: AT },
+    ...{
+      question: "INQ-1",
+      words: "Was it voted on?",
+      state: "open",
+      origin: { from: "member" },
+      askedBy: "bo",
+      at: AT,
+    },
     ...{ limited: false, about: [], claim: null, published: false },
   };
   const given = { asked: yes({ items: [question], next: null }) };
   const listed = drawn(find, { memory: { kind: "inquiry" }, readings: given });
   assert.ok(listed.has("Was it voted on?") && listed.says("screen.find.browse-questions"));
+  assert.ok(listed.says("screen.find.asked") && !listed.says("mark.origin.machine.name"));
+  // One that the machine raised is never said to be asked by anybody, and a project's are said to be its own alone.
+  const origin = { from: "machine", instances: [], more: false, why: null, takenUp: null };
+  const raised = drawn(find, {
+    subject: "PROJ-1",
+    memory: { kind: "inquiry" },
+    readings: { asked: yes({ items: [{ ...question, origin, askedBy: null, state: "surfaced" }], next: null }) },
+  });
+  assert.ok(raised.says("screen.question.surfaced") && raised.says("mark.origin.machine.name"));
+  assert.ok(raised.says("screen.find.browse-questions-drawn") && !raised.says("screen.find.asked"));
   // What the list can't be narrowed by is said, and never that there is none.
   const only = { is: "watched", since: null };
   const narrowed = drawn(find, { memory: { kind: "inquiry", only }, readings: given });

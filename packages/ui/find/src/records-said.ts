@@ -1,7 +1,20 @@
 // A record that a search found, said by what a member needs of it: what it is of, who and when, and never how the program
 // keeps it.
 
-import { type Ask, called, day, each, look, moment, type Reading, said, type View } from "@civicsmith/ui-shell";
+import {
+  type Ask,
+  called,
+  day,
+  each,
+  look,
+  moment,
+  origin,
+  type Reading,
+  said,
+  strong,
+  undetermined,
+  type View,
+} from "@civicsmith/ui-shell";
 import type { Found, FoundNamed, Searched } from "./find-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { laneNamed, valueShown } from "./parts.ts";
@@ -11,13 +24,13 @@ export type FoundRecord = Extract<Searched, { readonly of: "records" }>["hits"][
 export type Called = ReadonlyMap<string, string>;
 
 /** What a record shows of how it was entered, worked out or is kept: its own page says it. A grade and what it cites
- *  stand beside it here. */
+ *  stand beside it here, and so does what `recordMarks` says of it. */
 const KEPT_APART: ReadonlySet<string> = new Set([
   ...["precision", "zone", "recorded", "by", "made", "made_by", "asked_by", "held_by", "stated_by", "accepted"],
   ...["engine", "method", "method_note", "counts", "machine_written", "members_only", "unpublished_at_source"],
   ...["terms_held", "versions", "declared", "adopted", "unchecked", "unchecked_why", "stood", "inferred", "role"],
   ...["grade", "parties", "capture", "connection", "legs", "surfaced", "claim", "balance_class", "debt_part"],
-  ...["payer_identifier", "payee_identifier"],
+  ...["payer_identifier", "payee_identifier", "stale", "withdrawn"],
 ]);
 /** A figure stands as its source prints it, and then not as it was read too. */
 const AS_READ: ReadonlySet<string> = new Set(["amount", "amount_low", "amount_high", "currency"]);
@@ -79,6 +92,28 @@ export function recordSaid(lane: string, found: FoundRecord, names: Called): rea
     .slice(0, NAMES);
   const all = [...shown, ...[...new Set(concerned)].map((name) => called(name))];
   return all.length === 0 ? [said(laneNamed(lane))] : all;
+}
+
+/** What a member must know of a record before they rest on it: that a machine made or read it, that it was taken back,
+ *  that its document gives it no more, and that nobody could check its place. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export function recordMarks({ shown }: Pick<FoundRecord, "shown">): readonly View[] {
+  const has = (part: string): boolean => shown.some((one) => one.part === part && one.value !== null);
+  const is = (part: string, value: string | boolean): boolean =>
+    shown.some((one) => one.part === part && one.value === value);
+  return [
+    ...(is("machine_written", true) || is("inferred", true) || is("surfaced", "yes")
+      ? [origin({ by: "machine" })]
+      : is("method", "ocr")
+        ? [origin({ by: "machine", facts: said("screen.document.machine-read") })]
+        : []),
+    ...(has("withdrawn") ? [strong(said("screen.person.is-withdrawn"))] : []),
+    ...(has("stale") ? [strong(said("screen.document.given-no-longer"))] : []),
+    ...(has("unchecked") ? [undetermined(said("screen.subject.unchecked"))] : []),
+  ];
 }
 
 /** The kind by which a screen opens a record, by the kind of its id; none is opened that has no screen of its own. */
