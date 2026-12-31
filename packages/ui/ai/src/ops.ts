@@ -52,6 +52,7 @@ type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
     | "addTeamAccount"
     | "agreeToRecipient"
     | "aiChanges"
+    | "beginKeyStore"
     | "beginSignIn"
     | "clearStop"
     | "confirmKeyEntered"
@@ -67,12 +68,14 @@ type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
     | "rankAccounts"
     | "reconnectAccount"
     | "removeAccount"
+    | "removeKeyStore"
     | "setAccountAis"
     | "setAccountUses"
     | "setExploring"
     | "setLimits"
     | "switchAccount"
     | "switchSuggestions"
+    | "teamsKeyStore"
   > &
   Pick<
     typeof catalog,
@@ -122,6 +125,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   answerRunWait: opRef("answer_run_wait"),
   answerTaken: opRef("answer_taken"),
   attendRun: opRef("attend_run"),
+  beginKeyStore: opRef("begin_ai_key_store"),
   beginSearchKey: opRef("begin_web_search_key"),
   beginSignIn: opRef("begin_ai_sign_in"),
   chooseSearch: opRef("choose_web_search"),
@@ -160,6 +164,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   reconnectAccount: opRef("reconnect_ai_account"),
   removeAccount: opRef("remove_ai_account"),
   removeCheck: opRef("remove_ai_check"),
+  removeKeyStore: opRef("remove_ai_key_store"),
   removeOwnAi: opRef("remove_own_ai"),
   removeSearchKey: opRef("remove_web_search_key"),
   requireCheck: opRef("require_ai_check"),
@@ -184,6 +189,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   switchAccount: opRef("switch_ai_account"),
   switchRetests: opRef("switch_ai_retests"),
   switchSuggestions: opRef("switch_ai_suggestions"),
+  teamsKeyStore: opRef("teams_ai_key_store"),
   teamZone: opRef("team_zone"),
   testConnection: opRef("test_connection"),
   toldOfCourt: opRef("told_of_court"),

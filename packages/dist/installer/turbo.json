@@ -3,7 +3,14 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      "env": ["CHECK_HOST"]
+      "env": ["CHECK_HOST"],
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/packages/fleet/browser/src/**",
+        "$TURBO_ROOT$/packages/fleet/browser/container/**",
+        "$TURBO_ROOT$/packages/fleet/provider-programs/src/**",
+        "$TURBO_ROOT$/packages/fleet/provider-programs/container/**"
+      ]
     }
   }
 }

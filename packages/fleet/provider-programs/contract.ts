@@ -87,12 +87,12 @@ export interface ProviderWords {
 /** One program: whose it is and its name, which are the provider's own words; the version the images here hold, `null`
  *  where it is taken from the provider when the image is built; how its sign-in ends, `null` where the program has none
  *  that can be done from another machine; whether it can be given a key in place of a sign-in (`openKey`), which is said
- *  only of a key that starts the program and is taken by no model's address; whether a call must name a model, and
- *  whether it may; the longest prompt and instructions it takes together, in bytes of UTF-8; whether its answer comes in
- *  pieces as it is made, or whole at its end; whether it states the tokens used; how its tools are off; how far its
- *  sign-in, or its key where it has no other way, its answers and its switches are known; and the provider's `words`
- *  that a member is shown before they connect, none where what was read of its terms leaves no doubt. Every program has a
- *  sign-in or takes a key. */
+ *  only of a key that starts the program and is taken by no model's address, and of Claude Code, whose provider lets no
+ *  way of signing in to it be taken away; whether a call must name a model, and whether it may; the longest prompt and
+ *  instructions it takes together, in bytes of UTF-8; whether its answer comes in pieces as it is made, or whole at its
+ *  end; whether it states the tokens used; how its tools are off; how far its sign-in, or its key where it has no other
+ *  way, its answers and its switches are known; and the provider's `words` that a member is shown before they connect,
+ *  none where what was read of its terms leaves no doubt. Every program has a sign-in or takes a key. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export interface ProgramFacts {
   readonly program: ProgramId;

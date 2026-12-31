@@ -36,7 +36,7 @@ test("a place's form, whether it holds a key and its emptying are the keyholder'
 
 test("a keyholder that refuses or does not answer is a store that can't be told of, and never an empty one", async () => {
   const down: Parts = {
-    beginKey: async () => ({ ok: false, code: "store-not-installed" }),
+    beginKey: async () => ({ ok: false, code: "keyholder-unreachable", status: null }),
     keyHeld: async () => ({ ok: false, code: "store-unavailable" }),
     dropKey: async () => ({ ok: false, code: "keyholder-unreachable", status: null }),
   };

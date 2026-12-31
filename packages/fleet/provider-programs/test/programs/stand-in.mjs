@@ -35,6 +35,7 @@ const kept = (path) =>
   path !== undefined && existsSync(join(HOME, path)) ? readFileSync(join(HOME, path), "utf8") : null;
 /** The names some take a key by, in place of a sign-in. */
 const KEYS = {
+  claude: "ANTHROPIC_API_KEY",
   "cursor-agent": "CURSOR_API_KEY",
   amp: "AMP_API_KEY",
   devin: "WINDSURF_API_KEY",
@@ -468,6 +469,11 @@ const RUNS = {
     const text = `${file ? readFileSync(file, "utf8") : ""}\n${await stdin()}`;
     await asked(text);
     const tools = text.includes("TOOL") || offers("--tools=", "--strict-mcp-config");
+    // https://code.claude.com/docs/en/errors, "Credit balance is too low"
+    if (text.includes("NO-CREDIT")) {
+      print({ type: "result", subtype: "success", is_error: true, result: "Credit balance is too low" });
+      process.exit(1);
+    }
     print(
       ...claudeLike(
         tools,

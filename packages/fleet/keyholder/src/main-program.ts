@@ -8,6 +8,9 @@ import type {
   ConnectionName,
   GatewayProviderMalformed,
   KeyBegun,
+  LastingKeyAbsent,
+  LastingKeyBegun,
+  LastingKeyState,
   OwnAiNameMalformed,
   PlaceMalformed,
   ProviderId,
@@ -23,6 +26,7 @@ import type {
 import { FORM, GIVE_PATHS } from "./browser.ts";
 import type { ConnectionObject, Deps, Lent, Settings } from "./deps.ts";
 import { emptyPlace, holdsKey, isGatewayProvider } from "./key-store.ts";
+import { byLastingKey, nameOf, pagesFor } from "./lasting-key.ts";
 import { BODY_MAX_BYTES, LAPSE_MS } from "./limits.ts";
 import { forgetOwnAi, tellOwnAi } from "./own-ai.ts";
 import { canSignIn } from "./sign-in.ts";
@@ -59,11 +63,13 @@ export async function answerMainProgram(deps: Deps, request: Request): Promise<R
   const needs = REQUESTS[name as RequestName];
   const wrong = Object.keys(needs).find((field) => !needs[field]?.(fields[field]));
   if (wrong !== undefined) return unknown(wrong);
-  if (name === "version") return answer(versionOf(deps, settings));
+  if (name === "version") return answer(await versionOf(deps, settings));
   if (name === "begin-key" || name === "key-held" || name === "drop-key")
     return answer(await ofStore(deps, settings, name, fields));
   if (name === "tell-gateway" || name === "forget-at-gateway")
     return answer(await ofOwnAi(deps, settings, name, fields));
+  if (name === "lasting-key" || name === "begin-lasting-key" || name === "drop-lasting-key")
+    return answer(await ofLastingKey(deps, settings, name));
   if (name === "begin-test" || name === "end-test") return answer(await ofTest(deps, settings, name, fields));
   const { connection } = fields;
   if (!isConnectionName(connection)) return answer(refused<ConnectionMalformed>("connection-malformed"));
@@ -92,17 +98,21 @@ const REQUESTS: Readonly<Record<RequestName, Readonly<Record<string, (value: unk
   "drop-key": { place: isText },
   "tell-gateway": { name: isText, address: isText },
   "forget-at-gateway": { name: isText },
+  "lasting-key": {},
+  "begin-lasting-key": {},
+  "drop-lasting-key": {},
   "begin-test": { test: isText, address: isText, credential: isCredential },
   "end-test": { test: isText },
 };
 
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
-function versionOf(deps: Deps, settings: Settings) {
+async function versionOf(deps: Deps, settings: Settings) {
   const served = deps.providers.map(({ id, ways, signIn }) => ({
     id,
     ways: ways.filter((way) => way === "entered" || (signIn && canSignIn(signIn, settings.registrations.get(id)))),
   }));
-  return { ok: true, build: deps.build, providers: served, keyStore: settings.keyStore !== null };
+  const keyStore = settings.keyStore !== null && (await deps.lastingKey().state()).state === "held";
+  return { ok: true, build: deps.build, providers: served, keyStore };
 }
 
 const giveForm = ({ address }: Settings, what: keyof typeof GIVE_PATHS, ticket: string) => ({
@@ -122,9 +132,11 @@ async function ofStore(
 ) {
   if (!isStorePlace(place)) return refused<PlaceMalformed>("place-malformed");
   if (settings.keyStore === null) return refused<StoreNotInstalled>("store-not-installed");
-  if (asked === "key-held") return holdsKey(deps, settings.keyStore, place);
-  if (asked === "drop-key") return emptyPlace(deps, settings.keyStore, place);
+  const by = { ...deps, sealer: settings.sealer, at: settings.keyStore };
+  if (asked === "key-held") return byLastingKey(by, (outside, at) => holdsKey(outside, at, place));
+  if (asked === "drop-key") return byLastingKey(by, (outside, at) => emptyPlace(outside, at, place));
   if (!isGatewayProvider(provider)) return refused<GatewayProviderMalformed>("gateway-provider-malformed");
+  if ((await deps.lastingKey().state()).state !== "held") return refused<LastingKeyAbsent>("lasting-key-absent");
   const lapsesAt = new Date(deps.now() + LAPSE_MS).toISOString();
   const ticket = await settings.sealer.slip("store", { place, provider, lapsesAt });
   return { ok: true, lapsesAt, give: giveForm(settings, "store", ticket) } satisfies KeyBegun;
@@ -139,12 +151,49 @@ async function ofOwnAi(
   { name, address }: Fields,
 ) {
   if (!isOwnAiName(name)) return refused<OwnAiNameMalformed>("own-ai-name-malformed");
-  const at = settings.keyStore;
+  const no = refused<StoreNotInstalled>("store-not-installed");
+  const { sealer, keyStore: at } = settings;
   if (asked === "forget-at-gateway")
-    return at === null ? refused<StoreNotInstalled>("store-not-installed") : forgetOwnAi(deps, at, name);
+    return at === null ? no : byLastingKey({ ...deps, sealer, at }, (outside, its) => forgetOwnAi(outside, its, name));
   const open = publicAddress(address as string);
   if (open === null) return refused<AddressNotPublic>("address-not-public");
-  return at === null ? refused<StoreNotInstalled>("store-not-installed") : tellOwnAi(deps, at, name, open);
+  return at === null
+    ? no
+    : byLastingKey({ ...deps, sealer, at }, (outside, its) => tellOwnAi(outside, its, name, open));
+}
+
+/** What is asked of the team's key to its Cloudflare account. */
+async function ofLastingKey(
+  deps: Deps,
+  settings: Settings,
+  asked: "lasting-key" | "begin-lasting-key" | "drop-lasting-key",
+) {
+  const its = deps.lastingKey();
+  if (asked === "drop-lasting-key") {
+    await its.drop();
+    return { ok: true } as const;
+  }
+  const { keyStore } = settings;
+  if (keyStore === null)
+    return asked === "lasting-key"
+      ? ({ ok: true, state: "no-gateway" } as const)
+      : refused<StoreNotInstalled>("store-not-installed");
+  const name = nameOf(keyStore);
+  if (asked === "lasting-key") {
+    const standing = await its.state();
+    const state: LastingKeyState = standing.state === "none" ? standing : { ...standing, name };
+    return { ok: true, ...state } as const;
+  }
+  const { ticket, lapsesAt } = await its.begin();
+  const give = giveForm(settings, "lasting", ticket);
+  return {
+    ok: true,
+    lapsesAt,
+    give,
+    pages: pagesFor(keyStore),
+    gateway: keyStore.gateway,
+    name,
+  } satisfies LastingKeyBegun;
 }
 
 /** What is asked of the key of one test. */

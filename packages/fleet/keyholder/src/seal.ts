@@ -29,12 +29,13 @@ export function bytesOf(encoded: string): Bytes | null {
 export const digestOf = async (value: string): Promise<string> =>
   base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", text.encode(value))));
 
-/** Which secret a sealed one is: one of a connection's, a test's key, or the files or the code of a sign-in in a
- *  provider's own program. It opens only as the same one of the same connection, test or sign-in. */
-export type Sealed = "access" | "rest" | "verifier" | "test-key" | "program-files" | "program-code";
-/** What a slip lets a browser give: a key for the gateway's store, a test's, or the code of a sign-in in a provider's own
- *  program or the key that program runs by. */
-export type SlipFor = "store" | "test" | "program";
+/** Which secret a sealed one is: one of a connection's, a test's key, the files or the code of a sign-in in a provider's
+ *  own program, or the team's key to its Cloudflare account. It opens only as the same one of the same connection, test,
+ *  sign-in or installation. */
+export type Sealed = "access" | "rest" | "verifier" | "test-key" | "program-files" | "program-code" | "lasting-key";
+/** What a slip lets a browser give: a key for the gateway's store, a test's, the code of a sign-in in a provider's own
+ *  program or the key that program runs by, or the team's key to its Cloudflare account. */
+export type SlipFor = "store" | "test" | "program" | "lasting";
 
 export type Sealer = {
   readonly seal: (owner: string, what: Sealed, secret: string) => Promise<string>;

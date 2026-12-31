@@ -395,6 +395,7 @@ export const ACTS = {
     "Sign in at the provider",
     "A sign-in begins with the provider. Nothing is connected until you finish it.",
   ],
+  begin_ai_key_store: ["Set this up", "You get the steps, and the box from which the key is sent."],
   choose_assistant: [
     "Choose how your team uses the assistant",
     "It is chosen once here. You can change accounts later.",
@@ -423,6 +424,7 @@ export const ACTS = {
   rank_ai_accounts: ["Put my accounts in order", "The first one that can do your work pays for it."],
   reconnect_ai_account: ["Connect again", "The account's limits and settings stay."],
   remove_ai_account: ["Remove this account", "It is taken off every list, and its key is destroyed here."],
+  remove_ai_key_store: ["Take the key away", "Civicsmith forgets it. AI accounts already connected go on working."],
   remove_ai_check: ["Remove this check", "It is asked of no AI any more, and its answers go with it."],
   remove_own_ai: ["Remove this AI", "The accounts that reach only this AI are removed with it."],
   require_ai_check: ["Require this check", "Only AIs that pass it are used from now on."],
