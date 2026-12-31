@@ -7,8 +7,11 @@ On a public docket, a document that only a member calls public goes with its hom
 - Whoever signs is told who said it, where, and what was said of homes; a number or address in the office's name is told too.
 - Who first said it is kept over a later look and over a redacted copy put in the document's place.
 
-Must act (all done here): `slice/case-checks` (`registerSoldTexts` moved, `docketDocuments` in place of `filings`), `slice/docket-signing` (`HomeDetailsPrinted`, `PublicBySaid` moved; `home`), `ui/case` and `edge/words` (`HomeDetailsPrinted`, `LookTold`), `app/plane` (the start). Others: none.
+- The published docket tells its readers where anybody can get the original, and that a home address or phone number is covered in the copy there. On the page of a photo that a member called public such a place can be marked for a docket.
+- Whoever looks through an archive for a docket is told to look at the names of its files too. In a case nobody is asked of them: a flaw notice on `slice/renditions` `ContainerCarried`, to be met before a first case is published.
 
-For Arch: canon.md beside this (the new package's entry, to be folded first).
+Must act: `docs/engineering/slices/port/owed/br-1300.md`; nobody is left to act (`canon merged --dry-run` raises nothing).
+
+The entry of `slice/docket-documents` is folded (`ks0v6g`, `cag7eh2as`).
 
 Not built, one line for Bob if wanted: Civicsmith has a finder of printed addresses that a case's look uses and the docket doesn't.
