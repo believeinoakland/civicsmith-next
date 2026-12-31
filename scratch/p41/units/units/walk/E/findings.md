@@ -148,3 +148,11 @@
 - Step 5 of "Follow a proceeding" never says that the order has first to be entered among the rules ("Enter a decision or an order"), without which "Which decision or order" is an empty list.
 - Should: point at the button that opens the form. (One cause with F2 of group F.)
 - Pictures: wiz-Bui0.png to wiz-Fol4.png, wiz-party.png
+
+## E26 — A progression that was defined can't be begun for anything (weight 2)
+- `/app/timeline/ENT-2026-0011` (the suit) › Define a progression, "A suit in the county court", for Proceeding, two steps › declared, as ann. One lands on `/app/timeline/a-suit-in-the-county-court`, whose only control is "Revise the steps". Back on the suit's timeline: "Nothing here is followed through a progression yet. / Define a progression". Nothing there or on the progression's page offers to follow the suit through it, or lists the progressions there are, so the next member defines it again.
+- The page where it is done exists: by typing `/app/timeline/ENT-2026-0011/a-suit-in-the-county-court` one gets "Place something in a step", and after that the suit's timeline links it ("steps with something in them: 2 of 2"). Nobody could know that address.
+- Should: e9kx2j "Read a matter's steps; Thread a document to a step". (OWED.md:106 has the list of progressions as owed, and says that nothing is lost by it.)
+- Pictures: prog-done.png, matter.png
+
+(E27 was withdrawn by the walker: "Follow from here" on that page does lead to the case.)
