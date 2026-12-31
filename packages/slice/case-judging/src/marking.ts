@@ -49,9 +49,12 @@ const OF_MOTIVE =
   "in order to|so as to|in (?:return|exchange) for|on purpose|deliberately|intentionally|secretly|motives?|knew|knows|known|(?:was|were|is|are) aware|intended|meant to|aimed to|hid|hides?|hiding|hidden|cover(?:s|ed|ing)? up|lied|lies|lying|pretend(?:s|ed|ing)?|to (?:please|favou?r|punish|reward)|(?<!(?<!\\p{L})(?:we|i)(?: \\p{L}+ly)? )(?:want(?:s|ed)?|tried|sought|hoped|planned) to";
 const CAUSE_OR_MOTIVE = anyOf(`${OF_CAUSE}|${OF_MOTIVE}`);
 const MOTIVE = anyOf(`${OF_MOTIVE}|(?:takes?|took|taken|taking) advantage of`);
+const LAWS =
+  "(?:rule|law|act|code|bylaw|by-law|ordinance|statute|charter|regulation|provision|section|article|policy|word)";
+const AIMS = "(?:purpose|intent|intention|aim)s?";
 /** Words that say what a rule is for, or that somebody went against that. */
 const OF_SPIRIT = anyOf(
-  "spirit|(?:purpose|intent|intention|aim) of (?:the|this|that) (?:\\p{L}+ )?(?:rule|law|act|code|ordinance|statute|section|policy|words?)",
+  `spirit|${AIMS} of (?:the|this|that|these|those) (?:\\p{L}+ )?${LAWS}s?|${LAWS}(?:['’]s|s['’]) ${AIMS}`,
 );
 /** Words by which somebody judges, wishes or proposes, whatever they stand beside. "We believe", "in our view" and "it
  *  seems" aren't among them: they are how a claim is dressed up. */
