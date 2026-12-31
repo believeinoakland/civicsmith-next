@@ -83,7 +83,9 @@ function lineFor({ from, to, figures }: Between): Connection {
     together(
       said(word),
       called(": "),
-      isOne ? (partySaid(names, party) ?? said("screen.money.not-stated")) : labelSaid(names, key),
+      isOne
+        ? (partySaid(names, party) ?? said(party.stated ? "screen.money.as-written" : "screen.money.not-stated"))
+        : labelSaid(names, key),
     );
   // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
   const grades = figures.map((one) => one.fact.grade.parties?.weaker.letter ?? null);

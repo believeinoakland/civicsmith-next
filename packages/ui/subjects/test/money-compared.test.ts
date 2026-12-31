@@ -176,6 +176,14 @@ test("a figure can be tied to an event of what it is about, of who paid or of wh
   const both = form(events(award), events(award, happened("EVT-2", ["ENT-6"])));
   assert.deepEqual(both.told, [1, 0, 0, 1, 1]);
 
+  // Two that read alike are told apart by their numbers.
+  const alike = form(events(award, happened("EVT-3", ["ENT-5", "ENT-6"])), events());
+  assert.deepEqual(
+    [both, alike].map(({ says }) => says("screen.money.alike-events")),
+    [0, 1],
+  );
+  assert.ok(alike.text.includes('"text":"EVT-3"') && !both.text.includes('"text":"EVT-1"'));
+
   const sent = both.of(OPS.recordFact)[0]?.args({
     typed: (name: string) => ({ "figure-0": "72,000", "fiscal-0": "FY2026-27" })[name] ?? "",
     chosen: (name: string) => ({ "basis-0": "budgetary", "event-ENT-5-ENT-6-0": "EVT-1" })[name] ?? null,

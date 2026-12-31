@@ -71,6 +71,7 @@ const LABEL: FactLabel = {
   ...{ standing: "undetermined", payer: { stated: false }, payee: { stated: false }, withdrawn: false },
   period: { period: { value: "2026-04-01/2027-03-31", precision: "edtf", zone: "Europe/London" }, fiscal: null },
 };
+type Sides = Readonly<Record<string, Partial<FactLabel>>>;
 const BRINGING: Partial<Memory> = { form: "bring", broughtFrom: { words: "", chosen: SOURCE } };
 
 // canon:tkg27c — The member starts a money trail and includes or leaves out each item with a reason
@@ -79,10 +80,13 @@ test("a figure that names nobody is found by the document it was read from, and 
   assert.ok(asks["read-there"]?.includes('"document":"INFO-1"') && asks["read-there-went"] !== undefined);
   assert.equal(asksOf(moneyTrail, "MSR-1", { ...BRINGING, form: "" })["read-there"], undefined);
 
-  const drawn = (facts: readonly string[], more = false, labels?: ReadThere["labels"]) => {
+  const drawn = (facts: readonly string[], more = false, labels?: ReadThere["labels"], sides: Sides = {}) => {
     const there: ReadThere = {
       ...{ facts, more },
-      labels: labels ?? { is: "read", value: facts.map((id) => ({ id, label: LABEL })) },
+      labels: labels ?? {
+        is: "read",
+        value: { given: facts.map((id) => ({ id, label: { ...LABEL, ...sides[id] } })), names: NAMES },
+      },
     };
     const page = shown(
       moneyTrail,
@@ -130,9 +134,34 @@ test("a figure that names nobody is found by the document it was read from, and 
     ],
   );
 
+  // Two of one amount are told apart by whom the money goes to, and else by their numbers.
+  const to = (entity: string) => ({ payee: { stated: true, entity: entity as never } }) as const;
+  const alike = (sides: Sides) => {
+    const { says, text } = drawn(["MNY-2", "MNY-3"], false, undefined, sides);
+    return [says("screen.money.alike-figures"), text.includes("Named ENT-2"), text.includes("Named ENT-3")];
+  };
+  assert.deepEqual(alike({ "MNY-2": to("ENT-2"), "MNY-3": to("ENT-3") }), [0, true, true]);
+  assert.deepEqual(alike({ "MNY-2": to("ENT-2"), "MNY-3": to("ENT-2") }), [1, true, false]);
+
   const many = Array.from({ length: 60 }, (_, nth) => `MNY-${nth}`);
   const first = readFrom(many, null);
   assert.deepEqual([...first, ...readFrom(many, first.at(-1) ?? null)], many);
+});
+
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+test("the figure that another one changes is chosen by its period too, and by its number where two still read alike", () => {
+  const apart = (period?: MoneyFact["period"]) =>
+    shown(
+      moneyTrail,
+      "MSR-1",
+      {
+        set: trail([figure("MNY-1"), figure("MNY-2", period === undefined ? {} : { period })]),
+        zone: { is: "read", value: "Europe/London" },
+      },
+      { form: "read" },
+    ).says("screen.money.alike-choices");
+  const day = { value: "2026-11-27", precision: "day", zone: "Europe/London" } as const;
+  assert.deepEqual([apart(), apart({ period: day, fiscal: null })], [1, 0]);
 });
 
 // canon:swmen6 — A total is a calculation, never entered again as a money fact; a read answers facts, never a total

@@ -314,17 +314,22 @@ const askPage = (entity: string, after: string | null): Ask<FactsListed> =>
   look(OPS.moneyOf, { entity, period: null, kinds: null, phases: null, withdrawn: true, after, limit: FIGURES });
 export const askMoneyOf = (entity: string, after: string | null = null): Ask<Named<FactsListed>> =>
   named(askPage(entity, after), ({ items }) => factIds(items));
-/** The figures read in a document that no table's row gave, those of the page turned to with what each is called. */
+/** The figures read in a document that no table's row gave, those of the page turned to with what each is called, and with
+ *  the names of whom the money of each comes from and goes to: one amount to one supplier is no other's. */
 export type ReadThere = {
   readonly facts: readonly string[];
   /** Whether more were read in it than are given at once. */
   readonly more: boolean;
-  readonly labels: Reading<FactLabels>;
+  readonly labels: Reading<Named<FactLabels>>;
 };
 /** The figures of the page that begins after one of them. */
 export const readFrom = (facts: readonly string[], after: string | null): readonly string[] => {
   const from = after === null ? 0 : facts.indexOf(after) + 1;
   return facts.slice(from, from + FIGURES);
+};
+const NOBODY_NAMED: Named<FactLabels> = {
+  given: [],
+  names: { entity: () => null, document: () => "unseen", event: () => "unseen" },
 };
 // canon:81va3k — The member reads just the figures they need into money facts, each with its stage and period
 export const askReadThere = (document: string, after: string | null): Ask<ReadThere> =>
@@ -334,9 +339,18 @@ export const askReadThere = (document: string, after: string | null): Ask<ReadTh
         passage: { document, extent: { kind: "document", ref: "document" } },
         limit: LABELS_MOST,
       }),
-      ({ facts }) => labelsOf(readFrom(facts, after)),
+      ({ facts }) =>
+        labelsOf(readFrom(facts, after)).map((ask) =>
+          named(ask, (labels) => ({
+            entities: labels.flatMap(({ label }) =>
+              label === null
+                ? []
+                : [label.payer, label.payee].flatMap((side) => (side.stated && "entity" in side ? [side.entity] : [])),
+            ),
+          })),
+        ),
     ),
-    ({ given, each: [labels] }) => ({ ...given, labels: labels ?? { is: "read", value: [] } }),
+    ({ given, each: [labels] }) => ({ ...given, labels: labels ?? { is: "read", value: NOBODY_NAMED } }),
   );
 /** A figure of a list, those that the list shows (`beside`) having their source there already. */
 export const askListedFact = (fact: string, beside: readonly string[]): Ask<FactAsked> =>

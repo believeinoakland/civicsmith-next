@@ -29,12 +29,13 @@ const told = (
   figures: readonly InputFigures[] | null,
   chosen: FiguresChosen | null = NATURAL,
   came: Calculation["results"]["value"] = VALUE,
+  inputs: Parameters<typeof heldTo>[0]["inputs"] = [],
 ): Partial<HeldTo> =>
   // Only what there is to say.
   Object.fromEntries(
-    Object.entries(heldTo({ period: { value }, results: { value: came, figures }, terms: { figures: chosen } })).filter(
-      ([, one]) => one !== null && one !== 0 && one !== false,
-    ),
+    Object.entries(
+      heldTo({ period: { value }, inputs, results: { value: came, figures }, terms: { figures: chosen } }),
+    ).filter(([, one]) => one !== null && one !== 0 && one !== false),
   );
 
 // canon:55y2x9 — Totals and rankings are calculations naming their quantity, scope and period
@@ -70,6 +71,13 @@ test("what is counted beyond a result's dates, on no known day, or without a loo
   assert.deepEqual(told("2026-09/2026-10", within, overOf(SEPTEMBER)), {
     only: { start: "2026-09-01", end: "2026-09-30" },
   });
+  // Of a calculation it is made from, only what that one was held to by its days is known, never what it is stated for.
+  const beneath = [{ name: "rows", ref: { calculation: "CALC-2" as Calculation["id"] } }];
+  const made = (chosen: FiguresChosen | null) =>
+    told(span, [{ ...input(1, ["2026-09-01", "2026-09-30"]), chosen }], NATURAL, VALUE, beneath);
+  assert.deepEqual(made(overOf(SEPTEMBER)), {});
+  assert.deepEqual(made(overOf({ ...SEPTEMBER, end: "2026-10-31" })), { unlooked: true });
+  assert.deepEqual([made(NATURAL), made(null)], [{ unlooked: true }, { unlooked: true }]);
   const none = { undetermined: { undetermined: true, why: "division_by_zero" } } as const;
   assert.deepEqual(told(span, [wide], NATURAL, none), {});
 });

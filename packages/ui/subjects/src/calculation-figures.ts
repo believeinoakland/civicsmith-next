@@ -489,7 +489,7 @@ export function triedOn(
   return state(trial, ({ given: { results, targetRemoved = [], figuresRemoved = [] }, more }) =>
     together(
       note("screen.calculation.looked-says"),
-      heldToSaid({ ...asked, results }),
+      heldToSaid({ ...asked, inputs, results }),
       removedSaid([...targetRemoved, ...figuresRemoved], view.liking.language),
       ...(results.figures ?? []).map((one) => figuresOf(one, inputs, names, nameIn(more.labels))),
     ),
@@ -746,7 +746,9 @@ export type HeldTo = {
  *  1. its `span` begins before the first of the dates or ends after the last: `beyond`, with the span of all inputs;
  *  2. `unplaced` is above 0: their days aren't known, and are counted together (`unplaced`);
  *  3. neither a `span` nor anything `unplaced`, as of a set, a sample or a list of uses: `unlooked`. So too where the
- *     dates can't be read as whole days, or the result doesn't tell its figures (`results.figures` is `null`).
+ *     dates can't be read as whole days, or the result doesn't tell its figures (`results.figures` is `null`). And so of
+ *     an input that is a calculation itself: its span is only what a member stated it for, unless all that it counted
+ *     was held to a period named by its days that lies within these dates.
  *  4. And of the whole result: where its figures were taken over a period named by its days that isn't these dates,
  *     `only` that was counted.
  *  Several may hold at once. Where none does, or the result is no value, nothing needs saying: all of these are empty. */
@@ -754,10 +756,12 @@ export type HeldTo = {
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function heldTo({
   period,
+  inputs,
   results: { value, figures },
   terms,
 }: {
   readonly period: { readonly value: string };
+  readonly inputs: readonly Pick<Input, "name" | "ref">[];
   readonly results: Pick<Calculation["results"], "value" | "figures">;
   readonly terms: { readonly figures: FiguresChosen | null };
 }): HeldTo {
@@ -776,6 +780,19 @@ export function heldTo({
     dates !== null &&
     spans.length > 0 &&
     ((dates.start !== null && from < dates.start) || (dates.end !== null && to > dates.end));
+  const isWorkedOut = (name: string): boolean => {
+    const ref = inputs.find((one) => one.name === name)?.ref;
+    return ref !== undefined && "calculation" in ref;
+  };
+  const isHeldWithin = ({ chosen }: InputFigures): boolean => {
+    const held = chosen === null || chosen.resolution.by === "natural" ? null : chosen.resolution.over;
+    return (
+      held?.unit === "named" &&
+      dates !== null &&
+      (dates.start === null || held.start >= dates.start) &&
+      (dates.end === null || held.end <= dates.end)
+    );
+  };
   const over =
     terms.figures === null || terms.figures.resolution.by === "natural" ? null : terms.figures.resolution.over;
   return {
@@ -784,7 +801,8 @@ export function heldTo({
     unlooked:
       figures === null ||
       (dates === null && counted.length > 0) ||
-      counted.some(({ span, unplaced }) => span === null && unplaced === 0),
+      counted.some(({ span, unplaced }) => span === null && unplaced === 0) ||
+      (!isBeyond && counted.some((one) => isWorkedOut(one.input) && !isHeldWithin(one))),
     only: over?.unit === "named" && !isSameDays(over, period.value) ? { start: over.start, end: over.end } : null,
   };
 }
