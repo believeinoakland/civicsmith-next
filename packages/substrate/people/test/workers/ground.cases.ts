@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { bindItemPackage, createItemCatalog, itemReader, readItemsAfter } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { addAlias, withdrawAlias } from "@civicsmith/substrate-entities";
+import { addAlias, withdrawAlias, withdrawIdentifier } from "@civicsmith/substrate-entities";
 import { type Candidate, withdrawLine } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -116,7 +116,20 @@ export const Cases = casesObject({
       ["Nell Orrin", "Nell Orrin-Achterberg", "name_alike"],
       ["José Nuñez", "Jose Nunez", "name_alike"],
       ["Maria De la Cruz", "Maria Delacruz", "name_alike"],
-      ["Ольга Орлова", "Olga Orlova", "name_alike"],
+      ["Li Wei-Ming", "Weiming Li", "name_alike"],
+      ["Nguyễn Văn An", "An Van Nguyen", "name_alike"],
+      ["María García López", "Maria Garcia", "name_alike"],
+      ["Franz Müller", "Franz Mueller", "name_alike"],
+      ["Tobias Fenn, Jr.", "Tobias Fenn Jr", "name_same"],
+      ["Tobias Fenn", "Tobias Fenn Jr.", "name_alike"],
+      ["Dr. Tobias Fenn", "Tobias Fenn", "name_alike"],
+      ["Ольга Орлова", "Olga Orlova", "name_untold"],
+      ["王伟", "王偉", "name_untold"],
+      ["Mr. Fenn", "Tobias Fenn", "name_untold"],
+      ["Edward Fenn", "Ed Fenn", "name_untold"],
+      ["Li Wei", "Liang Wei", "name_untold"],
+      ["Juan Martín López", "Juan Martínez López", "name_untold"],
+      ["Tobias Fenn Jr.", "Tobias Fennimore Jr.", "name_differs"],
       ["Tobias Fenn", "Tobias Fennimore", "name_differs"],
       ["Tobias Fenn", "Nell Fenn", "name_differs"],
       ["John Smith Jr.", "John Smith Sr.", "name_differs"],
@@ -132,6 +145,11 @@ export const Cases = casesObject({
   "what two records share is no ground that they are two people, and names that differ are": async (s) => {
     const w = await world(s);
     const doc = document(w);
+    const [ed, edward] = [await entity(w, "person", "Ed Fenn"), await entity(w, "person", "Edward Fenn")];
+    for (const kind of ["same_as", "not_same_as"])
+      refusedWith(await act(w, claimIdentity, claim(ed, edward, names(doc), "C", kind)), "grade_above_basis", kind);
+    const open = await wrote(w, claimIdentity, claim(ed, edward, names(doc), "D", "unsure"));
+    assert.deepEqual(open.ground, { found: "name_untold", bears: true });
     const [one, two] = [await entity(w, "person", "Tobias Fenn"), await entity(w, "person", "Tobias Fenn")];
     const other = await entity(w, "person", "Nell Orrin");
     const apart = (b: string, basis: unknown, grade: string) =>
@@ -149,6 +167,9 @@ export const Cases = casesObject({
     assert.deepEqual([unsure.ground, unsure.grade.letter], [{ found: "identifier_shared", bears: true }, "A"]);
     const [now] = (await cluster(w, one)).claims;
     assert.deepEqual(now?.ground, { found: "identifier_shared", bears: true }, "both hold it now");
+    value(await act(w, withdrawIdentifier, { entity: two, space: "person", value: "P-7", reason: "Another's." }));
+    const [then] = (await cluster(w, one)).claims;
+    assert.deepEqual(then?.ground, { found: "identifier_not_shared", bears: false }, "one withdrawn is no ground");
   },
 
   // canon:27322k — Person
@@ -205,6 +226,8 @@ export const Cases = casesObject({
       assert.deepEqual(item.summary, { code: "claim_withdrawn", values });
       assert.deepEqual(item.detail, { code: "withdrawn_because", values: { ...values, reason: "Another Fenn." } });
       assert.deepEqual([await queue(w.ctx.bo), await queue(w.ctx.admin)], [[], []]);
+      await wrote(w, claimIdentity, claim(two, one, word));
+      assert.deepEqual(await queue(w.ctx.ann), [], "answered by claiming it again");
     },
 
   // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number

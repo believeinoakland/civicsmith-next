@@ -28,9 +28,11 @@ export const peoplePersonFactKind = vocabulary<Codes<People.PersonFactKind>>()({
 export const peopleClaimBecause = vocabulary<Codes<People.ClaimFound>>()({
   identifier_shared: "because both have the same identifier",
   identifier_not_shared: "because only one of them, or neither, has the identifier that was compared",
-  post_shared: "because their names agree, and both held the same post or license on the dates of the documents cited",
+  post_shared:
+    "because their names are one name or may be, and both held the same post or license on the dates of the documents cited",
   name_same: "because both have the same name",
   name_alike: "because their names may be one name, written differently",
+  name_untold: "because it can't be told whether their names are one name",
   name_differs: "because their names differ",
   member_word: "on a member's own word",
 });
@@ -41,9 +43,10 @@ export const peopleClaimThough = vocabulary<Codes<People.ClaimFound>>()({
   identifier_not_shared:
     "on a member's own word, though your team's record doesn't say that both have the identifier compared",
   post_shared:
-    "on a member's own word, though their names agree, and both held the same post or license on the dates of the documents cited",
+    "on a member's own word, though their names are one name or may be, and both held the same post or license on the dates of the documents cited",
   name_same: "on a member's own word, though both have the same name",
   name_alike: "on a member's own word, though their names may be one name, written differently",
+  name_untold: "on a member's own word, since it can't be told whether their names are one name",
   name_differs: "on a member's own word, though their names differ",
   member_word: "on a member's own word",
 });

@@ -8,7 +8,7 @@ import type { Actor, Row } from "@civicsmith/kernel-store";
 import { type EntityId, identifierStatedIn } from "@civicsmith/substrate-entities";
 import { type LineKind, lineSeenBy, linesConcerning } from "@civicsmith/substrate-organisations";
 import type { ClaimBasis, ClaimFound, ClaimGround, ClaimKind } from "../contract.ts";
-import { namesCompared } from "./names.ts";
+import { isOneName, namesCompared } from "./names.ts";
 import { must } from "./outcome.ts";
 import { factsOfPerson } from "./people.ts";
 import { json, text } from "./shapes.ts";
@@ -27,14 +27,16 @@ const SAME = {
   post_shared: "B",
   name_same: "C",
   name_alike: "C",
+  name_untold: "D",
   name_differs: "D",
   identifier_not_shared: "D",
   member_word: "D",
 } as const satisfies Readonly<Record<ClaimFound, Letter>>;
 
 /** The letter that what was found earns a claim of the kind. What bears against it earns nothing, so the claim is then
- *  its maker's word alone: what two records share says nothing for their being two people, and names that differ do. One
- *  that is unsure rests on the comparing, whichever way it came out. */
+ *  its maker's word alone: what two records share says nothing for their being two people, and names that differ do.
+ *  Names of which it can't be told whether they are one bear out neither. One that is unsure rests on the comparing,
+ *  whichever way it came out. */
 // canon:ff5qgg — What earns an identity claim's grade
 // canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
 export function earnedBy(kind: ClaimKind, found: ClaimFound): Letter {
@@ -45,7 +47,8 @@ export function earnedBy(kind: ClaimKind, found: ClaimFound): Letter {
 
 const groundOf = (kind: ClaimKind, found: ClaimFound): ClaimGround => ({
   found,
-  bears: found === "member_word" || earnedBy(kind, found) !== "D",
+  // Whatever was found, or can't be told, is why somebody may be unsure.
+  bears: found === "member_word" || kind === "unsure" || earnedBy(kind, found) !== "D",
 });
 
 /** The names a person goes by as the call reads them, kept for one reading of many claims: the record's name, its other
@@ -92,11 +95,10 @@ function isWithdrawn(state: PeopleState, ctx: CallContext, line: string, from: s
   }
 }
 
-/** Whether both records of a claim hold the identifier it rests on: both did as it was made, or do now. Which identifiers
- *  a record holds is seen by whoever sees the record. */
+/** Whether both records of a claim hold the identifier it rests on, as they stand now: one withdrawn since, as somebody
+ *  else's, is no ground, and a claim whose identifier went with a document is seen by nobody. Which identifiers a record
+ *  holds is seen by whoever sees the record. */
 function isShared(state: PeopleState, row: Row, space: string, value: string): boolean {
-  if (json<Grade>(row.grade).scale !== "testimony") return true;
-  if (row.stated_in !== null && Object.keys(json<object>(row.stated_in)).length === 2) return true;
   const identifier = { space: space as IdSpace, value: value.trim() };
   return [row.a, row.b].every((id) => identifierStatedIn(state.entities, text(id) as EntityId, identifier).length > 0);
 }
@@ -117,7 +119,7 @@ export function groundRead(state: PeopleState, ctx: CallContext, row: Row, names
   }
   const [a, b] = [text(row.a) as EntityId, text(row.b) as EntityId];
   const found = namesCompared(names(a), names(b));
-  if (!("corroborated" in basis) || found === "name_differs" || !wasCorroborated(row)) return groundOf(kind, found);
+  if (!("corroborated" in basis) || !isOneName(found) || !wasCorroborated(row)) return groundOf(kind, found);
   const { fact } = basis.corroborated;
   const isGone = isWithdrawn(state, ctx, fact.a, a) || isWithdrawn(state, ctx, fact.b, b);
   return groundOf(kind, isGone ? found : "post_shared");

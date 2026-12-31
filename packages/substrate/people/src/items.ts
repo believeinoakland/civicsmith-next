@@ -39,6 +39,11 @@ const WITHDRAWN = must(
 );
 export const PEOPLE_ITEMS: typeof C.PEOPLE_ITEMS = Object.freeze([WITHDRAWN] as const);
 
+/** The claims by the reader that another member withdrew, and that the reader has claimed nothing of the two records since:
+ *  by that act the item is answered, and goes. */
+const withdrawnOf = (member: string, after: string) =>
+  sql`SELECT * FROM ${IDENTITY_CLAIM} AS its WHERE author = ${member} AND withdrawn_by <> author AND id > ${after} AND NOT EXISTS (SELECT 1 FROM ${IDENTITY_CLAIM} AS later WHERE later.author = its.author AND later.seq > its.seq AND later.made_at >= its.withdrawn_at AND ((later.a = its.a AND later.b = its.b) OR (later.a = its.b AND later.b = its.a))) ORDER BY id`;
+
 /** The item of a claim's row, or `null` where the call may not see all that it names. */
 function itemOf(state: PeopleState, ctx: CallContext, row: Row, stands: Standing): Item<C.ClaimWithdrawnCode> | null {
   if (!claimSeen(state, ctx, row, stands)) return null;
@@ -71,9 +76,7 @@ const producer = (state: PeopleState): ItemProducerSpec => ({
     if (ctx.class !== "interface") return accept({ items, next: null });
     const stands = state.serve().standing();
     // A claim's id is opaque, so a position tells nothing of those passed over.
-    for (const row of state.rows(
-      sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE author = ${ctx.caller} AND withdrawn_by <> author AND id > ${after ?? ""} ORDER BY id`,
-    )) {
+    for (const row of state.rows(withdrawnOf(ctx.caller, after ?? ""))) {
       const item = itemOf(state, ctx, row, stands);
       if (item === null) continue;
       if (items.length === limit) return accept({ items, next: items.at(-1)?.key ?? null });

@@ -312,21 +312,22 @@ export type ClaimBasisAsked =
 
 /** How the names of two records compare, by the two that are nearest among all that each goes by: its name, its other
  *  names, and each that a document states, but one that its passage was found not to have. `name_same`: one name, capitals,
- *  spaces and "Last, First" aside. `name_alike`: it may be one, written differently: accents, an initial, a given name cut
- *  short, a word more, another order, or another script. `name_differs`: different ones, so also two that share only the
- *  family name or only the given name, and a short form such as "Bob"; whoever knows that a person goes by both adds the
- *  other name to the record. */
-export type NamesCompared = "name_same" | "name_alike" | "name_differs";
+ *  spaces and "Last, First" aside. `name_alike`: it may be one, written differently: accents, an initial, a first name cut
+ *  short, a word more, or another order. `name_untold`: it can't be told, as of names in two scripts or in Chinese
+ *  characters, of one word alone beside a longer name, or of "Ed" and "Edward". `name_differs`: different ones, so also two
+ *  that share only the family name or only the given name, "Jr." and "Sr.", a name changed by marriage, and a short form
+ *  such as "Bob". Whoever knows that a person goes by both adds the other name to the record. */
+export type NamesCompared = "name_same" | "name_alike" | "name_untold" | "name_differs";
 
 /** What the team's record says of what a claim rests on: that both records hold the identifier, or not; that the names
- *  don't differ and the lines corroborate them; how the names compare, for a claim on names, and for one on lines that
+ *  are or may be one and the lines corroborate them; how the names compare, for a claim on names, and for one on lines that
  *  don't corroborate them or were withdrawn since; or nothing, for a member's word. */
 // canon:ff5qgg — What earns an identity claim's grade
 export type ClaimFound = "identifier_shared" | "identifier_not_shared" | "post_shared" | NamesCompared | "member_word";
 
 /** What was found, and whether it bears the claim out (`bears`), so that the claim may be told with it as its reason:
- *  what both records share bears out that they are one person, and names that differ that they are not; whichever was
- *  found is why a member may be unsure. Where it is `false`, the claim is its maker's word alone, and is told as made
+ *  what both records share bears out that they are one person, and names that differ that they are not; names of which it
+ *  can't be told bear out neither; whichever was found, or can't be told, is why a member may be unsure. Where it is `false`, the claim is its maker's word alone, and is told as made
  *  though the record says otherwise. Worked out at each reading, by the names that the call sees. */
 // canon:cm48q0 — Civicsmith says "claimed the same person, grade B, because …", never "is the same person"
 export type ClaimGround = { readonly found: ClaimFound; readonly bears: boolean };
@@ -464,7 +465,8 @@ export const samePersonCandidates: Op<
 export type ClaimWithdrawnCode = "claim_withdrawn" | "withdrawn_because";
 
 /** The kinds of item this package raises: `identity_claim_withdrawn`, told to whoever made a claim that another member
- *  withdrew, and to nobody else, while they may see all that the claim rests on. The composition root binds them to the
+ *  withdrew, and to nobody else, while they may see all that the claim rests on, until they claim something of the two
+ *  records again. The composition root binds them to the
  *  catalog. */
 // canon:c8rw4e — The member corrects a wrong match going forward, with notice
 export const PEOPLE_ITEMS: readonly [ItemKind<ClaimWithdrawnCode>] = PEOPLE_ITEMSImpl;

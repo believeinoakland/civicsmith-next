@@ -44,7 +44,7 @@ import {
   parseWithdrawClaim,
 } from "./declare.ts";
 import { CORROBORATING, connection, earnedBy, groundRead, type NamesRead, namesRead, testimony } from "./ground.ts";
-import { namesCompared } from "./names.ts";
+import { isOneName, namesCompared } from "./names.ts";
 import { claimsGone } from "./notes.ts";
 import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { factsOfPerson, statedInText } from "./people.ts";
@@ -156,7 +156,7 @@ async function corroborates(
 }
 
 /** What the record says of a basis as the claim is made: whether both records hold the identifier; how their names
- *  compare; and, only where these don't differ, whether a fact true at both documents' dates corroborates them. What that
+ *  compare; and, only where these may be one, whether a fact true at both documents' dates corroborates them. What that
  *  earns is `earnedBy`'s to say; a name from a staff directory is a name alone. */
 // canon:ff5qgg — What earns an identity claim's grade
 // canon:ry51qt — A name from a staff directory matches a person only at grade C
@@ -173,7 +173,7 @@ async function foundOf(
     return Object.keys(statedIn(state, basis, [a, b])).length === 2 ? "identifier_shared" : "identifier_not_shared";
   const holds = "corroborated" in basis && (await corroborates(state, ctx, basis.corroborated, lines, a, b));
   const found = comparedNow(state, ctx, a, b);
-  return holds && found !== "name_differs" ? "post_shared" : found;
+  return holds && isOneName(found) ? "post_shared" : found;
 }
 
 /** How the names of two records compare now, as the call reads them. */
@@ -478,7 +478,7 @@ export async function claimIdentityRun(
     now === null
       ? found !== "identifier_shared" || Object.keys(stated).length === 2
       : found === "post_shared"
-        ? now !== "name_differs"
+        ? isOneName(now)
         : now === found;
   const areLinesSeen = linesSeen(state, ctx, basis).join() === lines.join();
   if (!cited.value.isOfNow() || !isEarned || !areLinesSeen) return claimIdentityRun(state, ctx, given);
@@ -624,7 +624,7 @@ export async function samePersonCandidatesRun(
     const ids = (one: typeof person) => one.identifiers.map((x) => `${x.space}:${x.value}`);
     const called = (one: typeof person) => [...new Set([one.label, ...one.aliases])].join(", ");
     const sharedIds = ids(person).filter((x) => ids(other).includes(x));
-    const sharedNames = namesCompared(names(person.id), names(other.id)) !== "name_differs";
+    const sharedNames = isOneName(namesCompared(names(person.id), names(other.id)));
     const theirs = postsOf(state, ctx, other.id);
     const sharedPost = theirs.some((x) => held.has(x));
     const fields = [
