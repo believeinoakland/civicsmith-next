@@ -7,7 +7,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity, type EntityId } from "@civicsmith/substrate-entities";
-import { holdPortion, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
+import { holdPortion, recordKnownThrough, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { recordOverride } from "@civicsmith/substrate-policies";
 import { askForDate, holdEventFound, relateEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -215,10 +215,11 @@ export const Cases = casesObject({
       };
       assert.deepEqual(look(), [[], false]);
 
-      await repeals(w, await theirs(w, "Order 1", "2020-02-01"), norm, "2020-02-01");
       await theirs(w, citation, "2020-02-01");
       await w.settle();
-      assert.deepEqual(look(), [[], true]);
+      assert.deepEqual(look(), [[], true], "what is told of names the other version alone");
+      await repeals(w, await theirs(w, "Order 1", "2020-02-01"), norm, "2020-02-01");
+      await w.settle();
       const told = [stated(question, { to: "determination", item: 0 }, citation)];
       const made = await compose();
       assert.deepEqual(disclosed(made), told);
@@ -226,8 +227,50 @@ export const Cases = casesObject({
         conflicts(made).map(({ finding: on, end }) => [on, end]),
         [[question, { rule: norm, at: { determination } }]],
       );
-      // One that rests on no finding of the case, as where an outcome alone names it, has its statement all the same.
-      slots.determined = { ...NOTHING_DETERMINED, determinations: [{ ...determined, rests: [] }] };
-      assert.deepEqual(disclosed(await compose()), told);
+      // One that rests on no finding of the case, as where an outcome alone names it, has its statement all the same; and
+      // so has each act judged by the rule.
+      const another = "DETR-2026-3k7m2p9qa3xtn6bw" as Id<string>;
+      const its = { office: board as EntityId, findings: [question as QuestionId], acted };
+      slots.offices = () => [determination, another].map((one) => ({ determination: one, ...its }));
+      const second = { ...determined, determination: another as typeof determined.determination };
+      slots.determined = { ...NOTHING_DETERMINED, determinations: [{ ...determined, rests: [] }, second] };
+      const both = [0, 1].map((item) => stated(question, { to: "determination", item }, citation));
+      const twice = await compose();
+      assert.deepEqual([disclosed(twice), conflicts(twice).length], [both, 2]);
     },
+
+  // canon:zpzwpr — A member may record that a held version is known to be in force through a date
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  "a leg says that a rule binds only where the paper by which it was known to be in force may go too": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const board = await office(w);
+    const { document: minutes } = await capture(w, "https://port.example.gov/minutes", "The pier went unseen.");
+    const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
+    const { document: gazette } = await capture(w, "https://port.example.gov/gazette", "The rules are in force.");
+    const { document: letter } = await bring(w, "They are in force, as I was told.", { limitedTo: [TIPS] });
+    const rule = async (citation: string, source: string) => {
+      const period = { start: bound("2019-01-01", code), end: { stated: false } };
+      const norm = await normIn(w, code, { kind: "policy", citation, issuer: { entity: board }, period });
+      await w.done("ann", recordKnownThrough, { norm, through: "2021-01-01", source: first(source), reason });
+      return norm;
+    };
+    const legs = [await rule("Harbour rules 6", gazette), await rule("Harbour rules 7", letter)].map(
+      (norm) => ({ target: { kind: "standard", norm, portion: null } }) as never,
+    );
+    const question = await finding(w, legs, { about: [{ entity: board }] as never });
+    const acted = { first: "2020-06-01", last: "2020-06-30", shownBy: [minutes] };
+    slotsOf(w).offices = () => [
+      ...[
+        { determination: "DTM-1" as Id<string>, office: board as EntityId, findings: [question as QuestionId], acted },
+      ],
+    ];
+    const made = await composed(w, await drafted(w, [question], [code]));
+    const answers = (made.evidence.facts.chain ?? assert.fail(wants(made).join())).flatMap((one) =>
+      one.legs.flatMap((leg) => ("standard" in leg ? [leg.standard.binding.answer] : [])),
+    );
+    assert.deepEqual([answers, disclosed(made)], [["binds", "undetermined"], []]);
+  },
 });
