@@ -179,4 +179,21 @@ export const Cases = casesObject({
       await law(w, "Harbour fees anew", UNSTATED, { ...enacted(reversal), supersedes: fees.norm, period });
       assert.deepEqual(await (await packetOn(w, fees)).moved(), [false, false]);
     },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "an end that was taken back by the vote for a later version moves no packet for whoever may not see the version between":
+    async (state, env) => {
+      const w = world(state, env);
+      const [end, reversal] = [await dated(w, "2026-01-07"), await dated(w, "2026-02-04")];
+      const attestation = { testimony: { basis: "I was there.", date: null } };
+      await w.done("ann", relateEvents, { from: reversal.event, to: end.event, kind: "reverses", attestation });
+      const policy = { kind: "policy" };
+      const rules = await law(w, "Harbour policy", { stated: true, event: end.event }, policy);
+      const between = { ...policy, supersedes: rules.norm, restrictedTo: [DUES] };
+      const { norm: supersedes } = await law(w, "Harbour policy, second", UNSTATED, between);
+      // By the last version the first is over still. Bo doesn't reach it, so to them the end may be undone.
+      const period = { start: { stated: true, event: reversal.event }, end: UNSTATED };
+      await law(w, "Harbour policy, third", UNSTATED, { ...policy, supersedes, period });
+      assert.deepEqual(await (await packetOn(w, rules)).moved(), [false, false]);
+    },
 });

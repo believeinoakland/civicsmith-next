@@ -64,6 +64,15 @@ function partsOfNorm(state: State, ctx: CallContext, partOf: PartOf, norm: NormI
   };
   const undone = takenBack(norms, ctx, norm);
   const documentsOf = (events: readonly string[]) => events.map((event) => eventDocuments(time, ctx, event));
+  // Every later version of the norm, step after step: read only where a vote may have taken an end back.
+  const later: NormId[] = [];
+  for (let one = undone.length === 0 ? null : supersededBy; one !== null; ) {
+    later.push(one);
+    const its = normOf(norms, ctx, one);
+    one = its.ok ? its.value.supersededBy : null;
+  }
+  /** Those from the norm to a later version of it, without one of which that one isn't reached. */
+  const upTo = (version: NormId | null) => (version === null ? [] : later.slice(0, later.indexOf(version) + 1));
   /** What says when a law began, and by which vote it was enacted. */
   const beginningOf = (law: NormId) => {
     const its = normOf(norms, ctx, law);
@@ -73,7 +82,7 @@ function partsOfNorm(state: State, ctx: CallContext, partOf: PartOf, norm: NormI
   };
   /** What tells of an act of a law (`law`, `null` for the norm's stated end), or of its day: those documents, those of
    *  the event that it goes by and, of an end, those by which a later vote may have taken it back: which vote enacted
-   *  that law, and the version of the norm that came of the later one, with what says when this began. */
+   *  that law, and the version of the norm that came of the later one, with those before it and what says when it began. */
   const toldBy = (
     is: "ended" | "moved" | null,
     law: NormId | null,
@@ -91,6 +100,7 @@ function partsOfNorm(state: State, ctx: CallContext, partOf: PartOf, norm: NormI
       ...new Set([
         ...documents,
         ...told,
+        ...back.flatMap(({ next }) => upTo(next)),
         ...begun.flatMap((one) => ("cites" in one ? [one.cites.document] : [])),
         ...back.flatMap((one) => one.documents),
         ...read.flatMap((one) => one.value),
