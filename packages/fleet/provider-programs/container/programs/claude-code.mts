@@ -4,6 +4,9 @@ import { messages } from "../messages.mts";
 export const adapter: Adapter = {
   version: ["claude", "--version"],
   keeps: [".claude/.credentials.json", ".claude.json"],
+  // By `-p` a key in its environment is always used, and nothing is asked first.
+  // https://code.claude.com/docs/en/authentication, "Authentication precedence"
+  keyName: "ANTHROPIC_API_KEY",
   env: { CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1" },
 
   signIn: (run) => byPasting(run, { argv: ["claude", "auth", "login"] }, null),

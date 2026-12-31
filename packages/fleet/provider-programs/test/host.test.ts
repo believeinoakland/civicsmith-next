@@ -175,6 +175,17 @@ for (const facts of programCatalog.filter(({ takesKey }) => takesKey)) {
   });
 }
 
+test("a key whose account has no credit left has reached its limit, and the program hasn't failed", async () => {
+  const at = await rig("claude-code");
+  try {
+    const ref = await signedIn(at, KEY, "/open-key");
+    const { end } = heard(await lines(await post(at, "/ask", asking(ref, "NO-CREDIT"))));
+    assert.equal(end?.kind === "failed" && end.code, "plan-limit");
+  } finally {
+    await at.close();
+  }
+});
+
 test("a tool the model tries ends the answer, whatever the program would have made of it", async () => {
   // Each in the form its kind of program reports a tool in.
   for (const program of [
