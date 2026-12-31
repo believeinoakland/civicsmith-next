@@ -1,0 +1,179 @@
+law 54957.5 | 54957                                              apart 
+law 54957 | 54957.5(c)                                           apart 
+law 54957.5 | 54957.5(c)(1)                                      within 
+law 6250 | 7920.000                                              apart 
+law 7920.000 | 7920.100                                          apart 
+law 7922.535 | 7922.5                                            apart 
+law 7920 | 7920.000                                              apart 
+law 1.5 | 1.50                                                   apart 
+law 5.1 | 5.10                                                   apart 
+law 5(a) | 5.a                                                   same 
+law 5.a | 5(a)(1)                                                within 
+law 5(a) | 5a                                                    unsettled 
+law 1798.82(a) | 1798.82.a                                       same 
+law 2.20.030 | 2.20.030A                                         unsettled 
+law 2.20.030A | 2.20.030.A                                       unsettled 
+law 2.20.030A | 2.20.030.A.1                                     unsettled 
+law 2.20.030.A | 2.20.030.B.1                                    apart 
+law 2.20.030A | 2.20.030B                                        apart 
+law 2.20.030 | 2.20.030.1                                        unsettled 
+law 17.09.040 | 17.09.040 A                                      within 
+law Section 401 | 401(1)                                         within 
+law Article IV, Section 401 | 401                                unsettled 
+law Section 401(1) | Section 401(6)                              apart 
+law Section 604(b)(1) | 604(b)(1)a                               unsettled 
+law 604(f)(5) | 604(f)(6)                                        apart 
+law 604(b) | 604(b)1                                             unsettled 
+law M-3 | M-3.1                                                  unsettled 
+law M-19 | M-4.1                                                 unsettled 
+law DGO M-19 | M-19                                              unsettled 
+law K-3 | K-4                                                    unsettled 
+law II.A | II.A.1                                                within 
+law II.A | II.AA                                                 apart 
+law I | I.A                                                      within 
+law I | V                                                        apart 
+law C | D                                                        apart 
+law C | CC                                                       unsettled 
+law IV | V                                                       apart 
+law V.B | VI.B                                                   apart 
+law VIII, F, 5 | VIII                                            unsettled 
+law VIII.F.5 | VIII.F                                            around 
+law Penal Code 832.7 | 832.7                                     unsettled 
+law 832.5 | 832.7                                                apart 
+law 13652 | 13652.1                                              apart 
+law 13652(b) | 13652(b)(9)                                       within 
+law 835a | 835                                                   unsettled 
+law 835a(c) | 835(c)                                             unsettled 
+law 835a(c) | 835a                                               around 
+law 35 U.S.C. | 35                                               unsettled 
+law 42 U.S.C. § 1983 | 1983                                      unsettled 
+law § 1983 | § 1983a                                             unsettled 
+law 12-3 | 12-3-4                                                unsettled 
+law 12-30 | 12-3                                                 apart 
+law 1 | 1.0                                                      apart 
+law 1. | 1                                                       same 
+law 1.1.1 | 1.1                                                  unsettled 
+law 3.2.1 | 3.2.2                                                apart 
+law Standard 1.1.2 | 1.1.2                                       unsettled 
+law Appendix A | Appendix B                                      apart 
+law A-1 | A-2                                                    unsettled 
+law A-1 | A                                                      unsettled 
+law Task 34 | Task 34.2                                          unsettled 
+law Task 34 | 34                                                 unsettled 
+law ¶ 12 | 12                                                    unsettled 
+law ¶¶ 12-15 | ¶ 13                                              unsettled 
+law ¶ 12-15 | ¶ 13                                               unsettled 
+law 12-15 | 13                                                   unsettled 
+law 12–15 | 13                                                   unsettled 
+law 7(i) | 7(h)                                                  apart 
+law 7(i) | 7(ii)                                                 apart 
+law 7(h) | 7(ii)                                                 unsettled 
+law 7(v) | 7(w)                                                  apart 
+law 7(i)(A) | 7(a)(A)                                            apart 
+law 7(i) | 7(aa)                                                 apart 
+law 7(cc) | 7(dd)                                                unsettled 
+law 7(cc) | 7(c)                                                 unsettled 
+law 7(ii) | 7(jj)                                                unsettled 
+law 7(mm) | 7(m)                                                 apart 
+law 7(a)(i) | 7(a)(1)                                            unsettled 
+law 7(l) | 7(v)                                                  apart 
+law 7(l) | 7(ii)                                                 unsettled 
+law 7(c) | 7(iv)                                                 unsettled 
+law 7(aaa) | 7(a)                                                unsettled 
+law 7(iii) | 7(a)                                                unsettled 
+law 7(IV) | 7(D)                                                 unsettled 
+law 7(AA) | 7(A)                                                 apart 
+law 7(C) | 7(II)                                                 unsettled 
+law 5(a)(1), first sentence | 5(a)(1)                            around 
+law 5, second paragraph | 5(a)                                   unsettled 
+law 5, first sentence | 5, second sentence                       unsettled 
+law 5, first paragraph | 5, last sentence                        unsettled 
+law 5(a), first paragraph | 5(a)(1)                              unsettled 
+law 5, first paragraph | 5, FIRST paragraph                      same 
+law 1.01 | 1.1                                                   unsettled 
+law 05 | 5                                                       unsettled 
+law (1) | 1                                                      unsettled 
+law (1) | (2)                                                    apart 
+law (a)(1) | (a)(2)                                              apart 
+law (i) | (j)                                                    unsettled 
+law (c) | (d)                                                    apart 
+law (1) | (a)                                                    unsettled 
+law i | ii                                                       unsettled 
+law a | b                                                        unsettled 
+law a.1 | a                                                      unsettled 
+law 1.a | 1.b                                                    apart 
+law 1.a.i | 1.a                                                  around 
+law 1.a | 1a                                                     unsettled 
+law 1.a | 1.b.i                                                  apart 
+law 1.i | 1.a                                                    apart 
+law 1.1 | 1.a                                                    apart 
+law 5.1 | 5.a                                                    apart 
+law 5.1(a) | 5(a)                                                apart 
+law 5(1) | 5.1                                                   apart 
+    5(1) | 5.1                                                   unsettled 
+law 5.A | 5A                                                     unsettled 
+law 5.A.1 | 5A                                                   unsettled 
+law 5A.1 | 5A                                                    apart 
+law 5A | 5A.1                                                    apart 
+law 5A.1 | 5                                                     apart 
+law 5B | 5A.1                                                    apart 
+law 5A.1 | 5.1                                                   apart 
+law 10.5 | 10.5A                                                 unsettled 
+law 10.5 | 10.5.5                                                unsettled 
+law Chapter 2 | Chapter 2.1                                      apart 
+    Chapter 2 | Chapter 2.20                                     unsettled 
+law Chapter 2.20 | Chapter 2.24                                  apart 
+law Title 2 | Title 2.5                                          apart 
+law Title 2, Chapter 2.20 | Chapter 2.20                         unsettled 
+law Title 2 | 2.20.030                                           unsettled 
+law Article I | Article II                                       apart 
+law Article 1 | Article I                                        unsettled 
+law Rule 8.1115 | Rule 8.1115(a)                                 within 
+law rule 8.1115 | Rule 8.1115                                    same 
+law Rule 8.1115 | Rule 8.11                                      apart 
+law Exhibit 1 | Exhibit 10                                       apart 
+law Exhibit 1 | Exhibit 1-A                                      unsettled 
+law Part I | Part II                                             apart 
+law Part 1 | Part 2                                              apart 
+law Part 1, Section 3 | Part 2, Section 3                        apart 
+law Part 1, § 3 | Part 1, § 4                                    apart 
+law Table 1 | Table 1.1                                          unsettled 
+law Item 5 | Item 5.1                                            unsettled 
+law Item 5 | Item 5a                                             unsettled 
+law Item 5.1 | Item 5.10                                         apart 
+law Schedule 1, item 2 | Schedule 1                              around 
+law 5(a)(1)(A) | 5(a)(1)(B)(i)                                   apart 
+law 5 (a) (1) | 5(a)(1)                                          same 
+law Sec. 5. | §5                                                 same 
+law §§ 5 | 5                                                     unsettled 
+law s. 5 | 5                                                     same 
+law 5(a)–(c) | 5(b)                                              unsettled 
+law 5(a)-(b) | 5(a)                                              unsettled 
+    Section 5.1.2 | Section 5.1                                  unsettled 
+    4.1.a | 4.1.b                                                apart 
+    4.1 | 4.1.a                                                  within 
+    5 | 5.a                                                      within 
+    5A | 5B                                                      apart 
+    5 | 50                                                       apart 
+    5(1) | 5(1.1)                                                unsettled 
+law 5(1) | 5(1.1)                                                apart 
+law 5(1) | 5(1)(1)                                               unsettled 
+law Section 3 | Section 3 Purpose                                unsettled 
+law 3 A | 3 B                                                    unsettled 
+law 3 A.1 | 3 A                                                  unsettled 
+law 3 I | 3 V                                                    unsettled 
+law (A) | (I)                                                    unsettled 
+law (H) | (I)                                                    unsettled 
+law H | I                                                        unsettled 
+law B | I                                                        unsettled 
+law Section A | Section B                                        apart 
+law Section A | A                                                same 
+law Section C | Section 5                                        unsettled 
+law 10(a)(5)(D)(ii) | 10(a)(5)(D)(iii)                           apart 
+law 5, subds. (a) and (b) | 5(a)                                 unsettled 
+law 5 subd (a) | 5(a)                                            unsettled 
+law 5, paragraph (1) of subdivision (b) | 5(b)(1)                unsettled 
+law 5(b)(1) | (1)                                                unsettled 
+law 5, item 3 | 5(3)                                             unsettled 
+law 5, item 3 | 5                                                around 
+law 2.20, item 1 | 2.20.030, item 1                              unsettled 

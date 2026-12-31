@@ -1,0 +1,40 @@
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]

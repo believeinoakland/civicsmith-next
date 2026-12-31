@@ -1,0 +1,453 @@
+ngvqkt6py  requirement  rh116q  Outside the team, a group of fewer than ten people is given as "fewer than ten"  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  new entry:
+    title:
+      Outside the team, a group of fewer than ten people is given as "fewer than ten"
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      In a comparison of people by race, ethnicity, sex, age or the like, a group of fewer than ten is given outside the team only as "fewer than ten", and no figure beside it lets the number be worked out. Each number told of such a group goes by the same rule, such as how many of its people were refused. Groups told together for that are named as such, and none is called fewer than ten that isn't.
+  cited at: (nowhere in this package)
+
+nk2b8zshh  requirement  wg6dga  Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Where people are compared by race, ethnicity, sex, age or the like, whatever goes outside the team gives those facts only anonymized, aggregated as figures, or both. That holds for a published case, a review copy, a filing and an export shared with others. Anonymized means that nothing beside the fact lets a reader recognize the person. One person's case may be told so too.
+  cited at: (nowhere in this package)
+
+nsqz7c64f  requirement  23w6jr  A person named for what they did is named without their race, ethnicity, sex, age or the like, unless the words a finding rests on state it  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change cdagt0xr0: Harvest map §6 item 984 (Bob, 27 December 2026, "As recommended.", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays.
+  new entry:
+    title:
+      A person named for what they did is named without their race, ethnicity, sex, age or the like, unless the words a finding rests on state it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      The rule on comparisons changes nothing of whom a case names. A person named for what they did is named without their race, ethnicity, sex, age or the like, unless a document's own words that the finding rests on state it.
+  cited at: (nowhere in this package)
+
+n7wgj2wrx  requirement  vdyj3p  The documents a case relies on travel whole and unredacted, but for a person's home address  (open)
+  change cdagt0xr0: Harvest map §6 item 984 (Bob, 27 December 2026, "As recommended.", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays.
+    body before:
+      The documents a case relies on travel whole and unredacted, with one exception for what a document says of a person. Where any document a published case carries has a person's home address or phone number printed in it, the house number and street, or the number, are covered in the copy the case carries, and the case says that something is covered and why. No member leaves one visible. A member checks each covered copy, since finding addresses automatically misses some, and may say of one found that it is no person's; it then stays. The team keeps the whole original.
+      
+      The town, the ZIP code and the neighborhood stay visible, and so does the address of an office, an organization or a place that is nobody's home.
+    body now:
+      The documents a case relies on travel whole and unredacted, with two exceptions for what a document says of a person. The first is for a document that lists private persons with their race, ethnicity, sex, age or the like: what tells who they are is covered in the copy the case carries. The second is for a home address and a phone number. Where any document a published case carries has a person's home address or phone number printed in it, the house number and street, or the number, are covered in the copy the case carries, and the case says that something is covered and why. No member leaves one visible. A member checks each covered copy, since finding addresses automatically misses some, and may say of one found that it is no person's; it then stays. The team keeps the whole original.
+      
+      The town, the ZIP code and the neighborhood stay visible, and so does the address of an office, an organization or a place that is nobody's home.
+  cited at: (nowhere in this package)
+
+n8c3xgej9  requirement  rjqgja  What a relied-on finding rests on travels whole in the case file, with its text and fingerprints  (open)
+  change cdagt0xr0: Harvest map §6 item 984 (Bob, 27 December 2026, "As recommended.", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays.
+    body before:
+      Every document and observation a relied-on finding rests on travels in the case file whole, with its extracted text and fingerprints, with four exceptions. Photos and member-supplied documents travel as the covered and cleaned copies this construct provides for. A document with a person's home address or phone number printed in it travels as a copy in which the house number and street, or the number, are covered. A standard whose text is not free to publish travels as its citation, its fingerprint and the passages relied on, and the case says that its text is not included. A public register's kept file does not travel: each row cited from it does, as a labeled extract.
+    body now:
+      Every document and observation a relied-on finding rests on travels in the case file whole, with its extracted text and fingerprints, with five exceptions. Photos and member-supplied documents travel as the covered and cleaned copies this construct provides for. A document with a person's home address or phone number printed in it travels as a copy in which the house number and street, or the number, are covered. A document that lists private persons with their race, ethnicity, sex, age or the like travels as a copy in which what tells who they are is covered. A standard whose text is not free to publish travels as its citation, its fingerprint and the passages relied on, and the case says that its text is not included. A public register's kept file does not travel: each row cited from it does, as a labeled extract, covered in the same way.
+  cited at: packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/src/signing.ts ((file)), packages/slice/case-preparation/test/workers/signing.cases.ts (Cases.a held case is given whole, with the files its text states, to whoever prepared it and to nobody else)
+
+naz8fjzmz  requirement  k8jkfx  A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details  (open)
+  change cdagt0xr0: Harvest map §6 item 984 (Bob, 27 December 2026, "As recommended.", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays.
+    body before:
+      A photo a case relies on is carried only as a copy in which the areas members marked are covered; a document a member supplied is carried as a copy cleaned of its hidden details. Every published photo, and every picture in a document a member supplied, travels without its camera details. A document this copy fetched is carried as captured, except that a person's home address or phone number printed in it is covered. A document a member supplied goes on a case's public docket as such a cleaned copy too, and the entry says that it is one. What an outsider sends to the docket, a photo too, goes as they sent it. Inside the team both stay as they came. For these materials this narrows the rule that evidence travels whole and unredacted. The text of an original, and the fingerprint of that text, are stated only where the document travels whole. For any other the case states a fingerprint of the original sealed with a secret that the team keeps and can show, never the plain one, from which what was taken out could be found by trying; the plain one stands only where the copy left nothing out. A document in which something is covered travels with the text of its copy, marked where something is covered.
+    body now:
+      A photo a case relies on is carried only as a copy in which the areas members marked are covered; a document a member supplied is carried as a copy cleaned of its hidden details. Every published photo, and every picture in a document a member supplied, travels without its camera details. A document this copy fetched is carried as captured, except that a person's home address or phone number printed in it is covered, and, where it lists private persons with their race, ethnicity, sex, age or the like, what tells who they are. A document a member supplied goes on a case's public docket as such a cleaned copy too, and the entry says that it is one. What an outsider sends to the docket, a photo too, goes as they sent it. Inside the team both stay as they came. For these materials this narrows the rule that evidence travels whole and unredacted. The text of an original, and the fingerprint of that text, are stated only where the document travels whole. For any other the case states a fingerprint of the original sealed with a secret that the team keeps and can show, never the plain one, from which what was taken out could be found by trying; the plain one stands only where the copy left nothing out. A document in which something is covered travels with the text of its copy, marked where something is covered.
+  cited at: packages/slice/case-preparation/contract.ts ((file))
+
+nensjws5c  requirement  6mfsp9  Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays  (open)
+  change cdagt0xr0: Harvest map §6 item 984 (Bob, 27 December 2026, "As recommended.", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays.
+  new entry:
+    title:
+      Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      The case tells nobody's race by name, and a reader can still count and check the figures it rests on.
+    body:
+      Where a document that a published case carries lists private persons with their race, ethnicity, sex, age or the like, their names, and whatever else tells who they are, are covered in the copy the case carries, and the case says that something is covered and why. The race, the age or the like stays visible. Officials named for what they did stay visible too. A member looks through the copy before it goes out. It is the same where a government has already published the document in full.
+  cited at: (nowhere in this package)
+
+n51xwe31p  requirement  pqeqn9  A determination may rest on findings of a held case, and says so  (open)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    body before:
+      A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again and a member re-evaluates it. When the case is published, the determination re-pins to the published edition.
+    body now:
+      A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again, and is then worked out anew. When the case is published, the determination re-pins to the published edition.
+  cited at: packages/slice/case-preparation/contract.ts (HeldFinding), packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/src/resting.ts ((file)), packages/slice/case-preparation/test/workers/resting.cases.ts (Cases.a held case's findings can be rested on by who may see them, and whoever rests on one learns how it moved)
+
+npabvvx2t  requirement  e2accy  A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away  (open)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    title before:
+      A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+    title now:
+      A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+    body before:
+      A determination reads "undetermined" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when a norm it names is found not to have been in force on the day of the act or, where the act was found noncompliant with it, not to bind the office. So it does where the norm was changed more than once since and reads as it did. Every action resting on it is marked meanwhile.
+    body now:
+      A determination is worked out anew when an answer it rests on changes, or when its norm's list is corrected. It reads "undetermined" while something it needs has fallen away: when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when it can no longer be told whether a norm it names was in force on the day of the act or bound the office. Where the record shows that a norm was not in force that day, or did not bind the office, the norm asked nothing of the act. The outcome it had, with its dates, stays in its history. Every action resting on it is marked meanwhile.
+  cited at: packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/src/resting.ts ((file)), packages/slice/case-preparation/test/workers/resting.cases.ts (Cases.a held case's findings can be rested on by who may see them, and whoever rests on one learns how it moved)
+
+natqxndvf  requirement  x4f8n3  A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium  (open)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    title before:
+      A sentence the record contradicts is refused, and the refusal is final in any medium
+    title now:
+      A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+    body before:
+      Every sentence of the case's account is checked against the evidence it cites. An unsupported sentence is flagged, and the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. The refusal is final: no act sends it anyway, because the evidence check is final for statements of fact in any medium. The member may still state their own words as opinion or question.
+    body now:
+      Every sentence of the case's account is checked against the evidence it cites. A sentence of fact that isn't supported is flagged, and the case isn't signed until the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. The refusal is final: no act sends it anyway, because the evidence check is final for statements of fact in any medium. A sentence marked as opinion needs no evidence and makes no claim, and it never says that somebody broke a rule.
+  cited at: (nowhere in this package)
+
+n0602eg3r  requirement  4v8k5m  A held check is void as soon as anything it covered changes  (open)
+  change cs767dc29: Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md.
+    body before:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+    body now:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+  cited at: packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/contract.ts (VoidCause), packages/slice/case-preparation/contract.ts (HeldState), packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/src/consumer.ts (look), packages/slice/case-preparation/src/held.ts ((file)), packages/slice/case-preparation/src/held.ts (lastingOf), packages/slice/case-preparation/src/items.ts ((file)), packages/slice/case-preparation/src/readings.ts ((file)), packages/slice/case-preparation/src/resting.ts ((file)), packages/slice/case-preparation/src/settling.ts (againstOf), packages/slice/case-preparation/src/settling.ts (settleRun), packages/slice/case-preparation/src/signing.ts ((file)), packages/slice/case-preparation/src/signing.ts ((file)), packages/slice/case-preparation/src/voiding.ts (writeVoid), packages/slice/case-preparation/src/voiding.ts (toldOf), packages/slice/case-preparation/test/contract-types.ts ((file)), packages/slice/case-preparation/test/contract-types.ts ((file)), packages/slice/case-preparation/test/workers/expunging.cases.ts (Cases.in a copy put back a held case is void for good, and one whose edition was published is closed as it is), packages/slice/case-preparation/test/workers/holding.cases.ts (Cases.what changes what a case covers voids it from that instant and for good, and its text is given to nobody and goes), packages/slice/case-preparation/test/workers/holding.cases.ts (Cases.a case told as void stays so though what no feed tells of was put back before anyone but a reader had looked), packages/slice/case-preparation/test/workers/holding.cases.ts (Cases.a case whose ground can't be read, or moved nobody knows how, is never held until its preparer settles it), packages/slice/case-preparation/test/workers/holding.cases.ts (Cases.a case goes from each state to each it can reach, and what is published stands whatever voided it), packages/slice/case-preparation/test/workers/preparing.cases.ts (Cases.one act sent twice prepares one case; preparing again voids it, under the same case and another check), packages/slice/case-preparation/test/workers/resting.cases.ts (Cases.a document that a case void already states can be limited at once, though no look had written the void), packages/slice/case-preparation/test/workers/resting.cases.ts (Cases.the project's members are told of a check that something voided, until it is prepared again, and not of one an owner ended)
+
+npdrxpxp2  contract  slice/case-check-forms.CaseFault  (open)
+  from: report by ci 2026-12-27T10:09:08.670Z
+      In the contract of k4c3mz:
+      Its author says who must act, and how (merge bfd0e5d981fb): `slice/case-check-forms` `CaseFault` -> `slice/case-preparation`: unit 6b-2. The rows of `CHECKED` for `StatedCheck`, by which a held case is void by the right cause; till then it is `check_fails`.
+      
+      CaseFault, changed.
+      Before:
+      /** One fault: the check, of either kind, and where; for a person named without a recorded basis, or a name that would * tell of a source, that name; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review * copy, the members who have joined, or the owners alone, where why would tell of a person, a source or a tie. Of a * withdrawal that waits, that one waits is all that is said, and never at which document, though the owner may see it. * * `not_publishable` is that the published record would refuse the case as it stands (`foreseeEdition` of * `slice/publication`), by its own reason `why`, and, where a docket entry stands in the way, which: a document that * was deleted as unlawful to hold and that no owner let in again. Each is told of a next edition too, whatever an * earlier one was allowed. Where the reason lies behind a document, in the archive it was cut from or the file its row * came from, the document is named and not what is behind it. It is told to owners alone. The finding does without the * document, or an owner acts on the entry in the docket. * * What is to be done of each thing that tells the hour (`HourToldBy`): * - `timestamp`, `archived_copy`: it is left out (`leaveOutOfCase` of `slice/case-evidence`), or the finding does * without the document; * - `signed_account`: it is left out, or signed anew without the time; * - `older_id`: the material is captured again; * - `no_day`: a member states the day the material came in; * - `receipt_id`: the words it stands in are written again, or the case does without them; * - `draft_words`: they are written again; * - `record_words`: whoever keeps them changes them, or the case does without; * - `instant`, `order`: nothing by a member. Preparing states each such moment by its day and lists the material in * the order of the digests, so one of these is our fault. * * `unmade` says that the check could not be made and found nothing: then it has no place, and whether the case would pass * it is undetermined; and `not_publishable` has no `why`. * * A person is named by any name the record holds of them, wherever the team's own words stand, what it * says of a document among them, compared without case, spacing and punctuation, but with its accents, so "Jose" isn't * found where the record holds "José" alone. It counts where it is written as the record writes it: each word that * begins there with a capital does in the case too, or, of a name kept all in capitals, the last. In a script that has * capitals, words with none among them never count, though the record writes the name so. One of two to twelve words * that doesn't count is told in a notice (`name_in_small_letters`), and one word in small letters, which may be any * word, in none. A name that may mean several people is borne out where the case has a basis for one. * * In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis * (`person_without_basis`). */ export type CaseFault = { readonly told: MissingToldTo; readonly unmade: boolean } & ( | ({ readonly check: "withdrawal_waiting"; readonly name: null; readonly hour: null } & { readonly [Place in keyof FaultPlace]: null; }) | ({ readonly check: "hour_told"; readonly name: null; readonly hour: HourToldBy } & FaultPlace) | ({ readonly check: Exclude<DocumentCheck | RecordCheck, "withdrawal_waiting" | "hour_told">; readonly name: string | null; readonly hour: null; } & FaultPlace) | ({ readonly check: "not_publishable"; readonly why: EditionRefusal | null; readonly by: EntryRef | null; readonly name: null; readonly hour: null; } & FaultPlace) );
+      After:
+      /** One fault: the check, of either kind, and where; for a person named without a recorded basis, or a name that would * tell of a source, that name; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review * copy, the members who have joined, or the owners alone, where why would tell of a person, a source or a tie. Of a * withdrawal that waits, that one waits is all that is said, and never at which document, though the owner may see it. * * `not_publishable` is that the published record would refuse the case as it stands (`foreseeEdition` of * `slice/publication`), by its own reason `why`, and, where a docket entry stands in the way, which: a document that * was deleted as unlawful to hold and that no owner let in again. Each is told of a next edition too, whatever an * earlier one was allowed. Where the reason lies behind a document, in the archive it was cut from or the file its row * came from, the document is named and not what is behind it. It is told to owners alone. The finding does without the * document, or an owner acts on the entry in the docket. * * What is to be done of each thing that tells the hour (`HourToldBy`): * - `timestamp`, `archived_copy`: it is left out (`leaveOutOfCase` of `slice/case-evidence`), or the finding does * without the document; * - `signed_account`: it is left out, or signed anew without the time; * - `older_id`: the material is captured again; * - `no_day`: a member states the day the material came in; * - `receipt_id`: the words it stands in are written again, or the case does without them; * - `draft_words`: they are written again; * - `record_words`: whoever keeps them changes them, or the case does without; * - `instant`, `order`: nothing by a member. Preparing states each such moment by its day and lists the material in * the order of the digests, so one of these is our fault. * * `unmade` says that the check could not be made and found nothing: then it has no place, and whether the case would pass * it is undetermined; and `not_publishable` has no `why`. * * A person is named by any name the record holds of them, wherever the team's own words stand, what it * says of a document among them, compared without case, spacing and punctuation, but with its accents, so "Jose" isn't * found where the record holds "José" alone. It counts where it is written as the record writes it: each word that * begins there with a capital does in the case too, or, of a name kept all in capitals, the last. In a script that has * capitals, words with none among them never count, though the record writes the name so. One of two to twelve words * that doesn't count is told in a notice (`name_in_small_letters`), and one word in small letters, which may be any * word, in none. A name that may mean several people is borne out where the case has a basis for one. * * In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis * (`person_without_basis`). * * What the case states of a rule, or a member's words that accuse, stands by its own places (`StatedFault`). A member * writes such words again, so that they say what was done and don't call it a breach. */ export type CaseFault = { readonly told: MissingToldTo; readonly unmade: boolean } & ( | ({ readonly check: "withdrawal_waiting"; readonly name: null; readonly hour: null } & { readonly [Place in keyof FaultPlace]: null; }) | ({ readonly check: "hour_told"; readonly name: null; readonly hour: HourToldBy } & FaultPlace) | ({ readonly check: Exclude<DocumentCheck | RecordCheck, "withdrawal_waiting" | "hour_told">; readonly name: string | null; readonly hour: null; } & FaultPlace) | ({ readonly check: StatedCheck; readonly of: Omit<StatedFault, "check">; readonly name: null; readonly hour: null; } & { readonly [Place in keyof FaultPlace]: null }) | ({ readonly check: "not_publishable"; readonly why: EditionRefusal | null; readonly by: EntryRef | null; readonly name: null; readonly hour: null; } & FaultPlace) );
+
+nt6bfv3kc  requirement  8g2s0y  Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more  (open)
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change chzbpmer1: Harvest map §6 item 1109 (Bob, 28 December 2026, "option 2" on qcg4d7rms): other numbers by race or the like over the same acts are given only where nobody can be singled out.
+  new entry:
+    title:
+      Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One number less another that shares its acts is a small one, and could tell who a person is.
+    body:
+      Once a published edition of the team, whichever project's, has given numbers by race, ethnicity, sex, age or the like that count an act, a later one gives other numbers that count it only where nobody can be singled out by comparing the two: in every group that changed they differ by ten people or more, and so does each number told of that group. The same numbers of the same acts may be given again; the later edition says so and leads there. Where the earlier numbers were wrong and the right ones may not be given, the new edition says that they were wrong, takes them out of what the case rests on, and says why it gives no new ones. Every edition that is public is compared, and nothing else is looked at. That another project has such numbers in a draft or in a review copy is told to nobody.
+  cited at: (nowhere in this package)
+
+npg9v7t6m  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/src/expunging.ts (expungeRun), packages/slice/case-preparation/src/values.ts ((file)), packages/slice/case-preparation/test/workers/expunging.cases.ts (Cases.why a hold was ended is removed for good by an owner, and one that a litigation hold doesn't stop is told of)
+
+nwyzgbmyc  requirement  7jqj2r  An expunging reaches live state and what comes after, not past editions  (open)
+  change cpb75vxv4: Harvest map §6 item 1085, by the session under Bob's delegation (item 243), asked for by Port #29 with unit 6b-2 (ny2tzx20h): what a later edition of a case may still state once a document that showed it was removed for good. Not on main yet.
+    body before:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+    body now:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+      
+      A later edition states an act, a cause, an outcome, a cure or a harm addressed only while something the record still holds, and that counts in the project, shows it. Where another held document still shows it, it is stated from that one. Else it is left out, and whoever prepares the case is told that what showed it was removed for good, and to bring in another that shows it. They are never told that another member might see more.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+  cited at: packages/slice/case-preparation/contract.ts ((file))
+
+n2deda7vg  requirement  72kdx3  A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later  (open)
+  change cnq8gbqhy: Harvest map §6 item 1096 (Bob, 27 December 2026, typed in chat to Arch Q, to qkm4h3vs8 and q4m4fvvzx): whoever holds material limited to some projects is told of the discoverable projects whose question it bears on, and can share it with those they pick.
+    title before:
+      A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    title now:
+      A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+    body before:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+    body now:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may later share it with more projects that they pick, or open it to the team; nobody else can, and neither can be taken back. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+  cited at: packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/src/resting.ts ((file)), packages/slice/case-preparation/test/workers/resting.cases.ts (Cases.a document that a case void already states can be limited at once, though no look had written the void)
+
+n8zr27rkh  requirement  gf3b1j  No outcome is stated outside the team on a withheld source's document before the document is shown to be genuine  (open)
+  change ckw4f258k: Harvest map §6 item 1098 (Bob, 27 December 2026, "As recommended." on q37s8m4vz): no outcome goes out of the team on a withheld source's document that nothing shows to be genuine.
+  new entry:
+    title:
+      No outcome is stated outside the team on a withheld source's document before the document is shown to be genuine
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A wrong public statement can't be called back, and a missing one can still come in a later edition.
+    body:
+      Where the outcome of a norm needs a document from a source whose identity is withheld, or would be changed by it, no case, letter or filing states that outcome before the document is shown independently to be genuine: the office that issued it confirms it, or a copy comes from a public source. That other evidence agrees with it isn't enough. Inside the team the outcome is shown. What the document says may still be published, by the rules on independent evidence.
+  cited at: (nowhere in this package)
+
+nbg32f7qk  requirement  nw5e3w  A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically  (open)
+  change c47taarc8: Harvest map §6 item 1086 (Bob, 27 December 2026, 23:58 UTC, on qfahwq7eq, typed in chat): everything in a published case must be supported by the evidence, and the member has the final say on what goes into a case; both bind. Stated here in the entries that aren't guarded; the principle itself waits for his approval in a change of its own.
+  change c58cx8p6f: Harvest map §6 item 1112 (Bob, 28 December 2026, 01:28 UTC, on qkda1htsx, typed in chat): "Bound by its claims". Evidence belongs to a published case by what the case claims, and the case is complete about that and nothing else.
+    title before:
+      The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+    title now:
+      A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+    body before:
+      The publisher decides which evidence to cite and states what was left out. A reviewer's objection does not travel with the case automatically: the publisher decides whether to include a reviewer's comments. A reviewer whose comments were not included may add them to the published case afterwards, as anyone outside may.
+    body now:
+      Two conditions bind together for every published case. Everything in it is supported by the evidence, and the owners of its project have the final say on what goes into it.
+      
+      The owners choose the findings a case holds and the evidence it cites, and may leave out what is supported; of the evidence that bears on its claims, the case states what was left out. They can't put in what the evidence doesn't support, and they never choose what the evidence shows. No program, no AI and nobody else decides what a case says: what editors, reviewers and other members say of it is advice to the owners. What a case discloses of how it was made, and what the law, a promise to a source or a person's privacy keeps out, hold whatever they choose, and they see each before signing.
+      
+      A reviewer's objection does not travel with the case automatically: the publisher decides whether to include a reviewer's comments. A reviewer whose comments were not included may add them to the published case afterwards, as anyone outside may.
+  cited at: (nowhere in this package)
+
+nzzg6j4va  requirement  s6dgdk  Checks other parts assign to publication run with these  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      Two further checks before signing are assigned to publication by other parts of the work and run with these: a relied-on calculation that differs or is unbound and is not disclosed as such is refused; and each publishing member attests that they have no undeclared tie, vendors named in the case's money facts included.
+    body now:
+      Two further checks before signing are assigned to publication by other parts of the work and run with these: a calculation that differs or is tied to no source is refused, disclosed or not; and each publishing member attests that they have no undeclared tie, vendors named in the case's money facts included.
+  cited at: (nowhere in this package)
+
+ny62jzm3r  requirement  1ps0f1  Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it  (open)
+  change cg1kebpy5: Harvest map §6 item 1088 (Bob, 28 December 2026, 00:41 UTC, on qj2p463ad, typed in chat): "Check, then publisher". Civicsmith checks a case that its publisher has edited, and the publisher confirms that its two kinds of content are properly marked.
+  new entry:
+    title:
+      Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A publisher may edit everything that is proposed for a case. Before signing, Civicsmith goes through the text as it then stands. It refuses a statement marked as fact that no evidence supports, and shows each opinion that seems to make a claim. The publisher corrects the text, or confirms how it is marked, and only then signs. Any later edit starts the review again.
+      
+      An opinion that Civicsmith only suspects of making a claim isn't refused for that: the publisher's confirmation settles it. One that says somebody broke or followed a rule is refused. No check finds every claim put as an opinion, and Civicsmith says so where the publisher confirms. No second member's confirmation is needed.
+  cited at: (nowhere in this package)
+
+n96bk01e8  requirement  q0306b  Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it  (open)
+  change c4vvtw97s: Harvest map §6 item 1089 (Bob, 28 December 2026, 00:40 UTC on qdr0pw2f7 and 00:56 UTC on qp30742d4, typed in chat): evidence that points the other way may be left out of a case if the case says so, and the case's conclusions can't conflict with what was left out.
+  change c58cx8p6f: Harvest map §6 item 1112 (Bob, 28 December 2026, 01:28 UTC, on qkda1htsx, typed in chat): "Bound by its claims". Evidence belongs to a published case by what the case claims, and the case is complete about that and nothing else.
+  new entry:
+    title:
+      Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      The owners may leave out evidence that points against a claim of the case. What points against none needs no mention. Before signing, Civicsmith shows them what the record open to the project holds against each claim, evidence once brought to a question and withdrawn included, as far as it has been connected to the question or Civicsmith has noticed it. What they then leave out, the case names as left out. Where naming it would expose a source or what can't be published, the case says only that something was left out. While the evidence stays out, that can't be taken out.
+      
+      No conclusion conflicts with what is left out: one that the evidence left out contradicts isn't published, whether the evidence is named or not. The owners reword the conclusion, bring the evidence in, or drop the conclusion.
+  cited at: (nowhere in this package)
+
+ntmp672nq  requirement  t8gkv3  The completeness statement is an explicit authored act at publication, never prefilled  (open)
+  change c4vvtw97s: Harvest map §6 item 1089 (Bob, 28 December 2026, 00:40 UTC on qdr0pw2f7 and 00:56 UTC on qp30742d4, typed in chat): evidence that points the other way may be left out of a case if the case says so, and the case's conclusions can't conflict with what was left out.
+  change c58cx8p6f: Harvest map §6 item 1112 (Bob, 28 December 2026, 01:28 UTC, on qkda1htsx, typed in chat): "Bound by its claims". Evidence belongs to a published case by what the case claims, and the case is complete about that and nothing else.
+    body before:
+      The completeness statement is an explicit authored act at publication, never the by-product of a change of state. What was left out is named by its author and never prefilled. No gate can verify completeness; the record makes the claim visible, attributable and stated.
+    body now:
+      The completeness statement is an explicit authored act at publication, never the by-product of a change of state. What was left out, of the evidence that bears on the case's claims, is named by its author and never prefilled. No gate can verify completeness; the record makes the claim visible, attributable and stated. Beside it, and apart from its author's words, the case states what evidence that points the other way was left out.
+  cited at: (nowhere in this package)
+
+n0694nm29  requirement  v3y5jf  An owner may run a case through every publication check and hold it unsigned  (open)
+  change c3mxs2e9d: Harvest map §6 item 1090 (Bob, 28 December 2026, 00:52 UTC, on qw7736zt4, typed in chat): "All owners must agree on what goes into a case." One of them still signs; that is the session's reading.
+    body before:
+      A project's owner may run a case through every check publication makes (the bar, the sentence-by-sentence check of the account, and every other screen) and then hold it, unsigned, instead of signing it. When every check passes, the prepared case and the check are recorded: the case and edition, the prepared document, each finding at the version the check pins and its role, when, and by whom. When any check fails, nothing is recorded and the blockers are answered as before signing.
+    body now:
+      A project's owner may run a case through every check publication makes (the bar, the sentence-by-sentence check of the account, and every other screen) and then hold it, unsigned, instead of signing it, for instance while the other owners look at it. When every check passes, the prepared case and the check are recorded: the case and edition, the prepared document, each finding at the version the check pins and its role, when, and by whom. When any check fails, nothing is recorded and the blockers are answered as before signing.
+  cited at: packages/slice/case-preparation/contract.ts (PreparationId), packages/slice/case-preparation/contract.ts (CaseNotReady), packages/slice/case-preparation/contract.ts (PreparedShown), packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/src/preparing.ts (prepareRun), packages/slice/case-preparation/test/workers/preparing.cases.ts (Cases.a case that passes every check is held, with its text and what it pins, and is listed to the project alone)
+
+n75yfta4w  requirement  zsh6r9  Every owner of the project agrees to what a case holds before one of them signs it  (open)
+  change c3mxs2e9d: Harvest map §6 item 1090 (Bob, 28 December 2026, 00:52 UTC, on qw7736zt4, typed in chat): "All owners must agree on what goes into a case." One of them still signs; that is the session's reading.
+  new entry:
+    title:
+      Every owner of the project agrees to what a case holds before one of them signs it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      What goes into a case is agreed by all the owners of its project. Each owner agrees, by an act of their own, to the prepared edition as it will be published, having been shown the same text, disclosures and warnings as the one who signs. Then one of them signs. A sole owner agrees by signing.
+      
+      - An owner is told when an edition waits for their agreement. One who doesn't agree says what they object to, and the other owners see it. The edition isn't signed until every owner agrees.
+      - Any change to the edition ends the agreements given, and each is asked for again.
+      - An owner may take their agreement back until the edition is public. One that is signed and waits for its hour then stops.
+      - An owner whose membership is inactive isn't asked.
+      - No administrator agrees in an owner's place.
+      
+      Each new edition is agreed to anew. Who agreed, and when, is in the project's record. The case names only its publisher.
+  cited at: (nowhere in this package)
+
+njacmge93  requirement  894grr  They are named with their documented acts, the positions they held, and their ties and interests where these bear on the finding  (open)
+  change cz811tzms: Harvest map §6 item 1091 (Bob, 28 December 2026, 00:52 UTC, on q7cbm4c3t, typed in chat; read with his later answer on qp30742d4): a person's part in what a case documents stays in it, and the publication chooses between the name and the title.
+    body before:
+      They are named with their documented acts (deciding, authoring, signing, approving, awarding, implementing), the positions they held, and their ties and financial interests where these bear on the finding.
+    body now:
+      A person a case tells of, by name or by title, stands there with their documented acts (deciding, authoring, signing, approving, awarding, implementing), the positions they held, and their ties and financial interests where these bear on the finding.
+  cited at: (nowhere in this package)
+
+ntp99vtzx  requirement  0wm9wa  A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose  (open)
+  change cz811tzms: Harvest map §6 item 1091 (Bob, 28 December 2026, 00:52 UTC, on q7cbm4c3t, typed in chat; read with his later answer on qp30742d4): a person's part in what a case documents stays in it, and the publication chooses between the name and the title.
+  change cwds316zj: Harvest map §6 item 1091: the example in the entry on people told of in a case named a person; an entry carries no names.
+    title before:
+      A person materially involved in what a work product documents is named
+    title now:
+      A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+    body before:
+      A person materially involved in what a work product documents is named: by name, by title or role, or both, as the finding needs.
+    body now:
+      A person materially involved in what a work product documents is always told of in it, with what they did. Their part is never left out for being theirs. Whether they stand there by name, by title or role, or both is the choice of the owners who publish it. A department's head may be named, or told of only as the head of the department.
+      
+      The choice is about the words of the case. A document that the case relies on travels as it is, so a name in it can be read there.
+  cited at: (nowhere in this package)
+
+n16kgeqdc  requirement  hcfewr  Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice  (open)
+  change c754j2qp3: Harvest map §6 item 1093 (Bob, 28 December 2026, 00:52 UTC, on q05hydn5w, typed in chat): a hidden project's internal thinking may be published along with its case if the publisher agrees. The canon allowed it provisionally.
+    body before:
+      Publishing a case opens what the case carries: all its supporting evidence and reasoning, a source's identity still withheld. Whether publishing also opens the rest of a hidden project's thinking (lines ruled out, hunches cleared, notes) is an option the publisher chooses; the publisher is the owner whose signature commits the case. The publisher chooses one of three: keep closed, open to the team, or open to the public; the default is closed. A note shared with the project, a status report, an interview and what a member recalled are never published, so they open to the team at most. Whichever is chosen, nothing about a source opens that the rule on a source's details withholds: a detail is shown only under a standing consent, or because it is already public elsewhere with a citation.
+    body now:
+      Publishing a case opens what the case carries: all its supporting evidence and reasoning, a source's identity still withheld. Whether publishing also opens the rest of a hidden project's thinking (lines ruled out, hunches cleared, notes) is an option the publisher chooses; the publisher is the owner whose signature commits the case. The publisher chooses one of three: keep closed, open to the team, or open to the public; the default is closed. The project's other owners see the choice in the edition they agree to. A note shared with the project, a status report, an interview and what a member recalled are never published, so they open to the team at most. Whichever is chosen, nothing about a source opens that the rule on a source's details withholds: a detail is shown only under a standing consent, or because it is already public elsewhere with a citation.
+  cited at: packages/slice/case-preparation/contract.ts (PreparedShown), packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/contract.ts (PreparedCase)
+
+nga0hd7fh  requirement  1vvs96  A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  new entry:
+    title:
+      A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A case may bring together researched facts, or establish a pattern, and claim nowhere that a rule was broken. Whether it sets an act beside a rule is its owners' choice, act by act and rule by rule. They choose anew for each edition: a determination that stands in the team's record, or that an earlier edition stated, goes into the next one only if they put it there.
+      
+      What they put there stands whole, with its outcome, the part of the rule it speaks of and what wasn't looked at, in Civicsmith's words. They choose whether it is said, never what the evidence shows. A determination that points against a claim of the case is named where it is left out. That an earlier edition stated an outcome which this one doesn't isn't said on the page; the owners are told of it before signing.
+  cited at: (nowhere in this package)
+
+n1xykp2kn  requirement  cg6zej  Publication ceremony  (open)
+  change cwsq4nha8: Harvest map §6 items 1087 to 1090 and 1095 (Bob, 27 and 28 December 2026): what the publishing ceremony and the screens of a case show, now that a case marks its opinions, says what evidence against it was left out, gives the reason where it states no outcome of a rule, and is agreed to by every owner.
+    body before:
+      The required wizard: checks, disclosures, ties confirmed, preview, then signing inside the ceremony: when it becomes public, the password asked again, the member's own device confirming the key, signed and waiting or published; no key in this browser, a phone, a member who isn't an owner.
+      
+      **Acts:** Which draft; Check before publishing; See what must be disclosed; Ask for the confirmation again; Add your signed account; Sign and publish now; Confirm your ties and prepare the edition for signing; Sign now and publish at a set time, checked again then; Mark who and what to obscure in a photo; Withdraw a mark on a photo, with a reason; Register a signing key in this browser; Ask an owner to sign; Move the publishing time; Cancel publishing; See the details of this work.
+      
+      **It must show:**
+      - What is about to become permanent, and what it will and will not claim (bytes, address, date, route; not authenticity).
+      - An explicit key act; signer and deliverer as two facts.
+      - Correction moves forward: a new edition, never erasure.
+      - Before the first screen, the pre-flight's real refusals, writing nothing: an uncleared hunch first, below the bar, no attesting key (with a remedy naming self-registration).
+      - Step three: exclusions and their acknowledgments, what was searched, the bias acknowledged, any unresolved record contradiction for the owner to disclose, and consent for any source identity the case would reveal.
+      - Each document's capture grade and whether it is co-attested; a missing co-attestation retried late first (reattest), then acknowledged with a reason and marked 'self-attested only', with the capturing member's signed accounts.
+      - Each document that was fetched signed in, told as one that may hold a key to the session it was fetched in, for the owner to judge.
+      - Signing in the browser with a key the owner registered themself or an administrator registered, confirmed by passphrase or device unlock; any key origin verifies.
+      - Each tension in one of four sentences ("In tension, not yet resolved", "Explained, not yet shown", "Held irreconcilable by the team", "Rests on a side in conflict with a record not shown"); a conflict whose other side the owner cannot see is told as such, and the owner is told it will be highlighted in the case.
+      - The publish act carries the self-attested prompt; recording a source's consent carries the consent prompt.
+      
+      **It must never show or do:**
+      - Never a button in a row of buttons; the ceremony is the safeguard.
+      - Never let a machine credential or bearer token deliver an attested act.
+      - Never let a missing signing key be found only after signing.
+      - Never refuse a case because a contradiction exists; refuse only one left undisclosed.
+      - Never refuse outright a document that cannot be co-archived.
+    body now:
+      The required wizard: checks, disclosures, ties confirmed, preview, then signing inside the ceremony: when it becomes public, the password asked again, the member's own device confirming the key, signed and waiting or published; no key in this browser, a phone, a member who isn't an owner.
+      
+      **Acts:** Which draft; Check before publishing; See what must be disclosed; Ask for the confirmation again; Add your signed account; Sign and publish now; Confirm your ties and prepare the edition for signing; Sign now and publish at a set time, checked again then; Mark who and what to obscure in a photo; Withdraw a mark on a photo, with a reason; Register a signing key in this browser; Ask an owner to sign; Move the publishing time; Cancel publishing; See the details of this work.
+      
+      **It must show:**
+      - What is about to become permanent, and what it will and will not claim (bytes, address, date, route; not authenticity).
+      - An explicit key act; signer and deliverer as two facts.
+      - Which owners have agreed to this edition, and who is still asked; no signing before all have.
+      - Each opinion that seems to make a claim, for the publisher to correct or confirm.
+      - What the record holds against each claim, and what of it the case leaves out.
+      - Each rule on which no outcome can be stated, with the sentence the case will carry and the warning that it could point to a source; the owner publishes with it or takes the rule out.
+      - Correction moves forward: a new edition, never erasure.
+      - Before the first screen, the pre-flight's real refusals, writing nothing: an uncleared hunch first, below the bar, no attesting key (with a remedy naming self-registration).
+      - Step three: exclusions and their acknowledgments, what was searched, the bias acknowledged, any unresolved record contradiction for the owner to disclose, and consent for any source identity the case would reveal.
+      - Each document's capture grade and whether it is co-attested; a missing co-attestation retried late first (reattest), then acknowledged with a reason and marked 'self-attested only', with the capturing member's signed accounts.
+      - Each document that was fetched signed in, told as one that may hold a key to the session it was fetched in, for the owner to judge.
+      - Signing in the browser with a key the owner registered themself or an administrator registered, confirmed by passphrase or device unlock; any key origin verifies.
+      - Each tension in one of four sentences ("In tension, not yet resolved", "Explained, not yet shown", "Held irreconcilable by the team", "Rests on a side in conflict with a record not shown"); a conflict whose other side the owner cannot see is told as such, and the owner is told it will be highlighted in the case.
+      - The publish act carries the self-attested prompt; recording a source's consent carries the consent prompt.
+      
+      **It must never show or do:**
+      - Never a button in a row of buttons; the ceremony is the safeguard.
+      - Never let a machine credential or bearer token deliver an attested act.
+      - Never let a missing signing key be found only after signing.
+      - Never refuse a case because a contradiction exists; refuse only one left undisclosed.
+      - Never refuse outright a document that cannot be co-archived.
+  cited at: packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/src/shown.ts (readRun)
+
+n1qwbcdry  requirement  6mjs53  A record assembled for an objective is silent about everything else for free  (open)
+  change c58cx8p6f: Harvest map §6 item 1112 (Bob, 28 December 2026, 01:28 UTC, on qkda1htsx, typed in chat): "Bound by its claims". Evidence belongs to a published case by what the case claims, and the case is complete about that and nothing else.
+    body before:
+      A record assembled in pursuit of an objective is silent about everything else for free. A published case's completeness statement can therefore say what the record was assembled for.
+    body now:
+      A record assembled in pursuit of an objective is silent about everything else for free. A published case's completeness statement can therefore say what the record was assembled for. That tells how the record came to be. What belongs to the case is bound by the claims it makes, not by the objective.
+  cited at: (nowhere in this package)
+
+n4v8pdg3n  requirement  2jr8tk  A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted  (open)
+  change c58cx8p6f: Harvest map §6 item 1112 (Bob, 28 December 2026, 01:28 UTC, on qkda1htsx, typed in chat): "Bound by its claims". Evidence belongs to a published case by what the case claims, and the case is complete about that and nothing else.
+    title before:
+      A finding asserts no completeness, so it can be reused; a case asserts it, so it can be trusted
+    title now:
+      A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+    body before:
+      A finding asserts no completeness, so that it can be reused. A case asserts it, so that it can be trusted.
+    body now:
+      A finding asserts no completeness, so that it can be reused. A case asserts it, so that it can be trusted: about its claims, and about nothing else.
+      
+      Evidence belongs to a case where it does one of these:
+      
+      - it supports a claim that the case makes;
+      - it points against one;
+      - it answers a question that a rule cited in the case asks about that act.
+      
+      What belongs is in the case, or is named as left out. The owners set the bounds by choosing the claims. Nothing else in the record needs a mention, though it is in the project's selection or was found on the way.
+      
+      Evidence is counted once somebody has connected it to the question, or Civicsmith has noticed that it bears on it. A document that neither has happened to isn't known to belong.
+  cited at: (nowhere in this package)
+
+nwgpf1z1n  requirement  e8rc8v  Completeness statement  (open)
+  change c58cx8p6f: Harvest map §6 item 1112 (Bob, 28 December 2026, 01:28 UTC, on qkda1htsx, typed in chat): "Bound by its claims". Evidence belongs to a published case by what the case claims, and the case is complete about that and nothing else.
+    body before:
+      The publisher's authored statement that the case is the material set, naming what was left out and why.
+    body now:
+      The publisher's authored statement that the case holds what bears on its claims, naming what of that was left out and why. It says nothing of the rest of the record.
+  cited at: (nowhere in this package)

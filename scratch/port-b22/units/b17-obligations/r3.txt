@@ -1,0 +1,22 @@
+(node:3904) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b17-obligations
+> node --no-warnings tools/build-cache/src/cli.ts once packages/substrate/obligations/test/source-said.test.ts
+
+▶ source-said.cases.ts
+  ✔ a letter that said how long a law stands is expunged: what was recorded of its duty stays for all, though only some saw the letter, before a hold, under it and after it (832.862143ms)
+  ✔ once the file of such a letter gave way, the change stays, and who saw the letter is told that something went with it (586.656882ms)
+  ✔ papers of two projects each say a part of when a law stands: once the one is expunged, the other's readers keep what they were told (548.65152ms)
+  ✔ that a law ended before the duty was due, told to two projects by a paper of each, goes from the readers of the one expunged alone (857.590779ms)
+  ✔ a duty adopted from a text stays once that is expunged, in the place that its changes had, so nobody is noticed of it anew (448.079668ms)
+✔ source-said.cases.ts (4343.757523ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4816.830623
+ran and passed: packages/substrate/obligations/test/source-said.test.ts

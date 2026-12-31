@@ -1,0 +1,92 @@
+n6j76dyxe  requirement  qqqxdc  A norm without a published list gets no outcome: its words stand beside the facts  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      Where Civicsmith has published no list for a norm, no outcome is stated. The norm's words stand beside what was done. So it is where the record holds a law that overrides the norm and the list doesn't cover it.
+    body now:
+      Where Civicsmith has published no list for a norm, no outcome is stated. The norm's words stand beside what was done. So it is where the record holds a law that overrides the norm and the list doesn't cover it. Where a list asks about a part of the norm, no outcome is stated of the rest, which is named as not looked at.
+  cited at: packages/ui/ai/src/stated.ts (outcomeOf)
+
+nbb07ee9z  requirement  a77h97  AI providers  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+    body before:
+      Administrators set up the team's AI. How things stand, the accounts in use in order with their status, health and listing, the catalog folded and grouped by provider then plan and type, budgets and alerts, the seven privacy and origin checks Civicsmith suggests and any the team has written, none required until chosen, what members may use, and every change with who, when and at which level.
+      
+      **Acts:** Connect a plan; Test an AI that isn't listed; Read results other teams sent; Move an account up or down; Switch an account on or off; Remove an account; Set a budget or an alert; Choose the checks the whole team requires; Write a check of the team's own; Say whether an AI meets it; Choose what members may use.
+    body now:
+      Administrators set up the team's AI. How things stand, the accounts in use in order with their status, health and listing, the catalog folded and grouped by provider then plan and type, budgets and alerts, the seven privacy and origin checks Civicsmith suggests and any the team has written, none required until chosen, what members may use, whether scanned pages that seem to hold a table are read by AIs too (on unless turned off), and every change with who, when and at which level.
+      
+      **Acts:** Connect a plan; Test an AI that isn't listed; Read results other teams sent; Move an account up or down; Switch an account on or off; Remove an account; Set a budget or an alert; Choose the checks the whole team requires; Write a check of the team's own; Say whether an AI meets it; Choose what members may use; Say whether scanned tables are read by AIs too.
+  cited at: packages/ui/ai/CLAUDE.md (package), packages/ui/ai/contract.ts ((file)), packages/ui/ai/src/accounts.ts (accountRow), packages/ui/ai/src/attention.ts ((file)), packages/ui/ai/src/attention.ts ((file)), packages/ui/ai/src/changes.ts (changesPart), packages/ui/ai/src/listed.ts (aiOf), packages/ui/ai/src/listed.ts (planShown), packages/ui/ai/src/listed.ts (catalogShown), packages/ui/ai/src/listed.ts ((file)), packages/ui/ai/src/providers.ts ((file)), packages/ui/ai/test/ai.test.ts (an administrator orders, switches, sets and removes the team's accounts; a member reads them with no act), packages/ui/ai/test/ai.test.ts (how an account stands is said with what to do about it), packages/ui/ai/test/ai.test.ts (what waits has its own act or way, and what is of an account that isn't the team's leads elsewhere), packages/ui/ai/test/ai.test.ts (two forms saved at the same moment both begin anew), packages/ui/ai/test/ai.test.ts (an administrator sets what binds the team's AI and sees its use and changes; a member reads the rest with no act)
+
+nqn23z0zv  requirement  jyarfw  The assistant panel  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    body before:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A voice transcription for correction before it becomes anything.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed: the evidence decides that, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+    body now:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A voice transcription for correction before it becomes anything.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed, except as an AI's proposal, marked as one, with all the evidence for and against and a member's agreement still to be asked. The evidence decides it, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+  cited at: packages/ui/ai/CLAUDE.md (package), packages/ui/ai/contract.ts ((file)), packages/ui/ai/src/asking.ts (quoteShown), packages/ui/ai/src/conversation.ts ((file)), packages/ui/ai/src/conversation.ts (restsShown), packages/ui/ai/src/conversation.ts ((file)), packages/ui/ai/src/panel.ts (servedBy), packages/ui/ai/src/panel.ts (draw), packages/ui/ai/src/stated.ts (statedShown), packages/ui/ai/test/ai.test.ts (an answer shows what each sentence rests on and at whose request it was made, and judging it is offered), packages/ui/ai/test/ai.test.ts (a kept answer of a standing question's reading is no work that goes on, and the newest stands first), packages/ui/ai/test/ai.test.ts (under an answer stands what Civicsmith states of an act, whole, and nothing where nothing is)
+
+nrz7egzvx  contract  slice/norm-answers.NormRead, ActDated, daysGiven  (open)
+  from: report by ci 2026-12-29T03:20:04.327Z
+      In the contract of twrmqr:
+      Its author says who must act, and how (merge b8725c913202): `slice/norm-answers` `NormRead`, `ActDated`, `daysGiven` -> `ui/ai`: show the days of `dated` beside the act where a rule tells them, in place of an instant held in UTC with its time (`dayOf` in `src/stated.ts`).
+      
+      NormRead, changed.
+      Before:
+      /** One norm and one act as they are read. `reads` is the outcome now, `null` where none is stated; `had` are the * outcomes before, the newest first; `answers` holds an entry for each question of the list, in its order; `asked`, * the team's questions that members opened for what is missing, of those the call may see; `removedSince`, told to a * call that may lay here alone, how many documents that it could see were removed from the team's record for good since * the act's first day, `null` for any other call and where the act has no day: one that nobody had set beside the norm * before it went is not known to have mattered (rule: a removal gives no outcome), and it is told once the scheduler * heard of it; `list`, what the list and each other law of it are called and where the words of each were read, by the * key that `needs` and a quotation name a law by, `null` where none is found; and `withheld`, whether anything of it is * withheld from the call (rule: what is withheld of it), which the list, being public, never is. */ export type NormRead = NormThen & { readonly norm: NormId; readonly portion: PortionPath | null; readonly reads: OutcomeKind | null; readonly shows: Shows; readonly had: readonly OutcomeHad[]; readonly answers: readonly QuestionShown[]; readonly asked: readonly { readonly needs: AsJson<Needed>; readonly question: QuestionId }[]; readonly removedSince: number | null; readonly list: (LawNamed & { readonly laws: readonly (LawNamed & { readonly law: string })[] }) | null; readonly withheld: boolean; };
+      After:
+      /** One norm and one act as they are read. `reads` is the outcome now, `null` where none is stated; `dated`, the act's days * that it was worked out for, `null` where the norm has no list; `had` are the * outcomes before, the newest first; `answers` holds an entry for each question of the list, in its order; `asked`, * the team's questions that members opened for what is missing, of those the call may see; `removedSince`, told to a * call that may lay here alone, how many documents that it could see were removed from the team's record for good since * the act's first day, `null` for any other call and where the act has no day: one that nobody had set beside the norm * before it went is not known to have mattered (rule: a removal gives no outcome), and it is told once the scheduler * heard of it; `list`, what the list and each other law of it are called and where the words of each were read, by the * key that `needs` and a quotation name a law by, `null` where none is found; and `withheld`, whether anything of it is * withheld from the call (rule: what is withheld of it), which the list, being public, never is. */ export type NormRead = NormThen & { readonly norm: NormId; readonly portion: PortionPath | null; readonly reads: OutcomeKind | null; readonly shows: Shows; readonly dated: ActDated | null; readonly had: readonly OutcomeHad[]; readonly answers: readonly QuestionShown[]; readonly asked: readonly { readonly needs: AsJson<Needed>; readonly question: QuestionId }[]; readonly removedSince: number | null; readonly list: (LawNamed & { readonly laws: readonly (LawNamed & { readonly law: string })[] }) | null; readonly withheld: boolean; };
+
+n010xhk5w  requirement  7kx8wp  A compliant determination is recorded with the same care as a noncompliant one, and may start a plan  (open)
+  change cq048r35g: Harvest map §6 item 1158 (Bob, 29 December 2026, in chat, on qn1ryajyy): a case may describe a law's ambiguity and suggest that an office isn't following its spirit, which is technically not breaking the rule. The form, the limits and what a list does with such words are the session's readings, for him to overturn.
+    body before:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was.
+    body now:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was. Words that the law gives no measure for don't keep it from that: the list names them as not looked at, beside what can be checked.
+  cited at: packages/ui/ai/src/stated.ts (ruleOf)

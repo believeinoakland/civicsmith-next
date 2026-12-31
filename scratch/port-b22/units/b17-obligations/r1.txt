@@ -1,0 +1,21 @@
+(node:31893) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b17-obligations
+> node --no-warnings tools/build-cache/src/cli.ts once packages/substrate/obligations/test/force-days.test.ts
+
+▶ force-days.cases.ts
+  ✔ of a month, a source was in force only where it was on each of its days, and what it answers between its ends is told with what that rests on (841.497219ms)
+  ✔ a source displaced on the first days of a month and repealed for the rest sets off nothing, and that rests on both (607.543669ms)
+  ✔ the last day of a source is told though the version that stood last was recorded first, and stood for days alone (491.381713ms)
+  ✔ a duty is among those that bind a person in a month where its law began within it, and in none before (496.696039ms)
+✔ force-days.cases.ts (3629.01961ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4170.022968
+ran and passed: packages/substrate/obligations/test/force-days.test.ts

@@ -1,0 +1,201 @@
+nycr84pmv  flaw  FaceLine  (open)
+  from: report by a11-notices 2026-12-24T23:44:44.262Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C2).
+      
+      What goes wrong: Findings that a text cites itself are not disclosed on it: the lines give only what its action rests on.
+      
+      What it breaks: mdja54.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C2.
+
+nn26qb5gn  flaw  TextSent  (open)
+  from: report by a11-notices 2026-12-24T23:44:44.675Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C3).
+      
+      What goes wrong: A sending recorded on the wrong text and then taken back leaves that text closed for good.
+      
+      What it breaks: `takeBackEntry` of slice/action: the entry counts for nothing from then on.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C3.
+
+nd769mwqm  flaw  TextCite  (open)
+  from: report by a11-notices 2026-12-24T23:44:45.094Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C4).
+      
+      What goes wrong: A cite that the caller may not see has no form, and a revision wants every cite given again. So a colleague who sees less strips it, or is refused.
+      
+      What it breaks: ens6rx.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C4.
+
+npkrne1nr  flaw  TextShown  (open)
+  from: report by a11-notices 2026-12-24T23:44:45.537Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C5).
+      
+      What goes wrong: A blank is filled by what whoever prepares the text may see, and everybody who sees the action then reads it. So it can tell a colleague what they may not see.
+      
+      What it breaks: The sight every read is held to.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C5.
+
+n4n4mt5xs  flaw  TextMoved  (open)
+  from: report by a11-notices 2026-12-24T23:44:45.937Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C7).
+      
+      What goes wrong: A sentence pointed out between the reading and the approving isn't told, and a reason nobody saw counts as answered.
+      
+      What it breaks: 343836.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C7.
+
+nb42zqkk4  flaw  Approval  (open)
+  from: report by a11-notices 2026-12-24T23:44:46.357Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C12).
+      
+      What goes wrong: Removed words can't be said to be removed: `file` and `text` have no empty form, and an approval isn't among what can be named.
+      
+      What it breaks: 9vk4q9, etn4a5.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C12.
+
+nhhkz177h  flaw  approveText  (open)
+  from: report by a11-notices 2026-12-24T23:44:46.753Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C13).
+      
+      What goes wrong: Words expunged in an action stay in the approved files, whose stamped bytes copy them.
+      
+      What it breaks: 2tmbhk, 9vk4q9.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C13.
+
+ny5y1n583  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+  change cq5v1vj7c: Harvest map §6 item 753 (Bob, 25 December 2026, "As recommended." on qs50tj6m6): words that may name who gave the team something are locked with the source part of a complete copy.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. Words that may name who gave the team something, though every reader of their document sees them, travel in the same two ways; after a move members see that such words exist, and read them once a member who holds a passphrase has opened that part. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/filings/contract.ts ((file)), packages/slice/filings/contract.ts ((file)), packages/slice/filings/contract.ts ((file))
+
+n04wdshqh  requirement  e2accy  A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply  (open)
+  change cm2v4td8e: Harvest map §6 item 717 (Bob, 25 December 2026, "As recommended." on q6nvarze9): a judgment that an act broke a rule which turns out not to have applied reads undetermined until a member looks again.
+  change c0ab0cdy6: Harvest map §6 item 763 (a) (Bob, 25 December 2026, "As recommended." on qngg4eeww): a judgment that the office complied reads undetermined too where its rule turns out not to have been in force, or was changed twice. What q6nvarze9 settled was applied before (item 717).
+    title before:
+      A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+    title now:
+      A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+    body before:
+      A determination reads "undetermined" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, or when the team's own edition it rests on is withdrawn or deleted. Every action resting on it is marked meanwhile.
+    body now:
+      A determination reads "undetermined" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when a norm it names is found not to have been in force on the day of the act or, where the act was found noncompliant with it, not to bind the office. So it does where the norm was changed more than once since and reads as it did. Every action resting on it is marked meanwhile.
+  cited at: packages/slice/filings/contract.ts (OutgoingShown)
+
+nt6ptzn01  requirement  vfprv3  Each filing and communication is approved by the member who sends it, apart from recording the sending  (open)
+  change cvaxr09sn: Harvest map §6 item 765 (Bob, 25 December 2026, his own words on q5w09mp0n): only somebody who can see what a letter rests on can send it.
+    body before:
+      Each filing and communication is approved by the member who sends it, before it is sent. Approving is kept separate from recording the sending. No other person's approval is required.
+    body now:
+      Each filing and communication is approved by the member who sends it, before it is sent. Approving is kept separate from recording the sending. No other person's approval is required. Only a member who can see everything the text rests on may approve and send it. One who can't is refused, and told that somebody who sees all of it can.
+  cited at: packages/slice/filings/contract.ts (Approval), packages/slice/filings/contract.ts (TextWithheld), packages/slice/filings/contract.ts ((file)), packages/slice/filings/contract.ts (NotApproved), packages/slice/filings/contract.ts ((file)), packages/slice/filings/test/contract-types.ts ((file)), packages/slice/filings/test/contract-types.ts ((file)), packages/slice/filings/test/contract-types.ts ((file))
+
+n0eydwcsg  requirement  mnvwe4  Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them  (open)
+  change c9zsa6wm5: Harvest map §6 item 766 (b) (Bob, 25 December 2026, "As recommended." on qg9pw6yc9): a team's own template has a purpose.
+    body before:
+      Each profile carries a starter set of templates. A first draft may be based on rigorous research, best practices, publicly available filings and other sources, and says which. It is offered before anyone has reviewed it, labeled as needing competent review before filing. The label comes off a version when a lawyer has reviewed the whole of it and found no concerns, and returns if a lawyer raises one later. A team's template made from a starter one keeps the label until a lawyer has reviewed that template; one a team writes from nothing has none. Who wrote a version and who reviewed it are shown.
+    body now:
+      Each profile carries a starter set of templates. A first draft may be based on rigorous research, best practices, publicly available filings and other sources, and says which. It is offered before anyone has reviewed it, labeled as needing competent review before filing. The label comes off a version when a lawyer has reviewed the whole of it and found no concerns, and returns if a lawyer raises one later. A team's template made from a starter one keeps the label until a lawyer has reviewed that template; one a team writes from nothing has none. Who wrote a version and who reviewed it are shown. A team's template keeps the purpose of the letter it was made from, unless the member says otherwise. A template is offered for texts of its own purpose alone: an account, an offer to fix, or anything else an action sends.
+  cited at: packages/slice/filings/CLAUDE.md (package), packages/slice/filings/contract.ts (TemplateSource), packages/slice/filings/contract.ts (TemplateVersion), packages/slice/filings/contract.ts (TemplateReview), packages/slice/filings/contract.ts (TemplateListed), packages/slice/filings/contract.ts ((file)), packages/slice/filings/contract.ts ((file)), packages/slice/filings/contract.ts ((file)), packages/slice/filings/contract.ts (OutgoingShown), packages/slice/filings/test/contract-types.ts ((file)), packages/slice/filings/test/contract-types.ts ((file)), packages/slice/filings/test/contract-types.ts ((file)), packages/slice/filings/test/contract-types.ts ((file)), packages/slice/filings/test/contract-types.ts ((file)), packages/slice/filings/test/contract-types.ts ((file))
+
+ntgfk1rjj  requirement  0c0fxw  Preparing and sending: choose the act, fill from the record, check, approve, send, record  (open)
+  change caqg8g03w: Harvest map §6 item 766 (c) (Bob, 25 December 2026, "As recommended." on qpsm5fvwj): from what a blank of a letter is filled.
+  change c601zmce7: Harvest map §6 item 899 (Bob, 26 December 2026, "option 2" on qnje2dew5): Civicsmith may fill a letter's blank for what was done with a passage of a document, and removing the document empties the letters that quote it.
+    body before:
+      A member chooses the act. Only then are a starting template and the procedure guide offered. A tier 1 or 2 filing is pre-filled from the record into a template version the preparer chooses, or into the member's own words, and every filled blank names its source. The text is checked against the record, and sentences that read as assertions are pointed out. A member approves. The member sends by the venue's own means and then records the sending, with the bytes sent.
+    body now:
+      A member chooses the act. Only then are a starting template and the procedure guide offered. A tier 1 or 2 filing is pre-filled from the record into a template version the preparer chooses, or into the member's own words, and every filled blank names its source. A blank is filled only from what every reader of the letter may see, and never from words a member wrote in a question, or in a determination that isn't published. The blank for what was done may be filled with a passage of a document that all of them may see. What wasn't filled is shown among the points to look at, and the member writes it in. The text is checked against the record, and sentences that read as assertions are pointed out. A member approves. The member sends by the venue's own means and then records the sending, with the bytes sent.
+  cited at: packages/slice/filings/contract.ts (BlankFilled), packages/slice/filings/contract.ts ((file)), packages/slice/filings/contract.ts ((file)), packages/slice/filings/contract.ts (OutgoingShown), packages/slice/filings/contract.ts ((file))
+
+naxjzfdbt  requirement  xr88q9  What Civicsmith filled into a letter from a document goes once that document is expunged  (open)
+  change c601zmce7: Harvest map §6 item 899 (Bob, 26 December 2026, "option 2" on qnje2dew5): Civicsmith may fill a letter's blank for what was done with a passage of a document, and removing the document empties the letters that quote it.
+  change c6md7s0ec: Harvest map §6 item 905 (Bob, 26 December 2026, "As recommended." on q8f71a654): when a document is removed for good, its passage goes from the team's own copy of a letter already sent too.
+  change catgz5vqh: Harvest map §6 item 930 (Bob, 26 December 2026, "As recommended.", to qqwqxsgwr): what happens when a letter that the team sent, and that a passage was removed from since, is brought in again as it was sent.
+  change cvtkj1zj8: Harvest map §6 item 975 (Bob, 27 December 2026, "As recommended.", to q7a6fn02k): a scan of a sent letter too poor to tell whether a removed passage stands in it gives way to the letter's approved words without the passage.
+  new entry:
+    title:
+      What Civicsmith filled into a letter from a document goes once that document is expunged
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. A copy that differs from it by a single byte isn't recognized, and is kept.
+  cited at: (nowhere in this package)
+
+n3tfw8vcm  requirement  ej45e4  A member sends by the venue's own means, and records the sending with the bytes sent  (open)
+  change c6md7s0ec: Harvest map §6 item 905 (Bob, 26 December 2026, "As recommended." on q8f71a654): when a document is removed for good, its passage goes from the team's own copy of a letter already sent too.
+  change cvtkj1zj8: Harvest map §6 item 975 (Bob, 27 December 2026, "As recommended.", to q7a6fn02k): a scan of a sent letter too poor to tell whether a removed passage stands in it gives way to the letter's approved words without the passage.
+    body before:
+      A member sends by the venue's own means, and records the sending with the bytes sent.
+    body now:
+      A member sends by the venue's own means, and records the sending with the bytes sent. They are kept as they were sent, but for a passage that Civicsmith filled in from a document since expunged, and for a scan too poor to tell whether such a passage stands in it, which gives way to the letter's approved words without it.
+  cited at: packages/slice/filings/contract.ts ((file)), packages/slice/filings/contract.ts ((file)), packages/slice/filings/test/contract-types.ts ((file)), packages/slice/filings/test/contract-types.ts ((file)), packages/slice/filings/test/contract-types.ts ((file))
+
+nvq71ak2d  contract  slice/action-keeping.kindNow  (open)
+  from: report by ci 2026-12-26T19:17:59.708Z
+      In the contract of tcra4d:
+      Its author says who must act, and how (merge 8e0aadc0b998): `slice/action-keeping` `kindNow` -> `slice/filings`: its text for an office takes the venue from `kindForOffice`, for whom the action speaks to, and not from `kindNow`, which names the City's portal in a request to the County; and a kind whose venue is `undetermined` goes to a venue all the same. Its code is on `claude/six-filings` alone (`goesToVenue` in `src/basis.ts`, `venue` and `venueHow` in `src/blanks.ts`).
+      
+      kindNow, changed.
+      Before:
+      /** Takes the hold and a kind's key, and returns what the product or the active profiles say of it now: what a member * is shown; the stages a law gives it, and its words for how a request stands, by key, each `null` where the * profile is silent; or `null` for a kind that neither has. An action whose kind is listed no more is read all the * same, with its tier and its stages undetermined. Nothing else compares a kind's word, `records_request` included. */ export const kindNow: ( held: HeldActions, kind: string, ) => | (KindShown & { readonly own: OwnActionKind | null; readonly stages: readonly string[] | null; readonly statuses: readonly string[] | null; }) | null;
+      After:
+      /** Takes the hold and a kind's key, and returns what the product or the active profiles say of it now: what a member * is shown; by which of the product's own rules it goes (`own`), or `null`; the stages a law gives it, in the words of * `SentStage` and `ReceivedStage`, and its words for how a request stands, by key, each `null` where the profile is * silent; or `null` for a kind that neither has. A kind whose `shape` a profile gives as `records_request`, as a * request to a federal agency is, goes by the rules of a records request, under its own laws, stages and dates. An * action whose kind is listed no more is read all the same, with its tier and its stages undetermined. Nothing else * compares a kind's word, `records_request` included. */ export const kindNow: ( held: HeldActions, kind: string, ) => | (KindShown & { readonly own: OwnActionKind | null; readonly stages: readonly string[] | null; readonly statuses: readonly string[] | null; }) | null;
+
+np1zjfj2e  contract  intake/withholding.removePassage  (open)
+  from: report by ci 2026-12-27T04:02:37.829Z
+      In the contract of h3rj9m:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `intake/withholding` `removePassage` -> `slice/filings`: from its consumer `filings-expunged`, for each version sent of which a passage goes, call `removePassage(withholding, ctx, { document, words })` with the document of the entry of the sending. `words` is all the text of that document as `intake/text` has it, cut where each passage of an emptied blank stood, with `{ of: <the document expunged> }` in its place; every blank emptied before is named again. A copy's own head and notes are left out of `words`, since they are written anew. Where the document's text isn't read, or doesn't hold the words approved, give the letter's own words, as left. Ask before the words of the blank are emptied, or find the place by the digest of the approved words. On `hold_in_place`, `hold_unknown`, `files_unavailable` keep the mark and ask again a day later; `removed: "before"` is done. It waits, so it can't run within the consumer's `remove`. Letters emptied already are followed once by their rows of `emptied`. `asApproved` is `undetermined` of a letter whose document gave way.
+
+n7dqkpw8z  contract  kernel/passages.whenExpunged, OnceExpunged, ExpungedTables, passageStands  (open)
+  from: report by ci 2026-12-27T04:02:45.981Z
+      In the contract of 5x2y68:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `kernel/passages` `whenExpunged`, `OnceExpunged`, `ExpungedTables`, `passageStands` -> `slice/filings`: state `files: true` on its own branch (`claude/six-filings`), and do as "Changed after the third reading" above has it, the notes by `removedNotes` too; and name `gaveWay` to `despiteHold`. The fifteen packages of the substrate do so here (`flb2-p1.md`, `flb2-p2.md`, `flb2-q1.md`, `flb2-q2.md`).
+      
+      ExpungedTables, changed.
+      Before:
+      /** The two tables of its own by which a package follows the documents that are expunged: `read`, how far it has read the * record's feed of cascades, which never leaves in an export, so that a copy put back reads the feed from its start; * and `gone`, each document it holds something of that the record holds no more, in the column `document`, its bundle * column, with when removing that is next tried (`again_at`) and by which act it was expunged. A mark goes as the last * of what is held of its document, so what rests on a document marked counts for nobody. No purge clears `gone`: a * document purged after it was expunged leaves what was read out of it elsewhere, which still has to go. */ export type ExpungedTables = { readonly read: TableDeclaration; readonly gone: TableDeclaration };
+      After:
+      /** The tables of its own by which a package follows the documents that are expunged, and those that stay while * their file gives way: `read`, how far it has read the * record's feed of cascades, which never leaves in an export, so that a copy put back reads the feed from its start; * `gone`, each document it holds something of that the record holds no more, in the column `document`, its bundle * column, with when removing that is next tried (`again_at`) and by which act it was expunged; and `gaveWay`, each file * that gave way of which it holds something, by its document and until when it stood (`until`), with the same two, * which never leaves either, since the act is another document's. A mark goes as the last * of what is held of its document, so what rests on a document marked counts for nobody. No purge clears `gone` or * `gaveWay`: a document purged after it was expunged leaves what was read out of it elsewhere, which still has to go. * And `notes`, the marks that `keepRemovedNote` leaves where something went, by what they are of, its bundle column, * whose purge takes them. It holds ids, a field's name and an instant, and no act, so it leaves in an export and tells * the same in a copy put back. */ export type ExpungedTables = { readonly read: TableDeclaration; readonly gone: TableDeclaration; readonly gaveWay: TableDeclaration; readonly notes: TableDeclaration; };
+      
+      OnceExpunged, changed.
+      Before:
+      /** What a package gives to follow the documents that are expunged: its store, its hold on the record, its clock, what its * writes are attributed to, its consumer's name and phase, its two tables, and what it alone knows. * - `held` answers which of the documents named it holds anything of, in rows, columns or proposals; one marked already * is not asked of. * - `marks`, if anything is to be done, runs in the transaction that marks the documents, before the marks are written: * it tells what the removal moves for a reader, once, and notes what of the package's own rests on what a package * beneath will remove, whose rows may have gone already. It isn't asked of a document purged by then: what that * moves is told as for any purge. * - `remove` takes out of rows that stay whatever was read out of the document or states what it says, where that * stood, and each id that is a digest of it; it leaves who did what and when, a member's own reason, and what keeps a * row unshown that nobody is shown any more. It is given the hold's answer of the document, or, once that is purged, * of the whole store. * - `under` is each of its tables whose bundle column names the document: their rows of it are expunged after `remove`. * - `elsewhere`, if anything goes by another hold: for each, what the hold is asked of (the whole store, for rows of no * bundle, or a bundle of the package's own) and what then removes it, by an expunging, a row that must stay being * added again without what was read. The document's own expunging, and what is told of it, says nothing of that hold: * a package that gives any owes the package that keeps the holds a feed of them (`despiteHold`). * * None of them waits. Each removal is run again until all of them have been let through, so it finds nothing where it * has run. A tombstone's key never holds what the document said. */ export type OnceExpunged = { readonly store: PackageStore; readonly record: RecordHold; readonly clock: Clock; readonly producedBy: Attribution["producedBy"]; readonly name: ConsumerSpec["name"]; readonly phase: ConsumerSpec["phase"]; readonly tables: ExpungedTables; readonly held: (tx: Transaction, ctx: CallContext, documents: readonly Id<string>[]) => readonly Id<string>[]; readonly marks?: (tx: Transaction, ctx: CallContext, documents: readonly Id<string>[]) => void; readonly remove: (tx: Transaction, ctx: CallContext, expunged: ExpungedDocument) => void; readonly under: readonly TableDeclaration[]; readonly elsewhere?: (document: Id<string>) => readonly { readonly over: WholeStore | OneBundle; readonly remove: (tx: Transaction, ctx: CallContext, expunged: ExpungedDocument) => void; }[]; };
+      After:
+      /** What a package gives to follow the documents that are expunged: its store, its hold on the record, its clock, what its * writes are attributed to, its consumer's name and phase, its tables, whether it follows files that gave way too * (`files`), and what it alone knows. * - `held` answers which of those named it holds anything of, in rows, columns or proposals; one marked already * is not asked of. Of a file, it is asked of what was made up to that instant. * - `marks`, if anything is to be done, runs in the transaction that marks them, before the marks are written: * it tells what the removal moves for a reader, once, and notes what of the package's own rests on what a package * beneath will remove, whose rows may have gone already. It isn't asked of a document purged by then: what that * moves is told as for any purge. A document may be named again for a file that gave way later, or as it is expunged * itself, while what was read before waits: that was told with the first. * - `remove` takes out of rows that stay whatever was read out of the document or states what it says, where that * stood, and each id that is a digest of it; it leaves who did what and when, a member's own reason, and what keeps a * row unshown that nobody is shown any more. Where the same text must still be known again in another file, by a rule * of the canon that the package cites there, a mark of it may stay: a digest keyed by a secret of the team's own * copy, and never a plain one. That secret leaves in no case, rendition, export for others, log or error, and no * answer says whether a digest matches. It is given the hold's answer of the document, or, once that is purged, * of the whole store. * - `under` is each of its tables whose bundle column names the document: their rows of it are expunged after `remove`, * but for those that `stays` answers where a file went. * - `elsewhere`, if anything goes by another hold: for each, what the hold is asked of (the whole store, for rows of no * bundle, or a bundle of the package's own) and what then removes it, by an expunging, a row that must stay being * added again without what was read. The document's own expunging, and what is told of it, says nothing of that hold: * a package that gives any owes the package that keeps the holds a feed of them (`despiteHold`), as does each that * follows files. * * None of them waits. Each removal is run again until all of them have been let through, so it finds nothing where it * has run. A tombstone's key never holds what the document said. */ export type OnceExpunged = { readonly store: PackageStore; readonly record: RecordHold; readonly clock: Clock; readonly producedBy: Attribution["producedBy"]; readonly name: ConsumerSpec["name"]; readonly phase: ConsumerSpec["phase"]; readonly tables: ExpungedTables; readonly remove: (tx: Transaction, ctx: CallContext, expunged: ExpungedDocument) => void; readonly under: readonly TableDeclaration[]; } & (FollowsDocuments | FollowsFiles);
+      
+      whenExpunged, changed.
+      Before:
+      /** Takes what a package gives, and makes the consumer by which it removes what it read out of each document that is * expunged; the package registers it with `kernel/scheduler` at its start. A package whose rows lie in another scope * than the document can't join the transaction that removes it. So at every firing the consumer reads on in the * record's feed of cascades in the corpus (`cascadesSetOff`), marks each document deleted since of which the package * holds anything, one purged after that too, and removes what is held of it by an expunging of the package's own, on the * same ground and by the same member, the mark last: so each document it held anything of leaves a tombstone. What a * litigation hold stops, and all of it while the record doesn't tell the ground yet, stays marked and is tried again a * day later. The ground and the member are those of `wholeExpunging`, so a purge of the document since takes neither. A * document expunged before the consumer was registered is taken at its first run. * * The name is held once in the whole program, so it says whose it is. The phase is below 40, at which what a purge left * stale is rebuilt, and lower than that of every package beneath it that has such a consumer, so that a package finds * the rows beneath it still there in an ordinary run; it never rests on that, since a hold or an earlier run may have * let them go first. */ export const whenExpunged: (given: OnceExpunged) => ConsumerSpec;
+      After:
+      /** Takes what a package gives, and makes the consumer by which it removes what it read out of each document that is * expunged; the package registers it with `kernel/scheduler` at its start. A package whose rows lie in another scope * than the document can't join the transaction that removes it. So at every firing the consumer reads on in the * record's feed of cascades in the corpus (`cascadesSetOff`), marks each document deleted since of which the package * holds anything, one purged after that too, and removes what is held of it by an expunging of the package's own, on the * same ground and by the same member, the mark last: so each document it held anything of leaves a tombstone. What a * litigation hold stops, and all of it while the record doesn't tell the ground yet, stays marked and is tried again a * day later. The ground and the member are those of `wholeExpunging`, so a purge of the document since takes neither. A * document expunged before the consumer was registered is taken at its first run. * * A document may stay while its file gives way to a copy without a passage (`replaceOriginal`). For a package that * follows files, that is heard of by the cascade the change sets off, and what was read out of the old file goes in the * same way, each time the file gave way being marked by itself: on the ground and by the member of the act it followed * (`originalsOf`), asking the hold of the document that stays. Until it has gone, `passageStands` says that it counts * for nobody. A later such mark reaches also what an earlier one waits with, and the document's own expunging all of * it. No reader is ever told that act, which was another document's. * * The name is held once in the whole program, so it says whose it is. The phase is below 40, at which what a purge left * stale is rebuilt, and lower than that of every package beneath it that has such a consumer, so that a package finds * the rows beneath it still there in an ordinary run; it never rests on that, since a hold or an earlier run may have * let them go first. */ export const whenExpunged: (given: OnceExpunged) => ConsumerSpec;
+
+n792h6817  contract  intake/withholding.PassageGoing, removePassage, SentLetterReader, registerSentLetters  (open)
+  from: report by ci 2026-12-27T04:02:46.255Z
+      In the contract of h3rj9m:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `intake/withholding` `PassageGoing`, `removePassage`, `SentLetterReader`, `registerSentLetters` -> `slice/filings`: offer the reader of which documents hold a letter as it was sent; keep with each blank the document whose words it holds, those of a letter it was filled from being of the document that letter had them from; and once that document is expunged call `removePassage` for each letter sent that holds them, naming the passage `{ of }` by it, the words of each document apart.

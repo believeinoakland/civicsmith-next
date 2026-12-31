@@ -1,5 +1,0 @@
-{
-  "root": false,
-  "extends": "//",
-  "files": { "includes": ["**", "!vendor/**/*.json", "vendor/pins.json", "!src/reporters-data.ts"] }
-}

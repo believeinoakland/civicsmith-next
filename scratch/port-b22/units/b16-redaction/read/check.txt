@@ -1,0 +1,26 @@
+(node:1986) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b16-redaction
+> node --no-warnings tools/build-cache/src/cli.ts check packages/found/redaction packages/intake/withholding packages/slice/renditions packages/edge/words
+
+ran and passed: packages/found/redaction/test/file.test.ts
+ran and passed: packages/found/redaction/test/find.test.ts
+ran and passed: packages/found/redaction/test/may-stand.test.ts
+ran and passed: packages/found/redaction/test/heavy.test.ts
+ran and passed: packages/found/redaction/test/pdf.test.ts
+ran and passed: packages/found/redaction/test/picture.test.ts
+ran and passed: packages/found/redaction/test/text.test.ts
+ran and passed: packages/found/redaction/test/office.test.ts
+Passed: 200 tasks in 5.1 minutes
+  71 had passed before (0 from the shared cache, 71 from this machine's)
+  129 ran, 0 failed
+  slowest: @civicsmith/slice-renditions#test 178 s, @civicsmith/intake-withholding#test 134 s, @civicsmith/edge-words#test 104 s, @civicsmith/slice-contradiction-acts#typecheck 23 s, @civicsmith/slice-public-read#typecheck 18 s, @civicsmith/slice-case-facts#typecheck 18 s, @civicsmith/slice-inquiry#typecheck 18 s, @civicsmith/slice-review-copies#typecheck 16 s
+  136 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/found-redaction#test: 1 of 9 test files had passed before by themselves, 8 ran
+  the shared cache failed 2 times while the tests ran (The operation was aborted due to timeout); before that it had answered for all of them
+  the whole output: .turbo/check-1798604961363.log
+
+real	6m34.240s
+user	7m46.343s
+sys	0m34.407s
