@@ -1,6 +1,7 @@
 // What is told where something isn't known, isn't there, or stands elsewhere: never as none, and never as an answer.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { figureText } from "../src/figures.ts";
 import { matter } from "../src/matter.ts";
 import { namedByJudged } from "../src/matter-seen.ts";
 import { OPS } from "../src/ops.ts";
@@ -119,6 +120,15 @@ test("what a question that isn't known would read is said to be only that, and n
   assert.ok(!says(read("not_known", { shown: [...yesWay, ...noWay], why: ["shown_both_ways"] })));
   assert.ok(!says(read("not_known")));
   assert.ok(!says(read("yes"), "followed"));
+});
+
+// canon:tgmwsy — A figure is kept as read, with an explicit sign, its unit, its currency and its precision
+test("a sum of money is written as a reader writes it, with every digit the record holds", () => {
+  assert.equal(figureText({ value: "72000", sign: "+", currency: "GBP" }), "£72,000");
+  assert.equal(figureText({ value: "36000.00", sign: "-", currency: "USD" }), "−$36,000.00");
+  assert.equal(figureText({ low: "1200", high: "1500", currency: "EUR" }), "€1,200 – €1,500");
+  assert.equal(figureText({ value: "1200", currency: "CHF" }), "CHF 1,200");
+  assert.equal(figureText({ value: "5", unit: "percent" }), "5%");
 });
 
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason

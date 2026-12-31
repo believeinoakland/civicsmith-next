@@ -18,10 +18,24 @@ const grouped = (digits: string): string => {
   return part === undefined ? apart : `${apart}.${part}`;
 };
 
-/** A figure in full, with its sign, its currency or its unit: never rounded here. */
+/** What stands before an amount in a currency: its own sign, as "£" or "CA$", and its letters where it has none. */
+function currencyMark(currency: string): string {
+  try {
+    const parts = new Intl.NumberFormat("en", { style: "currency", currency }).formatToParts(0);
+    const mark = parts.find(({ type }) => type === "currency")?.value ?? currency;
+    return /\p{L}$/u.test(mark) ? `${mark} ` : mark;
+  } catch {
+    return `${currency} `;
+  }
+}
+
+/** A figure in full, with its sign, its currency or its unit: never rounded here. Of the currency alone the sign is the
+ *  browser's: its digits stay as the record holds them. */
 export function figureText(held: FigureHeld): string {
   const { value, low = "", high = "", sign, unit, currency } = held;
-  const digits =
-    value === undefined ? `${grouped(low)} – ${grouped(high)}` : `${sign === "-" ? "−" : ""}${grouped(value)}`;
-  return `${digits}${unit === "percent" ? "%" : unit === undefined ? "" : ` ${unit}`}${currency === undefined ? "" : ` ${currency}`}`;
+  const mark = currency === undefined ? "" : currencyMark(currency);
+  const amount = (digits: string): string => `${mark}${grouped(digits)}`;
+  const amounts =
+    value === undefined ? `${amount(low)} – ${amount(high)}` : `${sign === "-" ? "−" : ""}${amount(value)}`;
+  return `${amounts}${unit === "percent" ? "%" : unit === undefined ? "" : ` ${unit}`}`;
 }

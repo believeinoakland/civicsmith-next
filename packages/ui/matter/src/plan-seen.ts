@@ -476,9 +476,9 @@ function askWriting(writing: Writing | null) {
 }
 
 /** What is looked for as a scenario is laid out: who owes something, their duties, and the times one falls due. What an
- *  office only may do is no duty: nobody meets it or misses it. Of the times, those
- *  begun already are among them, since a phase may wait for an answer that is owed now: the days asked for are those on
- *  which something set the time running, up to a year ahead. */
+ *  office only may do is no duty: nobody meets it or misses it. The times begun already are among them, since a phase may
+ *  wait for an answer that is owed now: the days asked for are those on which something set the time running, up to a year
+ *  ahead. */
 function askLaying(laying: Laying | null) {
   if (laying === null) return {};
   const { sought, owes, phases, choosing, since } = laying;
