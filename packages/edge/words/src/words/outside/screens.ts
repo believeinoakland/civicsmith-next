@@ -736,7 +736,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.shell.graph-money": { en: "Money" },
   "screen.shell.graph-money-means": {
-    en: "Money moved: who paid whom, with the amount and the period the source gives. A double line.",
+    en: "A figure of money, by whom it comes from and whom it goes to. It may only have been planned or committed. A double line.",
   },
   "screen.shell.graph-office": { en: "an office" },
   "screen.shell.graph-organization": { en: "an organization" },
@@ -744,7 +744,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.shell.graph-part-means": {
     en: "Voted, signed, decided, presented or was party to a recorded event or decision. A dotted line.",
   },
-  "screen.shell.graph-payment": { en: "a payment" },
+  "screen.shell.graph-payment": { en: "a figure of money" },
   "screen.shell.graph-person": { en: "a person" },
   "screen.shell.graph-position": { en: "Position or membership" },
   "screen.shell.graph-position-means": {

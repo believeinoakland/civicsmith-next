@@ -20,6 +20,15 @@ export const MONEY_SCREEN_WORDS = {
   },
   "screen.money.adjusts-which": { en: "The figure it changes" },
   "screen.money.against": { en: "against" },
+  "screen.money.alike-choices": {
+    en: "Some of these figures read alike here. Open each by its number to see where it was read, and choose it by that number.",
+  },
+  "screen.money.alike-events": {
+    en: "Some of these events read alike here. Open each by its number to see what its sources say, and choose it by that number.",
+  },
+  "screen.money.alike-figures": {
+    en: "Some of these figures read alike here. Each has its number beside it. Open one to see where it was read, before you say whether it belongs here.",
+  },
   "screen.money.another-figure": { en: "another figure" },
   "screen.money.as-written": { en: "Named as the source writes it. Your team's record doesn't say who this is." },
   "screen.money.attributions": { en: "Payments counted toward this contract" },
@@ -60,18 +69,18 @@ export const MONEY_SCREEN_WORDS = {
   "screen.money.check-awarded": { en: "Awarded:" },
   "screen.money.check-changes": { en: "Changes to it:" },
   "screen.money.check-changes-more": {
-    en: "By what your team has recorded, the changes to it come to more than the stated share of what was awarded.",
+    en: "By the figures counted here, the changes to it come to more than the stated share of what was awarded.",
   },
   "screen.money.check-committed": { en: "Committed:" },
   "screen.money.check-nothing": { en: "Nothing noticed" },
   "screen.money.check-paid": { en: "Paid:" },
   "screen.money.check-paid-more": {
-    en: "By what your team has recorded, more was paid than was committed at its award and by changes to it.",
+    en: "By the figures counted here, more was paid than was committed at its award and by changes to it.",
   },
   "screen.money.check-share": { en: "The stated share of what was awarded:" },
   "screen.money.check-signed": { en: "Signed for:" },
-  "screen.money.check-signed-less": { en: "By what your team has recorded, less was signed for than was awarded." },
-  "screen.money.check-signed-more": { en: "By what your team has recorded, more was signed for than was awarded." },
+  "screen.money.check-signed-less": { en: "By the figures counted here, less was signed for than was awarded." },
+  "screen.money.check-signed-more": { en: "By the figures counted here, more was signed for than was awarded." },
   "screen.money.checks": { en: "Committed against paid" },
   "screen.money.checks-ask": {
     en: "What is noticed is a question to look into. It says nothing about anybody's fault.",
@@ -367,10 +376,10 @@ export const MONEY_SCREEN_WORDS = {
   "screen.money.trails-apart": { en: "Money trails of no project" },
   "screen.money.unread": { en: "because it could not be read just now" },
   "screen.money.untied": {
-    en: "Committed on this contract, but no award of it that is recorded here goes with them, so none of these figures is counted here. Some of them may be one amount, told more than once.",
+    en: "Committed on this contract, but no award of it that you can see goes with them, so none of these figures is counted here. Some of them may be one amount, told more than once.",
   },
   "screen.money.untied-one": {
-    en: "Committed on this contract, but no award of it that is recorded here goes with it, so it isn't counted here:",
+    en: "Committed on this contract, but no award of it that you can see goes with it, so it isn't counted here:",
   },
   "screen.money.untied-to-count": {
     en: "To count one, the award that it comes from has to be on the contract's timeline. Read the figure in again, choose that award as the event it comes from, and withdraw the first.",

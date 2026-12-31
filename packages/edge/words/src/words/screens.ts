@@ -1506,8 +1506,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.find-in.money-kind": { en: "What kind of money" },
   "screen.find-in.money-kind-needed": { en: "Choose what kind of money it is first." },
   "screen.find-in.money-party-help": { en: "As the passage writes it. Leave it empty where the passage doesn't say." },
-  "screen.find-in.money-payee": { en: "Who received it" },
-  "screen.find-in.money-payer": { en: "Who paid" },
+  "screen.find-in.money-payee": { en: "To whom the money goes" },
+  "screen.find-in.money-payer": { en: "From whom the money comes" },
   "screen.find-in.money-period": { en: "When, or for which time" },
   "screen.find-in.money-period-needed": { en: "Write the date or the fiscal year it is for first." },
   "screen.find-in.money-phase": { en: "Proposed, adopted, amended or actual" },
@@ -8629,10 +8629,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.held-only": { en: "Counted here is only what is for" },
   "screen.calculation.held-unlooked": { en: "Whether what was counted lies within these dates wasn't looked at." },
   "screen.calculation.held-unplaced": {
-    en: "The days of {count} figures counted here aren't known, so they weren't held to these dates.",
+    en: "The days of {count} figures counted here aren't told here, so it isn't known whether they lie within these dates.",
   },
   "screen.calculation.held-unplaced-one": {
-    en: "The day of 1 figure counted here isn't known, so it wasn't held to these dates.",
+    en: "The day of 1 figure counted here isn't told here, so it isn't known whether it lies within these dates.",
   },
   "screen.calculation.how": { en: "How spot-checks work" },
   "screen.calculation.how-does": {

@@ -3102,7 +3102,7 @@ export const REFUSALS = {
   already_accepted: ["This calculation is already accepted.", "There is nothing more to do."],
   binding_roles_refused: [
     "The columns are not matched up in a way the money can be read by.",
-    "Say which columns hold the amount, who paid, who was paid, and the kind of money.",
+    "Say which columns hold the amount, from whom the money comes, to whom it goes, and its kind.",
   ],
   binding_unknown: ["There is no such matching of a table's columns that you can see.", "Go back to the table."],
   binding_withdrawn: ["That matching of columns has been withdrawn.", "Match the columns again."],
@@ -3316,7 +3316,7 @@ export const REFUSALS = {
     "Choose one from the list for this fund.",
   ],
   binding_refused: [
-    "Nobody has matched up this table's columns, or this row does not say who paid or was paid.",
+    "Nobody has matched up this table's columns, or this row does not say from whom the money comes or to whom it goes.",
     "Match the columns first, or enter the figure by hand.",
   ],
   bindings_unreadable: [
@@ -3372,7 +3372,7 @@ export const REFUSALS = {
   same_standing: ["That is what your team says of these figures already.", "There is nothing more to do."],
   stage_mismatch: [
     "That stage does not fit this kind of money.",
-    "A stage is given for money already committed, spent or collected, and only then.",
+    "A stage is given for money already committed, spent, billed, paid or collected, and only then.",
   ],
   adopting_act_refused: [
     "What is named as adopting this is neither a rule your team holds nor a dated event that took place.",
