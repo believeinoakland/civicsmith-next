@@ -337,3 +337,47 @@ Of the 17:
 4. These are built and tried on stored replies first, as far as that goes. A run needs new questions and Bob's yes.
 
 **The records:** `ed700608b1e2d80ccfd13fabcd78ba72ee9fda660c7ddbee68fcff1ae13199f3`, with the digests of the questions, which are used and no longer fresh.
+
+## 18. What the mends showed (31 December 2026)
+
+`gpt-6-luna`, exchange-5, rules `trial-2`, by item [1328](../../../../harvest/rulings/1328.md): 40 new questions on invented matters. The blind answers agreed with all 20 keys for tables, and for evidence with 535 of 537 papers; one question was mended for the other two and seven papers made plainer, and somebody new answered what had changed as the keys do.
+
+| Test | First answer | At the end | The step | What was settled beforehand |
+|---|---|---|---|---|
+| `table_recipe` | 14 of 20 | 16 of 20 | What came out, beside the question: 3 mended, 1 spoiled | It joins at 16, and the step stays |
+| `hard_sides` | 14 of 20; 24 of 537 papers wrong | 14 of 20; 21 wrong, 1 in 26 | "Both" asked again: 3 papers mended, 0 spoiled | It falls short (16, and 1 in 60). The step stays for whenever the job is taken up |
+
+**Tables:** three of the four misses take the wrong one of two columns, and one only calls a column of names a note, where the recipe itself is right.
+
+**Evidence:** the arguable words are no longer what does the harm: six of the 21 wrong papers are in claims that have one. 13 are in two questions where a figure has to be taken from another and compared (signatures handed in, struck out and needed; a bill and what was paid on it). The program adds figures of one kind that stand together, and subtracts none; Luna left such papers out, or gave them as both. The six on what an owner owes are "both" even after the second asking.
+
+**What follows** (item [1330](../../../../harvest/rulings/1330.md)): tables are the fourth job. Evidence gets no further round of mends; Bob has the choice between a stronger AI and leaving it out (`q15c4wbxh`). The way of asking stays as it is until then, so that the same questions are still a fair test for another model.
+
+**The same evidence questions to `claude-haiku-5-5`,** asked alike (items [1331](../../../../harvest/rulings/1331.md), [1332](../../../../harvest/rulings/1332.md)): 17 of 20 right, and 3 of 537 papers wrong, 1 in 179. So evidence joins as the fifth job. Its three misses are papers that say nothing of the claim and were given a side; one of them Luna had wrong too. Asking "both" again mended 2 papers and spoiled none. It took the two questions with subtractions without a fault. At the other four jobs it hasn't been asked in the new way. The records of both: `3a4dd4409e1d30d8a1e9411a3b220efd81cb5667cf2944850724029d84ad464c`.
+
+**The records of Luna's run:** `9744e0d3f23b70c9ae78285c3f63a72dbdfcf9caaa453aeeb335b8c26e3b2e81`, with the digests of the questions, the briefs and the scripts. The driver's branch is `claude/arch38-exchange`.
+
+## 19. For the jobs that come next: faults of form, and one thing too many
+
+*Decided by the session (item [1315](../../../../harvest/rulings/1315.md)), 31 December 2026, by Arch #38, after Bob asked in chat what can be done about both. Nothing of it is tried yet, and a trial needs his yes. The first five jobs are built without it; it is taken up with the jobs that follow.*
+
+It rests on the readers' reasons for the 140 answers of `claude-haiku-5-5` that were right but not in the form asked for, and the 78 that misled, all got in the old way. The kinds are sorted by one reading of the first line of each reason, so the counts are rough.
+
+**Faults of form**
+
+| Kind | About | What meets it |
+|---|---|---|
+| A quote cut short, a word of it changed, or a day, name or figure in the sentence that its quote doesn't hold | 45 | Sentence numbers in place of quotes, for jobs that write prose too. The program looks for each day, name and figure of a sentence in the sentences it cites, and names what is missing |
+| A capture asked for an address that nobody found; a passage named as read that wasn't opened | 15 | The program drops such a request, and fills in by itself what was read |
+| A sentence too many, or something added that nobody asked for | 25 | One field for each thing asked; the program counts the sentences, and what is over goes back once, to be shortened. It cuts nothing by itself |
+| Slips in copying a page's picture, poor Spanish, unclear wording | 55 | No one means. Some is the question's fault and some the model's limit |
+
+**One thing too many:** something related is reported that doesn't meet the definition. In `link_case` a paper that only mentions the matter was called an answer to the case six times in ten. In this order:
+1. **Each report is borne out by a sentence,** and the program makes the label from it, as in evidence. The question isn't "is this an answer?" but "which sentence takes up what was said?" Where none is named, nothing is reported.
+2. **The exclusions stand beside the choice,** after the papers too, and "nothing" is said to be a whole and frequent answer.
+3. **The program rejects what it can prove wrong,** such as a passage set against itself where two are asked for.
+4. **Each report is asked about once more, alone and neutrally,** as with "open" and "both". It isn't told as a doubt (§14). Whether it does here what it did there isn't known.
+5. **Another model looks at the reports alone,** if 1 to 4 aren't enough: Luna leaves things out rather than invent them.
+6. **Words for one model** come last ([`protocols.md`](protocols.md)).
+
+*Tradeoff:* an AI held to report less misses more, and nobody sees what is missed. So a job is held strictly where a false report would mislead, and loosely where a member looks through suggestions anyway. Both faults are counted apart in every trial.

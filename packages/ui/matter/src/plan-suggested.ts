@@ -325,6 +325,8 @@ function asideHere(view: PlanView, known: Known, things: Things, all: readonly S
       const { states, machine, aside, taken } = one;
       const key = String(one.proposal);
       const isTaken = one.became !== "set_aside";
+      // Of one taken up since, why it had been set aside is all that is left here to remove, where that is told.
+      const isLeft = (states !== null && !isTaken) || aside?.reason != null;
       return {
         key,
         ...(machine && { mark: origin({ by: "machine" }) }),
@@ -334,8 +336,7 @@ function asideHere(view: PlanView, known: Known, things: Things, all: readonly S
         says: together(
           states === null ? null : whole(view, known, things, key, states),
           machine ? disclosed(one) : small(said("screen.plan.suggested-member"), byWhom(String(one.by), one.at)),
-          // Of one taken up since, why it had been set aside is all that is left here to remove.
-          may && (states !== null || aside?.reason != null) ? removingProposal(view, key) : null,
+          may && isLeft ? removingProposal(view, key) : null,
         ),
         ...(taken !== undefined && { taken: { by: called(String(taken.by)), at: taken.at } }),
         act: isTaken || !may ? null : deciding(view, known, one),

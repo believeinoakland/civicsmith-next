@@ -121,7 +121,7 @@ import {
   type WhomKey,
 } from "./standard-page.ts";
 import { kindsOf } from "./standard-parts.ts";
-import { enteringProvision, overridesOn } from "./standard-provisions.ts";
+import { enteringProvision, overridesOn, provisionsWithdrawn, withdrawingSays } from "./standard-provisions.ts";
 import { askEventsOf } from "./timeline-page.ts";
 
 const SOURCES: readonly SourceKey[] = ["through", "adopt", "impose", "relate", "declare", "rely", "outside", "portion"];
@@ -140,7 +140,7 @@ const REQUIRED = 12;
 /** What a rule names, for their names. */
 const askNamed = (norm: string): Ask<Named<NormRead>> =>
   named(askNorm(norm), (read) => {
-    const { portions, forces, overrides, whom, knownThrough } = read;
+    const { portions, withdrawnPortions = [], forces, overrides, whom, knownThrough } = read;
     const { issuer, held, period, copy, detail } = read.norm;
     const { adoptions, impositions, benchmarks, commitments, reliances, outside } = whom;
     const under = Array.isArray(commitments) ? commitments : [];
@@ -176,7 +176,7 @@ const askNamed = (norm: string): Ask<Named<NormRead>> =>
         ...[
           ...copy.saysOfItself,
           ...[copy.currentThrough, own.editionDate ?? null].flatMap((one) => (one === null ? [] : [one.cites])),
-          ...portions.flatMap(({ passage, requires }) => [passage, ...requires]),
+          ...[...portions, ...withdrawnPortions].flatMap(({ passage, requires }) => [passage, ...requires]),
         ].map(({ document }) => document),
         ...[...forces, ...overrides, ...adoptions, ...impositions, ...under, ...reliances, ...outside].map(
           ({ cites }) => cites.document,
@@ -491,6 +491,7 @@ function provisionsOn(view: StandardView, { given, names }: Told): ViewPart {
                 key: id,
                 mark: withIcon("standard"),
                 words: strong(provision(path)),
+                end: withdrawing(id),
                 beneath: passageNamed(names, placed(passage, placeUndetermined)),
                 says:
                   requires.length === 0
@@ -510,6 +511,8 @@ function provisionsOn(view: StandardView, { given, names }: Told): ViewPart {
               }),
             ),
           ),
+      withdrawingSays(given),
+      provisionsWithdrawn({ given, names }),
       isText
         ? fold(`portion-${view.memory.made.portion}`, "screen.standard.record-portion", enteringProvision(view, norm))
         : null,
@@ -598,6 +601,7 @@ function whyInForce(
     if ("versionsCover" in reason) return inLine(said("screen.standard.versions-cover"), ...each(reason.versionsCover));
     if ("noVersionDecides" in reason)
       return inLine(said("screen.standard.no-version"), ...each(reason.noVersionDecides));
+    if ("provisionWithdrawn" in reason) return said("screen.standard.provision-withdrawn");
     if ("textNotHeld" in reason) return said("screen.standard.text-not-held");
     return together(said("screen.standard.past-current"), gapless, dateShown(reason.pastCurrentThrough));
   })();

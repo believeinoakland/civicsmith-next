@@ -52,7 +52,7 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { statingTier } from "./started.ts";
-import { blankSaid, documentWords, nameToCome, prose } from "./text-parts.ts";
+import { blankSaid, documentWords, nameToCome, prose, rulesOtherwise } from "./text-parts.ts";
 import { type Approval, shownText, type Text, type TextView, TURNED } from "./text-seen.ts";
 
 const missing = (key: Phrase): Missing => ({ missing: key });
@@ -84,6 +84,16 @@ function refused(view: TextView, action: Action, { code, sentences, blanks }: Ju
   );
 }
 
+/** That something the reader may see, and not everyone in the project where the act was looked into, tells otherwise of a
+ *  rule that the letter speaks of, with each such rule: before they approve, and for as long as what they approved isn't
+ *  recorded as sent. Where nothing they may see does so nothing is drawn, so nobody learns here that something is kept
+ *  from them. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function otherwiseTold(view: TextView): View | null {
+  const rules = judgingOf(view)?.otherwise ?? [];
+  return rulesOtherwise(rules, "screen.send.rule-otherwise", "screen.send.rule-otherwise-says");
+}
+
 /** Approving the latest version, by the member who will send it. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -92,7 +102,9 @@ export function approving(view: TextView, action: Action, text: Text): View | nu
   if (text.sent !== null) return null;
   if (text.version !== text.latest) return null;
   const mine = standingOf(text).find(({ by }) => String(by) === me?.member);
-  if (mine !== undefined && !text.basisMoved) return null;
+  const otherwise = otherwiseTold(view);
+  if (mine !== undefined && !text.basisMoved)
+    return otherwise === null ? null : section("screen.send.approvals-otherwise", otherwise);
   const before = courtBefore(readings.court, OPS.approveText.name);
   const isChanged = memory.changing || Object.keys(memory.marks).length > 0;
   return section(
@@ -102,6 +114,7 @@ export function approving(view: TextView, action: Action, text: Text): View | nu
       note(said("screen.send.approve-says")),
       text.approvedBy.length === 0 || mine !== undefined ? null : small(said("screen.send.approve-too")),
       text.basisMoved ? layout("box", said("screen.send.moved")) : null,
+      otherwise,
       isChanged
         ? small(said("screen.send.approve-keep-first"))
         : state(asked(maybe(valueOf(shownText(view))?.more.judging)), ({ refusedFor }) =>

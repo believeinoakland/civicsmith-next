@@ -33,7 +33,7 @@ import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kerne
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds } from "@civicsmith/substrate-norm-binding";
-import { inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
+import { inForce, isMeasure, type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type PassageUndetermined, ruleStands } from "@civicsmith/substrate-obligations";
 import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
@@ -274,6 +274,9 @@ function judgeThreshold(
   const measure = isMeasure(state.norms, ctx, threshold.norm);
   if (!measure.ok) return about("threshold_refused", "reason", "norm_unknown");
   if (!measure.value.measure) return passedOn("threshold_refused", measure.value.why, CODES_OF.norms);
+  // A portion that was withdrawn, or never held, gives no limit.
+  const portion = threshold.path === null ? null : portionOf(state.norms, ctx, threshold.norm, threshold.path);
+  if (portion !== null && !portion.ok) return passedOn("threshold_refused", portion.code, CODES_OF.norms);
   const day = lastDay(period);
   if (day !== null) {
     const answer = inForce(state.norms, ctx, { norm: threshold.norm, path: threshold.path, date: day });

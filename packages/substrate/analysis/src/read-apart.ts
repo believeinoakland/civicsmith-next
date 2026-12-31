@@ -13,8 +13,9 @@ import { text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 
 /** Whom a mark concerns: whoever is in those projects of `among` that `set` names, and in no other of them, `joint` being
- *  each limit of a document to several; and sees each of `papers`, the documents by which that reading reads otherwise,
- *  so that nothing is left of it for whoever comes after once one of these is limited. */
+ *  each limit of a document to several; and sees each of `papers`, by which that reading reads otherwise, so that nothing is
+ *  left of it for whoever comes after once one of these is limited: documents, payments by their own ids, and projects that
+ *  tables were made in (`shows`). */
 export type Concerned = {
   readonly among: readonly string[];
   readonly set: readonly string[];
@@ -27,7 +28,7 @@ export type Concerned = {
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function isConcerned(state: AnalysisState, ctx: CallContext, { among, set, joint, papers }: Concerned): boolean {
   const mine = readingAmong(among, projectsIn({ projects: among, joint }, ctx.sight));
-  return mine.join(" ") === set.join(" ") && papers.every((one) => state.sees(ctx, one));
+  return mine.join(" ") === set.join(" ") && papers.every((one) => state.shows(ctx, one));
 }
 
 /** Whether the call sees all by which a mark was made: it is in each project of the mark's reading, in others too or not,
@@ -35,7 +36,7 @@ export function isConcerned(state: AnalysisState, ctx: CallContext, { among, set
 // canon:m3nb22 — A count is a disclosure
 export function seesMark(state: AnalysisState, ctx: CallContext, { among, set, joint, papers }: Concerned): boolean {
   const mine = projectsIn({ projects: among, joint }, ctx.sight);
-  return set.every((one) => mine.includes(one)) && papers.every((one) => state.sees(ctx, one));
+  return set.every((one) => mine.includes(one)) && papers.every((one) => state.shows(ctx, one));
 }
 
 /** Those of the projects that tell readings apart: all but such as change no answer, whose places the others then take.

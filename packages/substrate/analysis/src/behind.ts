@@ -4,7 +4,7 @@
 import { canonicalJson, type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { standsOutside } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { countedThrough } from "@civicsmith/substrate-datasets";
 import { factsOutside, MONEY_FACT_ID } from "@civicsmith/substrate-money";
@@ -12,6 +12,7 @@ import { dutiesOutside, OBLIGATION_ID } from "@civicsmith/substrate-obligations"
 import { EVENT_ID, eventAttestedOnce, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import { CALCULATION_ID } from "./declare.ts";
 import { behindCalculation } from "./documents.ts";
+import { goneBefore } from "./noted.ts";
 import { json, shaKey, text } from "./shapes.ts";
 import { type AnalysisState, runIn } from "./state.ts";
 import { BEHIND, CALC_INPUT, CALCULATION } from "./tables.ts";
@@ -30,6 +31,18 @@ export function keepBehind(state: AnalysisState, tx: Transaction, ctx: CallConte
   const [row] = runIn(tx, sql`SELECT * FROM ${CALCULATION} WHERE id = ${calculation}`);
   if (row === undefined) throw new TypeError("analysis: a calculation written a moment ago is not held");
   keepNames(tx, calculation, behindCalculation(state, ctx, row));
+}
+
+/** Every document that is expunged now, for what is judged from here on. */
+export const goneNow = (state: AnalysisState, ctx: CallContext): ReadonlySet<string> =>
+  new Set([...bundlesGaveWay(state.record, ctx)].filter((one) => expungedAt(state.record, one) !== null));
+
+/** Notes of what stands behind a calculation, as it is made, what was gone already as its judging began: nothing was read
+ *  there, and it is named, as the paper of a provision that was withdrawn, only to keep the calculation from those it was
+ *  limited from. The instants alone wouldn't tell it from what went since. */
+export function keepGone(state: AnalysisState, tx: Transaction, calculation: string, gone: ReadonlySet<string>): void {
+  const names = gone.size === 0 ? [] : [...new Beneath(state).under(calculation)].filter((one) => gone.has(one));
+  if (names.length > 0) keepNames(tx, goneBefore(calculation), names);
 }
 
 const isCalculation = (id: string): boolean => parseId(CALCULATION_ID, id).ok;

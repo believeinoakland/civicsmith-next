@@ -252,7 +252,9 @@ test("an override names both provisions and what ends it, and stands on the page
     "overridden-by",
     "until-version-is",
   ]);
-  assert.deepEqual(argsOf(view, OPS.withdrawNormFact, {}), { fact: "NRF-7", reason: "why" });
+  // Each provision can be withdrawn too, so the override's own is looked for where none is listed.
+  const alone = pageOf("policy", {}, { overrides: [held], portions: [] });
+  assert.deepEqual(argsOf(alone, OPS.withdrawNormFact, {}), { fact: "NRF-7", reason: "why" });
   assert.deepEqual(says(pageOf("ordinance"), "overrides", "record-override"), []);
   assert.deepEqual(says(pageOf("policy", {}, { portions: [] }), "override-no-part"), ["override-no-part"]);
 });

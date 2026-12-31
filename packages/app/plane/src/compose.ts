@@ -658,6 +658,7 @@ import {
   calculationsOutside,
   occurrenceEvidence,
   registerAccountTest,
+  staleAgain,
   startAnalysis,
 } from "@civicsmith/substrate-analysis";
 import {
@@ -2700,6 +2701,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...{ templates, norms, time, analysis, likeCases, obligations, entities, organisations, withholding },
       holds: litigation,
       determinations: determining,
+      answers: answering,
       sources,
       effects,
       texts: text,
@@ -3043,7 +3045,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerRosterSource(organisations, "datasets", rosterSource(datasets)),
     () => registerSourceReader(people, sourceReader(sources)),
     () => registerCommitmentsReader(bindings, commitmentsReader(obligations)),
-    () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)),
+    () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis), staleAgain(analysis)),
     () => registerProceedingReader(obligations, (ctx, proceeding) => proceedingOf(judgments, ctx, proceeding).ok),
     () => registerSuggestionsReader(analysisProposals, suggestionsReader(aiAccounts)),
     () => registerAccountTest(analysis, (id) => parseId(OBSERVATION_ID, id).ok),

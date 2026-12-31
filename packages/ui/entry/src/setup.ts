@@ -196,19 +196,21 @@ const LATER = [
   ["screen.setup.members", "screen.setup.members-why"],
 ] as const;
 
-const unclaimed = (view: Setup): View =>
+/** For whoever isn't signed in. No answer tells this page whether the copy is claimed, and it tells nobody: all it says
+ *  holds either way. */
+const signedOut = (view: Setup): View =>
   together(
+    layout(
+      "note",
+      said("screen.join.member-already"),
+      called(" "),
+      link(screenAddress(AT.front), said("screen.entry.to-sign-in")),
+    ),
     layout(
       "parts",
       claiming(view),
       layout("note", said("screen.setup.then")),
       ...LATER.map(([title, why], index) => part(index + 2, title, why, "later", null)),
-    ),
-    layout(
-      "small",
-      said("screen.setup.claimed-already"),
-      called(" "),
-      link(screenAddress(AT.front), said("screen.entry.to-sign-in")),
     ),
   );
 
@@ -991,7 +993,7 @@ export const setup: Screen<Reads, Memory> = {
         ),
       ),
       view.me === null
-        ? unclaimed(view)
+        ? signedOut(view)
         : administers(view.me)
           ? parts(view)
           : layout("acts", link("/", said("screen.join.home"), { as: "primary" })),

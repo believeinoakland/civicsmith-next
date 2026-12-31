@@ -278,7 +278,7 @@ export const SCENARIOS: Given["scenarios"] = [
   },
 ];
 
-type SuggestedGiven = Arguments<Answer<"optionProposals">>;
+export type SuggestedGiven = Arguments<Answer<"optionProposals">>;
 const suggested = (
   proposal: string,
   summary: string,

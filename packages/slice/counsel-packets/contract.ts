@@ -170,6 +170,7 @@ import type {
   FaceDisclosure,
   Filings,
   FilingsPage,
+  RuleOtherwise,
   TemplateNotOffered,
   TemplateRetired,
   TemplateUnknown,
@@ -551,10 +552,18 @@ export const assemblePacket: Op<
   | TooMany,
   "authored"
 > = assemblePacketImpl;
-/** Takes a packet and a version, or `null` for the latest, and answers it, with how many versions it has. */
+/** Takes a packet and a version, or `null` for the latest, and answers it, with how many versions it has; and `otherwise`,
+ *  each rule of its determinations, or that its briefing speaks of for its action, whose standing on the act's day, or on
+ *  another that it gives the act, something tells otherwise that the caller may see, and not everyone in the project of
+ *  the determination (`rulesToldOtherwise` of `slice/filings`). It is told by the
+ *  caller's own sight to a member who may act in the packet's project, sees the version whole and sees the determination's
+ *  project in full. It stands in no version, file or list, moves none, and refuses nothing. Empty, it says only that
+ *  nothing is told to this call, and never that nothing disagrees. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const readPacket: Op<
   { readonly packet: string; readonly version: number | null },
-  { readonly packet: PacketShown; readonly versions: number },
+  { readonly packet: PacketShown; readonly versions: number; readonly otherwise: readonly RuleOtherwise[] },
   ArgumentsMalformed | PacketUnknown,
   "look"
 > = readPacketImpl;
@@ -578,7 +587,7 @@ export const packets: Op<
 export type PacketWithheld = "packet_withheld";
 /** Takes a packet, a version, how the caller is credited and that they were told that what leaves can't be called back;
  *  and answers its file, for one who may see that version whole: the canonical JSON of the packet, its marks in it,
- *  but for `seen`, what is told of removals, why a blank has no value or a norm no statement, the proposals, and every member who wrote anything:
+ *  but for `seen`, whether something moved, what is told of removals, why a blank has no value or a norm no statement, the proposals, and every member who wrote anything:
  *  it names none, says that something is gone and never what, says of a theory only whether the machine proposed it, and of another team's finding whose it is and when it was accepted, as
  *  `FaceDisclosure` of `slice/filings` does; and the stamp over its bytes (`stampFor` of `slice/filings`), with the bar
  *  and the stake of its project. What its action says of itself is looked through once more (rule: words that accuse),

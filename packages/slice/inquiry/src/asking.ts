@@ -16,7 +16,7 @@ import {
   textJudged,
   WORDS_REMOVED,
 } from "@civicsmith/slice-question-keeping";
-import { NORM_ID, normOf, portionsOf } from "@civicsmith/substrate-norms";
+import { type HeldPortion, NORM_ID, normOf, portionsOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import { actOn, actRefused, isEarlier, judged, projectRefused, State, written } from "./state.ts";
@@ -46,8 +46,8 @@ function requirementJudged(state: State, ctx: CallContext, asked: C.RequirementA
   if (!id.ok || !normOf(norms, ctx, id.value).ok) return refuse("requirement_unknown");
   if (asked.portion !== null) {
     const portions = portionsOf(norms, ctx, id.value);
-    if (!portions.ok || !portions.value.some(({ path }) => path === asked.portion))
-      return refuse("requirement_unknown");
+    const isHeld = ({ path, withdrawn }: HeldPortion) => path === asked.portion && withdrawn === undefined;
+    if (!portions.ok || !portions.value.some(isHeld)) return refuse("requirement_unknown");
   }
   const which = { states: ASKING, about: null, askedIn: null, norm: id.value, opened: null, awaitedBy: null };
   for (let after: number | null = null; ; ) {

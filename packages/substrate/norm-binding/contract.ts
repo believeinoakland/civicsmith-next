@@ -241,6 +241,7 @@ import {
   bindingsFollowExpunged as bindingsFollowExpungedImpl,
 } from "./src/expunged.ts";
 import { bindingsChangedAfter as bindingsChangedAfterImpl } from "./src/feed.ts";
+import { mayEndBy as mayEndByImpl } from "./src/may-end.ts";
 import { NORM_BINDING_READINGS as NORM_BINDING_READINGSImpl } from "./src/readings.ts";
 import { bindingResting as bindingRestingImpl } from "./src/resting.ts";
 import { partTaken as partTakenImpl } from "./src/shapes.ts";
@@ -930,7 +931,8 @@ export type BindingFact = {
  *  adoption was made or starts, or by which the norm or one of `laws` was enacted or ended, or an override of it, with that one's `next` version where the
  *  later event enacted it: a sign only for whoever leaves that version out. How a norm, a law, a line or an event stands is
  *  their owners' to tell, and nothing of it is said here. What takes in another part than the one judged is among these too.
- *  A day may tell of what others may not see: none is ever kept or shown, nor how many there are. */
+ *  A day may tell of what others may not see: none is ever kept or shown, nor how many there are. By what one of these norms
+ *  may have ended, moved or given way isn't told here: whoever leaves out what doesn't count asks `mayEndBy` too. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export type BindingTurnsOn = {
   readonly norm: NormId;
@@ -1012,7 +1014,10 @@ export const bodiesBound: (
  *  A letter that isn't left out still tells what it does of an event or an act that is, and only when is not known: so by
  *  an adoption that starts at such an event or was made by such an event or norm, and by a reliance for such a decision, it
  *  can't be told whether the norm binds; a line that begins or ends at such an event may do so on any day; and an adoption of another edition, or a relation by which a vote was taken back,
- *  stays a sign, from any day where it is by such an event. */
+ *  stays a sign, from any day where it is by such an event.
+ *  `without` is asked of the norms' owner as `uncounted` of `InForceAsk` too, so a norm in it neither follows nor corrects
+ *  another, and whether it overrides one isn't known, unless a paper that counts says that it wasn't in force. `silent`, absent for none: norms that say nothing themselves, as one in `without`, but count for how
+ *  others stood. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export const bindsWithout: (
   bindings: NormBindings,
@@ -1024,7 +1029,26 @@ export const bindsWithout: (
     readonly date: string;
   },
   without: ReadonlySet<string>,
+  silent?: ReadonlySet<string>,
 ) => Outcome<BindingRead, NormUnknown | EntityUnknown | DateMalformed> = bindsWithoutImpl;
+
+/** Something by which a norm may have ended, moved or given way, by the id that `uncounted` of `InForceAsk` and `without` of
+ *  `bindsWithout` take; and the documents that show it, every one of which has to count for it to count: `null` for an
+ *  event, whose own are `substrate/time`'s to tell. */
+export type MayEnd = { readonly id: Id<string>; readonly documents: readonly Id<string>[] | null };
+
+/** Takes norms, and answers at once all of these for them, each once. Of each norm and of what supersedes it, step
+ *  after step: every relation that ends, changes or moves it, by its own letter alone, and the norm that does; every
+ *  override, by its own letter too, and the norm that overrides, with all that may end that one; and every other
+ *  version of the norm and of one that overrides it. Of each, and of the norm's own end, the event or the document
+ *  that gives a day stands by itself, as does that of the day through which a codifier's copy is current; and what
+ *  took back a vote behind another version or one that overrides it. What took back one behind the norm itself
+ *  `takenBack` and `BindingTurnsOn` tell, and its own first day and the days it was known in force aren't among these.
+ *  Asked with the whole record's sight, for whoever leaves out what doesn't count, or with a project's own, by which
+ *  what it may not see is as none: never kept, shown or counted. */
+// canon:3nfd2b — Norms that share an instrument key are its versions
+export const mayEndBy: (bindings: NormBindings, ctx: CallContext, norms: readonly NormId[]) => readonly MayEnd[] =
+  mayEndByImpl;
 
 /** Takes a norm, and answers whom it binds. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
@@ -1279,8 +1303,10 @@ export const proposals: Op<
 
 // ---- reads ----
 
-/** A norm as `readNorm` answers it: the norm, its portions, its provisions' forces (withdrawn ones included, each
- *  marked), the standing overrides of its portions that the call may see, the first recorded first, whether or not one
+/** A norm as `readNorm` answers it: the norm, its portions that stand, beside them and to a member's own call alone those
+ *  withdrawn (`withdrawnPortions`, absent for none), of which nothing is to be read as the norm's, its provisions'
+ *  forces (withdrawn ones included, each marked; one that went with its portion to a member's own call alone), the
+ *  standing overrides of its portions that the call may see, the first recorded first, whether or not one
  *  displaces anything today, whom it binds, and the days through which it was recorded as known in force (the latest day first,
  *  withdrawn ones included, each marked; one whose source the caller may not see, or lies in a text kept from them, is
  *  left out). */
@@ -1288,6 +1314,7 @@ export const proposals: Op<
 export type NormRead = {
   readonly norm: Norm;
   readonly portions: readonly HeldPortion[];
+  readonly withdrawnPortions?: readonly HeldPortion[];
   readonly forces: readonly ProvisionForce[];
   readonly overrides: readonly Override[];
   readonly whom: WhomItBinds;

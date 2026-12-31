@@ -421,10 +421,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.setup.claim": { en: "Make it yours" },
   "screen.setup.claim-it": { en: "Claim it and become its administrator" },
   "screen.setup.claim-says": {
-    en: "Whoever holds the one-time password can take charge of your team's Civicsmith. Trade it now for a handle and a password of your own. You become its first administrator.",
+    en: "The one-time password works once, and whoever uses it takes charge of your team's Civicsmith. Trade yours now for a handle and a password of your own. You become its first administrator.",
   },
   "screen.setup.claim-why": { en: "So that only you can run it. About two minutes." },
-  "screen.setup.claimed-already": { en: "If it was claimed already, sign in instead." },
   "screen.setup.claimed-not-in": {
     en: "You have claimed it as {handle}, and are not signed in yet. Give your password to sign in, here or on your team's page.",
   },
@@ -440,7 +439,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "The name you sign in with, which the record shows on your work. It never changes. 2 to 41 lower-case letters, digits and hyphens. It need not be your legal name.",
   },
   "screen.setup.lede": {
-    en: "Welcome. Civicsmith is installed and waiting for you. First, claim it, so that only you can run it; it takes about two minutes. Only the claim is needed today: every other part can wait. You can come back to them on this page, and most stand in Settings too.",
+    en: "Welcome. If you have just installed Civicsmith, claim it first, so that only you can run it; it takes about two minutes. Only the claim is needed today: every other part can wait. You can come back to them on this page, and most stand in Settings too.",
   },
   "screen.setup.members": { en: "Your first members" },
   "screen.setup.members-why": { en: "Each joins by a link that you give them." },

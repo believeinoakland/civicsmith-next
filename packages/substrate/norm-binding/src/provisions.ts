@@ -11,6 +11,7 @@ import {
   portionsOf,
   type VersionInForce,
   versionInForce,
+  withdrawnPapers,
 } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { must } from "./outcome.ts";
@@ -26,7 +27,8 @@ type Provision = C.BindingTurnsOn["provisions"][number];
 const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
 export const isLaw = (kind: Norm["kind"]): boolean => LAWS.includes(kind);
 
-/** The portions by which a norm says it: the one named, where the call is told that it is held; else each whose passage
+/** The portions by which a norm says it: the one named, where the call is told that it is held, or that it was withdrawn,
+ *  though its words went since, of which the norm's owner tells how it stood; else each that stands and whose passage
  *  covers the one cited, but any within which another of these lies whose passage is the narrower; and where none does, the
  *  whole, for `null`, by which what was done to any part of it bears. That one was found by its passage doesn't show that it
  *  is the one: a portion that nobody entered may stand in the same passage (`says` of `forceOn`). */
@@ -36,10 +38,13 @@ export function provisionsOf(state: BindingState, ctx: CallContext, said: Said):
   const { norm, path, cites } = said;
   const read = portionsOf(state.given.norms, ctx, norm);
   const portions = read.ok ? read.value : [];
-  if (path !== null && portions.some((one) => one.path === path)) return [{ norm, path }];
+  const isListed = portions.some((one) => one.path === path);
+  if (path !== null && (isListed || withdrawnPapers(state.given.norms, ctx, norm, path) !== null))
+    return [{ norm, path }];
   const kind = state.norm(ctx, norm)?.kind;
   const law = kind !== undefined && isLaw(kind);
-  const holding = portions.filter(({ passage }) => within(cites, [passage]));
+  // One that was withdrawn pointed at words that aren't its own, so where they stand tells nothing of what lies there.
+  const holding = portions.filter(({ passage, withdrawn }) => withdrawn === undefined && within(cites, [passage]));
   // One entered with the same passage as what lies within it isn't left out for that: the passage doesn't tell them apart.
   const nearest = holding.filter((one) =>
     holding.every(
@@ -70,17 +75,26 @@ function saysBy({ answer: { answer, reason }, ended }: VersionInForce, isAct: bo
 }
 
 /** How the norms that one answer turns on stood on its day, each asked once: a version by itself; and what one says of
- *  another. A norm that counts for nothing was not in force and says nothing. What a norm says by a portion that only its
+ *  another. A norm that counts for nothing was not in force and says nothing (`isSilent`), nor does one that is only `silent`,
+ *  which how others stood goes by still. What a norm says by a portion that only its
  *  passage tells is surely over with the whole norm alone. That a later vote took back the one by which a norm was enacted
  *  is its owner's to judge, by what doesn't count here (`uncounted`). */
 export type Force = {
   readonly version: (norm: NormId) => InForceAnswer["answer"];
   readonly says: (said: Said, isAct: boolean) => Says;
+  readonly isSilent: (norm: NormId) => boolean;
   /** What the call is told went from any of these, as each was asked. */
   readonly removed: () => readonly RemovedNote[];
 };
 
-export function forceOn(state: BindingState, ctx: CallContext, date: string, without: ReadonlySet<string>): Force {
+export function forceOn(
+  state: BindingState,
+  ctx: CallContext,
+  date: string,
+  without: ReadonlySet<string>,
+  silent: ReadonlySet<string>,
+): Force {
+  const isSilent = (norm: NormId): boolean => without.has(norm) || silent.has(norm);
   const asked = new Map<string, VersionInForce>();
   const read = (key: string, ask: Omit<Parameters<typeof versionInForce>[2], "date">): VersionInForce => {
     const known =
@@ -90,9 +104,10 @@ export function forceOn(state: BindingState, ctx: CallContext, date: string, wit
     return known;
   };
   return {
-    version: (norm) => (without.has(norm) ? "not_in_force" : read(norm, { norm }).answer.answer),
+    isSilent,
+    version: (norm) => (isSilent(norm) ? "not_in_force" : read(norm, { norm }).answer.answer),
     says: (said, isAct) => {
-      if (without.has(said.norm)) return "gone";
+      if (isSilent(said.norm)) return "gone";
       const found = provisionsOf(state, ctx, said);
       const each = found.map(({ norm, path }) =>
         saysBy(read(`${norm} ${path ?? ""}`, { norm, path, asRule: true }), isAct),

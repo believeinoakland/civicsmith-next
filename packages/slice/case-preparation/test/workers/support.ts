@@ -170,11 +170,12 @@ async function marked(w: World, draft: string, who: Who): Promise<void> {
   await w.done(who, acknowledgeForCase, act);
   await pause();
 }
-/** Prepares a draft's case as it was just checked. */
+/** Prepares a draft's case as it was checked a moment before: the clock goes on between the two, as it does for a member. */
 export async function prepare(w: World, draft: string, who: Who = "ann"): Promise<C.PreparedShown> {
   await marked(w, draft, who);
   const { over } = await check(w, draft, who);
   await pause();
+  w.clock.advance(SECOND);
   const made = await w.done(who, C.prepareCase, {
     ...{ project: TIPS, draft, opens: "closed", noUndeclaredTie: true },
     over: over as string,

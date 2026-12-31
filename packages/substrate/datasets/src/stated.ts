@@ -5,7 +5,7 @@
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
-import { expungedAt } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt } from "@civicsmith/kernel-record";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
 import {
@@ -16,6 +16,7 @@ import {
   eventOf,
   eventsListed,
 } from "@civicsmith/substrate-time";
+import type { UsesRead } from "./datasets.ts";
 import type { DatasetsState } from "./state.ts";
 
 /** What each value told rests on: the statements any one of which tells it, each the ids it takes to see that
@@ -29,15 +30,38 @@ const isEvent = (id: string): boolean => id.startsWith("EVT-");
 export const restStands = (state: DatasetsState, id: string, at: Instant): boolean =>
   state.isRow(id) || state.standsIn(id, at);
 
+/** Of the ids that a table rests on, the documents that are expunged as it is made. Nothing in the table was read in one:
+ *  it is named, as the paper of a provision that was withdrawn, only to keep the table from those it was limited from. This
+ *  is kept with the table, since the instants alone don't tell what went before it from what went with it. */
+function goneAmong(state: DatasetsState, ctx: CallContext, ids: readonly string[]): readonly string[] {
+  const went = bundlesGaveWay(state.record, ctx);
+  const among = [...new Set(ids)].filter((id) => went.has(id as Id<string>));
+  return among.filter((id) => expungedAt(state.record, id as Id<string>) !== null);
+}
+
 /** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
- *  time, anything else through the record. */
-export const restSeen = (state: DatasetsState, ctx: CallContext, id: string, at: Instant): boolean =>
-  isEvent(id) ? eventOf(state.time, ctx, id).ok : state.sees(ctx, id) && restStands(state, id, at);
+ *  time, anything else through the record; and a document that had gone before (`goneAmong`), where it could as that went. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function restSeen(
+  state: DatasetsState,
+  ctx: CallContext,
+  id: string,
+  at: Instant,
+  gone: readonly string[],
+): boolean {
+  if (isEvent(id)) return eventOf(state.time, ctx, id).ok;
+  return gone.includes(id) ? state.saw(ctx, id) : state.sees(ctx, id) && restStands(state, id, at);
+}
 
 /** Whether the call may see every value told, as it was read at that instant, stated by something. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export const restsSeen = (state: DatasetsState, ctx: CallContext, rests: Rests, at: Instant): boolean =>
-  rests.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id, at))));
+export const restsSeen = (
+  state: DatasetsState,
+  ctx: CallContext,
+  { rests, gone }: { readonly rests: Rests; readonly gone: readonly string[] },
+  at: Instant,
+): boolean =>
+  rests.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id, at, gone))));
 
 /** What a power that a frozen table of acts tells of was seen by as it was frozen: the ids of `obligationRests`. */
 export type PowerRests = { readonly power: string; readonly on: readonly string[] };
@@ -45,7 +69,7 @@ export type PowerRests = { readonly power: string; readonly on: readonly string[
 /** What each of the powers rests on, to be kept with the table, since a power that went tells it no more. One that names a
  *  proceeding as its matter is left out: who may see that proceeding can't be asked here, so nothing is told of it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const powersRest = (state: DatasetsState, ctx: CallContext, powers: Iterable<string>): readonly PowerRests[] =>
+const powersRest = (state: DatasetsState, ctx: CallContext, powers: Iterable<string>): readonly PowerRests[] =>
   [...new Set(powers)].flatMap((power) => {
     const [read, rests] = [
       obligationOf(state.obligations, ctx, power, state.now().slice(0, 10)),
@@ -61,18 +85,20 @@ export const powersRest = (state: DatasetsState, ctx: CallContext, powers: Itera
 /** Of what states each thing that a frozen table of acts tells, the ids by which the call sees it no more, though it sees
  *  every one of them, or could as it was expunged: what was read there stands no longer. A power that is answered no more was seen by all it rested on.
  *  An act that is answered no more needs no asking of its own: whoever sees what states its day saw it by that, and one
- *  that no document attests stays. None where the call sees the table whole, or wouldn't have seen it before. */
+ *  that no document attests stays. None where the call sees the table whole, or wouldn't have seen it before; and none that
+ *  had gone before the table was made (`gone`), by which nothing of it went. */
 export function lostOf(
   state: DatasetsState,
   ctx: CallContext,
-  { rests, powers }: { readonly rests: Rests; readonly powers: readonly PowerRests[] },
+  { rests, powers, gone }: Pick<UsesRead, "rests" | "powers" | "gone">,
   at: Instant,
 ): readonly string[] {
-  const isSeen = (id: string) => restSeen(state, ctx, id, at);
+  const isSeen = (id: string) => restSeen(state, ctx, id, at, gone);
   /** The documents by which a power went that the call saw till then; none where it is one, or where it didn't. */
   const wentBy = (id: string): readonly string[] => {
     const on = powers.find(({ power }) => power === id)?.on ?? [];
-    const went = (one: Id<string>) => readBefore(state.record, one, at) || expungedAt(state.record, one) !== null;
+    const went = (one: Id<string>) =>
+      !gone.includes(one) && (readBefore(state.record, one, at) || expungedAt(state.record, one) !== null);
     return on.every((one) => state.saw(ctx, one)) ? on.filter((one) => went(one as Id<string>)) : [];
   };
   const lost = new Set<string>();
@@ -204,4 +230,11 @@ export class Stated {
     if (found === undefined) throw new TypeError("datasets: an attestation seen is held by no event");
     return found;
   }
+}
+
+/** What a table that is made now is seen by: what states each thing that it tells, what each power it tells of rests on,
+ *  and which of these had gone before. */
+export function restedOn(state: DatasetsState, ctx: CallContext, stated: Stated, powers: Iterable<string>) {
+  const [rests, by] = [stated.all(), powersRest(state, ctx, powers)];
+  return { rests, powers: by, gone: goneAmong(state, ctx, [...rests.flat(2), ...by.flatMap(({ on }) => on)]) };
 }

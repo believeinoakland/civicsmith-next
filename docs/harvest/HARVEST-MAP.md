@@ -2187,6 +2187,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1324** [The first walk runs on a fixed commit, and workflows are walked side by side](rulings/1324.md). 31 December, a session, at Bob's suggestion
 - **1325** [The program adds up, arguable questions are made plainer, and code builds the next question from a flawed answer](rulings/1325.md). 31 December, Bob, with what the session makes of it
 - **1326** [The exchange's new steps are tried once on Luna with fresh questions](rulings/1326.md). 31 December, Bob
+- **1327** [The new way of asking an AI is built into the product for three jobs](rulings/1327.md). 31 December, Bob
+- **1328** [The mends for evidence and for tables are tried once on Luna with fresh questions](rulings/1328.md). 31 December, Bob
+- **1329** [What the design of the three jobs left open for whoever builds them](rulings/1329.md). 31 December, the session
+- **1330** [Working from a table joins the jobs asked in the new way; evidence for and against fell short again](rulings/1330.md). 31 December, by the measures of item 1328
+- **1331** [The questions on evidence go to Haiku first](rulings/1331.md). 31 December, Bob
+- **1332** [Evidence for and against a claim joins the jobs asked in the new way: Haiku reached the mark](rulings/1332.md). 31 December, by the measures of item 1328
+- **1333** [An answer whose form the program put right counts as one without fault](rulings/1333.md). 31 December, Bob
 
 ### Leaning, not yet firm
 

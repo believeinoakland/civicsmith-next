@@ -242,19 +242,15 @@ export const Cases = casesObject({
       await wrote(w, recordKnownThrough, { ...known, norm: kept.id });
     },
 
-  "a withdrawal is refused for a fact unknown or unseen, a portion, a blank reason, and a caller not a member": async (
-    s,
-  ) => {
+  "a withdrawal is refused for a fact unknown or unseen, a blank reason, and a caller not a member": async (s) => {
     const w = await world(s);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     const n = await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, hidden);
     await portion(w, n, "1");
-    const portionId = (await readOf(w, n.id)).portions[0]?.id;
     const force = { norm: n.id, path: "1", force: "requires", cites: whole(hidden), detail: null, reason: "Shall." };
     const held = await wrote(w, recordForce, force);
     refusedWith(await act(w, withdrawFact, { fact: held.id, reason: "x" }, w.ctx.bo), "fact_unknown");
     refusedWith(await act(w, withdrawFact, { fact: "NRF-nothing", reason: "x" }), "fact_unknown");
-    refusedWith(await act(w, withdrawFact, { fact: portionId, reason: "x" }), "fact_unknown");
     refusedWith(await act(w, withdrawFact, { fact: held.id, reason: "" }), "text_malformed");
     refusedWith(await act(w, withdrawFact, { fact: held.id, reason: "x" }, w.ctx.sessionless), "not_a_member");
     refusedWith(await act(w, withdrawFact, { fact: held.id }), "arguments_malformed");

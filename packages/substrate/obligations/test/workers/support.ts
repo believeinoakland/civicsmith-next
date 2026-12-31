@@ -353,6 +353,8 @@ export type Fakes = {
     | ReadonlyMap<string, readonly MeasuredEvidence[]>
     | ((ctx: CallContext, occurrence: string) => readonly MeasuredEvidence[])
     | string;
+  /** What the evidence source `analysis` does as it is asked anew by what a calculation is stale. */
+  again: (calculation: string) => void;
   /** Callers to whom the trigger source and the evidence source answer nothing, as a project's material they may not
    *  see. */
   readonly withheldFrom: Set<string>;
@@ -656,6 +658,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     positions: new Map(),
     requests: [],
     evidence: new Map(),
+    again: () => undefined,
     tables,
     boundIn,
     withheldFrom: new Set(),
@@ -683,21 +686,25 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     );
   if (options.evidence !== false)
     value(
-      registerOccurrenceEvidence(obligations, "analysis", (ctx, ask) =>
-        typeof fakes.evidence === "string"
-          ? { ok: false, code: fakes.evidence as ForeignCode }
-          : {
-              ok: true,
-              value: {
-                evidence:
-                  ask.occurrence === null || fakes.withheldFrom.has(ctx.caller)
-                    ? []
-                    : typeof fakes.evidence === "function"
-                      ? fakes.evidence(ctx, ask.occurrence)
-                      : (fakes.evidence.get(ask.occurrence) ?? []),
-                removed: [],
+      registerOccurrenceEvidence(
+        obligations,
+        "analysis",
+        (ctx, ask) =>
+          typeof fakes.evidence === "string"
+            ? { ok: false, code: fakes.evidence as ForeignCode }
+            : {
+                ok: true,
+                value: {
+                  evidence:
+                    ask.occurrence === null || fakes.withheldFrom.has(ctx.caller)
+                      ? []
+                      : typeof fakes.evidence === "function"
+                        ? fakes.evidence(ctx, ask.occurrence)
+                        : (fakes.evidence.get(ask.occurrence) ?? []),
+                  removed: [],
+                },
               },
-            },
+        (_, calculation) => fakes.again(calculation),
       ),
     );
   const fresh: Fresh = {

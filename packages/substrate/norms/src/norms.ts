@@ -3,7 +3,7 @@
 // see, are left out, and what rests on them read as if not held; a text kept inside the team is answered to no caller
 // that is not a member; and a restricted norm says "Not public" with whose it is to release. The facts beside a norm
 // are found here by their ids.
-import type { InstrumentKey, InstrumentKeyUndetermined } from "@civicsmith/found-passages";
+import type { InstrumentKey, InstrumentKeyUndetermined, PortionPath } from "@civicsmith/found-passages";
 import type { Id, Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
@@ -15,6 +15,7 @@ import { undeterminedOf } from "./cited.ts";
 import type { FactKind } from "./facts.ts";
 import { normDetailSeen } from "./named.ts";
 import { boundRemoved, normRemoved } from "./removed.ts";
+import { seenOnce } from "./seen-once.ts";
 import { json, text, textOrNull, within } from "./shapes.ts";
 import { type Asker, isMember, madeAt, NO_SIGHT, type NormsState } from "./state.ts";
 import { FACT, NORM, PORTION, WITHDRAWAL } from "./tables.ts";
@@ -268,20 +269,68 @@ export const isKept = (state: NormsState, passages: readonly CitedPassage[], row
 
 /** The portion of the norm at a path: the one that stands, of which there is one at most, or `null`. */
 export function portionRow(state: NormsState, norm: string, path: string, tx: Transaction | null = null): Row | null {
-  const rows = state.rowsIn(tx, sql`SELECT * FROM ${PORTION} WHERE norm = ${norm} AND path = ${path}`);
+  const rows = state.rowsIn(
+    tx,
+    sql`SELECT p.* FROM ${PORTION} p WHERE p.norm = ${norm} AND p.path = ${path} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = p.id)`,
+  );
   return rows.find((row) => isKept(state, portionPassages(row), row)) ?? null;
 }
 
-/** A portion as held. */
-export const portionFrom = (state: NormsState, ctx: CallContext, row: Row): C.HeldPortion => ({
-  id: text(row.id) as C.FactId,
-  path: text(row.path) as C.HeldPortion["path"],
-  passage: json(row.passage),
-  requires: json(row.requires),
-  placeUndetermined: undeterminedOf(state, ctx, text(row.id), madeAt(row)),
-  by: textOrNull(row.by) as C.HeldPortion["by"],
-  at: textOrNull(row.at) as C.HeldPortion["at"],
-});
+/** The portions of the norm at a path that were withdrawn, those whose passages went since among them. */
+export const portionsWithdrawn = (
+  state: NormsState,
+  norm: string,
+  path: string,
+  tx: Transaction | null = null,
+): readonly Row[] =>
+  state.rowsIn(
+    tx,
+    sql`SELECT p.* FROM ${PORTION} p JOIN ${WITHDRAWAL} w ON w.fact = p.id WHERE p.norm = ${norm} AND p.path = ${path}`,
+  );
+
+/** The portion that was withdrawn at a path, where nothing was held there since; else `null`. That its passages went doesn't
+ *  bring back what was withdrawn, so whoever could see them as they went is told still; and whoever may not, nothing. */
+// canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function withdrawnRow(state: NormsState, ctx: CallContext, norm: Row, path: string): Row | null {
+  const id = text(norm.id);
+  const all = portionsWithdrawn(state, id, path);
+  if (all.length === 0 || !textKnown(state, ctx, norm) || portionRow(state, id, path) !== null) return null;
+  const sees = seenOnce(state, ctx);
+  const others = state
+    .rows(
+      sql`SELECT p.* FROM ${PORTION} p WHERE p.norm = ${id} AND p.path = ${path} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = p.id)`,
+    )
+    .map(madeAt);
+  const isLast = (row: Row): boolean => {
+    const at = withdrawalOf(state, text(row.id))?.at;
+    return at !== undefined && others.every((one) => one < at);
+  };
+  const isSeen = (row: Row) => portionPassages(row).every((one) => sees.passage(one, madeAt(row)));
+  return all.find((row) => isLast(row) && isSeen(row)) ?? null;
+}
+/** The path asked about where the portion there was withdrawn, as `withdrawnRow` has it; else `null`. */
+export const withdrawnAt = (
+  state: NormsState,
+  ctx: CallContext,
+  norm: Row,
+  path: PortionPath | null,
+): PortionPath | null => (path !== null && withdrawnRow(state, ctx, norm, path) !== null ? path : null);
+
+/** A portion as held, with its withdrawal, where it was withdrawn. */
+export function portionFrom(state: NormsState, ctx: CallContext, row: Row): C.HeldPortion {
+  const withdrawn = withdrawalOf(state, text(row.id));
+  return {
+    id: text(row.id) as C.FactId,
+    path: text(row.path) as C.HeldPortion["path"],
+    passage: json(row.passage),
+    requires: json(row.requires),
+    placeUndetermined: undeterminedOf(state, ctx, text(row.id), madeAt(row)),
+    by: textOrNull(row.by) as C.HeldPortion["by"],
+    at: textOrNull(row.at) as C.HeldPortion["at"],
+    ...(withdrawn !== null && { withdrawn }),
+  };
+}
 
 /** The passage a portion points at. */
 export const portionPassage = (row: Row): CitedPassage => json(row.passage);
@@ -301,12 +350,24 @@ export function portionSeen(state: NormsState, ctx: CallContext, norm: Row, port
   return portionPassages(portion).every((one) => state.seesPassage(ctx, one, madeAt(portion)));
 }
 
+/** The portion with which a force was withdrawn, by one act and one reason; none for a force that stands, or was withdrawn by
+ *  itself. */
+export const withdrawnWith = (state: NormsState, force: Row): readonly Row[] =>
+  state.rows(
+    sql`SELECT p.* FROM ${PORTION} p JOIN ${WITHDRAWAL} w ON w.fact = p.id JOIN ${WITHDRAWAL} f ON f.by = w.by AND f.at = w.at AND f.reason = w.reason WHERE f.fact = ${text(force.id)} AND p.norm = ${text(force.norm)} AND p.path = ${text(force.path)}`,
+  );
+
 /** Whether the call may see a force on a provision of the norm: the norm's text is one it is told of, and the passage
- *  the force cites one it may see. */
+ *  the force cites one it may see; and of one withdrawn with its portion that portion too, of all of which the reason may
+ *  speak. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function forceSeen(state: NormsState, ctx: CallContext, norm: Row, force: Row): boolean {
-  return textKnown(state, ctx, norm) && state.seesPassage(ctx, json(force.cites), madeAt(force));
+  return (
+    textKnown(state, ctx, norm) &&
+    state.seesPassage(ctx, json(force.cites), madeAt(force)) &&
+    withdrawnWith(state, force).every((portion) => portionSeen(state, ctx, norm, portion))
+  );
 }
 
 /** Whether the call may see a known-through record of the norm: its source is a passage the call may see, and lies not

@@ -5,6 +5,7 @@ import { say } from "@civicsmith/edge-words";
 import {
   type Ask,
   act,
+  called,
   day,
   field,
   form,
@@ -44,7 +45,6 @@ import {
   courtBefore,
   dayAt,
   note,
-  projectNamed,
   small,
   space,
   valueOf,
@@ -268,8 +268,11 @@ export const holdNotice: Screen<Reads, Memory> = {
   path: ({ address, readings }) => [
     ...[valueOf(readings.releasing)?.given.hold.on].flatMap((on) => {
       if (on === undefined || !("project" in on)) return [];
-      const name = projectNamed(readings.own, String(on.project));
-      return [{ words: name, to: `/app/project/${encodeURIComponent(String(on.project))}` }];
+      const name = valueOf(readings.own)?.find(({ project }) => project === on.project)?.name;
+      // The way there holds words alone: a thing with a card can't be drawn in it.
+      return name === undefined
+        ? []
+        : [{ words: called(name), to: `/app/project/${encodeURIComponent(String(on.project))}` }];
     }),
     { words: said("screen.hold.title"), to: screenAddress(AT.hold, { subject: address.subject }) },
   ],

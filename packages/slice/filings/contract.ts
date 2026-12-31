@@ -321,6 +321,7 @@ import type {
   LitigationHoldUnknown,
   RemovedUnderHoldSource,
 } from "@civicsmith/slice-litigation-holds";
+import type { NormAnswers } from "@civicsmith/slice-norm-answers";
 import type { NotOwnHidden, OwnWordsChecker } from "@civicsmith/slice-project-journal";
 import type { DemandKindReader, ProjectStances, WordsGone } from "@civicsmith/slice-project-stances";
 import type { StakeUnread } from "@civicsmith/slice-projects";
@@ -382,6 +383,7 @@ import {
 } from "./src/readings.ts";
 import { actionOfFiling as actionOfFilingImpl, startFilings as startFilingsImpl } from "./src/start.ts";
 import { statementOutside as statementOutsideImpl } from "./src/statement.ts";
+import { rulesToldOtherwise as rulesToldOtherwiseImpl } from "./src/told-otherwise.ts";
 
 // ---- binding ----
 
@@ -432,6 +434,7 @@ export type FilingsStart = {
   readonly dates: ActionDates;
   readonly holds: LitigationHolds;
   readonly determinations: Determinations;
+  readonly answers: NormAnswers;
   readonly sources?: Sources;
   readonly effects: BreachEffects;
   readonly stances: ProjectStances;
@@ -1067,8 +1070,13 @@ export type ApproveRefused =
   | BlankOpen
   | AnswerDayMissing
   | StakeUnread;
+/** A rule that a text states or names, and how it is cited. */
+export type RuleOtherwise = { readonly norm: NormId; readonly portion: PortionPath | null; readonly citedAs: string };
 /** Takes a text, and answers every code by which approving its latest version would be refused now, with the sentences
- *  and the blanks each is about, in the order and by the very judge by which `approveText` refuses. */
+ *  and the blanks each is about, in the order and by the very judge by which `approveText` refuses; and `otherwise`, each
+ *  rule it speaks of whose standing on the act's day, or a day it gives the act, something tells otherwise that the caller may see, and not everyone in
+ *  the project of the determination. It refuses nothing, is recorded nowhere, and is told by the caller's own sight to one
+ *  who may approve the text and sees that project in full: to anybody else, and of what they may not see, it is empty. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 export const beforeApproving: Op<
   { readonly text: string },
@@ -1078,6 +1086,7 @@ export const beforeApproving: Op<
       readonly sentences: readonly string[];
       readonly blanks: readonly BlankName[];
     }[];
+    readonly otherwise: readonly RuleOtherwise[];
   },
   ArgumentsMalformed | TextUnknown,
   "look"
@@ -1451,9 +1460,7 @@ export const stampFor: (
 /** Takes the handle, the call's context, a version of a template from outside and an action or `null`, and returns the
  *  version as a briefing for counsel: why it is not offered for one now, for another kind or use, out of use or
  *  retired, else `null`; its words with the blanks in them, `null` once expunged; and how each blank reads for this
- *  call, those of an action `not_recorded` where there is none; or refuses. A packet pins the version, and has it read
- *  by this at every look, so that it keeps no words of another package. It waits for what another team's finding
- *  claims. */
+ *  call, those of an action `not_recorded` where there is none; or refuses. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 export const briefingOf: (
@@ -1475,7 +1482,7 @@ export const briefingOf: (
 /** Takes the handle, the call's context and one norm of a determination, and returns Civicsmith's statement of it as it may
  *  be placed outside the team, for a packet, which is of no action and waits for no case: its paragraph whole, as a text
  *  has it, and the documents it was worked out from; or why there is none, `reason` as `no_statement` of `slice/action`
- *  tells it, `no_case` never. Whether one placed still stands is asked by asking again and comparing the words. */
+ *  tells it, `no_case` never. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 export const statementOutside: (
@@ -1487,12 +1494,24 @@ export const statementOutside: (
   DeterminationUnknown | NoStatement,
   OffendingItems
 > = statementOutsideImpl;
+/** Takes the handle, the call's context, rules, and an action (or `null`) with the blanks that this very call read with
+ *  a value in a briefing for it; and returns, of those rules and of what these blanks speak of, what `otherwise` of
+ *  `beforeApproving` would. Whoever asks judges whether the caller may act. Empty, it never says that nothing
+ *  disagrees. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const rulesToldOtherwise: (
+  filings: Filings,
+  ctx: CallContext,
+  rules: readonly Pick<StatementPlaced, "determination" | "norm" | "portion">[],
+  action: ActionId | null,
+  blanks: readonly BlankName[],
+) => readonly RuleOtherwise[] = rulesToldOtherwiseImpl;
 /** Takes the handle, the call's context, words that the team wrote, and what gives the texts that a member may be quoting
  *  in them, asked once at most; and returns the words that accuse, by where they stand (rule: words that accuse), those by which it gives itself
  *  out as Civicsmith's among them; `null` where none of these is found and no list of accusing words is held for the
  *  language of the team's place. A text given alone is quoted on the caller's word, as a packet for the team's defense
  *  quotes what the team itself said. One given with its document is judged as in a letter of the action, `null` for none: a letter of the team's own, a copy of one, a member's own account and what a reply has from a letter it answers
- *  are quoted as nobody's, nor is a reply to a letter that is kept from the call. For `slice/counsel-packets`. */
+ *  are quoted as nobody's, nor is a reply to a letter that is kept from the call. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export const wordsAccusing: (
   filings: Filings,
