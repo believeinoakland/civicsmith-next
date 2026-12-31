@@ -9,8 +9,6 @@ import {
   allocateId,
   askHold,
   type HoldAnswer,
-  type HoldInPlace,
-  type HoldUnknown,
   type OneBundle,
   sql,
   type Transaction,
@@ -34,7 +32,17 @@ import { turnAfter } from "./days.ts";
 import { dropLook, keepPage, lookOn, pageFor } from "./looking.ts";
 import { STANDING_QUESTION_ID } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { isGone, isOver, ownQuestion, projectOf, type Question, questionNow, questionOf, shown } from "./question.ts";
+import {
+  endOf,
+  isGone,
+  isOver,
+  ownQuestion,
+  projectOf,
+  type Question,
+  questionNow,
+  questionOf,
+  shown,
+} from "./question.ts";
 import { allowReading, closeReading, endReading, oweClose } from "./reading.ts";
 import { runIn, type StandingState } from "./state.ts";
 import { GOING, KNOWN, NEWS, QUESTION } from "./tables.ts";
@@ -42,6 +50,7 @@ import {
   ACT_STEPS,
   at,
   bit,
+  DAY,
   isSaid,
   limitOf,
   PAGE_MAX,
@@ -266,9 +275,14 @@ export function holdOver(q: Pick<Question, "over">): WholeStore | OneBundle {
   return project === null ? { form: "whole" } : { form: "bundle", bundle: project };
 }
 
+/** Whether a hold keeps a question, or may where that can't be told. */
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
-export const heldBy = ({ stands }: Pick<HoldAnswer, "stands">): HoldInPlace | HoldUnknown | null =>
-  stands === null ? "hold_unknown" : stands ? "hold_in_place" : null;
+export const isKept = ({ stands }: Pick<HoldAnswer, "stands">): boolean => stands !== false;
+
+/** Keeps the rows of a question that has ended and is gone for its member, and asks of no hold again before then. */
+export function keepQuestion(tx: Transaction, q: Pick<Question, "id">, until: number): void {
+  runIn(tx, sql`UPDATE ${QUESTION} SET kept = ${until} WHERE question = ${q.id}`);
+}
 
 /** Removes all that is held of a question. What is left is its id, and only while a run is still to be closed. */
 export function removeQuestion(state: StandingState, tx: Transaction, q: Question): void {
@@ -276,8 +290,8 @@ export function removeQuestion(state: StandingState, tx: Transaction, q: Questio
   for (const table of [GOING, KNOWN, NEWS, QUESTION]) runIn(tx, sql`DELETE FROM ${table} WHERE question = ${q.id}`);
 }
 
-/** Why a question may not be cleared before any hold is asked of: it is none of the caller's, or it is over a project
- *  they do not see, whether or not a hold covers that. */
+/** Why a question may not be cleared: it is none of the caller's, or it is over a project they do not see. That a hold
+ *  keeps it is no reason, and is told to nobody. */
 // canon:388sqf — A run's context kind must match the item it names
 export function clearRefused(
   state: StandingState,
@@ -294,16 +308,20 @@ export async function clearStanding(
   state: StandingState,
   ctx: CallContext,
   { question }: { readonly question: string },
-): Promise<Outcome<{ readonly cleared: true }, StandingUnknown | ContextAbsent | HoldInPlace | HoldUnknown>> {
+): Promise<Outcome<{ readonly cleared: true }, StandingUnknown | ContextAbsent>> {
   const found = clearRefused(state, ctx, question);
   if (!found.ok) return found;
   const { id } = found.value;
   const done = await askHold(state.given.store, holdOver(found.value), (hold) => {
     const q = questionNow(state, id);
     if (q === null) return refuse("standing_unknown");
-    const held = heldBy(hold);
-    if (held !== null) return refuse(held);
-    state.write((tx) => removeQuestion(state, tx, q));
+    // The answer is the same either way: one of its own would tell of a hold on what the member may not see.
+    // canon:z00r6r — Sight: discoverable and hidden
+    state.write((tx) => {
+      if (!isKept(hold)) return removeQuestion(state, tx, q);
+      if (q.ended === null) endQuestion(state, tx, q, endOf(state, q) ?? { ms: state.now(), by: "member" });
+      keepQuestion(tx, q, state.now() + DAY);
+    });
     return accept({ cleared: true as const });
   });
   if (done.ok) {
@@ -328,11 +346,11 @@ export function standingQuestions(
   const limit = limitOf(asked.limit, PAGE_MAX);
   const page: Question[] = [];
   for (const row of state.rows(
-    sql`SELECT question, until, ended, ended_by FROM ${QUESTION} WHERE member = ${ctx.caller} AND (asked < ${ms} OR (asked = ${ms} AND question < ${id})) ORDER BY asked DESC, question DESC`,
+    sql`SELECT question, until, ended, ended_by, kept FROM ${QUESTION} WHERE member = ${ctx.caller} AND (asked < ${ms} OR (asked = ${ms} AND question < ${id})) ORDER BY asked DESC, question DESC`,
   )) {
     if (page.length > limit) break;
     const ended = row.ended === null ? null : { ms: Number(row.ended), by: "member" as const };
-    const when = { until: String(row.until), ended };
+    const when = { until: String(row.until), ended, kept: Number(row.kept) };
     if (asked.running ? isOver(state, when) : isGone(state, when)) continue;
     const q = questionNow(state, String(row.question));
     if (q !== null) page.push(q);

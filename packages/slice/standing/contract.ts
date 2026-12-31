@@ -36,15 +36,7 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
-import type {
-  Clock,
-  CorpusScope,
-  HoldInPlace,
-  HoldUnknown,
-  PackageDeclaration,
-  PackageStore,
-  Randomness,
-} from "@civicsmith/kernel-store";
+import type { Clock, CorpusScope, PackageDeclaration, PackageStore, Randomness } from "@civicsmith/kernel-store";
 import type { WorkOrder } from "@civicsmith/slice-bias";
 import type { Contents } from "@civicsmith/slice-content";
 import type {
@@ -165,7 +157,8 @@ export type StandingConsumer =
   // canon:s7qamn — Only when something new turns up does the assistant read it
   | "standing-search"
   /** Settles each question whose last day has passed: closes its reading, asking again where that failed. Clears those
-   *  that ended `STANDING_KEPT_DAYS` ago, but for what a litigation hold keeps, as `clearStanding` has it. */
+   *  that ended `STANDING_KEPT_DAYS` ago or that their members cleared, but for what a litigation hold keeps, of which
+   *  it asks again each day (`clearStanding`). */
   | "standing-upkeep";
 
 /** A registration with another package was refused; the detail names the package and carries its code
@@ -367,21 +360,21 @@ export const stopStanding: Op<
 > = stopStandingImpl;
 
 /** Takes a question of the caller's, ends it if it runs, and clears its words, its search and what it told, now and for
- *  good, as happens by itself `STANDING_KEPT_DAYS` after it ended. Neither clears what a litigation hold covers, or may
- *  cover where that cannot be asked: a question over a project, while a hold covers that project; one over a question or
- *  over the record, which belongs to no project, while any hold stands in the team.
+ *  good, as happens by itself `STANDING_KEPT_DAYS` after it ended. From then on it answers its member as one that never
+ *  was, and nobody reads anything of it.
  *
- *  A hold is told of only to a member who sees the project it covers. One who no longer sees it is refused as for a
- *  project that never was, before any hold is asked of, whether or not one stands. Where any hold stands in the team,
- *  the refusal says no more than that. For the same reason a question that ended `STANDING_KEPT_DAYS` ago answers its
- *  member as one that never was, whether it was cleared or a hold keeps it, as does one they cleared. Rung: terminal;
- *  it can never be undone. */
+ *  What a litigation hold covers, or may cover where that cannot be asked, is kept all the same, and cleared by
+ *  `standing-upkeep` once no hold does: a question over a project, while a hold covers that project; one over a question
+ *  or over the record, which belongs to no project, while any hold stands in the team. The answer is the same, since
+ *  one of its own would tell the member of a hold on what they may not see; the act's words say beforehand, of every
+ *  question alike, that something may have to be kept a while. One over a project they no longer see is refused as over
+ *  one that never was. Rung: terminal; it can never be undone. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 export const clearStanding: Op<
   { readonly question: string },
   { readonly cleared: true },
-  ArgumentsMalformed | NotASession | StandingUnknown | ContextAbsent | HoldInPlace | HoldUnknown,
+  ArgumentsMalformed | NotASession | StandingUnknown | ContextAbsent,
   "authored"
 > = clearStandingImpl;
 
