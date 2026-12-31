@@ -69,3 +69,5 @@
 - 20:06 PORT B #21 = session_01RAN5emLqXA4pxo2NbwYpqX: ONE LINE to it when ours is merged.
 - 20:06 BOB, typed in chat to Port #40: "Prepare to refresh when ready"
 - 20:31 PORT B #21: changes one expression of ui/matter src/things.ts (n8qqnrppr step A, claude/sm-b21-places) after our landing: agreed. nq8hwq8z2 (slice/case-evidence checkHomeDetails) WITH THE CASE. lasting key all green.
+- 20:44 THE ONE LANDING IS ON MAIN (1386, 063fbcade9): 28 closed, 136 open; avoidable runs 1 file. Arch #38 and Port B #21 told. NEXT: handover on main, start Port #41, stop.
+- 20:45 HANDOVER ON MAIN (1388). Port #41 is being started with prompt 2. Port #40 STOPS. Nothing runs, nothing is unpushed.
