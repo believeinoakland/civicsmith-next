@@ -2190,6 +2190,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1327** [The new way of asking an AI is built into the product for three jobs](rulings/1327.md). 31 December, Bob
 - **1328** [The mends for evidence and for tables are tried once on Luna with fresh questions](rulings/1328.md). 31 December, Bob
 - **1329** [What the design of the three jobs left open for whoever builds them](rulings/1329.md). 31 December, the session
+- **1330** [Working from a table joins the jobs asked in the new way; evidence for and against fell short again](rulings/1330.md). 31 December, by the measures of item 1328
 
 ### Leaning, not yet firm
 
