@@ -195,7 +195,7 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 **What code sent back was always just:** 14 of 14. 13 of them code could have put right by itself.
 
 **What the figures don't show:**
-- **No sign that Luna judges better.** 28 of the old way's 33 faults are of kinds that the program now takes over: copying, identical sentences, columns, numbers. `hard_sides`, where judgment alone counts, isn't better and may be worse (15 of 20 before, 18 of 30 now), and why isn't known.
+- **No sign that Luna judges better.** 28 of the old way's 33 faults are of kinds that the program now takes over: copying, identical sentences, columns, numbers. `hard_sides`, where judgment alone counts, isn't better (15 of 20 before, 18 of 30 now); why, see below.
 - The questions were known to whoever made the design; ten a test are few; and in `investigate_no_account` the right answer is always "none", to which brief and check lean. `investigate_account` has to be asked beside it.
 
 **Proposed, not decided:**
@@ -204,5 +204,13 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 3. "Not settled" never takes the place of a written answer. It stands beside it.
 4. The gain is in the brief. So it is made for more kinds of work next, and `hard_sides` is looked into first: what in the brief or the form made it no better.
 5. New words that an AI is told, and another run, need Bob's yes. The leave of item 1312 is used up.
+
+**Why `hard_sides` got no better** (read from the records by a worker of Arch #36, 31 December; no AI was asked). A question holds 26 to 28 papers, and one wrong paper fails it.
+- **By paper the two ways are alike:** 22 of 816 wrong in the new, 14 of 544 in the old. Luna misses evidence, and never invented any. 15 of 20 against 18 of 30 is no more than chance (p = 0.37).
+- **5 of the 12 wrong tries are in two questions,** which the old way had right each time. What differs there is ours. The new message left out the line "read each passage whole before you sort it", and the claim came only after all the papers. Both are proved from the messages; that they did the harm is supposed.
+- **In both ways** Luna misses some papers that speak for *and* against, and one firm that doesn't fit a claim about many.
+- **One question is arguable:** it doesn't say whether a cost that is paid back in full is a cost.
+
+*Proposed, each new word for Bob's yes:* (a) the claim and the labels' meaning before the papers and again after them, with the lost line back; (b) sentences numbered, and for each paper two lists asked for, those for the claim and those against, from which code makes the label; (c) "one case that doesn't fit a claim about many speaks against it"; (d) the arguable question mended. It is scored by paper too: at 2.6% wrong by paper about half of such questions fail, so ten questions can't show whether a change helps.
 
 **The records** are in the tests' store (`canon ai-tests material <digest> --out <file>`; each has a README): run 1 `a73d0c9b0422d2827c08e0f9f801d27106d9d154d2d30d4a081dc92796138af5`, run 3 `b79be40f278e4ee4124e586d5e9b0c372ba44ca732506f40de0e7fe86caa3e91`, run 5 `e2da6abd6302773d58208f2855a8f7d061eaee1d2d57ea3810d9ec0d45d66d82`, the old way `0fb13bcab3a011e13961953a0f461b74ce2fc5a243b38800e4955558434c39a1`, notes, figures and scripts `706e5bbcd208a51ac64263ff2f15dbf97768cdfc1d5885b2b8ad6f8d473fd73d`.

@@ -14,7 +14,7 @@ As of 31 December 2026, 16:30 UTC, by **Arch #35**, for **Arch #36**, whom Bob s
 
 **The two Port sessions** run since 31 December, 15:52 UTC (item [1313](rulings/1313.md)), with the limit that stands at the head of [`HANDOFF.md`](HANDOFF.md): no new work on what the exchange will change. Port #39 has joint 40 with its readers, 1304 built and being read (`claude/br-rule-apart`), then `nxy87nzpv`. Its joint changes eight lines of `slice/assistant` (`src/read.ts`, `seeing`), agreed by Arch. Port B #19's joint is read and waits for joint 40; with it five notices from `j5fgvq` close. At 16:13 UTC neither had run a test, and they had used 22% and 27% of their contexts.
 
-**Arch's own, small:** Anthropic's page wants no way of signing in that is built into Claude Code restricted, "the user's own API key" among them, and our row in `fleet/provider-programs` says `takesKey: false`: look whether that breaks it.
+**Claude Code and a member's own key:** our row says `takesKey: false`, against `j5fgvq`; raised as `ndaa5cdqj`, to mend before a plan is offered to a real team (Arch #36, 31 December). Bob was given the full count and the proposals of §14 the same day.
 
 1. **This account is ready** (Arch #35, 30 December, 17:32 UTC): `bash docs/harvest/setup/check.sh` ends `READY`. Bob's private rules are in the environment's setup script and never go into this repository.
 2. **Look for new answers of Bob's:** `canon questions answered --json`, by `answered_at`. Recorded are all up to 31 December, 16:15 UTC. In that list stay, with nothing to fold, `qr107ezzv`, `qr4qt9eas`, `qdc4d3b34`, `qpaheapwz`, `qzecvm6qd`, `qgbzh60ca`, `qq1jwhbs1`, `q2p7brf62`, `qanphsb1e` and `q4htrq4a3`.
