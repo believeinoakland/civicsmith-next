@@ -2156,7 +2156,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1292** [An AI's own words on a conflict, a response for a docket and a duty are told only to whoever may see all that it had read](rulings/1292.md). 30 December, a session, under Bob's delegation
 - **1293** [A section of a law or a judgment is read with its parts, and a covered PDF of InDesign's keeps its font](rulings/1293.md). 30 December, a session, under Bob's delegation
 - **1294** [An AI's own words in the draft of a case are told only to whoever may see all that it had read, and Case shows what the record holds against each claim](rulings/1294.md). 30 December, a session, under Bob's delegation
+- **1295** [A due date by a line between offices that isn't known to hold is counted with it and without it](rulings/1295.md). 31 December, a session, under Bob's delegation
 - **1296** [Whoever isn't told an AI's words on an action or a letter can't remove them, nor learn that they went](rulings/1296.md). 30 December, a session, under Bob's delegation
+- **1298** [An AI's own words in a question it raises, an account it suggests and a step it proposes are told only to whoever may see all that it had read](rulings/1298.md). 31 December, a session, under Bob's delegation
+- **1299** [An AI's own words as it suggests a hypothesis, something to follow, a standing request, a sweep or a guide are told only to whoever may see all that it had read](rulings/1299.md). 31 December, a session, under Bob's delegation
 - **1300** [On a case's docket a document that only a member calls public goes with its home addresses covered](rulings/1300.md). 30 December, Bob
 - **1301** [The team itself makes the lasting Cloudflare key by which its AI keys are stored, when it first pastes one](rulings/1301.md). 30 December, Bob
 - **1302** [Five flaws of the AI tests are mended, although some answers then count as right that didn't](rulings/1302.md). 30 December, Bob
