@@ -3,6 +3,7 @@
 // made any other way runs the same. It knows nothing of what is walked: whoever starts it gives the copy's names, its
 // secrets, and what answers in place of whatever this machine can't run.
 import { extname } from "node:path";
+import { convertV4MiniflareOptions, Log, LogLevel, Miniflare } from "miniflare";
 import {
   filesIn,
   type InstalledValue,
@@ -11,7 +12,6 @@ import {
   type ProgramSettings,
   placesIn,
 } from "../../../dist/bundler/contract.ts";
-import { convertV4MiniflareOptions, Log, LogLevel, Miniflare } from "miniflare";
 
 export type Service = (request: Request) => Response | Promise<Response>;
 /** A line that a program logged: which level, and what it said. */
@@ -30,8 +30,9 @@ export type Copy = {
   readonly values: Readonly<Partial<Record<InstalledValue, string>>>;
   /** Gives the secret of a program's binding, the same at every start; `null` leaves an optional one out. */
   readonly secret: (program: ProgramName, binding: string, kind: string) => string | null;
-  /** What answers for a program this machine can't run. Such a program with nothing here is not bound at all. */
-  readonly instead: Readonly<Partial<Record<ProgramName, Service>>>;
+  /** What answers for a program this machine can't run: a function here, or the script of a Worker that stands in for
+   *  it. Such a program with nothing here is not bound at all. */
+  readonly instead: Readonly<Partial<Record<ProgramName, Service | string>>>;
   /** Answers every request that leaves the copy, so that none reaches the network. */
   readonly outside: Service;
   readonly logged: (line: Logged) => void;
@@ -42,6 +43,8 @@ export type Serving = {
   /** Which programs of the release run here, and which are answered for or absent. */
   readonly programs: Readonly<Record<ProgramName, "runs" | "answered_for" | "absent">>;
   readonly captures: Store;
+  /** Sends a request to one of the copy's addresses without a browser. */
+  readonly ask: (address: string, init?: RequestInit) => Promise<Response>;
   /** Runs the main program's schedule once. */
   readonly tick: () => Promise<void>;
   readonly stop: () => Promise<void>;
@@ -115,7 +118,8 @@ export async function serve(copy: Copy): Promise<Serving> {
         }
         if (one.is === "program") {
           const answers = copy.instead[one.program];
-          if (answers !== undefined) services[name] = answers;
+          if (typeof answers === "string") services[name] = `${one.program}-instead`;
+          else if (answers !== undefined) services[name] = answers;
           else if (isRun(one.program))
             services[name] = { name: one.program, ...(one.entrypoint !== null && { entrypoint: one.entrypoint }) };
         }
@@ -150,6 +154,19 @@ export async function serve(copy: Copy): Promise<Serving> {
   );
   // The first is asked where no other's address is.
   workers.sort((a, b) => Number(b.name === "main") - Number(a.name === "main"));
+  const standIns = Object.entries(copy.instead).flatMap(([program, script]) =>
+    typeof script !== "string"
+      ? []
+      : [
+          {
+            name: `${program}-instead`,
+            modules: [{ type: "ESModule", path: "worker.js", contents: script }],
+            compatibilityDate: settings.find((of) => of.program === program)?.compatibilityDate,
+            bindings: { VERSION: copy.values.version ?? "" },
+            outboundService: copy.outside,
+          },
+        ],
+  );
 
   const runtime = new Miniflare(
     convertV4MiniflareOptions({
@@ -161,7 +178,7 @@ export async function serve(copy: Copy): Promise<Serving> {
       logRequests: false,
       handleStructuredLogs: ({ level, message }) => copy.logged({ level, message }),
       resourcePersistencePath: copy.folder,
-      workers,
+      workers: [...workers, ...standIns],
     } as never),
   );
   const at = await runtime.ready;
@@ -175,6 +192,7 @@ export async function serve(copy: Copy): Promise<Serving> {
       ]),
     ) as Serving["programs"],
     captures: await runtime.getR2Bucket("CAPTURES", "main"),
+    ask: async (address, init) => (await runtime.dispatchFetch(address, init as never)) as unknown as Response,
     tick: async () => {
       const worker = await runtime.getWorker("main");
       for (const cron of main?.schedules ?? []) await worker.scheduled({ cron } as never);

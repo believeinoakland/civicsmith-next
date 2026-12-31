@@ -24,6 +24,7 @@ export type Page = {
   getByLabel(label: string | RegExp, how?: object): Locator;
   getByText(text: string | RegExp, how?: object): Locator;
   locator(css: string): Locator;
+  setViewportSize(size: object): Promise<void>;
   waitForTimeout(ms: number): Promise<void>;
   waitForURL(address: RegExp, how?: object): Promise<void>;
   on(what: string, told: (said: never) => void): void;
@@ -64,8 +65,9 @@ export async function hands(name: string) {
 
   /** A browser of somebody's own, on a wide screen or on a phone. */
   async function somebody(on: "wide" | "phone" = "wide"): Promise<Hand> {
+    const [width, height] = on === "wide" ? [1280, 900] : [390, 844];
     const context = await browser.newContext({
-      viewport: on === "wide" ? { width: 1280, height: 900 } : { width: 390, height: 844 },
+      viewport: { width, height },
       deviceScaleFactor: 1,
       hasTouch: on === "phone",
       ignoreHTTPSErrors: true,
@@ -110,7 +112,13 @@ export async function hands(name: string) {
       },
       shot: async (shot, part = false) => {
         const path = join(SHOTS, `${shot}.png`);
-        await page.screenshot({ path, fullPage: !part });
+        // A member's page scrolls within its frame, so the window is made as high as what it holds.
+        const high = await page.evaluate<number>(
+          `Math.max(...[...document.querySelectorAll('main, body')].map((one) => one.scrollHeight)) + 120`,
+        );
+        if (!part) await page.setViewportSize({ width, height: Math.max(height, Math.min(high, 12_000)) });
+        await page.screenshot({ path });
+        await page.setViewportSize({ width, height });
         return path;
       },
       words: () => page.evaluate<string>("document.body.innerText"),
@@ -135,7 +143,16 @@ export async function hands(name: string) {
     /** A member signed in, at the screen they come to. */
     async as(handle: string, on: "wide" | "phone" = "wide"): Promise<Hand> {
       const hand = await somebody(on);
-      await hand.go("/app/sign-in");
+      await hand.go("/");
+      await hand.fill("Your handle", handle);
+      await hand.fill("Password", PASSWORD);
+      await hand.page
+        .getByLabel(/^My own/)
+        .first()
+        .click();
+      await hand.press("Sign in");
+      await hand.page.waitForURL(/\/app\//, { timeout: 10_000 });
+      await hand.quiet();
       return hand;
     },
     /** The last lines that the copy's programs logged as errors. */
@@ -149,4 +166,3 @@ export async function hands(name: string) {
     close: (): Promise<void> => browser.close(),
   };
 }
-void PASSWORD;

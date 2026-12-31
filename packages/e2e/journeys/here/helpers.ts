@@ -1,11 +1,12 @@
 // What stands in for the helpers that need a container. The archive reader and the drawer of safe views are the
 // product's own code, run by this machine's Node and its own LibreOffice and poppler, over the copy's file store; only
-// their containers' walls are missing. The virus scanner alone is made up: it calls a file infected that holds the mark
-// below, and every other clean.
+// their containers' walls are missing. Made up are the browser (`browser-worker.ts`) and the virus scanner, which calls a
+// file infected that holds the mark below, and every other clean.
 import { type ChildProcess, spawn } from "node:child_process";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
+import { buildWorker } from "../../../dist/bundler/contract.ts";
 import { handle as archive } from "../../../fleet/archive-worker/src/handler.ts";
 import { start as startRenderer } from "../../../fleet/file-scanner/container/renderer.mts";
 import { handle as scanner } from "../../../fleet/file-scanner/src/handler.ts";
@@ -49,6 +50,9 @@ function reading(): Promise<{ readonly child: ChildProcess; readonly at: string 
     env: { ...process.env, PORT: "0", BUILD },
     stdio: ["ignore", "pipe", "inherit"],
   });
+  // However this program ends, the reader ends with it. It keeps nothing, and by a gentler word than this it would wait
+  // for connections that may never end.
+  process.once("exit", () => child.kill("SIGKILL"));
   return new Promise((resolve, reject) => {
     child.once("exit", () => reject(new Error("the archive reader ended as it started")));
     child.stdout?.once("data", (line: Buffer) =>
@@ -59,13 +63,18 @@ function reading(): Promise<{ readonly child: ChildProcess; readonly at: string 
 
 /** Starts the stand-ins. `store` gives the copy's file store, which is there once the copy is. */
 export async function helpers(store: () => Store) {
+  const browser = await buildWorker(fileURLToPath(new URL("./browser-worker.ts", import.meta.url)), []);
+  if (!browser.ok) throw new Error(JSON.stringify(browser));
   const reader = await reading();
   const renderer: Server = await startRenderer(0, "127.0.0.1");
   const drawnAt = `http://127.0.0.1:${(renderer.address() as AddressInfo).port}`;
-  const ask = (at: string) => (path: string, init: { method?: string; body?: ReadableStream<Uint8Array> } = {}) =>
-    fetch(`${at}${path}`, { ...init, ...(init.body !== undefined && { duplex: "half" }) } as RequestInit);
+  const ask =
+    (at: string) =>
+    (path: string, init: { method?: string; body?: ReadableStream<Uint8Array> } = {}) =>
+      fetch(`${at}${path}`, { ...init, ...(init.body !== undefined && { duplex: "half" }) } as RequestInit);
 
-  const instead: Readonly<Record<"file-scanner" | "archive-worker", Service>> = {
+  const instead: Readonly<Record<"file-scanner" | "archive-worker" | "browser", Service | string>> = {
+    browser: new TextDecoder().decode(browser.value.script),
     "file-scanner": async (request) => {
       const { pathname } = new URL(request.url);
       if (pathname === "/scan") return scan(store(), ((await request.json()) as { targets: Target[] }).targets);
@@ -110,7 +119,7 @@ export async function helpers(store: () => Store) {
     instead,
     stop: () => {
       reader.child.removeAllListeners("exit");
-      reader.child.kill();
+      reader.child.kill("SIGKILL");
       renderer.close();
       renderer.closeAllConnections();
     },

@@ -1,0 +1,338 @@
+// The part of the seed that stands on the papers: one of each thing that a screen is about, so that every screen can be
+// opened on something, by whoever may see it and by whoever may not. It answers, by a screen's id, what to open it on.
+// A walker makes their own beside these: what the journeys ask for is left to be done.
+import type { Person } from "../test/copy.ts";
+import { heldFinding } from "./held.ts";
+
+type Said = Readonly<Record<string, unknown>>;
+const worded = (words: string) => ({ words, drafted: null });
+const day = (value: string) => ({ value, precision: "day", zone: "America/Halifax" });
+const UNSTATED = { stated: false } as const;
+
+export async function recorded(
+  { fay, ann, ben, stranger }: Readonly<Record<"fay" | "ann" | "ben" | "stranger", Person>>,
+  project: string,
+  papers: Readonly<Record<string, string>>,
+): Promise<Record<string, readonly string[]>> {
+  const on: Record<string, readonly string[]> = {};
+  /** Does an act and takes one field of what it wrote; what is refused is said and left out. */
+  async function done(
+    by: Person,
+    op: string,
+    args: object,
+    take: (said: Said) => unknown = () => null,
+  ): Promise<string> {
+    const said = await by.asks({ op, args: args as never });
+    if (said.ok) {
+      const value = said.value as { readonly written?: Said };
+      return String(take(value.written ?? (value as Said)));
+    }
+    console.log(`${op} was refused: ${JSON.stringify(said).slice(0, 300)}`);
+    return "";
+  }
+  const page = (name: string, at = 0) => ({
+    document: papers[name],
+    extent: { kind: "pdf-page", ref: `page ${at + 1}`, page: at },
+  });
+  const whole = (name: string) => ({
+    document: papers[name],
+    extent: { kind: "document", ref: "the whole document" },
+  });
+  const cited = (name: string, place: object) =>
+    done(ann, "mark_citable", { document: papers[name], place, quote: null }, ({ address }) => address);
+
+  // ---- what the team relies on ----
+
+  const relied = [
+    "minutes-2026-09-14.pdf",
+    "lease-pier-7.docx",
+    "lease-pier-7-amendment.docx",
+    "bylaw-1241.docx",
+    "contract-2026-14.pdf",
+    "payments-2026.csv",
+    "complaint-MC-26-0142.pdf",
+    "order-MC-26-0142.pdf",
+  ];
+  await done(ann, "release_documents", {
+    documents: relied.map((name) => ({ document: papers[name], seen: null })),
+    reason: "The clerk handed each of them over the counter, and I read them.",
+    alike: "The clerk gave them all.",
+  });
+
+  // ---- who and what ----
+
+  const named = (kind: string, label: string): Promise<string> =>
+    done(fay, "create_entity", { kind, label, aliases: [] }, ({ entity }) => entity);
+  const town = await named("institution", "City of Port Ellery");
+  const board = await named("body", "Port Ellery Selectboard");
+  const fenn = await named("person", "Tobias Fenn");
+  const master = await named("office", "Harbour Master");
+  const dray = await named("institution", "Dray and Sons");
+  const court = await named("institution", "Marlow County Court");
+  const suit = await named("proceeding", "Orrin v. City of Port Ellery");
+  on.person = [fenn];
+  on.explore = [dray];
+  await done(ann, "register_proceeding", {
+    ...{ proceeding: suit, forum: court, number: "MC-26-0142", kind: "commitment_suit" },
+    description: "A suit over the closing of Pier 7",
+    caption: page("complaint-MC-26-0142.pdf"),
+    reason: "The complaint names the court and the number.",
+  });
+  on.proceeding = [suit];
+  const signing = await done(
+    ann,
+    "hold_event",
+    {
+      kind: "award",
+      status: "scheduled",
+      attestation: { testimony: { basis: "The contract gives the day it was signed.", date: "2026-09-01" } },
+      where: null,
+      concerns: [town, dray],
+      within: null,
+    },
+    ({ id }) => id,
+  );
+  on.timeline = [town];
+
+  // ---- rules, dates and money ----
+
+  const bylaw = await done(
+    ann,
+    "declare_norm",
+    {
+      citation: "P.E.B.L. § 21",
+      kind: "ordinance",
+      issuer: { name: "Port Ellery Selectboard" },
+      held: { state: "text", text: [whole("bylaw-1241.docx")] },
+      copy: { declared: "official", saysOfItself: [], currentThrough: null },
+      period: { start: UNSTATED, end: UNSTATED },
+      reason: "It binds the Harbour Master.",
+      ...{ basis: null, supersedes: null, inquiry: null, restrictedTo: null, detail: null },
+    },
+    ({ id }) => id,
+  );
+  on.standard = [bylaw];
+  /** A duty or a power of the Harbour Master's under the bylaw. */
+  const duty = (modality: "duty" | "power", clause: string, act: string): Promise<string> =>
+    done(
+      ann,
+      "declare_obligation",
+      {
+        clause,
+        fields: {
+          ...{ modality, obligor: master, obligee: null, actingFor: null },
+          performance: { act, moneyFacts: [], reaches: [] },
+          source: { kind: "norm", norm: bylaw, path: null },
+          commitsTo: null,
+          trigger: { kind: "date", date: day("2026-01-02") },
+          due: { basis: "rule", rule: "examiner_reply", office: null },
+          ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [] },
+          ...{ delegation: null, reviews: null, focus: null },
+        },
+      },
+      ({ obligation }) => obligation,
+    );
+  const owed = await duty(
+    "duty",
+    "Clause 6. The Harbour Master shall publish every lease of a pier within 30 days after it is signed.",
+    "publish the amended lease of Pier 7",
+  );
+  on.power = [
+    await duty("power", "Clause 5. The Harbour Master may lease a pier for up to ten years.", "lease a pier"),
+  ];
+  on["due-date"] = [owed];
+  const party = (entity: string) => ({
+    ...{ stated: true, entity, fund: null, account: null, asWritten: null, identifier: null },
+  });
+  const paid = await done(
+    ann,
+    "record_money_fact",
+    {
+      ...{ figure: "£72,000.00", kind: "payment", phase: "actual", stage: "paid", basis: "cash" },
+      ...{ adjusts: null, standing: null, debtPart: null, balanceClass: null, buys: null, concerns: [], inquiry: null },
+      period: { period: day("2026-09-04"), fiscal: null },
+      payer: party(town),
+      payee: party(dray),
+      source: { passage: page("contract-2026-14.pdf") },
+      method: "typed",
+    },
+    ({ fact }) => fact,
+  );
+  const trail = await done(
+    ann,
+    "create_money_set",
+    { purpose: "trail", label: "Pier 7 decking", concerns: null, focus: null, reason: "What Dray and Sons were paid." },
+    ({ set }) => set,
+  );
+  await done(ann, "act_in_money_set", { set: trail, fact: paid, act: "include", reason: "It is the decking." });
+  on.money = [trail];
+
+  // ---- questions, and what is made of them ----
+
+  const question = await done(
+    ann,
+    "open_question",
+    {
+      question: "Did the Selectboard vote on the lower rent of Pier 7?",
+      ...{ project, about: [], requirement: null, acknowledged: [], drafted: null },
+    },
+    (said) => said.question,
+  );
+  on.question = [question];
+  const vote = {
+    document: papers["minutes-2026-09-14.pdf"],
+    address: await cited("minutes-2026-09-14.pdf", page("minutes-2026-09-14.pdf").extent),
+  };
+  const contract = {
+    document: papers["contract-2026-14.pdf"],
+    address: await cited("contract-2026-14.pdf", page("contract-2026-14.pdf").extent),
+  };
+  const candidate = await done(
+    ann,
+    "flag_candidate",
+    {
+      a: { passage: vote },
+      b: { passage: contract },
+      reason: "The contract was signed on 1 September; the minutes have the board approve it on 14 September.",
+    },
+    (said) => said.candidate,
+  );
+  on.contradiction = [candidate];
+  const theme = await done(
+    ann,
+    "declare_theme",
+    {
+      name: "Piers let without a vote",
+      test: "A lease or its rent changed, and no vote of the Selectboard is on record.",
+    },
+    ({ id }) => id,
+  );
+  on.themes = [theme];
+  const lead = await done(
+    ann,
+    "record_lead",
+    { words: "The gate was locked in August too.", locator: null },
+    (said) => said.lead,
+  );
+  on.leads = [lead];
+  const calculation = await done(
+    ann,
+    "create_calculation",
+    {
+      question: "What was Dray and Sons paid for the decking?",
+      terms: {
+        counts: "what was paid",
+        population: null,
+        definition: null,
+        measuresOn: day("2026-12-04"),
+        figures: null,
+      },
+      period: { value: "2026", precision: "edtf", zone: "America/Halifax" },
+      kind: "total",
+      inputs: [{ name: "paid", ref: { moneyFacts: [paid] } }],
+      ...{ recipe: null, threshold: null, methodNote: null, evidenceOf: [], focus: null },
+    },
+    ({ id }) => id,
+  );
+  on.calculation = [calculation];
+
+  // ---- what the team does ----
+
+  const plan = await done(
+    ann,
+    "open_plan",
+    {
+      project,
+      title: worded("What to do about the rent of Pier 7"),
+      matters: [{ about: { question, infraction: false }, arose: null }],
+    },
+    (said) => (said.plan as Said).plan,
+  );
+  on.plan = [plan];
+  const finding = await heldFinding(ann, project, papers["the minutes' page"] ?? "");
+  if (finding !== null) await determined(finding);
+  async function determined(finding: object): Promise<void> {
+    const determination = await done(
+      ann,
+      "begin_determination",
+      {
+        project,
+        act: { event: signing, office: master, shownBy: [contract] },
+        findings: [finding],
+        norms: [{ norm: bylaw, portion: null, rows: [] }],
+        ...{ cause: null, comparison: null },
+      },
+      (said) => said.determination,
+    );
+    on.matter = [determination];
+  }
+  const action = await done(
+    ben,
+    "create_action",
+    {
+      project,
+      kind: "records_request",
+      name: worded("Ask for the notices of closing"),
+      asks: worded("Every notice of closing for Pier 7 in 2026."),
+      to: { is: "undetermined", why: worded("Not chosen yet.") },
+      ...{ rests: [], replyOwed: null, follows: null, forStep: null },
+    },
+    (said) => (said.action as Said).action,
+  );
+  on.action = [action];
+  on.request = [action];
+  on.send = [action];
+  const hold = await done(
+    ann,
+    "place_hold",
+    { on: { project }, why: worded("The town may sue over what we ask."), from: null },
+    (said) => (said.hold as Said).hold,
+  );
+  on.hold = [hold];
+  on["hold-notice"] = [hold];
+  const packet = await done(
+    ann,
+    "assemble_packet",
+    {
+      ...{ packet: null, seen: null, action: null, project, for: "claim" },
+      about: [{ question }],
+      ...{ challenged: [], pressure: [], counsel: null, theories: [], brief: null },
+      reason: worded("Counsel asked what we have."),
+    },
+    (said) => (said.packet as Said).packet,
+  );
+  on["brief-counsel"] = [packet];
+
+  // ---- somebody outside hands something in ----
+
+  await stranger.does(
+    "knock",
+    {
+      material: { name: "gate.txt", mediaType: "text/plain" },
+      ...{ note: "It was locked again on Tuesday.", contact: null, secret: null },
+    },
+    new TextEncoder().encode("The gate of Pier 7 was locked on Tuesday, and nothing was posted on it.\n"),
+    ["material", "file"],
+  );
+  const waiting = await ann.does<{ items: readonly { item: string }[] }>("inbox", {
+    ...{ kind: null, status: "new", order: "received", descending: true, after: null, limit: 10 },
+  });
+  on.inbox = [waiting.items[0]?.item ?? ""];
+
+  for (const id of [
+    "project",
+    "project-dashboard",
+    "objective",
+    "project-aside",
+    "project-ai",
+    "actions",
+    "start-action",
+  ])
+    on[id] = [project];
+  for (const id of ["document", "find-in", "source"]) on[id] = [papers["minutes-2026-09-14.pdf"] ?? ""];
+  on.watched = [papers["the potholes' page"] ?? ""];
+  on.archive = [papers["clerks-bundle.zip"] ?? ""];
+  on.file = [papers["invoice-infected.txt"] ?? ""];
+  on.members = ["ben"];
+  return Object.fromEntries(Object.entries(on).filter(([, [first]]) => first !== ""));
+}
