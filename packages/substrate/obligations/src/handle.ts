@@ -12,6 +12,7 @@ import type { NormId } from "@civicsmith/substrate-norms";
 import type { Binding, BindingReader } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import type {
+  EvidenceAgain,
   HypothesisTest,
   ObligationId,
   Obligations,
@@ -75,9 +76,12 @@ export function registerOccurrenceEvidence(
   obligations: Obligations,
   name: string,
   source: OccurrenceEvidence,
+  again?: EvidenceAgain,
 ): Outcome<true, SlotClosed | SourceNameTaken> {
   const state = ObligationsState.of(obligations);
-  return fillNamed(state, state.slots.evidence, name, source);
+  const filled = fillNamed(state, state.slots.evidence, name, source);
+  if (filled.ok && again !== undefined) state.slots.again.set(name, again);
+  return filled;
 }
 
 export function registerTriggerSource(
