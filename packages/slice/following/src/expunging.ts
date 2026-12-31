@@ -16,14 +16,14 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { WordsForgetter } from "@civicsmith/kernel-work";
+import type { LeftWordsTaker, WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { recordOf } from "./bundle.ts";
-import { isResting, isToldToAll, isWordTold, leftOf, readsAllOf, restFor, tellingTo } from "./free-words.ts";
+import { isResting, isToldToAll, isWordTold, leftBy, leftOf, readsAllOf, restFor, tellingTo } from "./free-words.ts";
 import { type HeldProposal, heldIn, proposalSeen } from "./proposals.ts";
 import { actRefused, enter, type KeptFollow, runIn, State, seenBy } from "./state.ts";
 import { DECIDED, OPEN, REASON, UNDER_HOLD } from "./tables.ts";
-import { accept, refuse } from "./values.ts";
+import { accept, must, refuse } from "./values.ts";
 
 const FEED_MAX = 500;
 
@@ -99,10 +99,13 @@ function followGone(of: Expunging, kept: KeptFollow) {
   let isTaken = isAny;
   for (const held of beneath) {
     const rest = held.machine ? restFor(state, ctx, held) : null;
-    if (rest !== null && isSame(rest, held)) continue;
+    const isKept = rest !== null && isSame(rest, held);
+    // One that keeps all it says is taken too and put back, where the caller isn't told why: the tombstone alone says then
+    // whose act left it, should a hold keep it (`leftBy`).
+    if (isKept && (!isResting(held) || readsAllOf(state, ctx, held))) continue;
     const from = replaced(of, held, rest);
     if (!from.ok) return from;
-    isTaken = true;
+    isTaken ||= !isKept;
   }
   // To whoever was told no word of what went, a line of it would tell that some had stood there.
   if (isAny || beneath.some(isToldToAll)) enter(state, tx, id, "words_expunged", ctx.caller, { ground: ground.ground });
@@ -152,6 +155,28 @@ const restGone = (state: State, by: Actor, ground: ExpungeGround, all: readonly 
       return accept(true);
     }),
   );
+/** Takes for good what a hold kept of an AI's words as somebody removed the rest, once no hold stands, in the name of
+ *  whoever did and on their ground, as `restGone` would have. What a member made theirs since stays. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const takeLeftWords =
+  (state: State): LeftWordsTaker =>
+  (hold, most) => {
+    const left = state
+      .rows(sql`SELECT * FROM ${DECIDED} WHERE machine = 1 ORDER BY n`)
+      .flatMap((row) => {
+        const held = heldIn(row, false);
+        const whose = leftBy(state, held);
+        return whose === null ? [] : [{ held, whose }];
+      })
+      .slice(0, most);
+    if (left.length === 0) return 0;
+    state.transact(null, (tx) => {
+      for (const { held, whose } of left)
+        must(replaced({ state, tx, ...whose, hold }, held, leftOf(held)), "what a hold had kept");
+      return accept(true);
+    });
+    return left.length;
+  };
 /** Whether the call is told any word of what a follow was taken up from. */
 const isAnyTold = (state: State, ctx: CallContext, beneath: readonly HeldProposal[]): boolean => {
   const tells = tellingTo(state, ctx);

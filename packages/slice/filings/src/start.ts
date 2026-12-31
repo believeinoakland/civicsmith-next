@@ -3,7 +3,7 @@ import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
-import { registerWordsForgetter } from "@civicsmith/kernel-work";
+import { registerLeftWords, registerWordsForgetter } from "@civicsmith/kernel-work";
 import { registerWordsCopied } from "@civicsmith/slice-action";
 import { registerApprovedTexts } from "@civicsmith/slice-filing-templates";
 import { registerPublisherWordsCopied } from "@civicsmith/slice-import";
@@ -25,6 +25,7 @@ import {
   forgetFilingsWords,
   forgetUnsent,
   publisherWordsCopied,
+  takeLeftWords,
 } from "./expunge.ts";
 import { textHeld } from "./held.ts";
 import { holdNoticeRun } from "./hold-notice.ts";
@@ -59,6 +60,7 @@ export const startFilings: typeof C.startFilings = (start) => {
     ],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/work", () => registerWordsForgetter(start.work, forgetFilingsWords(state))],
+    ["kernel/work", () => registerLeftWords(start.work, takeLeftWords(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();

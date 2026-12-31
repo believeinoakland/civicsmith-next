@@ -1,8 +1,9 @@
 // What a hold elsewhere in the team kept of an AI's proposals, once a member who isn't told their words removed what they
 // are told: it goes for good by the answer for the whole team, and nobody who isn't told it can tell the day. Bo and Kit,
-// once blind, aren't; Ann is.
+// once blind, aren't; Ann is. And what such a hold keeps as the document that an AI proposed to watch is expunged.
 import assert from "node:assert/strict";
-import { askHold } from "@civicsmith/kernel-store";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { askHold, tombstones } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { expungeStandingWords, type StandingWordsItem, stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -10,10 +11,18 @@ import {
   acceptStanding,
   declineStanding,
   openStandingProposals,
+  proposedWordsExpungedUnderHold,
   proposeStanding,
   type StandingProposal,
 } from "../../contract.ts";
-import { type CallerName, SITE, TIPS, world } from "./support.ts";
+import { type CallerName, SITE, TIPS, type World, world } from "./support.ts";
+
+/** What has whoever is named propose to watch a document, and answers the proposal. */
+const watchingOf = (w: World, document: Id<"INFO">) => async (who: CallerName, why: string) => {
+  const about = { document, project: TIPS, page: "as_served", archiveSave: "declined", until: null } as const;
+  const { proposal } = await w.done(who, proposeStanding, { request: null, proposal: { of: "watch", ...about, why } });
+  return proposal ?? assert.fail("it was not held");
+};
 
 export const Cases = casesObject({
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -105,5 +114,60 @@ export const Cases = casesObject({
       const takes = () => askHold(w.start.store, { form: "whole" }, (hold) => w.takeLeft(hold, 20));
       assert.deepEqual([await takes(), await takes()], [1, 0]);
       assert.deepEqual(w.holding("Zanzibar asked."), []);
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "why an AI proposed to watch a document is kept by a hold elsewhere as that is expunged as confidential, till none stands":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", `${SITE}/may.txt`, "The council met in May.\n");
+      const watching = watchingOf(w, document);
+      const [kits, anns] = [await watching("run", "Zanzibar asked."), await watching("run", "Zanzibar again.")];
+      await watching("run", "Zanzibar waits.");
+      await watching("bo", "The clerk asked.");
+      await w.done("kit", declineStanding, { proposal: kits, reason: "Zanzibar did not." });
+      await w.done("ann", declineStanding, { proposal: anns, reason: "It came late." });
+
+      const stands = (...says: readonly string[]) => says.map((one) => w.holding(one).length > 0);
+      w.here.holds.set("whole", true);
+      await w.expunge(document, { ground: "confidential" });
+      await w.settle();
+      assert.deepEqual(stands("The clerk asked.", "It came late."), [false, false]);
+      assert.deepEqual(stands("Zanzibar asked.", "Zanzibar did not.", "Zanzibar again.", "Zanzibar waits."), [
+        ...[true, true, true, true],
+      ]);
+      for (const aside of [true, false]) {
+        const asked = { request: null, after: null, limit: 9, aside };
+        assert.deepEqual((await w.done("ann", openStandingProposals, asked)).items, []);
+      }
+      w.here.holds.set("whole", false);
+      const takes = () => askHold(w.start.store, { form: "whole" }, (hold) => w.takeLeft(hold, 20));
+      assert.deepEqual([await takes(), await takes()], [3, 0]);
+      assert.deepEqual(w.holding("Zanzibar"), []);
+      const last = tombstones(w.start.store, 0, 1000).tombstones.at(-1);
+      assert.deepEqual([last?.table, last?.by, last?.ground], ["proposal", "ann", { ground: "confidential" }]);
+      assert.deepEqual(proposedWordsExpungedUnderHold(w.sweeping, null, 9).expunged, []);
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "it goes a moment later where no hold stands, and at once with a document that may not be held, a hold elsewhere told of":
+    async (state, env) => {
+      const w = await world(state, env);
+      const may = await w.fetched("ann", `${SITE}/may.txt`, "The council met in May.\n");
+      const june = await w.fetched("ann", `${SITE}/june.txt`, "The council met in June.\n");
+      await watchingOf(w, may)("run", "Zanzibar asked.");
+      await watchingOf(w, june)("run", "Whistlejack asked.");
+      await w.expunge(may, { ground: "confidential" });
+      await w.settle();
+      assert.deepEqual(w.holding("Zanzibar"), []);
+
+      w.here.holds.set("whole", true);
+      await w.expunge(june);
+      assert.deepEqual(w.holding("Whistlejack"), []);
+      await w.settle();
+      assert.deepEqual(
+        proposedWordsExpungedUnderHold(w.sweeping, null, 9).expunged.map((one) => [one.ground, one.by, one.hold]),
+        [["unlawful_to_hold", "ann", "in_place"]],
+      );
     },
 });

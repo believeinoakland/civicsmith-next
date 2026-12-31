@@ -2,10 +2,13 @@
 // took one up, and what is left of them once something that the AI's run had read is expunged.
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Tombstone, tombstonesFor } from "@civicsmith/kernel-store";
 import { freeWordsOf, proposalsTold, type Uptake, withoutFreeWords } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import type { HeldProposal } from "./proposals.ts";
 import type { State } from "./state.ts";
+import { DECIDED } from "./tables.ts";
+import { must } from "./values.ts";
 
 /** An address, an identifier and the name of a field are judged by their form alone, so a machine may have any from what it
  *  read, and each is what is proposed. A body and what a register is about are held to what the team holds. */
@@ -35,11 +38,18 @@ export const FOLLOW_FREE_WORDS: typeof C.FOLLOW_FREE_WORDS = freeWordsOf<C.Follo
 
 /** What tells each proposal of one answer to a call that may see what it names: `null` where it is an AI's own words and
  *  the call may not see all that these rest on, and to it there is none; else without why, and without why another member
- *  set it aside, where the call may not see all of that. One that has lost what it would have followed is there for nobody. */
+ *  set it aside, where the call may not see all of that. One that has lost what it would have followed is there for nobody.
+ *  Why the caller set it aside themself reads as gone once another's removal would have taken it but for a hold, so that
+ *  they don't see it go once none stands. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function tellingTo(state: State, ctx: CallContext): (held: HeldProposal) => HeldProposal | null {
   const tells = proposalsTold(state.given.work, ctx, FOLLOW_FREE_WORDS);
-  return (held) => (isBare(held.proposal) ? null : tells(held, held, held.how));
+  return (held) => {
+    const told = isBare(held.proposal) ? null : tells(held, held, held.how);
+    if (told === null || told.aside === null || told.aside.reason === null) return told;
+    if (tells(held, ANY_WORDS) === ANY_WORDS || leftBy(state, held) === null) return told;
+    return { ...told, aside: { ...told.aside, reason: null } };
+  };
 }
 /** Whether a word of what would be followed went, as a member's own does where a hold keeps the AI's beside it: none that is
  *  proposed is a text of nothing. */
@@ -52,6 +62,15 @@ export const readsAllOf = (state: State, ctx: CallContext, held: HeldProposal): 
 /** Whether it holds words that rest on what an AI's run had read: its own that no member made theirs, or why it was set
  *  aside. */
 export const isResting = (held: HeldProposal): boolean => held.machine && leftOf(held) !== held;
+/** Whose removal left such words in a proposal, as a hold does, and on which ground, by the last tombstone; `null` where
+ *  none did. No word is written into a proposal once something of it was expunged, so whatever such words it still holds
+ *  that expunging left. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export function leftBy(state: State, held: HeldProposal): Pick<Tombstone, "by" | "ground"> | null {
+  if (held.isOpen || !isResting(held)) return null;
+  const asked = tombstonesFor(state.given.store, DECIDED, { proposal: held.id }, 0, 1000);
+  return must(asked, "a proposal's tombstones").tombstones.at(-1) ?? null;
+}
 /** What is left of an AI's as the call removes it: such words alone, without those that a member made theirs, nor why the
  *  call set it aside itself; `null` where nothing is. Where no word is, it stays without any for whoever may not be told
  *  all of it, as one whose words are kept from them does, or that it went would tell the two apart. */
