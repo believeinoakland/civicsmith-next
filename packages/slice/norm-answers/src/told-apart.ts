@@ -61,6 +61,6 @@ export const actToldApart: typeof C.actToldApart = (handle, ctx, act) => {
   const zone = zoneOf(state);
   const own = zone === null ? null : actHeld(state, null, act, zone).days;
   if (zone === null || own === null) return false;
-  const all = actHeld(state, null, act, zone, (documents) => allSeen(state, ctx, documents));
+  const all = actHeld(state, null, act, zone, (documents) => allSeen(state, ctx, documents), own);
   return all.days === null || all.days.first < own.first || all.days.last > own.last;
 };

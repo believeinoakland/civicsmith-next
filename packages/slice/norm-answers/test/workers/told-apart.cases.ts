@@ -2,14 +2,15 @@
 // law of its list, and when the act was; and that one which tells nothing of these days is told to nobody.
 import assert from "node:assert/strict";
 import { roleKinds, writeRelation } from "@civicsmith/substrate-norms";
-import { setStatus } from "@civicsmith/substrate-time";
+import { askForDate, attest, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, value } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { lawsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { actToldApart, isRuleToldOtherwise, ruleToldApart } from "../../contract.ts";
-import { begun, declared, eventAlso, eventOn } from "./support.ts";
+import { reader, scan } from "./scans.ts";
+import { begun, day, declared, eventAlso, eventOn } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
 type W = Parameters<typeof answersOf>[0];
@@ -78,6 +79,30 @@ export const Cases = casesObject({
       const { document: letter } = await bring(w, "The quay was closed on 2 May 2026.", theirs);
       const closing = await eventOn(w, letter, "2026-05-02");
       assert.deepEqual(await apart(closing), NOBODY, "one of which the project's own papers give no day");
+    },
+
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a scan of another project that a machine alone read tells an act otherwise where it gives another day, and nothing where it gives the same":
+    async (state, env) => {
+      const engine = reader(["Signed on 3 March 2026.", "It has a seal.", "It is folded."]);
+      const w = world(state, env, { ocr: engine.client });
+      const { of } = await begun(w);
+      const apart = () =>
+        toEach(w, (ctx) => actToldApart(answersOf(w), ctx, { project: of.project, event: of.event } as never));
+      /** Another scan attests the signing on the day that its first page is read to give. */
+      const scanned = async (salt: string, on: string) => {
+        const { document } = await bring(w, scan(salt), theirs);
+        const passage = { document, extent: { kind: "pdf-page", ref: "page 1", page: 0 } };
+        const read = { passage, kind: "meeting", value: day(on), method: "read" };
+        const { id: datedFact } = await w.done("ann", askForDate, read as never);
+        await w.done("ann", attest, { event: of.event, attestation: { datedFact, passage } } as never);
+      };
+      await scanned("1", "2026-03-03");
+      assert.deepEqual(await apart(), NOBODY);
+      engine.say(["Signed on 10 June 2018.", "It has a seal.", "It is folded."]);
+      await scanned("2", "2018-06-10");
+      assert.deepEqual(await apart(), WHO_SEES);
     },
 
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act

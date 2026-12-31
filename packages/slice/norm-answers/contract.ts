@@ -1008,8 +1008,8 @@ export const ruleToldApart: (
 
 /** Takes the handle, a call's context and an act in a project; and returns whether what the call sees tells otherwise than
  *  the project's own papers when the act was: on a day that is none of those that these give (`actsHere`), or on none that
- *  is known, or that it was called off. One that says less than they do, or a day among theirs, tells nothing otherwise;
- *  and where they give no day, nothing does. With the whole record's own context, as above. Internal: what tells it, and
+ *  is known, or that it was called off. One that says less than they do, or a day among theirs, though only a machine read
+ *  it, tells nothing otherwise; and where they give no day, nothing does. With the whole record's own context, as above. Internal: what tells it, and
  *  the day, is told to nobody. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
