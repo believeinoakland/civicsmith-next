@@ -1,6 +1,6 @@
 # A pass is dropped only where the changed file bears on it, and one group of suites runs at a time
 
-Two changes in `tools/build-cache` alone (item 1321). No suite of any package runs again for them: `suite.ts`, `parts.ts`, `turbo.json` and every hash are as they were.
+Two changes in `tools/build-cache` alone (item 1321), and a third small one by Arch (at the end). No suite of any package runs again for them: `suite.ts`, `parts.ts`, `turbo.json` and every hash are as they were.
 
 **What changed**
 

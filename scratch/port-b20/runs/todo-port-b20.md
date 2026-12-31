@@ -41,3 +41,9 @@
 - 18:32 ARCH is now #37: session_01RAN5ekGjvgG9rpPPdbzVSX
 - JOINT: ALL FOUR PASSED two at a time, kept (plans 789 s). No suite left here; ci runs the 11 of A not kept. WAITS FOR joint 40 on main only.
 - runner READ TO THE END: 2a6f1425db (b62f3583c9 read by me). READY: once joint 40 is on main: merge main in, open20.sh runner, bg.sh <pr> (no notice ids); then the joint
+- 18:38 JOINT 40 ON MAIN (1370). main merged into runner + joint (41117b6e4c, documents only). runner PR 1374 opened; bg.sh lands it; THEN main into the joint, push, open18.sh joint, bg.sh
+- n3d4cwks4 READER 3: mended 0444b76fb7 (names by money's and datasets' own answers), 1 needless run; provision-out merged in; READER 4 (that commit alone) going -> read-4.md. COUNT: 2
+- 18:41 RUNNER MERGED (1374, item 1321). JOINT PR 1375 opened; bg.sh lands it with b18-joint/ids.txt; then tell Port once, and Arch (folds of the ten parts, w6sevv for 1304; avoidable runs of the joint: 3 + 15 suites by #19)
+- Arch #37: third runner change recorded as a session's ruling. tools/world-drafts (tsconfig refers to 8 packages package.json lacks): mend with the next merge after the joint = with WHAT A HOLD KEPT (look first which of the two is wrong, and which suites it opens)
+- HELD WORDS half A BUILT 72f805b058 (0 needless); READER A going -> b20-kept/read-a.md. Half B still building.
+- n3d4cwks4 READER 4: SOUND, e794db4007 GIVEN TO PORT for its landing (Port closes it). All of ours for Port's landing is given.
