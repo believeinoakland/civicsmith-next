@@ -14,7 +14,9 @@ import { paragraph } from "@civicsmith/world/slice-content";
 import * as C from "../../contract.ts";
 import { evidenceOf, world } from "./world.ts";
 
-const day = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" }) as const;
+/** A day, or a month. */
+const day = (value: string) =>
+  ({ value, precision: value.length === 10 ? "day" : "edtf", zone: "America/Los_Angeles" }) as const;
 const reason = "It says so.";
 
 /** An office; events whose days papers give; and duties of the office, under a rule whose first or last day such an event
@@ -44,6 +46,7 @@ async function begin(w: World) {
       await w.done("ann", chooseGoverning, { event: of, attestation: its, reason: "It was written later." });
     }
     await w.settle();
+    return String(document);
   };
   let made = 0;
   const duty = async (period: { readonly start?: string; readonly end?: string }, by: object, isSold = false) => {
@@ -78,11 +81,12 @@ async function begin(w: World) {
     const { occurrences } = await w.done("ann", occurrencesOf, { obligation, asOf, from: null, to: null });
     const occurrence = occurrences[0]?.key ?? assert.fail("no occurrence");
     /** To the whole record, Ann and Bo: the day that set it running, `null` for no such duty, and whether that is told
-     *  otherwise. */
-    return async () => {
+     *  otherwise. `shownBy` takes the documents given as showing that day to each. */
+    return async (shownBy: string[][] = []) => {
       const all = [];
       for (const ctx of [w.whole(), await w.as("ann"), await w.as("bo")]) {
         const { read, apart } = await C.dutyBehind(evidenceOf(w), ctx, TIPS, { obligation, occurrence, asOf });
+        shownBy.push(read.ok ? (read.value.trigger?.passages ?? []).map((one) => String(one.document)) : []);
         const on = read.ok ? JSON.stringify(read.value.occurrence.derivation.triggerDate) : null;
         all.push([on === null ? null : (/\d{4}-\d\d-\d\d/.exec(on)?.[0] ?? on), apart]);
       }
@@ -130,6 +134,23 @@ export const Cases = casesObject({
       assert.deepEqual(await awarded(), apart("2026-12-01"));
       await says(award, "2026-12-01", DUES, "canceled");
       assert.deepEqual(await awarded(), apart("2026-12-01"));
+    },
+
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a paper of another project that gives the same day, or only the month of it, tells nothing otherwise, and isn't among what shows the day to anybody":
+    async (state, env) => {
+      const w = world(state, env);
+      const { port, event, says, duty } = await begin(w);
+      const award = await event("award", "2026-12-01");
+      const awarded = await duty({}, { kind: "event", eventKind: "award", entity: port });
+      const open = await says(award, "2026-12-01", null);
+      for (const only of ["2026-12-01", "2026-12"]) {
+        await says(award, only, DUES);
+        const shownBy: string[][] = [];
+        assert.deepEqual(await awarded(shownBy), alike("2026-12-01"), only);
+        assert.deepEqual(shownBy, [[open], [open], [open]], only);
+      }
     },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

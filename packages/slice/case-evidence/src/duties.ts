@@ -1,6 +1,7 @@
 // A cited duty as it fell due, as a case of one project has it for a call. What only something not open to all the project
 // takes away, or gives another day, stays as the project's own papers have it, whoever asks, since the case says besides that a record not shown
 // is in conflict with it (`slice/case-checks`). Every reader of one for a case asks here.
+import { compare } from "@civicsmith/found-civil-time";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { dutyEnded, type OccurrenceRead, occurrenceAt, type SourceEnded } from "@civicsmith/substrate-obligations";
@@ -35,13 +36,39 @@ const ownSight = ({ given }: State, project: Id<string>): CallContext =>
  *  assistant doesn't, from whom a team may keep what is a project's. */
 const seesAllOf = ({ class: is, sight: { projects } }: CallContext, project: Id<string>): boolean =>
   is !== "assistant" && (projects === "all" || projects.includes(project));
-const daysOf = ({ occurrence: { derivation } }: OccurrenceRead): string =>
-  json([derivation.triggerDate, derivation.dueDate]);
+type Day = OccurrenceRead["occurrence"]["derivation"]["triggerDate"];
+/** Whether the project's own papers give a day that can't be so where the call's is: a day that lies wholly before or after
+ *  it, or none. One less exact, or an hour of that very day, tells nothing otherwise, nor does any where they give none. */
+// canon:25jh66 — Comparison is three-valued: before, after or undetermined
+function isAnother(own: Day, other: Day): boolean {
+  if (own === null || other === null) return own !== null;
+  const order = compare(own as never, other as never);
+  return order === "before" || order === "after";
+}
+/** The same of what set a duty running and of when it was due, which follows from that where only that isn't alike. */
+function isApart(own: OccurrenceRead, other: OccurrenceRead): boolean {
+  const [mine, its] = [own.occurrence.derivation, other.occurrence.derivation];
+  if (isAnother(mine.triggerDate, its.triggerDate)) return true;
+  const isSet = json(mine.triggerDate) === json(its.triggerDate);
+  return isAnother(mine.dueDate, its.dueDate) && (isSet || its.dueDate !== null);
+}
+/** A duty as the call has it, with its days and the papers that show them as the project's own papers have these: another
+ *  paper that gives the same day, or a more exact one, is none that the case rests on, and keeps no owner from it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const asOwn = (
+  read: OccurrenceRead,
+  { trigger, source, occurrence: { trigger: by, due, derivation } }: OccurrenceRead,
+): OccurrenceRead => {
+  const { triggerDate, dueDate } = derivation;
+  const { occurrence } = read;
+  const its = { ...occurrence.derivation, triggerDate, dueDate };
+  return { ...read, trigger, source, occurrence: { ...occurrence, trigger: by, due, derivation: its } };
+};
 
 /** | The call has | The project's own papers have the duty, and the call sees all they do | Else |
  *  |---|---|---|
- *  | the duty, set running and due on the same days | the call's | the call's |
- *  | it by another day | the project's, told otherwise (`apart`) | the call's |
+ *  | the duty | the call's, with the project's days and what shows them | the call's |
+ *  | it by a day that can't be so beside theirs | the project's, told otherwise (`apart`) | the call's |
  *  | none, for its law wasn't in force that day | the project's, told otherwise | the project's, or none where that has none |
  *  | none, since nothing set it running that day, as an event called off | the project's, told otherwise | none |
  *  | none, by an amount outside its limits, or it can't be read | the call's refusal | the call's refusal | */
@@ -62,6 +89,8 @@ export async function dutyIn(
   const isNone = !read.ok && read.code === "occurrence_unknown" && !("outside" in read && read.outside !== undefined);
   if (read.ok ? !isAll : !isNone || !(isAll || isNotOwed)) return { read, ended, apart: false };
   const own = await occurrenceAt(obligations, ownSight(state, project), asked);
-  if (!own.ok || (read.ok && daysOf(own.value) === daysOf(read.value))) return { read, ended, apart: false };
+  if (!own.ok) return { read, ended, apart: false };
+  if (read.ok && !isApart(own.value, read.value))
+    return { read: { ...read, value: asOwn(read.value, own.value) }, ended, apart: false };
   return { read: own, ended, apart: true };
 }

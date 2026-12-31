@@ -539,10 +539,11 @@ export const connectionBehind: (
 
 /** Takes the handle, the call's context, the project of a case, and an occurrence with the instant it is read as of, and
  *  answers it as that case has it (`read`): as the call sees it; but as the project's own papers have it, whoever asks, where
- *  these have the duty and the call, which sees all that they do, has none, or has it set running or due on another day
- *  (`apart`): something that not all the project may see tells it otherwise. So it is whatever that tells: that its law or
+ *  these have the duty and the call, which sees all that they do, has none, or has it set running or due on another day,
+ *  wholly before or after theirs (`apart`): something that not all the project may see tells it otherwise. So it is whatever that tells: that its law or
  *  order wasn't in force that day, or that the event was on another or was called off; but not of an amount outside the
- *  limits of its duty, by which the call's refusal stands. `ended`: the end of its law or order, by what the call sees,
+ *  limits of its duty, by which the call's refusal stands. A duty that such a call has too, not `apart`, comes with their days and the
+ *  passages that show them, though another paper gives the same, or a more exact one. `ended`: the end of its law or order, by what the call sees,
  *  where that came before the day that set it running. `reachOf` goes by it, and so does whoever states the leg. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 export const dutyBehind: (
