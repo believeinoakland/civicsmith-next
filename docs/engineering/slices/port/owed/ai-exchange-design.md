@@ -169,7 +169,7 @@ If the answer to 2 is no, the brief, the generous reading and the look are still
 
 ## 13. For Bob
 
-- **New words that an AI is told** (the look's question, what each code says when it goes back) are approved by him before any AI is told them, as the 24 rules were (`mhtmea`). The drafts come with the plan for the first runs.
+- **How a task is worded** is the session's (item [1315](../../../../harvest/rulings/1315.md)); the 24 rules stay his (`mhtmea`).
 - **No AI is asked** before he allows those runs, with their cost before him (items [1135](../../../../harvest/rulings/1135.md), [1303](../../../../harvest/rulings/1303.md)).
 
 ## 14. What the first trial showed (31 December 2026)
@@ -203,7 +203,7 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 2. A doubt that no code can prove sends nothing back as a fact, changes no choice, and isn't shown to a member. If a look is tried again, then on `hard_sides` alone, with the question and the meaning of the labels before it, its doubt put as a question ("If your answer is right, keep it"), and another AI beside the same one.
 3. "Not settled" never takes the place of a written answer. It stands beside it.
 4. The gain is in the brief. So it is made for more kinds of work next, and `hard_sides` is looked into first: what in the brief or the form made it no better.
-5. New words that an AI is told, and another run, need Bob's yes. The leave of item 1312 is used up.
+5. Another run needs Bob's yes: the leave of item 1312 is used up. How a task is worded is the session's (item 1315); the 24 rules stay his.
 
 **Why `hard_sides` got no better** (read from the records by a worker of Arch #36, 31 December; no AI was asked). A question holds 26 to 28 papers, and one wrong paper fails it.
 - **By paper the two ways are alike:** 22 of 816 wrong in the new, 14 of 544 in the old. Luna misses evidence, and never invented any. 15 of 20 against 18 of 30 is no more than chance (p = 0.37).
@@ -211,6 +211,6 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 - **In both ways** Luna misses some papers that speak for *and* against, and one firm that doesn't fit a claim about many.
 - **One question is arguable:** it doesn't say whether a cost that is paid back in full is a cost.
 
-*Proposed; the words, and those of sending back, wait for Bob's yes in the viewer (`qhjhqt2se`):* (a) the claim and the labels' meaning before the papers and again after them, with the lost line back; (b) sentences numbered, and for each paper two lists asked for, those for the claim and those against, from which code makes the label; (c) "one case that doesn't fit a claim about many speaks against it"; (d) the arguable question mended. It is scored by paper too: at 2.6% wrong by paper about half of such questions fail, so ten questions can't show whether a change helps.
+*Decided by the session (item [1315](../../../../harvest/rulings/1315.md)); the words, and those of sending back, stand in `qhjhqt2se`:* (a) the claim and the labels' meaning before the papers and again after them, with the lost line back; (b) sentences numbered, and for each paper two lists asked for, those for the claim and those against, from which code makes the label; (c) "one case that doesn't fit a claim about many speaks against it"; (d) the arguable question mended. It is scored by paper too: at 2.6% wrong by paper about half of such questions fail, so ten questions can't show whether a change helps.
 
 **The records** are in the tests' store (`canon ai-tests material <digest> --out <file>`; each has a README): run 1 `a73d0c9b0422d2827c08e0f9f801d27106d9d154d2d30d4a081dc92796138af5`, run 3 `b79be40f278e4ee4124e586d5e9b0c372ba44ca732506f40de0e7fe86caa3e91`, run 5 `e2da6abd6302773d58208f2855a8f7d061eaee1d2d57ea3810d9ec0d45d66d82`, the old way `0fb13bcab3a011e13961953a0f461b74ce2fc5a243b38800e4955558434c39a1`, notes, figures and scripts `706e5bbcd208a51ac64263ff2f15dbf97768cdfc1d5885b2b8ad6f8d473fd73d`.
