@@ -13,8 +13,9 @@ import {
   type Shape,
 } from "@civicsmith/found-ai-exchange";
 import type { Document, ForAndAgainst, Handed, Made, Side } from "../contract.ts";
-import { aiWords, faultsOf, listIn, textIn } from "./found.ts";
+import { aiWords, listIn, textIn } from "./found.ts";
 import { around, beyond, laidOut, lengthOf, type Paper, shownPaper, withPointing } from "./laid.ts";
+import { answersOf, besideOf, inOneList } from "./parts.ts";
 import { sumLine, sumsIn } from "./sums.ts";
 
 const VERSION = "1";
@@ -66,7 +67,7 @@ function inClaim(claim: string, said: string): string | null {
 }
 /** The word of the claim by whose plainest meaning a paper speaks for one side alone, with both meanings, or `null` where the
  *  answer doesn't have all of that. */
-function wordOf(claim: string, value: JsonValue): NonNullable<ForAndAgainst["papers"][number]["word"]> | null {
+function wordOf(claim: string, value: JsonValue): ForAndAgainst["papers"][number]["words"][number] | null {
   const word = inClaim(claim, textIn(value, "word") ?? "");
   const [plainest, other] = [aiWords(textIn(value, "plainest")), aiWords(textIn(value, "other"))];
   if (word === null || plainest === null || other === null) return null;
@@ -151,35 +152,34 @@ export function forAndAgainst(
     check: () => new Map(),
     later: bothAgain,
   };
-  return {
-    ...{ ok: true, job },
-    resultOf(outcome) {
-      const came = new Map(outcome.elements.map((one) => [one.id, one] as const));
-      return {
-        papers: papers.map(({ number, document, sentences }) => {
-          const { value = null, open = null, findings = [] } = came.get(number) ?? {};
-          const side = (name: "for" | "against") => {
-            const named = new Set(listIn(value, name));
-            const quotes = sentences.filter(({ at }) => named.has(at)).flatMap(({ at }) => quoteOf(at) ?? []);
-            // What was said for this side isn't known: a sentence was named that there isn't, and none stands.
-            const isLost = findings.some(({ code, parts }) => isFlaw(code) && parts?.includes(name));
-            return { quotes, isUnknown: quotes.length === 0 && isLost };
-          };
-          const [speakFor, against] = [side("for"), side("against")];
-          return {
-            document: document.id,
-            label: value === null || speakFor.isUnknown || against.isUnknown ? null : sideOf(value),
-            ...{ for: speakFor.quotes, against: against.quotes },
-            word: wordOf(claim, value),
-            sums: (sums.get(number) ?? []).flatMap(({ at, parts, sum, unit }) => {
-              const from = quoteOf(at);
-              return from === null ? [] : [{ from, parts, sum, unit }];
-            }),
-            faults: faultsOf(findings, quoteOf, (id) => papers.find((one) => one.number === id)?.document.id ?? id),
-            open: aiWords(open),
-          };
-        }),
-      };
-    },
-  };
+  const jobs = elements.length === 0 ? [] : [job];
+  return inOneList(jobs, ([came]) => {
+    const answerOf = answersOf(jobs[0], came);
+    return {
+      papers: papers.map(({ number, document, sentences }) => {
+        const answer = answerOf(number);
+        const { value, findings } = answer;
+        const side = (name: "for" | "against") => {
+          const named = new Set(listIn(value, name));
+          const quotes = sentences.filter(({ at }) => named.has(at)).flatMap(({ at }) => quoteOf(at) ?? []);
+          // What was said for this side isn't known: a sentence was named that there isn't, and none stands.
+          const isLost = findings.some(({ code, parts }) => isFlaw(code) && parts?.includes(name));
+          return { quotes, isUnknown: quotes.length === 0 && isLost };
+        };
+        const [speakFor, against] = [side("for"), side("against")];
+        return {
+          document: document.id,
+          label: value === null || speakFor.isUnknown || against.isUnknown ? null : sideOf(value),
+          ...{ for: speakFor.quotes, against: against.quotes },
+          words: [wordOf(claim, value)].filter((one) => one !== null),
+          sums: (sums.get(number) ?? []).flatMap(({ at, parts, sum, unit }) => {
+            const from = quoteOf(at);
+            return from === null ? [] : [{ from, parts, sum, unit }];
+          }),
+          ...besideOf(answer, quoteOf, (id) => papers.find((one) => one.number === id)?.document.id ?? id),
+        };
+      }),
+      groups: jobs.map(() => asked.map(({ document }) => document.id)),
+    };
+  });
 }

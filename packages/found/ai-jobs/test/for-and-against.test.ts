@@ -2,10 +2,11 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { begin, type Message, next, outcomeOf, take } from "@civicsmith/found-ai-exchange";
+import { begin, next } from "@civicsmith/found-ai-exchange";
 import { type Document, forAndAgainst } from "../contract.ts";
 import { sentencesOf } from "../src/sentences.ts";
 import { sumLine, sumsIn, togetherIn } from "../src/sums.ts";
+import { drive, inTurn, onlyJob } from "./driven.ts";
 import { HANDED, pinOf } from "./pin.ts";
 
 const NOTICE: Document = {
@@ -32,19 +33,10 @@ function made(papers: readonly Document[] = PAPERS) {
   assert.ok(job.ok);
   return job;
 }
-/** Drives a job to its end, each message answered in turn, and the last answer given again as often as it is asked for. */
+/** Drives a matter of one message to its end, each message answered in turn. */
 function driven(papers: readonly Document[], ...replies: readonly unknown[]) {
-  const { job, resultOf } = made(papers);
-  let state = begin(job);
-  const sent: Message[] = [];
-  for (let message = next(job, state); message !== null; message = next(job, state)) {
-    sent.push(message);
-    const reply = replies[Math.min(sent.length, replies.length) - 1];
-    state = take(job, state, message.id, reply === "" ? "" : JSON.stringify(reply));
-  }
-  const outcome = outcomeOf(job, state);
-  assert.ok(outcome !== null);
-  return { sent, outcome, papers: resultOf(outcome).papers };
+  const { sent, first, result } = drive(made(papers), inTurn(...replies));
+  return { sent, outcome: first[0] ?? null, papers: result.papers };
 }
 const quote = ({ id, text }: Document, words: string) => ({ document: id, from: text.indexOf(words), text: words });
 const [WEEKDAYS, HOLIDAYS] = [
@@ -60,7 +52,7 @@ const SUM =
 
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 test("the first message, to the letter, and the version that its words have", () => {
-  const { job } = made();
+  const job = onlyJob(made());
   const first = next(job, begin(job));
   assert.equal(
     first?.told,
@@ -111,10 +103,10 @@ test("the label is made from the sentences named, and a paper given as both goes
       },
     },
   );
-  assert.deepEqual([outcome.ended, sent.map(({ purpose }) => purpose)], ["met", ["first", "both_again"]]);
+  assert.deepEqual([outcome?.ended, sent.map(({ purpose }) => purpose)], ["met", ["first", "both_again"]]);
   // Only that paper is shown again.
   assert.ok(sent[1]?.said.includes("[P4] Two rules") && !sent[1].said.includes("[P1]"));
-  const nothing = { word: null, sums: [], faults: [], open: null };
+  const nothing = { words: [], sums: [], faults: [], open: null };
   assert.deepEqual(papers, [
     {
       ...{ document: "doc-7", label: "against", for: [], ...nothing },
@@ -133,7 +125,7 @@ test("the label is made from the sentences named, and a paper given as both goes
     { ...{ document: "doc-9", label: null, for: [], against: [] }, ...nothing },
     {
       ...{ document: "doc-1", label: "for", for: [WEEKDAYS], against: [], ...nothing },
-      word: { word: "open", plainest: { byAi: "open on the day" }, other: { byAi: "open at some hour" } },
+      words: [{ word: "open", plainest: { byAi: "open on the day" }, other: { byAi: "open at some hour" } }],
     },
   ]);
 });
@@ -157,8 +149,8 @@ test("both stays where the second answer isn't one side by a word of the claim w
     const { sent, papers } = driven([RULES], { P1: { for: ["P1.1"], against: ["P1.2"] } }, second);
     const [paper] = papers;
     assert.deepEqual(
-      [sent.length, paper?.label, paper?.for, paper?.against, paper?.word],
-      [2, "both", [WEEKDAYS], [HOLIDAYS], null],
+      [sent.length, paper?.label, paper?.for, paper?.against, paper?.words],
+      [2, "both", [WEEKDAYS], [HOLIDAYS], []],
       JSON.stringify(second).slice(0, 200),
     );
   }
@@ -169,7 +161,7 @@ test("a side for which a sentence was named that there isn't, and none stands, g
     P2: { for: ["P1.1"], against: ["P2.2"] },
     P3: { for: ["P3.1", "P3.9"], against: [] },
   });
-  assert.deepEqual([outcome.ended, sent.length, outcome.lacking], ["nothing_new_to_ask", 3, ["P1", "P2", "P3"]]);
+  assert.deepEqual([outcome?.ended, sent.length, outcome?.lacking], ["nothing_new_to_ask", 3, ["P1", "P2", "P3"]]);
   assert.deepEqual(
     papers.map(({ label }) => label),
     [null, null, "for"],
@@ -213,16 +205,15 @@ test("no word of a reply is in the result but as the AI's own", () => {
 test("nobody is asked where there is no paper with a word, and too much is refused", () => {
   for (const papers of [[], [BLANK]]) {
     const { sent, outcome, papers: found } = driven(papers);
-    assert.deepEqual([sent, outcome.ended, found.map(({ label }) => label)], [[], "met", papers.map(() => null)]);
+    assert.deepEqual([sent, outcome, found.map(({ label }) => label)], [[], null, papers.map(() => null)]);
   }
   const many = Array.from({ length: 41 }, (_, n) => ({ ...NOTICE, id: String(n) }));
   const refused = forAndAgainst(HANDED, { ...MATTER, papers: many });
-  assert.deepEqual(refused, { ok: false, code: "job_too_large", what: "documents", most: 40 });
+  assert.deepEqual(refused, { ok: false, code: "job_too_large", what: "documents", most: 40, many: 41 });
   // 90,000 characters, whose sums would be shown in three times as many.
   const text = "It had 2 cats in hall, 3 in shed, 4 in barn. ".repeat(2_000);
-  assert.deepEqual(forAndAgainst(HANDED, { ...MATTER, papers: [{ ...NOTICE, text }] }), {
-    ...{ ok: false, code: "job_too_large", what: "text", most: 120_000 },
-  });
+  const long = forAndAgainst(HANDED, { ...MATTER, papers: [{ ...NOTICE, text }] });
+  assert.deepEqual(long.ok ? null : [long.what, long.most, long.many > long.most], ["text", 120_000, true]);
   assert.throws(() => forAndAgainst(HANDED, { claim: " .", meaning: null, papers: [] }), /no claim/);
 });
 

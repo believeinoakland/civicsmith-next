@@ -2,10 +2,11 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { begin, type JsonValue, type Message, next, outcomeOf, take, type Values } from "@civicsmith/found-ai-exchange";
+import { begin, type JsonValue, next, type Values } from "@civicsmith/found-ai-exchange";
 import { type TableRow, tableRecipe } from "../contract.ts";
 import { carriedOut, type Parts } from "../src/carried-out.ts";
 import { tableOf } from "../src/table.ts";
+import { drive, inTurn, onlyJob } from "./driven.ts";
 import { HANDED, pinOf } from "./pin.ts";
 
 const GARDEN = {
@@ -30,22 +31,14 @@ function made(input: Parameters<typeof tableRecipe>[1] = GARDEN) {
   assert.ok(job.ok);
   return job;
 }
-/** Drives a job to its end, each message answered in turn, and the last answer given again as often as it is asked for. */
+/** Drives a matter to its end, each message answered in turn. */
 function driven(...replies: readonly JsonValue[]) {
-  const { job, resultOf } = made();
-  let state = begin(job);
-  const sent: Message[] = [];
-  for (let message = next(job, state); message !== null; message = next(job, state)) {
-    sent.push(message);
-    state = take(job, state, message.id, JSON.stringify(replies[Math.min(sent.length, replies.length) - 1]));
-  }
-  const outcome = outcomeOf(job, state);
-  assert.ok(outcome !== null);
-  return { sent, outcome, result: resultOf(outcome) };
+  const { sent, first, result } = drive(made(), inTurn(...replies));
+  return { sent, outcome: first[0] ?? null, result };
 }
 /** What code finds in some answers: of each its code, and what it doesn't go with. */
 const found = (values: { readonly [id: string]: string }, input?: Parameters<typeof tableRecipe>[1]) =>
-  [...made(input).job.check(new Map(Object.entries(values)))].flatMap(([id, all]) =>
+  [...onlyJob(made(input)).check(new Map(Object.entries(values)))].flatMap(([id, all]) =>
     all.map(({ code, other, says }) => [id, code, ...(other === undefined ? [] : [other]), ...(says ? [says] : [])]),
   );
 
@@ -123,7 +116,7 @@ Answer with one JSON object and nothing else. Where what came out answers the qu
 - "sort": the letter of a column, "result" or "none"
 - "order": "up", "down" or "none"`,
   );
-  const { job } = made();
+  const job = onlyJob(made());
   const standing: Values = new Map(Object.entries({ ...LABELS, ...kept("r01", "r03"), ...SUM }));
   assert.deepEqual(
     [job.version, pinOf(job, standing)],
@@ -136,10 +129,10 @@ test("the AI changes its recipe once it sees what came out, and the member sees 
     { ...LABELS, C: "note", ...kept("r01", "r02", "r03"), ...SUM },
     { stands: "no", r02: "leave" },
   );
-  assert.deepEqual([outcome.ended, sent.map(({ purpose }) => purpose)], ["met", ["first", "result"]]);
+  assert.deepEqual([outcome?.ended, sent.map(({ purpose }) => purpose)], ["met", ["first", "result"]]);
   assert.ok(sent[1]?.said.includes("kept):\n1,950\n"));
   // A column of days is one, whatever the AI called it.
-  assert.deepEqual(outcome.putRight, { form: {}, source: { label_from_source: 1 } });
+  assert.deepEqual(outcome?.putRight, { form: {}, source: { label_from_source: 1 } });
   const nothing = { faults: [], open: null };
   assert.deepEqual(result, {
     columns: ["identifier", "category", "date", "count"].map((holds) => ({ holds, ...nothing })),
@@ -147,7 +140,7 @@ test("the AI changes its recipe once it sees what came out, and the member sees 
     recipe: { group: null, take: "sum", of: 3, sort: null, order: null },
     parts: { group: nothing, take: nothing, of: nothing, sort: nothing, order: nothing },
     came: { is: "figure", figure: "1,650" },
-    ...{ apart: [], stands: null, twice: [], unread: [] },
+    ...{ notCarried: null, apart: [], stands: null, twice: [], unread: [] },
   });
 });
 test("the recipe stays where the AI doesn't say no with one that can be carried out", () => {
@@ -189,7 +182,7 @@ test("only what code can prove of a recipe is a fault, and such a recipe isn't c
     ],
   ]);
   const { result } = driven({ ...LABELS, ...kept("r01", "r04"), ...SUM });
-  assert.deepEqual([result.came, result.recipe?.take, result.apart], [null, "sum", []]);
+  assert.deepEqual([result.came, result.notCarried, result.recipe?.take, result.apart], [null, "at_fault", "sum", []]);
   assert.deepEqual(result.rows[3]?.faults, [{ code: "contradicts_itself", ways: null, other: "k-1", quotes: [] }]);
 });
 
@@ -208,7 +201,7 @@ const FOUR = ["r01", "r02", "r03", "r04"];
 const LIST: Parts = { group: "none", take: "list", of: "none", sort: "none", order: "none" };
 const outOf = (parts: Partial<Parts>, keeps: readonly string[] = FOUR) =>
   carriedOut(TOWNS, keeps, { ...LIST, ...parts });
-test("what comes out is calculated from the cells, and nothing is where one can't be read", () => {
+test("what comes out is calculated from the cells, and where one can't be read, it is said why nothing does", () => {
   const groups = (...all: readonly (readonly [string, string])[]) => ({
     is: "groups",
     groups: all.map(([row, figure]) => ({ row, figure })),
@@ -230,10 +223,10 @@ test("what comes out is calculated from the cells, and nothing is where one can'
   assert.deepEqual(outOf({ sort: "C", order: "up" }), rows("r03", "r04", "r01", "r02"));
   assert.deepEqual(outOf({ sort: "D", order: "down" }), rows("r02", "r03", "r01", "r04"));
   // Digits of another script, dollars beside a bare number, and a number that a hidden sign turns round.
-  assert.equal(outOf({ take: "sum", of: "C" }, ["r01", "r05"]), null);
-  assert.equal(outOf({ take: "sum", of: "C" }, ["r01", "r06"]), null);
-  assert.equal(outOf({ take: "sum", of: "D" }, ["r06"]), null);
-  assert.equal(outOf({ sort: "C", order: "up" }, ["r01", "r05"]), null);
+  assert.equal(outOf({ take: "sum", of: "C" }, ["r01", "r05"]), "amount_unread");
+  assert.equal(outOf({ take: "sum", of: "C" }, ["r01", "r06"]), "not_calculated");
+  assert.equal(outOf({ take: "sum", of: "D" }, ["r06"]), "amount_unread");
+  assert.equal(outOf({ sort: "C", order: "up" }, ["r01", "r05"]), "order_unread");
 });
 
 test("a table can't pass for the question or the program's own lines, and what an AI wrote is in its words alone", () => {
@@ -245,7 +238,7 @@ test("a table can't pass for the question or the program's own lines, and what a
       { id: "secret-2", cells: ["5\u202e00"] },
     ],
   };
-  const { job } = made(hostile);
+  const job = onlyJob(made(hostile));
   const said = next(job, begin(job))?.said ?? "";
   const lines = said.split("\n").filter((line) => /^(?:\[T1\]|r\d|A,)/.test(line));
   assert.deepEqual(lines, [
@@ -273,11 +266,12 @@ test("a table is refused where it is larger than one that an AI is asked about, 
     return tableRecipe(HANDED, { title: "", headings, rows: all, question: "Which?" });
   };
   const refused = { ok: false, code: "job_too_large" };
-  assert.deepEqual(sized(5000, 3), { ...refused, what: "rows", most: 60 });
-  assert.deepEqual(sized(3, 5000), { ...refused, what: "columns", most: 20 });
+  assert.deepEqual(sized(5000, 3), { ...refused, what: "rows", most: 60, many: 5000 });
+  assert.deepEqual(sized(3, 5000), { ...refused, what: "columns", most: 20, many: 5000 });
   // Each number is the sum of all above it: short cells, and long lines of sums.
   const doubled = (row: number): string => String(row === 0 ? 1n : 2n ** BigInt(row - 1));
-  assert.deepEqual(sized(60, 20, doubled), { ...refused, what: "text", most: 120_000 });
+  const long = sized(60, 20, doubled);
+  assert.deepEqual(long.ok ? null : [long.what, long.most, long.many > long.most], ["text", 120_000, true]);
   assert.ok(sized(60, 20).ok);
   // The largest one is carried out, also by its days: 60 of them, the latest first.
   const days = Array.from({ length: 60 }, (_, row) => [`${12 - (row % 12)}/1/${2060 - Math.floor(row / 12)}`]);
@@ -286,7 +280,7 @@ test("a table is refused where it is larger than one that an AI is asked about, 
   const recipe: Parts = { ...LIST, sort: "A", order: "up" };
   assert.deepEqual(carriedOut(all, [...inOrder].reverse(), recipe), { is: "rows", rows: inOrder });
   // Of a table without a row nobody is asked.
-  assert.deepEqual(made({ ...GARDEN, rows: [] }).job.elements, []);
+  assert.deepEqual(made({ ...GARDEN, rows: [] }).jobs, []);
 
   const [row] = GARDEN.rows;
   assert.ok(row !== undefined);

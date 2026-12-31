@@ -17,8 +17,9 @@ import {
 } from "@civicsmith/found-ai-exchange";
 import type { Document, Fault, Handed, Made, Quote, TwoEditions } from "../contract.ts";
 import { asItStands, sharedBy, whatDiffers, wordsApart } from "./compare.ts";
-import { aiWords, Findings, faultsOf, textIn } from "./found.ts";
+import { aiWords, Findings, faultOf, faultsOf, textIn } from "./found.ts";
 import { around, beyond, laidOut, lengthOf, type Paper } from "./laid.ts";
+import { type Answer, AT_ONCE, answersOf, inOneList } from "./parts.ts";
 
 const VERSION = "1";
 
@@ -320,7 +321,9 @@ export function twoEditions(
   const laid = laidOut([input.first, input.second], [], (paper, sentence) => `${paper === 1 ? "E" : "F"}${sentence}`);
   if (!laid.ok) return laid;
   const { papers, lineOf, quoteOf } = laid;
-  const tooMany = beyond("sentences", Math.max(...papers.map(({ sentences }) => sentences.length)));
+  // So many are asked about in one message, and there is no more than one yet.
+  const longest = Math.max(...papers.map(({ sentences }) => sentences.length));
+  const tooMany = beyond("parts", Math.ceil(longest / AT_ONCE.sentences), 1);
   if (tooMany !== null) return tooMany;
   const from = compared({ papers, lineOf });
   const tooLong = beyond("text", laid.length + lengthOf([factsOf(from)]));
@@ -342,7 +345,7 @@ export function twoEditions(
     ...open.second.map((at): Element => ({ id: at, words: "", form: FORM_SECOND, shape: ofSecond })),
   ];
   const job: Job = {
-    ...{ name: "two_editions", version: VERSION, digest, told: rules.work, elements: isAsked ? elements : [] },
+    ...{ name: "two_editions", version: VERSION, digest, told: rules.work, elements },
     asks: (again) => shownFor(from, again?.way === "narrow" ? again.ids : null, again?.best ?? new Map()),
     cite: lineOf,
     mend: (id, value) => (isFirst.has(id) ? mended(from, id, value) : { value, repairs: [] }),
@@ -362,56 +365,61 @@ export function twoEditions(
       quoteOf,
       (mark) => quoteOf(mark)?.document ?? mark,
     );
-  return {
-    ...{ ok: true, job },
-    resultOf(outcome) {
-      const came = new Map(outcome.elements.map((one) => [one.id, one] as const));
-      /** What the program knows by itself has no fault, whatever an AI said of it. */
-      // Of an edition without a word nothing is known, and it isn't said of the other's sentences that they are gone or new.
-      const unread = papers.filter(({ sentences }) => sentences.length === 0).map(({ document }) => document.id);
-      const settled = { differ: null, faults: [], open: null } as const;
-      const done = first.map(({ at }) => {
-        const known: Label | null = labels.get(at) ?? (isAsked || unread.length > 0 ? null : "gone");
-        if (known !== null) return { ...settled, at, label: known, as: pairs.get(at) ?? null, isSure: true };
-        const { value = null, open: left = null, findings = [] } = came.get(at) ?? {};
-        const { label, as } = doneOf(value);
-        const isFaulty = findings.some(({ code }) => isFlaw(code));
-        // A label that the two texts refute is none.
-        const places = copies.get(at) ?? [];
-        const isRefuted =
-          findings.some(({ code, parts }) => code === "unclear" && (parts?.includes("label") ?? true)) ||
-          (isAsItWas(label) && !(as === null ? places.length > 0 : places.includes(as)));
-        const [a, b] = [byMark.get(at), as === null || places.includes(as) ? undefined : byMark.get(as)];
-        return {
-          ...{ at, label: isRefuted ? null : label, as, isSure: label !== null && !isFaulty },
-          // Whatever the AI says of them: a sentence that is said to be only reworded has its other words shown too.
-          differ: a === undefined || b === undefined ? null : wordsApart(a.line, b.line, a.isCut || b.isCut),
-          ...{ faults: told(findings), open: aiWords(left) },
-        };
-      });
-      const users = new Map(done.flatMap(({ at, label, as }) => (label !== null && as !== null ? [[as, at]] : [])));
-      const isSure = new Set(done.flatMap((one) => (one.isSure ? [one.at] : [])));
+  const jobs = isAsked ? [job] : [];
+  return inOneList(jobs, ([came]) => {
+    const answerOf = answersOf(jobs[0], came);
+    const besideIt = ({ open: left, findings, isReached }: Answer) => ({
+      ...{ faults: isReached ? told(findings) : [faultOf("not_reached")], open: aiWords(left) },
+    });
+    /** What the program knows by itself has no fault, whatever an AI said of it. */
+    // Of an edition without a word nothing is known, and it isn't said of the other's sentences that they are gone or new.
+    const unread = papers.filter(({ sentences }) => sentences.length === 0).map(({ document }) => document.id);
+    const settled = { differ: null, faults: [], open: null } as const;
+    const done = first.map(({ at }) => {
+      const known: Label | null = labels.get(at) ?? (isAsked || unread.length > 0 ? null : "gone");
+      if (known !== null) return { ...settled, at, label: known, as: pairs.get(at) ?? null, isSure: true };
+      const answer = answerOf(at);
+      const { findings } = answer;
+      const { label, as } = doneOf(answer.value);
+      const isFaulty = findings.some(({ code }) => isFlaw(code));
+      // A label that the two texts refute is none.
+      const places = copies.get(at) ?? [];
+      const isRefuted =
+        findings.some(({ code, parts }) => code === "unclear" && (parts?.includes("label") ?? true)) ||
+        (isAsItWas(label) && !(as === null ? places.length > 0 : places.includes(as)));
+      const [a, b] = [byMark.get(at), as === null || places.includes(as) ? undefined : byMark.get(as)];
       return {
-        unread,
-        first: done.map(({ at, isSure: _, as, ...one }) => ({
-          quote: own(at),
-          ...one,
-          as: as === null ? null : own(as),
-        })),
-        second: second.map(({ at, line }) => {
-          const { value = null, open: left = null, findings = [] } = came.get(at) ?? {};
-          const said = typeof value === "string" && !pairs.has(value) ? value : null;
-          const stands = owners.get(at) ?? (said === "new" ? null : (said ?? users.get(at) ?? null));
-          // Of one that nobody was asked about, since the first edition has its words: whether those stand elsewhere.
-          const isLeft =
-            unread.length === 0 && first.every((one) => one.line !== line || isSure.has(one.at)) && !came.has(at);
-          const isNew = said === "new" || (stands === null && isLeft);
-          return {
-            ...{ quote: own(at), label: isNew ? "new" : null, of: stands === null ? null : own(stands) },
-            ...{ faults: told(findings), open: aiWords(left) },
-          };
-        }),
+        ...{ at, label: isRefuted ? null : label, as, isSure: label !== null && !isFaulty },
+        // Whatever the AI says of them: a sentence that is said to be only reworded has its other words shown too.
+        differ: a === undefined || b === undefined ? null : wordsApart(a.line, b.line, a.isCut || b.isCut),
+        ...besideIt(answer),
       };
-    },
-  };
+    });
+    const users = new Map(done.flatMap(({ at, label, as }) => (label !== null && as !== null ? [[as, at]] : [])));
+    const isSure = new Set(done.flatMap((one) => (one.isSure ? [one.at] : [])));
+    return {
+      unread,
+      first: done.map(({ at, isSure: _, as, ...one }) => ({
+        quote: own(at),
+        ...one,
+        as: as === null ? null : own(as),
+      })),
+      second: second.map(({ at, line }) => {
+        const answer = answerOf(at);
+        const { value } = answer;
+        const said = typeof value === "string" && !pairs.has(value) ? value : null;
+        const stands = owners.get(at) ?? (said === "new" ? null : (said ?? users.get(at) ?? null));
+        // Of one that nobody was asked about, since the first edition has its words: whether those stand elsewhere.
+        const isLeft =
+          unread.length === 0 &&
+          first.every((one) => one.line !== line || isSure.has(one.at)) &&
+          !(isAsked && open.second.includes(at));
+        const isNew = said === "new" || (stands === null && isLeft);
+        return {
+          ...{ quote: own(at), label: isNew ? "new" : null, of: stands === null ? null : own(stands) },
+          ...besideIt(answer),
+        };
+      }),
+    };
+  });
 }

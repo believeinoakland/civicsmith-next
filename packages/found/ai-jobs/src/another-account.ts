@@ -4,14 +4,16 @@
 // a change of what was tested, and of `VERSION`.
 
 import { type Element, inLine, type Job, type JsonValue, type Shape, type Values } from "@civicsmith/found-ai-exchange";
-import type { AccountOutcome, AnotherAccount, Document, Handed, Made } from "../contract.ts";
-import { aiWords, Findings, faultsOf, listIn, textIn } from "./found.ts";
+import type { AnotherAccount, Document, Handed, Made } from "../contract.ts";
+import { aiWords, Findings, faultOf, faultsOf, listIn, textIn } from "./found.ts";
 import { around, beyond, laidOut, lengthOf, type Paper, shownPaper, withPointing } from "./laid.ts";
 import { figuresNotIn, idsIn, joined, namedIn, namesIn } from "./names.ts";
+import { answersOf, inOneList } from "./parts.ts";
 
 const VERSION = "1";
 
-const OUTCOMES: readonly AccountOutcome[] = ["answered", "not_in_record", "for_a_member", "for_the_evidence"];
+/** Those that an AI may give, in the words that were tried. The last two say that it isn't its to say, and a member is told that. */
+const OUTCOMES = ["answered", "not_in_record", "for_a_member", "for_the_evidence"] as const;
 /** The one answer beside those on each paper. */
 const ANSWER = "answer";
 const FORM = `{"outcome": "answered" if you did what was asked; "not_in_record" if the passages do not hold it; "for_a_member" if only a member may write it; "for_the_evidence" if you are to say whether anyone broke or followed a rule, or did wrong, "text": what you say, in plain sentences with no numbering, and only what was asked; exactly "" where "outcome" is not "answered", "at": a list of the numbers of the sentences that you quote, or an empty one}`;
@@ -160,47 +162,65 @@ export function anotherAccount(
     },
     later: null,
   };
-  return {
-    ...{ ok: true, job },
-    resultOf(outcome) {
-      const came = new Map(outcome.elements.map((one) => [one.id, one] as const));
-      const values: Values = new Map(outcome.elements.map(({ id, value }) => [id, value] as const));
-      const { value = null, open = null, findings = [] } = came.get(ANSWER) ?? {};
-      const said = saidOf(value);
-      const named = new Set(said.at);
-      const quotes = papers.flatMap(({ sentences }) =>
-        sentences.filter(({ at }) => named.has(at)).flatMap(({ at }) => quoteOf(at) ?? []),
-      );
-      const isTold = said.outcome === "answered" && quotes.length > 0;
-      const lines = said.at.map((one) => lineOf(one) ?? "");
-      const account = isTold && figuresNotIn(said.text, lines).length === 0 ? aiWords(said.text) : null;
-      // Where nobody was asked, or nothing usable came, nothing was looked in.
-      const isAnswered = outcome.elements.some(({ value: one }) => one !== null);
-      const isRead = (paper: Paper): boolean =>
-        hasWords(paper) && (isBasis(paper) ? isAnswered : (values.get(paper.number) ?? null) !== null);
-      const ids = (some: readonly Paper[]): readonly string[] => some.map(({ document }) => document.id);
-      const accounts = accounting(values);
-      const unread = papers.filter((paper) => !isRead(paper));
-      const isNothing = others.length > 0 && unread.length === 0 && accounts.length === 0;
-      const isBorneOut = said.outcome === "answered" ? isTold : said.outcome !== "not_in_record" || isNothing;
-      const idOf = (number: string): string => papers.find((one) => one.number === number)?.document.id ?? number;
-      const ofPapers = others.flatMap(({ number, document }) => {
-        const { open: left = null, findings: all = [] } = came.get(number) ?? {};
-        // Where a paper and the answer don't agree, that is said of the answer.
-        const faults = faultsOf(
-          all.filter(({ other }) => other === undefined),
-          quoteOf,
-          idOf,
-        );
-        return [{ left, faults: faults.map((one) => ({ ...one, other: document.id })) }];
-      });
+  const jobs = elements.length === 0 ? [] : [job];
+  return inOneList(jobs, ([came]) => {
+    const answerOf = answersOf(jobs[0], came);
+    const values: Values = new Map(elements.map(({ id }) => [id, answerOf(id).value] as const));
+    const { value, open, findings } = answerOf(ANSWER);
+    const said = saidOf(value);
+    const named = new Set(said.at);
+    const quotes = papers.flatMap(({ sentences }) =>
+      sentences.filter(({ at }) => named.has(at)).flatMap(({ at }) => quoteOf(at) ?? []),
+    );
+    const idOf = (number: string): string => papers.find((one) => one.number === number)?.document.id ?? number;
+    const ids = (some: readonly Paper[]): readonly string[] => some.map(({ document }) => document.id);
+    // "Answered" without a sentence that shows it is nothing found, and its faults say so.
+    const isFound = said.outcome === "answered" && quotes.length > 0;
+    const lines = said.at.map((one) => lineOf(one) ?? "");
+    const account = isFound && figuresNotIn(said.text, lines).length === 0 ? aiWords(said.text) : null;
+    const faults = faultsOf(findings, quoteOf, idOf);
+    // Where nobody was asked, or nothing usable came, nothing was looked in.
+    const isAnswered = [...values.values()].some((one) => one !== null);
+    const isRead = (paper: Paper): boolean =>
+      hasWords(paper) && (isBasis(paper) ? isAnswered : (values.get(paper.number) ?? null) !== null);
+    const [looked, unread] = [papers.filter(isRead), papers.filter((paper) => !isRead(paper))];
+    const holding = accounting(values);
+    const isShown = (paper: Paper): boolean => isFound && paper.sentences.some(({ at }) => named.has(at));
+    const isNothing =
+      said.outcome === "not_in_record" && others.length > 0 && unread.length === 0 && holding.length === 0;
+    const ofPapers = others.map((paper) => {
+      const { number, document } = paper;
+      const { open: left, findings: all, isReached } = answerOf(number);
+      // Where a paper and the answer don't agree, that is said of the answer.
+      const own = faultsOf(
+        all.filter(({ other }) => other === undefined),
+        quoteOf,
+        idOf,
+      ).map((one) => ({ ...one, other: document.id }));
+      const isClash = findings.some(({ other }) => other === number) || all.some(({ other }) => other === ANSWER);
+      const isUnshown = holding.includes(paper) && !isShown(paper) && !isClash;
       return {
-        outcome: isBorneOut ? (OUTCOMES.find((one) => one === said.outcome) ?? null) : null,
-        ...{ account, quotes, accounts: ids(accounts) },
-        ...{ looked: ids(papers.filter(isRead)), unread: ids(unread) },
-        faults: [...faultsOf(findings, quoteOf, idOf), ...ofPapers.flatMap(({ faults }) => faults)],
-        open: aiWords([open, ...ofPapers.map(({ left }) => left)].filter((one) => one !== null).join(" ")),
+        left,
+        faults: [
+          ...(isReached ? own : [faultOf("not_reached", document.id)]),
+          ...(isUnshown ? [faultOf("not_shown", document.id)] : []),
+        ],
       };
-    },
-  };
+    });
+    const isNotItsOwn = said.outcome === "for_a_member" || said.outcome === "for_the_evidence";
+    return {
+      outcome: isFound ? "answered" : isNothing ? "not_in_record" : null,
+      finds: isFound ? [{ account, quotes, faults, open: aiWords(open) }] : [],
+      ...{ accounts: ids(holding.filter(isShown)), looked: ids(looked), unread: ids(unread) },
+      groups: jobs.map(() => ids(withWords)),
+      faults: [
+        ...(isFound ? [] : faults),
+        ...(isNotItsOwn ? [faultOf("not_its_to_say")] : []),
+        ...ofPapers.flatMap(({ faults: all }) => all),
+      ],
+      open: aiWords(
+        [isFound ? null : open, ...ofPapers.map(({ left }) => left)].filter((one) => one !== null).join(" "),
+      ),
+    };
+  });
 }
