@@ -12,11 +12,35 @@ import {
   type Later,
   type Shape,
 } from "@civicsmith/found-ai-exchange";
-import type { Document, ForAndAgainst, Handed, Made, Side } from "../contract.ts";
+import type { Document, ForAndAgainst, Handed, JobTooLarge, Made, Quote, Side } from "../contract.ts";
 import { aiWords, listIn, textIn } from "./found.ts";
-import { around, beyond, laidOut, lengthOf, type Paper, shownPaper, withPointing } from "./laid.ts";
-import { answersOf, besideOf, inOneList } from "./parts.ts";
-import { sumLine, sumsIn } from "./sums.ts";
+import {
+  around,
+  beyond,
+  handedIn,
+  lengthOf,
+  numbered,
+  type Paper,
+  type Read,
+  readOf,
+  shownPaper,
+  withPointing,
+} from "./laid.ts";
+import {
+  type Answer,
+  answersOf,
+  besideOf,
+  fitsOne,
+  fitTogether,
+  inOneList,
+  inParts,
+  longestOf,
+  OF_A_PART,
+  onceEach,
+  piecesOf,
+  TEXT_IN_PARTS,
+} from "./parts.ts";
+import { type Sum, sumLine, sumsIn } from "./sums.ts";
 
 const VERSION = "1";
 
@@ -51,10 +75,10 @@ const FORM_BOTH = `{"shows": "two_things", "two_meanings" or "one_side", ${LISTS
 
 /** The label that the sentences for and against make of a paper. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
-const sideOf = (value: JsonValue): Side => {
-  const [isFor, isAgainst] = [listIn(value, "for").length > 0, listIn(value, "against").length > 0];
-  return isFor ? (isAgainst ? "both" : "for") : isAgainst ? "against" : "neither";
-};
+const labelBy = (isFor: boolean, isAgainst: boolean): Side =>
+  isFor ? (isAgainst ? "both" : "for") : isAgainst ? "against" : "neither";
+const sideOf = (value: JsonValue): Side =>
+  labelBy(listIn(value, "for").length > 0, listIn(value, "against").length > 0);
 /** Words that an AI took from the claim, as they stand there, or `null` where they don't. Capitals and the marks around them
  *  don't count. */
 function inClaim(claim: string, said: string): string | null {
@@ -74,19 +98,58 @@ function wordOf(claim: string, value: JsonValue): ForAndAgainst["papers"][number
   return inLine(plainest.byAi) === inLine(other.byAi) ? null : { word, plainest, other };
 }
 
-export function forAndAgainst(
+/** The sums of a paper's numbers, by where their sentences begin. Their numbers are each message's own. */
+type Sums = ReadonlyMap<number, Sum>;
+const sumsOf = ({ document, sentences }: Read): Sums =>
+  new Map(
+    sumsIn(
+      document,
+      sentences.map((one) => ({ ...one, at: "" })),
+    ).map((sum) => [sum.from, sum]),
+  );
+
+/** A paper's sums as an AI is told them, or a piece's, each by the number that its sentence has there. */
+const sumLinesOf = ({ document, sentences }: Paper, sums: ReadonlyMap<Document, Sums>): readonly string[] =>
+  sentences.flatMap(({ at, from }) => {
+    const sum = sums.get(document)?.get(from);
+    return sum === undefined ? [] : [sumLine({ ...sum, at })];
+  });
+
+/** Puts papers into parts, in their order, a paper that has no room in one cut into pieces. A paper without words is in none. */
+function partsOf(
+  reads: readonly Read[],
+  claimed: readonly string[],
+  sums: ReadonlyMap<Document, Sums>,
+): readonly (readonly Read[])[] | JobTooLarge {
+  const whole = lengthOf(claimed);
+  const isTooLong = beyond("claim", whole);
+  if (isTooLong !== null) return isTooLong;
+  const room = { documents: OF_A_PART.documents, text: OF_A_PART.text - whole };
+  const pieces = reads.flatMap((read) =>
+    piecesOf(read, room.text, {
+      toPiece: 0,
+      toSentence({ from }, at) {
+        const sum = sums.get(read.document)?.get(from);
+        return sum === undefined ? 0 : sumLine({ ...sum, at }).length;
+      },
+    }),
+  );
+  // Only a title leaves no room for a sentence.
+  const isLonger = beyond("text", whole + longestOf(pieces), OF_A_PART.text);
+  if (isLonger !== null) return isLonger;
+  const parts = inParts(pieces, (some) => fitTogether(some, room));
+  return beyond("parts", parts.length) ?? parts;
+}
+
+/** What is asked of papers in one message, and their numbers there. */
+type Asking = { readonly papers: readonly Paper[]; readonly quoteOf: (at: string) => Quote | null; readonly job: Job };
+function askingOf(
   { rules, digest }: Handed,
-  input: { readonly claim: string; readonly meaning: string | null; readonly papers: readonly Document[] },
-): Made<ForAndAgainst> {
-  const [claim, meaning] = [inLine(input.claim).replace(/\.$/, ""), inLine(input.meaning ?? "")];
-  if (claim === "") throw new Error("there is no claim");
-  const laid = laidOut(input.papers, [claim, meaning]);
-  if (!laid.ok) return laid;
-  const { papers, lineOf, quoteOf } = laid;
-  const sums = new Map(papers.map(({ number, document, sentences }) => [number, sumsIn(document, sentences)] as const));
-  // A paper may be written so that its sums are longer than its sentences.
-  const isTooLarge = beyond("text", laid.length + lengthOf([...sums.values()].flat().map(sumLine)));
-  if (isTooLarge !== null) return isTooLarge;
+  { claim, meaning }: { readonly claim: string; readonly meaning: string },
+  reads: readonly Read[],
+  sums: ReadonlyMap<Document, Sums>,
+): Asking {
+  const { papers, lineOf, quoteOf } = numbered(reads, []);
   // Of a paper without a word nothing can be asked.
   const asked = papers.filter(({ sentences }) => sentences.length > 0);
   /** All that are asked about, or some of them, each with the sums of its numbers. Each is judged by itself, so that only those
@@ -94,7 +157,7 @@ export function forAndAgainst(
   const shown = (ids: readonly string[] | null): readonly string[] =>
     asked
       .filter(({ number }) => ids?.includes(number) ?? true)
-      .map((paper) => shownPaper(paper, (sums.get(paper.number) ?? []).map(sumLine)));
+      .map((paper) => shownPaper(paper, sumLinesOf(paper, sums)));
   const pointed = ({ number, sentences }: Paper): Shape => {
     const own = new Set(sentences.map(({ at }) => at));
     return { is: "sentences", known: (at) => own.has(at), of: number };
@@ -152,34 +215,74 @@ export function forAndAgainst(
     check: () => new Map(),
     later: bothAgain,
   };
-  const jobs = elements.length === 0 ? [] : [job];
-  return inOneList(jobs, ([came]) => {
-    const answerOf = answersOf(jobs[0], came);
-    return {
-      papers: papers.map(({ number, document, sentences }) => {
-        const answer = answerOf(number);
-        const { value, findings } = answer;
-        const side = (name: "for" | "against") => {
-          const named = new Set(listIn(value, name));
-          const quotes = sentences.filter(({ at }) => named.has(at)).flatMap(({ at }) => quoteOf(at) ?? []);
-          // What was said for this side isn't known: a sentence was named that there isn't, and none stands.
-          const isLost = findings.some(({ code, parts }) => isFlaw(code) && parts?.includes(name));
-          return { quotes, isUnknown: quotes.length === 0 && isLost };
-        };
-        const [speakFor, against] = [side("for"), side("against")];
-        return {
-          document: document.id,
-          label: value === null || speakFor.isUnknown || against.isUnknown ? null : sideOf(value),
-          ...{ for: speakFor.quotes, against: against.quotes },
-          words: [wordOf(claim, value)].filter((one) => one !== null),
-          sums: (sums.get(number) ?? []).flatMap(({ at, parts, sum, unit }) => {
-            const from = quoteOf(at);
-            return from === null ? [] : [{ from, parts, sum, unit }];
-          }),
-          ...besideOf(answer, quoteOf, (id) => papers.find((one) => one.number === id)?.document.id ?? id),
-        };
-      }),
-      groups: jobs.map(() => asked.map(({ document }) => document.id)),
-    };
+  return { papers: asked, quoteOf, job };
+}
+
+/** What came of a paper, or of a piece of it. */
+type CameOf = { readonly answer: Answer; readonly paper: Paper; readonly asking: Asking };
+/** The sentences for a side, of all the pieces of a paper. `isUnknown`: what was said for this side isn't known, since a piece
+ *  has no usable answer or named a sentence that there isn't, and none stands. */
+function speakingFor(name: "for" | "against", pieces: readonly CameOf[]) {
+  const quotes = pieces.flatMap(({ answer, paper, asking }) => {
+    const named = new Set(listIn(answer.value, name));
+    return paper.sentences.filter(({ at }) => named.has(at)).flatMap(({ at }) => asking.quoteOf(at) ?? []);
   });
+  const isLost = pieces.some(
+    ({ answer: { value, findings } }) =>
+      value === null || findings.some(({ code, parts }) => isFlaw(code) && parts?.includes(name)),
+  );
+  return { quotes, isUnknown: quotes.length === 0 && isLost };
+}
+
+export function forAndAgainst(
+  handed: Handed,
+  input: { readonly claim: string; readonly meaning: string | null; readonly papers: readonly Document[] },
+): Made<ForAndAgainst> {
+  const [claim, meaning] = [inLine(input.claim).replace(/\.$/, ""), inLine(input.meaning ?? "")];
+  if (claim === "") throw new Error("there is no claim");
+  const isTooLarge = beyond("text", handedIn(input.papers, [claim, meaning]), TEXT_IN_PARTS);
+  if (isTooLarge !== null) return isTooLarge;
+  const reads = readOf(input.papers);
+  const sums = new Map(reads.map((read) => [read.document, sumsOf(read)] as const));
+  // A paper may be written so that its sums are longer than its sentences.
+  const addedTo = (papers: readonly Paper[]): number => lengthOf(papers.flatMap((paper) => sumLinesOf(paper, sums)));
+  const parts = !reads.some(({ sentences }) => sentences.length > 0)
+    ? []
+    : fitsOne(reads, [claim, meaning], addedTo)
+      ? [reads]
+      : partsOf(reads, [claim, meaning], sums);
+  if ("code" in parts) return parts;
+  const askings = parts.map((some) => askingOf(handed, { claim, meaning }, some, sums));
+  return inOneList(
+    askings.map(({ job }) => job),
+    (first) => {
+      const pieces = new Map<Document, CameOf[]>(reads.map(({ document }) => [document, []]));
+      for (const [n, asking] of askings.entries()) {
+        const answerOf = answersOf(asking.job, first[n]);
+        for (const paper of asking.papers)
+          pieces.get(paper.document)?.push({ answer: answerOf(paper.number), paper, asking });
+      }
+      return {
+        papers: [...pieces].map(([document, all]) => {
+          const [speakFor, against] = [speakingFor("for", all), speakingFor("against", all)];
+          const isKnown = all.length > 0 && !speakFor.isUnknown && !against.isUnknown;
+          const beside = all.map(({ answer, asking: { papers, quoteOf } }) =>
+            besideOf(answer, quoteOf, (id) => papers.find((one) => one.number === id)?.document.id ?? id),
+          );
+          return {
+            document: document.id,
+            label: isKnown ? labelBy(speakFor.quotes.length > 0, against.quotes.length > 0) : null,
+            ...{ for: speakFor.quotes, against: against.quotes },
+            words: onceEach(all.flatMap(({ answer }) => wordOf(claim, answer.value) ?? [])),
+            sums: [...(sums.get(document) ?? [])].map(([, { from, to, parts, sum, unit }]) => ({
+              ...{ from: { document: document.id, from, text: document.text.slice(from, to) }, parts, sum, unit },
+            })),
+            faults: onceEach(beside.flatMap(({ faults }) => faults)),
+            open: aiWords(beside.flatMap(({ open }) => open?.byAi ?? []).join(" ")),
+          };
+        }),
+        groups: askings.map(({ papers }) => papers.map(({ document }) => document.id)),
+      };
+    },
+  );
 }

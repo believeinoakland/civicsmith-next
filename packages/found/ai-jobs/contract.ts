@@ -230,7 +230,8 @@ export type AnotherAccount = {
   /** The documents that the AI says hold such a thing and of which a sentence stands in `finds`. One without a sentence has the
    *  fault `not_shown`, or one that says how it clashes with the answer. */
   readonly accounts: readonly string[];
-  /** The documents of which the AI said something, and, where it said anything at all, those that the claim rests on. */
+  /** The documents of which, or of every piece of which, the AI said something, and, where it said anything at all, those that
+   *  the claim rests on. */
   readonly looked: readonly string[];
   /** Those without words, and those of which, or of a piece of which, no usable answer came. One of these may stand in `accounts`
    *  too, where another piece of it has a sentence that shows something. */
