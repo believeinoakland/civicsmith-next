@@ -24,7 +24,7 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import type { SuggestedAccount, SuggestedVersionReader } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
-import { tellingTo } from "./free-words.ts";
+import { readsAllOf, tellingTo } from "./free-words.ts";
 import { sameThing } from "./legs.ts";
 import { runIn, type State, seesProject } from "./state.ts";
 import { SAID_AGAINST, SUGGESTED } from "./tables.ts";
@@ -201,6 +201,11 @@ function keptBy(
   const told = tellingTo(state, ctx)(question.value, standing(question.value, one));
   return told === null ? null : { one: told, question: question.value };
 }
+
+/** Whether the call may be told whatever words an account of which a version was made holds, and that its row is kept, as
+ *  `keptBy` has it: of any other nobody may learn from a refusal that it is. */
+export const isToldAll = (state: State, ctx: CallContext, one: Suggested): boolean =>
+  (one.taken === null || one.aside !== null) && suggestedSeen(state, ctx, one) && readsAllOf(state, ctx, one);
 
 /** Accounts of a question, or of any, no member has decided on that the call sees, or with `aside` those set aside, taken
  *  up since or not, in the order of their proposals' ids, from one on: that one may have been taken up or expunged since, and what follows it is the same. */

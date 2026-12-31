@@ -73,7 +73,8 @@ const withWords = (one: Suggested, sent: JsonValue): Suggested => {
 
 /** What tells each account of one answer to a call that sees all it names: `null` where it is an AI's own words and the
  *  call may not see all that these rest on, and to it there is none; and without why another member set it aside, which
- *  may quote them. */
+ *  may quote them. One whose name went with its version, while a hold keeps what the AI wrote beside it, is there only for
+ *  whoever may see all that this rests on. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function tellingTo(
   state: State,
@@ -87,6 +88,7 @@ export function tellingTo(
   };
   return (question, one) => {
     const { by, machine, at, sent, aside } = one;
+    if (sent.name === "" && !readsAllOf(state, ctx, one)) return null;
     const told = tells({ by, machine, at }, { proposal: plain(sent), aside }, takenHow(question, one, notesSeen));
     return told === null ? null : { ...withWords(one, told.proposal), aside: told.aside };
   };

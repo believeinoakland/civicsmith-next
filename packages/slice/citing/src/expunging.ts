@@ -24,10 +24,10 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { ofTheAi, putAgain, readsAllOf } from "./free-words.ts";
+import { ofTheAi, putAgain } from "./free-words.ts";
 import { forgetSaidOf, forgetSaidOn, keepUnderHold } from "./said.ts";
 import { actRefused, isEarlier, isLegHeld, onQuestion, runIn, State } from "./state.ts";
-import { forgetOrigins, keptSince, lineOf, type Suggested } from "./suggested.ts";
+import { forgetOrigins, isToldAll, keptSince, lineOf, type Suggested } from "./suggested.ts";
 import { PAIRED, SUGGESTED, TO_INTERPRET, UNDER_HOLD } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 import { versionNamed } from "./versions.ts";
@@ -167,7 +167,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
       // What an AI wrote there of its own bars the act where the member is told it, so that nobody is told that words went
       // which they can still read; else it stays in silence, without what a member made theirs.
       const left = kept === null ? null : ofTheAi(before, one, made === undefined);
-      if (kept !== null && left !== null && (made !== undefined || isNoted) && readsAllOf(state, ctx, one))
+      if (kept !== null && left !== null && (made !== undefined || isNoted) && isToldAll(state, ctx, one))
         return refuse(kept);
       if (left === one) continue;
       const [row] = runIn(tx, sql`SELECT * FROM ${SUGGESTED} WHERE proposal = ${one.proposal}`);

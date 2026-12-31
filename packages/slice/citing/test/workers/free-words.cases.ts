@@ -211,6 +211,7 @@ export const Cases = casesObject({
       assert.deepEqual(kept("The mayor", "Taken", "Zanzibar"), [false, false, true]);
       assert.deepEqual(await told(w, "ann", question), [["Open", "Zanzibar wrote it."]]);
       assert.deepEqual(await told(w, "ann", question, true), [["", "Zanzibar wrote it.", null]]);
+      assert.deepEqual(await told(w, "bo", question, true), [], "nothing tells him that something stays");
       w.here.hold = false;
       assert.equal(await removes(open), "accepted");
       assert.equal(await removes(), "accepted");
