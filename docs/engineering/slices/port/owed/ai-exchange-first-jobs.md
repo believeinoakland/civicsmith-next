@@ -1,6 +1,6 @@
 # The exchange in the product: the first three jobs
 
-31 December 2026, by Arch #37. **For Bob to read. Nothing of it is in the product yet, and nothing is folded.** Second draft, after the run of item [1326](../../../../harvest/rulings/1326.md): reading a rule beside a record has come in, and evidence for and against a claim has gone out until its misses are met ([the trials](ai-exchange-design.md), §17). Working from a table waits too. Tried with `gpt-6-luna`.
+31 December 2026, by Arch #37. **Approved by Bob (item [1327](../../../../harvest/rulings/1327.md)) and folded as `c101qb38a`; not built yet. **Working from a table and evidence for and against a claim have joined since** (items [1330](../../../../harvest/rulings/1330.md) and [1332](../../../../harvest/rulings/1332.md); `b7szx9` says what a member sees), so where this page says "three", read five, and what it says of those two waiting is past. What it leaves open for the builder: item [1329](../../../../harvest/rulings/1329.md).** Second draft, after the run of item [1326](../../../../harvest/rulings/1326.md): reading a rule beside a record has come in, and evidence for and against a claim has gone out until its misses are met ([the trials](ai-exchange-design.md), §17). Working from a table waits too. Tried with `gpt-6-luna`.
 
 ## 1. The jobs, and what a member sees
 

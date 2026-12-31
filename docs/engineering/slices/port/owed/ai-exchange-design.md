@@ -337,3 +337,22 @@ Of the 17:
 4. These are built and tried on stored replies first, as far as that goes. A run needs new questions and Bob's yes.
 
 **The records:** `ed700608b1e2d80ccfd13fabcd78ba72ee9fda660c7ddbee68fcff1ae13199f3`, with the digests of the questions, which are used and no longer fresh.
+
+## 18. What the mends showed (31 December 2026)
+
+`gpt-6-luna`, exchange-5, rules `trial-2`, by item [1328](../../../../harvest/rulings/1328.md): 40 new questions on invented matters. The blind answers agreed with all 20 keys for tables, and for evidence with 535 of 537 papers; one question was mended for the other two and seven papers made plainer, and somebody new answered what had changed as the keys do.
+
+| Test | First answer | At the end | The step | What was settled beforehand |
+|---|---|---|---|---|
+| `table_recipe` | 14 of 20 | 16 of 20 | What came out, beside the question: 3 mended, 1 spoiled | It joins at 16, and the step stays |
+| `hard_sides` | 14 of 20; 24 of 537 papers wrong | 14 of 20; 21 wrong, 1 in 26 | "Both" asked again: 3 papers mended, 0 spoiled | It falls short (16, and 1 in 60). The step stays for whenever the job is taken up |
+
+**Tables:** three of the four misses take the wrong one of two columns, and one only calls a column of names a note, where the recipe itself is right.
+
+**Evidence:** the arguable words are no longer what does the harm: six of the 21 wrong papers are in claims that have one. 13 are in two questions where a figure has to be taken from another and compared (signatures handed in, struck out and needed; a bill and what was paid on it). The program adds figures of one kind that stand together, and subtracts none; Luna left such papers out, or gave them as both. The six on what an owner owes are "both" even after the second asking.
+
+**What follows** (item [1330](../../../../harvest/rulings/1330.md)): tables are the fourth job. Evidence gets no further round of mends; Bob has the choice between a stronger AI and leaving it out (`q15c4wbxh`). The way of asking stays as it is until then, so that the same questions are still a fair test for another model.
+
+**The same evidence questions to `claude-haiku-5-5`,** asked alike (items [1331](../../../../harvest/rulings/1331.md), [1332](../../../../harvest/rulings/1332.md)): 17 of 20 right, and 3 of 537 papers wrong, 1 in 179. So evidence joins as the fifth job. Its three misses are papers that say nothing of the claim and were given a side; one of them Luna had wrong too. Asking "both" again mended 2 papers and spoiled none. It took the two questions with subtractions without a fault. At the other four jobs it hasn't been asked in the new way. The records of both: `3a4dd4409e1d30d8a1e9411a3b220efd81cb5667cf2944850724029d84ad464c`.
+
+**The records of Luna's run:** `9744e0d3f23b70c9ae78285c3f63a72dbdfcf9caaa453aeeb335b8c26e3b2e81`, with the digests of the questions, the briefs and the scripts. The driver's branch is `claude/arch38-exchange`.
