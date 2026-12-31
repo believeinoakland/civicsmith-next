@@ -68,3 +68,4 @@
 - 19:59 runs/land-one.sh runs in the background: list's end, PR, merge26 with ids. Then: handoff [FILL]s, PR of claude/p40-handoff, start Port #41.
 - 20:06 PORT B #21 = session_01RAN5emLqXA4pxo2NbwYpqX: ONE LINE to it when ours is merged.
 - 20:06 BOB, typed in chat to Port #40: "Prepare to refresh when ready"
+- 20:31 PORT B #21: changes one expression of ui/matter src/things.ts (n8qqnrppr step A, claude/sm-b21-places) after our landing: agreed. nq8hwq8z2 (slice/case-evidence checkHomeDetails) WITH THE CASE. lasting key all green.
