@@ -170,6 +170,7 @@ import type {
   FaceDisclosure,
   Filings,
   FilingsPage,
+  RuleOtherwise,
   TemplateNotOffered,
   TemplateRetired,
   TemplateUnknown,
@@ -551,10 +552,17 @@ export const assemblePacket: Op<
   | TooMany,
   "authored"
 > = assemblePacketImpl;
-/** Takes a packet and a version, or `null` for the latest, and answers it, with how many versions it has. */
+/** Takes a packet and a version, or `null` for the latest, and answers it, with how many versions it has; and `otherwise`,
+ *  each rule that the version speaks of whose standing on the act's day something tells otherwise that the caller may see,
+ *  and not everyone in the project of the determination (`rulesToldOtherwise` of `slice/filings`). It is told by the
+ *  caller's own sight to a member who may act in the packet's project, sees the version whole and sees the determination's
+ *  project in full. It stands in no version, file or list, moves none, and refuses nothing. Empty, it says only that
+ *  nothing is told to this call, and never that nothing disagrees. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const readPacket: Op<
   { readonly packet: string; readonly version: number | null },
-  { readonly packet: PacketShown; readonly versions: number },
+  { readonly packet: PacketShown; readonly versions: number; readonly otherwise: readonly RuleOtherwise[] },
   ArgumentsMalformed | PacketUnknown,
   "look"
 > = readPacketImpl;

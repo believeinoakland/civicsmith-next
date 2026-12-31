@@ -26,7 +26,6 @@ import {
   strong,
   subsection,
   tag,
-  thing,
   together,
   toKeep,
   type View,
@@ -53,7 +52,7 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { statingTier } from "./started.ts";
-import { blankSaid, documentWords, nameToCome, prose } from "./text-parts.ts";
+import { blankSaid, documentWords, nameToCome, prose, rulesOtherwise } from "./text-parts.ts";
 import { type Approval, shownText, type Text, type TextView, TURNED } from "./text-seen.ts";
 
 const missing = (key: Phrase): Missing => ({ missing: key });
@@ -92,17 +91,7 @@ function refused(view: TextView, action: Action, { code, sentences, blanks }: Ju
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function otherwiseTold(view: TextView): View | null {
   const rules = judgingOf(view)?.otherwise ?? [];
-  if (rules.length === 0) return null;
-  return layout(
-    "box",
-    strong(said("screen.send.rule-otherwise")),
-    list(
-      rules.map(({ norm, citedAs }) =>
-        thing({ kind: "norm", id: String(norm), name: called(citedAs), card: [called(citedAs)] }),
-      ),
-    ),
-    small(said("screen.send.rule-otherwise-says")),
-  );
+  return rulesOtherwise(rules, "screen.send.rule-otherwise", "screen.send.rule-otherwise-says");
 }
 
 /** Approving the latest version, by the member who will send it. */
