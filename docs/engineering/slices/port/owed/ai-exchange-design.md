@@ -468,7 +468,7 @@ Bob judged 18 of the questions used so far without seeing the keys. They had bee
 |---|---|---|
 | Bob | 9 | |
 | Opus | 14 | 9 |
-| Haiku | 10 | 6 |
+| Haiku | 11 | 6 |
 | Luna | 8 | 4 |
 
 With the other four questions Bob agrees with the key on 11 of 18.
