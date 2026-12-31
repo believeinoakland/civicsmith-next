@@ -1031,8 +1031,8 @@ export const readTheme: Op<
 > = readThemeImpl;
 
 /** Takes a document, and answers the themes that it, or a passage of it, is placed in or proposed for, each once, by the
- *  first placement: only of placements that the call may be told of. One that went with a passage counts, and
- *  `readTheme` tells that it went. `connectionsOf` lists no theme. Admitted to a member's session. */
+ *  first placement: only of placements that the call may be told of. After them come the themes from which something
+ *  placed of it went with a passage, as `readTheme` tells of each (`removed`). `connectionsOf` lists no theme. Admitted to a member's session. */
 // canon:a91wgz — Document
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const themesOf: Op<
