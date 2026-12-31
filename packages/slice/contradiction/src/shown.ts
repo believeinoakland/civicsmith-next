@@ -52,7 +52,8 @@ export class Stated {
     const read = await call(state.given.ops, ctx, datedFactsFor, { document });
     const stated = new Map<string, DateStated>();
     for (const fact of read.ok ? read.value : []) {
-      if (fact.stale !== undefined) continue;
+      // One that its passage was found not to give is the reading of whoever entered it, and not the document's own.
+      if (fact.stale !== undefined || fact.inText === false) continue;
       const one = { value: plain<never>(fact.value) as DateTime, of: fact.kind };
       stated.set(canonicalJson(plain(one)), one);
     }
