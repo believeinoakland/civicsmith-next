@@ -23,7 +23,7 @@ const stating = (info: string, second = ""): Uint8Array =>
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 test("a PDF's property named as its second record has it goes from its own list too, and nothing beside it", async () => {
   const file = stating(
-    "/Author (Maria Gonzalez) /Creator (Quillwright) /Title (Harbour lease) /CreationDate (D:20260102030405Z)",
+    "/Author (Maria Gonzalez) /Creator (Quillwright) /Title (Harbour lease) /Checked (M. Gonzalez) /CreationDate (D:20260102030405Z)",
     'xmp:CreateDate="2026-01-02"><dc:creator><rdf:li>M. Gonzalez</rdf:li></dc:creator><dc:title>Harbour</dc:title>',
   );
   const gone = async (...fields: string[]) => {
@@ -34,16 +34,30 @@ test("a PDF's property named as its second record has it goes from its own list 
   assert.deepEqual(await gone("creator"), ["Gonzalez"]);
   assert.deepEqual(await gone("Creator"), ["Quillwright"]);
   assert.deepEqual(await gone("CreateDate"), ["D:2026"]);
-  // Two places may name one property.
+  // Two places may name one property. What the second record alone says is looked for in the list as well (`Checked`).
   assert.deepEqual(await gone("title", "Author", "creator"), ["Gonzalez", "Harbour"]);
 });
 
-test("a name that a PDF only has within another, or gives to one of two things, refuses the copy", async () => {
+test("a PDF's property is found by its reading's name where the file has no second record", async () => {
+  const file = stating("/Author (Maria Gonzalez) /Creator (Quillwright) /CreationDate (D:20260102030405Z)");
+  const kept = async (field: string) => holds(copied(await redactFile(file, [named(field)])).bytes);
+  assert.doesNotMatch(await kept("creator"), /Gonzalez/);
+  assert.match(await kept("creator"), /Quillwright/);
+  assert.doesNotMatch(await kept("created"), /D:2026/);
+  const program = stating("/Creator (Quillwright)");
+  assert.equal(refused(await redactFile(program, [named("creator")])), "place_unknown/place_absent/0");
+});
+
+test("a word that is no name of a PDF's, and a name it gives to one of two things, refuse the copy", async () => {
   const second = 'xmp:CreatorTool="Quillwright"><dc:subject>zoning</dc:subject> the owner ';
   const file = stating("/Subject (Complaint) /Keywords (zoning)", second);
-  for (const field of ["Creator", "owner", "subject"])
+  for (const field of ["owner", "subject"])
     assert.equal(refused(await redactFile(file, [named(field)])), "place_unknown/place_absent/0", field);
-  assert.doesNotMatch(holds(copied(await redactFile(file, [named("Subject")])).bytes), /Complaint/);
+  // `Creator` is the second record's `CreatorTool`.
+  copied(await redactFile(file, [named("Creator")]));
+  const all = holds(copied(await redactFile(file, [named("Subject")])).bytes);
+  assert.doesNotMatch(all, /Complaint/);
+  assert.match(all, /zoning/);
 });
 
 test("an OpenDocument file's creator goes with its author, whom the reading calls so, and from what is embedded", async () => {
@@ -51,16 +65,23 @@ test("an OpenDocument file's creator goes with its author, whom the reading call
     "meta.xml": (s) =>
       s.replace(
         ">openpyxl</meta:initial-creator>",
-        ">Ann Petrov</meta:initial-creator><dc:creator>Lee Okafor</dc:creator>",
+        ">Ann Petrov</meta:initial-creator><dc:creator>Lee Okafor</dc:creator>" +
+          '<meta:user-defined meta:name="Author">A. Petrov</meta:user-defined>',
       ),
     "Object 1/meta.xml": (s) => s.replace("<meta:generator>", "<dc:creator>Kim Sorley</dc:creator><meta:generator>"),
   });
-  const all = holds(copied(await redactFile(file, [named("creator")])).bytes);
+  const copy = copied(await redactFile(file, [named("creator")]));
+  // That more went than one is told.
+  assert.ok(copy.leftOut.includes("hidden_words"));
+  const all = holds(copy.bytes);
   assert.doesNotMatch(all, /Petrov|Okafor|Sorley/);
   assert.match(all, /<dc:date>/);
   const one = holds(copied(await redactFile(file, [named("initial-creator")])).bytes);
   assert.doesNotMatch(one, /Petrov/);
   assert.match(one, /Okafor/);
+  const last = holds(copied(await redactFile(file, [named("lastModifiedBy")])).bytes);
+  assert.doesNotMatch(last, /Okafor|Sorley/);
+  assert.match(last, /Ann Petrov/);
 });
 
 test("an office file's author goes from its own properties and from a member's, wherever the package keeps them", async () => {
@@ -82,7 +103,9 @@ test("an office file's author goes from its own properties and from a member's, 
     "[Content_Types].xml": (s) => s.replace("/docProps/core.xml", "/about/Core.xml"),
   });
   for (const field of ["Author", "creator"]) {
-    const all = holds(copied(await redactFile(file, [named(field)])).bytes);
+    const copy = copied(await redactFile(file, [named(field)]));
+    assert.ok(copy.leftOut.includes("hidden_words"));
+    const all = holds(copy.bytes);
     assert.doesNotMatch(all, /Jane Doe|Petrov/, field);
     assert.match(all, /Okafor/);
   }

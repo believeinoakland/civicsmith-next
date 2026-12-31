@@ -849,7 +849,7 @@ async function copyOf(
   } else await forgetUnused(format, parts);
   await blackPictures(format, parts, black, marked);
   if ([...black].some((name) => !marked.has(name))) leftOut.add("drawings");
-  await removeProperties(format, parts, properties, passages);
+  await removeProperties(format, parts, properties, passages, leftOut);
   await dropParts(format, parts, strays, leftOut);
   if (telling) await clearWorkbook(format, parts, telling.isClean, leftOut);
   await dropWritten(parts, leftOut);
@@ -1248,6 +1248,7 @@ async function removeProperties(
   parts: Parts,
   asked: ReadonlyMap<number, string>,
   passages: Passages,
+  leftOut: LeftOuts,
 ): Promise<void> {
   if (!asked.size) return;
   const kind = format.startsWith("od") ? "odf" : "ooxml";
@@ -1260,8 +1261,10 @@ async function removeProperties(
       for (const p of propertiesOf(m)) {
         const those = [...asked].filter(([, field]) => isCalled(kind, p.name, field));
         if (!those.length) continue;
-        for (const [index, field] of those) {
-          if (p.name === field) found.add(index);
+        for (const [index] of those) {
+          // A place names one property: what else goes by its name is told of.
+          if (found.has(index)) leftOut.add("hidden_words");
+          found.add(index);
           for (const t of m.textsIn(p.element.open, p.element.close))
             if (visible(textOf(m, t))) passages.add(index, textOf(m, t), false);
         }
