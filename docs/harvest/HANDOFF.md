@@ -70,7 +70,7 @@ The order is Bob's, item [1255](rulings/1255.md): read it whole, it governs. Wit
 **What is left, in this order:**
 1. The test `stale-again`; readers, somebody new each time, until a reading finds nothing that weighs: it decides what a case says of a government, and who learns of what. First for them: a hidden paper can still send owners to "look again" at a duty that then reads alike, since only the preparer's session can read it; that tells of it, a little.
 2. **`nd7yzd3j9`** (`slice/renditions`, `ContainerCarried`: names of files and folders in an archive go with a case unasked): before a first case. Nobody has begun it.
-3. What of `nd3fwv4gz` is ours: what a hold kept in `slice/case-drafts` and `slice/review-copies`, by the way of `claude/sm-b20-kept`. And `n8tz6fynh` (`found/redaction`, Type 1 fonts: refused, nothing leaks).
+3. What of `nd3fwv4gz` is ours: what a hold kept in `slice/case-drafts` and `slice/review-copies`, by the way of `claude/sm-b20-kept`. `nq8hwq8z2` (`slice/case-evidence`, `checkHomeDetails` keeps marked places as sent). And `n8tz6fynh` (`found/redaction`, Type 1 fonts: refused, nothing leaks).
 4. `origin/main` in, once; types, `parse.mjs`, `canon package-keys`; then one list out of the `left.md` of `br-13c`, `br-6c`, `br-15`, `br-1300` and `br-hidden-record`, each package once, in the form of `runs/run-br-provision-out-run.mjs`.
 5. One pull request, its text from their `body.md`, its notices from their `ids-final.txt`: 33 in all. `n018fy9zm` (`slice/case-checks`: another project's paper voids a prepared case) is among them, and **isn't left past a first case prepared by a real team** (Arch). The canon entry of `slice/docket-documents` is `ks0v6g`; `nfyh20jh5` closes with it.
 
