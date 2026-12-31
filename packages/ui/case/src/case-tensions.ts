@@ -3,7 +3,7 @@
 // recomputed the same way.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { EndToldOtherwise } from "@civicsmith/slice-case-check-forms";
+import type { EndToldOtherwise, RuleToldOtherwise } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import {
@@ -165,7 +165,7 @@ function elsewhere(view: CaseView, draft: Draft, listed: readonly string[] | nul
  *  that there is one. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 function sides(view: CaseView, { conflict, unseen, end }: Conflict): View {
-  if (end !== undefined) return dutySide(view, end, unseen);
+  if (end !== undefined) return "rule" in end ? ruleSide(end, unseen) : dutySide(view, end, unseen);
   if (unseen) return layout("note", said("screen.case.side-unseen"));
   const all = candidatesRead(view);
   const read = all.find((one) => one.is === "read" && one.value.candidate === conflict);
@@ -213,6 +213,29 @@ function dutySide(view: CaseView, { leg, last }: EndToldOtherwise, unseen: boole
   );
 }
 
+/** Of a rule of which something not open to all the project tells otherwise whether it was in force or bound the office:
+ *  the rule, and where the case speaks of it. An owner who may see that reads it on the rule's own page. */
+// canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
+function ruleSide({ rule, at }: RuleToldOtherwise, unseen: boolean): View {
+  const name = said("screen.question.a-rule");
+  return layout(
+    "stack",
+    small(
+      line(
+        thing({ kind: "norm", id: String(rule), name, card: [name] }),
+        "leg" in at
+          ? said({ key: "screen.published.leg-of", values: { n: at.leg + 1 } })
+          : said(codeWord("case-drafts", "determination")),
+      ),
+    ),
+    layout("note", said(unseen ? "screen.case.side-unseen" : "screen.case.rule-otherwise")),
+  );
+}
+
+/** Whether it is of a rule by which an act is judged, which the owners may leave out while the finding stays. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+const isOfAct = ({ end }: Conflict): boolean => end !== undefined && "rule" in end && !("leg" in end.at);
+
 function conflictRow(view: CaseView, draft: Draft, one: Conflict, words: View | null): View {
   const { acknowledged, shown } = one;
   return row({
@@ -223,7 +246,9 @@ function conflictRow(view: CaseView, draft: Draft, one: Conflict, words: View | 
     says: layout(
       "stack",
       // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-      one.stated === "record_not_shown" ? layout("note", said("screen.case.points-to-source")) : null,
+      one.stated === "record_not_shown"
+        ? layout("note", said(isOfAct(one) ? "screen.case.points-to-source-rule" : "screen.case.points-to-source"))
+        : null,
       sides(view, one),
       words,
       acknowledged !== null
