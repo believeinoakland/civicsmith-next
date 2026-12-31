@@ -19,9 +19,13 @@ const LIST = [
   ["slice/plan-replies"],
   ["slice/counsel-packets", "packets"],
   ["slice/case-checks", "rule-not-shown", "own-policy"],
+  ["slice/project-stances", "no-project"],
+  ["slice/case-evidence"],
+  ["slice/case-preparation", "preparing-later"],
   ["edge/words"],
-  ["ui/action", "rule-otherwise", "send", "counsel"],
-  ["ui/matter", "plan-aside"],
+  ["ui/assets", "scrolls"],
+  ["ui/action", "rule-otherwise", "send", "counsel", "way-there"],
+  ["ui/matter", "plan-aside", "no-address"],
   ["ui/subjects", "withdrawn-provisions", "provisions"],
 ];
 const file = `${out}/state.json`, done = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};

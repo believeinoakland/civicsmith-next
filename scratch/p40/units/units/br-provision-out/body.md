@@ -57,7 +57,7 @@ Technical, by sessions of Port B, under Bob's delegation (items 208 and 243); no
 
 # Whoever approves a letter is told where something that they may see says otherwise of a rule in it (npm9805bv, on g137f4)
 
-Decided by the sessions of Port and Arch #36 under Bob's delegation (items 208, 243); none of it Bob's words. Item 1304 did the like for a published case. What the letter itself should say is not settled here, and is put to Bob.
+Decided by the sessions of Port and Arch #36 under Bob's delegation (items 208, 243); none of it Bob's words. Item 1304 did the like for a published case. The letter itself says nothing of it: Bob, in the viewer, 31 December 2026, on `qv5na3bvp`: "As recommended." (item 1318).
 
 **Built.** A letter or a filing states or names a rule by what everyone may see in the project where the act was looked into. Where a paper that not all of them may see shows that the rule had been repealed, replaced or overridden, that the vote on it was reversed, or that it didn't bind the office, a member who may see that paper is now warned before they approve the letter, with each rule it concerns. They may approve all the same. The warning stands until the letter is recorded as sent, so it also reaches a member who approved before the paper came in, and one who approves again. A member who may not see the paper gets no hint: no warning, refusal, count, or difference in the page, the file or the stamp. Of two approvers each is told by their own sight. Nothing records that anybody was warned.
 
@@ -97,7 +97,7 @@ With `nb0k0387x` met above, a repeal that only another project's paper shows no 
 - **A packet's file no longer says whether something moved.** That goes by the sight of whoever takes it out, so two members' files of one version differed, and one of them told the other of a paper kept from them. *Tradeoff:* a file doesn't say that its version is out of date. Its version and its day stay in it, and the page still tells the member. A file made before stays as it is, since none is kept.
 - **A paper that gives the act another day counts too, for letters and packets alike.** Where the rule stood on that day, by what the member may see, otherwise than on each of the days that the project's papers give, they are told. `isRuleToldOtherwise` of `slice/norm-answers` takes the events of the acts for that, not their days. It is the twin, for letters and packets, of `nts1wwfe5`, which is about cases and stays open. *Tradeoff:* where the rule stood alike on both days nothing is said of the other day, nor where such a paper shows only that the act was called off: the warning is of a rule. The words of the warning, for a letter and for a packet, say that it may be about the act's day.
 
-Whether a packet or its file should itself say that something disagrees isn't decided here: Bob's question `qv5na3bvp`, on letters, stays open, and nothing here answers it.
+Whether a packet or its file should itself say that something disagrees isn't decided here. On letters Bob has answered (`qv5na3bvp`, item 1318: a letter says nothing, and only the approving member who may see it is warned); nothing here goes against that.
 
 ## For the canon (Arch)
 
@@ -107,11 +107,52 @@ Whether a packet or its file should itself say that something disagrees isn't de
 
 Nobody. `ui/action` draws what `readPacket` answers, `slice/counsel-packets` asks `rulesToldOtherwise`, and `slice/filings`, which alone uses `isRuleToldOtherwise`, gives it events, all in this change. It stands in `docs/engineering/slices/port/owed/sm-b19-counsel.md`.
 
-Closes `nxy87nzpv`, `nb0k0387x`, `npn2recxk`, `nc0vjnr8f`, `npm9805bv`, `nhsgmck2h`, `nyr6py0q8`, `nvbjty6hx`. Of `nzt3s5hmb` the second and third report are met; it stays open for its first (the other laws of a rule's list) and its fourth (a policy that a project keeps to itself though its paper is open).
+# What a policy that one project keeps to itself says of a rule counts for nothing in any other project (the fourth report of `nzt3s5hmb`)
 
-Open since, on `substrate/datasets` (`n5ncxb1q2`): a table of a duty's acts is refused for good where a limited paper of a withdrawn provision was expunged. Nothing false is told.
+Technical, by the sessions of Port under Bob's delegation (items 208, 243); none of it Bob's words.
 
-Who must act: `slice/case-checks` alone, later: it asks `isRuleToldOtherwise` in place of its own copy of the comparison (`docs/engineering/slices/port/owed/`: `br-provision-out.md`, `sm-b19-versions.md`, `br-letter-apart.md`, `sm-b19-counsel.md`).
+A policy can be limited to projects by itself, though its paper is open or was opened since. In every other project it still counted, and nobody there may see that there is one. By its adoption or repeal of a rule another project's outcome could read firm where its own record left it open; by a later version or an override it could read "not known" where its own record was clear; and so did a leg of its case. Now an outcome and a leg read as though the policy weren't recorded. In a case, where the project's own papers tell how the rule stood and the whole record tells otherwise, the conflict with a record not shown stands beside it, as item 1304 has it.
+
+**Readings that a member meets**
+1. A policy that is limited and whose paper is open counts only in its projects. *Tradeoff:* another project may state an outcome that the open paper, read by itself, would contradict; it has to record the policy itself, or have it released or shared.
+2. In a project that may not see the rule itself no determination names it, also for a member who sees both: it is refused there as one that isn't held, as a rule whose paper is limited is already. *Tradeoff:* they have to make it in the policy's own project.
+3. A repeal or an override of which only the event is hidden still leaves the rule open, by its own letter. Unchanged.
+
+**To undo it:** the policy counts by its paper alone again; nothing is kept, so nothing has to be put right.
+
+**For the canon:** none; `jppjc8` and `8vc2p7` say it.
+
+# A table or a calculation that rests on a limited paper which was already gone (n5ncxb1q2)
+
+Technical, by the sessions of Port under Bob's delegation (items 208, 243); none of it Bob's words.
+
+Where a paper of a withdrawn provision was limited to a project and expunged, no table of that duty's acts could be made any more. It can now. The table, and every calculation on it, keeps by its id alone that the paper had gone before it was made: it is seen by whoever could see that paper as it went, and by nobody else, and doesn't go with it. Asked by the whole record which documents it is seen by, it says that they can't all be told; so a success, a case or a leg isn't told that it shows nothing of a project's own. A workbook bound to such a table is noted for the paper too.
+
+**Readings that a member meets**
+1. Whoever couldn't see that paper sees neither the table nor a calculation on it. *Tradeoff:* they aren't told that there is one; naming the paper to nobody would have told them something of it.
+2. A case that rests on such a calculation doesn't become ready, since nobody can say any more what the paper was. *Tradeoff:* it takes another calculation, one that doesn't rest on that provision.
+
+**To undo it:** such a table is refused again; those made by then are kept, and seen by nobody.
+
+**For the canon:** none.
+
+# Five flaws that the first run of the whole program showed
+
+Five flaws that the first run of the whole program with its interface showed (31 December 2026), each mended where it arose.
+
+- **ui/assets:** every box that scrolls is placed now (a member's page, the dock's body and foot, a public page, a dialog, a wide table, a graph). A label hidden for the eye in one hung from the document itself, so that on a long page all of Civicsmith could be scrolled out of sight. A small test holds it for every rule that scrolls.
+- **slice/project-stances:** a name that is no project's is absent before anything is asked of what a case opened. A screen whose address names no project is told that there is no such project; before, the program failed.
+- **ui/action:** the way to the notice of a hold on a project names the project in words, so that the screen opens.
+- **slice/case-preparation, slice/case-evidence:** no case could be prepared, since the mark of how a case stood when it was checked held when its evidence was read. It holds that no more; the acts, copies and marks behind the evidence stay in it, so an act done and undone still moves it (a mark on a photo that is made and taken back before the preparing moves nothing, since the copy is made anew then). New item `evidenceAlike` of `slice/case-evidence`. The tests let the clock go on between checking and preparing.
+- **ui/matter:** where its address names nothing, the page asks the program all the same and says that there is no such determination.
+
+Nobody must act for the new item. No migration, no op, no code or word changed.
+
+# Notices
+
+Closes `nxy87nzpv`, `nb0k0387x`, `npn2recxk`, `nc0vjnr8f`, `npm9805bv`, `nhsgmck2h`, `nyr6py0q8`, `nvbjty6hx`, `n5ncxb1q2`, `nmha458pv`, `nps9r38h1`, `nxmrxe65h`, `nr83qj4ap`, `nttrdar96`. Of `nzt3s5hmb` the second, third and fourth report are met; it stays open for its first (the other laws of a rule's list).
+
+Who must act: `slice/case-checks` alone, later: it asks `isRuleToldOtherwise` in place of its own copy of the comparison (`docs/engineering/slices/port/owed/`: `br-provision-out.md`, `sm-b19-versions.md`, `br-letter-apart.md`, `sm-b19-counsel.md`, `br-own-policy.md`).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 https://claude.ai/code/session_01RAN5en3V25993cSKvoeRtB

@@ -6,7 +6,7 @@ A policy can be limited to projects by itself, though its paper is open or was o
 
 **Readings that a member meets**
 1. A policy that is limited and whose paper is open counts only in its projects. *Tradeoff:* another project may state an outcome that the open paper, read by itself, would contradict; it has to record the policy itself, or have it released or shared.
-2. A determination in a project that may not see the rule itself states no outcome, also for a member who sees both. *Tradeoff:* they have to make it in the policy's own project.
+2. In a project that may not see the rule itself no determination names it, also for a member who sees both: it is refused there as one that isn't held, as a rule whose paper is limited is already. *Tradeoff:* they have to make it in the policy's own project.
 3. A repeal or an override of which only the event is hidden still leaves the rule open, by its own letter. Unchanged.
 
 **To undo it:** the policy counts by its paper alone again; nothing is kept, so nothing has to be put right.
