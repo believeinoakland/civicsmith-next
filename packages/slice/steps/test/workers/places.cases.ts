@@ -28,5 +28,8 @@ export const Cases = casesObject({
     const code = (given: object) => w.refused("ann", C.recordStepLook, { ...looking(step), ...given });
     assert.equal(await code({ subject: none }), "subject_refused");
     assert.equal(await code({ state: "present", result: none }), "result_unknown");
+    // Within the log's bound as it is sent, and past it with the form that it would be told by.
+    const long = at({ kind: "sheet-cell", ref: WORDS, sheet: "s".repeat(200_000), cell: "A1" });
+    assert.equal(await code({ subject: long }), "subject_refused");
   },
 });

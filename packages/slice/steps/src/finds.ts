@@ -75,12 +75,16 @@ function fits(value: unknown): boolean {
 }
 
 type Read<T> = T | null;
-/** A passage with its place as it was read, so that no words of whoever sent it are kept beside it. */
+/** A passage with its place as it was read, so that no words of whoever sent it are kept beside it. It is held to the
+ *  log's bound again, since the form that a place is told by may be longer than what was sent for it. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
-function passageOf(value: unknown): Read<{ readonly document: Id<string>; readonly extent: JsonValue }> {
+function passageOf(eyes: Eyes, value: unknown): Read<Extract<LookSubject, { readonly kind: "passage" }>> {
   if (!isObject(value) || !said(value.document)) return null;
   const read = readExtent(value.extent);
-  return read.ok ? { document: idOf(value.document), extent: plain(read.extent) } : null;
+  if (!read.ok || !eyes.thing(value.document)) return null;
+  const passage = { document: idOf(value.document), extent: plain(read.extent) };
+  const named = { kind: "passage", passage } as const;
+  return fits(named) ? named : null;
 }
 
 /** What was looked for, with its own fields alone, where the log takes it for a look on a step and the call may see what
@@ -95,10 +99,8 @@ async function subjectOf(eyes: Eyes, value: unknown): Promise<Read<LookSubject>>
       const digest = parseSha256(value.capture);
       return digest.ok && (await eyes.capture(digest.value)) ? { kind: "capture", capture: digest.value } : null;
     }
-    case "passage": {
-      const passage = passageOf(value.passage);
-      return passage !== null && eyes.thing(passage.document) ? { kind: "passage", passage } : null;
-    }
+    case "passage":
+      return passageOf(eyes, value.passage);
     case "reference":
       return said(value.reference) && said(value.document) && eyes.thing(value.document)
         ? { kind: "reference", reference: value.reference, document: idOf(value.document) }
@@ -124,10 +126,8 @@ async function resultOf(eyes: Eyes, value: unknown): Promise<Read<LookResult>> {
       const digest = parseSha256(value.capture);
       return digest.ok && (await eyes.capture(digest.value)) ? { kind: "capture", capture: digest.value } : null;
     }
-    case "passage": {
-      const passage = passageOf(value.passage);
-      return passage !== null && eyes.thing(passage.document) ? { kind: "passage", passage } : null;
-    }
+    case "passage":
+      return passageOf(eyes, value.passage);
     case "record":
       return said(value.id) && eyes.record(value.id) ? { kind: "record", id: idOf(value.id) } : null;
     default:
