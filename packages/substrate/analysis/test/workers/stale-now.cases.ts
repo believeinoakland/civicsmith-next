@@ -23,7 +23,9 @@ import {
   staleSince,
 } from "../../contract.ts";
 import {
+  capture,
   captured,
+  column,
   day,
   entity,
   event,
@@ -35,11 +37,13 @@ import {
   PROJECT_B,
   page,
   payment,
+  table,
   value,
   type World,
   world,
   wrote,
   YEAR,
+  ZONE,
 } from "./support.ts";
 
 /** A payment that a document says is final. */
@@ -124,6 +128,15 @@ const told = (w: World, id: CalculationId, of: EvidenceAsk) =>
 const STALE = [true, ["04-05"], [false]];
 const AS_MADE = [false, [], [true]];
 
+/** Whether the calculation reads as stale to each, and the days on which it was marked so by what they see. */
+const markedTo = (w: World, id: CalculationId) =>
+  readers.map((who) => [
+    value(gradeFactsOf(w.analysis, w.ctx[who], id)).status === "stale",
+    [...new Set(markedStale(w.analysis, w.ctx[who], id).map((one) => one.slice(5, 10)))],
+  ]);
+const MARKED = [true, ["04-05"]];
+const UNMARKED = [false, []];
+
 export const Cases = casesObject({
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
@@ -171,21 +184,53 @@ export const Cases = casesObject({
     const third = await payment(w, town, vendor, "$900.00", false, { source: { passage: page(letter) } }, w.ctx.ada);
     await wrote(w, sayWhetherSame, { facts: [first, second, third], same: true, reason: "One invoice." }, w.ctx.ada);
     await pass(w);
-    const marked = () =>
-      readers.map((who) => [
-        value(gradeFactsOf(w.analysis, w.ctx[who], id)).status === "stale",
-        [...new Set(markedStale(w.analysis, w.ctx[who], id).map((one) => one.slice(5, 10)))],
-      ]);
-    const [stale, none] = [
-      [true, ["04-05"]],
-      [false, []],
-    ];
-    assert.deepEqual(marked(), [stale, stale, stale, stale]);
+    assert.deepEqual(markedTo(w, id), [MARKED, MARKED, MARKED, MARKED]);
     limitedSince(w, letter);
-    assert.deepEqual(marked(), [stale, none, none, stale], "before the pass");
+    assert.deepEqual(markedTo(w, id), [MARKED, UNMARKED, UNMARKED, MARKED], "before the pass");
     await pass(w);
-    assert.deepEqual(marked(), [stale, none, none, stale]);
+    assert.deepEqual(markedTo(w, id), [MARKED, UNMARKED, UNMARKED, MARKED]);
   },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "a table that a later paper states again is told of as the one that counts to nobody who can't see that paper":
+    async (s) => {
+      const w = await world(s);
+      const valid = { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: ZONE };
+      const states = async (csv: string, on: string) => {
+        const address = capture(w, csv);
+        // Its day is the member's own word, since a finding would cite the paper, which then couldn't be limited alone.
+        const said = { standing: null, resolution: null, sourceDate: { date: day(on), reason: "Its cover says so." } };
+        const more = { vintage: { key: "paid", valid: { valid } }, capture: address, said };
+        const { key } = value(await table(w, csv, [column("k")], more)).written;
+        return { key, document: w.fakes.captures.get(address)?.document ?? "" };
+      };
+      const [first, second] = [await states("k\r\na\r\n", "2025-02-03"), await states("k\r\na\r\nb\r\n", "2025-03-03")];
+      const figures = { states: { by: "latest" } };
+      const given = {
+        question: "How many were there?",
+        terms: { counts: "what was paid", population: null, definition: null, measuresOn: null, figures },
+        period: YEAR,
+        kind: "count",
+        inputs: [first, second].map(({ key }, nth) => ({ name: `t${nth}`, ref: { table: key } })),
+        recipe: null,
+        threshold: null,
+        methodNote: null,
+        evidenceOf: [],
+        focus: null,
+      };
+      const { id } = await wrote(w, createCalculation, given);
+      w.clock.set(Date.parse("2026-04-05T10:00:00Z"));
+      // Of the very same cells, so that it is the first table, and now the later one.
+      const again = await states("k\na\n", "2025-04-03");
+      assert.equal(again.key, first.key);
+      await pass(w);
+      assert.deepEqual(markedTo(w, id), [MARKED, MARKED, MARKED, MARKED]);
+      limitedSince(w, again.document);
+      assert.deepEqual(markedTo(w, id), [MARKED, UNMARKED, UNMARKED, MARKED], "before the pass");
+      await pass(w);
+      assert.deepEqual(markedTo(w, id), [MARKED, UNMARKED, UNMARKED, MARKED]);
+    },
 
   // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
   "a calculation upon another is as made again with it, and both marks are lifted as the one above is asked anew":
