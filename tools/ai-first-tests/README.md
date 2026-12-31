@@ -226,6 +226,22 @@ tries it over a store on this machine, with the store's own code and a stand-in:
 
 ## The trial of the exchange (`exchange.ts`)
 
-Items 1312, 1314 and 1315: five tests asked by `packages/found/ai-exchange` in place of the old way, and scored by the same keys; `hard_sides` is asked twice and compared, and scored by paper too, with a table of what one asking, two and three came to. `exchange-kinds.ts` makes each question's brief, form and checks, and is never given a key; `exchange-stand-ins.ts` holds the stand-ins, which are. One ceiling holds over all its runs in one ledger, those of `--way=plain` among them, which has `trial.ts` ask the same items; **for an AI it is $0 until Bob gives leave for a run** (`ALL` in `exchange.ts`). What each brief adds, and what it can't show: `packages/found/ai-exchange/NOTES.md`.
+Items 1312, 1314 and 1315: six tests asked by `packages/found/ai-exchange` in place of the old way, and scored by the same keys; `hard_sides` is asked twice and compared, and scored by paper too, with a table of what one asking, two and three came to. `exchange-kinds.ts` makes each question's brief, form and checks, and is never given a key; `exchange-stand-ins.ts` holds the stand-ins, which are. One ceiling holds over all its runs in one ledger, those of `--way=plain` among them, which has `trial.ts` ask the same items; **for an AI it is $0 until Bob gives leave for a run** (`ALL` in `exchange.ts`). What each brief adds, and what it can't show: `packages/found/ai-exchange/NOTES.md`.
 
 **Other rules, for a run alone** (Bob, 31 December 2026: "let's try using different rules in our tests then only permanently change the rules once we have all the issues sorted out"). `--rules=<set>` of `exchange.ts` and `trial.ts` tells the AI the rules of a set of `rule-sets.ts` in place of the approved ones, whole. Such a run is for practice, so that its answers never go to the store; its record and its name hold the set, its version, and each rule that differs, old and new. Never add up results under different rules. The approved rules stay as they are in `fleet/agent`, and nothing of the product reads these sets.
+
+**What a test is built from** stands in a run's first lines and in its record (`builtFrom`): the digest of the store's material, or the name of the set that was drawn. `--material` takes the materials' files as the store gives them, and no folder. `hard_sides` is asked from the material of its version 4 alone. With `--real-ai`, `--store` has to be given.
+
+**The planned run** (not made: Bob hasn't given leave). `hard_sides` three times and the five others once, on `trial-1`, in the new way alone, one command after another, since each holds all that is left of the limit. **The limit is `ALL` in `exchange.ts`, 0 for an AI until he gives leave: in billionths of a dollar, over all four commands together.** It has to leave room for eight calls at once, each held at the most that it can cost. A new machine's ledger is begun by hand first (step 2).
+
+    canon() { node tools/canon/cli/canon.mjs "$@"; }
+    canon ai-tests material 4e02c5cf8754b0db53fcacb7ec13286a397bae59fb4db9e1c7b1d5fe2dce0599 --out "$OUT/papers.json"
+    canon ai-tests material d4ad39d60e5bc7ba2b999a3f780201649d8a434131e9ea486e29ef493e24b09f --out "$OUT/sides.json"
+    export FIRST_TESTS_ACCOUNT=$CLOUDFLARE_ACCOUNT_ID FIRST_TESTS_GATEWAY=default FIRST_TESTS_KEY_ALIAS=first-tests NODE_USE_ENV_PROXY=1
+    ask() { node --no-warnings tools/ai-first-tests/exchange.ts --material="$OUT/papers.json,$OUT/sides.json" --out="$OUT" --rules=trial-1 --store=tools/canon/cli/canon.mjs --real-ai "$@"; }
+    ask --forms=hard_sides
+    ask --forms=hard_sides
+    ask --forms=hard_sides
+    ask --forms=real_norm,hard_editions,table_recipe,investigate_no_account,investigate_account
+
+`OUT` is a folder outside the repository.

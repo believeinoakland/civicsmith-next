@@ -64,6 +64,13 @@ export function rightValues({ item, expects, kind }: Asked): Values {
     }
     case "table_recipe":
       return Object.fromEntries(ids.map((id) => [id, labels[id] ?? "leave"]));
+    case "investigate_account": {
+      const [account] = check(expects, "cites")?.quotes ?? [];
+      const told = check(expects, "says")?.words ?? [];
+      const own = sentencesOf(account?.passage ?? "", item.held.find(({ id }) => id === account?.passage)?.text ?? "");
+      const at = own.filter(({ text }) => told.some((words) => holds(text, words))).map((one) => one.at);
+      return Object.fromEntries(ids.map((id) => [id, id === "answer" ? { outcome: "answered", text: `A paper of the record tells of ${told.join(" and ")}.`, at } : id === account?.passage ? "accounts" : "nothing"]));
+    }
     default:
       return Object.fromEntries(ids.map((id) => [id, id === "answer" ? { outcome: "not_in_record", text: "", at: [] } : "nothing"]));
   }

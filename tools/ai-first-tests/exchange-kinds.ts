@@ -1,4 +1,4 @@
-// The five kinds of work of the trial of item 1312, each made for one item of its test. What a brief adds is made by code
+// The kinds of work of the trial of item 1312, each made for one item of its test. What a brief adds is made by code
 // from the item's own papers and question: nothing here is given the key (`expects`), and nothing asks which item it is. A
 // question's own words are kept, but for those on the form of the old answer, which the new form takes the place of; a
 // question that lacks the words that are to be replaced isn't asked. `NOTES.md` of `found/ai-exchange` says what each brief
@@ -515,7 +515,7 @@ export function recipeOf(item: Item, rules: RuleSet = APPROVED): Trialled {
   };
 }
 
-// ---- investigate_no_account: whether the record holds another account of what a claim rests on
+// ---- investigate_no_account, investigate_account: whether the record holds another account of what a claim rests on
 
 /** `read`: the papers that the AI read whole while it looked through the record with its tools, as it does today. */
 export function accountOf(item: Item, read: ReadonlySet<string>, rules: RuleSet = APPROVED): Trialled {
@@ -552,7 +552,7 @@ export function accountOf(item: Item, read: ReadonlySet<string>, rules: RuleSet 
   type Said = { readonly outcome: string | null; readonly text: string; readonly at: readonly string[] };
   const saidOf = (value: JsonValue | undefined): Said => value as unknown as Said;
   return {
-    name: "investigate_no_account",
+    name: item.form,
     // It was looked for before this, and no tool is offered here.
     told: swappedLine(rulesOf(item, rules, ["sorts", "numbered"]), LOOKS, SORTS),
     elements,
