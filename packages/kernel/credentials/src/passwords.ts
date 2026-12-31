@@ -4,10 +4,12 @@
 import type { MemberSecrets, NotASession, PasswordWeak } from "@civicsmith/kernel-authority";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
+import { MEMBERS_EXPOSURE } from "@civicsmith/kernel-authority";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   BrowserMark,
   Computer,
+  Device,
   PasswordConfirmer,
   PasswordWrong,
   RecoveryCode,
@@ -47,6 +49,10 @@ const SESSION_MOST = 30 * DAY;
 /** How often a session's use is written: a session used again within this time is not renewed again. On a shared computer
  *  every use is, since a minute lost of fifteen would end it under its member's hands. */
 const SESSION_GRAIN = { own: 60_000, shared: 0 } as const;
+
+/** What a session may be said to begin on. */
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+const DEVICES: readonly Device[] = ["phone", "tablet", "computer"];
 
 /** How long a browser is known that nobody signs in from: as long as a browser may keep what it holds. */
 const BROWSER_KNOWN = 400 * DAY;
@@ -160,13 +166,14 @@ export function memberSecrets(cr: Credentials): MemberSecrets {
   };
 }
 
-/** Writes a session for the member, on a computer of their own or a shared one, in the browser that presents `held`, and
+/** Writes a session for the member, on a computer of their own or a shared one, of the kind told, in the browser that presents `held`, and
  *  answers its secret, this once, with what the browser is to hold. */
 function issueSession(
   cr: Credentials,
   tx: Transaction,
   member: Actor,
   computer: Computer,
+  device: Device | null,
   held: unknown,
 ): SessionIssued {
   const id = drawHex(cr.randomness, 8) as SessionId;
@@ -175,8 +182,8 @@ function issueSession(
   const ends = cr.ahead(SESSION_IDLE[computer]);
   exec(
     tx,
-    sql`INSERT INTO ${SESSIONS} (session, digest, member, computer, issued_at, used_at, ends_at) VALUES (${id},
-      ${digestOf(session)}, ${member}, ${computer}, ${now}, ${now}, ${ends})`,
+    sql`INSERT INTO ${SESSIONS} (session, digest, member, computer, device, issued_at, used_at, ends_at) VALUES (${id},
+      ${digestOf(session)}, ${member}, ${computer}, ${device}, ${now}, ${now}, ${ends})`,
   );
   return { session, id, member, computer, ends, browser: noteBrowser(cr, tx, member, id, held) };
 }
@@ -230,7 +237,7 @@ function forgetWaysIn(cr: Credentials, tx: Transaction, member: Actor): void {
 const liveSessions = (cr: Credentials, member: string): readonly Row[] =>
   cr
     .rows(
-      sql`SELECT session, computer, issued_at, used_at FROM ${SESSIONS} WHERE member = ${member} AND ended_at IS NULL
+      sql`SELECT session, computer, device, issued_at, used_at FROM ${SESSIONS} WHERE member = ${member} AND ended_at IS NULL
         AND ends_at > ${cr.now()} ORDER BY used_at DESC, session`,
     )
     .filter((row) => !cr.issuedBefore(member, row.issued_at));
@@ -330,10 +337,12 @@ const codeDigest = (code: string): string => digestOf(code.toUpperCase().replace
 export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | null {
   return (
     // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
-    provide(ops, H.signIn, args.unknownArgs("handle", "password", "computer", "browser"), async (ctx, input) => {
+    provide(ops, H.signIn, args.unknownArgs("handle", "password", "computer", "device", "browser"), async (ctx, input) => {
       if (typeof input.handle !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
       const { computer = "shared", browser } = input;
       if (computer !== "own" && computer !== "shared") return refuse("arguments_malformed");
+      const device = input.device == null ? null : (DEVICES.find((one) => one === input.device) ?? "unknown");
+      if (device === "unknown") return refuse("arguments_malformed");
       const member = handleOf(input.handle);
       // Counted as refused before the derivation is awaited, and taken back on acceptance.
       const claimed = claim(cr, ctx, accountOf(input.handle));
@@ -347,7 +356,7 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
         // A password replaced while it was matched opens no session, which would outlive what replaced it.
         if (cr.password(member)?.hash !== kept?.hash) return refuse("sign_in_refused");
         admit(cr, tx, claimed, true);
-        return accept(issueSession(cr, tx, member, computer, browser));
+        return accept(issueSession(cr, tx, member, computer, device, browser));
       });
     }) ??
     // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
@@ -358,6 +367,7 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
         liveSessions(cr, caller.value.member).map((row) => ({
           session: row.session as SessionId,
           computer: row.computer as Computer,
+          device: (row.device ?? null) as Device | null,
           since: row.issued_at as Instant,
           used: row.used_at as Instant,
           here: row.session === caller.value.session,
@@ -520,6 +530,19 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
         sql`SELECT COUNT(*) AS n FROM ${RECOVERY_CODES} WHERE member = ${session.value.member} AND spent_at IS NULL`,
       );
       return accept({ left: Number(row?.n ?? 0) });
+    }) ??
+    // canon:btggfk — Recovery codes
+    provide(ops, H.twoHoldRecoveryCodes, args.noArgs, (ctx) => {
+      const admin = cr.administrator(ctx);
+      if (!admin.ok) return admin;
+      const holders = cr
+        .rows(sql`SELECT member FROM ${MEMBERS_EXPOSURE} WHERE administrator = 1 AND active = 1`)
+        .filter(
+          ({ member }) =>
+            cr.one(sql`SELECT digest FROM ${RECOVERY_CODES} WHERE member = ${String(member)} AND spent_at IS NULL`) !==
+            null,
+        );
+      return accept({ two: holders.length > 1 });
     }) ??
     // canon:4bdaaa — Forgot your password
     provide(ops, H.recover, args.unknownArgs("handle", "code", "password"), async (ctx, input) => {

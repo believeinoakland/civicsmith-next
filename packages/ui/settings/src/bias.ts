@@ -45,6 +45,7 @@ import {
   type BiasMemory,
   type BiasReads,
   type BiasView,
+  isInside,
   isProject,
   kindSaid,
   MOST,
@@ -198,6 +199,7 @@ const openSet = ({ memory, remember }: BiasView, set: string, key = set): View |
 
 const inForce = (view: BiasView, { lens, next }: Answer<"readLens">): View => {
   const { memory, remember } = view;
+  const inside = isInside(view);
   // canon:jbv9ws — A pin whose text cannot be produced is undetermined, never "not in force"
   if (lens.inForce === null)
     return together(
@@ -211,6 +213,9 @@ const inForce = (view: BiasView, { lens, next }: Answer<"readLens">): View => {
       ),
       waiting(view, lens.pinsNotInForce),
     );
+  if (!lens.inForce && inside === "waiting") return loading;
+  if (!lens.inForce && !inside)
+    return together(empty("screen.bias.none-seen"), waiting(view, lens.pinsNotInForce));
   // canon:q84dy1 — With nothing adopted, "no manifest was in force", never an empty lens
   if (!lens.inForce)
     return together(
@@ -247,6 +252,9 @@ const inForce = (view: BiasView, { lens, next }: Answer<"readLens">): View => {
       ),
       { means: "screen.bias.in-force-means" },
     ),
+    inside === false && lens.sets.every(({ level }) => level === "team")
+      ? layout("note", said("screen.bias.none-seen"))
+      : null,
     ...lens.sets.map((set) =>
       subsection(
         { key: "screen.bias.set-named", values: { title: set.title } },

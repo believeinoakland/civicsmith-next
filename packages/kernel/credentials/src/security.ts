@@ -237,7 +237,13 @@ export const SECURITY_ITEMS: C.SecurityItemKinds = Object.freeze([
     "since_before_counts",
   ]),
   declared<C.KeyItemCode>("signing_key_approved", "security-2", ["key_approved", "if_not_meant"]),
-  declared<C.BrowserItemCode>("browser_not_seen_before", "security-3", ["new_browser", "if_not_you"]),
+  declared<C.BrowserItemCode>("browser_not_seen_before", "security-3", [
+    "new_browser",
+    "new_phone",
+    "new_tablet",
+    "new_computer",
+    "if_not_you",
+  ]),
 ] as const);
 
 /** A run of hours in each of which the level was high, its last not over for longer than it is told. `known` is false

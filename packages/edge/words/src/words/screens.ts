@@ -4247,6 +4247,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.bias.left-out-means": {
     en: "Sentences that could not become statements, each with why. You can still write your own from them.",
   },
+  "screen.bias.left-out-yours": {
+    en: "A sentence whose words Civicsmith doesn't know may still say how to read a source. Then write it as a statement yourself, under “Sets”.",
+  },
   "screen.bias.lens": { en: "Lens" },
   "screen.bias.lens-says": {
     en: "An identifying number, so that anyone can check that they are reading the same statements.",
@@ -4273,6 +4276,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.bias.none-says": {
     en: "A case published now says that none was declared. To declare one, write a set or draft one from another organization's policy.",
   },
+  "screen.bias.none-seen": { en: "You can see no lens of this project's own." },
   "screen.bias.none-team": { en: "No lens is in force for your team." },
   "screen.bias.not-a-statement": { en: "Not a statement" },
   "screen.bias.not-in-force": { en: "Adopted, and not in force" },
@@ -4302,7 +4306,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.bias.passage": { en: "Words of the passage" },
   "screen.bias.passage-look": { en: "Find a passage" },
   "screen.bias.passage-look-means": { en: "Looks for these words in the documents your team holds." },
-  "screen.bias.passages-none": { en: "No document your team holds has these words." },
+  "screen.bias.passages-none": { en: "No document that you can see has these words." },
+  "screen.bias.passages-none-found": {
+    en: "Nothing was found in what was searched. Not all the text of your team's documents could be searched, so these words may still stand in one.",
+  },
+  "screen.bias.passages-unsearched": { en: "The text of your team's documents couldn't be searched." },
   "screen.bias.policy": { en: "The policy, in its own words" },
   "screen.bias.policy-address": { en: "Its web address (optional)" },
   "screen.bias.policy-from": { en: "Where it comes from" },
@@ -4347,6 +4355,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.bias.set-title": { en: "Name of the set" },
   "screen.bias.sets-aside-team": { en: "sets aside one of the team's" },
   "screen.bias.sets-none": { en: "No set yet." },
+  "screen.bias.sets-none-seen": { en: "You can see no set of this project's own." },
   "screen.bias.sets-project": { en: "Made for this project" },
   "screen.bias.sets-says": {
     en: "A set is a list of statements, each saying how you read one kind of source. It is in force once its words are accepted and it is adopted, for the team by an administrator, or for a project by one of its owners.",
@@ -4357,7 +4366,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Say why the change does not bear on this work. Your name and reason stay on the record. Doing the work again under the lens in force settles it too.",
   },
   "screen.bias.settled": { en: "Settled" },
-  "screen.bias.settled-none": { en: "Nothing has been settled yet." },
+  "screen.bias.settled-none": { en: "Nothing that you can see has been settled yet." },
   "screen.bias.show-offered": { en: "Read the version offered" },
   "screen.bias.show-offered-means": { en: "Shows the other version, and what can be done with it." },
   "screen.bias.show-record": { en: "Show its record" },
@@ -4897,12 +4906,14 @@ const INSIDE_SCREEN_WORDS = {
   "screen.security.credential-service-account": { en: "The service account's key, whole" },
   "screen.security.credential-token": { en: "Its token" },
   "screen.security.dates-help": { en: "At most 31 days, within the last 90." },
+  "screen.security.dates-needed": { en: "Give the first day and the last, then press “Show”." },
   "screen.security.do": { en: "What you can do" },
   "screen.security.do-hosting": {
     en: "Whoever holds the hosting account can tighten Cloudflare's own settings there.",
   },
   "screen.security.do-links": { en: "An administrator can turn off the join link or the website's key in" },
   "screen.security.do-password": { en: "A member who fears that their password is weak can change it in" },
+  "screen.security.each-hour": { en: "is sent the counts of each hour" },
   "screen.security.every-file": { en: "checks every file as it arrives" },
   "screen.security.every-file-help": {
     en: "Only a tool on your organization's own servers may do this. It is used once for each file each week.",
@@ -4973,6 +4984,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "How hard your team's Civicsmith is being tried, against its usual. Only administrators see this.",
   },
   "screen.security.sends": { en: "What it is sent" },
+  "screen.security.server-alone": {
+    en: "Give the server's name alone, with its port if it has one. Leave out the rest of the address, such as what follows a “/”.",
+  },
+  "screen.security.server-help": { en: "Only the server's name and its port count, such as logs.example.org:8088." },
   "screen.security.setting-account": { en: "Your team's Cloudflare account" },
   "screen.security.setting-container": { en: "The storage container files are checked in" },
   "screen.security.setting-endpoint": { en: "The address that collects the counts" },
@@ -5019,7 +5034,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.security.tools": { en: "Security tools" },
   "screen.security.tools-says": {
-    en: "Built in: a file scanner, which looks for viruses and other harmful code, and the safe view. You can add your organization's own tools: file scanners, tools that make safe copies of files, tools that open a file in a closed room, checks of web addresses, and a place to send the counts above.",
+    en: "Built in: a file scanner, which looks for viruses and other harmful code, and the safe view. You can add your organization's own tools: file scanners, tools that make safe copies of files, tools that open a file in a closed room, and a place to send the counts above.",
   },
   "screen.security.tor": { en: "Tor" },
   "screen.security.totals": { en: "Totals for the period" },

@@ -74,6 +74,7 @@ import {
   signIns as signInsImpl,
   signOutEverywhere as signOutEverywhereImpl,
   signOut as signOutImpl,
+  twoHoldRecoveryCodes as twoHoldRecoveryCodesImpl,
   withdrawResetLink as withdrawResetLinkImpl,
 } from "./src/handles.ts";
 import {
@@ -324,6 +325,10 @@ export type SignInPaused = "sign_in_paused";
 
 /** Whose computer a session is on, as whoever signs in says: their own, or one that others use too. */
 export type Computer = "own" | "shared";
+/** What kind of thing a session began on, as its browser said at the sign-in, and nothing finer: no make, version or
+ *  browser. It is for the member alone, to tell one of their sign-ins from another, and proves nothing. */
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+export type Device = "phone" | "tablet" | "computer";
 
 /** A session issued: its secret, answered this once, its id, whose computer it is on, when it ends unless renewed by
  *  use, and what the browser is to hold and give at the next sign-in there. */
@@ -336,8 +341,8 @@ export type SessionIssued = {
   readonly browser: BrowserMark;
 };
 
-/** Takes a handle and a password, whose computer it is (`computer`; a shared one where it is left out), and what the
- *  browser holds from an earlier sign-in (`browser`; `BrowserMark`), and issues a session for the active member they
+/** Takes a handle and a password, whose computer it is (`computer`; a shared one where it is left out), what
+ *  kind of thing it is (`device`, a `Device`; not known where it is left out or `null`), and what the browser holds from an earlier sign-in (`browser`; `BrowserMark`), and issues a session for the active member they
  *  name, or refuses alike whatever did not match; paused after too many refusals (`sign_in_paused`). A session ends when
  *  it was not used for 15 minutes on a shared computer, and for 12 hours on the member's own; and 30 days after sign-in,
  *  however much it is used. A member is told once, and nobody else is, of a browser they never signed in from
@@ -350,6 +355,7 @@ export const signIn: Op<
     readonly handle: unknown;
     readonly password: unknown;
     readonly computer?: unknown;
+    readonly device?: unknown;
     readonly browser?: unknown;
   },
   SessionIssued,
@@ -357,12 +363,13 @@ export const signIn: Op<
   "authored"
 > = signInImpl;
 
-/** One place where the caller is signed in: its session's id, whose computer it is, since when, when it was last used,
- *  to the minute, and whether it is the one that asks. It says no place, address or browser. */
+/** One place where the caller is signed in: its session's id, whose computer it is, what kind of thing, `null` where that
+ *  wasn't told, since when, when it was last used, to the minute, and whether it is the one that asks. It says no place, address or browser. */
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
 export type SignedIn = {
   readonly session: SessionId;
   readonly computer: Computer;
+  readonly device: Device | null;
   readonly since: Instant;
   readonly used: Instant;
   readonly here: boolean;
@@ -546,6 +553,16 @@ export const recoveryCodesLeft: Op<
   "look"
 > = recoveryCodesLeftImpl;
 
+/** Takes nothing, and answers whether at least two of the team's active administrators have a recovery code unspent, and
+ *  never who or how many. Admitted to an administrator's session. */
+// canon:btggfk — Recovery codes
+export const twoHoldRecoveryCodes: Op<
+  Record<never, never>,
+  { readonly two: boolean },
+  NotASession | NotAnAdministrator,
+  "look"
+> = twoHoldRecoveryCodesImpl;
+
 /** Takes a handle, one of its member's recovery codes and a new password, keeps the password, spends the code and ends
  *  the member's sessions; paused after too many refusals (`sign_in_paused`). Admitted to a caller with no
  *  credential. */
@@ -706,9 +723,9 @@ export const attemptFigures: (root: CredentialsRoot) => AttemptFiguresReader = a
 export type SecurityItemCode = "level_high" | "above_usual" | "got_through" | "since_before_counts";
 /** What an item about a signing key says: that it was approved, and what to do where that wasn't meant. */
 export type KeyItemCode = "key_approved" | "if_not_meant";
-/** What an item about a browser says: that the member's account was used from one not seen before, and what to do where
- *  that was somebody else. */
-export type BrowserItemCode = "new_browser" | "if_not_you";
+/** What an item about a browser says: that the member's account was used from one not seen before, on a phone, a tablet or
+ *  a computer where that was told, and what to do where that was somebody else. */
+export type BrowserItemCode = "new_browser" | "new_phone" | "new_tablet" | "new_computer" | "if_not_you";
 /** The kinds of item credentials puts before members. */
 export type SecurityItemKinds = readonly [ItemKind<SecurityItemCode>, ItemKind<KeyItemCode>, ItemKind<BrowserItemCode>];
 
