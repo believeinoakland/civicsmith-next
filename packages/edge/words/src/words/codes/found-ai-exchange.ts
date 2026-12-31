@@ -15,7 +15,7 @@ const UNMET = {
 
 export const aiExchange = vocabulary<Met, typeof UNMET>()({
   not_settled: "The AI says that the sources leave something open.",
-  held: "The program found a clash, and the AI holds to its answer by a sentence that it names.",
+  held: "The program found a clash, and the AI rests its answer on a sentence that it names.",
   held_against_proof: "The AI holds to its answer, and what it names doesn't show it.",
   unclear: "It can be read in two ways.",
   not_offered: "It is none of the answers that could be given.",
