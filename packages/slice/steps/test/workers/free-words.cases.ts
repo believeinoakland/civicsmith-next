@@ -231,6 +231,8 @@ export const Cases = casesObject({
       const place = { on: "project", project: TIPS } as const;
       const taking = async (work: string) => {
         const proposal = await propose(w, { propose: "step", work, place, why: WHY }, "run");
+        // Why Bo set it aside is his own, and goes with the work as he removes that.
+        await w.done("bo", C.declineStep, { proposal, reason: `${work}, but not now.` });
         const content = { propose: "step", work, place, why: "We need it." } as const;
         const taken = { uptake: "edited", content } as const;
         const { step: made } = await w.done("ann", C.acceptStep, { proposal, taken, apart: [], project: null });

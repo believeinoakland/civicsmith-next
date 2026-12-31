@@ -141,10 +141,11 @@ function wherever(state: StepsState, step: string, words: readonly string[]) {
     left: proposals.filter((row) => row.gone === 1).map((row) => String(row.proposal)),
   };
 }
-/** Takes a proposal's words, but for what an AI wrote beneath the step's own, which is kept where nobody is shown it. */
+/** Takes a proposal's words, but for what an AI wrote beneath the step's own, which is kept where nobody is shown it. Why
+ *  the member had set it aside themselves is their own, and goes. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 function leave(clearing: Clearing, one: Proposal, bundle: string | null): Judged<true, HoldInPlace | HoldUnknown> {
-  const rest = restOf(one);
+  const rest = restOf(one.asideBy?.by === clearing.by ? { ...one, reason: null } : one);
   const cleared = clear(clearing, PROPOSAL_WORDS, { proposal: one.proposal });
   if (cleared.ok && rest !== null)
     runIn(
