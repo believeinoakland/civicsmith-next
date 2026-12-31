@@ -1,0 +1,58 @@
+
+> civicsmith@ check /home/user/sm-b6-images
+> node --no-warnings tools/build-cache/src/cli.ts check found/images found/formats-pdf found/redaction found/runtime-limits found/formats-container fleet/pdf-worker slice/renditions edge/words
+
+--- @civicsmith/found-formats-pdf#test
+✖ failing tests:
+
+test at test/hostile.test.ts:201:1
+✖ forms fanned out past the page ceiling are stated over it, never expanded without end (11048.029636ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 25165824
+  - 67108864
+  
+      at TestContext.<anonymous> (file:///home/user/sm-b6-images/packages/found/formats-pdf/test/hostile.test.ts:212:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 25165824,
+    expected: 67108864,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/work.test.ts:190:1
+✖ a page whose content makes far more than its bytes is read as far as it is held, or said to be over the ceiling (572.871809ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'page-over-bound',
+  +   'images-undetermined'
+    ]
+  
+      at TestContext.<anonymous> (file:///home/user/sm-b6-images/packages/found/formats-pdf/test/work.test.ts:196:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'page-over-bound', 'images-undetermined' ],
+    expected: [ 'page-over-bound' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 192 tasks in 4.7 minutes
+  43 had passed before (0 from the shared cache, 43 from this machine's)
+  149 ran, 1 failed
+  failed: @civicsmith/found-formats-pdf#test
+  slowest: @civicsmith/found-formats-pdf#test 141 s, @civicsmith/slice-renditions#test 139 s, @civicsmith/fleet-pdf-worker#test 91 s, @civicsmith/found-redaction#test 68 s, @civicsmith/found-formats-container#test 44 s, @civicsmith/found-images#test 35 s, @civicsmith/edge-words#test 34 s, @civicsmith/substrate-people#typecheck 11 s
+  137 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798358183800.log
+ ELIFECYCLE  Command failed with exit code 1.
+exit 1

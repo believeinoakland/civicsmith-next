@@ -1,0 +1,1 @@
+PR 649 open, not merged, head 065d5c8c6, main merged in at ad953ee07. If ci fails: mend on claude/w8-question-users. Added at landing: inquiry refuses hunch_uncleared/question_over at concluding, writeVersion keeps hunches. Notices to close with 649 are in its description.

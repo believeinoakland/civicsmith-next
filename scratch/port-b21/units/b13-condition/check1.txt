@@ -1,0 +1,37 @@
+(node:27582) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b13-condition
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/obligation-forms packages/substrate/obligations
+
+--- @civicsmith/substrate-obligations#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ of one whose amount isn't known nothing is owed once the law ended before it was due, but where it was met in time that stays open (1047.82661ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ [ 'undetermined', 'amount_not_held', null ],
+  - [ [ 'discharged', null, '2026-05-31' ],
+      [ 'undetermined', 'amount_not_held', null ] ]
+      at test/workers/condition.cases.ts:274:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 38 tasks in 3.2 minutes
+  34 had passed before (0 from the shared cache, 34 from this machine's)
+  4 ran, 1 failed
+  failed: @civicsmith/substrate-obligations#test
+  slowest: @civicsmith/substrate-obligations#test 192 s
+  3 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798573567418.log
+ ELIFECYCLE  Command failed with exit code 1.

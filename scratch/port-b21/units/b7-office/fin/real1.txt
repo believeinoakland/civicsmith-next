@@ -1,0 +1,56 @@
+cl-test.ods refuse {"kind":"doc-part","ref":"Default footer","part":"styles.xml","element":"Default footer"} "Page" removal_unproven/copy_differs -> removal_unproven/still_shown 
+cl-test.ods allow {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> ok 
+cl-test.ods refuse {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> removal_unproven/still_shown 
+lo-controls.odt allow {"kind":"doc-para","ref":"¶26","para":25} "Added by the clerkand kept." ok -> ok tracked_changes,thumbnails|tracked_changes,thumbnails
+lo-openpyxl.ods refuse {"kind":"doc-part","ref":"Default footer","part":"styles.xml","element":"Default footer"} "Page" removal_unproven/copy_differs -> removal_unproven/still_shown 
+lo-openpyxl.ods refuse {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> removal_unproven/still_shown 
+lo-writer.ods refuse {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"E21"} "Ngoc Tran paid" removal_unproven/copy_differs -> removal_unproven/still_shown 
+lo-writer.ods refuse {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"E23"} "City of Oakland paid" removal_unproven/copy_differs -> removal_unproven/still_shown 
+lo-writer.ods refuse {"kind":"doc-part","ref":"Default footer","part":"styles.xml","element":"Default footer"} "Page" removal_unproven/copy_differs -> removal_unproven/still_shown 
+lo-writer.ods refuse {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> removal_unproven/still_shown 
+{
+  'cl-test.ods same ok': 9,
+  'cl-test.ods DIFF removal_unproven/copy_differs -> removal_unproven/still_shown': 2,
+  'cl-test.ods DIFF removal_unproven/copy_differs -> ok': 1,
+  'controls.docx same ok': 2,
+  'controls.docx same removal_unproven/still_shown': 1,
+  'corpus-city-workbook.xlsx same ok': 9,
+  'corpus-external-link.xlsx same ok': 7,
+  'corpus-external-link.xlsx same removal_unproven/still_shown': 2,
+  'corpus-hyperlink.xlsx same ok': 11,
+  'corpus-hyperlink.xlsx same removal_unproven/still_shown': 1,
+  'corpus-nofa-implicit-intersection.xlsx same ok': 9,
+  'corpus-nofa-implicit-intersection.xlsx same removal_unproven/still_shown': 1,
+  'corpus-nofa-implicit-intersection.xlsx same place_unknown/place_kind': 2,
+  'corpus-program-budget.xlsx same ok': 9,
+  'corpus-redistricting-evaluation.xlsx same ok': 6,
+  'corpus-redistricting-evaluation.xlsx same removal_unproven/still_shown': 3,
+  'corpus-site-list.xlsx same ok': 7,
+  'corpus-site-list.xlsx same removal_unproven/still_shown': 2,
+  'corpus-zoning-fees-iterating.xlsx same ok': 6,
+  'corpus-zoning-fees-iterating.xlsx same removal_unproven/still_shown': 3,
+  'idxexample.odt same ok': 3,
+  'lo-controls.docx same ok': 2,
+  'lo-controls.docx same removal_unproven/still_shown': 1,
+  'lo-controls.odt same ok': 1,
+  'lo-controls.odt same removal_unproven/still_shown': 1,
+  'lo-controls.odt DIFF ok -> ok': 1,
+  'lo-openpyxl.ods same ok': 8,
+  'lo-openpyxl.ods same removal_unproven/still_shown': 2,
+  'lo-openpyxl.ods DIFF removal_unproven/copy_differs -> removal_unproven/still_shown': 2,
+  'lo-openpyxl.xlsx same ok': 10,
+  'lo-openpyxl.xlsx same removal_unproven/still_shown': 2,
+  'lo-writer.ods same ok': 6,
+  'lo-writer.ods DIFF removal_unproven/copy_differs -> removal_unproven/still_shown': 4,
+  'lo-writer.ods same removal_unproven/still_shown': 2,
+  'lo-writer.xlsx same ok': 7,
+  'lo-writer.xlsx same removal_unproven/still_shown': 4,
+  'lo-writer.xlsx same place_unknown/place_kind': 1,
+  'openpyxl.xlsx same ok': 10,
+  'openpyxl.xlsx same removal_unproven/still_shown': 2,
+  'plain.docx same ok': 2,
+  'plain.docx same removal_unproven/still_shown': 1,
+  'writer.xlsx same ok': 7,
+  'writer.xlsx same removal_unproven/still_shown': 4,
+  'writer.xlsx same place_unknown/place_kind': 1
+}

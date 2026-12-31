@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/149517234607/scratchpad/p19/small-venue",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o",
+ "chains": [
+  [
+   {
+    "check": "none",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "flb2-venue",
+    "wt": "/home/user/sm-b3-venue",
+    "branch": "claude/sm-b3-venue",
+    "dir": "packages/found/jurisdictions",
+    "npm": "@civicsmith/found-jurisdictions",
+    "owed": "found/jurisdictions`",
+    "workers": true,
+    "base": "origin/claude/sm-b3-j5",
+    "name": "a profile says which of its offices a kind's venue is",
+    "mode": "a flaw mended in a finished package",
+    "title": "The kinds of action offered first for an office are those a profile brings to that office, not to one of the same name",
+    "read": "the last part of the notice `n81025sf8`, on the venue of a kind (its points 1 to 4 are met by claude/sm-b2-r5, on main, and claude/sm-b3-j5, beneath you) (`canon notices found/jurisdictions`); the entry `3c0nw4`, `ws0537`; pull request 927's description (a name never tells whose an office is); in found/jurisdictions the venue of a kind and `counterparties`, src/validate.ts and src/profiles/; `actionKindsRun` and `namesOf` in packages/slice/action/src/kinds.ts, `actionKinds` in its contract; `seededOffice`, `officeReadAs` of substrate/organisations; `levelOf` in packages/slice/action-keeping/src/for-office.ts, which compares an entry with its profile",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `n81025sf8` is this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** claude/sm-b3-j5, this session's unit before it on found/jurisdictions, which lands first; what it did stays as it is. If origin/main isn't in it as far as pull request 931, merge it in first.",
+    "task": "(Technical, decided by the session with Arch #16, items 208 and 243.) Mend the last part of `n81025sf8` as it says, and nothing of its points 1 to 4: a venue that is one of the profile's own offices names it by role and body, as its entry in `counterparties` does, and is refused if no such entry stands; slice/action puts first the kinds whose venue is the entry that the office was made from, profile and all, for the office `officeReadAs` answers; the matching by names goes. See each kind of each built-in profile: does its venue's basis say that an office listed there takes it? Where the profile's own source doesn't say so, it says none. A venue that is no office of the profile puts no kind first. How the fact merges where two profiles are active follows what the venue's other facts do. Change the least that does it: if a fact that the profile already holds tells it, use that and add none.\nTests: a row in the table that holds a profile's faults, and the case of slice/action that holds the order; no other. The packages: found/jurisdictions, slice/action; edge/words if a new fault code asks it, and users whose types ask it. \"Must act\" by package on docs/engineering/slices/port/owed/flb2-venue.md.",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `n81025sf8` if it is met whole, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date.  As long as another open pull request that changes the same files has auto-merge on, end with \"WAITS TO LAND\" and its number. The unit before it (claude/sm-b3-j5) is beneath this branch: if its pull request is not on main yet, end with \"WAITS TO LAND\" and its number.",
+    "probes": ""
+   }
+  ]
+ ]
+}
