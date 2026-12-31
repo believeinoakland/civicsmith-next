@@ -353,4 +353,6 @@ Of the 17:
 
 **What follows** (item [1330](../../../../harvest/rulings/1330.md)): tables are the fourth job. Evidence gets no further round of mends; Bob has the choice between a stronger AI and leaving it out (`q15c4wbxh`). The way of asking stays as it is until then, so that the same questions are still a fair test for another model.
 
-**The records:** `9744e0d3f23b70c9ae78285c3f63a72dbdfcf9caaa453aeeb335b8c26e3b2e81`, with the digests of the questions, the briefs and the scripts. The driver's branch is `claude/arch38-exchange`.
+**The same evidence questions to `claude-haiku-5-5`,** asked alike (items [1331](../../../../harvest/rulings/1331.md), [1332](../../../../harvest/rulings/1332.md)): 17 of 20 right, and 3 of 537 papers wrong, 1 in 179. So evidence joins as the fifth job. Its three misses are papers that say nothing of the claim and were given a side; one of them Luna had wrong too. Asking "both" again mended 2 papers and spoiled none. It took the two questions with subtractions without a fault. At the other four jobs it hasn't been asked in the new way. The records of both: `3a4dd4409e1d30d8a1e9411a3b220efd81cb5667cf2944850724029d84ad464c`.
+
+**The records of Luna's run:** `9744e0d3f23b70c9ae78285c3f63a72dbdfcf9caaa453aeeb335b8c26e3b2e81`, with the digests of the questions, the briefs and the scripts. The driver's branch is `claude/arch38-exchange`.
