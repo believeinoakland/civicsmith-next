@@ -379,7 +379,9 @@ export type NotAskedAgain = "not_asked_again";
  *    of `slice/case-evidence`), with why the case relies on it all the same, which it states for good, so a reason that
  *    begins with a web address is `text_malformed`. The case marks it "self-attested only". A capture a named member
  *    made is one like any other. It is taken only once that was asked for again (`readyEvidence`); a timestamp that
- *    waits for a day to end counts as asked, and so does an archive's copy nobody had asked for;
+ *    waits for a day to end counts as asked, and so does an archive's copy nobody had asked for. A timestamp over the
+ *    archive file that the document was cut from is enough where that file goes with the case, and nothing where it
+ *    doesn't, as where another file of it holds the text of a standard that is sold;
  *  - in a member's own matter, that nothing in the case as it was shown is about a private person the matter concerns.
  *
  *  Or takes `personFacts`: that what was found (`PersonFactFound` of `slice/case-check-forms`) and the case's own words

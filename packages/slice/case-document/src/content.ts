@@ -1301,7 +1301,11 @@ function attestation(say: Say, one: Attestation | AttestationByDay): string | It
             day: dayWords(say, one.day),
             token: one.token,
           })
-        : say("label.attested_timestamp", { authority: one.authority, at: momentWords(say, one.at), token: one.token });
+        : say("over" in one ? "label.attested_timestamp_container" : "label.attested_timestamp", {
+            authority: one.authority,
+            at: momentWords(say, one.at),
+            token: one.token,
+          });
     case "archive":
       return say("label.attested_archive", { locator: one.locator, at: momentWords(say, one.at) });
     case "project":
@@ -1440,9 +1444,9 @@ function captureLines(say: Say, version: CaseDocument["method"]["grading"], mate
     captureGrade(say, version, material),
     // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
     ...("cutFromServed" in material && material.cutFromServed ? [say("capture.cut_from_served")] : []),
-    ...(["timestamp", "archive"] as const)
-      .filter((by) => attestations.some((one) => one.by === by))
-      .map((by) => say(`capture.co_attested_${by}`)),
+    ...(["timestamp", "timestamp_container", "archive"] as const)
+      .filter((as) => attestations.some((one) => ("over" in one ? "timestamp_container" : one.by) === as))
+      .map((as) => say(`capture.co_attested_${as}`)),
     ...(lacking[0] === undefined
       ? []
       : [say(lacking.length > 1 ? "capture.self_attested_neither" : `capture.self_attested_no_${lacking[0]}`)]),

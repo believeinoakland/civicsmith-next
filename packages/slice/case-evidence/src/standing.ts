@@ -160,6 +160,25 @@ export function stampShown(
   return first(stamps.filter((one) => one.as !== "day_end" && !one.forGiven && one.asked >= may.since));
 }
 
+/** Which of those held over the archive that travels with a document a case shows of it: the first asked for, where of the
+ *  document's `own` the case shows none, or one asked for later, which would say less than is so. Never one for a coming in
+ *  that a person gave, or for the end of its day: an archive travels only where the team fetched it, and such a one would
+ *  tell that somebody gave it too. */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+export function stampOfArchive(
+  stamps: readonly Stamp[],
+  may: Parameters<typeof stampShown>[1],
+  own: Stamp | null,
+): Stamp | null {
+  if (may === "day_end") return null;
+  const first = stampShown(
+    stamps.filter((one) => one.as !== "day_end" && !one.forGiven),
+    may,
+  );
+  return first !== null && (own === null || first.asked < own.asked) ? first : null;
+}
+
 /** An instant as a case states it: the day alone where it falls on one whose hours it may not tell. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export const statedOn = <Day extends string, At extends string>(

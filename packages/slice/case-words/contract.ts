@@ -114,6 +114,7 @@ export type FixedLabel =
   | "attested_signed"
   | "attested_team"
   | "attested_timestamp"
+  | "attested_timestamp_container"
   | "attested_timestamp_day"
   | "author"
   | "bar"
@@ -609,6 +610,7 @@ export type FixedWordKey =
   // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
   | "capture.cut_from_served"
   | "capture.co_attested_timestamp"
+  | "capture.co_attested_timestamp_container"
   | "capture.co_attested_archive"
   | "capture.self_attested_no_timestamp"
   | "capture.self_attested_no_archive"

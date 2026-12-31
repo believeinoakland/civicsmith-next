@@ -322,7 +322,8 @@ export type DocumentCheck =
   // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   | "withheld_source_unexplained"
-  /** A document that a relied-on finding rests on has no timestamp, or came from an address and has no archive's copy,
+  /** A document that a relied-on finding rests on has no timestamp, of its own or of the container that travels with it,
+   *  or came from an address and has no archive's copy,
    *  and it is not said that an owner relies on it all the same, or the reason or their name is blank; or that is said
    *  of one that lacks neither, or that no relied-on finding rests on. A relied-on finding rests too on the documents of
    *  the rules stated in it. */

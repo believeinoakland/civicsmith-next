@@ -20,6 +20,7 @@ import {
 import { readObservation } from "@civicsmith/slice-content";
 import { extractOf } from "@civicsmith/slice-registers";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
+import { confirmedAs, isWithArchive } from "./confirming.ts";
 import { type Making, type Stated, thingKey } from "./making.ts";
 import { addressGiven, withoutLink } from "./quoted.ts";
 import {
@@ -68,19 +69,24 @@ export async function materialsStated(making: Making): Promise<readonly CopyMate
 
 async function materialStated(
   making: Making,
-  one: Stated,
+  held: Stated,
   /** Whether a relied-on finding rests on it; and whether it may not go as its fingerprint alone. */
   { reliedOn: isRelied, isWhole }: { readonly reliedOn: boolean; readonly isWhole: boolean },
   unfree: UnfreeTexts,
 ): Promise<CopyMaterial | null> {
-  const travels = await travelsStated(making, one, isWhole, unfree);
+  const travels = await travelsStated(making, held, isWhole, unfree);
   if (travels === null) return null;
-  making.travelling.set(one.material, travels);
+  making.travelling.set(held.material, travels);
+  const isInArchive = isWithArchive(travels);
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  const one: Stated = { ...held, confirmed: confirmedAs(held.confirmed, isInArchive) };
   // Of one that travels as its fingerprint, or by its passages, no file of its own goes along.
   const isCarried = travels.as !== "fingerprint" && travels.as !== "private_list" && travels.as !== "passages_only";
-  const isInArchive = travels.as === "whole" && travels.container !== null;
+  const overArchive = held.confirmed.overArchive?.token;
   making.files.push(
-    ...one.files.filter(({ is }) => is === "attestation" || (isCarried && (is !== "container" || isInArchive))),
+    ...one.files.filter(({ is, sha256 }) =>
+      is === "attestation" ? isInArchive || sha256 !== overArchive : isCarried && (is !== "container" || isInArchive),
+    ),
   );
   const alike = {
     sha256: one.stated,
@@ -89,8 +95,8 @@ async function materialStated(
     travels,
   };
   if (one.is === "observation") return observationStated(making, one, alike);
-  const held = await call(making.state.given.ops, making.ctx, heldDocument, { document: one.material });
-  return held.ok ? documentStated(making, one, isRelied, alike, held.value as unknown as HeldDocument) : null;
+  const read = await call(making.state.given.ops, making.ctx, heldDocument, { document: one.material });
+  return read.ok ? documentStated(making, one, isRelied, alike, read.value as unknown as HeldDocument) : null;
 }
 type Alike = Pick<Material, "sha256" | "document" | "text" | "travels">;
 

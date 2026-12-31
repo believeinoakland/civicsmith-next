@@ -351,7 +351,8 @@ export type CalculationParts =
   // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
   | { readonly on: "binding"; readonly sheet: string; readonly range: string; readonly cell: string };
 
-/** Why a timestamp does not hold: it cannot be read; it is for other bytes; it gives another time than the case states;
+/** Why a timestamp does not hold: it cannot be read; it is for other bytes than the document's or, where the case says that
+ *  it is over the container that travels with it, than that one's; it gives another time than the case states;
  *  or it is of an unnamed source's material and its own time falls on the first day that came in, or an earlier one,
  *  whatever day the case states for it, and so could tell the hour, which the case tells no one. That day is the
  *  earliest of the source's receipts, of the project's record of the material and, of an account, of its author's own

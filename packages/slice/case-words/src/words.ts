@@ -548,6 +548,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
   "capture.co_attested_timestamp":
     "Co-attested by a timestamp: an authority outside the team shows that this copy existed by then. It shows nothing of how the copy was obtained.",
+  "capture.co_attested_timestamp_container":
+    "Co-attested by a timestamp of the archive file that it was taken from, which is carried with it: an authority outside the team shows that the archive file existed by then, with all that is in it. That this file is in it, whoever opens it can see. It shows nothing of how the copy was obtained.",
   "capture.co_attested_archive": "Co-attested by a public archive, which holds a copy it took itself.",
   "capture.self_attested_no_timestamp":
     "Self-attested only: this case can show no timestamp of this copy, so when it was obtained is the team's word.",
@@ -801,6 +803,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.attested_signed": "Their signed statement: {statement}",
   "label.signature": "Signature: {signature}",
   "label.attested_timestamp": "Timestamped by {authority}, at {at}; token SHA-256 {token}",
+  "label.attested_timestamp_container":
+    "The archive file it was taken from, which is carried with it, was timestamped by {authority}, at {at}; token SHA-256 {token}",
   "label.attested_timestamp_day": "Timestamped by {authority}, on {day}; token SHA-256 {token}",
   "label.attested_archive": "Held by a public archive at {locator}, since {at}",
   "label.attested_project": "Held in the project's record since {at}",

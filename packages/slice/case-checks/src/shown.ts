@@ -8,6 +8,7 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { officeReadAs, tiesConcerning } from "@civicsmith/substrate-organisations";
 import type { Composition } from "./compose.ts";
 import { concernedBy } from "./concerned.ts";
+import { confirmedAs, isWithArchive } from "./confirming.ts";
 import type { Stated } from "./making.ts";
 import { acknowledgedAct } from "./standing.ts";
 
@@ -30,7 +31,9 @@ export function documentsShown({ making, pins }: Composition): readonly Document
   return making.reach.materials.flatMap(({ material }) => {
     const one = making.stated(material);
     if (one === null) return [];
-    const { lacking, accounts } = one.confirmed;
+    // One that waits for something isn't stated yet, and is told as it would be with its archive.
+    const travels = making.travelling.get(material);
+    const { lacking, accounts } = confirmedAs(one.confirmed, travels === undefined || isWithArchive(travels));
     const act = acts.find(({ kind, thing }) => kind === "self_attested" && thing === material);
     return [
       {

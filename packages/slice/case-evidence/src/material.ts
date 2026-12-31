@@ -259,14 +259,18 @@ function tell(
   const fromAddress = facts?.address != null;
   const grade = isObservation(material) ? null : gradeOf(capturing, ctx, material);
   const {
-    stamp: _,
+    stamps: _,
     archive,
     ...confirmed
   } = confirmedHere(
     state,
     ctx,
     draft,
-    { material, own, stated, sealed, source, fromAddress, cutFromServed: !fromAddress && around.length > 0 },
+    {
+      ...{ material, own, stated, sealed, source, fromAddress },
+      cutFromServed: !fromAddress && around.length > 0,
+      container: containerOf(travels),
+    },
     days,
     accounts,
   );
@@ -303,19 +307,19 @@ function tell(
     },
     leftOut: leftOutOf(state, draft, material),
     releases: use?.ok === true && use.value.use === "released" ? use.value.releases : [],
-    files: filesOf(material, travels, own, text, confirmed.shown),
+    files: filesOf(material, travels, own, text, confirmed),
   };
 }
 
 /** Every file a case would carry of a document: the one that travels, its text, the archive it came in, and the token
- *  of the timestamp shown. An archive's copy is named by its address, and is no file here. */
+ *  of each timestamp shown. An archive's copy is named by its address, and is no file here. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 function filesOf(
   material: Id<string>,
   travels: Carried,
   own: Sha256Hex,
   text: Sha256Hex | null,
-  shown: C.ConfirmedHere["shown"],
+  { shown, overArchive }: Pick<C.ConfirmedHere, "shown" | "overArchive">,
 ): readonly C.FileBehind[] {
   const copy = copyOf(travels);
   const container = containerOf(travels);
@@ -331,7 +335,7 @@ function filesOf(
       ? []
       : [{ sha256: text, material, is: copy === null ? ("text" as const) : ("copy_text" as const) }]),
     ...(container === null ? [] : [{ sha256: container, material, is: "container" as const }]),
-    ...shown.flatMap((one) =>
+    ...[...shown, ...(overArchive === null ? [] : [overArchive])].flatMap((one) =>
       one.by === "timestamp" ? [{ sha256: one.token, material, is: "attestation" as const }] : [],
     ),
   ];

@@ -649,16 +649,29 @@ export type MemberAttestation = { readonly by: "member"; readonly at: CaseMoment
   | { readonly credit: Credit; readonly signed: null }
 );
 
+/** A timestamp over the container that travels with a document (`Attestation`). */
+export type StampedContainer = {
+  readonly by: "timestamp";
+  readonly over: "container";
+  readonly authority: string;
+  readonly at: CaseMoment;
+  readonly token: Sha256Hex;
+};
+
 /** Who vouches for a document or observation, and how: a member; a timestamp authority; a public archive; the project,
  *  whose record holds it; or the team, by signing the case. A timestamp's file is the authority's token alone and not
  *  its whole response, which `openssl ts -token_in` reads; `token` is that file's digest. The token is over the
  *  fingerprint the material states: of a sealed one, over the text that is the digest of (`sealedOriginal`), and never
- *  the one the team holds over the original's own bytes, which holds their digest. */
+ *  the one the team holds over the original's own bytes, which holds their digest. One given with `over` is instead over the
+ *  container that travels with the document (`Travels`): that existed by then, and so did what is in it, whichever file
+ *  that is. Only a document with which one travels has such a one, so that a reader can hold the token to it. */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 // canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
 // canon:pzvs1j — An off-the-record source's material is presentable and travels whole, with its attestations
 export type Attestation =
   | MemberAttestation
   | { readonly by: "timestamp"; readonly authority: string; readonly at: CaseMoment; readonly token: Sha256Hex }
+  | StampedContainer
   | { readonly by: "archive"; readonly locator: string; readonly at: CaseMoment }
   | { readonly by: "project"; readonly at: CaseMoment }
   | { readonly by: "team" };
@@ -681,7 +694,8 @@ export type VouchedByDay = ByDay<MemberAttestation> & { readonly knowsSource: bo
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:bas156 — Published case
 // canon:pzvs1j — An off-the-record source's material is presentable and travels whole, with its attestations
-export type AttestationByDay = VouchedByDay | ByDay<Exclude<Attestation, { by: "archive" | "member" }>>;
+export type AttestationByDay =
+  VouchedByDay | ByDay<Exclude<Attestation, { by: "archive" | "member" } | StampedContainer>>;
 
 /** What a case says of a timestamp of an unnamed source's material that is earlier than any it carries: `left_out`, that
  *  the team holds one, and leaves it out because it would tell the hour; or `none`, that it holds none. Where the case
@@ -1011,7 +1025,7 @@ export type Material = {
 );
 
 /** Takes a document as the case lists it and returns which of what would vouch for its copy from outside the team the case
- *  lacks (`SelfAttested`). With none lacking the document is co-attested. */
+ *  lacks (`SelfAttested`). With none lacking the document is co-attested. A timestamp of its container counts. */
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
 export const lackingVouchers: (material: Material) => readonly ("timestamp" | "archive")[] = lackingVouchersImpl;
 

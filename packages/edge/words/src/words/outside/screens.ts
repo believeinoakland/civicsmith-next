@@ -848,6 +848,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.about-document": { en: "Where it came from, and who vouches for it" },
   "screen.published.acknowledged-by": { en: "Read by" },
   "screen.published.addressed": { en: "Whom it is addressed to, and for what" },
+  "screen.published.archive-file": { en: "That archive file, by which its timestamp can be checked" },
   "screen.published.archived": { en: "Its copy in a public archive" },
   "screen.published.area": { en: "Area of government" },
   "screen.published.author": { en: "Written by" },
@@ -1277,6 +1278,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.ties-none": { en: "none to state" },
   "screen.published.timeline": { en: "Timeline" },
   "screen.published.timeline-undated": { en: "With no date:" },
+  "screen.published.timestamp-of-archive": {
+    en: "This timestamp is of the archive file that this was taken from. It shows that the archive existed by then, with all that is in it.",
+  },
   "screen.published.title": { en: "Published case" },
   "screen.published.to-docket": { en: "Every correction and withdrawal is on its docket" },
   "screen.published.token": { en: "Its timestamp, as a file" },

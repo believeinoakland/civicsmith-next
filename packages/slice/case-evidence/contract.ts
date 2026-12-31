@@ -112,6 +112,7 @@ import type {
   EarlierTimestamp,
   HowTheyKnow,
   Material,
+  StampedContainer,
 } from "@civicsmith/slice-case-facts";
 import type { Contents, ObservationId, PieceNamed } from "@civicsmith/slice-content";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
@@ -332,8 +333,10 @@ export type DraftHere = Pick<DraftWhole, "project" | "draft" | "stands">;
 
 /** One document that a determination brings in: with the findings of the case that the determination rests on, none for
  *  one that an outcome carried to the case names alone; and, of a register's file, the passages whose rows are read, none
- *  of any other, for whoever states those rows. */
+ *  of any other, for whoever states those rows. A document that shows an act of the determination undone, by an outcome
+ *  carried to the case, is brought so too. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export type RuleEvidence = {
   readonly document: Id<string>;
@@ -617,8 +620,12 @@ export type SourceHere = Omit<Attribution, "sources"> & {
  *  to end, and when it is due, `null` for none owed; whether an archive's copy is lacking that nobody had asked for,
  *  which `readyEvidence` doesn't ask for; when it was last asked for again for this draft, `null` for never; and whether
  *  the document, which came from no address itself, was cut from an archive file that did (`cutFromServed`): an archive's
- *  copy is then that file's, shown and lacking for the document as it is for the file. A timestamp is always over the
- *  fingerprint the case states of the document, and one held over the file it was cut from alone isn't shown. */
+ *  copy is then that file's, shown and lacking for the document as it is for the file. A timestamp in `shown` is always
+ *  over the fingerprint the case states of the document, and `lacking` counts no other. One held over the archive file that
+ *  would travel with the document stands apart in `overArchive`, the first asked for, where no timestamp of the document's
+ *  own is shown or that one was asked for later; else `null`, as for any other archive that the document was cut from, for
+ *  a withheld source, and where all that is held was asked for a coming in that a person gave. The case shows it, and then
+ *  lacks no timestamp, only where that archive does travel, which `slice/case-checks` may still find otherwise. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
@@ -638,6 +645,7 @@ export type ConfirmedHere = {
   readonly archiveUnasked: boolean;
   readonly askedAgain: Instant | null;
   readonly cutFromServed: boolean;
+  readonly overArchive: StampedContainer | null;
 };
 
 /** What is covered in a document for this case: who last looked through it as it stands, `null` for nobody;
@@ -654,7 +662,7 @@ export type CoversHere = {
 };
 
 /** One file a case would carry: its digest as the text states it, and what gives it: the document or observation as it
- *  was captured, its text, the copy that travels in its place or that copy's text, a timestamp's token or an archive's
+ *  was captured, its text, the copy that travels in its place or that copy's text, a timestamp's token, of it or of the archive that travels with it, or an archive's
  *  receipt, the archive it came in; or, of a calculation, an input, its readings of identifiers or its workbook's
  *  cleaned copy. */
 export type FileBehind = { readonly sha256: Sha256Hex } & (
@@ -1013,7 +1021,9 @@ export const creditOf: (
 // asked or one that waits. One asked for in vain is `asked`, never `shown`.
 
 /** What came of making one document ready: what the case still could not show of its capture after asking again; and
- *  whether a timestamp of it `waits` to be asked for after a day has ended, which is not said why. */
+ *  whether a timestamp of it `waits` to be asked for after a day has ended, which is not said why. A timestamp isn't
+ *  lacking where one over the archive that would travel with it is shown (`overArchive`), though one of its own is asked
+ *  for all the same: the archive may come to stay behind. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 export type MadeReady = {

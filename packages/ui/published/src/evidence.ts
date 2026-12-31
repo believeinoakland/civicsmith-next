@@ -166,8 +166,10 @@ function sourceOf(facts: Held, held: Material): ViewPart {
   );
 }
 
-/** Who vouches for it, a line for each. A signed account can be taken away and checked with the document alone. */
-const vouchedBy = ({ attestations }: Material, opens: boolean): View =>
+/** Who vouches for it, a line for each. A signed account can be taken away and checked with the document alone; and a
+ *  timestamp of the archive file that it was taken from, which is said to be that, with that file. */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+const vouchedBy = ({ attestations, travels }: Material, opens: boolean): View =>
   layout(
     "stack",
     ...attestations.map((one) =>
@@ -184,7 +186,11 @@ const vouchedBy = ({ attestations }: Material, opens: boolean): View =>
               toKeep({ text: one.signed.signature, file: "account.sig", shown: false }),
             )
           : null,
+        "over" in one ? layout("small", said("screen.published.timestamp-of-archive")) : null,
         opens && "token" in one ? link(fileAt(one.token), said("screen.published.token")) : null,
+        opens && "over" in one && travels.as === "whole" && travels.container !== null
+          ? link(fileAt(travels.container), said("screen.published.archive-file"))
+          : null,
       ),
     ),
   );

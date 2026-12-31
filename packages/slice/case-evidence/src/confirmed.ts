@@ -11,7 +11,7 @@ import type * as C from "../contract.ts";
 import { type Named, standingOf } from "./credit.ts";
 import { behindOf, capturedBy, vouching } from "./reach.ts";
 import { leftOutRows } from "./said.ts";
-import { confirmStands, type Stamp, stampShown, statedOn } from "./standing.ts";
+import { confirmStands, type Stamp, stampOfArchive, stampShown, statedOn } from "./standing.ts";
 import type { State } from "./state.ts";
 import { ASKED_AGAIN, TOKEN } from "./tables.ts";
 
@@ -62,7 +62,11 @@ export function stampsOf(state: State, project: string, one: Told, held: Attesta
         dayEnded: Number(row.day_ended) === 1,
         forGiven: false,
       }));
-  return (held?.attempts ?? []).flatMap((attempt) =>
+  return stampsAmong(held?.attempts ?? []);
+}
+/** The timestamps among what was asked over one file, each with what its record tells of how it was asked for. */
+const stampsAmong = (attempts: Attestations["attempts"]): readonly Stamp[] =>
+  attempts.flatMap((attempt) =>
     attempt.kind === "timestamp" && attempt.outcome === "held"
       ? [
           {
@@ -77,7 +81,6 @@ export function stampsOf(state: State, project: string, one: Told, held: Attesta
         ]
       : [],
   );
-}
 
 /** What is known of a document as what confirms it is worked out. */
 export type Told = {
@@ -90,6 +93,8 @@ export type Told = {
   readonly fromAddress: boolean;
   /** Whether, having none itself, it was cut from an archive that came from one, whose copy is asked for instead. */
   readonly cutFromServed: boolean;
+  /** The archive file that would travel with it, by its digest; `null` for none. */
+  readonly container: Sha256Hex | null;
 };
 /** The archives a document was cut from, however far, that came from an address. */
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
@@ -98,7 +103,7 @@ export const servedAround = (state: State, id: Id<string>): readonly Id<string>[
 
 type Shown = C.ConfirmedHere & {
   /** What an owner's leaving out keeps from the case, and what is told of it, for the act that leaves it out. */
-  readonly stamp: Stamp | null;
+  readonly stamps: readonly Stamp[];
   readonly archive: { readonly at: Instant } | null;
 };
 
@@ -128,6 +133,18 @@ export function confirmedHere(
         may,
       )
     : stamp;
+  // Of all the archives it was cut from, one that doesn't travel is told of nowhere: nobody could hold a timestamp to it.
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  const itsArchive = one.container === null ? undefined : held?.carried.find((its) => its.container === one.container);
+  const overIt = isDocument && !one.source.withheld ? stampsAmong(itsArchive?.attempts ?? []) : [];
+  const archiveStamp = stampOfArchive(overIt, may, stamp);
+  const shownOver = isOut("timestamp")
+    ? stampOfArchive(
+        overIt.filter(({ at }) => !tellsHour(at)),
+        may,
+        shownStamp,
+      )
+    : archiveStamp;
   // Where the address of the first copy is left out, one that the archive made on another day tells no hour.
   // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
   const around = one.cutFromServed ? (held?.carried ?? []) : [];
@@ -221,7 +238,17 @@ export function confirmedHere(
     archiveUnasked: lacking.includes("archive_save") && held !== null && isNoneAsked(),
     askedAgain: stands === "not_asked" ? null : (last?.at ?? null),
     cutFromServed: one.cutFromServed,
-    stamp,
+    overArchive:
+      shownOver === null
+        ? null
+        : {
+            by: "timestamp",
+            over: "container",
+            authority: shownOver.authority,
+            at: statedOn(days, shownOver.at as Instant, dayOf),
+            token: shownOver.token as Sha256Hex,
+          },
+    stamps: [stamp, archiveStamp].filter((its) => its !== null),
     archive,
   };
 }

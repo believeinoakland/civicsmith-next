@@ -12,7 +12,7 @@ import { coveredText, readCopy } from "@civicsmith/slice-renditions";
 import { calculationForCase } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
 import { archiveOf, ownDigest, textCopy, textOfCase } from "./material.ts";
-import { isObservation } from "./reach.ts";
+import { behindOf, isObservation } from "./reach.ts";
 import { positionIn, type State } from "./state.ts";
 import { TOKEN } from "./tables.ts";
 import { accept, rangeOf, refuse, toBytes, utf8 } from "./values.ts";
@@ -102,12 +102,17 @@ export async function bytesIn(state: State, ctx: CallContext, file: C.FileBehind
 const projectsOf = (state: State, ctx: CallContext): readonly string[] =>
   state.given.everyProject().filter((project) => positionIn(state, ctx, project) !== null);
 
-/** A timestamp's token: the team's own over the file, or one kept here over a sealed fingerprint. */
+/** A timestamp's token: the team's own over the file, or over an archive that it was cut from, or one kept here over a
+ *  sealed fingerprint. */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 function token(state: State, ctx: CallContext, material: Id<string>, digest: Sha256Hex, range: Range): Answer {
   const own = ownDigest(state, ctx, material);
   if (own === null) return refuse("file_absent");
-  const held = timestampToken(state.given.attesting, ctx, own, digest);
-  if (held.ok) return rangeOf(held.value, range);
+  const over = [own, ...behindOf(state, material, "unpacked").map((archive) => ownDigest(state, ctx, archive))];
+  for (const capture of over) {
+    const held = capture === null ? null : timestampToken(state.given.attesting, ctx, capture, digest);
+    if (held?.ok) return rangeOf(held.value, range);
+  }
   for (const project of projectsOf(state, ctx)) {
     const [row] = state.rows(
       project,
