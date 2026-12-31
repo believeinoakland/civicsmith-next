@@ -198,7 +198,7 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 - **No sign that Luna judges better.** 28 of the old way's 33 faults are of kinds that the program now takes over: copying, identical sentences, columns, numbers. `hard_sides`, where judgment alone counts, isn't better (15 of 20 before, 18 of 30 now); why, see below.
 - The questions were known to whoever made the design; ten a test are few; and in `investigate_no_account` the right answer is always "none", to which brief and check lean. `investigate_account` has to be asked beside it.
 
-**Proposed, not decided:**
+**1 to 3 are decided by Bob (item [1314](../../../../harvest/rulings/1314.md)), and go before §5 to §7; 4 and 5 are proposed:**
 1. Code puts right what it can prove and mend; only what it can prove, but not mend, goes back.
 2. A doubt that no code can prove sends nothing back as a fact, changes no choice, and isn't shown to a member. If a look is tried again, then on `hard_sides` alone, with the question and the meaning of the labels before it, its doubt put as a question ("If your answer is right, keep it"), and another AI beside the same one.
 3. "Not settled" never takes the place of a written answer. It stands beside it.
@@ -211,6 +211,6 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 - **In both ways** Luna misses some papers that speak for *and* against, and one firm that doesn't fit a claim about many.
 - **One question is arguable:** it doesn't say whether a cost that is paid back in full is a cost.
 
-*Proposed, each new word for Bob's yes:* (a) the claim and the labels' meaning before the papers and again after them, with the lost line back; (b) sentences numbered, and for each paper two lists asked for, those for the claim and those against, from which code makes the label; (c) "one case that doesn't fit a claim about many speaks against it"; (d) the arguable question mended. It is scored by paper too: at 2.6% wrong by paper about half of such questions fail, so ten questions can't show whether a change helps.
+*Proposed; the words, and those of sending back, wait for Bob's yes in the viewer (`qhjhqt2se`):* (a) the claim and the labels' meaning before the papers and again after them, with the lost line back; (b) sentences numbered, and for each paper two lists asked for, those for the claim and those against, from which code makes the label; (c) "one case that doesn't fit a claim about many speaks against it"; (d) the arguable question mended. It is scored by paper too: at 2.6% wrong by paper about half of such questions fail, so ten questions can't show whether a change helps.
 
 **The records** are in the tests' store (`canon ai-tests material <digest> --out <file>`; each has a README): run 1 `a73d0c9b0422d2827c08e0f9f801d27106d9d154d2d30d4a081dc92796138af5`, run 3 `b79be40f278e4ee4124e586d5e9b0c372ba44ca732506f40de0e7fe86caa3e91`, run 5 `e2da6abd6302773d58208f2855a8f7d061eaee1d2d57ea3810d9ec0d45d66d82`, the old way `0fb13bcab3a011e13961953a0f461b74ce2fc5a243b38800e4955558434c39a1`, notes, figures and scripts `706e5bbcd208a51ac64263ff2f15dbf97768cdfc1d5885b2b8ad6f8d473fd73d`.
