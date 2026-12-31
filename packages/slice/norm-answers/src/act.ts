@@ -76,20 +76,22 @@ function isOff(state: State, event: Event, counts: ReadonlySet<string>): boolean
   return offs === null || offReadBy(offs, (by) => counts.has(by));
 }
 
-/** The act's days in a project, read in `zone`, that of the list's place. A day that a machine read and nobody checked is
- *  not known, and so the act's days aren't. */
+/** The act's days in a project, read in `zone`, that of the list's place; or by other documents than those that count
+ *  there, where `counts` says which. A day that a machine read and nobody checked is not known, and so the act's days
+ *  aren't. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 export function actHeld(
   state: State,
   within: CallContext | null,
   { project, event }: { readonly project: string; readonly event: string },
   zone: string,
+  counts = (documents: readonly string[]): boolean => allCount(state, within, project, documents),
 ): ActHeld {
   const read = eventHeld(state, event);
   if (!read.ok) return { days: null, off: false, shownBy: [], documents: [] };
   const each = read.value.attestations.flatMap((attestation) => {
     const rests = restingOn(state, attestation, zone);
-    return rests !== null && allCount(state, within, project, rests.documents) ? [{ attestation, ...rests }] : [];
+    return rests !== null && counts(rests.documents) ? [{ attestation, ...rests }] : [];
   });
   const documents = [...new Set(each.flatMap((one) => one.documents))].sort();
   if (isOff(state, read.value, new Set(each.map(({ attestation }) => attestation.id))))

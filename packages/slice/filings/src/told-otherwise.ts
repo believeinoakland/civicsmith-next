@@ -2,7 +2,7 @@
 // they stood, and not everyone may see it in the project in which that was determined. It is judged by that member's own
 // sight, told to them alone before the text or the packet leaves, and kept nowhere: no refusal, basis, item, stamp or file
 // turns on it.
-import { actsHere, isRuleToldOtherwise } from "@civicsmith/slice-norm-answers";
+import { isRuleToldOtherwise } from "@civicsmith/slice-norm-answers";
 import { gate } from "@civicsmith/slice-project-stances";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
@@ -29,22 +29,21 @@ function spokenOf(state: State, ctx: Eyes["ctx"], { text, version }: VersionOf):
     ),
   ];
 }
-/** Whether something that the call sees tells otherwise how a rule stood on the days of the act it is set beside. It is
- *  asked only for one who sees that determination's project in full, by taking part or as an administrator: to one whom a
- *  published case alone lets in, a paper of the project's that they lack would read as one that says otherwise, and so be
- *  told of. */
+/** Whether something that the call sees tells otherwise how a rule stood on the days of the act it is set beside, or gives
+ *  that act a day on which it stood otherwise. It is asked only for one who sees that determination's project in full, by
+ *  taking part or as an administrator: to one whom a published case alone lets in, a paper of the project's that they lack
+ *  would read as one that says otherwise, and so be told of. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function isOtherwise(state: State, ctx: Eyes["ctx"], { determination, norm, portion }: Of): boolean {
   const { answers, stances } = state.given;
   const held = determinationRead(state, ctx, determination);
-  if (held === null || held.act.event === null) return false;
+  if (held === null) return false;
   if (!held.norms.some((one) => one.norm === norm && one.portion === portion)) return false;
   const { project, act } = held;
+  if (act.event === null) return false;
   const place = gate(stances, ctx, project);
   if (!place.ok || place.value.reads === "opened") return false;
-  const [here] = actsHere(answers, [{ project, event: held.act.event }], ctx);
-  const days = here?.days ?? null;
-  return days !== null && isRuleToldOtherwise(answers, ctx, { project, norm, portion, office: act.office }, [days]);
+  return isRuleToldOtherwise(answers, ctx, { project, norm, portion, office: act.office }, [act.event]);
 }
 /** What a member who may approve a text is told of its rules before they do; nothing to anybody else, and nothing of one
  *  that is sent. */

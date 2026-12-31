@@ -1,6 +1,7 @@
 // Whether a call sees something by which a rule stood otherwise on the days of an act than a project's own papers tell:
 // that it was in force, this version of it and not another, or overridden; and that it bound the office. Both are asked of
-// the rule's own owners, in two sights and day by day. It is no outcome, and moves none.
+// the rule's own owners, in two sights and day by day, and on the days that a paper which the call sees gives the act
+// besides. It is no outcome, and moves none.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -14,9 +15,11 @@ import {
 } from "@civicsmith/substrate-norm-binding";
 import { inForce, inForceTurns, type NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { actHeld } from "./act.ts";
+import { allSeen } from "./counts.ts";
 import { officeNow } from "./spelling.ts";
 import { State } from "./state.ts";
-import { isOutside } from "./then.ts";
+import { isOutside, zoneOf } from "./then.ts";
 
 type Rule = Parameters<typeof C.isRuleToldOtherwise>[2];
 /** How a rule stood to a sight on a day, each `null` where that isn't known. */
@@ -78,12 +81,26 @@ function turnsTo(state: State, sight: CallContext, rule: Rule): readonly Pick<Bi
 
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-export const isRuleToldOtherwise: typeof C.isRuleToldOtherwise = (handle, ctx, given, acts) => {
-  const state = State.of(handle);
+export const isRuleToldOtherwise: typeof C.isRuleToldOtherwise = (handle, ctx, given, events) => {
+  const state = State.of(handle).during(ctx);
+  const zone = zoneOf(state);
+  if (zone === null) return false;
   const rule = { ...given, office: officeNow(state, given.office) };
   const own = ownSight(state, rule.project);
   const turns = [own, ctx].flatMap((sight) => turnsTo(state, sight, rule));
-  return [...new Set(acts.flatMap((act) => daysToAsk(act, turns)))].some((day) =>
-    isOtherwise(stoodTo(state, own, rule, day), stoodTo(state, ctx, rule, day)),
-  );
+  return events.some((event) => {
+    const act = { project: rule.project, event };
+    const here = actHeld(state, ctx, act, zone).days;
+    if (here === null) return false;
+    const days = daysToAsk(here, turns);
+    const stood = days.map((day) => stoodTo(state, own, rule, day));
+    if (stood.some((one, n) => isOtherwise(one, stoodTo(state, ctx, rule, days[n] as string)))) return true;
+    // A paper that the call sees may give the act another day, on which the rule stood as on none of the project's.
+    const seen = actHeld(state, ctx, act, zone, (documents) => allSeen(state, ctx, documents)).days;
+    const others = seen === null ? [] : daysToAsk(seen, turns).filter((day) => !days.includes(day));
+    return others.some((day) => {
+      const there = stoodTo(state, ctx, rule, day);
+      return stood.every((one) => isOtherwise(one, there));
+    });
+  });
 };

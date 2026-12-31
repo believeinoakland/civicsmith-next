@@ -13,13 +13,17 @@ export const isElsewhere = ({ given: { record, stances } }: State, project: stri
   !openToAll(stances, idOf(document)) && wholeRestriction(record, idOf(document))?.includes(idOf(project)) !== true;
 /** Whether a document is held and in use, and every member may see it, or it is limited to projects of which this is one. */
 const isOf = (state: State, within: CallContext | null, project: string, document: string): boolean =>
-  onceIn(state, within, `held counts ${project} ${document}`, () => {
-    const { record, text, whole } = state.given;
-    const id = idOf(document);
-    if (!heldAndVisible(record, whole(), id).ok) return false;
-    if (textsHeld(text, whole(), [id])[0] === "held") return false;
-    return !isElsewhere(state, project, document);
-  });
+  onceIn(
+    state,
+    within,
+    `held counts ${project} ${document}`,
+    () => isInUse(state, document) && !isElsewhere(state, project, document),
+  );
+/** Whether a document is held and in use, and none of its text is held back. */
+function isInUse({ given: { record, text, whole } }: State, document: string): boolean {
+  const id = idOf(document);
+  return heldAndVisible(record, whole(), id).ok && textsHeld(text, whole(), [id])[0] !== "held";
+}
 /** Whether a document counts in a project: it is of it, as above, and may go where the outcome is to be told, where that
  *  is asked. What another project's limit is, or that there is one, is told to nobody. */
 export const countsHere = (state: State, within: CallContext | null, project: string, document: string): boolean =>
@@ -69,6 +73,10 @@ export function toldOf(state: State, { ctx, gate }: Eyes, documents: Iterable<st
 /** Whether a call sees a thing that is held. */
 export const isSeen = (state: State, ctx: CallContext, thing: string): boolean =>
   thingsSeen(state.given.stances, ctx, [idOf(thing)])[0] === "seen";
+/** Whether a thing that rests on several documents, or on none, would count if all that a call sees did: what the call
+ *  alone is told of the papers that a project's outcomes leave aside (`told-otherwise.ts`). */
+export const allSeen = (state: State, ctx: CallContext, documents: readonly string[]): boolean =>
+  documents.every((document) => isInUse(state, document) && isSeen(state, ctx, document));
 /** Whether a call that a published case let in may be given a member's words. */
 export const tellsWords = (state: State, { gate }: Eyes, act: string): boolean =>
   gate.reads === "opened" && tellsOfSource(state.given.stances, gate.project as Id<string>, act, []);
