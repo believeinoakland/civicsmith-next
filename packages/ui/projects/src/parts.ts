@@ -42,6 +42,11 @@ export const FIND = "/app/find";
 /** The address of `ui/subjects`' screen where a calculation begins, and what is proposed in analysis stands (its contract
  *  states it). */
 export const CALCULATION = "/app/calculation";
+/** The address of `ui/subjects`' screen that lists the rules held and those proposed for no project; and its address parts
+ *  of the list with what was proposed for one, and of an office's power (its contract states them). */
+export const STANDARD = "/app/standard";
+export const STANDARD_OF = ["app", "standard", ":subject"] as const;
+export const POWER = ["app", "power", ":subject"] as const;
 /** The address parts of `ui/ai`'s screen of a project's AI (its contract states it). */
 export const PROJECT_AI = ["app", "project-ai", ":subject"] as const;
 
