@@ -4,9 +4,10 @@ A paper was limited to projects A and B, and was expunged. Ann, in A alone, has 
 
 - `app/plane` (`src/named.ts`): a limited document that is held no more is named among the `things` of an answer's words, in place of a row for each project it was limited to.
 - `slice/assistant` (`seeing`, `src/read.ts`): such a document is let through where `thingsSeen` answers `gone`, which says that the call could see it as it went: it sees one of its projects, and none of them is kept from it. The contract's rule says so.
-- `slice/assistant` (`findsIn`, `src/finds.ts`): an AI may not name such a paper as what it found.
+- `slice/assistant` (`findsIn`, `src/finds.ts`): an AI may still not name such a paper as what it found.
+- `slice/run-kinds` (`WordsOf`): its comment says that such a document stands among the things; nothing else of that contract changed.
 
-Nothing of the exchange with an AI is in it, nor any table, migration, code or form of a contract.
+Nothing of the exchange with an AI is in it, nor any table, migration, refusal code or type of a contract.
 
 ## Rulings
 1. **A document among the `documents` is judged as before, and one among the `things` may be gone.** What was held as it was read stands among the documents, and stays hidden from everybody once it is gone. One removed within the last hour stands among both, and is refused by the first. _Tradeoff:_ the two lists now mean different things for a document, which the contract's rule says.
@@ -23,10 +24,10 @@ Rows kept before this stay as they are.
 No canon text for Arch.
 
 ## Notices
-Closed: `n7dwgtf13`, `nbtmhyvq1`.
+Closed: `n7dwgtf13`, `nbtmhyvq1`. None stands in their place for a rule: the acts that remove a bundle of the record are those on a document, an account and a question, and none removes a rule, so nobody can meet it (ruling 4).
 
 ## Tested
-The types of both packages. New, `test/gone-paper.test.ts` of `slice/assistant`, three cases in a file of their own: who is told of a use and of a proposal that rest on the paper (members of one project and of the other, of neither, each project's own sight, a run over a project and over the record, and an AI with and without one of the projects kept from it); a paper, and an account, held as they were read and gone since stay hidden, in one run beside the same paper that was gone; and what an AI may name as found.
+The types of `slice/run-kinds`, `slice/assistant` and `app/plane`, and the suites of the last two; that of `slice/run-kinds`, where a comment alone changed, is left to ci. New, `test/gone-paper.test.ts` of `slice/assistant`, three cases in a file of their own: who is told of a use and of a proposal that rest on the paper (members of one project and of the other, of neither, each project's own sight, a run over a project and over the record, and an AI with and without one of the projects kept from it); a paper, and an account, held as they were read and gone since stay hidden, in one run beside the same paper that was gone; and what an AI may name as found.
 
 Old cases changed, `test/named.test.ts` of `app/plane`: a gone limited paper is expected among the `things` and no longer as rows of `work`, by a table's key, outright and just removed; and the gone rule is limited to two projects there, so that each being kept is still proven.
 
