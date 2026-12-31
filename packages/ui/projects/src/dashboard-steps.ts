@@ -31,6 +31,7 @@ import {
   asked,
   courtBefore,
   courtBeforeAny,
+  daysWritten,
   documentAmong,
   joined,
   line,
@@ -313,7 +314,7 @@ const MOVE = {
 } as const;
 
 /** What an item says, in its kind's words; that something is the assistant's or a check's stands with it. */
-function wordsOf(item: Item): View {
+function wordsOf({ liking: { language } }: DashboardView, item: Item): View {
   const words = itemKindWords({ name: item.kind, says: [] });
   const says = words?.says(item.summary.code) ?? null;
   const { deadline, detail, subject, summary } = item;
@@ -325,9 +326,9 @@ function wordsOf(item: Item): View {
     space,
     says === null
       ? said(words?.name ?? "screen.project-dashboard.something")
-      : said({ key: says, values: item.summary.values }),
+      : said({ key: says, values: daysWritten(summary.values, language) }),
     // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
-    stands === null ? null : layout("small", said({ key: stands, values: detail.values })),
+    stands === null ? null : layout("small", said({ key: stands, values: daysWritten(detail.values, language) })),
     // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
     summary.code === "owner_removal" && (reason === null || typeof reason === "string") ? reasonGiven(reason) : null,
     layout(
@@ -352,7 +353,7 @@ const stepOf = (view: DashboardView, project: string, item: Item): NextStep => {
   const acts = actsOf(view, project, item);
   const isCompared = view.memory.comparing?.item === item.id;
   return {
-    words: together(wordsOf(item), isCompared ? choosing(view) : null),
+    words: together(wordsOf(view, item), isCompared ? choosing(view) : null),
     act: layout("acts", acts, openIt(whereOf(project, item))),
   };
 };

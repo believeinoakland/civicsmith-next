@@ -255,8 +255,11 @@ export const established = (view: ObjectiveView): View =>
                 row({
                   key: "objective",
                   mark: withIcon("status"),
-                  words: scopeSaid(view, work.objective) ?? said("screen.objective.about-none"),
-                  beneath: byAndWhen(work.objective),
+                  words: wordsOf(work.objective.statement),
+                  beneath: line(
+                    scopeSaid(view, work.objective) ?? said("screen.objective.about-none"),
+                    byAndWhen(work.objective),
+                  ),
                   says: work.objective.why === null ? null : wordsOf(work.objective.why),
                 }),
               ),

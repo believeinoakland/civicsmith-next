@@ -62,8 +62,15 @@ type Reads = {
   /** The one the address names, with its documents, by which they are called. */
   readonly one: { readonly given: One; readonly each: readonly Reading<Answer<"heldDocument">>[] };
   readonly court: Answer<"courtNotice">;
+  /** The themes that hold the name being written for a new one, asked only then. */
+  readonly alike?: Answer<"themes">;
 };
-type Memory = { readonly words: string; readonly turned: Turned };
+type Memory = {
+  readonly words: string;
+  readonly turned: Turned;
+  /** The name of a theme being declared, as the member last paused on it. */
+  readonly naming: string;
+};
 type ThemesView = ScreenView<Reads, Memory>;
 
 const PAGE = 20;
@@ -73,12 +80,18 @@ const SHOWN = 500;
 /** The most documents asked for by their ids to say what they are called. */
 const NAMED = 100;
 
-const asks = ({ subject }: Address, { words, turned }: Memory) => ({
+/** A name as it is compared: neither its case nor its spaces tell two themes apart. */
+const plain = (name: string): string => name.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+
+const asks = ({ subject }: Address, { words, turned, naming }: Memory) => ({
   ...(subject === null
     ? {
         listed: each(look(OPS.themes, { words: orNull(words), after: pageAt(turned), limit: PAGE }), ({ items }) =>
           items.map(({ id }) => look(OPS.readTheme, { theme: id, limit: COUNTED })),
         ),
+        ...(plain(naming) !== "" && {
+          alike: look(OPS.themes, { words: plain(naming), after: null, limit: SHOWN }),
+        }),
         court: look(OPS.courtNotice, {}),
       }
     : {
@@ -123,9 +136,33 @@ const countsOf = (read: Reading<One> | undefined): View | null => {
 
 const DECLARE: typeof OPS.declareTheme.name = "declare_theme";
 
+/** The themes that have the very name being written for a new one, each with its test: it refuses nothing. */
+// canon:s58h2s — Themes
+function namesakes({ memory, readings }: ThemesView): View | null {
+  const alike = asked(readings.alike);
+  const all = alike.is === "read" ? alike.value.items.filter(({ name }) => plain(name) === plain(memory.naming)) : [];
+  return all.length === 0
+    ? null
+    : together(
+        layout("note", said("screen.themes.same-name")),
+        layout(
+          "sheet",
+          ...all.map((theme) =>
+            row({
+              key: `same-${theme.id}`,
+              mark: withIcon("connection"),
+              words: together(themeNamed(theme), paragraph(testOf(theme))),
+              beneath: declaredBy(theme),
+            }),
+          ),
+        ),
+      );
+}
+
 /** Declaring a theme, by its name and the test any member can check a placement by. */
 // canon:gq7zq1 — A theme carries its test, and cannot be declared without one
-function declaring({ readings, go }: ThemesView): View {
+function declaring(view: ThemesView): View {
+  const { readings, remember, go } = view;
   const before = courtBefore(asked(readings.court), DECLARE);
   return fold(
     "declare",
@@ -137,7 +174,9 @@ function declaring({ readings, go }: ThemesView): View {
         help: "screen.themes.name-help",
         takes: "line",
         ownWords: true,
+        paused: (naming) => remember({ naming }),
       }),
+      namesakes(view),
       field({
         name: "test",
         label: "screen.themes.belongs-when",
@@ -158,7 +197,10 @@ function declaring({ readings, go }: ThemesView): View {
             return test === "" ? { missing: "screen.themes.test-needed" } : { name, test };
           },
           ...before.after,
-          then: ({ written: { id } }) => go(screenAddress(AT.themes, { subject: id })),
+          then: ({ written: { id } }) => {
+            remember({ naming: "" });
+            go(screenAddress(AT.themes, { subject: id }));
+          },
         }),
       ),
     ),
@@ -367,7 +409,7 @@ export const themes: Screen<Reads, Memory> = {
     address.subject !== null && one?.is === "read" ? called(one.value.given.theme.name) : null,
   path: ({ address }) =>
     address.subject === null ? [] : [{ words: said("screen.themes.title"), to: screenAddress(AT.themes, {}) }],
-  memory: { words: "", turned: [] },
+  memory: { words: "", turned: [], naming: "" },
   asks: (address, memory) => asks(address, memory) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => (view.address.subject === null ? every(view) : oneTheme(view)),
 };

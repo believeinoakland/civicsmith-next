@@ -5550,7 +5550,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.projects.none-such": { en: "None of your projects is like that. Look for other words, or show all of them." },
   "screen.projects.owned-by": { en: "Owned by" },
   "screen.projects.purpose": { en: "The projects you can see, and how far each has come." },
-  "screen.projects.questions": { en: "Questions: {count}" },
+  "screen.projects.questions": { en: "Questions it draws on: {count}" },
   "screen.projects.says": {
     en: "Each project is one problem your team wants to get to the bottom of. These are the ones you can see.",
   },
@@ -5603,6 +5603,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.themes.placed-least": { en: "Placed: {count} or more" },
   "screen.themes.purpose": { en: "Your team's themes, and what belongs in each." },
+  "screen.themes.same-name": {
+    en: "A theme of this name stands already. You can declare another, but only its test would tell the two apart.",
+  },
   "screen.themes.search": { en: "Search themes" },
   "screen.themes.search-means": { en: "Lists the themes whose name or test holds the words you typed." },
   "screen.themes.take-out": { en: "Take it out" },
@@ -5841,6 +5844,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "A goal is something larger, with limits, that several projects can work toward.",
   },
   "screen.objective.goals-none": { en: "Your team has opened no goal yet." },
+  "screen.objective.goals-none-so-far": {
+    en: "None of the goals looked at so far is said to be served by this objective.",
+  },
+  "screen.objective.goals-others": { en: "Your team's other goals" },
+  "screen.objective.goals-say": { en: "Say that it serves a goal" },
+  "screen.objective.goals-unsaid": { en: "Nobody has said yet that this objective serves a goal." },
   "screen.objective.going": { en: "How it is going" },
   "screen.objective.going-means": { en: "How much of what success takes your team holds now." },
   "screen.objective.history-means": {
@@ -5899,8 +5908,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.objective.say-contradict": { en: "I think they contradict each other" },
   "screen.objective.say-contradict-not": { en: "I think they don't" },
   "screen.objective.say-nothing": { en: "Take back what I said" },
-  "screen.objective.serve": { en: "This objective serves it" },
-  "screen.objective.serve-not": { en: "This objective no longer serves it" },
+  "screen.objective.serve": { en: "Say that it serves this goal" },
+  "screen.objective.serve-not": { en: "Say that it no longer serves this goal" },
   "screen.objective.served": { en: "served by this project" },
   "screen.objective.served-by": { en: "Other projects that serve it: {count}" },
   "screen.objective.set-measure": { en: "Set how success is measured" },
@@ -6285,7 +6294,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "What this project tries to answer. Beside each: how strong its answer is as the project reads it, against the project's bar.",
   },
   "screen.project.questions-none": {
-    en: "No questions yet. Start with one the record could answer: documents, notes and plans gather under it.",
+    en: "This project draws on no question yet. Start with one the record could answer: documents, notes and plans gather under it.",
   },
   "screen.project.raise-capture": { en: "Its weakest copy holds it back. One that is easier to check would raise it." },
   "screen.project.raise-connection": {
@@ -6498,6 +6507,18 @@ const INSIDE_SCREEN_WORDS = {
     en: "Lists what members wrote in this project, older words too, the newest first.",
   },
   "screen.project.there-already": { en: "Here already" },
+  "screen.project.tie-of-project": { en: "somebody who worked on the project" },
+  "screen.project.tie-of-team": { en: "a member of the team" },
+  "screen.project.tie-taken-back": { en: "The member has taken this tie back since:" },
+  "screen.project.tie-told-by": { en: "Told by" },
+  "screen.project.tie-work": { en: "Works or serves there" },
+  "screen.project.ties": { en: "Ties its members told it of" },
+  "screen.project.ties-means": {
+    en: "A tie is a connection of a member's to somebody or something the work is about. Each member decides whether to tell the project, and how they are named here.",
+  },
+  "screen.project.timeline-needs": {
+    en: "A timeline opens from here once the objective says whom or what it is about.",
+  },
   "screen.project.title": { en: "Project" },
   "screen.project.told": { en: "What members reported and recalled" },
   "screen.project.told-means": {
