@@ -22,5 +22,6 @@
 - `slice/norm-answers` `stoodFor` -> none: `rests` may name papers of a rival version that had ended too; whoever keeps them compares them anew.
 - `slice/case-evidence` `dutyBehind` -> none: `slice/case-checks` looks at `apart` in this change.
 - `slice/question-reading` `originsMark` -> none: what it may be given besides is new; `slice/case-checks` gives it in this change.
+- `substrate/analysis` `standingMark` -> none: what it may be given besides is new; `slice/case-checks` and `slice/question-reading` give it in this change.
 - `slice/case-check-forms` `RuleToldOtherwise` -> none: `ui/case` draws it in this change.
 - `slice/case-checks` `CaseChecksStart` -> none: `app/plane` and the tests' worlds of `slice/case-preparation`, `slice/case-signing` and `slice/success-records` give `answers` in this change.

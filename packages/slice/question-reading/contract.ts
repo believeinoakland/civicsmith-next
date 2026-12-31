@@ -1328,7 +1328,7 @@ export const axesRead: (chain: Chain, question: Id<string>) => StrengthShown["ax
  *
  *  With a call's context (`seenBy`) how a calculation stands and which lines there are is as that call sees them: so
  *  nothing that it may not see moves the mark but by which of the legs share an origin, and a line or a staleness that
- *  came and went since isn't told; a workbook's stands by `standingMark` all the same.
+ *  came and went since isn't told.
  *
  *  Internal: it applies no sight else, and is told to nobody; whoever holds one with the
  *  ids it is of could find by trial what it says, so a package that keeps one lets it leave in no export but the team's

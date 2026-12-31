@@ -157,8 +157,8 @@ export function calculationHere(state: State, project: Id<string>, id: string): 
   const read = calculationForCase(state.given.analysis, ownSightOfRules(state, project), id);
   if (!read.ok && read.code !== "calculation_stale") return null;
   const { calculation = null, workbook = null } = read.ok ? read.value : {};
-  // The notes and checks of a workbook are told at once by the whole record's mark alone.
-  const checks = workbook === null ? null : standingMark(state.given.analysis, id as Calculation);
+  // The notes and checks of a workbook are told at once by its mark alone, and that an input reads otherwise by the status.
+  const checks = workbook === null ? null : standingMark(state.given.analysis, id as Calculation, true);
   const stands = calculation === null ? read.ok : [calculation.status, calculation.methodNote, workbook, checks];
   return state.under(project, `calculation ${id} ${canonicalJson(asJson(stands))}`);
 }

@@ -347,12 +347,12 @@ export function movesOf(state: State, legs: readonly LegTraced[], sight: CallCon
   return [issued, stand, under];
 }
 /** How a calculation stands to a sight, `null` where it has no such one. A workbook's notes and checks are told by its mark
- *  alone, though that goes by the whole record. */
+ *  alone, and that an input reads otherwise by how the sight reads it. */
 function standsTo(state: State, sight: CallContext, id: string): readonly unknown[] | null {
   const read = orNull(calculationForCase(state.given.analysis, sight, id));
   if (read === null) return null;
   const { status, methodNote } = read.calculation;
-  const mark = read.workbook === null ? null : standingMark(state.given.analysis, id as CalculationId);
+  const mark = read.workbook === null ? null : standingMark(state.given.analysis, id as CalculationId, true);
   return [status, methodNote, mark];
 }
 /** Every line to a sight that leads up from one of these bodies, step after step. */
