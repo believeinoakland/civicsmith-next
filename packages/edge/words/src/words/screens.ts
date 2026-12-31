@@ -8260,6 +8260,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.role-supplier": { en: "Supplier" },
   "screen.person.role-tenderer": { en: "Bidder" },
   "screen.person.role-unworded": { en: "in a role this page has no words for" },
+  "screen.person.name-not-found": { en: "None of their names was found in the words cited, as they were read" },
+  "screen.person.name-untold": { en: "because it can't be told whether the words cited have one of their names" },
   "screen.person.same": { en: "Same person?" },
   "screen.person.same-means": {
     en: "Records claimed to be this person are linked and never merged. Each claim has its grade and its reason, and any member can withdraw it with theirs.",
