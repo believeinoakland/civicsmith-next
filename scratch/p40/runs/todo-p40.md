@@ -44,3 +44,6 @@
 - 18:55 6c READ TO THE END (300f5d8401 clean). UNIT 15 BUILT claude/br-15 b367da2a7c; STARTED its first reader.
 - 18:58 lasting-key SECOND READING 3cb276e3f8; STARTED a third, short, of that alone. Runner ready: runs/run-br-lasting-key-run.mjs.
 - 18:47 ARCH #37: before each landing run canon merged --dry-run once; owed page's 'Must act' lines one package to a line ('<package> <item>, ... -> none: why', read by tools/canon/cli/stated.mjs). Add to ids the 12 notices of fold c9vhetyp2 (Port B's table).
+- 19:00 1300 pieces A-C BUILT 9c9eb9a9c3; STARTED worker for piece D. canon.md (new package) told to Arch, not pressing: before the case's PR.
+- 19:03 lasting-key THIRD READING 9adb36c7eb, READ BY PORT #40, sound: READY to land after the one landing (dist/installer left to ci). It is ids-final + body.md in units/br-lasting-key.
+- 19:06 WALK PLAN REWRITTEN (units/walk/plan.md) and claude/walk-here 27f7ca0710 (copy.ts <name> up|down|reset). Four at once: G F D C, then A E B; about 2.25-2.75 h + 0.75 h gathering; H waits. SENT to Arch #37; BOB SEES IT before the first is walked. After our landing: main into walk-here, release + seed anew, start. NEXT: 1375 merged?

@@ -10,7 +10,6 @@ const LIST = [
   ["slice/ai-catalog", "workers"],
   ["slice/ai-accounts", "declared", "gateway-keys", "workers"],
   ["slice/ai-use"],
-  ["dist/installer", "gateways", "key-store", "check", "ending"],
   ["edge/words"],
   ["ui/ai", "lasting"],
 ];

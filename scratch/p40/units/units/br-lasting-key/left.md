@@ -4,21 +4,29 @@ Branch claude/br-lasting-key, from claude/br-provision-out 25420ff5. Pushed. **N
 
 **Read by a second reader:** ace6307b09, dc03d734b3, 8938326ad1, d1b03730e5, 96dcef4d89 (reading-1.md), 0feae71d87 (reading 2, below).
 c604d61b56, 16bf84bb50, 836cceaa29, 8b30c00d52 (reading-2.md).
-**Nobody but its writer (the reader of reading 2) has read:** 3cb276e3f8.
+3cb276e3f8 (reading-3.md).
+**Nobody but its writer (the reader of reading 3) has read:** 9adb36c7eb (six files of dist/installer and fleet/keyholder; types and biome clean).
 
 ## Reading 2 (0feae71d87)
 Sound. One mend: `store-refused` told everybody that "a smaller key was made for that gateway"; now only whoever made one is told to check it. The three cases were read against the code and the stand-in. Left as it is: a 403 to `verify` that came from Cloudflare's own firewall and not of the key would end the key wrongly; the administrator then makes another.
 
-## Runs, lowest first (S/p18/runs/run-br-lasting-key-run.mjs; checked against `git diff --stat claude/br-provision-out...`)
-Each new or changed file first by `pnpm -w once`, then the package's one `pnpm check`.
-1. fleet/keyholder: new stored-key, lasting-key; changed keys, worker, client, release (own-ai, connect, call and programs by world.ts, in the check).
-2. slice/ai-catalog: workers (own-ai.cases). list.test.ts is unchanged, but has claude-code now as the program that takes a key.
-3. slice/ai-accounts: declared, gateway-keys, workers (new key-store.cases, connecting.cases, routes.ts). `KEYED` is claude-code now, in place of cursor: nothing rests on which.
+## Runs, for the lander (sorted anew by reading 3 against `git diff --stat claude/br-provision-out...`)
+This branch opens eleven packages. The base has moved on since (25420ff5 to ad1ae32f) and merges without a conflict; edge/words alone is opened by both. claude/br-provision-out lacks 49 commits of origin/main: take main in before the first run.
+
+**Here**, lowest first; each new or changed file by `pnpm -w once`, then the package's one `pnpm check`:
+1. fleet/keyholder: new stored-key, lasting-key; changed keys, worker, client, release (world.ts and cloudflare.ts beneath them).
+2. slice/ai-catalog: workers (own-ai.cases).
+3. slice/ai-accounts: declared, gateway-keys, workers (new key-store.cases; connecting.cases, routes.ts).
 4. slice/ai-use: only test/workers/routes.ts changed, for the types: the check alone.
-5. dist/installer: new gateways, key-store; changed check, ending (platform, putting, release beneath all).
-6. edge/words: test/unmet-types.ts changed, a file of types: the check alone.
-7. ui/ai: new lasting.
-Left to ci: fleet/provider-programs (two new cases in host.test.ts; Claude Code joins the cases of a key), dist/ai-list (the plans), dist/bundler, ui/shell. app/plane has no change of its own. The contracts of the keyholder and of provider-programs changed, so ci counts their users too.
+5. edge/words: src, and test/unmet-types.ts, a file of types: the check alone.
+6. ui/ai: new lasting.
+
+**Left to ci**, since turbo.json names CHECK_HOST and a run here is made again there; typecheck alone here:
+- dist/installer: new gateways, key-store; changed check, ending, platform, putting, release; `call.ts` is beneath calls.test. **It was listed as "here" before, and S/p18/runs/run-br-lasting-key-run.mjs still has it: take its line out.** worker.md's list of such packages lacks it, and app/browser-tool.
+- fleet/provider-programs: host.test (two new cases; Claude Code joins the cases of a key).
+- dist/ai-list: facts/plans.json. dist/bundler: contract.ts, src/programs.ts. ui/shell: src/brought.ts.
+
+Not opened: app/plane. The contracts of the keyholder, provider-programs, bundler, installer, ai-accounts, ai-catalog and ui/ai changed, so ci counts their users too.
 
 ## ndaa5cdqj
 Arch decided (31 December): the key stands on `anthropic-api` alone, and is in the environment of no subscription's run; built in 3cb276e3f8, with a case. The notice stays open for Bedrock, Google Cloud and Foundry; what is done and left was added to it. `canon notices --below fleet/provider-programs` will name it at the merge.
