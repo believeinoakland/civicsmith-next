@@ -1301,9 +1301,10 @@ export const suggestionGone: (
  *  raised the question goes only by who is told it, with a line that `actsTold` gives to nobody else; the line of what
  *  else goes in that act then has no reason. What of an AI's own words is held of how it raised the question
  *  (`holdsRunWords`) may rest on something else than the question: as confidential it goes only by an answer for the whole
- *  store. By one for the question alone it stays, untold, and where it is named the call is refused as `hold_unknown`. A
- *  version goes from every place that names it, `CitedReading` of other
- *  questions among them, since each holds its number and looks its name up. It is undone with the caller's transaction.
+ *  store. By one for the question alone it stays, untold, but for the reasons that the caller gave for their own past
+ *  acts; and where it is named the call is refused as `hold_unknown`. A version goes from every place that names it,
+ *  `CitedReading` of other questions among them, since each holds its number and looks its name up. It is undone with the
+ *  caller's transaction.
  *
  *  A suggestion no member has taken up is `slice/citing`'s own, and is not among the places. For the removal of one
  *  that not everybody who sees the question may see, `suggestion` is what its line keeps of it, after

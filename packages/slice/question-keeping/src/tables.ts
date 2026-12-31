@@ -133,7 +133,8 @@ export const WAIT = table(
   { key: ["wait"] },
 );
 /** The history: who did what, and when. The words an act left, which can be expunged, are `act_words`'; `worded` says
- *  that there were some, so that a line without them reads as one they were removed from. `stood` calls the version that
+ *  that there were some, so that a line without them reads as one they were removed from, and is 2 once a member's reason
+ *  went from beside an AI's words that a hold kept. `stood` calls the version that
  *  a cited question stood on by its number (`packed` of `state.ts`), since a name can be expunged. `made_by` and `made_at`
  *  name the run, and when, whose words the line holds beside its own or tells of, by which it is judged who is told them
  *  (`actsTold`): `made_by` is empty and `made_at` null for none, and both are null in a line from before that was kept. */

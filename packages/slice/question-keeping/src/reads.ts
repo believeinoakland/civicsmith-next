@@ -140,7 +140,7 @@ export const actsHeld: typeof C.actsHeld = (held, question, after, limit) => {
                 stands: row.stands === 1,
                 made: madeIn(row, raised),
               } as C.SuggestionActed),
-        removed: nameGone || (row.worded === 1 && row.has_words === null),
+        removed: nameGone || row.worded === 2 || (row.worded === 1 && row.has_words === null),
         ground: parsed<ExpungeGround>(row.ground),
         made: madeIn(row, raised),
       };

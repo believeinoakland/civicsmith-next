@@ -16,8 +16,9 @@ import {
   sql,
   type TableDeclaration,
   type Transaction,
+  tombstonesFor,
 } from "@civicsmith/kernel-store";
-import type { WordsForgetter, WorkProposalId } from "@civicsmith/kernel-work";
+import type { LeftWordsTaker, WordsForgetter, WorkProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import type {
   CapabilityMissing,
@@ -36,11 +37,11 @@ import { move, record } from "./acts.ts";
 import { isTheAis, readsAllOf } from "./free-words.ts";
 import { find } from "./held.ts";
 import { PAGE_MAX } from "./limits.ts";
-import { accept, refuse } from "./outcome.ts";
+import { accept, must, refuse } from "./outcome.ts";
 import { proposalRow, rowTold } from "./proposals.ts";
 import { json, shows, textOrNull } from "./shapes.ts";
 import { all, first, mayContribute, type Refusals } from "./standing.ts";
-import { add, GuidesState, runIn } from "./state.ts";
+import { add, GuidesState, ITSELF, runIn } from "./state.ts";
 import {
   ACT,
   ACT_REASON,
@@ -297,6 +298,29 @@ export const forgetProposedWords =
         return accept(going.length > 0);
       }),
     );
+
+/** Takes for good why an AI's proposal was set aside, where a hold kept that as somebody removed its text, once no hold
+ *  stands: in the name of whoever did, by the last tombstone of the text. With no hold no reason outlives an AI's text. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const takeLeftReasons =
+  (state: GuidesState): LeftWordsTaker =>
+  (hold, most) => {
+    const left = state.rows(
+      sql`SELECT r.proposal FROM ${ASIDE_REASON} AS r JOIN ${PROPOSAL} AS p ON p.id = r.proposal WHERE p.machine = 1 AND NOT EXISTS (SELECT 1 FROM ${PROPOSAL_TEXT} AS x WHERE x.proposal = p.id) ORDER BY p.seq LIMIT ${most}`,
+    );
+    if (left.length === 0) return 0;
+    const done = state.act(ITSELF, (tx) => {
+      for (const row of left) {
+        const key = { proposal: String(row.proposal) };
+        const { tombstones } = must(tombstonesFor(state.given.store, PROPOSAL_TEXT, key, 0, 1000), "the tombstones");
+        const by = tombstones.at(-1)?.by ?? ITSELF;
+        must(expunge(tx, ASIDE_REASON, key, { ground: "confidential" }, by, hold), "what a hold had kept");
+      }
+      return accept(true);
+    });
+    must(done, "what a hold had kept");
+    return left.length;
+  };
 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const guideWordsExpungedUnderHold: typeof C.guideWordsExpungedUnderHold = (guides, after, limit) => {

@@ -23,7 +23,7 @@ import { REACHED, SECRET } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
-const ITSELF = must(parseActor("slice-steps"), "steps' own name as an actor");
+export const ITSELF = must(parseActor("slice-steps"), "steps' own name as an actor");
 
 type Feed = "changed" | "under_hold";
 

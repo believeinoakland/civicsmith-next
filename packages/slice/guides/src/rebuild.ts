@@ -1,12 +1,12 @@
 // What guides does over its own tables once a team's copy is put back: where each guide stands is worked out again from
 // the guide, its text and the acts on it, so many guides a call.
-import { type OwnerRebuild, parseActor, type Row, sql } from "@civicsmith/kernel-store";
+import { type OwnerRebuild, type Row, sql } from "@civicsmith/kernel-store";
 import type { GuideAct, GuideBody, GuideStanding, Guides } from "../contract.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { kindKey } from "./judge.ts";
 import { accept, must } from "./outcome.ts";
 import { json } from "./shapes.ts";
-import { GuidesState, runIn } from "./state.ts";
+import { GuidesState, ITSELF, runIn } from "./state.ts";
 import { ACT, GUIDE, GUIDE_TEXT, STANDING } from "./tables.ts";
 
 /** How many guides one call works out. */
@@ -45,7 +45,6 @@ const standingOf = (acts: readonly Row[], fromMember: boolean): Standing | null 
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
 export function guidesRebuild(guides: Guides): OwnerRebuild {
   const state = GuidesState.of(guides);
-  const actor = must(parseActor(PACKAGE_NAME), "guides as an actor");
   return Object.freeze({
     owner: PACKAGE_NAME,
     tables: Object.freeze([STANDING.name]),
@@ -54,7 +53,7 @@ export function guidesRebuild(guides: Guides): OwnerRebuild {
         sql`SELECT g.id, g.origin, g.by, x.body FROM ${GUIDE} AS g LEFT JOIN ${GUIDE_TEXT} AS x ON x.guide = g.id WHERE g.id > ${after ?? ""} ORDER BY g.id LIMIT ${BATCH}`,
       );
       must(
-        state.act(actor, (tx) => {
+        state.act(ITSELF, (tx) => {
           for (const { id, origin, by, body } of held) {
             const guide = String(id);
             const fromMember = origin === "member";
