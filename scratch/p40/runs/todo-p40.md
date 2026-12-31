@@ -65,3 +65,4 @@
 - 19:40 CASE JOINED claude/br-case 73695fbcbd; hidden-record steps 1-7 at 2210c75e54. DON'T LAND before step 9 (dutyBehind hands apart, case-checks doesn't look yet). STARTED worker for steps 8 to 12 (units/br-hidden-record/left.md). Unread by another: 9d16cf8c41 7bf5e01ca8 2d1f37b5d9 b2198f5238 43d29c0550 7635888923 2210c75e54.
 - 19:38 ARCH #38 = session_01RAN5enBp51PUcpZwEeX536 follows Arch #37: write there; NAME IT IN PORT #41's PROMPT.
 - 19:45 HIDDEN-RECORD steps 8-12 BUILT 19061d4372 (gap closed 4f19ada209); left: the stale-again test, READERS (all from 7bf5e01ca8, and 9d16cf8c41), then the case's list. For #41.
+- 19:59 runs/land-one.sh runs in the background: list's end, PR, merge26 with ids. Then: handoff [FILL]s, PR of claude/p40-handoff, start Port #41.

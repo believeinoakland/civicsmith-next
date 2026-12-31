@@ -229,7 +229,7 @@ New, all passing: `substrate/analysis/test/stale-now.test.ts` (seven cases, four
 
 # Notices
 
-Closes `nxy87nzpv`, `nb0k0387x`, `npn2recxk`, `nc0vjnr8f`, `npm9805bv`, `nhsgmck2h`, `nyr6py0q8`, `nvbjty6hx`, `n5ncxb1q2`, `nmha458pv`, `nps9r38h1`, `nxmrxe65h`, `nr83qj4ap`, `nttrdar96`, `nsm09n3t9`, `nf9kwrvzr`, `n3d4cwks4`. Of `nzt3s5hmb` the second, third and fourth report are met; it stays open for its first (the other laws of a rule's list).
+Closes `nxy87nzpv`, `nb0k0387x`, `npn2recxk`, `npm9805bv`, `nhsgmck2h`, `nyr6py0q8`, `nvbjty6hx`, `n5ncxb1q2`, `nmha458pv`, `nps9r38h1`, `nxmrxe65h`, `nr83qj4ap`, `nttrdar96`, `nsm09n3t9`, `nf9kwrvzr`, `n3d4cwks4`. Of `nzt3s5hmb` the second, third and fourth report are met; it stays open for its first (the other laws of a rule's list). The twelve notices of item 1318 ask nothing more with it: `npth9z87g`, `nd6pk2m19`, `ndhteceah`, `nwzc5gbn9`, `nmw6vkhbd`, `nde1p57b8`, `nveq0t9rd`, `npmsj3aks`, `nayekj2f2`, `n6bjz9y3e`, `np0sbk3kv`, `nzvwkjw2c`.
 
 Who must act: `slice/case-checks` alone, later: it asks `isRuleToldOtherwise` in place of its own copy of the comparison (`docs/engineering/slices/port/owed/`: `br-provision-out.md`, `sm-b19-versions.md`, `br-letter-apart.md`, `sm-b19-counsel.md`, `br-own-policy.md`).
 

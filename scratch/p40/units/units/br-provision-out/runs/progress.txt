@@ -48,3 +48,5 @@
 19:51:00 slice/norm-answers begins
 19:51:00 slice/case-evidence begins
 19:52:50 slice/case-evidence check passed
+19:56:48 slice/norm-answers check passed
+19:56:48 slice/case-checks begins

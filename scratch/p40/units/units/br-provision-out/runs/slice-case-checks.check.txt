@@ -1,0 +1,15 @@
+(node:9493) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-checks
+
+ran and passed: packages/slice/case-checks/test/adopted.test.ts
+ran and passed: packages/slice/case-checks/test/after.test.ts
+ran and passed: packages/slice/case-checks/test/against.test.ts
+ran and passed: packages/slice/case-checks/test/beneath.test.ts
+ran and passed: packages/slice/case-checks/test/composing.test.ts
+ran and passed: packages/slice/case-checks/test/chosen.test.ts
+ran and passed: packages/slice/case-checks/test/confirmed.test.ts
+ran and passed: packages/slice/case-checks/test/cut-rules.test.ts
+ran and passed: packages/slice/case-checks/test/copied-event.test.ts
