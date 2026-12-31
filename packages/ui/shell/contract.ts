@@ -1121,8 +1121,10 @@ export type Missing = { readonly missing: Phrase };
 
 /** Sends an op as a step of the act that was pressed, with a file's bytes where it takes some, and returns its answer.
  *  Where it is refused or not answered the act stops there, and that is what stands beside the button; what sent it
- *  need not look. Only an op with no rung, nothing felt outside, nothing beyond undoing and no password to ask may be a
- *  step: any other is an act of its own, and throws. */
+ *  need not look. Only an op that a press alone would do may be a step: one with no rung or reversible, with nothing felt
+ *  outside, nothing beyond undoing and no password to ask; and of these one with a rung only before the act (`first`),
+ *  since of a step after it nothing is said. Any other is an act of its own, and throws. */
+// canon:t6q5xx — Friction is as low as it can be, and rises with the rung
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 export type SendStep = <A, T extends JsonValue, C extends string, N extends Nature>(
   op: OpRef<A, T, C, N>,
@@ -1142,7 +1144,9 @@ export type SignsIn = "own_device" | "shared_device";
  *  - `args`, its arguments from what the member has given, or what is missing.
  *  - `first`, what takes time between the member's press and the sending: their key signs, or a large file is sent in
  *    parts, by `send`. It takes the arguments and returns them as they are to be sent, or what is missing. The button
- *    says that it is working meanwhile. It is never run for a dry run, which is given `args` alone.
+ *    says that it is working meanwhile. Where a step was done and then the act was not, that is said beside the button,
+ *    but for a step that changes only the member's own settings, and what the screen reads is read again. It is never run
+ *    for a dry run, which is given `args` alone.
  *  - `every`, for several things picked, where the op takes one: its arguments for each, by its item, from those that
  *    `args` gave. One press and one reason serve them all, and the button says that each is done by itself. Each is sent
  *    in their order: one refused stops no other and is named with why, by `names`; where the program doesn't answer, the
@@ -1217,7 +1221,8 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
  *  there before it is sent, and asked again as the member gives more; that it is still asked, or could not be, is said
  *  too. Then the button says that it is working, and a second press does nothing, also after the dialog is left, which
  *  stops nothing that was sent; and the receipt says what was done, by whom and when, or the refusal stands beside it. The
- *  receipt stays though the act can no longer be taken.
+ *  receipt stays though the act can no longer be taken. A press on which something in the page breaks is a defect and
+ *  throws, and the member is told that it failed.
  *
  *  Of an act on a set, the button says how it applies, and every item refused is named with why. On a phone, an act that
  *  signs, publishes, sends or can never be undone says where to finish it. */
@@ -1453,7 +1458,7 @@ export type DeviceKept = {
  *  the program something, once; and the clock, in milliseconds.
  *
  *  `tell` sends what a page says by itself and no member presses, such as that its member is there, and answers what came
- *  of it: only an op that could be a step of an act (`SendStep`), and any other throws. `isBefore` says whether it stands
+ *  of it: only an op that could be a step after an act (`SendStep`), and any other throws. `isBefore` says whether it stands
  *  before the member now: the page is shown and not locked, and of a panel, the dock is open at it. `kept` is what the
  *  device keeps for them, `null` on a shared one, and with nobody signed in. */
 export type ScreenDesk<M> = {

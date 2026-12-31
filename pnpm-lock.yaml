@@ -775,9 +775,15 @@ importers:
       '@civicsmith/fleet-keyholder':
         specifier: workspace:*
         version: link:../../fleet/keyholder
+      '@civicsmith/found-ai-exchange':
+        specifier: workspace:*
+        version: link:../../found/ai-exchange
       '@civicsmith/found-ai-gate':
         specifier: workspace:*
         version: link:../../found/ai-gate
+      '@civicsmith/found-ai-jobs':
+        specifier: workspace:*
+        version: link:../../found/ai-jobs
       '@civicsmith/found-calc':
         specifier: workspace:*
         version: link:../../found/calc
@@ -1544,7 +1550,32 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/found/ai-exchange:
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/found/ai-gate:
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/found/ai-jobs:
+    dependencies:
+      '@civicsmith/found-ai-exchange':
+        specifier: workspace:*
+        version: link:../ai-exchange
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../calc
     devDependencies:
       '@types/node':
         specifier: ^22

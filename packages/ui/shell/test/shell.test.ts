@@ -604,7 +604,7 @@ test("a draft counts as nothing until the member keeps it, and nothing is chosen
 });
 
 test("a file goes with the act as its bytes, after the arguments", async () => {
-  here.offered.push(described("put_upload_part", "authored", { rung: null, ground: "observation" }));
+  here.offered.push(described("put_upload_part", "authored", {}));
   here.answers.set("put_upload_part", () => receipt(MADE));
   const tab = await opened("/app/thing/one");
   await tab.until(q(button("put_upload_part")));

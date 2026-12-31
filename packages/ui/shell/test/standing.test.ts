@@ -40,9 +40,9 @@ const PRESSING = (): void => {
     free("sign_out_everywhere", { rung: "terminal" }),
     free("set_aside_documents", { rung: "reasoned" }),
     free("undoable"),
-    free("finish_upload", { rung: null, ground: "observation" }),
-    free("begin_upload", { rung: null, ground: "observation" }),
-    free("put_upload_part", { rung: null, ground: "observation" }),
+    free("finish_upload"),
+    free("begin_upload"),
+    free("put_upload_part"),
   );
 };
 /** Answers one question when it is told to. */
