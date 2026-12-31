@@ -38,11 +38,17 @@ export const mayEndBy: typeof C.mayEndBy = (bindings, ctx, asked) => {
     const basis = read?.basis ?? null;
     if (basis !== null && "captures" in basis) for (const { document } of basis.captures) add(document, [document]);
   };
+  /** What gives a norm's last day, and the day through which its codifier's copy is current. */
+  const lasted = (norm: NormId): void => {
+    const read = state.norm(ctx, norm);
+    dated(read?.period.end ?? null);
+    dated(read?.copy.currentThrough ?? null);
+  };
   /** Another norm, by its text's documents, and what gives its first and its last day. */
   const other = (norm: NormId): void => {
     add(norm, textOf(norm));
     started(norm);
-    dated(state.norm(ctx, norm)?.period.end ?? null);
+    lasted(norm);
   };
   /** What acts on a norm, by its own letter, and by itself the norm that does it, on whose start it may turn when that has
    *  come. */
@@ -76,7 +82,7 @@ export const mayEndBy: typeof C.mayEndBy = (bindings, ctx, asked) => {
   const [steps, over] = [new Set<NormId>(), new Set<NormId>()];
   for (const norm of asked) {
     // Its own first day isn't among these: whoever asks holds that by itself.
-    dated(state.norm(ctx, norm)?.period.end ?? null);
+    lasted(norm);
     steps.add(norm);
     for (let one = state.norm(ctx, norm)?.supersededBy ?? null; one !== null; ) {
       steps.add(one);

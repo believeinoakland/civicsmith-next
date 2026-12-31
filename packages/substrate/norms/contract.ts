@@ -1233,9 +1233,9 @@ export type InForceAnswer = {
 /** What the in-force read is asked, `path` `null` for the whole: of an instrument with a key its versions are read.
  *  `asRule`: something is judged by the whole, so what was done to a part of it counts. `without`: an override by a norm
  *  of which it is true counts as none. `uncounted` counts for nothing: of what took a vote back, as `isTakenBack` says; a
- *  relation or an override by its own id, a later version or correction by its norm's, is as not recorded; an override
- *  by such a norm may hold; an event, or the document a day is cited to, gives no day, so what goes by it may have come
- *  on any, but that of a stated end is as none. */
+ *  relation, an override or a known-through record by its own id, a later version or correction by its norm's, is as not
+ *  recorded; an override by such a norm may hold; an event, or the document a day is cited to, gives no day, so what goes
+ *  by it may have come on any, but that of a stated end, or of a codifier's copy, is as none. */
 export type InForceAsk = ({ readonly norm: NormId } | { readonly instrument: InstrumentKey }) & {
   readonly path: PortionPath | null;
   readonly date: string;
