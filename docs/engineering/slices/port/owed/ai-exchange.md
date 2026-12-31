@@ -4,6 +4,8 @@ Begun 30 December 2026 by Arch #35, for the talk with Bob of items [1306](../../
 
 ## The skeleton under talk
 
+*Since 31 December the design page governs, by item [1311](../../../../harvest/rulings/1311.md): four stages, and codes in place of a score. What follows is how it began.*
+
 1. **Ask for less.** The program supplies what it can: a quote's words from the number of a line, a page's reference, sums. It takes in most of `qnn2jttnj`.
 2. **Read generously** (Bob, 30 December: "the extent to which the assistant code can be improved to properly handle a reasonable diversity of different though legit and understandable ways of responding"). What has one meaning is put right by code and noted; what has two is asked; content is never guessed. Today `slice/answer-check` (`src/answer.ts`, `fits`) refuses a whole answer for one field more or less than its form names.
 3. **Check each value, and send back only what failed,** with the reason in plain words and the source's line. Today it is a bare code, once, and the whole answer is written again.
