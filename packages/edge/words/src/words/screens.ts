@@ -2601,7 +2601,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.source.agreement-readers": {
-    en: "Only a member named to read this can say that the source agreed to it. Ask one of them.",
+    en: "Only a member named to read this can say that the source agreed to it. Ask one of them. If none of them is in your team any more, record what the source told you as a new detail, naming who may read it, and then that they agreed to that.",
   },
   "screen.source.agreement-stays": {
     en: "An agreement is for good for whatever is published under it: that stays published, even if they take the agreement back later.",

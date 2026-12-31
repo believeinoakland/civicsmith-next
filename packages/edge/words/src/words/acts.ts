@@ -210,7 +210,7 @@ export const ACTS = {
   record_answer: ["Record the source's answer", "What the source answered becomes part of the source's history."],
   record_consent: [
     "Record that the source agreed",
-    "What the source agreed to is recorded, with what shows it. From then on whoever they agreed to can be told it, and the other members who may read it are told of this.",
+    "What the source agreed to is recorded, with what shows it. From then on whoever they agreed to can be told it. Where it is a stored detail, the other members who may read it are told of this.",
   ],
   record_disclosure: [
     "Record what became known",
