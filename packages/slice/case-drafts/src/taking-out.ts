@@ -113,8 +113,8 @@ function lessOf(ctx: CallContext, shelf: Shelf, one: Held, words: Going): Going 
 }
 
 /** A proposal, open or decided, which goes whole: one that the call is told of, where `goes` says so of it as the call is
- *  told it. One that isn't named itself (`null`) goes whether the call is told of it or not, and all of it stays, hidden,
- *  that a hold elsewhere keeps any of. */
+ *  told it. One that isn't named itself (`null`) goes whether the call is told of it or not; where a hold elsewhere keeps
+ *  any of it, only why the call set it aside itself goes, and the rest stays, hidden. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function proposalAt(
   ctx: CallContext,
@@ -134,17 +134,12 @@ function proposalAt(
   const resting = (one: Held, going: Going, isOpen: boolean): Going => {
     if (!isResting(one)) return going;
     const isTold = readingAll(shelf, ctx)(one);
+    const less = isOpen ? null : lessOf(ctx, shelf, one, going);
+    if (goes !== null) return { ...going, rests: { isTold, less, hide: null } };
     // One closed since is listed to nobody, so nothing says that it bars the act.
-    if (goes === null)
-      return {
-        ...going,
-        rests: {
-          isTold: isTold && (isOpen || one.aside !== null),
-          less: null,
-          hide: (tx) => leaveClosed(tx, shelf, one, isOpen),
-        },
-      };
-    return { ...going, rests: { isTold, less: isOpen ? null : lessOf(ctx, shelf, one, going), hide: null } };
+    const isListed = isOpen || one.aside !== null;
+    const hide = (tx: Transaction) => leaveClosed(tx, shelf, one, isOpen);
+    return { ...going, rests: { isTold: isTold && isListed, less, hide } };
   };
   const held = heldProposal(shelf, id);
   if (held !== null) {

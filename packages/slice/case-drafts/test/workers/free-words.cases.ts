@@ -224,8 +224,10 @@ export const Cases = casesObject({
       await w.write(draft, { account: [says("It was leased.", { as: "fact" })] });
       await sent(w, "run", await flags(w, draft, "Zanzibar signed it."));
       const aside = await sent(w, "run", await flags(w, draft, "Zanzibar again."));
+      const his = await sent(w, "run", await flags(w, draft, "Zanzibar once more."));
       await sent(w, "run", await flags(w, draft, ""));
       assert.equal((await setAside(w, "ann", aside, "Not zanzibar.")).ok, true);
+      assert.equal((await setAside(w, "bo", his, "He signed nothing.")).ok, true);
       const as = { case: newCase(w), edition: 1 };
       value(await w.name(draft, as));
       const question = await w.question("Was it put to a vote?");
@@ -235,8 +237,11 @@ export const Cases = casesObject({
       const place = [{ at: "part", part: "account" }] as const;
       assert.deepEqual(await w.takeOut(draft, place, "confidential", "ann"), { code: "hold_unknown" });
       assert.equal(await w.takeOut(draft, place, "confidential", "bo"), "gone");
-      // He finds what he would have found had all of it gone; Ann reads on what was set aside.
+      // He finds what he would have found had all of it gone; Ann reads on what was set aside, but for his own reason.
       assert.deepEqual([await told(w, "bo"), await told(w, "bo", { aside: true })], [[], []]);
-      assert.deepEqual(await told(w, "ann", { aside: true }), [[aside, "Zanzibar again.", "Not zanzibar."]]);
+      assert.deepEqual(await told(w, "ann", { aside: true }), [
+        [aside, "Zanzibar again.", "Not zanzibar."],
+        [his, "Zanzibar once more.", null],
+      ]);
     },
 });
