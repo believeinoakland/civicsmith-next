@@ -28,3 +28,9 @@
 - WHAT A HOLD KEPT: DRAWER going -> b20-kept/paper.md, branch claude/sm-b20-kept (from br-provision-out 7df5dde727)
 - Arch: A,B,C may be walked from walk-here with ui/assets' mend once read (item 1324). nrjqw7mwz CLOSED (PR 1330); nj1rr41cy raised (obligations standsOn, for 1297; A before any real team's papers). /setup flaw raised on ui/entry `setup`: small BUILDER next (b20-setup/). dist/ai-list plans.json two rows for ndaa5cdqj allowed (Port, br-lasting-key). IF the four pass two at a time: Arch wants the limit in the runner (a number by the processors for suites that use workers' storage): do it on claude/sm-b20-runner after reader 2, and say so to Bob.
 - nsm09n3t9 READ, SOUND 4ce5fe8dbc, GIVEN TO PORT; Arch asked on nbtmhyvq1 (a case's check loses a suggestion). /setup BUILDER going on claude/sm-b20-setup -> b20-setup/
+- Arch: YES covers nbtmhyvq1 too (held before a first case is signed with a real AI). Port merges nsm09n3t9 now. ui/entry is ours. br-provision-out is 55c7e17480 (ui/assets' mend in).
+- n3d4cwks4 READER 1: mended 067089cdb7 (a payment said to be one with a third: mark names its paper; staleAgain counts 10); br-provision-out merged in; READER 2 (that commit alone) going -> b20-stale/read-2.md; then commit to PORT
+- runner READER 2: mended b88105c41d (waiter rewrote the holder's lists); its suite passes. READER 3 to read b88105c41d TOGETHER with the limit of suites at once, if that is built
+- /setup BUILT, READ by me, 2019552a04 (claude/sm-b20-setup): GIVEN TO PORT
+- WHAT A HOLD KEPT: PAPER ready (six packages; takers through kernel/work asked by slice/litigation-holds; asked Port for that package); BLIND READER going -> b20-kept/paper-read.md; then two BUILDERS (A kernel/work, litigation-holds, app/plane, action-dates, guides; B question-keeping citing standing-acts sweeps steps); lands after Port's, beside the walk
+- Port: /setup mend goes in now; slice/litigation-holds is OURS, landing after Port's

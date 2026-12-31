@@ -1,6 +1,6 @@
 # substrate/analysis: a calculation is told as stale only while it reads otherwise to whoever is told, and a duty isn't overdue by a mark just undone (n3d4cwks4)
 
-Stacked on `claude/br-provision-out`. It merges without a conflict with `claude/br-table-gone` (87064362a8), by `git merge-tree`.
+Stacked on `claude/br-provision-out`. It merges without a conflict with `claude/br-table-gone` (87064362a8; tried again after the reader's commit), by `git merge-tree`.
 
 **What changes.** A mark says since when a calculation is stale, and to whom. Whether it still is, is now asked of each member's own reading as they are told: on its page, in lists and searches, in `staleSince`, and in what a duty is measured by. Before a change of a duty is recorded, the marks of the stale evidence are asked anew, so that nobody is told "Overdue" for good by a mark that a letter had just undone.
 
@@ -13,18 +13,18 @@ Stacked on `claude/br-provision-out`. It merges without a conflict with `claude/
 5. **A calculation taken for a case goes by the mark** (`calculationForCase`). A case asks after it by `standingMark`, which a mark undone and brought back doesn't move. *Tradeoff:* a case may call a calculation stale for up to an hour too long, as before. Flaw notice on `slice/case-checks` `whatMoved` (a second report, under `n018fy9zm`).
 6. **`staleSince` can be asked of one calculation.** `slice/question-reading` asks so, and no longer reads the whole feed for each leg.
 
-## Where the code shows the paper wrong: F1 isn't built
+7. **A mark names the paper of every payment that members spoke of together with the calculation's own,** and of what says how settled each state of these figures is. An act that names a payment is seen only by who sees that payment, so such a paper can be all that makes the figures read otherwise. *Tradeoff:* one of them may have had no part. If it is limited, whoever can't see it is told of the staleness no more, and anew from the next pass if their figures still read otherwise.
+8. **A calculation asked anew counts as ten derivations of the 200 that one firing makes,** since its figures are read for each reading of it, up to sixteen. *Tradeoff:* a pass over many duties with stale evidence takes more firings.
 
-The second reading of the paper asked that a mark made by an act alone name the papers that show the events and lines which its payments concern. It was written, then taken out before anything ran. By the code no such paper can make a mark, so naming one hides nothing, and takes a true mark from whoever it was made for:
+## Where the code shows the paper wrong in part: the papers of events and lines aren't named (F1)
 
-- What events and lines do to the figures is one thing: they tell two payments apart (`#concernsApart`, substrate/money src/figures.ts). It needs an event that the one names and the other doesn't, on both sides. Seeing more events can only tell more apart, and seeing fewer only less.
-- A calculation can't be made while two of its payments may be one (`figures_wait`). So whoever made it saw none left open, and whoever sees at least their events sees none either.
-- So by events a reading differs only by one that it does **not** see. Limiting the paper of another event leaves it reading otherwise. The mark would then be dropped though it is true, and the member told again within the hour. The old case "one that had no part in it nothing" says that a paper with no part takes nothing.
-- A payment that only the reader sees is named by its own document already.
+The second reading of the paper asked that a mark made by an act alone name the papers that show the events and lines which its payments concern. By the code no such paper can make a mark:
 
-*What stays, and is no breach:* `markedStale` goes on naming the instant at which the figures came to read otherwise to such a reading, which they still do. The lines taken out are in the account folder (`f1.patch`), should the reader find a way that this misses.
+- What events and lines do to the figures is one thing: they tell two payments apart (`#concernsApart`, substrate/money src/figures.ts), where each names one that the other doesn't. Seeing more can only tell more apart.
+- A calculation can't be made while two of its payments may be one (`figures_wait`), so it holds no such doubt; a reading by which there is one lacks sight of an event. What it doesn't see it can't name.
+- Naming the others would take a true mark from whoever it was made for.
 
-It follows that part 1 of the notice, told of an event or a line, doesn't come about in calculations whose figures were judged; and where it could by anything else, ruling 1 ends it at once. **Beside 87064362a8:** a mark names no paper that is gone, since only what the reading sees is named; `untold` of `restsOn` isn't read by any line here.
+But what F1 was for did come about by another way, and ruling 7 mends that: two payments of $900 said to be one with a third of $900. The third was neither counted nor left out, so its paper went unnamed. Once that was limited, `markedStale` went on telling the day for good to one who can't see it (new case, `stale-now`). So part 1 of the notice comes about by a payment said to be one with another, and not by an event.
 
 ## For Arch (canon texts)
 
@@ -41,12 +41,12 @@ It follows that part 1 of the notice, told of an event or a line, doesn't come a
 
 None changed. Searched for what this makes untrue: every use of `staleSince`, `markedStale`, `stalings` and "before the pass" in the tests of substrate/analysis, and the evidence given in those of substrate/obligations. Only the two `support.ts` change, which give the new fourth argument.
 
-New, both passed at their first run: `substrate/analysis/test/stale-now.test.ts` (three cases) and `substrate/obligations/test/asked-anew.test.ts` (one). The paper's case of two payments told apart by an event isn't among them, since it can't be brought about (above).
+New, each passed at its first run: `substrate/analysis/test/stale-now.test.ts` (four cases, one of them the reader's) and `substrate/obligations/test/asked-anew.test.ts` (one). The paper's case of two payments told apart by an event isn't among them, since it can't be brought about (above).
 
 ## What stays as it was
 
 - A case may call a calculation stale for up to an hour too long (the notice raised).
-- An "Overdue" recorded before this is never rewritten (`ar2gpe`), nor is a mark's list of papers.
+- An "Overdue" recorded before this is never rewritten (`ar2gpe`). A mark that stood before this keeps the papers it named.
 - A table's supersession that stands no more is lifted by the pass, or as a duty is judged; no case is written for that.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
