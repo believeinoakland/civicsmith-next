@@ -12,6 +12,9 @@ Four things that the first internal walk showed Civicsmith saying of a governmen
 - **substrate/obligations, the due day** (E22): the day that a law, an order, a report or a contract is said to state is held against the passage cited, and the answer kept with the version (`dueInText`). By a day found not to be there nobody is told to be overdue, late or in time: the duty reads undetermined, with that reason.
 - **substrate/obligations, who owes** (part of E21): an organization of which nobody recorded whether it is government is told so, and no longer as "outside government".
 - **substrate/people, slice/breach-effects, slice/case-checks:** a day found not to be in its passage is no document's own there either; a published case's timeline leaves such an event out and counts it.
+- **slice/filings, slice/case-checks:** no sentence of a letter rests on a due day that its passage was found not to give, and a published case says that no day is given. **slice/norm-answers, slice/success-records, slice/determinations:** nor does the outcome of a rule go by such a day of an act, nor is it told outside the team.
+- The same holds in substrate/obligations of the day of an event that a duty is counted from, or that met it; that such a day passed is recorded as `due_may_have_passed`.
+- "Found" is said only of whole words and numbers. A paper in Spanish or Chinese reads "it can't be told" where its days are written in words.
 - "Not found" is said only of a text read whole and by no machine; a line's hyphen, capitals, a page's foot between, words left out by "...", a day in a list of days, without its year or in another order make it "it can't be told", or found.
 
 Closes na6czhty1, nnrkmkajb, nn6yvdcws, n5mb7w1r2.

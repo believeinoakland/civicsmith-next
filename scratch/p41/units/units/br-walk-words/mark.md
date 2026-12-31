@@ -26,3 +26,4 @@ Words that changed under the same key, true as they stand: `screen.due-date.part
 By `false` an occurrence that would be overdue, met or met late has the state `undetermined` with the reason `due_day_not_found`, whose words are in `obligations.*`; one still to come stays `pending`.
 `Adoption.inText` is null too once a revision names another source.
 Refusals of a duty: reasons `sector_not_recorded` and `acting_for_not_recorded` want a way to an act that records the organization's sector (`setSector` of substrate/organisations).
+Since the second reading `due_day_not_found` is also said by the day of the event that a duty is counted from, or that met it; `dueInText` is then `true`, `null` or absent, and the mark stands on the event (`doubtsOf`).

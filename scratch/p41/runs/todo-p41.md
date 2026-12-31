@@ -53,3 +53,5 @@
 - 22:59 PORT B: nw8ate8de (norm-binding) its own. claimsOfPerson (shape in its message; given to br-walk-people's builder) for its person's page; tell it the shape when built. Meets nm045k0rr perhaps.
 - 23:02 br-walk-keeping FIRST READING 618324b7f8; Port #41 reads its three (ec2086f86d 2b1ff8c71b e5d0043c66). At the joint: one import line of substrate/people src/people.ts, keep SourceLinkHeld and StatedInPassage.
 - 23:02 br-walk-keeping READ TO THE END 618324b7f8.
+- 23:03 br-walk-people BUILT 614295b2f1 (nj2a2vkye nq1n75gbs nm045k0rr; claimsOfPerson in Port B's shape). STARTED its first reader.
+- 23:05 br-walk-words SECOND READING 8cc3f0fe17 (weighed again: an event's unfound day; letters + cases told it). STARTED third reader (ce7aaa5d74 2ab0d90687 e4c6f6ed6f 80a0703e5e). JOINT claude/br-walk-joint begun: find (with words 4a55e5dc78) + keeping; words + people go in after their readings. ci runs the suites (4 shares, minutes), no local list.
