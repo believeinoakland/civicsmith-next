@@ -9,6 +9,7 @@ import { endedOf } from "./ended.ts";
 import { Eyes } from "./eyes.ts";
 import { type HeldClock, SLOTS, wordsIn } from "./held.ts";
 import { reminderOf } from "./reminders.ts";
+import { repliedTo } from "./replied.ts";
 import { daysDue, dueOf, goneOf, readsAs } from "./stands.ts";
 import { isSession, type State } from "./state.ts";
 import { teller } from "./teller.ts";
@@ -94,6 +95,7 @@ export function clockHeld(eyes: Eyes, date: HeldClock): C.ClockHeld | null {
     due: (because?.written.words === null ? without(cited, "why") : cited) as AsJson<DueDate> | null,
     lawSets: date.basis.basis === "rule",
     ...{ owedBy: date.owedBy, law, stands, ended, metOn: date.settled?.on ?? null },
+    replied: repliedTo(eyes, date, stands),
     why: why?.written ?? null,
     ...{ step, proposed: date.proposed, statedBy: date.by, at: date.at },
     reminder: isSession(ctx) ? reminderOf(state, date.clock, ctx.caller, over).on : null,

@@ -411,7 +411,7 @@ test("a sentence of an item asks only for the values its package gives with that
     owner_objects: ["by", "edition"],
     hold_unsaid: ["by"],
     hold_told: ["by"],
-    action_date_passed: ["day", "from", "citation"],
+    action_date_passed: ["day", "came", "from", "citation"],
     action_dates_left: ["member", "dates"],
     action_source_ended: ["source", "portion", "day", "dates"],
     escalation_stage_proposed: ["office"],

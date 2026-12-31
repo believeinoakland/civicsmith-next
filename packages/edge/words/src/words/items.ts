@@ -624,7 +624,11 @@ export const ITEMS = {
   action_date_passed: {
     name: "A date has passed",
     says: {
-      no_reply_by: "What is named here was due from them by {day}, and no reply is recorded. Did one come?",
+      no_reply_by: "What is named here was due from them by {day}, and no reply for it is recorded. Did one come?",
+      reply_recorded:
+        "What is named here was due from them by {day}. The last reply recorded is of {came}. Has what was due come?",
+      reply_recorded_undated:
+        "What is named here was due from them by {day}. At least one reply is recorded. Has what was due come?",
       ours_not_done: "What is named here was due from your team by {day}, and isn't recorded as done. Was it done?",
       date_passed: "What is named here was due by {day}, and nothing says how that ended. What became of it?",
       counted_by_law: "It is counted from {from}, by law: {citation}.",
