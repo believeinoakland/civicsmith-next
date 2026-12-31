@@ -22,6 +22,8 @@ export type Above = {
   readonly opened: Map<Id<string>, "team" | "public">;
   readonly tells: Set<string>;
   readonly closed: Set<Id<string>>;
+  /** Each project it was asked how far a case opened, which opens that project's scope in the whole program. */
+  readonly asked: Set<Id<string>>;
 };
 const started = starter("slice-project-stances", (w) => {
   const own = w.holds(PROJECT_STANCES_PACKAGE);
@@ -52,11 +54,11 @@ const started = starter("slice-project-stances", (w) => {
       whole: w.whole,
     }),
   );
-  const above: Above = { opened: new Map(), tells: new Set(), closed: new Set() };
-  const opened: OpenedReader = (project) => ({
-    to: above.opened.get(project) ?? "closed",
-    tellsOfSource: (what) => above.tells.has(what),
-  });
+  const above: Above = { opened: new Map(), tells: new Set(), closed: new Set(), asked: new Set() };
+  const opened: OpenedReader = (project) => {
+    above.asked.add(project);
+    return { to: above.opened.get(project) ?? "closed", tellsOfSource: (what) => above.tells.has(what) };
+  };
   value(registerOpened(made.stances, opened));
   value(registerLife(made.joining, (project) => (above.closed.has(project) ? "closed" : "open")));
   return { ...made, above };
