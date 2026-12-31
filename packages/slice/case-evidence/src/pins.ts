@@ -182,3 +182,7 @@ export const creditPinsOf = (state: State, draft: C.DraftHere, of: readonly C.Co
   });
 /** What was pinned, read back: only `pinned` makes one, so nothing else is of its type. */
 export const readPins = (pins: C.EvidencePins): Pins => pins as unknown as Pins;
+
+/** What was pinned, without when it was read. */
+export const evidenceAlike: typeof C.evidenceAlike = (pins) =>
+  asJson(pins.map(readPins).map(({ made: _, ...what }) => what));
