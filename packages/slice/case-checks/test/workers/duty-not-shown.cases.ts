@@ -20,7 +20,7 @@ import { findingKey } from "../../src/chain.ts";
 import { pinsOf } from "../../src/pins.ts";
 import type { OnDuty } from "./ended-duty.ts";
 import { lookedAt } from "./judged-act.ts";
-import { conflicts, disclosed, stated } from "./rules-by.ts";
+import { conflicts, disclosed, repeals, stated, theirs } from "./rules-by.ts";
 import { CODE, composed, drafted, finding, kept, normIn, pause, standard, wants, worded } from "./support.ts";
 import { world } from "./world.ts";
 
@@ -101,7 +101,7 @@ async function onDuty(
     await w.pass(SECOND);
     return composed(w, draft, { as }, who, worded(question));
   };
-  return { question, draft, compose };
+  return { question, norm, draft, compose };
 }
 /** Of a duty on which a paper of the other project disagrees, by what each owner is told: one conflict at the leg, of no end;
  *  and that it is void once that paper is open. */
@@ -168,6 +168,46 @@ export const Cases = casesObject({
     const hidden = await saysIt(w, award.event, "2026-12-15", DUES);
     await disagrees(w, on, hidden);
   },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "such papers that leave the duty as the case has it, on an end of its law after it was due, or a repeal years on, send nobody to look again, and keep nobody from the case":
+    async (state, env) => {
+      const w = world(state, env);
+      const ends = await known(w, "2030-12-31");
+      const by = { kind: "date", date: day("2026-11-01") };
+      const on = await onDuty(w, await port(w), { period: { end: ends }, by });
+      const before = await on.compose();
+      assert.deepEqual([wants(before), disclosed(before)], [[], []]);
+      await saysIt(w, ends, "2026-12-05", DUES);
+      assert.deepEqual(lookedAt(w, kept(before)), [[], false], "an end once it was due");
+      await repeals(w, await theirs(w, "Order 1", "2031-01-01"), on.norm, "2031-01-01");
+      await w.settle();
+      assert.deepEqual(lookedAt(w, kept(before)), [[], false], "a repeal of 2031");
+      for (const who of ["ann", "bo"] as const) {
+        const made = await on.compose(who);
+        assert.deepEqual([conflicts(made), disclosed(made), onLeg(made).due?.value], [[], [], "2026-12-01"], who);
+      }
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a paper of another project that gives the event the same day keeps no owner from the case, though it governs":
+    async (state, env) => {
+      const w = world(state, env);
+      const office = await port(w);
+      const award = await dated(w, "award", "2026-12-01", [office]);
+      const by = { kind: "event", eventKind: "award", entity: office };
+      const on = await onDuty(w, office, { by, looked: [award.document] });
+      const before = await on.compose();
+      const hidden = await saysIt(w, award.event, "2026-12-01", DUES);
+      assert.deepEqual(lookedAt(w, kept(before)), [[], false]);
+      for (const who of ["ann", "bo"] as const) {
+        const made = await on.compose(who);
+        assert.deepEqual([wants(made), disclosed(made)], [wants(before), []], who);
+        assert.ok(!JSON.stringify([made.evidence.facts, made.pins]).includes(hidden), who);
+      }
+    },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:xpbt1b — What would fall due after its source ended is no longer owed
