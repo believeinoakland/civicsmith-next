@@ -33,11 +33,6 @@ export const removedBy = (state: State, ctx: CallContext, row: Row): boolean =>
   state.rows(
     sql`SELECT 1 FROM ${DEED} WHERE action = ${String(row.action)} AND proposal = ${String(row.proposal)} AND by_actor = ${ctx.caller} LIMIT 1`,
   ).length > 0;
-/** Whether anybody named a proposal of a machine's and removed what they were told of it, by its row. */
-export const isRemoved = (state: State, row: Row): boolean =>
-  state.rows(
-    sql`SELECT 1 FROM ${DEED} WHERE action = ${String(row.action)} AND proposal = ${String(row.proposal)} LIMIT 1`,
-  ).length > 0;
 /** What tells, by its row, whether a call may know that the words of a proposal are held no more: as it would be told them,
  *  or named it and removed them. For any other they are as words that it isn't told, as they are for whoever removed them
  *  along with something else that they named, which told them of none. */

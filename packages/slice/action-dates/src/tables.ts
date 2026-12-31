@@ -139,13 +139,20 @@ export const PROPOSAL = kept(
   },
 );
 /** What it proposes, as JSON in the contract's shape; why it was set aside; and of one taken up after that, how a member
- *  did, with what they made of it (`Uptake`). A row that is gone was expunged, or its proposal was taken up while it was
+ *  did, with what they made of it (`Uptake`). `is_left` is 1 where somebody removed what they were told of a machine's, or
+ *  what it stood with, and a hold elsewhere in the team keeps the rest. A row that is gone was expunged, or its proposal was taken up while it was
  *  open, whose words are then the member's; it is open to nobody. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const PROPOSED = kept(
   "proposed",
   (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, action TEXT NOT NULL, content TEXT NOT NULL, why TEXT)`],
-  { key: ["proposal"], migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN made TEXT`] }] },
+  {
+    key: ["proposal"],
+    migrations: [
+      { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN made TEXT`] },
+      { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN is_left INTEGER`] },
+    ],
+  },
 );
 /** The feed: the place of each act in what others read. */
 export const FEED = table(
