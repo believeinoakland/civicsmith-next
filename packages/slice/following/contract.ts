@@ -626,6 +626,8 @@ export type FollowWordsExpunged = { readonly expunged: true; readonly remains: F
  *  and this then removes what it was. No act takes out the address or the identifier that is followed: the follow is
  *  stopped, and they stay. What a source was asked stays too, in its looks and in `slice/looks`. A policy's
  *  watch holds no member's words. A proposal expunged goes whole, is open no more and is never taken up.
+ *  But of one of an AI's all of whose words the caller may not be told, the words alone go, and the rest stands, hold or
+ *  none, since that it went would tell them what else stood there.
  *
  *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
  *  stands, or it cannot be told, the confidential ground is refused: a hold on the follow, or on the project of a
