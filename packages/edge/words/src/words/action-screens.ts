@@ -817,6 +817,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.approval-back": { en: "Taken back" },
   "screen.send.approval-replaced": { en: "Approved again later" },
   "screen.send.approvals": { en: "Who approved it" },
+  "screen.send.approvals-otherwise": { en: "Before you send it" },
   "screen.send.approve": { en: "Approve it" },
   "screen.send.approve-keep-first": {
     en: "You have changes that aren't kept yet. Keep them as the next version above, or leave them, before you approve.",
@@ -1080,6 +1081,14 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.reviewer-them": { en: "A professional outside your team" },
   "screen.send.reviews": { en: "Reviews of this version" },
   "screen.send.reviews-none": { en: "Nobody has recorded a review of this version." },
+  "screen.send.rule-otherwise": {
+    en: "Something that you may see, and not everyone in the project that looked into the act may, disagrees with this letter about a rule, or leaves it in doubt:",
+    protected: true,
+  },
+  "screen.send.rule-otherwise-says": {
+    en: "It is about whether the rule was in force on the day, or bound the office. The letter goes by what everyone in that project may see, and says nothing of this. Only members who may see it are told here, and no record is made of that. Words of your own about it could point to where it came from. This alone doesn't stop you from approving the letter or sending it.",
+    protected: true,
+  },
   "screen.send.say-of-it": { en: "Say more of it" },
   "screen.send.say-of-it-means": {
     en: "Opens a form in which you say what the sentence rests on and how it is meant.",

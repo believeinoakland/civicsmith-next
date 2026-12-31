@@ -12713,6 +12713,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "Something that not everyone in the project may see says otherwise of whether, or when, the law or the order behind this duty had ended. The case says only that a record it doesn't show contradicts the finding.",
     protected: true,
   },
+  "screen.case.rule-otherwise": {
+    en: "Something that not everyone in the project may see says otherwise of whether this rule was in force, or bound the office. The case says only that a record it doesn't show contradicts the finding.",
+    protected: true,
+  },
   "screen.case.side-unseen": {
     en: "A record that you may not see says otherwise. The case says that much, and nothing about that record.",
     protected: true,
