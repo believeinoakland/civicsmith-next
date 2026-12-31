@@ -10,3 +10,5 @@
 - b19-aside PAPER ready; BLIND READER going -> b19-aside/paper-read.md; then a NEW builder
 - joint READER 2: SOUND, types pass (223 tasks) at 3905f7837. closed-days BUILDER (nnnrew9xp) going on claude/sm-b19-closed -> b19-closed/
 - b19-versions PAPER ready: ONE change with half B of nb0k0387x, lands after 1304, nothing before. Port told what 1304 must compare. BLIND READER still to go (not urgent). READER of requirement notices of 30 Dec going -> p18/requirements-19.md
+- Port #39: b19-versions + nb0k0387x built by US over 1304's commit (it tells it), its nxy87nzpv lands in ONE JOINT with ours; whoever is second joins and runs; we may change norm-answers + case-checks as the paper says; free contract room only in items we change. So the BLIND READER of b19-versions should go next slot.
+- blind reader of b19-versions stopped at once (a fifth worker); RESUME agent aab2583553cfc9149 by SendMessage when one of: moved, aside reader, closed, requirements ends
