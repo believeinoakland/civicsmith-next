@@ -1,0 +1,35 @@
+nh3m0qsmb  flaw  aiTester  (open)
+  from: report by Arch #27 2026-12-29T06:59:53.823Z
+      **A refusal told by code is taken for a busy provider, and a wait of nothing uses up every try at once.**
+      
+      - No credit (Z.ai 1113; MiniMax `base_resp` 1008) or a key refused (Z.ai 1309; MiniMax 2049) counts as busy. Each asking is tried 8 times, and the test ends as `provider_unreachable` in place of `credit_spent` or `key_refused`. The adapter knows these codes, but its reading was not used.
+      - Status 410, a key refused with status 400 and Anthropic's own spend limit end as `form_refused`.
+      - With `retry-after: 0`, or a date gone by, all 8 tries go out with no pause between.
+      
+      **Where the mend is.** On the branch `claude/ai-tests-modules`, commits 157cf5186 and f4a4bb838, with tests. Nothing of that branch goes to main before Bob's word, so main has the fault until then. The pull request that brings it to main closes this notice.
+
+nnef8n5bs  flaw  UseTotals  (open)
+  from: report by Arch #27 2026-12-29T06:59:54.170Z
+      **What a call cost is counted wrongly in three cases.**
+      
+      - A provider that states zero use for an answer with words or calls is believed: 16 calls for "$0", and the ceiling never comes. *Mended:* it counts as not stated, at the most the call can cost.
+      - One-hour cache writes are priced as ordinary ones: $2.50 counted where $4 is due, with made-up prices. *Not mended:* no adapter asks for a cache, so it matters only where a provider writes one unasked. The mend is to price `cache_write_long` by its own line.
+      - An error of status 5xx that comes in a list (Google) counts as perhaps charged, at the most, where the same error in an object counts as not charged. *Not mended:* it errs on the safe side.
+      
+      **Where the mend is.** On the branch `claude/ai-tests-modules`, commit f4a4bb838, for the first of the three alone, with tests. Nothing of that branch goes to main before Bob's word, so main has the fault until then. The pull request that brings it to main closes this notice.
+
+nrmz66zwt  flaw  Disclosure  (open)
+  from: report by Arch #27 2026-12-29T06:59:54.551Z
+      **A test goes on, and records its opening statement as made, where the provider's own filter stopped that statement.** The contract says: "It stands only where the AI was told; where it could not be, nothing else is asked under the key." A filter that answers in the AI's place gives no sign that the AI had it.
+      
+      *Mended:* the test ends as `form_refused`, which covers a statement that wasn't taken, and nothing says that the AI was told. An AI that itself refuses to answer was told, and its test goes on as before.
+      
+      **Where the mend is.** On the branch `claude/ai-tests-modules`, commit f4a4bb838, with tests. Nothing of that branch goes to main before Bob's word, so main has the fault until then. The pull request that brings it to main closes this notice.
+
+nh9mnrmjp  requirement  nyh9e4  A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part  (open)
+  change c7ytftmq8: Harvest map §6 item 1183 (Bob, 29 December 2026, 15:58:58 UTC, "As recommended.", on q0tgn2xzp): what a reader has cleared counts as right in the tests of AIs, on the terms of the option he took.
+    body before:
+      A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part (the first test gate), scored by code, at pass marks Bob sets after the first measuring run. When the test set of real public matters (frozen with their documents, answers written by people) exists, it is published and becomes a standing accuracy check shown to teams, and a part that falls below its mark there is switched off for that AI.
+    body now:
+      A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part (the first test gate), scored by code, with what a reader clears counted as right, at pass marks Bob sets after the first measuring run. When the test set of real public matters (frozen with their documents, answers written by people) exists, it is published and becomes a standing accuracy check shown to teams, and a part that falls below its mark there is switched off for that AI.
+  cited at: packages/fleet/ai-tester/contract.ts (TestFound), packages/fleet/ai-tester/src/adapters.ts ((file)), packages/fleet/ai-tester/test/refusals.test.ts ((file))

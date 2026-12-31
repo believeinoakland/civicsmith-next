@@ -1,0 +1,9 @@
+packages/slice/case-check-forms/contract.ts:261 (Wanted)  canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+      now: A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
+packages/slice/case-check-forms/contract.ts:331 (MovedCause)  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/case-check-forms/contract.ts:516 ((file))  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/case-check-forms/contract.ts:701 (CaseNotice)  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+exit 0

@@ -1,0 +1,9 @@
+packages/substrate/contracts/contract.ts:812 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/contracts/src/resting.ts:21 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/contracts/test/workers/records.cases.ts:280 (Cases.the assistant reads a contract but never records or corrects one)  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/contracts/test/workers/resting.cases.ts:25 (Cases.a contract rests on the document of any version's text, and of what amended it)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+exit 0

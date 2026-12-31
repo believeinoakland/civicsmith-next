@@ -1,0 +1,32 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/149517234607/scratchpad/p19/small-pdfin",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "flb2-pdfin",
+    "wt": "/home/user/sm-b4-pdfin",
+    "branch": "claude/sm-b4-pdfin",
+    "dir": "packages/found/formats-pdf",
+    "npm": "@civicsmith/found-formats-pdf",
+    "owed": "found/formats-pdf`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "every file that a PDF has inside it is told",
+    "mode": "a flaw mended in a finished package",
+    "title": "A file inside a PDF is told wherever it stands, and so are bytes that follow the PDF's end",
+    "read": "the notice `n5ebpyxhx` whole (`canon notices found/formats-pdf`); the contracts of found/formats-pdf and, for `ActivePart` and the notes, of found/formats; the entries `pkj8qz`, `86xy7f`, `8ghvb1`; on origin/claude/sm-b4-docket src/unfree.ts of slice/case-checks (`holdsFiles`), which goes by what is told",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `n5ebpyxhx`: this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main. Pull request 965 (claude/sm-b4-docket, this session's) waits for it and takes it in: read that branch for what it needs, change nothing on it. The unit beside it is claude/sm-b4-webin; it shares no code with yours but what is named below. Its last mends are read blind a second time before it lands, so auto-merge stays off.",
+    "task": "(Technical, decided by Arch #17, items 208, 243, 525 and 533.) Mend `n5ebpyxhx` in found/formats-pdf: every stream that a file specification embeds is told as a link and an active part `embedded-file`, wherever the specification stands (the catalog's names, `/AF` of the catalog, a page or any other object, annotations, actions, rich media, a portfolio), and bytes that follow the end of the last revision, and those that stand before the header, are told too. Say how: prefer a value or a note that found/formats has already; if a new one is needed, it is one small addition to found/formats' type, and claude/sm-b4-webin changes that package beside you, so add only that line and say so. The rule: nothing is opened or unpacked beyond what is needed to tell that a file is there; what can't be told is told as not looked for, never as none (`8ghvb1`). Before any code, design.md in your scratch folder: by the format's own published description, every way in which such a file can hold another file, one row each: is it told today, as what, where, and what is mended; so that no further notice follows. What stays beyond reach is said in the contract and in your answer by name, and not passed over.\nContracts stay under 100,000 bytes. Tests: a row for each way mended in the suite that holds its like, with small files made for it; no other. Say on the page exactly what 965 must do to take the joined bytes in, by function. The packages: found/formats-pdf, that one type of found/formats, intake/text only if it must pass the new note on, and edge/words for its words. \"Must act\" by package on docs/engineering/slices/port/owed/flb2-pdfin.md.",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `n5ebpyxhx`, each if it is met whole, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date.  As long as another open pull request that changes the same files has auto-merge on, end with \"WAITS TO LAND\" and its number.",
+    "probes": "a PDF whose file stands under /AF alone, of the catalog, a page, an annotation or a structure element; in a GoToR, GoToE, Launch or Rendition action; rich media, 3D and sound; a portfolio; a file specification reached only through an object stream, in an earlier revision, or by no reference at all; an encrypted one; a ZIP, a second PDF or plain spaces and line ends after %%EOF; an incremental save, which is no joined file; bytes before the header; the same file told twice; a PDF without any of this, told as before; a damaged one: does it say none where it could not look; time and memory on a large PDF"
+   }
+  ]
+ ],
+ "open": true
+}

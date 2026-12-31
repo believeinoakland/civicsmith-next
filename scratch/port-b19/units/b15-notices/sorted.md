@@ -1,0 +1,221 @@
+# The canon's notices on Port B's packages that are new since 29 December 2026, 21:35 UTC
+
+30 December 2026, about 01:20 UTC, on origin/main at 28b9ee32b (1285 and 1286 in it), by a worker of Port B #15. 560 open on 123 packages; 322 on Port #34's packages with slice/docket and slice/docket-signing, 34 that a branch of ours closes: both left out. Of the other 204, 116 are new, and 88 are older: these were looked at only for whether their reason has gone. Read in the code; nothing was run, changed or closed. Paths are under `packages/`, in the notice's own package where none is named. Readings are the worker's, none of them Bob's words.
+
+A citation that still has an entry's old title was not counted as work: it goes with the next change of its file.
+
+## (a) New, and asks nothing more: may be closed (109)
+
+- `nr4yzxyfd` substrate/obligations, 0ae5gx. contract.ts:1345, src/occurrences.ts:201 (`isOwed`), src/transitions.ts:638.
+- `nxqgah406` ui/subjects, 27322k. src/person-powers.ts:65-103 (the powers), :110-175 (entering one).
+- `n355kksr9` kernel/instance, 43wr4h. It cites the entry only in a test of the deadline rules (test/workers/instance.cases.ts:1155); the change is of the screen.
+- `nbn2x3cbf` ui/subjects, 43wr4h. Built by 1275 and 1278: src/due-met.ts:82, :147-275 (what met it), :282-306 (withdrawing), src/due-date.ts:965, :999-1003 (of a power, only the way to its page).
+- `nnska65pq` slice/bias, 4v8k5m. New are the AI's suggestions and an owner's word on one, told by slice/citing (`suggestionsAgainst` and its `mark`) and heeded by slice/case-checks, Port's; this package tells its own changes: src/lens-feed.ts:18 (`lensMovedAfter`).
+- `nttmem1pm` slice/import, 4v8k5m. New are the AI's suggestions and an owner's word on one, told by slice/citing (`suggestionsAgainst` and its `mark`) and heeded by slice/case-checks, Port's; this package tells its own changes: contract.ts:1073-1119 (`importChangesAfter`).
+- `n1ywrv3vq` slice/import-keeping, 4v8k5m. New are the AI's suggestions and an owner's word on one, told by slice/citing (`suggestionsAgainst` and its `mark`) and heeded by slice/case-checks, Port's; this package tells its own changes: src/saying.ts:71.
+- `n2v7y3qkg` slice/question-reading, 4v8k5m. New are the AI's suggestions and an owner's word on one, told by slice/citing (`suggestionsAgainst` and its `mark`) and heeded by slice/case-checks, Port's; this package tells its own changes: src/origins.ts:306-308 (`movesOf`) tells how a leg's things moved.
+- `nfbhzvetx` slice/registers, 4v8k5m. New are the AI's suggestions and an owner's word on one, told by slice/citing (`suggestionsAgainst` and its `mark`) and heeded by slice/case-checks, Port's; this package tells its own changes: src/feeds.ts:12 (`rowsMovedAfter`); its flaw npp6kxhdv is another matter.
+- `nj4qqv2bc` slice/renditions, 4v8k5m. New are the AI's suggestions and an owner's word on one, told by slice/citing (`suggestionsAgainst` and its `mark`) and heeded by slice/case-checks, Port's; this package tells its own changes: contract.ts:795-800 (`carriageLapsed`).
+- `n6x1n81cn` substrate/analysis, 4v8k5m. New are the AI's suggestions and an owner's word on one, told by slice/citing (`suggestionsAgainst` and its `mark`) and heeded by slice/case-checks, Port's; this package tells its own changes: src/mark.ts:11 (`standingMarkOf`).
+- `nbeknk39w` substrate/organisations, 4v8k5m. New are the AI's suggestions and an owner's word on one, told by slice/citing (`suggestionsAgainst` and its `mark`) and heeded by slice/case-checks, Port's; this package tells its own changes: src/above.ts:99 (`linesAboveMark`), contract.ts:1053.
+- `n5wkxck3h` slice/renditions, 6mfsp9. src/kinds.ts:130-155, src/carrying.ts:295-311 (`private_list`), contract.ts:769-778 (`wasPublic`, `privateSite`), src/sealing.ts. A list kept as a photo is n0725y7e7 and claude/br-photos.
+- `nf9p9qqy6` ui/subjects, 71c24g. src/power.ts:70-125 (whose, by which rule, in which words, in force today), :131-142 (out of sight and absent alike), src/power-said.ts:108.
+- `n9gkk62d0` app/plane, 72p2gr. Built by 1271: app/plane src/asked.ts:337-344 (only `want === "search"` is the asker's alone), :214-234 and :348 for the other two kinds. Here: the line itself.
+- `n7fe4xwpx` intake/interpretation, 72p2gr. Built by 1271: app/plane src/asked.ts:337-344 (only `want === "search"` is the asker's alone), :214-234 and :348 for the other two kinds. Here: src/proposals.ts:70.
+- `np8wtrgc8` kernel/work, 72p2gr. Built by 1271: app/plane src/asked.ts:337-344 (only `want === "search"` is the asker's alone), :214-234 and :348 for the other two kinds. Here: src/kernel.ts:116.
+- `nj5h55d7w` slice/assistant, 72p2gr. Built by 1271: app/plane src/asked.ts:337-344 (only `want === "search"` is the asker's alone), :214-234 and :348 for the other two kinds. Here: src/handed.ts:3, contract.ts:1413.
+- `nar7ty2rq` slice/citing, 72p2gr. Built by 1271: app/plane src/asked.ts:337-344 (only `want === "search"` is the asker's alone), :214-234 and :348 for the other two kinds. Here: contract.ts:810-824: `versions` goes to the question's projects.
+- `n0mfmt9rq` slice/run-kinds, 72p2gr. Built by 1271: app/plane src/asked.ts:337-344 (only `want === "search"` is the asker's alone), :214-234 and :348 for the other two kinds. Here: contract.ts:189-191.
+- `nnnhmc15b` substrate/analysis-proposals, 72p2gr. Built by 1271: app/plane src/asked.ts:337-344 (only `want === "search"` is the asker's alone), :214-234 and :348 for the other two kinds. Here: src/asking.ts:114.
+- `nfeb54ep1` ui/document, 72p2gr. Built by 1271: app/plane src/asked.ts:337-344 (only `want === "search"` is the asker's alone), :214-234 and :348 for the other two kinds. Here: src/document.ts:292, src/contradiction.ts:581.
+- `nemm0c9k9` ui/feed, 72p2gr. Built by 1271: app/plane src/asked.ts:337-344 (only `want === "search"` is the asker's alone), :214-234 and :348 for the other two kinds. Here: src/asked-whose.ts:150-190.
+- `ngg4h0a16` ui/question, 72p2gr. Built by 1271: app/plane src/asked.ts:337-344 (only `want === "search"` is the asker's alone), :214-234 and :348 for the other two kinds. Here: src/question.ts:105-107.
+- `nqxfeat6y` ui/shell, 72p2gr. Built by 1271: app/plane src/asked.ts:337-344 (only `want === "search"` is the asker's alone), :214-234 and :348 for the other two kinds. Here: contract.ts:1296.
+- `nwtzfnste` ui/subjects, 72p2gr. Built by 1271: app/plane src/asked.ts:337-344 (only `want === "search"` is the asker's alone), :214-234 and :348 for the other two kinds. Here: src/calculation-asking.ts:59; waited for joint-3 in the handover, and asks nothing of it.
+- `nbprq6gzv` intake/interpretation, b386fv. Taken up after it was set aside, with both acts told: src/proposals.ts:198-222, :294 keeps the setting aside beside the taking up.
+- `nwyf5szbv` intake/review, b386fv. Taken up after it was set aside, with both acts told: src/suggesting.ts:107-122 (`dismissedSuggestions`, one taken up since too).
+- `nerwpjc07` slice/assistant, b386fv. Taken up after it was set aside, with both acts told: src/finds.ts:135-159, contract.ts:1147-1183: the reason is answered now; set aside apart (`aside`), and one still serves by citing it, a hunch or a step.
+- `n20q5rgjq` slice/bias, b386fv. Taken up after it was set aside, with both acts told: src/policy.ts:275-292, :410.
+- `nxbfvbzj3` slice/citing, b386fv. Taken up after it was set aside, with both acts told: contract.ts:831-884, src/suggested.ts:68-82, :209-228.
+- `nfy12qveg` slice/contradiction, b386fv. Taken up after it was set aside, with both acts told: contract.ts:678-684, :743 (`RecommendationAside`, with `taken`).
+- `ntakwf81n` slice/contradiction-acts, b386fv. Taken up after it was set aside, with both acts told: src/recommendations.ts:62-66: a respect may be taken from one set aside.
+- `n47ge3jpk` slice/counsel-packets, b386fv. Taken up after it was set aside, with both acts told: src/state.ts:48-51, src/theories.ts:158, :246-272.
+- `nmykp2nbr` slice/docket-inbox, b386fv. Taken up after it was set aside, with both acts told: src/suggestions.ts:81-117, :190-206.
+- `n5ja20228` slice/following, b386fv. Taken up after it was set aside, with both acts told: src/proposals.ts:48-75, :209 (`aside` kept beside `taken`).
+- `njsarbkdc` slice/guides, b386fv. Taken up after it was set aside, with both acts told: src/proposals.ts:93-101, :151-155, :205.
+- `nspnbhfmh` slice/inquiry, b386fv. Taken up after it was set aside, with both acts told: contract.ts:416: it cites the entry for `takeUpQuestion` alone, and a question keeps rules of its own.
+- `nqe95n0es` slice/operations, b386fv. Taken up after it was set aside, with both acts told: contract.ts:950-974: `proposedWatches` with `aside`, and `watchDocument` takes one up.
+- `ngk2j86wk` slice/plan-replies, b386fv. Taken up after it was set aside, with both acts told: src/state.ts:99-101 (`set_aside` -> `adopted`), :124-129, :179.
+- `nndkjf7xx` slice/question-keeping, b386fv. Taken up after it was set aside, with both acts told: contract.ts:435, :619: holds the state only; the acts are kept in slice/citing.
+- `n62shgger` slice/register-imports, b386fv. Taken up after it was set aside, with both acts told: src/assisted.ts:177-200, :338.
+- `ne6ss6vqt` slice/steps, b386fv. Taken up after it was set aside, with both acts told: src/proposals.ts:185 (untaken, set aside or not), :262 keeps both acts; read apart by `aside`, :209-229.
+- `n7aykk9h7` slice/sweeps, b386fv. Taken up after it was set aside, with both acts told: src/proposing.ts:126-142, :157, :239.
+- `nwg2tthfy` slice/understanding, b386fv. Taken up after it was set aside, with both acts told: src/proposals.ts:78-132, :177-182, contract.ts:631-642.
+- `nrvb88xtx` slice/wizard-scripts, b386fv. Taken up after it was set aside, with both acts told: src/proposals.ts:111-121, :157-164, :204 (`TAKEN` beside `DECISION`).
+- `ngkeqte6m` substrate/analysis-proposals, b386fv. Taken up after it was set aside, with both acts told: src/uptake.ts:2-3, :46-49.
+- `nnedanx55` substrate/money, b386fv. Taken up after it was set aside, with both acts told: src/uptake.ts:30, :46.
+- `nk6znk7x4` substrate/norm-binding, b386fv. Taken up after it was set aside, with both acts told: src/uptake.ts:23-24, src/proposals.ts:489-508.
+- `n7hwc80p3` substrate/obligations, b386fv. Taken up after it was set aside, with both acts told: src/uptake.ts:27, :43.
+- `ntr533k2x` substrate/office-acts, b386fv. Taken up after it was set aside, with both acts told: src/uptake.ts:14 (untaken, set aside or not), :19.
+- `nq7m184v6` substrate/organisations, b386fv. Taken up after it was set aside, with both acts told: src/uptake.ts:27, :59.
+- `nhdem60za` substrate/ties, b386fv. Taken up after it was set aside, with both acts told: src/themes.ts:131-160, :236; contract.ts:843, :920.
+- `n1cwtcyab` substrate/time, b386fv. Taken up after it was set aside, with both acts told: src/uptake.ts:30 (`uptake IS NULL` alone), :46; read by `aside`.
+- `n8v3p12zf` intake/inbox, bas156. It cites the entry for the receipt of what was sent (contract.ts:402, :1025), of which nothing changed.
+- `nh54frg3p` intake/sources, bas156. It cites the entry for the receipts of a source (contract.ts:1023, src/attribution.ts:171), of which nothing changed.
+- `n5wrcgrfs` slice/import-keeping, bcw5xd. The rule is in found/rule-questions src/acts.ts:37-66; this package hands out the act as the case tells it, contract.ts:490-511.
+- `nd07pesn9` slice/assistant, c3k9hv. src/cited.ts:26-29, src/read.ts:155-183 count by whether a proposal was held, never by what became of it. (Told besides: no package registers a reader, so every share reads as not known; docs six-assistant.md:22 knows it.)
+- `ntc9hw5az` slice/projects, e7r034. The way to the list is the page's (ntky5p503); contract.ts:1116 (`ProjectShown`) needs nothing for it.
+- `nwmvpb3m4` slice/citing, g8fs3a. As ncv9240en: slice/citing counts no use of a policy.
+- `nv8ch3fjn` slice/inquiry, g8fs3a. As ncv9240en.
+- `nyg2bwxgm` slice/question-keeping, g8fs3a. As ncv9240en.
+- `ncv9240en` slice/question-reading, g8fs3a. It holds no count and cites g8fs3a nowhere; the new sentence (no act of a day on which the part didn't stand) is unit 9b's, see nd557aecj.
+- `nahk1mkh6` slice/import, hy2tqr. contract.ts:1021-1064 (`acceptedWork`, `workNamed`) gives team, case, edition and stake; a letter prints them, slice/filings src/disclosures.ts:22, and app/plane src/prepared.ts:89-113 hands on the stake.
+- `n5te98vsh` slice/import-keeping, hy2tqr. contract.ts:889-901 (`PublisherSays`), read by app/plane src/prepared.ts:104.
+- `na74y0rzj` slice/public-read, hy2tqr. contract.ts:1343-1360 reads the other team's page with who it is and its stake; the new sentence is on letters and actions.
+- `nxbtwdxns` app/plane, jehzrp. src/prepared.ts:97-113 (newest edition known, not withdrawn, each finding's acceptance in force, none of another edition's); the same list and part, slice/action-keeping src/judged.ts:109.
+- `nkcsde8mj` slice/assistant, q0306b. src/finds.ts:264-292 (`findsAgainst`): the finds that cut against, set aside or not, with what was read.
+- `nteqarrtt` slice/citing, q0306b. Its half is whole: contract.ts:889-909 (rules), :959 (`sayWhetherAgainst`), :1019 (`suggestedAgainst`), :1087, src/against.ts:111. The page and the signing are Port's (12a, 14a); the warning at another answer is in claude/sm-b15-aside-screens.
+- `nqkhm0pj2` substrate/like-cases, rh116q. contract.ts:108-122, rows `consistency` and `reasons_repeated`, word for word; src/what-it-tells.ts. Outside, nothing gives a measure yet: unit 6.
+- `nem8ahjpj` slice/content, rjqgja. An observation's file goes out as before: contract.ts:986-998.
+- `nkznqnj1p` slice/public-docket, rjqgja. Only that a file carried is held: contract.ts:433-435. What a docket may carry is slice/docket's.
+- `n387vsjyg` substrate/norms, rjqgja. Of its part, a standard whose text isn't free, nothing changed: src/kept.ts:186-203.
+- `nmrb6ts7a` slice/import-keeping, s4een1. It tells nothing outside the team. src/findings.ts:130-134 gives way when a case carries the act (act-named.md, B 1, Port's).
+- `nfc21ypbf` substrate/time, s4een1. Which attestation gives each detail, so that whoever tells it outside can judge: contract.ts:1414-1423 (`eventDetails`); the telling is slice/determinations src/acting.ts.
+- `nay69dags` ui/subjects, s4een1. The new words are of what goes outside the team; this page is inside. Told in full: src/timeline-page.ts:254, src/parts.ts:209.
+- `nnav07jfz` substrate/like-cases, s94rp3. contract.ts:1-125 is what the entry says; that no screen shows a measure is 5c's, nm7053877.
+- `n5zqv80w5` substrate/time, substrate/time. Nobody must act. In 1264 the four items changed in their comments alone, shortened with the same meaning (`git diff c3c964f53^1 c3c964f53`); `eventDetails` and `eventsOfDays` are new.
+- `nycrmckbx` slice/question-reading, vcecev. `readQuestion` gives no suggested reading. The word and who said it come with slice/citing contract.ts:614 (`said`), and the page is in claude/sm-b15-aside-screens.
+- `ndvbph8bt` slice/renditions, vdyj3p. src/carrying.ts:302-318, src/covering.ts:254, contract.ts:773-778 (`privateSite`: the site alone); where a member says anybody can get it, slice/case-evidence contract.ts:555, :1177.
+- `nqa2r5am4` app/plane, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/tools.ts:404: cuts contacts out of what an AI proposes.
+- `nqepvvgwv` edge/words, vkn739. Changed is only what is published: src/words/codes/slice-docket.ts:150-160, slice-register-list.ts:85: asked only of a document that isn't found public (slice/docket contract.ts:350-359).
+- `nytjjhw24` found/readers-civic, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/roster/lines.ts:364-424, tables.ts:95.
+- `nj5v3h6b2` found/recognisers, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/content/types/staff-directory.ts:199.
+- `ngffq3m1p` found/redaction, vkn739. Changed is only what is published, and this package has the import half or an AI's words: only a test cites it (test/find.test.ts:126).
+- `nvgj28215` found/register-files, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/headings.ts:94, contract.ts:227, :270.
+- `nxpm28jan` intake/capture, vkn739. Changed is only what is published, and this package has the import half or an AI's words: cites it nowhere.
+- `ny2vj3sxg` intake/gathering, vkn739. Changed is only what is published, and this package has the import half or an AI's words: cites it nowhere.
+- `n7qtncqve` intake/interpretation, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/contacts.ts:28, src/meaning.ts:123.
+- `nkzwh1nnq` intake/withholding, vkn739. Changed is only what is published, and this package has the import half or an AI's words: cites it nowhere.
+- `n1ayj315z` slice/answer-check, vkn739. Changed is only what is published, and this package has the import half or an AI's words: contract.ts:278, :325.
+- `nt4c1w30y` slice/export, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/render-money.ts:18, :46, src/render-source.ts:80.
+- `n4ne8bkat` slice/find, vkn739. Changed is only what is published, and this package has the import half or an AI's words: no line of its code; only test/workers/finding.cases.ts:246.
+- `n2yng1krb` slice/register-list, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/judge.ts:141, src/described.ts:57.
+- `nr0zgymz6` slice/registers, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/cells.ts:29, src/comparing.ts:95.
+- `n6cs732zj` slice/renditions, vkn739. Changed is only what is published: src/covering.ts:137, src/carrying.ts:302-318, contract.ts:752-778: covered only where `covers` asks it, which slice/case-evidence doesn't of a document that was public (`wasPublic`, 1266).
+- `nm61khkxk` substrate/analysis, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/workbooks.ts:473, src/cell-contacts.ts:100.
+- `ny9zs528m` substrate/analysis-proposals, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/refusals.ts:30, src/proposals.ts:151.
+- `n1s6092hd` substrate/dataset-forms, vkn739. Changed is only what is published, and this package has the import half or an AI's words: contract.ts:139, :178, :251.
+- `nqxcvq0st` substrate/datasets, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/datasets.ts:138, :397, src/said.ts:91.
+- `naqpyyfda` substrate/entities, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/registry.ts:165.
+- `n79p8hn5c` substrate/money, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/judge.ts:214, src/standing.ts:47.
+- `ns8n3c7v1` substrate/organisation-forms, vkn739. Changed is only what is published, and this package has the import half or an AI's words: contract.ts:250.
+- `n2yqh5zzp` substrate/organisations, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/contacts.ts:7.
+- `n2df1rt31` substrate/people, vkn739. Changed is only what is published, and this package has the import half or an AI's words: src/contacts.ts:7.
+- `n5fnzfxms` app/plane, y3drm9. src/text-mark.ts:13-33, filled at src/compose.ts:1450.
+- `n537a8bm2` kernel/work, y3drm9. The rule stands at the head: contract.ts:9-27, :371-381. When a placement is proposed again is told and kept by substrate/ties.
+- `ny7ng8p20` substrate/ties, y3drm9. src/themes.ts:310-341: the same text in any document that the proposer sees bars it; one of unknown text bars its own document alone.
+- `ndb06q97e` slice/citing, zsh6r9. `undecidedAgainst`, src/against.ts:262, contract.ts:1087; ending an agreement is slice/case-preparation's, Port's 14a.
+
+## (a) Older, its reason gone, and met now: may be closed (15)
+
+- `nqj0twp8d` substrate/policies, 0qkhff. substrate/office-acts contract.ts:383, :450, src/stating.ts:118; substrate/policies holds no reason.
+- `n45a1t77w` substrate/analysis, 1q03pn. substrate/dataset-forms contract.ts:280-285 (`ClassBy`, `ofPeople`), substrate/like-cases contract.ts:108.
+- `nz3ez7gcq` substrate/analysis, 4xbafs. `freezeUses`, `freezeOccurrences` (substrate/datasets contract.ts:1084) and substrate/like-cases; the screens stay in nk11dd1v5.
+- `nd2fd7a7a` substrate/analysis, 5bxtm2. substrate/like-cases contract.ts:83-89, src/behind.ts:177; showing it before the result is 5c's (nm7053877).
+- `naqg4kn79` substrate/analysis, 7cyfr6. substrate/datasets src/class-of.ts:57-64, out of a cited table alone.
+- `n3q4z3bj0` substrate/analysis, 7xt021. substrate/datasets src/class-of.ts:57, slice/use-counts contract.ts:79-81 (`personUnknown`).
+- `n2d3z7jkp` substrate/analysis, 9pqt3j. substrate/like-cases src/recipes.ts and contract.ts:95-98 (before and after: nothing says that a norm changed).
+- `ns5wn875m` slice/follow-readings, HandedOn. Settled by 1264: the key stays, and the entry is told under the proceeding's published number (slice/determinations src/acting.ts:190-206; act-named.md, "A register's entry keeps its key").
+- `np6r3439c` substrate/analysis, af60xm. substrate/datasets src/occurrence-acts.ts:68, substrate/like-cases contract.ts:20-26.
+- `narhywv4g` slice/plans, b386fv. Holds no proposal, only the option's origin (contract.ts:761-770, :1551); both acts are kept in slice/plan-replies.
+- `natrngr7x` slice/standing-acts, b386fv. Holds no proposal, only how an act came of one (`TakenUp`, contract.ts:517-522); both acts are kept in slice/sweeps.
+- `ncnt17cz3` slice/import-keeping, findingsInHand. `outcomesInHand`, contract.ts:490-511, src/findings.ts:135-157 (1264). That no act settles until a case carries it is act-named.md, B, Port's.
+- `ng68fxx42` ui/subjects, vkn739. The import half: src/calculation-forms.ts:109-114, src/calculation-tables.ts:147. What waited for 1204 isn't this package's.
+- `n3ch9rk2d` substrate/policies, xp48ts. substrate/office-acts contract.ts:21, :311; substrate/policies holds no decision.
+- `n97e0pxcs` substrate/analysis, xw0xb7. substrate/like-cases src/behind.ts:307.
+
+## (b) Work (8: 7 new, 1 older)
+
+- `npp6kxhdv` slice/registers, rowsMovedAfter. **small.** Free. Some 40 lines, slice/registers alone: src/barring.ts:153, :192-194 tell `removed` for the last id only; `REMOVED` has the others (`into_row`). **It weighs more than the notice says:** a review copy or a case that was composed before a period was corrected keeps the old id (slice/case-checks src/materials.ts, `rests.rows`), and src/moved.ts:221-223 compares ids, so `goneSince` (:438-452) doesn't tell it that the row was removed for good. This doesn't wait for the assisted part.
+- `nsqbx2hye` substrate/obligations, overdueNoticed. **duties.** Some 150 lines, substrate/obligations src/transitions.ts (`recordPart`), src/rests.ts: record for those who can't see a match what the duty comes to without it. After 1287, which widens it (like-cases-duties.md:39: a take-back of an earlier match too). A privacy matter (`m3nb22`): two readers.
+- `nn913fa1k` app/plane, UNASKED. **5e.** Unit 5e. Some 700 lines: an act that asks in substrate/money, norm-binding, obligations, organisations and time (none has one but time's `askForDate`, which is another thing), and app/plane src/asked.ts:367 to rows of `ASKED`; buttons after. Money's contract has 99,971 bytes and time's 99,979: shorten first.
+- `nm7053877` ui/subjects, x6e7zq. **5c.** Unit 5c: "Compare these acts" and what a measure shows. Its reason (joint-3) isn't what holds it: 5c does, and its gate in five packages.
+- `nd557aecj` slice/use-counts, g8fs3a. **9b.** Unit 9b: this package takes the acts as given (contract.ts:191), so `slice/policy-use` leaves out an act of a day on which the part didn't stand, unless a determination names it. unit-9b.md doesn't have that sentence yet.
+- `nscbtw8kt` slice/use-counts, rh116q. **9b.** Two lines of comment: contract.ts:49-51 and :226 say of every measure of substrate/like-cases that `groupsOutside` tells it, but how often like cases ended alike isn't given at all by such a column. With 9b, which opens this contract. Its reason (unit 4) has gone.
+- `ntky5p503` ui/projects, e7r034. **3c.** In work: 1229 part 3c, claude/sm-b15-aside-list, which has no ids.txt yet (b15-aside-screens/unit.md:183 names both).
+- `n43c6npn9` ui/projects, 12mkqr. **3c.** As ntky5p503.
+
+## (c) Not ours, or waits for what it waited for (72, all older)
+
+- `nph9mm9rt` slice/assistant, 34rhd4. Arch's: the only notice of its entry, asks nothing here.
+- `nmts5e5jf` substrate/norm-binding, 3j42t4. Held to, units 11 and 12: nothing sets a standard not taken on beside a body yet.
+- `ne9149c9h` substrate/norm-binding, 3va9ag. Unit 8b, claude/sm-b14-binds, which cites the entry; **not in its ids.txt**: to be held against it as it lands.
+- `nxsaqpwv1` substrate/policies, 3va9ag. Unit 8b, claude/sm-b14-binds, which cites the entry; **not in its ids.txt**: to be held against it as it lands.
+- `n07cg2425` ui/subjects, 3va9ag. Unit 8b, claude/sm-b14-binds, which cites the entry; **not in its ids.txt**: to be held against it as it lands.
+- `nnmkmg5db` slice/assistant, 4p2ssf. The proposed determination (1125, 1127, 1158): nobody's yet, a design first.
+- `nxeszkz8f` slice/assistant, 581nzs. Port's notices unit 13.
+- `nnbgwg4fx` substrate/analysis, 75fk2q. As n82xza9xd.
+- `n9h90bf2f` slice/assistant, 7zhxq4. Arch's: as nph9mm9rt.
+- `n7hjpqh4k` slice/use-counts, 8g2s0y. 9b and 10b: every public edition handed over, leading to it, taking wrong numbers out.
+- `nnmmqe64a` slice/ai-catalog, AskedBy. Protocols, Arch orders it.
+- `n8aa83yzx` slice/run-kinds, AssistantStart. Held to, unit 12.
+- `nk11dd1v5` substrate/analysis, CalculationKind. Its first point (recipes) and its words are done (1271, 1275); left are the screens, 5c and 5d.
+- `n0725y7e7` slice/renditions, PhotoMark. claude/br-photos (1217), Port's.
+- `nebxk0z4n` edge/words, ScreenWordKey. Three of the four sentences are right now; the fourth, `screen.publish.owners-say` (edge/words src/words/screens.ts:12619), goes with "every owner agrees", Port's 14a.
+- `n2kq37rra` fleet/ocr-worker, a6fgd0. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `n45rm6ksy` found/images, a6fgd0. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `n1xepga2c` found/reading, a6fgd0. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `ny64mq0yw` intake/acquisition, a6fgd0. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `nh2b3mcp7` intake/text, a6fgd0. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `nhe1768wy` slice/ai-accounts, a77h97. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `nem2b8k5v` slice/ai-catalog, a77h97. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `nbb07ee9z` ui/ai, a77h97. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `n2qxdsb3z` kernel/work, b386fv. Met in code (contract.ts:9-27), open on purpose until 1229 is whole.
+- `n9405thrp` ui/subjects, b386fv. Port #34's part of 1229, agreed.
+- `nvv9ygtc6` substrate/norm-binding, dvv8xn. Held to, units 11 and 12: nothing sets a standard not taken on beside a body yet.
+- `n2mq640tc` slice/answer-check, edrpre. The proposed determination (1125, 1127, 1158): nobody's yet, a design first.
+- `nyyzfcek9` slice/run-kinds, edrpre. The proposed determination (1125, 1127, 1158): nobody's yet, a design first.
+- `nrkfh862f` substrate/policies, eznhp2. Unit 8b, claude/sm-b14-binds, which cites the entry; **not in its ids.txt**: to be held against it as it lands.
+- `n4m3khrpp` fleet/agent, fxg4qc. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `nrevdhwvp` kernel/credentials, fxg4qc. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `nj8veatz0` slice/assistant, fxg4qc. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `n1k9c6zty` slice/standing, fxg4qc. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `ngr1h6fd5` slice/assistant, fzfabr. The proposed determination (1125, 1127, 1158): nobody's yet, a design first.
+- `nd8q50g4p` kernel/work, hq0m7w. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `n7hc53vkf` fleet/agent, instructionsFor. Protocols, Arch orders it.
+- `nmdrtf0tg` slice/renditions, jbyp51. claude/br-photos.
+- `n42rvvxgr` slice/assistant, jyarfw. The proposed determination (1125, 1127, 1158): nobody's yet, a design first.
+- `nqn23z0zv` ui/ai, jyarfw. The proposed determination (1125, 1127, 1158): nobody's yet, a design first.
+- `ny974v6y9` slice/renditions, k8jkfx. claude/br-photos.
+- `nj8cwc8dc` ui/document, k8jkfx. claude/br-photos.
+- `nm7gpxe3x` substrate/norm-binding, kbbgga. Unit 8b, claude/sm-b14-binds, which cites the entry; **not in its ids.txt**: to be held against it as it lands.
+- `ns4atxrpp` substrate/analysis, kss8r6. Port's notices unit 11.
+- `n82xza9xd` substrate/analysis, ksxyjt. 5c's gate and unit 6: publishing a measure, and never one over a duty's occurrences; nothing reads `whatItTells` yet.
+- `n9f3syks1` ui/subjects, m2h4y2. Unit 8b, claude/sm-b14-binds, which cites the entry; **not in its ids.txt**: to be held against it as it lands.
+- `nsd455c10` slice/assistant, mspk2c. Arch's: the only notice of its entry.
+- `na7yv3akp` dist/ai-list, nyh9e4. Arch's: AI tests.
+- `n6xr883vv` dist/ai-scorer, nyh9e4. Arch's: AI tests.
+- `nh9mnrmjp` fleet/ai-tester, nyh9e4. Arch's: AI tests.
+- `nbjmxdekh` found/ai-gate, nyh9e4. Arch's: with pull request 1280.
+- `nbgp3tyvg` substrate/policies, nyrt0k. Unit 8b, claude/sm-b14-binds, which cites the entry; **not in its ids.txt**: to be held against it as it lands.
+- `n1j6g2fpr` substrate/norm-binding, qnyhyj. Held to, units 11 and 12: nothing sets a standard not taken on beside a body yet.
+- `nam833n7m` found/redaction, redactFile. First half, the width: claude/br-after-x (1224), Port's. **Second half is nobody's:** a cell with an address goes whole, town and all (found/redaction contract.ts:360); see work.md.
+- `n4xss56wq` slice/renditions, rjqgja. Only what is said of a photo that was public is left: claude/br-photos.
+- `nnz21vspy` ui/action, slice/action-dates.ClockShown, ClockHeld, ClockProposed, clocks, clockOf, beforeStarting. The action screens, not on main (71 files on claude/ui-action): after the rebuild.
+- `nkwt7qdap` ui/action, slice/action-keeping.Addressee, ActionHeld, ActionBrief, ActionOutline. The action screens, not on main (71 files on claude/ui-action): after the rebuild.
+- `n17t11jda` ui/action, slice/action-keeping.KindShown, ActionBrief, ActionOutline. The action screens, not on main (71 files on claude/ui-action): after the rebuild.
+- `n66sn2186` ui/action, slice/action-keeping.LawForOffice. The action screens, not on main (71 files on claude/ui-action): after the rebuild.
+- `nv120jh7x` ui/action, slice/action.suggestOffices. The action screens, not on main (71 files on claude/ui-action): after the rebuild.
+- `n5w88mr6x` ui/action, slice/escalation.beforeAttaching, Attached, EdgeShown. The action screens, not on main (71 files on claude/ui-action): after the rebuild.
+- `ny1hrh6fv` slice/question-reading, substrate/obligations.occurrenceAt, standsOn. Done by Port on claude/small-p34-1.
+- `nkvjshza1` substrate/norm-binding, t76grp. Held to, units 11 and 12: nothing sets a standard not taken on beside a body yet.
+- `nswf8t7dg` slice/import-keeping, tool/case-checker.CaseCheck, Missing, Unconfirmed, Difference. Until another team's answers are shown beside ours (`bcw5xd`): no unit of ours.
+- `nyecdm7sc` slice/assistant, v7pe58. Port's notices unit 13; the only notice of v7pe58.
+- `n55th7vrx` slice/assistant, wybynn. Arch's: as nph9mm9rt.
+- `nhs8ajh2t` slice/renditions, wzpvt6. claude/br-photos.
+- `nvda4j8r5` kernel/members, y830vm. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `n74vj60fc` slice/ai-accounts, y830vm. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `ng7pgkhhk` slice/ai-catalog, y830vm. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `nv50mgqc0` slice/ai-use, y830vm. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `nkx9dahxw` ui/settings, y830vm. AIs that read poor pages (1120, 1122): nobody's yet, a design first.
+- `n9jd60bfe` substrate/policies, ynygee. Unit 8b, claude/sm-b14-binds, which cites the entry; **not in its ids.txt**: to be held against it as it lands.

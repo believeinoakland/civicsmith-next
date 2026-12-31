@@ -1,0 +1,199 @@
+# An AI's own words in the packages that followed, and a vote taken back
+
+Seven finished branches of the open notices (item 1255), landing together so that the suites above run once. What decides who may learn of what was drawn on paper and read blind first, and its code read by somebody new.
+
+# An AI's own words of an office's acts (item 1261)
+
+Step 4 of item 1261 in `substrate/office-acts`, given to the assistant in `app/plane`. An AI's proposal of what an office said is made of the cited document's own words, and is told as before to whoever sees the act, the document and the run's project. Beside them stands why it took them for that. That reason, and why another member set the proposal aside, are now told only to whoever may see all that the run had read by then, and go for good once any of it is expunged.
+
+### Decided here (sessions' technical rulings; none is Bob's words)
+1. **Where a member was told no reason for a suggestion, whatever reason they send back with an edit isn't kept, and isn't judged.** The contract says so; the answer doesn't. *Tradeoff:* a reason typed on purpose is lost. No read has ever told one, and otherwise a page opened earlier would bring back words that went, or a refusal would tell that one is hidden.
+2. **A suggestion stays, with the document's own words, for everybody who sees the act, the document and the run's project; only why is hidden.** *Tradeoff:* that an AI looked at this document for this act is told, though what else it had read is not.
+3. **A reason that a member left as it was in an edit counts as theirs only to who sees the document that the edit cites, while that stands; once that document is expunged, the reason goes with the edit.** *Tradeoff:* somebody told it before may read "No explanation is shown." later. It goes by the hold on that document, as the member's own words do, so a hold elsewhere in the team doesn't keep it; and it goes too where all that the run had read still stands, since this package can't tell.
+4. **A statement names the suggestion it was taken up from only to who may see that suggestion's own document.** *Tradeoff:* others see it as a member's own, though the wording began with an AI. The contract promised this; the code asked the project alone.
+5. **A suggestion whose act isn't there for the caller is no place to read on from.** *Tradeoff:* where a link is taken back between two pages, the list is read again from its start.
+
+Under a hold (5qbxm3, read whole): the forgetter asks the hold of the whole store, so on the ground of confidentiality an AI's words stay while any hold stands in the team, and are hidden all the same. What goes with a document itself goes by the hold on that document alone, as before: a proposal that cites it, why it was made included, and a reason left in an edit that cites it (3). No act here lets a member remove a proposal or its words by name.
+
+An AI may give no reason; a member's own proposal still must. The list of proposals is gathered first and told anew in the turn that answers, since an occurrence is waited for.
+
+### For the canon (Arch)
+`5sn82d`, last paragraph: "why something was proposed of an office's acts" is no longer unbuilt. That clause goes, and what an office said and decided joins the list of what is built. No new key.
+
+### Notices met
+`npew2w5we` (5qbxm3), `nsdaxann7` (b386fv).
+
+### Tests
+Six new cases in `test/words.test.ts`, green. No old case became untrue and none was changed; `test/workers/support.ts` gained what runs had read, a hold and a run over the record alone.
+
+# An AI's own words for registers and wizards (item 1261)
+
+Item 1261, step 4, for two packages. Neither work is given to an AI today (the registers' assisted part waits; no run makes wizard scripts), so no member sees a change now; both are right for the day it comes.
+
+**Built**
+- `REGISTERS_FREE_WORDS` and `SCRIPT_FREE_WORDS`; every way to a proposal (list, place to read on from, taking up, setting aside, removing, what is still held) asks `kernel/work` who is told.
+- Both give `kernel/work` a forgetter. What went under a hold is told: for the registers by a new feed, `registerProposalsExpungedUnderHold`, joined to the old one in `app/plane` (a position kept from before still holds); for the scripts by the feed there was.
+- An AI may give no reason for what it proposes of a register; a member still must.
+- In `slice/register-imports` the list and the acts read again after each wait, so words that went meanwhile are neither told nor taken up. Where a whole page went meanwhile, the list is read anew, so what is older is still told.
+- Mended with it: `PROPOSAL` and `WORK_ASKED` of `slice/register-imports` named no bundle, so a purge of a project left what was asked and proposed for it. Both go with the project now. None was held yet.
+
+**Rulings (a session's, under Bob's delegation; none his words)**
+1. A number to watch, and whatever a search that an AI proposes is to find, amounts and days among it, are its words themselves: whoever may not see all that it had read isn't told that there is such a proposal. *Tradeoff:* a member may miss a useful watch because of one limited paper.
+2. A match of a register's row with a person or organization stays for everybody, without why. *Tradeoff:* now and then a match that nobody can explain; its number stands in the row.
+3. A script that an AI proposes is its words as a whole. One taken up is read by everybody, as any script. *Tradeoff:* a proposed script vanishes for some though nothing in it is limited.
+4. What was decided of a proposal whose words went stays kept, by whom and when, and is told to nobody. *Tradeoff:* whoever set it aside sees it no more.
+5. The place in a list of a proposal that a call isn't told of is no place, while its words stand and once they went. *Tradeoff:* whoever stood exactly there begins the list again.
+6. An AI's own words in a script are kept, on the ground of confidentiality, while any hold stands in the team, also where a member removes them by name; what is a member's goes by its project. *Tradeoff:* a hold on something else delays the removal.
+7. Where what a member was told of a register's proposal changes while they take it up, it is refused as one not held, and nothing is taken up. *Tradeoff:* they look again and take it up once more.
+8. Wizard scripts follow the rule before any AI is given that work (canon `37g14z`, `ktrr5h` mean one to be). *Tradeoff:* code that nothing uses yet.
+
+**Canon texts for Arch:** none needed. `5qbxm3` and `b386fv` say it as built.
+
+**Notices met:** n3v6fnjdj, nadpqm78t (register-imports), n40tqppme, ntent8925 (wizard-scripts).
+
+**Old cases:** no assertion changed. Both worlds now say what runs had read (test/workers/runs.ts), or every AI's words would be hidden; as far as a case says nothing, everybody may see all. One comment in wizard-scripts' scripts.cases.ts no longer says that the hold is asked of the project alone. New: test/free-words.test.ts in each (4 cases and 2).
+
+No table, column or migration is new.
+
+# An AI's own words in plans (item 1261)
+
+Item 1261, step 4, in `slice/plan-replies` and `slice/plans`. An option that an AI proposes is its own words, so it is told whole or not at all; why it proposes it stands beside. One place judges each proposal (`tellingTo`), for the list, taking up, setting aside and removing. Once something that a run had read is expunged, its open and set-aside proposals go, and beside an option what a member didn't leave as it was. The first commit only shortens the comments of the contract of `slice/plans`, to make room (99,653 bytes before; 97,132 after it; 99,331 now; the limit is 100,000).
+
+### Rulings (sessions', on technical questions)
+1. **Whoever may not see all that an AI's run had read is not told that its proposed option is there:** in no list, run, act or refusal. *Tradeoff:* in a plan with one limited document most of an AI's options vanish for those outside it.
+2. **The plan doesn't say then that something is withheld,** also where the proposal names something hidden besides. *Tradeoff:* such a member may take the list for complete.
+3. **More of an option (its detail) is part of the proposal, not a reason beside it.** *Tradeoff:* a member's change of the detail alone hides the AI's text beside the option.
+4. **An option that a member took up tells its words, and that it came from the assistant, to whoever sees the plan.** *Tradeoff:* words that rest on a limited document may be read there.
+5. **Why another member set an AI's proposal aside isn't told to whoever may not see all that was read, however it was taken up since, and they can't remove it.** *Tradeoff:* one taken up as proposed shows that it was set aside, with no reason.
+6. **What a member left in an edit counts as theirs only to who sees everything that the edit names, and to nobody where they changed what it was reasoned from,** since the option keeps none of that. *Tradeoff:* others see the option and not what was proposed. The page always sends that unchanged.
+7. **An AI's text beside an option taken up in an edit before this change counts as changed by the member;** when it was proposed counts as when it was taken up. *Tradeoff:* too much is hidden or removed, never too little; no real AI has worked for a team.
+8. **On the ground of confidentiality an AI's proposal is removed only while no hold stands in the whole team, by name too** (`expungeOptionProposal`, its reason for having been set aside included). On the other three grounds it goes, and a hold anywhere in the team is recorded and told to whoever placed it, one line for each proposal. A member's own, and what they took as proposed, go by the plan's hold, as before; named together with an AI's of the same plan, they go in a turn of their own. Where an option is expunged that a member made in an edit (`expungeFromPlan`), what the member wrote goes by the plan's hold. The AI's text beside it goes apart, by the hold's answer for the whole team: while one stands, on that ground, it stays stored and is told to nobody, and the consumer of `slice/plans` removes it within a day after the hold, in the name and on the ground of the act. On another ground it goes at once, and whoever placed the hold is told. The act repeated writes no second line in the history. *Tradeoff:* the answer is "expunged" and says nothing of the hidden copy, since `slice/plans` can't tell who may know that an AI's text still stands; the contract says it, as that of `slice/docket-inbox` does.
+9. **Whoever expunges an option's words removes the proposal beside it, though they weren't told that text.** *Tradeoff:* it goes with no word to them; to keep it would leave words that they asked to remove.
+
+### Mended on the way
+- An AI could send any object as the mark of a draft on whom an option speaks to, and it was held and told. The mark is held to its form now.
+- Removing several proposals of more than one plan stopped midway with `nothing_there`, once an adopted one's reason had gone in the first plan's turn. Each plan's turn judges its own now.
+
+### Canon texts for Arch
+`5sn82d`, last paragraph: options proposed for a plan join what is built, and "a plan" leaves "Not built yet". `b386fv` and `5qbxm3` hold as they stand.
+
+### Notices
+Met: `ngpzzn8xs`, `ny5w4h65b` (`slice/plans`), `nxafsmf0y`, `nnn5phdzm` (`slice/plan-replies`). Raised on `ui/matter` `actionPlan`: `nvbjty6hx` (low: removing is offered, and refused, for one taken up since that has no reason to remove; it tells nothing). Who must act on the contracts: nobody (`docs/engineering/slices/port/owed/b18-plans.md`).
+
+### Tests
+New: `test/free-words.test.ts` in both packages (six cases), passed. Old cases changed: `slice/plans` `options.cases.ts`, "an option taken up from a proposal keeps how...", since `adoptedProposal` says how one was taken up and `AdoptedFrom` when it was proposed; `slice/plan-replies` `plan-replies.cases.ts`, "what a proposal states goes for good...", since an AI's words are told of by `optionWordsExpungedUnderHold`; and the world of `slice/plan-replies`, whose work goes by a kernel that says what runs had read, or no AI's words would be told.
+
+# An AI's own words in counsel packets and the assistant's finds (item 1261)
+Item 1261, step 4, in `slice/counsel-packets` and `slice/assistant`. Meets `neyk2314k` and `nrx31hdpd` (counsel packets) and `n617azccf` (assistant). `nzwg3fyp6` stays open: it waits for `endOn` of `substrate/norms`.
+
+**What is so now.** A theory that an AI proposes for a lawyer's packet may rest on anything its run had read. Whoever may not see all of that is told no such theory: not in the list, not as a place to read on from, not by a refusal. They can't take it, set it aside or remove it. What a member took into a packet is theirs, and stays. When something that the run had read is expunged, the rest goes for good. Of a find, whoever set it aside always reads their own reason; and only who is told its words can remove them; whoever else set it aside removes their own reason alone.
+
+**A fault mended beside it:** whoever saw a find's question and what was found could remove the AI's words and a colleague's reason, though told neither.
+
+### Rulings (a session's, under items 208 and 243; none is in Bob's words)
+1. **An AI's theory is told only to whoever may see all that its run had read.** Its sentence is the proposal, so there is nothing to show without it. *Tradeoff:* one limited paper that has nothing to do with a theory hides it.
+2. **What a member took is theirs as the packet's first version has it.** Taken as proposed: all of it, why too. Edited with the same words, as on other norms: what it says and its remedy, and not why, which no packet holds. Changed: nothing. It is told so only to who reads that version whole, with nothing of it gone.
+3. **An AI's own words wait for any hold in the team, and a member's go by their packet.** Asked to remove a version for confidentiality while an unrelated hold stands, Civicsmith removes the member's words. A proposal in which any word is still the AI's is kept whole, told to nobody from then on, and a new consumer, `counsel-packets-left`, removes it within a day after the hold, in the name and on the ground of the act. On the other three grounds it goes at once, by the answer for the whole team, and whoever placed any hold in the team is told. *Tradeoff:* the act answers that it is done though that wording is still kept; only the contract says so. A refusal would have held a member's own words back for a hold that isn't theirs.
+4. **Removing a theory by its proposal no longer refuses a version that a colleague is writing.** The packet holds its own words, so the refusal protected nothing, and it told who isn't told that hidden words had gone. *Tradeoff:* who had read a proposal may type its wording into the next version after it was removed.
+5. **A theory that a member put into a packet stays there, and goes to the lawyer, though what the AI had read is expunged later.** *Tradeoff:* the words may still draw on it, and nobody is told that yet (the last step of 1261).
+6. **A place to read on from is one that the call may be told of,** whichever of the two lists it stands in by now; so a page goes on after its last theory was taken meanwhile.
+7. **An AI may give no why; a member says why, as before.**
+8. **Whoever isn't told an AI's words can't remove them by id, a find's included.** Whoever set a find aside and isn't told its words removes their own reason alone; the AI's words stay, and the answer is the same whether any stand or not. Words whose sources no member may see all of, or that aren't known, as in a team's copy from before it was kept what runs read, go when a source or the document found is expunged, or with their question. *Tradeoff:* no member can reach such words directly, nor the reason of a colleague who has left; nobody is told them either.
+9. **The contract of `slice/assistant` is 99,963 bytes again** (it was 102,235), by shorter wording and by what it said twice; no rule went out. That is under the 100 KB of ruling 528, in a commit of its own.
+
+A packet whose proposal had lost its words before this lands may read as moved once, for a member who has it open then.
+
+### Canon
+No new text is wanted: `5qbxm3` and `b386fv` say this already.
+
+### Tests
+New: `free-words.test.ts` (counsel packets, four cases) and `own-reason.test.ts` (assistant, two). Old cases changed: in `words.cases.ts` the feed of removals has a line more, since what was still the AI's in a changed theory is now asked of the whole team; in `telling.cases.ts` the two finds say what their AI had read, or nobody may remove their words. The world of counsel packets has its own `runs.ts`, by which everybody sees all unless a case says otherwise.
+
+Not looked at under 1261: answers, drafts, standing questions and looks of `slice/assistant`.
+
+# A vote taken back is told to what rests on it (nagh8xrps, nqbktftv5)
+Whoever may see it is told at once that the vote behind a rule was taken back
+
+A later vote may reverse or amend the one by which a rule was adopted, enacted or ended. Whoever asked anew read that rightly. What was kept from before heard nothing of it: an outcome stood as it was for up to a day, and no determination was ever marked as changed since a member looked at it.
+
+### What changes
+
+- **`substrate/time`** tells each relation between two events as it is recorded or withdrawn, in the transaction of the act (`eventRelationsChangedAfter`), and who may be told of it (`eventRelationChangesSeen`): whoever sees both events and all that the relation rests on, or could see it as it went. A merge that leaves a relation between an event and itself withdraws it, and tells that; and it tells anew, as recorded, each other relation that the kept event then has, since what cites either of the two turns on it from then on. A relation given again as it stands tells nothing.
+- **`slice/norm-answers`** owes a round at once where a relation that reverses or amends was recorded or withdrawn. It is a hearing alone.
+- **`slice/determinations`** marks the rule as changed since a look, by the events that it was adopted by, was enacted by, began or ended at, and those of each norm on the way. No determination falls by it, and the consumer isn't woken: how one stands goes by its findings and by no norm. The feed stands beside `benchmarks`.
+- **`slice/case-checks`** takes each such relation, and the version that the later vote enacted, into the mark of a body measured against a standard. Before, a vote that also enacted the next version left that mark as it was. A case prepared before this and not yet published, on a standard with such a vote behind it already, is void once and has to be prepared anew.
+
+The three packages of `slice/` are Port #38's, which agreed to these lines before they were written.
+
+### Decided
+
+**That a vote was taken back is told at once, to whoever may see both votes and the letter that says so** (technical, by a session of Port B, under Bob's delegation, items 208 and 243; none of it Bob's words).
+
+1. *Time tells it by a feed of its own, and flags nothing.* Tradeoff: a finding that cites the vote isn't marked for a new look; only what turns on the rule is.
+2. *A reversal wakes no round over every determination.* None falls by a norm, so there would be nothing to note. Tradeoff: that a rule was changed shows when a determination is read, and no notice is sent for it; where the outcome itself moves, `slice/norm-answers` tells that.
+3. *Relations recorded before this are not told again.* Tradeoff: the daily round of `slice/norm-answers` finds what they moved, and they are never marked as a change.
+4. *A vote is told of though it is the very act that the determination judges.* The move of that act's date is told of its event; that it was reversed bears on the rule. Tradeoff: none found.
+5. *A reversal of the later vote is marked too,* for whoever sees it, though it brings nothing back by itself. Tradeoff: a member may be told of a change that leaves the answer as it was; what is told is true, and bears on how that vote stands.
+6. *A merge tells every relation that the kept event then has, not only those whose end it moved.* What cites the absorbed event answers from then on to the kept one's relations too, and no end of these moves. Tradeoff: a rule whose vote was known to be reversed is marked once more where that vote is merged with another record of it.
+7. *That the letter itself was expunged is not told by this feed.* Within what is kept, `slice/norm-answers` hears of it by the record's removals; a determination isn't marked for it. Tradeoff: a member who had looked after the reversal sees by what the rule then reads that it no longer counts.
+
+To undo it: the readers of the feed are taken out, and the table stays unread.
+
+### For the canon (asked of Arch)
+
+- `fgqh1e` (a norm that changed since a member last looked is marked), a sentence more: "That the vote by which a norm was adopted or enacted, or at which it starts or ends, was reversed or amended, or that such a statement was withdrawn, is such a change, told to whoever may see both votes and what says so."
+- A number for the ruling above.
+
+### The notices met
+
+- `nagh8xrps` and `nqbktftv5`, both whole. The page `docs/engineering/slices/port/owed/sm-b18-votes.md` says that nobody else must act.
+
+A repeal that only another project's paper tells of is `nb0k0387x`, not touched here. That a rule's next version isn't known as such once the vote that enacted it was merged into another record of it is `ncxnaaaq0`, on `takenBack` of `substrate/norms`: the answer is then "not known" where it could be told, and never firmer.
+
+### Tests
+
+Four small files, each one of its own: `substrate/time` (what is told, in which order and to whom, after a letter was expunged or purged too; and what a merge tells), `slice/determinations` (marked for whoever sees the letter, left by another's look, settled by their own, for an adopting and an enacting vote) `slice/case-checks` (a prepared case is void once the vote was reversed by the one that enacted the next version) and `slice/norm-answers` (a round at once, and none for a relation that only answers). All pass.
+
+# A vote entered twice and merged (ncxnaaaq0)
+A norm's next version is known where its enacting vote was merged into another record
+
+Closes the flaw notice ncxnaaaq0 on `takenBack` of `substrate/norms`. A norm keeps the id of the event it was declared with. Once that event is merged into another record of the same vote, its relations stand under the other id, and three comparisons in `src/taken-back.ts` held the one against the other. Each now compares the ids that the events stand under, as the call sees them (`standingOf`, by `eventOf` of `substrate/time`).
+
+What is said before and after, in each place:
+
+- **Whether the later vote enacted the next version** (`enactmentTakenBack`). Before: "not known" from that vote's day on. After: the next version tells what came of it, and it is named as `next`.
+- **Whether a later version was enacted by the vote that ended the norm** (`endTakenBack`, `link`). Before: that version wasn't found as the one between, so the end read "not known" until the third version had started. After: the end stands, by the version between.
+- **Whether the vote that took the end back enacted a later version** (`endTakenBack`, `until`). Before: "not known" for good. After: "not known" until that version starts, then "not in force".
+
+Each answer is now the one given where the vote was entered once. Before the merge nothing changes: two records are not taken for one vote until a member says so. A version that the call may not see, or that counts for nothing, still tells nothing. The events given to `takenBack` are read once each, though two of their ids name one event.
+
+Decided: the comparison is mended where it is made, and only once something took a vote back, so that a norm of which nothing did costs no further read. No contract item changes.
+
+Looked at with nothing to mend: `substrate/norm-binding` asks `takenBack` and compares no events itself, but for the ids that an asker leaves out, which it gives out in the same form; `substrate/like-cases` reads the standing id before it asks what reversed an act.
+
+Two cases in a file of their own (`test/merged-votes.test.ts`).
+
+# What was set aside in Calculation can be taken up (n9405thrp)
+Where a member set aside a recipe, a table's columns, a table's place in a file or what a remark on a spreadsheet means, the page said that it could be taken up later, and no page let anybody. Now those set aside stand folded at the foot of "What is proposed" on `/app/calculation`, each whole, with who set it aside, when and why, and with the acts that an open one has. A project's list of what was set aside leads there.
+
+**Decided here** (technical, under Bob's delegation, items 208 and 243; after items 1229 and 1249)
+
+1. **It is the shell's own list of what was set aside** (`setAside`), as on the pages of a document, a theme and a plan, with their words; no word is new. A reason that isn't told reads "No explanation is shown."
+2. **One set aside is taken up as it is or with changes,** by the same acts and form as an open one. A recipe that leaves open which figure counts can be taken up in no other way. *Tradeoff:* a longer row than a document's, which offers it as proposed alone.
+3. **It is told whole,** as an open one is, since taking it up does what is told.
+4. **It is asked for apart from the open ones, ten at a time,** so that either stands where the other couldn't be read. *Tradeoff:* one more read as the page opens. The project's list leads to the page and not to the one suggestion, which may stand on a later page of them.
+5. **One set aside a moment ago keeps its place, with the act's receipt, until the list of those set aside has it,** and then stands there alone, as on the page of a document. Where it falls on a later page of that list, it keeps its place until the member turns a page. One taken up from the list is told there, as taken up since, by whom and when; where that made a calculation or a table, the page of it opens.
+
+**Contract:** `calculation` of `ui/subjects` changes in its comment alone. Who must act: nobody.
+
+**For the canon** (Arch), as on [the unit's page](docs/engineering/slices/port/owed/b18-aside.md):
+- `b386fv`: the page Calculation joins the pages that show what was set aside with the act that takes it up. Its "Not built yet" stays true of the other kinds; for the pages Power, Money trail and Standard, whose words promise the same, flaw notices stand on `ui/subjects`.
+- `x6e7zq`: among its acts, "Take up what is proposed, as it is or with your changes, one that was set aside too"; and it must show what was set aside, apart, with both acts of one taken up since.
+
+**Meets** `n9405thrp` (`b386fv`) in `ui/subjects`, for analysis.
+
+**Checks:** the types of both packages; the two new test files, once each, that of the page once more after the reader's mend. The suites of `ui/subjects` and `ui/projects` run once after the reader.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01RAN5em3xGtP8GABNjrkgm8

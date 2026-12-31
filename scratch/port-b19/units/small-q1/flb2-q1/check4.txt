@@ -1,0 +1,230 @@
+(node:22334) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b4-q1
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/entities packages/substrate/ties packages/substrate/money packages/substrate/organisations packages/substrate/people packages/app/plane packages/edge/words
+
+--- @civicsmith/app-plane#test:names
+✖ failing tests:
+
+test at test/names.test.ts:1:1
+✖ test/names.test.ts (9894.479158ms)
+  'test failed'
+ ELIFECYCLE  Command failed with exit code 1.
+
+--- @civicsmith/edge-words#test
+✖ failing tests:
+
+test at test/bound.test.ts:1:1
+✖ test/bound.test.ts (5767.769895ms)
+  'test failed'
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/substrate-entities#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ an entity is registered with an ENT id, its label first among its aliases, one per fold, as the caller's act (1005.173843ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    { aliases: [ 'Sewer Service Fund', 'Fund 2310' ],
+      id: 'ENT-2026-0001',
+      identifiers: [],
+      kind: 'fund',
+      label: 'Sewer Service Fund',
+  +   registered: '2026-12-21T09:30:00.250Z',
+  +   removed: [] }
+  -   registered: '2026-12-21T09:30:00.250Z' }
+      at test/workers/registry.cases.ts:43:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a relation is declared with its author, instant, justification and citation, and carries no grade (773.50836ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected ... Lines skipped
+  
+    { at: '2026-12-21T09:30:00.250Z',
+      by: 'ann',
+  ...
+      justification: 'leads it',
+      kind: 'member_of',
+  +   removed: [],
+      to: 'ENT-2026-0001' }
+      at test/workers/relations.cases.ts:45:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a reference in a text kept inside the team is given to no caller but a member, who alone reads any until the slot is filled (1596.539622ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ { items: [], membersOnly: true, next: null, removed: [] },
+  +   { items: [], membersOnly: true, next: null, removed: [] },
+  - [ { items: [], membersOnly: true, next: null },
+  -   { items: [], membersOnly: true, next: null },
+      [] ]
+      at test/workers/reads.cases.ts:163:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ the reverse reads refuse an unknown entity, a limit outside 1 to 500 and a position they did not make (401.131795ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { items: [], next: null, removed: [] }
+  - { items: [], next: null }
+                           ^
+      at test/workers/reads.cases.ts:228:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/substrate-organisations#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ the party reader passes on time's refusal, and says signatories are unread where the signings were cut (38328.684546ms)
+  Error: Durable Object storage operation exceeded timeout which caused object to be reset.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/sm-b4-q1/tools/workers-test/suite.ts:126:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async TestContext.<anonymous> (file:///home/user/sm-b4-q1/tools/workers-test/suite.ts:124:9)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    overloaded: true,
+    durableObjectReset: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ who held an office: the one covering line; undetermined on a gap, an overlap or an end not stated (3184.792632ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    { holder: null,
+      lines: [ 'LIN-2026-ruoc2zbxsp0ecw3z', 'LIN-2026-zqrgt1seqpr7hu68' ],
+  +   removed: [],
+      undetermined: 'no_line_covers' }
+      at test/workers/structure.cases.ts:43:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a line from a document the caller may not see is in none of the structure reads, nor the dimension read (1624.242928ms)
+  Error [AssertionError]: Bo does not
+      at test/workers/sight.cases.ts:77:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a line bounded by an event the caller may not see is withheld whole, and a source row held so is not named (769.769557ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { holder: null, lines: [], removed: [], undetermined: 'no_line_covers' }
+  - { holder: null, lines: [], undetermined: 'no_line_covers' }
+      at test/workers/sight.cases.ts:134:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/substrate-people#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a candidate's posts, an identity cluster and the dimension read answer only what the caller may see (3176.522986ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { claims: [], person: 'ENT-2026-0001', records: [ 'ENT-2026-0001' ], removed: [] }
+  - { claims: [], person: 'ENT-2026-0001', records: [ 'ENT-2026-0001' ] }
+      at test/workers/sight.cases.ts:56:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/substrate-ties#test
+✖ failing tests:
+
+test at test/readings.test.ts:1:1
+✖ test/readings.test.ts (5618.552914ms)
+  'test failed'
+
+test at test/shapes.test.ts:1:1
+✖ test/shapes.test.ts (5806.681337ms)
+  'test failed'
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 193 tasks in 4.8 minutes
+  86 had passed before (0 from the shared cache, 86 from this machine's)
+  107 ran, 6 failed
+  failed: @civicsmith/app-plane#test:names
+  failed: @civicsmith/edge-words#test
+  failed: @civicsmith/substrate-entities#test
+  failed: @civicsmith/substrate-organisations#test
+  failed: @civicsmith/substrate-people#test
+  failed: @civicsmith/substrate-ties#test
+  slowest: @civicsmith/substrate-money#test 216 s, @civicsmith/substrate-organisations#test 198 s, @civicsmith/app-plane#test 153 s, @civicsmith/substrate-ties#test 135 s, @civicsmith/substrate-people#test 113 s, @civicsmith/substrate-entities#test 79 s, @civicsmith/slice-question-keeping#typecheck 16 s, @civicsmith/intake-text#typecheck 11 s
+  94 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798325738520.log
+ ELIFECYCLE  Command failed with exit code 1.

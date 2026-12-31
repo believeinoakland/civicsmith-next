@@ -1,0 +1,78 @@
+n3qpaaqxy,nf9058kwc,nkfkzqmad,n5jka1wkf,nfwn1hqpg,n1w719b79,nh4rx41cr,ng5ppdvaz,npefb15cv,n685s1jqn,n709dk3c5,nmwatgjm5,nyb19gk0p,nqarq4mw8,nqeevrn0v,n3qqe4dcd,nnyernaw7,n5esbcjhb,nvgxrfv8y,n5xvj41z8,ntkggmj6c,ny8bwsk43,nd85s0eda,nrb6agbn6,ntpjac7bf,nw4nvp0mx,n4f9at9ek,n90s94m5j,n8q9e0f62,n08aq7d0m,ngqcx39ws,nmq8c31th,n4jsd4230,ngr7zdv34,ngc7sxdx5,nvxrpq0t6,nqy293wxd,nykqckj9y,nzr17z6ze,n0ag9avnr,nvcrfnd7v,njkp3cdfb,nm801e3wp,nm7th2stp,nz03yhkyx,n0gw6vxmr,ndqj0jbkf,nc38mqvxf,nj2tvtg45,n9jzfp9mj,nsn5pjyer,nkp9wq52w,ng8rfg9n4,nq5hbecpp,nb3afz1vk,nqv90gndw,nf7p2yv3g,ncz4pxffp,n0c00sk54,nzdcymxqa,na16sz1mj,ntk6ve987,nkd8d6kmn,np1t0qdjd,nzmdtpps3,nnetba80e,nak3qx7f2,nx5sx8gg1,ndrqs0vz2,nrgnxj9m9,nsvsxpwhb
+
+Each was raised new by one fold (or two that read as one text); no flaw or contract notice, and nothing older, is joined into any. from lines and the pull request that did the work:
+n3qpaaqxy app/plane htd9m6 from cbep1ppqf; by 1244 (with 1238)
+nf9058kwc app/plane vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nkfkzqmad app/plane 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+n5jka1wkf edge/words 1vvs96 from c5qs5pfj4; by 1259
+nfwn1hqpg found/images k8jkfx from c31stz66n,ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+n1w719b79 found/readers-civic vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nh4rx41cr found/recognisers vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+ng5ppdvaz found/redaction vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+npefb15cv found/register-files vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+n685s1jqn intake/capture vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+n709dk3c5 intake/gathering vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nmwatgjm5 intake/interpretation vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nyb19gk0p intake/interpretation 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+nqarq4mw8 intake/withholding vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nqeevrn0v kernel/authority htd9m6 from cbep1ppqf; by 1244 (with 1238)
+n3qqe4dcd kernel/work 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+nnyernaw7 kernel/work 8q441g from cf6cygtdb,c9yrs01b0; by 1239
+n5esbcjhb slice/ai-accounts htd9m6 from cbep1ppqf; by 1244 (with 1238)
+nvgxrfv8y slice/ai-accounts pt2ag7 from cbep1ppqf; by 1244 (with 1238)
+n5xvj41z8 slice/ai-catalog pt2ag7 from cbep1ppqf; by 1244 (with 1238)
+ntkggmj6c slice/ai-use htd9m6 from cbep1ppqf; by 1244 (with 1238)
+ny8bwsk43 slice/ai-use pt2ag7 from cbep1ppqf; by 1244 (with 1238)
+nd85s0eda slice/answer-check vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nrb6agbn6 slice/assistant 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+ntpjac7bf slice/assistant htd9m6 from cbep1ppqf; by 1244 (with 1238)
+nw4nvp0mx slice/bias 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+n4f9at9ek slice/citing 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+n90s94m5j slice/content rjqgja from c31stz66n,ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+n8q9e0f62 slice/contradiction-acts 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+n08aq7d0m slice/counsel-packets 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+ngqcx39ws slice/docket-inbox 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+nmq8c31th slice/export vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+n4jsd4230 slice/find vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+ngr7zdv34 slice/following 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+ngc7sxdx5 slice/inquiry b386fv from cdzb4n32s; it asked for no work here: name the pull request of the fold or 1253
+nvxrpq0t6 slice/plan-replies 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+nqy293wxd slice/public-read k8jkfx from c31stz66n,ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nykqckj9y slice/register-imports vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nzr17z6ze slice/register-imports 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+n0ag9avnr slice/register-list vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nvcrfnd7v slice/registers vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+njkp3cdfb slice/run-kinds 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+nm801e3wp slice/steps 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+nm7th2stp slice/sweeps 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+nz03yhkyx slice/understanding 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+n0gw6vxmr slice/use-counts 7xt021 from csafdxazd; by 1253
+ndqj0jbkf slice/watches htd9m6 from cbep1ppqf; by 1244 (with 1238)
+nc38mqvxf substrate/analysis-proposals vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nj2tvtg45 substrate/analysis-proposals 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+n9jzfp9mj substrate/analysis vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nsn5pjyer substrate/datasets vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nkp9wq52w substrate/entities vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+ng8rfg9n4 substrate/money vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nq5hbecpp substrate/norms rjqgja from c31stz66n,ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nb3afz1vk substrate/office-acts mkze59 from cy5zcr5s1; by 1253
+nqv90gndw substrate/organisation-forms vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nf7p2yv3g substrate/organisations vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+ncz4pxffp substrate/people vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+n0c00sk54 ui/ai pt2ag7 from cbep1ppqf; by 1244 (with 1238)
+nzdcymxqa ui/ai htd9m6 from cbep1ppqf; by 1244 (with 1238)
+na16sz1mj ui/document htd9m6 from cbep1ppqf; by 1244 (with 1238)
+ntk6ve987 ui/document 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+nkd8d6kmn ui/feed 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+np1t0qdjd ui/feed 6mjkke from cf6cygtdb; by 1239 (with 1251)
+nzmdtpps3 ui/feed 8q441g from cf6cygtdb,c9yrs01b0; by 1239
+nnetba80e ui/find vkn739 from ctrmgyjc0; it asked for no work here: name the pull request of the fold or 1253
+nak3qx7f2 ui/home 6mjkke from cf6cygtdb; by 1239 (with 1251)
+nx5sx8gg1 ui/question 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+ndrqs0vz2 ui/shell 6mjkke from cf6cygtdb; by 1239 (with 1251)
+nrgnxj9m9 ui/shell 72p2gr from cf6cygtdb; by 1239 (with 1251 for the pages)
+nsvsxpwhb ui/shell 8q441g from cf6cygtdb,c9yrs01b0; by 1239
+
+Notes. The titles of vkn739, wzpvt6 and vdyj3p were changed by the folds: the packages still cite the old ones. That is no part of a notice; whoever next changes a package mends its lines (`canon stale <package>`).
+PORT-B-HANDOVER.md names ng8rfg9n4 (substrate/money) as open and waiting; read again it asks nothing. ng68fxx42 (ui/subjects) is on Port's list.
+Of slice/use-counts: n7hjpqh4k (8g2s0y) isn't here, though the package can do no more for it; sorted.md says why.

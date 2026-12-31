@@ -1,4 +1,0 @@
-{"reason": "Harvest map §6 item 925 (decided by Arch #16, 26 December 2026, under Bob's delegation, items 208 and 243): the rule beside xxcn1b, by which a document deleted from a published case as unlawful to hold is refused when it is brought again.", "source": "docs/harvest/rulings/925.md", "ops": [
-{"op": "edit", "key": "qx9bnd", "standing": "settled", "body": "After an expunging no fingerprint of the content is kept that somebody outside the team's copy could test. What must still be recognized is kept as a mark that only the team's own copy can read. Two fingerprints are the exceptions: that of a letter that the team sent, and that of a document that a published case had already made public.", "note": "A published case had already told everyone the fingerprint of its documents, so keeping it tells nobody anything new, and xxcn1b needs it to refuse a document deleted as unlawful to hold."},
-{"op": "link", "src": "qx9bnd", "rel": "see", "dst": "xxcn1b"}
-]}
