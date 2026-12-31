@@ -1,6 +1,6 @@
 # sm-b22-replies: a reply recorded is told beside its date
 
-`n99eszxb2`, `n9hztxa9x` and `nx5s4nq3n`: a date of the other side's that passed says that a reply is recorded, where one is that may have brought what was due, and that none is only where none is; that nothing came is found of no letter after which the office replied; and what came back to a records request is recorded whatever stages its law names.
+`n99eszxb2`, `n9hztxa9x`, `nx5s4nq3n` and `nr5819zrn`: a date of the other side's that passed says that a reply is recorded, where one is that may have brought what was due, and that none is only where none is; that nothing came is found of no letter after which the office replied; and what came back to a records request is recorded whatever stages its law names. What was put off for the whole team can be brought back by any member, and a duty past its date is told by its act, its office and its day.
 
 ## Must act
 
@@ -15,3 +15,5 @@
 - `slice/understanding` `NoticedCode` -> none: `overdue_named` and `overdue_named_times` are new, with their words in the same pull request.
 - `slice/understanding` `NoticedState` -> none: it is as it was.
 - `slice/understanding` `DecisionOf` -> none: it is as it was, and `decisionsBy` passes over what was undone.
+- `slice/understanding` `NoticedFinding` -> none: a comment alone.
+- `slice/understanding` `decisionsBy` -> none: a comment alone.
