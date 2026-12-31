@@ -170,8 +170,9 @@ export function anotherAccount(
           says: `You wrote '${missing}', which the sentences that you named don't have.`,
         });
       const quoted = new Set(at.map((one) => paperOf.get(one)));
-      const other = others.find((paper) => quoted.has(paper) && values.get(paper.number) === "nothing");
-      if (other !== undefined) found.between([ANSWER, other.number], [], { isFirm: true });
+      for (const paper of others)
+        if (quoted.has(paper) && values.get(paper.number) === "nothing")
+          found.between([ANSWER, paper.number], [], { isFirm: true });
       return found;
     },
     later: null,

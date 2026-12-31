@@ -111,6 +111,7 @@ test("the program's own label holds for what stands in both, and the words that 
   });
   const plain = { differ: null, faults: [], open: null };
   assert.deepEqual(result, {
+    unread: [],
     first: [
       {
         ...plain,
@@ -271,20 +272,22 @@ test("no word of a reply is in the result but as the AI's own", () => {
   );
 });
 
-test("nobody is asked where the words settle all, and too much is refused", () => {
+test("nobody is asked where the words settle all or an edition has none, and too much is refused", () => {
   const twice = ["Shut the door.", "The fee is $5.", "Shut the door."];
   const cases = [
-    [twice, twice, ["same", "same", "same"], [null, null, null]],
-    [[], twice.slice(1), [], ["new", "new"]],
-    [twice, [], ["gone", "gone", "gone"], []],
-    [twice.slice(1), [...twice.slice(1), "It rains."], ["same", "same"], [null, null, "new"]],
+    [twice, twice, ["same", "same", "same"], [null, null, null], []],
+    // Nobody read an edition without words, so that nothing is said to be gone or new.
+    [[], twice.slice(1), [], [null, null], ["a"]],
+    [twice, [], [null, null, null], [], ["b"]],
+    [twice.slice(1), [...twice.slice(1), "It rains."], ["same", "same"], [null, null, "new"], []],
+    [[...twice.slice(1), "It rains."], twice.slice(1), ["same", "same", "gone"], [null, null], []],
   ] as const;
-  for (const [first, second, ofFirst, ofSecond] of cases) {
+  for (const [first, second, ofFirst, ofSecond, unread] of cases) {
     const { sent, outcome, result } = driven(edition("a", "", first), edition("b", "", second));
     assert.deepEqual([sent, outcome.ended], [[], "met"]);
     assert.deepEqual(
-      [result.first.map(({ label }) => label), result.second.map(({ label }) => label)],
-      [ofFirst, ofSecond],
+      [result.first.map(({ label }) => label), result.second.map(({ label }) => label), result.unread],
+      [ofFirst, ofSecond, unread],
     );
   }
   const long = edition(

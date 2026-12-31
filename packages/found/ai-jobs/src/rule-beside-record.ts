@@ -299,11 +299,11 @@ export function ruleBesideRecord(
             });
           continue;
         }
-        const [untold] = done.length === 0 ? [] : untoldIn(done, given);
-        if (untold !== undefined)
+        const untold = done.length === 0 ? [] : untoldIn(done, given);
+        if (untold.length > 0)
           found.put(id, {
             ...{ code: "contradicts_itself", other: "record", at: [given.at], parts: ["record", "count"] },
-            says: `You gave the count ${given.at}, and no sentence of the record that you named has the day ${untold}.`,
+            says: `You gave the count ${given.at}, and no sentence of the record that you named has the day ${untold.join(" or ")}.`,
           });
         const clash = clashOf(rowOf(value));
         if (clash?.isFlaw === true)

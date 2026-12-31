@@ -208,6 +208,9 @@ export type WhatWasDone = "same" | "moved" | "reworded" | "changed" | "gone" | "
 /** Every sentence of both editions, in its own order. A fault's `other` is the edition of the sentence that an answer doesn't go
  *  with, and that sentence is among its quotes. */
 export type TwoEditions = {
+  /** The editions that nobody read, since they have no words, as a scan has none. Where there is one, no sentence of the other
+   *  has a label, since nothing shows that it is gone or new. */
+  readonly unread: readonly string[];
   readonly first: readonly ({
     readonly quote: Quote;
     /** `null` where no usable answer came, or where the two texts refute the one that did: its faults say so. */

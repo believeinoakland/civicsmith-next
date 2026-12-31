@@ -367,9 +367,11 @@ export function twoEditions(
     resultOf(outcome) {
       const came = new Map(outcome.elements.map((one) => [one.id, one] as const));
       /** What the program knows by itself has no fault, whatever an AI said of it. */
+      // Of an edition without a word nothing is known, and it isn't said of the other's sentences that they are gone or new.
+      const unread = papers.filter(({ sentences }) => sentences.length === 0).map(({ document }) => document.id);
       const settled = { differ: null, faults: [], open: null } as const;
       const done = first.map(({ at }) => {
-        const known: Label | null = labels.get(at) ?? (isAsked ? null : "gone");
+        const known: Label | null = labels.get(at) ?? (isAsked || unread.length > 0 ? null : "gone");
         if (known !== null) return { ...settled, at, label: known, as: pairs.get(at) ?? null, isSure: true };
         const { value = null, open: left = null, findings = [] } = came.get(at) ?? {};
         const { label, as } = doneOf(value);
@@ -390,6 +392,7 @@ export function twoEditions(
       const users = new Map(done.flatMap(({ at, label, as }) => (label !== null && as !== null ? [[as, at]] : [])));
       const isSure = new Set(done.flatMap((one) => (one.isSure ? [one.at] : [])));
       return {
+        unread,
         first: done.map(({ at, isSure: _, as, ...one }) => ({
           quote: own(at),
           ...one,
@@ -400,7 +403,8 @@ export function twoEditions(
           const said = typeof value === "string" && !pairs.has(value) ? value : null;
           const stands = owners.get(at) ?? (said === "new" ? null : (said ?? users.get(at) ?? null));
           // Of one that nobody was asked about, since the first edition has its words: whether those stand elsewhere.
-          const isLeft = first.every((one) => one.line !== line || isSure.has(one.at)) && !came.has(at);
+          const isLeft =
+            unread.length === 0 && first.every((one) => one.line !== line || isSure.has(one.at)) && !came.has(at);
           const isNew = said === "new" || (stands === null && isLeft);
           return {
             ...{ quote: own(at), label: isNew ? "new" : null, of: stands === null ? null : own(stands) },
