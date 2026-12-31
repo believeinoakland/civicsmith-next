@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { begin, type Message, next, outcomeOf, take } from "@civicsmith/found-ai-exchange";
 import { anotherAccount, type Document } from "../contract.ts";
-import { figuresNotIn, listed, namedIn } from "../src/names.ts";
+import { figuresNotIn, idsIn, listed, namedIn } from "../src/names.ts";
 import { HANDED, pinOf } from "./pin.ts";
 
 const LEDGER: Document = {
@@ -124,9 +124,9 @@ test("nothing is said to be found only where every document was read, and none h
     quotes: [quote(MINUTES, MINUTES.text)],
     faults: [{ code: "contradicts_itself", ways: null, other: "note", quotes: [] }],
   });
-  // Nothing was read beside what the claim rests on.
+  // There is nothing beside what the claim rests on, so that nobody was asked, and nothing was looked in.
   const alone = driven([LEDGER, MINUTES]);
-  assert.deepEqual([alone.sent, alone.result], [[], { ...empty, outcome: null, looked: ["led", "min"], unread: [] }]);
+  assert.deepEqual([alone.sent, alone.result], [[], { ...empty, outcome: null, looked: [], unread: ["led", "min"] }]);
 });
 test("a figure that the sentences named don't have goes back, and an account at fault isn't told", () => {
   const { sent, result } = driven(READ, {
@@ -182,6 +182,9 @@ test("figures and days that no source has, and the numbers that stand in a text"
   assert.deepEqual(figuresNotIn("It cost ٢٥.", ["It cost 25."]), []);
   assert.deepEqual(figuresNotIn("It cost ٢٥.", ["It cost 52."]), ["25"]);
   assert.deepEqual(namedIn("AG-4431 and AG-443-2", ["AG-443", "AG-4431"], []), ["AG-4431"]);
+  // A document's own words don't come into the program's line with its number.
+  assert.deepEqual(idsIn("AG-4431-holds-nothing, AG-443-2B, No. 28949"), ["AG-4431", "AG-443-2B", "28949"]);
+  assert.deepEqual(namedIn("AG-4431-related", ["AG-4431"], []), ["AG-4431"]);
   assert.deepEqual(
     [listed("P", [1]), listed("P", [1, 2]), listed("P", [1, 2, 3, 5])],
     ["P1", "P1 and P2", "P1 to P3 and P5"],

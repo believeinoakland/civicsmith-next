@@ -190,8 +190,10 @@ export function anotherAccount(
       const isTold = said.outcome === "answered" && quotes.length > 0;
       const isAtFault = findings.some(({ code, parts }) => isFlaw(code) && parts?.includes("text"));
       const account = isTold && !isAtFault ? aiWords(said.text) : null;
+      // Where nobody was asked, or nothing usable came, nothing was looked in.
+      const isAnswered = outcome.elements.some(({ value: one }) => one !== null);
       const isRead = (paper: Paper): boolean =>
-        hasWords(paper) && (isBasis(paper) || (values.get(paper.number) ?? null) !== null);
+        hasWords(paper) && (isBasis(paper) ? isAnswered : (values.get(paper.number) ?? null) !== null);
       const ids = (some: readonly Paper[]): readonly string[] => some.map(({ document }) => document.id);
       const accounts = accounting(values);
       const unread = papers.filter((paper) => !isRead(paper));

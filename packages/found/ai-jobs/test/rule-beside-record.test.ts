@@ -50,7 +50,7 @@ function driven(changed: Partial<Input>, ...replies: readonly unknown[]) {
   }
   const outcome = outcomeOf(job, state);
   assert.ok(outcome !== null);
-  return { sent, outcome, points: resultOf(outcome).points };
+  return { sent, outcome, ...resultOf(outcome) };
 }
 const quote = ({ id, text }: Document, words: string) => ({ document: id, from: text.indexOf(words), text: words });
 const [LIMIT, EXCEPTION, SENDING] = [
@@ -63,6 +63,7 @@ const [FILED, CLOSED, DONE] = [
   quote(MINUTES, "The building was closed until 14 March 2042."),
   quote(MINUTES, "The board decided the appeal on 20 March 2042."),
 ];
+const AGAINST = { code: "held", ways: null, other: "count", quotes: [LIMIT, EXCEPTION] };
 const OPEN = { label: "open", rule: [], record: [], count: "none" };
 
 const QUESTION = `Each of R1 and R2 names one thing on which a rule lays something down. The rule stands in P1. What was done stands in P2. Set the one beside the other, for a member to go on from: this is a comparison and no finding. Give each row one label. aligns: the record shows that what was done agrees with what the rule asks on this, and so too where the rule makes an exception, or lets its limit go, for just such a case as the record shows. diverges: the record shows that what was done differs from what the rule asks on this, and nothing in the rule excepts it. open: the record doesn't tell what was done on this. For each row that isn't open give every sentence that its label rests on. In "rule" give each sentence of the rule that settles it, and the exception where it is that which settles it, with the time or the condition in it; of a sentence that runs over to the next page, the part that has the time or the condition is enough. In "record" give each sentence of the record that shows what was done, with its day where a day matters; where an exception settles it, give also each that shows that the case is one of the exception. Give nothing for a row that is open. Count no days yourself: the program has counted them. In "count" give, for each row whose label rests on how many days lie between two days, a count that shows it. Where the rule says days alone, they are calendar days. For business days, these are the holidays: 2042-03-17.`;
@@ -132,7 +133,8 @@ test("where an exception decides, every sentence that shows it is in the result;
     {
       ...{ point: "pt-a", label: "aligns", rule: [LIMIT, EXCEPTION], record: [FILED, CLOSED, DONE] },
       count: { from: "2042-03-03", to: "2042-03-20", days: 17, kind: "calendar" },
-      ...{ faults: [], open: null },
+      // The member is told that the days go against the label, though another sentence of the rule may let them.
+      ...{ faults: [AGAINST], open: null },
     },
     { ...{ point: "pt-b", label: "diverges", rule: [SENDING], record: [DONE] }, ...nothing },
     // Nobody was asked about a point without a word.
@@ -141,6 +143,24 @@ test("where an exception decides, every sentence that shows it is in the result;
   // An answer without a sentence of both doesn't take the place of "open".
   const refused = driven({}, first, { R2: { ...taken.R2, record: [] } });
   assert.deepEqual(refused.points[1], { ...{ point: "pt-b", label: "open", rule: [], record: [] }, ...nothing });
+});
+test("no point left open is as usual as several, which are asked about once more together", () => {
+  const appeal = { label: "aligns", rule: ["P1.1", "P1.2"], record: ["P2.1", "P2.2", "P2.3"], count: "D3" };
+  const sending = { label: "diverges", rule: ["P1.3"], record: ["P2.3"], count: "none" };
+  const none = driven({}, { R1: appeal, R2: sending });
+  assert.deepEqual([none.sent.length, none.outcome.ended], [1, "met"]);
+  const several = driven({}, { R1: OPEN, R2: OPEN }, { R1: appeal, R2: OPEN });
+  assert.deepEqual(
+    several.sent.map(({ purpose }) => purpose),
+    ["first", "open_again"],
+  );
+  const again = several.sent[1]?.said ?? "";
+  assert.ok(again.startsWith("Each of R1, R2 names one thing on which a rule lays something down."));
+  assert.ok(again.includes("[R1]") && again.includes("[R2]"));
+  assert.deepEqual(
+    several.points.map(({ label }) => label),
+    ["aligns", "open", null],
+  );
 });
 test("a label that its count is against goes back, and the exception may then be named with what shows it", () => {
   const { sent, points } = driven(
@@ -156,19 +176,22 @@ test("a label that its count is against goes back, and the exception may then be
   );
   assert.deepEqual(
     [points[0]?.label, points[0]?.rule, points[0]?.record, points[0]?.faults],
-    ["aligns", [LIMIT, EXCEPTION], [FILED, CLOSED, DONE], []],
+    ["aligns", [LIMIT, EXCEPTION], [FILED, CLOSED, DONE], [AGAINST]],
   );
 });
-test("a sentence in the wrong list, and a count of the wrong kind of days, are put right", () => {
+test("a sentence in the wrong list, a count of the wrong kind of days, and a day without its sentence, are put right", () => {
   const { sent, outcome, points } = driven(
     { points: [SENT] },
     { R1: { label: "aligns", rule: ["P2.3", "P1.3"], record: ["P1.3"], count: "D5" } },
   );
   assert.equal(sent.length, 1);
-  assert.deepEqual(outcome.putRight, { form: { put_in_its_place: 1 }, source: { count_of_its_days: 1 } });
+  assert.deepEqual(outcome.putRight, {
+    form: { put_in_its_place: 1 },
+    source: { count_of_its_days: 1, filled_from_source: 1 },
+  });
   assert.deepEqual(
     [points[0]?.rule, points[0]?.record, points[0]?.count],
-    [[SENDING], [DONE], { from: "2042-03-14", to: "2042-03-20", days: 3, kind: "business" }],
+    [[SENDING], [CLOSED, DONE], { from: "2042-03-14", to: "2042-03-20", days: 3, kind: "business" }],
   );
 });
 test("what the program proves of an answer, and what it leaves alone", () => {
@@ -181,7 +204,7 @@ test("what the program proves of an answer, and what it leaves alone", () => {
   assert.deepEqual(found("aligns", [], ["P2.3"], "none"), [["left_out", ["label", "rule"]]]);
   assert.deepEqual(found("aligns", ["P1.1"], ["P2.1"], null), [["left_out", ["P1.1"]]]);
   assert.deepEqual(found("aligns", ["P1.1"], ["P2.1", "P2.3"], "D3"), [["contradicts_itself", ["P1.1", "D3"]]]);
-  assert.deepEqual(found("diverges", ["P1.3"], ["P2.3"], "D3"), [["contradicts_itself", ["P1.3", "D3"]]]);
+  assert.deepEqual(found("diverges", ["P1.3"], ["P2.1", "P2.3"], "D3"), [["contradicts_itself", ["P1.3", "D3"]]]);
   assert.deepEqual(found("diverges", ["P1.1"], ["P2.1", "P2.3"], "D3"), []);
   // Another sentence of the rule may be the exception that lets the time go.
   assert.deepEqual(found("aligns", ["P1.1", "P1.2"], ["P2.1", "P2.3"], "D3"), []);
@@ -203,6 +226,9 @@ test("the time in days that a sentence of a rule sets, where it can be told", ()
     ["A rider who asks within seven days after the ride shall be given a pass.", { ...usual, days: 7, isDuty: false }],
     ["The fee shall be waived where it is paid within seven days.", { ...usual, days: 7, isDuty: false }],
     ["It shall decide within ten days unless the applicant agrees to more.", { ...usual, days: 10, isExcepted: true }],
+    ["No hearing shall be held within ten days after notice.", { ...usual, days: 10, isDuty: false }],
+    ["The closure may not exceed ten days.", { ...usual, days: 10 }],
+    ["Unless asked to wait, it shall decide within ten days.", { ...usual, days: 10, isExcepted: true }],
     ["Within 5 days, or 10 days where asked.", null],
     ["It shall decide within one hundred twenty days.", null],
     ["It shall be kept for at least 1,000 days.", null],
@@ -224,7 +250,36 @@ test("no word of a reply is in the result but as the AI's own", () => {
   });
   assert.ok(!rest.includes("zebra"), rest);
   assert.deepEqual(own, ["zebra open"]);
-  assert.deepEqual([points[0]?.label, points[0]?.faults.map(({ code }) => code)], ["aligns", ["not_settled"]]);
+  assert.deepEqual([points[0]?.label, points[0]?.faults.map(({ code }) => code)], ["aligns", ["not_settled", "held"]]);
+});
+test("a sentence that isn't there is told, and days are shown only beside a sentence that has them", () => {
+  // Two sentences have the day of the filing, so that the program can't say which was meant.
+  const text =
+    "The appeal was filed on 3 March 2042. The fee was paid on 3 March 2042. The board decided it on 20 March 2042.";
+  const { sent, points, unread } = driven(
+    {
+      points: [DECIDED],
+      record: [
+        { ...MINUTES, text },
+        { id: "scan", title: "Scan", text: " " },
+      ],
+    },
+    { R1: { label: "diverges", rule: ["P1.1", "P1.9"], record: ["P2.3"], count: "D1" } },
+  );
+  assert.ok(
+    sent[1]?.said.includes(
+      "You gave the count D1, and no sentence of the record that you named has the day 2042-03-03. D1 reads:",
+    ),
+  );
+  assert.deepEqual([points[0]?.label, points[0]?.rule, points[0]?.count], ["diverges", [LIMIT], null]);
+  assert.deepEqual(
+    points[0]?.faults.map(({ code, other }) => [code, other]),
+    [
+      ["source_unknown", null],
+      ["contradicts_itself", "record"],
+    ],
+  );
+  assert.deepEqual(unread, ["scan"]);
 });
 test("a label with no sentence of the record isn't told", () => {
   const { points } = driven(

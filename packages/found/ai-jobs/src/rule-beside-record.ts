@@ -82,9 +82,10 @@ export function ruleBesideRecord(
   const isRecord = (at: string): boolean => ofRecord.has(at);
 
   // Every two days that the record tells of are counted: which of them matter is the AI's to say.
-  const days = [
-    ...new Set(record.flatMap(({ sentences }) => sentences.flatMap(({ line }) => daysIn(line).map(({ day }) => day)))),
-  ].sort();
+  const tellingOf = new Map<string, Set<string>>();
+  for (const { at, line } of record.flatMap(({ sentences }) => sentences))
+    for (const { day } of daysIn(line)) tellingOf.set(day, (tellingOf.get(day) ?? new Set()).add(at));
+  const days = [...tellingOf.keys()].sort();
   const isOfBusiness =
     holidays !== null &&
     withWords.some(({ sentences }) => sentences.some(({ line }) => /\b(?:business|working) days?\b/i.test(line)));
@@ -153,6 +154,21 @@ export function ruleBesideRecord(
     const limit = at === undefined || other !== undefined ? null : dayLimitIn(laid.lineOf(at) ?? "");
     return at === undefined || limit === null ? null : { at, ...limit };
   };
+
+  /** Whether a label goes against its count, by the one time that the rule's sentences set, and whether that is a flaw: another
+   *  sentence of the rule, or the end of this one, may be the exception that the label rests on. */
+  const clashOf = ({ label, rule, count }: Row): { readonly at: string; readonly isFlaw: boolean } | null => {
+    const [given, limit] = [countAt.get(count ?? ""), limitOf(rule)];
+    if (!isSaid(label) || given === undefined || limit === null || !limit.isDuty) return null;
+    if (limit.kind !== given.kind) return { at: limit.at, isFlaw: true };
+    const isKept = limit.isMost ? given.days <= limit.days : given.days >= limit.days;
+    return isKept === (label === "aligns") ? null : { at: limit.at, isFlaw: rule.length === 1 && !limit.isExcepted };
+  };
+  /** The days of a count that none of these sentences of the record tells of. */
+  const untoldIn = (done: readonly string[], count: Count | undefined): readonly string[] =>
+    count === undefined
+      ? []
+      : [count.from, count.to].filter((day) => !done.some((at) => tellingOf.get(day)?.has(at) === true));
 
   const nears = (some: readonly Paper[]): readonly Near[] => some.flatMap(({ sentences }) => withLeads(sentences));
   const [nearRule, nearRecord] = [nears(pages), nears(record)];
@@ -244,9 +260,18 @@ export function ruleBesideRecord(
         given === undefined || kind === undefined || given.kind === kind
           ? undefined
           : counts.find((one) => one.from === given.from && one.to === given.to && one.kind === kind);
+      const ofDone = isStrayed ? pointed.filter(isRecord) : done;
+      // A day of the count that one sentence alone tells of: a member sees that sentence too.
+      const filled = new Set(
+        (ofDone.length === 0 ? [] : untoldIn(ofDone, same ?? given)).flatMap((day) => {
+          const telling = [...(tellingOf.get(day) ?? [])];
+          return telling.length === 1 ? telling : [];
+        }),
+      );
       return {
-        value: { label, rule: ofRule, record: isStrayed ? pointed.filter(isRecord) : done, count: same?.at ?? count },
+        value: { label, rule: ofRule, record: [...ofDone, ...filled], count: same?.at ?? count },
         repairs: [
+          ...(filled.size > 0 ? (["filled_from_source"] as const) : []),
           ...(isStrayed ? (["put_in_its_place"] as const) : []),
           ...(same === undefined ? [] : (["count_of_its_days"] as const)),
         ],
@@ -269,19 +294,21 @@ export function ruleBesideRecord(
           const set = setBy(rule);
           if (count === null && set.length > 0 && done.some((at) => daysIn(laid.lineOf(at) ?? "").length > 0))
             found.put(id, {
-              ...{ code: "left_out", at: set, parts: ["count"] },
+              ...{ code: "left_out", other: "count", at: set, parts: ["count"] },
               says: "You gave no count, and the sentence of the rule that you named sets a time in days.",
             });
           continue;
         }
-        const limit = limitOf(rule);
-        if (limit === null || !limit.isDuty) continue;
-        const isKept = limit.isMost ? given.days <= limit.days : given.days >= limit.days;
-        // Another sentence of the rule, or the end of this one, may be the exception that the label rests on.
-        const isAlone = rule.length === 1 && !limit.isExcepted;
-        if (limit.kind !== given.kind || (isAlone && isKept !== (label === "aligns")))
+        const [untold] = done.length === 0 ? [] : untoldIn(done, given);
+        if (untold !== undefined)
           found.put(id, {
-            ...{ code: "contradicts_itself", other: "count", at: [limit.at, given.at] },
+            ...{ code: "contradicts_itself", other: "record", at: [given.at], parts: ["record", "count"] },
+            says: `You gave the count ${given.at}, and no sentence of the record that you named has the day ${untold}.`,
+          });
+        const clash = clashOf(rowOf(value));
+        if (clash?.isFlaw === true)
+          found.put(id, {
+            ...{ code: "contradicts_itself", other: "count", at: [clash.at, given.at] },
             // It touches the whole answer: what shows that the case is one of the exception may have to be named too.
             says: `You gave "${label}", with the count ${given.at}.`,
           });
@@ -301,21 +328,28 @@ export function ruleBesideRecord(
         );
       };
       return {
+        unread: papers
+          .filter(({ sentences }) => asked.length === 0 || sentences.length === 0)
+          .map(({ document }) => document.id),
         points: points.map(({ id, at }) => {
           const { value = null, open = null, findings = [] } = came.get(`R${at}`) ?? {};
           const { label, rule, record: done, count } = rowOf(value);
           const [ofRule, whatWasDone] = [quotesOf(rule), quotesOf(done)];
           const isUnshown = isSaid(label) && (ofRule.length === 0 || whatWasDone.length === 0);
-          const { from, to, days: many, kind } = countAt.get(count ?? "") ?? {};
+          // Days are shown only beside the sentences that tell of them.
+          const given = countAt.get(count ?? "");
+          const isTold = given !== undefined && untoldIn(done, given).length === 0;
+          const isAgainst = isTold && !isUnshown && clashOf(rowOf(value))?.isFlaw === false;
           return {
             point: id,
             label: isUnshown ? null : (LABELS.find((one) => one === label) ?? null),
             ...{ rule: ofRule, record: whatWasDone },
-            count:
-              from === undefined || to === undefined || many === undefined || kind === undefined
-                ? null
-                : { from, to, days: many, kind },
-            faults: faultsOf(findings, quoteOf, (part) => part),
+            count: isTold ? { from: given.from, to: given.to, days: given.days, kind: given.kind } : null,
+            faults: [
+              ...faultsOf(findings, quoteOf, (part) => part),
+              // The count goes against the label, which rests on what else the rule says: a member is told of it.
+              ...(isAgainst ? [{ code: "held", ways: null, other: "count", quotes: ofRule } as const] : []),
+            ],
             open: aiWords(open),
           };
         }),

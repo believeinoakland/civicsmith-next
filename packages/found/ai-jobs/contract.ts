@@ -127,17 +127,24 @@ export type DaysCounted = {
   readonly kind: DayKind;
 };
 export type RuleBesideRecord = {
+  /** The documents that nobody read, since they have no words, or since nobody was asked at all. No label speaks of them:
+   *  "open" is said of the others alone, and an exception may stand in one of these. */
+  readonly unread: readonly string[];
   /** Every point handed in, in that order. */
   readonly points: readonly ({
     readonly point: string;
-    /** `null` where no usable answer came, or one without a sentence of the rule or of the record, whose fault says so; and
+    /** What the AI says. That no fault is told beside it doesn't mean that it was proved.
+     *  `null` where no usable answer came, or one without a sentence of the rule or of the record, whose fault says so; and
      *  where nobody was asked, since the point, the rule or the record has no words. */
     readonly label: Stands | null;
     /** All the sentences that the AI rests this on, in their order: of the rule, and the exception where that decides; and of
-     *  the record. A member is shown them all. */
+     *  the record, with those that tell of the days counted. A member is shown them all. One that the AI named and that isn't
+     *  there is told as a fault. */
     readonly rule: readonly Quote[];
     readonly record: readonly Quote[];
-    /** The days on which it rests, or `null` where it rests on none. */
+    /** The days on which it rests, or `null` where it rests on none, or on days that no sentence of `record` here tells of.
+     *  Where they go against the label, and what else the rule says may let that be, the faults have `held`, with `other`
+     *  "count". */
     readonly count: DaysCounted | null;
   } & Part)[];
 };
@@ -175,14 +182,15 @@ export type AnotherAccount = {
   readonly quotes: readonly Quote[];
   /** The documents that the AI says hold such a thing. `account` may tell of one alone. */
   readonly accounts: readonly string[];
-  /** The documents of which the AI said something, and those that the claim rests on. */
+  /** The documents of which the AI said something, and, where it said anything at all, those that the claim rests on. */
   readonly looked: readonly string[];
   /** The others, those without words among them. */
   readonly unread: readonly string[];
 } & Part;
 /** Asks whether anything else in what was read could also account for what a claim rests on. `rests` are the ids of the
  *  documents that it rests on, all of them among `read`, which are those whose whole text the AI is given. Without a claim, or
- *  where it rests on nothing or on a document that isn't there, it throws. */
+ *  where it rests on nothing or on a document that isn't there, it throws. "Nothing" is said of `read` alone: what the caller
+ *  found and didn't hand in, and a search of its own that failed, are the caller's to tell. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export const anotherAccount: (
   handed: Handed,

@@ -21,10 +21,15 @@ export function listed(letter: string, numbers: readonly number[]): string {
   );
 }
 
-/** The numbers by which papers are known, as AG-4708 or No. 28949, each as it is written. */
+/** The numbers by which papers are known, as AG-4708 or No. 28949, each as it is written. The program tells them in a line of
+ *  its own, so that no word that a document joins to one is taken with it: "AG-4708-holds-nothing" is AG-4708. */
 export const idsIn = (text: string): readonly string[] => [
   ...new Set(
-    [...inLine(text).matchAll(/\b(?:[A-Z]{1,5}-?\d{3,}(?:-\w+)*)\b|(?<=\bNos?\. )\d{3,}\b/g)].map(([id]) => id),
+    [
+      ...inLine(text).matchAll(
+        /\b(?:[A-Z]{1,5}-?\d{3,}(?:-(?:\d{1,8}[A-Za-z]{0,2}|[A-Za-z]{1,2}\d{0,8})\b){0,3})\b|(?<=\bNos?\. )\d{3,}\b/g,
+      ),
+    ].map(([id]) => id),
   ),
 ];
 /** The names in a sentence: two or more words with a capital, one after another. */
@@ -40,7 +45,7 @@ export const namesIn = (text: string): readonly string[] => [
 ];
 /** Which of these numbers and names stand in a text, each whole: AG-443 doesn't stand in AG-4431. */
 export function namedIn(text: string, numbers: readonly string[], names: readonly string[]): readonly string[] {
-  const words = new Set(inLine(text).match(/\w+(?:-\w+)*/g) ?? []);
+  const words = new Set([...(inLine(text).match(/\w+(?:-\w+)*/g) ?? []), ...idsIn(text)]);
   return [...names.filter((one) => standsIn(text, one)), ...numbers.filter((one) => words.has(one))];
 }
 

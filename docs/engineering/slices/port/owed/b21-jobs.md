@@ -14,7 +14,7 @@ The package, what every job shares, and its jobs: evidence for and against a cla
 
 - `fleet/agent`: gives `RulesTold` for a job's step, with the lines that say what kind of step it is.
 - `found/ai-gate`: goes by `JOBS_OFFERED` where it tests an AI for what a team is offered.
-- `slice/assistant`: hands in only documents that the member and the AI may both see, whole, and in an order of the record's own; has every `AiWords` judged by `slice/answer-check` before anybody sees it; brings a paper for or against a claim as a proposal; hands in the holidays and its own count of days for a rule beside the record, shows a member every sentence that a label of it rests on, and brings it as a comparison and no finding; says beside another account which documents were not read; and tells a result only to somebody who may see all that it speaks of.
+- `slice/assistant`: hands in only documents that the member and the AI may both see, whole, and in an order of the record's own; has every `AiWords` judged by `slice/answer-check` before anybody sees it; brings a paper for or against a claim as a proposal; hands in the holidays and its own count of days for a rule beside the record, shows a member every sentence that a label of it rests on, and brings it as a comparison and no finding; says beside a comparison and beside another account which documents were not read, and, as far as the member may know of it, what it found and couldn't hand in whole and which search failed; and tells a result only to somebody who may see all that it speaks of.
 
 ## Must act
 

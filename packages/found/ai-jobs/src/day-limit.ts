@@ -26,7 +26,7 @@ export type DayLimit = {
   readonly isMost: boolean;
   /** Whether it is the time of the duty itself, and not of a condition of it. */
   readonly isDuty: boolean;
-  /** Whether the sentence goes on with what may let the time go. */
+  /** Whether the sentence also has what may let the time go. */
   readonly isExcepted: boolean;
 };
 /** The one number of days that a rule's sentence sets, or `null` where it sets none or several, or where it can't be told how
@@ -56,12 +56,17 @@ export function dayLimitIn(sentence: string): DayLimit | null {
     `\\b(?:shall|must|will|may not)\\b(?!.*\\b(?:${CONDITION}|who|whose|which|that)\\b)`,
     "i",
   ).test(lead);
+  // "No hearing shall be held within ten days" asks for more than ten.
+  const isDenied =
+    /\b(?:not|no|never|nor|neither|cannot|\w+n['’]t)\b(?! (?:less|fewer|more|later) than\b| exceed)/i.test(lead);
   return isLeast === isMost
     ? null
     : {
-        ...{ days: figure === undefined ? numberOf(words) : Number(figure), isMost, isDuty },
+        ...{ days: figure === undefined ? numberOf(words) : Number(figure), isMost, isDuty: isDuty && !isDenied },
         kind: /business|working/i.test(kind) ? "business" : "calendar",
-        isExcepted: new RegExp(`\\b(?:${CONDITION}|but|extend(?:s|ed)?)\\b`, "i").test(after),
+        isExcepted:
+          /\b(?:unless|except|provided)\b/i.test(lead) ||
+          new RegExp(`\\b(?:${CONDITION}|but|extend(?:s|ed)?)\\b`, "i").test(after),
       };
 }
 /** Whether a sentence sets a time in days at all. */
