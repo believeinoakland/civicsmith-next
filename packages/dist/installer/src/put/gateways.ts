@@ -1,7 +1,7 @@
 // The two AI gateways, and what the account's gateway is told of the AI providers it doesn't know by itself.
 import type { GatewaySettings } from "@civicsmith/dist-bundler";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import { at, type Said } from "../cloudflare/call.ts";
+import { at, type Said, UNREAD } from "../cloudflare/call.ts";
 import { nameOf } from "../cloudflare/names.ts";
 import { type Fields, isFields, textIn } from "../read.ts";
 import { differs, type Ended, FINISHED, taken } from "../work/ends.ts";
@@ -17,15 +17,54 @@ const gatewaysOf = ({ plan, programs }: Work): readonly Gateway[] =>
 const isSet = (there: Fields, { settings }: Gateway): boolean =>
   Object.entries(settings).every(([name, value]) => there[name] === value);
 
-/** What Cloudflare asks for whenever a gateway is set, and a release may not say: it stays as the gateway has it. */
-const RESTATED = ["cache_invalidate_on_update", "rate_limiting_interval", "rate_limiting_limit"];
+/** What a gateway says of itself and an update doesn't take, and its store, which stays where it isn't said. All else is
+ *  a setting, one that this build doesn't know among them: it is sent back as it stands, since Cloudflare says of the
+ *  store and of `authentication` alone that one left out stays. Should Cloudflare not take it back, nothing is changed
+ *  and the work says so, where a setting left out would be lost without a word.
+ *  https://developers.cloudflare.com/api/ai-gateway/gateways/methods/get/ and .../methods/update/ ; the account's two ids
+ *  that page no longer has, and Cloudflare's own client does (npm `cloudflare` 4.5.0, `AIGatewayGetResponse`). */
+const NOT_SET: ReadonlySet<string> = new Set([
+  ...["account_id", "account_tag", "id", "internal_id", "created_at", "modified_at", "is_default", "store_id"],
+  ...["secret_name_format", "secret_name_prefix", "fedramp_level", "fedramp_mode"],
+]);
+
+/** What stands in an answer, which was read as JSON. */
+const isThere = (value: unknown): value is JsonValue => value !== undefined;
 const heldIn = (there: Fields): Readonly<Record<string, JsonValue>> =>
   Object.fromEntries(
-    RESTATED.flatMap((name): [string, JsonValue][] => {
-      const value = there[name];
-      return typeof value === "number" || typeof value === "boolean" || value === null ? [[name, value]] : [];
-    }),
+    Object.entries(there).flatMap(([name, value]): [string, JsonValue][] =>
+      !NOT_SET.has(name) && isThere(value) ? [[name, value]] : [],
+    ),
   );
+
+/** The settings whose texts are nobody's secret. */
+const OPEN: ReadonlySet<string> = new Set([
+  ...["dlp", "guardrails", "log_management_strategy", "logpush_public_key", "rate_limiting_technique"],
+  ...["retry_backoff", "spend_limits", "workers_ai_billing_mode"],
+]);
+const textsIn = (value: JsonValue): readonly string[] =>
+  typeof value === "string"
+    ? [value]
+    : typeof value === "object" && value !== null
+      ? Object.values(value).flatMap(textsIn)
+      : [];
+/** What may be secret in the settings held: what the team has its gateway present to others, addresses among it, and
+ *  every text of a setting that this build doesn't know. */
+const secretsIn = (held: Readonly<Record<string, JsonValue>>): readonly string[] =>
+  Object.entries(held)
+    .flatMap(([name, value]) => (OPEN.has(name) ? [] : textsIn(value)))
+    .filter((text) => text !== "");
+
+/** Sets a gateway as the release says, and leaves every other setting of it as the team has it. It is read just before,
+ *  so that a setting the team changed meanwhile isn't undone. */
+// canon:t3j48v — An update goes through the same steps as an install, and changes neither the team's credentials nor its record
+async function set({ permission, reach }: Work, path: string, { settings }: Gateway): Promise<Said<unknown>> {
+  const now = await permission.ask(reach, path);
+  if (!now.ok) return now;
+  if (!isFields(now.value)) return UNREAD;
+  const held = heldIn(now.value);
+  return permission.ask(reach, path, { method: "PUT", body: { ...held, ...settings }, secrets: secretsIn(held) });
+}
 
 async function read(work: Work, of: "gateways" | "custom-providers"): Promise<Said<readonly Fields[]>> {
   const { permission, reach, plan } = work;
@@ -62,7 +101,7 @@ export async function putGateways(work: Work): Promise<Ended> {
     const put =
       one === undefined
         ? await permission.ask(reach, path, { method: "POST", body: { id, ...settings } })
-        : await permission.ask(reach, `${path}${at`/${id}`}`, { method: "PUT", body: { ...heldIn(one), ...settings } });
+        : await set(work, `${path}${at`/${id}`}`, gateway);
     if (!put.ok) {
       if (one === undefined && put.why === "refused") await work.didNotMake(id);
       return put;

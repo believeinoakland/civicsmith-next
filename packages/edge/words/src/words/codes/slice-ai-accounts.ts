@@ -125,6 +125,8 @@ export const aiAccountsAiChangeWhat = vocabulary<
     connected: "Connected",
     reconnected: "Connected again",
     key_entered: "A key was entered.",
+    key_store_begun: "A key to your team's Cloudflare account was asked for.",
+    key_store_removed: "The key to your team's Cloudflare account was taken away.",
     switched: "Switched on or off",
     warning_accepted: "A warning was accepted.",
     uses_set: "What it pays for was changed.",
@@ -143,3 +145,18 @@ export const aiAccountsAiChangeWhat = vocabulary<
   },
   CATALOG_CHANGES,
 );
+
+/** How the team's way to its key store stands. */
+export const aiAccountsKeyStoreStandingState = vocabulary<Codes<At<AiAccounts.KeyStoreStanding, "state">>>()({
+  not_installed: "Your team's Civicsmith was installed without the part that keeps keys. An update can add it.",
+  no_gateway: "Your team's Civicsmith was installed without leave for AI gateways. An update can add it.",
+  none: "Nothing is set up yet, so your team can't keep an AI key.",
+  not_told: "The part of Civicsmith that keeps keys did not answer, so this can't be told now.",
+  held: "In your team's Cloudflare account.",
+  ended: "The key to your team's Cloudflare account no longer works.",
+});
+
+export const aiAccountsKeyStoreStandingGateways = vocabulary<Codes<At<AiAccounts.KeyStoreStanding, "gateways">>>()({
+  every: "The key reaches every AI gateway in the account.",
+  one: "The key has the smaller right. An AI that isn't on Civicsmith's list has to be added by hand at Cloudflare; the page for that AI shows how.",
+});

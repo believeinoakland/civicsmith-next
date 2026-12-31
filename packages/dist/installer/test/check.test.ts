@@ -63,10 +63,7 @@ test("an account that is ready is said to be, with what a copy costs and lacks, 
     ["sign_in", "plan", "payment", "containers", "room", "name", "address", "parts", "alone"],
   );
   assert.deepEqual(said.without, [{ member: "sheet-worker", why: "not_called_yet" }]);
-  assert.deepEqual(said.unbound, [
-    { program: "file-scanner", bindings: ["SECURITY_VPC"], why: "network" },
-    { program: "keyholder", bindings: ["KEY_STORE", "KEY_STORE_TOKEN"], why: "key_store" },
-  ]);
+  assert.deepEqual(said.unbound, [{ program: "file-scanner", bindings: ["SECURITY_VPC"], why: "network" }]);
   assert.deepEqual(
     said.costs.map(({ of, dollars, gigabytes }) => [of, dollars, gigabytes]),
     [
@@ -229,7 +226,10 @@ test("an update is of a copy that is there, whose own things are not in its way"
   assert.deepEqual(amiss(said), []);
   assert.deepEqual(
     said.unbound.filter(({ why }) => why === "declined"),
-    [{ program: "agent", bindings: ["GATEWAY_ID"], why: "declined" }],
+    [
+      { program: "agent", bindings: ["GATEWAY_ID"], why: "declined" },
+      { program: "keyholder", bindings: ["KEY_STORE"], why: "declined" },
+    ],
     "the main program keeps the one it is bound to",
   );
 });

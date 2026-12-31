@@ -34,18 +34,42 @@ export async function keyForm(
   state: AiState,
   by: Actor,
   plan: Catalog.ListedPlan,
-): Promise<Outcome<{ readonly place: C.KeyPlace; readonly give: Catalog.SecretForm }, C.KeyStoreUnavailable>> {
+): Promise<
+  Outcome<{ readonly place: C.KeyPlace; readonly give: Catalog.SecretForm }, C.KeyStoreUnavailable | C.KeyStoreNotSetUp>
+> {
   const form = state.given.reach.keys?.form ?? null;
   if (form === null) return refuse("key_store_unavailable");
   const place = await newPlace(state, by, plan.plan);
   const give = await form(place, plan);
-  if (!give.ok) return give;
+  if (!give.ok) {
+    if (give.code === "key_store_not_set_up") forgetPlace(state, place);
+    return give;
+  }
   // Recorded before the form is shown to anyone, so a place given up is emptied again once nothing more can be sent to it.
   state.write(by, (put) =>
     put(sql`UPDATE ${KEY_PLACE} SET lapses_ms = ${Date.parse(give.value.lapses)} WHERE place = ${place}`),
   );
   return accept({ place, give: give.value });
 }
+
+/** Readies a place for a key that is entered at the gateway's own dashboard. A store that isn't set up couldn't tell that
+ *  it came, so none is waited for there. */
+export async function placeAtGateway(
+  state: AiState,
+  by: Actor,
+  plan: Catalog.AiPlanId,
+): Promise<Outcome<C.KeyPlace, C.KeyStoreUnavailable | C.KeyStoreNotSetUp>> {
+  const { keys } = state.given.reach;
+  if (keys === null) return refuse("key_store_unavailable");
+  const place = await newPlace(state, by, plan);
+  if ((await keys.held(place)) !== "key_store_not_set_up") return accept(place);
+  forgetPlace(state, place);
+  return refuse("key_store_not_set_up");
+}
+
+/** Forgets a place at which no key can ever have been put, since the store was not set up as it was made. */
+const forgetPlace = (state: AiState, place: C.KeyPlace): void =>
+  state.write(MACHINE, (put) => put(sql`DELETE FROM ${KEY_PLACE} WHERE place = ${place}`));
 
 /** Whether a place is still recorded: one that took too long may have been emptied meanwhile. */
 export const keepPlace = (state: AiState, place: C.KeyPlace): boolean =>

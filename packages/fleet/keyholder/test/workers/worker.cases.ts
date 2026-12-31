@@ -9,6 +9,7 @@ import {
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type GatewayProvider,
+  type GiveForm,
   type KeyholderBinding,
   keyholder,
   type ProviderId,
@@ -22,10 +23,11 @@ import { machineOf } from "../../src/machine.ts";
 import { programSignInOver } from "../../src/program-sign-in.ts";
 import { settingsOf } from "../../src/settings.ts";
 import * as program from "../../src/worker.ts";
-import { ADDRESS, NAME, RETURN_TO } from "./world.ts";
+import { cloudflare } from "./cloudflare.ts";
+import { ADDRESS, inMemory, NAME, RETURN_TO, STORE_AT, STORE_TOKEN } from "./world.ts";
 
 type Env = program.Env;
-const KEY_STORE = JSON.stringify({ account: "a", gateway: "g", store: "s" });
+const KEY_STORE = JSON.stringify({ account: STORE_AT.account, gateway: STORE_AT.gateway });
 
 /** The platform's container, with a program host in it that does as it is told. */
 function standInContainer(program: string, version: string) {
@@ -63,21 +65,6 @@ function standInContainer(program: string, version: string) {
   return at;
 }
 
-/** Storage in memory, for the second object of a sign-in: a case has one of the runtime's. */
-function inMemory(): DurableObjectStorage {
-  const kept = new Map<string, unknown>();
-  const storage = {
-    get: async (key: string) => kept.get(key),
-    async put(key: string | object, value?: unknown) {
-      for (const [k, v] of typeof key === "string" ? [[key, value] as const] : Object.entries(key)) kept.set(k, v);
-    },
-    deleteAll: async () => kept.clear(),
-    setAlarm: async () => {},
-    deleteAlarm: async () => {},
-  };
-  return storage as unknown as DurableObjectStorage;
-}
-
 /** The program as deployed over a case's object, with its doors. The binding names the entrypoint and the class by
  *  the configuration, as an installation does. */
 function deployed(
@@ -94,6 +81,7 @@ function deployed(
     CONNECTIONS: { idFromName: (name: string) => name, get: () => object },
     TEST_KEYS: { idFromName: (name: string) => name, get: () => testKey },
     PLACES: { idFromName: (name: string) => name, get: () => place },
+    LASTING_KEYS: { idFromName: (name: string) => name, get: () => lastingKey },
     PROGRAM_SIGN_INS: { idFromName: (name: string) => name, get: () => programSignIn },
     PROGRAM_CONTAINERS: { getByName: () => programContainer },
     ...settings,
@@ -105,6 +93,8 @@ function deployed(
   const object = "SEALING_KEY" in settings ? null : new Connection(state, env);
   const testKey = "SEALING_KEY" in settings ? null : new TestKey(state, env);
   const place = "SEALING_KEY" in settings ? null : new Place(state, env);
+  const LastingKey = program[workerConfiguration.lastingKeyClass as "LastingKey"];
+  const lastingKey = "SEALING_KEY" in settings ? null : new LastingKey(state, env);
   const installed = settingsOf(env, (length) => crypto.getRandomValues(new Uint8Array(length)));
   const programSignIn = installed.ok
     ? programSignInOver(inMemory(), { sealer: installed.settings.sealer, now: () => Date.now() })
@@ -151,10 +141,11 @@ export const Cases = casesObject({
       ],
       keyStore: false,
     });
-    const bare = deployed(state, { REGISTRATIONS: undefined, VERSION: undefined, KEY_STORE, KEY_STORE_TOKEN: "t" });
+    const bare = deployed(state, { REGISTRATIONS: undefined, VERSION: undefined, KEY_STORE });
     const answer = await bare.main.version();
     assert.ok(answer.ok);
-    assert.equal(answer.keyStore, true);
+    // The installation has a gateway, and the team has given no key to it.
+    assert.equal(answer.keyStore, false);
     assert.equal(answer.build, null);
     assert.deepEqual(answer.providers[0], { id: "openai-chatgpt", ways: [] });
   },
@@ -208,31 +199,49 @@ export const Cases = casesObject({
   },
 
   // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-  "a key for the gateway's store goes from the public address to Cloudflare, by the object of its place": async (
-    state,
-  ) => {
-    const { main, browser } = deployed(state, { KEY_STORE, KEY_STORE_TOKEN: "t" });
-    const place = `key-${"0a".repeat(16)}` as StorePlace;
-    const begun = await main.beginKey({ place, provider: "openai" as GatewayProvider });
-    assert.ok(begun.ok);
-    const { action, ticket, ticketField, givenField } = begun.give;
-    const body = new URLSearchParams({ [ticketField]: ticket, [givenField]: "sk-made-up-0123" });
-    const sent: string[] = [];
-    const real = globalThis.fetch;
-    globalThis.fetch = (async (request: Request) => {
-      sent.push(request.method);
-      return Response.json({ success: true, result: request.method === "GET" ? [] : {} });
-    }) as typeof fetch;
-    try {
-      const answered = await browser(new Request(action, { method: "POST", body }));
-      const query = new URL(answered.headers.get("location") ?? "").searchParams;
-      assert.deepEqual([query.get("place"), query.get("given")], [place, "true"]);
-    } finally {
-      globalThis.fetch = real;
-    }
-    assert.deepEqual(sent, ["GET", "POST"]);
-    assert.equal((await state.storage.list()).size, 0);
-  },
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  "the team's lasting key and then a key for the gateway's store go from the public address to Cloudflare, each by its object":
+    async (state) => {
+      const { main, browser } = deployed(state, { KEY_STORE });
+      const place = `key-${"0a".repeat(16)}` as StorePlace;
+      const send = async (give: GiveForm, given: string) => {
+        const body = new URLSearchParams({ [give.ticketField]: give.ticket, [give.givenField]: given });
+        const answered = await browser(new Request(give.action, { method: "POST", body }));
+        return Object.fromEntries(new URL(answered.headers.get("location") ?? "").searchParams);
+      };
+      const { answer, account } = cloudflare();
+      const real = globalThis.fetch;
+      globalThis.fetch = (async (request: Request) =>
+        answer({
+          url: request.url,
+          method: request.method,
+          headers: request.headers,
+          body: await request.text(),
+        })) as typeof fetch;
+      try {
+        const lasting = await main.beginLastingKey();
+        assert.ok(lasting.ok);
+        assert.deepEqual(await send(lasting.give, STORE_TOKEN), { from: "keyholder", lasting: "true", given: "true" });
+        const version = await main.version();
+        assert.equal(version.ok && version.keyStore, true);
+        const begun = await main.beginKey({ place, provider: "openai" as GatewayProvider });
+        assert.ok(begun.ok);
+        assert.deepEqual(await send(begun.give, "sk-made-up-0123"), { from: "keyholder", place, given: "true" });
+      } finally {
+        globalThis.fetch = real;
+      }
+      assert.deepEqual(
+        [account.keys, account.secrets].map((list) => list.length),
+        [1, 1],
+      );
+      // The team's key alone is kept, and only sealed.
+      const kept = await state.storage.list();
+      assert.deepEqual([...kept.keys()], ["lasting-key"]);
+      const text = JSON.stringify([...kept]);
+      assert.ok(!text.includes(STORE_TOKEN) && !text.includes("sk-made-up-0123"));
+      assert.deepEqual(await main.dropLastingKey(), { ok: true });
+      assert.equal((await state.storage.list()).size, 0);
+    },
 
   // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
   "the keyholder starts a provider's own program itself, keeps its sign-in, and gives its container one door, its own":
@@ -319,13 +328,31 @@ export const Cases = casesObject({
     const { browser } = deployed(state);
     const asked = { method: "POST", body: JSON.stringify({ connection: NAME, route: "models", body: null }) };
     const names = ["version", "begin", "confirm", "state", "call", "disconnect"];
-    for (const name of [...names, "begin-key", "key-held", "drop-key", "begin-test", "end-test"]) {
+    for (const name of [
+      ...names,
+      "begin-key",
+      "key-held",
+      "drop-key",
+      "lasting-key",
+      "begin-lasting-key",
+      "begin-test",
+      "end-test",
+    ]) {
       const answer = await browser(new Request(`${ADDRESS}/${name}`, asked));
       assert.deepEqual([answer.status, await answer.text()], [404, ""]);
     }
     const asTester = { "x-keyholder-asks": "end", "x-keyholder-test": "AITEST-1" };
     assert.equal((await browser(new Request(`${ADDRESS}/end`, { method: "POST", headers: asTester }))).status, 404);
-    for (const path of ["/", "/give", "/give-key", "/give-test", "/give-code", "/return/", "/return/nobody"]) {
+    for (const path of [
+      "/",
+      "/give",
+      "/give-key",
+      "/give-test",
+      "/give-code",
+      "/give-lasting",
+      "/return/",
+      "/return/nobody",
+    ]) {
       assert.equal((await browser(new Request(`${ADDRESS}${path}`))).status, 404);
     }
     const other = { method: "POST", body: "{}", headers: { "content-type": "application/json" } };
@@ -337,9 +364,10 @@ export const Cases = casesObject({
       ["CONNECTIONS", undefined],
       ["TEST_KEYS", undefined],
       ["PLACES", undefined],
+      ["LASTING_KEYS", undefined],
       ["PROGRAM_SIGN_INS", undefined],
       ["KEY_STORE", "{"],
-      ["KEY_STORE", JSON.stringify({ account: "a/b", gateway: "g", store: "s" })],
+      ["KEY_STORE", JSON.stringify({ account: "a/b", gateway: "g" })],
       ["SEALING_KEY", undefined],
       ["SEALING_KEY", "s".repeat(31)],
       ["ADDRESS", "http://keyholder.example"],
@@ -357,15 +385,6 @@ export const Cases = casesObject({
       assert.deepEqual(await main.version(), { ok: false, code: "not-installed", setting });
       assert.deepEqual(await tester.goesOn("AITEST-1" as TestName), { ok: false, code: "not-installed", setting });
       assert.equal((await browser(new Request(`${ADDRESS}/return/openrouter?code=c`))).status, 503);
-    }
-    const sealed = { SEALING_KEY: "s".repeat(32) };
-    const halves: readonly [Partial<Record<keyof Env, string>>, string][] = [
-      [{ KEY_STORE }, "KEY_STORE_TOKEN"],
-      [{ KEY_STORE_TOKEN: "t" }, "KEY_STORE"],
-    ];
-    for (const [half, setting] of halves) {
-      const { main } = deployed(state, { ...sealed, ...half });
-      assert.deepEqual(await main.version(), { ok: false, code: "not-installed", setting });
     }
   },
 
