@@ -13,3 +13,12 @@
 - gr1qte · ann · action · done: sent and received recorded in an account; date worked out (5 business days, Christmas Day and Sunday left out, calendar not confirmed) and put on the action · g-due-put.png · G15
 - ysr1g8 · ann · due-date, action · done · g-occ.png, g-due-put.png · -
 - nfz5f6 · ann · action ("Put this date on the action"; on due-date it isn't built) · done · g-due-put.png · -
+- wdnkz7 · ann · action · a reply recorded only with "It doesn't say" as its kind; taken back and recorded anew · g-reply.png · G16
+- hkq3f6 · ann · queue, home, actions · done: said once, "Did one come?"; goes on after the reply is recorded · g-actions-after.png · G17
+- ttasb2 · ann · due-date, action · done: Overdue; "Met after its date · November 16, 2026" once a member says how it ended · g-metlate.png · G17
+- tf7yr4 · ann · action, plan · done: phase 2 of the scenario began on the duty's being overdue · g-metlate.png · G17
+- 2nbjma · ann · request (day to count from December 30) · half: "Undetermined, because the closed days of 2027 aren't known for this office", with its reason; no two candidate dates, and no case that gives two could be brought about with this place's rules and papers · g-undetermined.png · -
+- f7sjb2 · ann · plan > Start and send · done, by role; asks why it goes before documenting · g-demand.png · G18
+- b3e7h4 · ann · Start and send, action · done: "A chance to put it right" in own words, a day for the answer, approved by name, recorded as sent in an account on the action · g-demand-send.png · G13, G14
+- c05ghh · ann · plan, action · done by declining ("Not now: …", kept beside the option); advancing an escalation needs an act whose rule wasn't followed, which none of the papers can settle here (G3): Matter offered none · g-plan-later.png · -
+- 9setwz · ann · action, plan · done: resolved with how it ended, plan closed for good, stays readable · g-resolved.png, g-plan-closed.png · -

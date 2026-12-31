@@ -5,3 +5,12 @@
 - 20:56 PORT B: 1389 ON MAIN (item 1301, lasting key; ui/ai screens, group H only). sm-b20-kept follows.
 - 21:10 ARCH #39 = session_01RAN5eorBB2rWE1yLod85f6 follows Arch #38: write there.
 - 21:10 GRAVEST SO FAR (F1, weight 2): NO FILE CAN BE ADDED at /app/add or /give: ui/shell mayBeStep (weight.ts:85) refuses begin_upload as a step, whose real weight (intake/gathering declare.ts) isn't what the made-up one in ui/shell test/standing.test.ts says. On main too. NEXT FREE SLOT: a mender, who also holds EVERY send(OPS.x) in ui/*/src against the op's real weight (add_file and put_piece of slice/import-arrivals are 'reversible': the import of a case is likely broken the same way).
+- 21:33 PORT B: 1397 ON MAIN (Standard's form, names of places; nm3f4yw4a met).
+- 21:33 RAISED n577nt45d (ui/shell mayBeStep: no file can be added). OFFERED to Port B to mend + run.
+- 21:34 PORT B: NO to building n577nt45d (43%), YES to running its suites (send branch + pnpm check line, once read by a second and new cases green; Port B #22 may follow). MENDER = first free slot.
+- 21:34 D WALKED in 41 min: 34 findings (4 of weight 1, 4 of weight 2); copy d kept for 1 January (standing question). STARTED mender of n577nt45d, claude/br-add-file. Next slot: A.
+- 21:41 br-add-file BUILT d3f3936bb4 (unread by a second). STARTED walker A.
+- 21:42 br-add-file READ by Port #41, sound; PR 1399, merge26 runs with n577nt45d.
+- 21:42 ARCH #39: the mend 1399 = item 1340 (tell it when merged); next free 1341. STARTED walker E. Left to start: B, gatherer, re-walk of the add-a-file steps (new build), case readers.
+- 21:43 ARCH: gatherer marks each finding with cause 'a test's made-up program says of another package what the real one doesn't' (count to Arch); D17 + D20 (outsider told of a hidden project) judged FIRST and mended before the rest.
+- 21:43 C WALKED (50 min): 26 findings, 1 w1 (C7: a non-reader records a source's 'consent' and thereby opens the stored name to all), 7 w2. NEXT FREE SLOT: one worker for C7 D17 D20 (judge, mend: who learns what); then B; then gatherer.

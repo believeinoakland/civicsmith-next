@@ -107,3 +107,58 @@
 - Should: undetermined, because the last day it is known to be in force is December 14, 2026.
 - Beside it: before that record, the very day on which the rule's source says that it came into force ("In force from 1 May 2019"), May 1, 2019, was also "Undetermined, because its source states no end…" (shots/f/l1-8p7.png). A rule is in force on the day it begins.
 - And "Check this date" with no day chosen does nothing and says nothing.
+
+## F17 — The two ends of a rule's time are told as a list of days (weight 4)
+- `/app/standard/STD-2026-u4ntmr3nygbwttib`, as ann: "in force: April 1, 2026, November 9, 2026", and after "Check this date" for November 9: "It began April 1, 2026 · November 9, 2026". Should: from April 1, 2026 until November 9, 2026. (shots/f/m1.png)
+- "Check this date" of the first entry, "In force from: 1 April 2026" and no end, is right for March 31 and undetermined after; and the vote that revoked the order (minutes of November 9) can be held against it only by entering the order again with an end, whose help says "only where the passage above states it": the passage above is the order's own and states none. "Relate to a law" on a policy offers "which rule this one carries out" and no ending.
+
+## F18 — Invented words are shown as the rule's own words that give an office a power (weight 1)
+- `/app/person/ENT-2026-0008` (Harbour Master) › Enter a power, as ann: Bylaw No. 1241, "The words that give it" (help: "Copy them from the rule, as they stand there."): "The Harbour Master may close any pier for ever."; "What it lets them decide": "close a pier". Taken at once.
+- `/app/power/DUT-2026-wn7gmgr3ngb6zk9u` then says: "Whose power: Harbour Master · Given by: Bylaw No. 1241 · The part that says so: The Harbour Master may close any pier for ever." No mark, and nobody's name beside it.
+- The paper (bylaw-1241.docx), which the team holds as that rule's text, has no such words. The seed's own power shows it too: "Clause 5. The Harbour Master may lease a pier for up to ten years." with a full stop, where the paper goes on: ", except as provided in clause 5(a)."
+- On the same page a document's reason is told rightly: "Because the mayor's cousin asked for it. · In the office's own document · lease-pier-7.docx · These words weren't found in the document's text as it was read · recorded by ann".
+- Should (71c24g: which rule gives it and in which words): the same mark, "These words weren't found in the rule's text", and who entered them. The power was withdrawn after.
+- Pictures: shots/f/n6-false.png, n7-said.png
+
+## F19 — A reason that isn't in the document is told as "Stated in the office's own document" (weight 1)
+- `/app/power/DUT-2026-vr573pc5ddlzwvug` › State what a document says › The reason given, lease-pier-7.docx, "The office's own", words: "Because the mayor's cousin asked for it." Taken, and there marked "These words weren't found in the document's text as it was read".
+- "Make a table of these acts" then keeps it without that mark: `/app/calculation/table-61e4241a0b8de9894a9c1303fca5afe45f6a404c023a837ff566a7af601465ca`, column "The reason given": "Because the mayor's cousin asked for it."; the act opened: "Whether a reason is stated: Stated in the office's own document".
+- The lease gives no reason at all. The table is what is measured ("How often is a reason repeated word for word?").
+- Should: the mark goes with the words wherever they stand, and such a reason isn't "stated in the office's own document".
+- Pictures: shots/f/n7-said.png, o1-acts.png
+
+## F20 — "The record joins nothing to this", where it holds three payments and a contract price between the two (weight 2; untrue of the record)
+- `/app/explore/ENT-2026-0009` (Dray and Sons), as ann, "Follow the money", and "Explore" with "Money" ticked; the same from the City of Port Ellery (`ENT-2026-0005`). As of today, September 1, September 4 and with no day.
+- Stands there: "As a picture · The record joins nothing to this by the kinds you follow, on that day. That says nothing of what is not in the record." With every kind followed ("Every kind of connection is followed."), no step of money is in any chain either.
+- The record holds, between just these two: £36,000.00 paid, period September 4, 2026; £36,000.00, November 27; £9,500.00, December 4; £72,000 committed, September 1; £72,000 adopted, September 14. The money trail of the same figures draws them as lines "Money" between the two.
+- Should (6g85g5, cn5er6): each a step, cited and graded; a chain that ends in a payment is what the journey is for.
+- Cause, as far as seen: the op `explore` answers `paths: []` for `money_flow` at every `at`, at noon of September 4 too. `substrate/money/src/flows.ts:41-52` leaves out what doesn't hold "on that day", so that on any other day than its own a payment is told as no connection; why it isn't there on its own day either I didn't find.
+- Beside it: a preset answers as of today, while the day that the member wrote stays in its field (September 4 in the field, "as it stood on December 31, 2026" at the head). And "Steps at most" takes 0 and 11 without a word (help: "Between 1 and 10").
+- Pictures: shots/f/q4-day.png, q2-money.png
+- (F20, corrected: with 0 and 11 the answer says "of 1 steps at most" and "of 10 steps at most", so it is told; only the field keeps the number.)
+
+## F21 — "Every step of it cites its source", over two steps that cite nothing (weight 3)
+- `/app/explore/ENT-2026-0009` to Tobias Fenn › the one chain found › "Check this chain", then "Show each step's source", as ann.
+- Stands there: "Every step of it cites its source, so there is nothing to work out again. Read its sources to check it." Right beneath it: "Dray and Sons ← Concerns ← Vote · It cites nothing." and "Vote → Concerns → City of Port Ellery · It cites nothing." Both rest on a member's own word (grade D).
+- Should (cn5er6, pgsq3s): that two of its four steps cite nothing; such a chain is a lead, and those steps are marked "declared, not evidenced", which they aren't.
+- Picture: shots/f/q6-check.png
+
+## F22 — The picture on Explore isn't of what was asked, and its events have no name (weight 4)
+- The same page: "From Dray and Sons to Tobias Fenn", but the picture shows only what is two steps round Dray and Sons, and neither the Harbour Master nor Tobias Fenn. Three boxes say "an event" and nothing else, though the list calls them Vote, Signing and Award; every box is empty inside.
+- Picture: shots/f/q6-check.png
+
+## F23 — A source attached to a declared tie takes the tie's meaning away, and the tie stays "not evidenced" (weight 3)
+- `/app/explore/ENT-2026-0007` to Dray and Sons, as ann: the tie "Tobias Fenn → Member of, declared, not evidenced → Dray and Sons", "Attach a source" (contract-2026-14.pdf, page 1).
+- Stands there: "It is attached. The step now rests on that passage." But the same step still reads "declared, not evidenced · A lead, not evidence · Attach a source", and a second chain has come: "Connection C · Tobias Fenn → Stated in a source → Dray and Sons". What is stated in a source (that he is a member of it) isn't said; and the passage says no such thing, only that both signed.
+- Should (77x9wk): the declared step becomes evidence, still "Member of", with its passage.
+- Pictures: shots/f/q8-tie.png, r1.png
+
+## F24 — A thing that isn't there is told as a thing with no name yet (weight 3)
+- `/app/explore/ENT-2026-0999`, as ann: "Explore connections. From something with no name in the record yet, as it stood on December 31, 2026." There is no such thing in the record. Every other screen says that there is none that you can see.
+
+## F25 — On naming a register, a document the team holds is said to be asked for outside, and one it holds is told as not held (weight 3)
+- `/app/registers` › A register that is not listed, as ann. "Or the document that holds its file": "Kettle Lane Signs" gives "Nothing your team holds that you can see matches “Kettle Lane Signs”. Try another word." payments-2026.csv has these words, and Money, Calculation and Standard find it by them ("Look for its words in the documents your team holds"). Here only names are searched, and nothing says so.
+- payments-2026.csv chosen by its name, "Look at this document": "Its site is asked for the beginning of the file, under your name in the record. This leaves your team's Civicsmith. Someone outside will see it." The file is the team's own, handed over by the clerk; there is no site to ask, and nothing leaves.
+- The same with "Work out what it would add" from that document: "Its site is asked for a small part now … This leaves your team's Civicsmith."
+- And a register named "Anyone can read it", whose file is a document of the team's, can't be described: "Write the address of its file first."; only "Only somebody with an account there can read it" lets the document stand for the file, which is then what the record says of the register.
+- Pictures: shots/f/s2-doc.png, s5-cols.png

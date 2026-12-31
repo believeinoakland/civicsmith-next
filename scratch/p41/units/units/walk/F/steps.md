@@ -16,3 +16,15 @@ Journey br52xt, by the wizard "Check a claim", as ann and ben
 - 3ppfve conclude | ann | question | reading written, accepted, concluded with what would change it; F15 | k3-q, k9
 - 3rfz9c publish the case or act | not walked: the case's (plan, section 4)
 Beyond the journeys: Standard, Power, Registers
+- Standard: check a date (seven days, two rules), provision entered, withdrawn, day still in force, policy held, corrected with an end, related, office outside, withdrawn | ann | F16, F17 | l1-*, l4-prov, m1, m2
+- Power: act linked, document's words stated, table of acts, compare (nothing countable: "Whether the rule covered them can't be told"), power entered and withdrawn | ann | F18, F19 | n2-power, n7-said, o1-acts
+Journey 56qa64, as ann, from the page of Dray and Sons and of Tobias Fenn
+- nbc0t3 start, end, day | ann | person, explore | done; F24 | q1-sept, q6-fenn
+- 6g85g5 kinds of connection | ann | explore | done; "Money" finds nothing: F20 | q2-money, q4-day
+- cn5er6 read each chain | ann | explore | done; F21, F22 | q6-check
+- pgsq3s declared or hunch is a lead | ann | explore, person | done with a declared tie; told rightly | q8-tie
+- 77x9wk attach a source | ann | explore | done; F23 | r1
+- 87nzj6 open a question from a chain | ann | explore | done; the form says that no finding can rest on it yet | q9-q
+- Registers: named one, described, worked out, read ahead (5 rows), searched by name and amount (right), cite form; wrong values told | ann | F25 | s5-cols, t3-add, u2-search
+- Calculation, own spreadsheet: bound, made-how said, dan's check "Disagrees" kept; not worked out again here ("an administrator has not turned this program on") | ann, dan | v2, v4-done
+- Phone, 390 wide, each of the six and a table of acts: nothing cut off, no control out of reach | ann | ph-*
