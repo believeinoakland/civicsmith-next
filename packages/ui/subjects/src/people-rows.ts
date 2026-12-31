@@ -78,7 +78,7 @@ const untoldIn = (who: Who): readonly Line[] => {
   if (who.of === "person") return who.on.is === "waiting" ? [] : unsettledOn(who.day, linesIn(who), who.posts.items);
   if (who.of === "organization")
     return who.at.undetermined.map(({ line }) => line).filter((line) => isFrom(line, who.at.entity));
-  return [];
+  return "begun" in who.at ? who.at.begun : [];
 };
 const isFrom = ({ from }: Line, entity: string): boolean => "entity" in from && from.entity === entity;
 
@@ -149,8 +149,28 @@ function since({ valid }: Line): ViewPart {
 /** Says who somebody is today, what of it can't be told, and nothing where the record has nothing to say of it. */
 // canon:3j471j — People
 export function whoSaid({ given, names }: Named<Who>): ViewPart {
-  if (given.of === "office" && given.at.holder === null)
-    return undetermined(said(codeWord("organisations", given.at.undetermined)));
+  if (given.of === "office" && given.at.holder === null) {
+    if (!("begun" in given.at))
+      return together(
+        said("screen.subject.who-holds"),
+        gapless,
+        undetermined(said(codeWord("organisations", given.at.undetermined))),
+      );
+    // canon:n8z056 — A line carries validity in the common form; a missing end date is "not stated", never "current"
+    const { begun } = given.at;
+    return inLine(
+      together(
+        said("screen.subject.recorded-holder"),
+        gapless,
+        ...begun.flatMap((line, nth) => [
+          nth === 0 ? null : called(", "),
+          "entity" in line.from ? entityNamed(names, line.from.entity) : said("screen.subject.no-name"),
+          since(line),
+        ]),
+      ),
+      undetermined(said(begun.length === 1 ? "screen.subject.holder-end-untold" : "screen.subject.holders-end-untold")),
+    );
+  }
   const cut =
     given.of === "person"
       ? given.posts.next !== null || (given.on.is === "read" && given.on.value.truncated)
