@@ -296,3 +296,5 @@ Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the
 1. "Open" claims nothing, so nothing doubts it. Each row answered "open" is asked once more, afresh and by itself, with no word of the first answer.
 2. The program carries out a proposed recipe, which costs no AI, and shows the AI the question beside what came out: "Does this answer the question? If not, give the recipe anew."
 3. Of two sentences that Luna named and a label, ask nothing more: one such miss in 68 rows.
+
+**The records:** `1a009b605e684d3945696100ea7289ad9c99305717e71cc38510af54e5303ee4`; the scripts by which all three trials were read: `bb45b74b6a85ba03e0bf2d90d2b6b854b44c8da94c24883ed8f549d08e4484d1`.
