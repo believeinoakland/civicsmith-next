@@ -34,3 +34,4 @@
 - 16:25 ARCH is now #36: session_01RAN5ekW1eaJ7KkWFtZBg2D
 - aside READ, sound (b5fa1b956b read by me), MERGED into the joint. AFTER n88p1v700 is closed raise b19-aside/notice-form.md on ui/subjects standard (flaw, low)
 - joint pr.md made by joint19.py, ids.txt 26. WAITING for joint 40, then: merge main, look at thingsSeen + b16-why + tools.ts, types, suites (2 at a time), open18.sh joint, bg.sh
+- versions BUILT but for case-checks 785a3f04ec (norms contract 99,911); READER 1 going -> b19-versions/read-1.md. Needless runs of this unit: 1 (made-up citation without a key)
