@@ -718,6 +718,8 @@ export function filingsExpunged(state: State): ConsumerSpec {
             if (anythingLeft(state, one)) removeOne(state, tx, one, { ground, by, reason: "", hold }, stays);
           },
         });
+        // Of what a hold elsewhere kept nothing is asked again here: `takeLeftWords` takes it.
+        if (!anythingLeft(state, one)) return [];
         // As in `removeAll`: where a machine said why of a sentence there, all goes by the answer for the whole team, which
         // covers the text; and where a hold stands there, what is confidential goes by the text's own without that.
         const own = by({ form: "bundle", bundle: text });
