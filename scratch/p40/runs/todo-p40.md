@@ -38,3 +38,9 @@
 - 18:38 JOINT 40 ON MAIN (1370, 004fd4179a). Port #39 archives itself. NEXT: Port B's joint (sm-b18-joint) on main -> take main into br-provision-out once, typecheck, parse, package-keys, tell Arch + Port B, run the list.
 - 18:42 lasting-key at 8b30c00d52 (B nn8wzpgkh, C ndaa5cdqj built). STARTED second reader (also writes its runner). ASKED Arch #37: row for the key, does ndaa5cdqj close.
 - 18:43 ARCH #37: ORDER: Port B's joint+1304, then test runner 1321, then OUR one landing, then 1301. No suites of ours before Port B's joint is on main. Walk plan with open flaws to Arch; BOB SEES IT before the first workflow. ndaa5cdqj: key on row anthropic-api only, none in a subscription's environment, notice stays open for Bedrock/Google/Foundry (given to the second reader).
+- 18:44 PORT B: runner 1374 lands first, then sm-b18-joint+1304 (all passed). Once main is taken in, pnpm check waits its turn itself: take /root/.local/bin/pnpm (our old limit) away then. n3d4cwks4 with its third reader.
+- 18:50 MERGED n3d4cwks4 (e794db4007): provision-out ad1ae32fa1; obligation-forms, question-reading join the list (25). Port B's joint = 1375, in ci. n018fy9zm has a third report (case-checks: stale up to an hour too long).
+- 18:52 WITH THE CASE'S LANDING: claude/sm-b20-drafts (tools/world-drafts tsconfig, one commit; Port B). Our landing is closed to new parts.
+- 18:55 6c READ TO THE END (300f5d8401 clean). UNIT 15 BUILT claude/br-15 b367da2a7c; STARTED its first reader.
+- 18:58 lasting-key SECOND READING 3cb276e3f8; STARTED a third, short, of that alone. Runner ready: runs/run-br-lasting-key-run.mjs.
+- 18:47 ARCH #37: before each landing run canon merged --dry-run once; owed page's 'Must act' lines one package to a line ('<package> <item>, ... -> none: why', read by tools/canon/cli/stated.mjs). Add to ids the 12 notices of fold c9vhetyp2 (Port B's table).

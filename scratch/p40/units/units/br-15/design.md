@@ -8,7 +8,7 @@ Paper: notices/design-14.md §4 (30 December), checked against claude/br-6c at 3
 4. **"The file's own timestamp is asked for" only where the archive stays behind.** It is asked for as before wherever the file has none, once somebody presses it: else a document whose archive is kept back later could never be acknowledged (`not_asked_again`), since nothing would look lacking. Nobody has to press it where the archive's stands.
 5. **"A reader can then check all of it."** The checker opens no archive: it checks the token against the archive's digest, and says as before that the archive was not opened (`container_not_opened`). The reader has both files. The published page had no way to the archive file; it has now, beside such a timestamp.
 6. **slice/case-judging** needs no code: `lackingVouchers` counts by who vouches, the token is a file by its material as before, and the hour of an unnamed source is judged by every timestamp. Its contract says it.
-The archive's timestamp is refused in a case (`document_malformed`, at its `over`) for a document with which no archive travels, for an observation and for material of an unnamed source; so nobody signs or reads one that can't be checked.
+The archive's timestamp is refused in a case (`case_malformed`, at its `over`) for a document with which no archive travels, for an observation and for material of an unnamed source; so nobody signs or reads one that can't be checked.
 
 ## The table of states
 "Archive's" is what stands over the digest of the very archive that travels with the document. One place each: which stamp, slice/case-evidence `stampOfArchive`; whether it goes, slice/case-checks `confirmedAs`.

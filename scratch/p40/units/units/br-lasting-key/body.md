@@ -6,9 +6,9 @@ It also mends a flaw found on the way (`n10ax16t9`): the one request by which a 
 
 A key ends when Cloudflare says so of the key itself: a 401 or a 403 to any request has Cloudflare's own `verify` asked, and that alone ends it. A right that is lacking ends nothing.
 
-An update by the installer now leaves what a team set at its own AI gateway (a limit on spending, a guardrail) as it stands (`nn8wzpgkh`).
+An update by the installer now leaves what a team set at its own AI gateway (a limit on spending, a guardrail) as it stands (`nn8wzpgkh`). Every setting that Cloudflare tells is sent back, one that this build doesn't know among them, and so where the keyholder gives the gateway its store. Should Cloudflare not take one back, nothing is changed and the work says so; no text that may be a secret is shown.
 
-Claude Code can also be run by the member's own Anthropic key (`ndaa5cdqj`, `j5fgvq`): Anthropic lets nobody who runs the program for others take away a way of signing in to it. Signing in with a Claude subscription is untouched. Where the key's account is out of credit, the member is told of a limit, and no longer that the program failed.
+Claude Code can also be run by the member's own Anthropic key (part of `ndaa5cdqj`, `j5fgvq`): Anthropic lets nobody who runs the program for others take away a way of signing in to it. As Arch decided, the way stands on the row `anthropic-api` alone, since such a key is charged by use, and the subscription rows don't offer it. Claude Code prefers a key in its environment to a sign-in, so the key is there only in a run whose account was given one, and in no subscription's. Where the key's account is out of credit, the member is told of a limit, and no longer that the program failed. `ndaa5cdqj` stays open for Amazon Bedrock, Google Cloud and Microsoft Foundry.
 
 Closes: see ids-final.txt. No account, AI or other real service was called.
 
@@ -18,8 +18,8 @@ Closes: see ids-final.txt. No account, AI or other real service was called.
 - `x25wvn` says that the wider right is used only when an administrator adds or removes an AI. It is used twice more, to read: as a key is tried, to learn whether it is the wider one; and where the gateway names its secrets by internal ids, to look up a custom provider's id as a key for it is pasted.
 - Item 1279's reading 8, with dist.md 21 and 22 (changed here) and OWED.md (changed here: the ids and what only an account can show).
 
-- Claude Code's other ways of signing in are still closed by how it is run, so `ndaa5cdqj` asks for a word on them. Anthropic's page names Amazon Bedrock, Google Cloud and Microsoft Foundry beside the two we have. None can be used: the container reaches Anthropic's three hosts alone (`src/reach.ts`), no variable that chooses a cloud is set (`CLAUDE_CODE_USE_BEDROCK`, `_VERTEX`, `_FOUNDRY`), and only one key can be handed over. The same holds of `CLAUDE_CODE_OAUTH_TOKEN` and of a Console sign-in by `claude auth login`, for which nothing asks. *Recommend* a piece of work of its own: more hosts, and a form for more than one value. The page says that whoever hosts the program may not "remove, disable, or restrict any authentication method built into it".
-- The rows `anthropic-individual` and `anthropic-team` gain `program_key`. Its answer on unattended work is no new judging: it is the one that stands for Anthropic's keys (UNATTENDED-RESULT.md, "API account, all": allowed). It is named `untried`, as Cursor's is, since nobody has run it. *Against:* such a key is charged by use, while both rows are subscriptions, so whoever completes them must say so in the guide. `anthropic-api` has no such way; it could be the better row.
+- Open in `ndaa5cdqj`, a piece of work of its own: Bedrock, Google Cloud and Foundry (more hosts than Anthropic's in `src/reach.ts`, a form for more than one value, a row for each kind of account). Nothing asks for `CLAUDE_CODE_OAUTH_TOKEN` or a Console sign-in either.
+- The row `anthropic-api` gains `program_key`, by the judging that stands for Anthropic's keys (UNATTENDED-RESULT.md, "API account, all": allowed). It is named `untried`, as Cursor's is, since nobody has run it. A release older than this one leaves the whole row out, since it doesn't know that Claude Code takes a key: no copy is out yet.
 
 ## Readings that a member meets, for Bob to overturn
 1. An administrator alone makes the lasting key; a project's owner and a member are told whom to ask.

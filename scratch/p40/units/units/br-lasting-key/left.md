@@ -3,26 +3,28 @@
 Branch claude/br-lasting-key, from claude/br-provision-out 25420ff5. Pushed. **No test was run.** Types and biome are clean in the changed packages; runs/parse.mjs is clean for the changed files. `ids-final.txt` has the notices.
 
 **Read by a second reader:** ace6307b09, dc03d734b3, 8938326ad1, d1b03730e5, 96dcef4d89 (reading-1.md), 0feae71d87 (reading 2, below).
-**Nobody but their writer has read:** the four commits after 0feae71d87 (c604d61b56, 16bf84bb50, 836cceaa29, 8b30c00d52).
+c604d61b56, 16bf84bb50, 836cceaa29, 8b30c00d52 (reading-2.md).
+**Nobody but its writer (the reader of reading 2) has read:** 3cb276e3f8.
 
 ## Reading 2 (0feae71d87)
 Sound. One mend: `store-refused` told everybody that "a smaller key was made for that gateway"; now only whoever made one is told to check it. The three cases were read against the code and the stand-in. Left as it is: a 403 to `verify` that came from Cloudflare's own firewall and not of the key would end the key wrongly; the administrator then makes another.
 
-## Runs, lowest first (each new file first by `pnpm -w once`, then the package's one `pnpm check`)
-1. fleet/keyholder: new test/stored-key.test.ts, test/lasting-key.test.ts. Changed: keys, worker, own-ai (by world.ts), client, release.
-2. slice/ai-catalog: a row more in two lists of test/workers/own-ai.cases.ts; list.test.ts now has claude-code as the program that takes a key.
-3. slice/ai-accounts: new test/workers/key-store.cases.ts, which runs in test/workers.test.ts with the others. Changed: declared, gateway-keys, connecting (one code), routes.ts. `KEYED` is claude-code now, in place of cursor: read, nothing rests on which.
-4. slice/ai-use: test/workers/routes.ts changed, for the types (three methods never asked); `KEYED` as above.
-5. edge/words: test/unmet-types.ts gained `LastingKeyState`; bound.test.ts judges the new types.
-6. ui/ai: new test/lasting.test.ts; ai.test.ts unchanged.
-7. dist/installer: new test/key-store.test.ts, test/gateways.test.ts. Changed: check, ending, putting, release, platform.
-Left to ci: fleet/provider-programs (one new case in host.test.ts; Claude Code joins the cases of a key), dist/ai-list, dist/bundler, ui/shell, app/plane. The contracts of the keyholder and of provider-programs changed, so ci counts their users too.
+## Runs, lowest first (S/p18/runs/run-br-lasting-key-run.mjs; checked against `git diff --stat claude/br-provision-out...`)
+Each new or changed file first by `pnpm -w once`, then the package's one `pnpm check`.
+1. fleet/keyholder: new stored-key, lasting-key; changed keys, worker, client, release (own-ai, connect, call and programs by world.ts, in the check).
+2. slice/ai-catalog: workers (own-ai.cases). list.test.ts is unchanged, but has claude-code now as the program that takes a key.
+3. slice/ai-accounts: declared, gateway-keys, workers (new key-store.cases, connecting.cases, routes.ts). `KEYED` is claude-code now, in place of cursor: nothing rests on which.
+4. slice/ai-use: only test/workers/routes.ts changed, for the types: the check alone.
+5. dist/installer: new gateways, key-store; changed check, ending (platform, putting, release beneath all).
+6. edge/words: test/unmet-types.ts changed, a file of types: the check alone.
+7. ui/ai: new lasting.
+Left to ci: fleet/provider-programs (two new cases in host.test.ts; Claude Code joins the cases of a key), dist/ai-list (the plans), dist/bundler, ui/shell. app/plane has no change of its own. The contracts of the keyholder and of provider-programs changed, so ci counts their users too.
 
 ## ndaa5cdqj
-Built as the notice says; what is open for Arch stands in body.md (the clouds' sign-ins; which row).
+Arch decided (31 December): the key stands on `anthropic-api` alone, and is in the environment of no subscription's run; built in 3cb276e3f8, with a case. The notice stays open for Bedrock, Google Cloud and Foundry; what is done and left was added to it. `canon notices --below fleet/provider-programs` will name it at the merge.
 
 ## Doubtful, for the readers
-1. `PUT` of the gateway: a setting that the update's page doesn't list (`fedramp_level`, `fedramp_mode` are read and can't be sent) might be lost. Once only, where the gateway has no store.
+1. `PUT` of the gateway: `fedramp_level` and `fedramp_mode` are read and, by the page, can't be sent; whether they stay isn't said. A setting that this build doesn't know is sent back; should Cloudflare refuse it, nothing is changed and the refusal is told.
 2. Whether a secret just made ("pending") can be told of at once. If not, the member meets `store-refused` and the secret is taken away again.
 3. On `internal_id` I read the page as: `provider_slug` itself is the custom provider's id. If it is meant for the secret's name alone, the request is refused, and nothing is stored.
 4. A 403 is taken for a lacking right, unless `verify` says that the key itself has ended; the pages name no status.
