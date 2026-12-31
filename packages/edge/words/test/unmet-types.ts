@@ -230,6 +230,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "WorkbookRefusal",
     ],
   },
+  "found/ai-exchange": {
+    between_packages: ["Ended", "FormRepair", "Later", "Purpose", "Repair", "Shape", "SourceRepair", "Way"],
+  },
   "found/ai-gate": {
     between_packages: [
       "AnswerField",
