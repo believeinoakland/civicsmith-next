@@ -1,6 +1,6 @@
-// The rules that a version speaks of, of which something that a member sees and not everyone in the project may see tells
-// otherwise how they stood. It is judged by that member's own sight, told to them alone before they approve, and kept
-// nowhere: no refusal, basis, item, stamp or file turns on it.
+// The rules that a version speaks of, of which something that a member sees tells otherwise how they stood, and not
+// everyone may see it in the project in which that was determined. It is judged by that member's own sight, told to them
+// alone before they approve, and kept nowhere: no refusal, basis, item, stamp or file turns on it.
 import { actsHere, isRuleToldOtherwise } from "@civicsmith/slice-norm-answers";
 import { gate } from "@civicsmith/slice-project-stances";
 import { normOf } from "@civicsmith/substrate-norms";
@@ -30,8 +30,9 @@ function spokenOf(state: State, ctx: Eyes["ctx"], { text, version }: VersionOf):
   return [...new Map(all.map((one) => [ofKey(one), one] as const)).values()];
 }
 /** Whether something that the call sees tells otherwise how a rule stood on the days of the act it is set beside. It is
- *  asked only for one who takes part in that determination's project, and so sees all that the project does: a paper of
- *  the project's that another lacks would read as one that says otherwise, and so tell of it. */
+ *  asked only for one who sees that determination's project in full, by taking part or as an administrator: to one whom a
+ *  published case alone lets in, a paper of the project's that they lack would read as one that says otherwise, and so be
+ *  told of. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function isOtherwise(state: State, ctx: Eyes["ctx"], { determination, norm, portion }: Of): boolean {
   const { answers, stances } = state.given;
@@ -40,7 +41,7 @@ function isOtherwise(state: State, ctx: Eyes["ctx"], { determination, norm, port
   if (!held.norms.some((one) => one.norm === norm && one.portion === portion)) return false;
   const { project, act } = held;
   const place = gate(stances, ctx, project);
-  if (!place.ok || place.value.reads !== "part") return false;
+  if (!place.ok || place.value.reads === "opened") return false;
   const [here] = actsHere(answers, [{ project, event: held.act.event }], ctx);
   const days = here?.days ?? null;
   return days !== null && isRuleToldOtherwise(answers, ctx, { project, norm, portion, office: act.office }, [days]);

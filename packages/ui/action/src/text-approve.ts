@@ -85,9 +85,10 @@ function refused(view: TextView, action: Action, { code, sentences, blanks }: Ju
   );
 }
 
-/** That something the reader may see, and not everyone in the project, tells otherwise of a rule that the letter speaks of,
- *  with each such rule: before they approve, and for as long as what they approved isn't recorded as sent. Where nothing
- *  they may see does so nothing is drawn, so nobody learns here that something is kept from them. */
+/** That something the reader may see, and not everyone in the project where the act was looked into, tells otherwise of a
+ *  rule that the letter speaks of, with each such rule: before they approve, and for as long as what they approved isn't
+ *  recorded as sent. Where nothing they may see does so nothing is drawn, so nobody learns here that something is kept
+ *  from them. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function otherwiseTold(view: TextView): View | null {
   const rules = judgingOf(view)?.otherwise ?? [];
