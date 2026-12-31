@@ -1,6 +1,6 @@
 # br-provision-out: what is left (rewritten by the fifth reader, 31 December 2026)
 
-Branch claude/br-provision-out, pushed. It holds: ours (nxy87nzpv and the small mends), Port B's aabb28687d (with acba3404f6, versions; and bcbc419d7, letters) and beneath it 1304, joint 40 as of its fifth reading, Port B's joint, and origin/main at 96473beaf. NO test was run by any of the five readers.
+(Sixth reader: 25420ff5 on top, in slice/norm-answers alone; runs unchanged; see reading-6.md.) Branch claude/br-provision-out, pushed. It holds: ours (nxy87nzpv and the small mends), Port B's aabb28687d (with acba3404f6, versions; and bcbc419d7, letters) and beneath it 1304, joint 40 as of its fifth reading, Port B's joint, and origin/main at 96473beaf. NO test was run by any of the five readers.
 
 ## Before anything is run
 1. Not before joint 40 and Port B's joint with 1304 (origin/claude/sm-b18-joint, 7b9bfe54a) are on main. Then merge origin/main in. That also brings joint 40's last two commits (01818c25c, ceed8d6af: slice/standing-acts src/expunge.ts, slice/steps' case), which aren't here: until then the parse command names slice/standing-acts src/expunge.ts and no other file.
