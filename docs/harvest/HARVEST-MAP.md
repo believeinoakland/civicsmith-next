@@ -2173,6 +2173,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1315** [How a task is worded to an AI is the session's to decide](rulings/1315.md). 31 December, a session, after a question of Bob's
 - **1316** [Tests may tell an AI other rules; the approved rules change only at the end](rulings/1316.md). 31 December, Bob
 - **1317** [For evidence for and against a claim, an AI is asked twice and the answers are compared](rulings/1317.md). 31 December, Bob
+- **1318** [A letter to an authority doesn't say that a record not shown disagrees; only an approving member who may see it is warned](rulings/1318.md). 31 December, Bob
 
 ### Leaning, not yet firm
 
