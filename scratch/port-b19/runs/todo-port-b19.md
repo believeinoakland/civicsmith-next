@@ -35,3 +35,7 @@
 - aside READ, sound (b5fa1b956b read by me), MERGED into the joint. AFTER n88p1v700 is closed raise b19-aside/notice-form.md on ui/subjects standard (flaw, low)
 - joint pr.md made by joint19.py, ids.txt 26. WAITING for joint 40, then: merge main, look at thingsSeen + b16-why + tools.ts, types, suites (2 at a time), open18.sh joint, bg.sh
 - versions BUILT but for case-checks 785a3f04ec (norms contract 99,911); READER 1 going -> b19-versions/read-1.md. Needless runs of this unit: 1 (made-up citation without a key)
+- 16:4x br-joint-40 (19ead46084, its suites running) MERGED into the joint; types running (types40.log). After it lands: merge main, suites
+- versions READER 1: mended 1610588452; I decided finding 2 (a relation goes by its own letter alone); READER 2 going -> read-2.md. Needless runs of this unit: 2. joint READER 3 going -> b18-joint/read-3.md
+- joint READER 3: sound; duplicate import in app/plane holds.ts mended (mine, as the reader wrote it); types pass (221). READY: only main after joint 40, then the suites
+- versions READER 2: 1dddd7d6d0 (finding 2 built, overrides alike); READER 3 on that commit alone -> read-3.md; then tell Port the commit
