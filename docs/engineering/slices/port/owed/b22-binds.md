@@ -2,7 +2,7 @@
 
 ## For the canon
 
-- `m2h4y2`, the first line of its list: "the body issued it, where it is a law, a policy or a commitment;" and after the list: "A decision or an order of a court or an agency binds whom it names, and a standard binds a body only once the body has taken it on. That a body issued one doesn't by itself bind it: until something else shows whether it does, that is undetermined." Its title stays.
+- `m2h4y2`, the first line of its list: "the body issued it, where it is a law, a policy or a commitment;" and after the list: "A decision or an order of a court or an agency binds whom it names, and a standard binds a body only once the body, or one it is part of, has taken it on, or a law or another norm holds the body to it. That a body issued one doesn't by itself bind it: until something else shows whether it does, that is undetermined." Its title stays.
 
 ## Must act
 

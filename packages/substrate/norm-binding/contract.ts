@@ -24,7 +24,8 @@
 // body relied on, is carried to its parts.
 //
 // Rule: whose own. A law, a policy or a commitment binds the body that issued it. A decision, an order or a judgment binds
-// whom it names, and a standard a body that has taken it on: neither binds a body only because that body made it. While
+// whom it names, and a standard a body that has taken it on, or that a law or another norm holds to it: neither binds a
+// body only because that body made it. While
 // nothing else is recorded, that is `not_recorded`, for whoever made it as for anybody else, and never that it doesn't
 // bind. By an adoption of its own a body is bound to a standard that it issued as to any other. The kind is the one that
 // the norm was declared as.

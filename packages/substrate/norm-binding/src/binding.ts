@@ -1,5 +1,5 @@
 // Whether a norm binds a body on a date, computed from the record at each read and never stored: by the body's issue
-// of it, an adoption, a binding norm that incorporates it, a held law's imposition, its reliance on it, or as a part of a
+// of a law, a policy or a commitment, an adoption, a binding norm that incorporates it, a held law's imposition, its reliance on it, or as a part of a
 // body that issued or adopted it (`src/from-above.ts`), each only while the version is itself in force; otherwise a
 // benchmark where the body is recorded as outside it or a member declared it one, and else undetermined. And whom a norm binds, as its read lists it.
 import type { PortionPath } from "@civicsmith/found-passages";
