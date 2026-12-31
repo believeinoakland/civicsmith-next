@@ -23,12 +23,14 @@ export type Field =
 /** Why the one named may not owe the obligation. */
 export type ObligorFault =
   | "acting_for_not_public"
+  | "acting_for_not_recorded"
   | "acting_for_unnamed"
   | "no_tie_seen"
   | "not_office_or_body"
   | "own_policy"
   | "person_not_bound"
-  | "person_without_law";
+  | "person_without_law"
+  | "sector_not_recorded";
 
 /** A refusal's detail of the facts given, in their order. */
 export const tells = (...facts: readonly RefusalFact[]): OffendingItems => ({ facts });
