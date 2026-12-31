@@ -1044,7 +1044,8 @@ export type MayEnd = { readonly id: Id<string>; readonly documents: readonly Id<
  *  that gives a day stands by itself, as does that of the day through which a codifier's copy is current; and what
  *  took back a vote behind another version or one that overrides it. What took back one behind the norm itself
  *  `takenBack` and `BindingTurnsOn` tell, and its own first day and the days it was known in force aren't among these.
- *  Asked with the whole record's sight, for whoever leaves out what doesn't count: never kept, shown or counted. */
+ *  Asked with the whole record's sight, for whoever leaves out what doesn't count, or with a project's own, by which
+ *  what it may not see is as none: never kept, shown or counted. */
 // canon:3nfd2b — Norms that share an instrument key are its versions
 export const mayEndBy: (bindings: NormBindings, ctx: CallContext, norms: readonly NormId[]) => readonly MayEnd[] =
   mayEndByImpl;

@@ -8,6 +8,7 @@ import {
   type BindingTurnsOn,
   bodiesAbove,
   bodiesBound,
+  mayEndBy,
   outsideAll,
 } from "@civicsmith/substrate-norm-binding";
 import { type NormId, normOf, overridesAt, relationsAt } from "@civicsmith/substrate-norms";
@@ -19,8 +20,9 @@ import {
   officesReadAlikeSince,
 } from "@civicsmith/substrate-organisations";
 import { eventListed, ownDaysOf } from "@civicsmith/substrate-time";
-import { turnsOn } from "./bound.ts";
+import { type Ask, onWay, turnsOn } from "./bound.ts";
 import type { Pins } from "./pins.ts";
+import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
 
@@ -64,6 +66,14 @@ function eventsBehind({ given }: State, norms: readonly NormId[]): readonly Id<s
     ];
   });
 }
+/** The events by which one of the norms on the way may have ended, moved or given way, as a later version that starts at one,
+ *  by what the project's own sight sees alone: that the day of another moved is told to nobody. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function eventsEnding(state: State, project: Id<string>, ask: Ask): readonly Id<string>[] {
+  const own = ownSightOfRules(state, project);
+  const all = mayEndBy(state.given.bindings, own, onWay(turnsOn(state, ask, own) ?? []));
+  return all.flatMap(({ id, documents }) => (documents === null ? [id] : []));
+}
 /** Whether a norm declared since is another version of one of these: one that begins later leaves it open whether the
  *  section of a law, or of an act of adoption, says still what it said. */
 // canon:3nfd2b — Norms that share an instrument key are its versions
@@ -77,9 +87,10 @@ export function isVersionOf({ given }: State, norm: string, norms: readonly stri
 }
 
 /** A mark over what leads up from the body, by the lines of each office kept (`from`), with the days that their papers and
- *  events give, the days of the events by which the standard holds, or a norm by whose force it does, and each relation by
- *  which a vote behind either was taken back, with the version that the later vote enacted: another once a line there was recorded, corrected
- *  or withdrawn, though it was put back. That an office came to be read as one of these is told apart (`isTurned`).
+ *  events give, the days of the events by which the standard holds, or a norm by whose force it does, or by which one of
+ *  these may have given way (`eventsEnding`), and each relation by which a vote behind either was taken back, with the
+ *  version that the later vote enacted: another once a line there was recorded, corrected or withdrawn, though it was put
+ *  back. That an office came to be read as one of these is told apart (`isTurned`).
  *  Under the project's secret, since by a plain digest whoever has a body's id could find by trial whether it has a line;
  *  `null` where that can't be told. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -90,7 +101,8 @@ export function measuredMark(
 ): Sha256Hex | null {
   const { organisations, time, whole } = state.given;
   const above = aboveOf(state, body);
-  const leads = turnsOn(state, { norm: norm as NormId, body: body as EntityId });
+  const ask = { norm: norm as NormId, body: body as EntityId };
+  const leads = turnsOn(state, ask);
   if (above === null || leads === null) return null;
   const marks = from.map((one) => [one, linesAboveMark(organisations, one as Id<string>)]);
   const by = [...new Set(above.flatMap(({ lines }) => lines))].sort().map((line) => lineSeenBy(organisations, line));
@@ -99,6 +111,7 @@ export function measuredMark(
     ...by.flatMap((one) => one?.events ?? []),
     ...leads.flatMap((one) => one.events),
     ...eventsBehind(state, normsBehind(state, leads)),
+    ...eventsEnding(state, project as Id<string>, ask),
   ]);
   const stands = [...events].sort().map((event) => {
     const { status, putOff, when } = eventListed(time, whole(), event) ?? {};
