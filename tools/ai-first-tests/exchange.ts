@@ -3,7 +3,7 @@
 // stood after each later one, and the end. Without `--real-ai` nothing leaves this machine, and a stand-in answers.
 //
 //   node --no-warnings tools/ai-first-tests/exchange.ts --material=<file>,<file> --out=<folder outside the repository>
-//        [--way=exchange|plain] [--forms=<a,b>] [--items=<0,4>] [--rules=<set>] [--steps=<a,b>|none] [--stand-in=good|mends|never|gives_up|odd|differs|slips] [--draw=<name>] [--most=<dollars>] [--print] [--real-ai] [--store=<path of canon.mjs>]
+//        [--model=<id>] [--way=exchange|plain] [--forms=<a,b>] [--items=<0,4>] [--rules=<set>] [--steps=<a,b>|none] [--stand-in=good|mends|never|gives_up|odd|differs|slips] [--draw=<name>] [--most=<dollars>] [--print] [--real-ai] [--store=<path of canon.mjs>]
 //
 // `--material`: the materials of the tests on papers, each a file as `canon ai-tests material <digest> --out <file>` gives it.
 //   `hard_sides` may have several, of ten questions each, which are then numbered through.
@@ -36,7 +36,7 @@ import { fellShort } from "./from-store.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
 import { papersIn } from "./papers.ts";
 import { type Call, DOORS, overHttps, sent } from "./send.ts";
-import { inDollars, lowered, MODEL, modelOf, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
+import { inDollars, lowered, MODEL as LUNA, modelOf, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
 import { keptAt, storeAt } from "./store.ts";
 
 const PROTOCOL = "exchange-5";
@@ -62,7 +62,7 @@ const SIDES_FROM = [
 
 const here = dirname(fileURLToPath(import.meta.url));
 const given = process.argv.slice(2);
-const unknown = given.find((one) => !/^--(real-ai|print|(material|out|way|forms|items|stand-in|store|rules|draw|most|steps)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|print|(model|material|out|way|forms|items|stand-in|store|rules|draw|most|steps)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const option = (name: string): string | undefined => given.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3);
 const isReal = given.includes("--real-ai");
@@ -88,6 +88,9 @@ const steps = named as Steps;
 const standIn = option("stand-in") ?? "good";
 if (!isAnswerer(standIn)) throw new Error(`there is no stand-in ${standIn}`);
 if (isReal && option("stand-in") !== undefined) throw new Error("a stand-in or an AI, and not both");
+/** The model asked: one of `settings.ts`, Luna where none is named. The way of asking is the same for each. */
+const MODEL = option("model") ?? LUNA;
+if (way === "plain" && MODEL !== LUNA) throw new Error("the old way asks other models by `trial.ts` itself");
 const [canon, { provider, prices, long }] = [option("store"), modelOf(MODEL)];
 if (canon !== undefined && isReal !== !process.env.CANON_DB) throw new Error("money really spent is held in the store of all sessions, and a stand-in's only in one on this machine (CANON_DB)");
 if (isReal && canon === undefined) throw new Error("a real run holds its money in the store of all sessions: --store=<path of canon.mjs>");
@@ -195,6 +198,12 @@ const asks = async (call: Call, body: string): Promise<Response> => {
   const about = asked.getStore();
   if (about === undefined) throw new Error("a call of no item");
   const { text, calls } = answerer(about);
+  if (provider === "anthropic")
+    return Response.json({
+      ...{ model: MODEL, id: "msg_1", type: "message", role: "assistant", stop_reason: calls.length > 0 ? "tool_use" : "end_turn", stop_sequence: null },
+      content: [...(text === "" ? [] : [{ type: "text", text, citations: null }]), ...calls.map(({ id, tool, takes }) => ({ type: "tool_use", id, name: tool, input: takes, caller: { type: "direct" } }))],
+      usage: { input_tokens: Math.ceil(body.length / 4), cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: Math.ceil((text.length + JSON.stringify(calls).length) / 4) },
+    });
   return Response.json({
     ...{ model: MODEL, status: "completed", error: null, incomplete_details: null },
     output: [
@@ -209,8 +218,8 @@ let ended: string | null = null;
 let vain = 0;
 const VAIN_IN_A_ROW = 6;
 const isOver = (): boolean => ended !== null || ending.signal.aborted || store?.isStopping() === true;
-const adapter = adapterOf("openai-responses");
-if (adapter === undefined || provider !== "openai") throw new Error("this trial asks one model, by OpenAI's form");
+const adapter = adapterOf(provider === "openai" ? "openai-responses" : "anthropic-messages");
+if (adapter === undefined || (provider !== "openai" && provider !== "anthropic")) throw new Error("this trial asks by OpenAI's form or Anthropic's");
 const lines = [{ of: prices, aboveInput: null }, ...(long === null ? [] : [{ of: long.prices, aboveInput: long.above }])].flatMap(({ of, aboveInput }) =>
   Object.entries(of).map(([metered, amount]) => ({ metered, units: 1_000_000, price: { amount, currency: "USD" }, aboveInput })),
 );
