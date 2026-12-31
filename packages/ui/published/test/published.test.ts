@@ -384,24 +384,17 @@ test("who else read what is left out is a list, nobody, or what the edition can'
 });
 
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-test("a contradiction whose other side was not seen is told with the one side alone", () => {
-  const { keys } = page(
-    paged(
-      whole({
-        contradictions: [
-          {
-            findings: ["lease"],
-            standing: "not_shown",
-            acknowledged: { by: ANA, at: AT_ONCE },
-            publisherSays: null,
-            sides: [{ at: { to: "leg", finding: "lease", leg: 0 }, says: "No vote." }],
-          },
-        ],
-      }),
-    ),
-  );
-  assert.ok(keys.includes("screen.published.side-hidden"));
-  assert.ok(!keys.includes("screen.published.side-other"));
+test("a contradiction whose other side was not seen is told with the one side alone, and one with how a rule stood as that", () => {
+  const which = (at: object) => {
+    const contradiction = {
+      ...{ findings: ["lease"], standing: "not_shown", publisherSays: null, sides: [{ at, says: "No vote." }] },
+      acknowledged: { by: ANA, at: AT_ONCE },
+    };
+    const { keys } = page(paged(whole({ contradictions: [contradiction] })));
+    return ["side-hidden", "side-hidden-rule", "side-other"].map((one) => keys.includes(`screen.published.${one}`));
+  };
+  assert.deepEqual(which({ to: "leg", finding: "lease", leg: 0 }), [true, false, false]);
+  assert.deepEqual(which({ to: "determination", item: 0 }), [false, true, false]);
 });
 
 // canon:g2hjvc — The disclosure reaches one level, and says so

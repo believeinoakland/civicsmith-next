@@ -279,12 +279,14 @@ function contradictionOf(facts: Cited, held: Facts["contradictions"][number]): V
       : said("screen.published.side-not-carried");
   const [first, second] = held.sides;
   const hidden = held.standing === "not_shown";
+  // No finding rests on a rule by which an act is judged.
+  const isOfRule = hidden && first.at.to === "determination";
   // Of a draft nobody may have acknowledged it yet.
   const acknowledged: typeof held.acknowledged | null | undefined = held.acknowledged;
   return layout(
     hidden ? "box" : "stack",
     paragraphLine(
-      tension(said("screen.published.contradictions-say")),
+      tension(said(isOfRule ? "screen.published.contradictions-rule" : "screen.published.contradictions-say")),
       strong(
         joined(
           held.findings.map((key) => findingCalled(facts, key)),
@@ -295,7 +297,9 @@ function contradictionOf(facts: Cited, held: Facts["contradictions"][number]): V
     ),
     paragraph(named("screen.published.side-one", side(first))),
     second === undefined ? null : paragraph(named("screen.published.side-other", side(second))),
-    hidden ? layout("note", said("screen.published.side-hidden")) : null,
+    hidden
+      ? layout("note", said(isOfRule ? "screen.published.side-hidden-rule" : "screen.published.side-hidden"))
+      : null,
     held.publisherSays === null
       ? null
       : paragraph(named("screen.published.publisher-says", written(held.publisherSays))),

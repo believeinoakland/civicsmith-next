@@ -1,6 +1,6 @@
 // What Case reads and remembers, whose draft it shows, and what the draft's findings and documents are called.
 
-import type { EndToldOtherwise } from "@civicsmith/slice-case-check-forms";
+import type { EndToldOtherwise, RuleToldOtherwise } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { DraftPart } from "@civicsmith/slice-case-drafts";
 import type { ToCover } from "@civicsmith/slice-renditions";
@@ -205,8 +205,9 @@ type Conflict = {
   readonly conflict: string;
   readonly stated: "in_tension" | "explained" | "held_irreconcilable" | "record_not_shown";
   readonly unseen: boolean;
-  /** Of one that is a duty of whose law's end something not open to all the project tells otherwise. */
-  readonly end?: EndToldOtherwise;
+  /** Of one that is a duty of whose law's end something not open to all the project tells otherwise, or a rule of which it
+   *  tells otherwise whether it was in force or bound the office. */
+  readonly end?: EndToldOtherwise | RuleToldOtherwise;
 };
 /** Each contradiction in the record that the case has to tell of: one that no owner has acknowledged, with the stamp of
  *  what is acknowledged; or one that somebody did, with who and when. */

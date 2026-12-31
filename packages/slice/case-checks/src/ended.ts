@@ -8,7 +8,7 @@ import type { Extent } from "@civicsmith/found-passages";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import type { EndToldOtherwise, EndUnshown } from "@civicsmith/slice-case-check-forms";
+import type { EndToldOtherwise, EndUnshown, RuleToldOtherwise, RuleUnshown } from "@civicsmith/slice-case-check-forms";
 import { dutyBehind } from "@civicsmith/slice-case-evidence";
 import type { ChainFinding, CitedOccurrence } from "@civicsmith/slice-case-facts";
 import { daysGiven } from "@civicsmith/slice-norm-answers";
@@ -111,14 +111,17 @@ function isOtherwise(one: End, other: End): boolean {
   const isPastIt = (a: SourceEnded, b: SourceEnded) => a.exact && a.lastDay > b.lastDay;
   return isPastIt(one, other) || isPastIt(other, one);
 }
-/** A cited duty of whose end something that not all the project may see tells otherwise than the project's own papers:
- *  where it is cited, what the case calls it, its key, whether the call sees nothing of that, and what an owner is told. */
-export type EndApart = At & {
-  readonly key: EndUnshown;
-  readonly duty: string;
+/** Something that the case says of a law, of which something that not all the project may see tells otherwise than the
+ *  project's own papers: the finding that this bears on, its key, whether the call sees nothing of that, and what an owner
+ *  is told. */
+export type LawApart = {
+  readonly question: Id<"INQ">;
+  readonly key: EndUnshown | RuleUnshown;
   readonly unseen: boolean;
-  readonly end: EndToldOtherwise;
+  readonly end: EndToldOtherwise | RuleToldOtherwise;
 };
+/** A cited duty of whose end that is so: where it is cited, and what the case calls it. */
+export type EndApart = At & LawApart & { readonly duty: string };
 type Occurring = Extract<LegTarget, { readonly kind: "occurrence" }>;
 /** One name for a duty as it fell due once: nothing of what tells its end is in it. */
 export const endKey = ({ obligation, occurrence }: Pick<Occurring, "obligation" | "occurrence">): EndUnshown =>
