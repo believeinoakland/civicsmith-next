@@ -1,6 +1,6 @@
 // Carries out a recipe that an AI proposed for a table, by `found/calc`: it chooses the rows, puts them together, counts, adds
-// up, and puts in order by a number or a day. Two things its grammar hasn't, by design, and they are done here: the row of the
-// earliest or the latest day, which is the top one of the rows in order, and an order by the letters of words.
+// up, and puts in order by a number or a day. Three things its grammar hasn't, by design, and they are done here: the row of the
+// earliest or the latest day, which is the top one of the rows in order, an order by the letters of words, and each name once.
 
 import {
   addDecimals,
@@ -21,11 +21,12 @@ export type Parts = {
   readonly sort: string;
   readonly order: "up" | "down" | "none";
 };
-/** What came out, the rows by their numbers. A group is named by its first row. */
+/** What came out, the rows by their numbers. A group is named by its first row, and so is a name, beside how many rows have it. */
 export type Out =
   | { readonly is: "figure"; readonly figure: string }
   | { readonly is: "groups"; readonly groups: readonly { readonly row: string; readonly figure: string }[] }
-  | { readonly is: "rows"; readonly rows: readonly string[] };
+  | { readonly is: "rows"; readonly rows: readonly string[] }
+  | { readonly is: "names"; readonly names: readonly { readonly row: string; readonly rows: number }[] };
 
 /** What a calculation may read and make: many times what the largest table of a job needs, an order by days most of all. */
 const CELLS = 1_000_000;
@@ -108,6 +109,23 @@ export function countedTwice(
   });
 }
 
+/** Each different cell of a column once, by the first row kept that has it. An empty cell is no name. */
+function namesOnce(table: Table, keeps: readonly string[], { of, sort, order }: Parts): Out | NotCarried {
+  const found = new Map<string, { readonly row: string; rows: number }>();
+  for (const row of keeps) {
+    if (table.cellOf(row, of).text === "") continue;
+    const same = sameOf(table, of, row);
+    const own = found.get(same) ?? { row, rows: 0 };
+    own.rows += 1;
+    found.set(same, own);
+  }
+  const byRow = new Map([...found.values()].map((one) => [one.row, one] as const));
+  // Their first rows are put in order as a list of rows is.
+  const out = carriedOut(table, [...byRow.keys()], { group: "none", take: "list", of: "none", sort, order });
+  if (typeof out === "string" || out.is !== "rows") return out;
+  return { is: "names", names: out.rows.flatMap((row) => byRow.get(row) ?? []) };
+}
+
 type Worked = readonly { readonly [name: string]: unknown }[] | string;
 /** What comes out of a recipe for the rows kept, or why a step can't be carried out: first the cells that are taken, then the
  *  order, and last what `found/calc` makes of them. */
@@ -117,6 +135,7 @@ export function carriedOut(
   keeps: readonly string[],
   { group, take, of, sort, order }: Parts,
 ): Out | NotCarried {
+  if (take === "names") return namesOnce(table, keeps, { group, take, of, sort, order });
   if (keeps.length === 0) return ofNone(table, { group, take, of, sort, order });
   const { cellOf } = table;
   // A group goes by its first row's number, so that no cell's words are read by a calculation.
