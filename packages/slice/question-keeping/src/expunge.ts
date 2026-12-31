@@ -105,31 +105,31 @@ function judged(state: State, ctx: CallContext, question: C.HeldQuestion, place:
 const emptied = (tx: Transaction, ctx: CallContext, { ground, hold }: Asked, table: TableDeclaration, key: Row) =>
   void must(expunge(tx, table, key, ground, ctx.caller, hold), "a table's rows");
 
-/** The words of a question's past acts go, and whether any did that an AI's words are no part of. A line about a suggestion that some may not see is emptied as that suggestion
- *  goes, and is left by any other expunging, which would otherwise tell of it; and so is one of an AI's words where they
- *  are kept. */
+/** The words of a question's past acts go, and whether any did that an AI's words are no part of. A line about a suggestion
+ *  that some may not see is emptied as that suggestion goes, and is left by any other expunging, which would otherwise tell
+ *  of it; and so is one of an AI's words where they are kept, but for the caller's own reason in it, which goes. */
 function emptyActs(state: State, tx: Transaction, ctx: CallContext, question: C.QuestionId, asked: Asked): boolean {
   const raised = raisedOf(state, question);
-  const words = state
+  const isKept = (row: Row) => isKeepingRuns(asked) && madeIn(row, raised) !== null;
+  const going = state
     .rows(
       sql`SELECT a.*, w.reason, w.words FROM ${ACT_WORDS} AS w JOIN ${ACT} AS a ON a.place = w.place WHERE w.question = ${question}`,
     )
-    .map((row) => ({
-      row,
-      goes:
-        row.proposal === (asked.suggestion?.proposal ?? null) &&
-        !(isKeepingRuns(asked) && madeIn(row, raised) !== null),
-    }));
-  const going = words.filter(({ goes }) => goes);
-  if (going.length === 0) return false;
+    .map((row): { readonly row: Row; readonly left: Row | null } => {
+      if (row.proposal !== (asked.suggestion?.proposal ?? null)) return { row, left: row };
+      if (!isKept(row)) return { row, left: null };
+      if (row.by_actor !== ctx.caller || row.reason === null) return { row, left: row };
+      return { row, left: row.words === null ? null : { ...row, reason: null } };
+    });
+  if (going.every(({ row, left }) => left === row)) return false;
   emptied(tx, ctx, asked, ACT_WORDS, { question });
-  for (const { row, goes } of words)
-    if (!goes)
+  for (const { left } of going)
+    if (left !== null)
       runIn(
         tx,
-        sql`INSERT INTO ${ACT_WORDS} (place, question, reason, words) VALUES (${row.place ?? null}, ${question}, ${row.reason ?? null}, ${row.words ?? null})`,
+        sql`INSERT INTO ${ACT_WORDS} (place, question, reason, words) VALUES (${left.place ?? null}, ${question}, ${left.reason ?? null}, ${left.words ?? null})`,
       );
-  return going.some(({ row }) => madeIn(row, raised) === null);
+  return going.some(({ row, left }) => left === null && madeIn(row, raised) === null);
 }
 
 /** The versions go. Each leaves its number, by which whatever names it still says that there was one; and its name while
