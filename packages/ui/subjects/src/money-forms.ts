@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { EntityKind } from "@civicsmith/substrate-entities";
 import type { BalanceClass, Basis, DebtPart, MoneyFact, MoneyKind, Phase, Stage } from "@civicsmith/substrate-money";
+import type { Event } from "@civicsmith/substrate-time";
 import {
   act,
   type Choice,
@@ -25,10 +26,22 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseSource, chooseWhom, type Whom } from "./choosing.ts";
 import { checksOn } from "./money-checks.ts";
-import { amountOf, cleared, hasMoved, type MoneyView, partySaid, uncountedInForm, type WhomKey } from "./money-page.ts";
+import {
+  amountOf,
+  cleared,
+  hasMoved,
+  type MoneyView,
+  partySaid,
+  periodOf,
+  readFrom,
+  uncountedInForm,
+  type WhomKey,
+} from "./money-page.ts";
 import { standingBrief, standingFields, standingGiven } from "./money-standing.ts";
+import { figureParts } from "./money-states.ts";
 import { OPS } from "./ops.ts";
 import {
+  after,
   atTimes,
   inLine,
   menu,
@@ -39,6 +52,7 @@ import {
   pager,
   spanGiven,
   timelineOf,
+  wentApart,
   wentIn,
 } from "./parts.ts";
 import { eventSaid } from "./timeline-page.ts";
@@ -99,9 +113,11 @@ const whomIn = ({ memory, remember, readings }: MoneyView, key: WhomKey, label: 
     but: null,
   });
 
-/** Whom the events that a figure may be tied to are looked for by: who paid, or else who was paid. */
-export const eventsOf = ({ whom }: MoneyView["memory"]): string | null =>
-  whom.payer.chosen?.id ?? whom.payee.chosen?.id ?? null;
+/** Whose events a figure may be tied to: of what it is about, as an award is of its contract; of who paid; and of who was
+ *  paid. */
+export const eventsOf = ({ whom }: Pick<MoneyView["memory"], "whom">): readonly string[] => [
+  ...new Set([whom.concern, whom.payer, whom.payee].flatMap(({ chosen }) => (chosen === null ? [] : [chosen.id]))),
+];
 
 /** One side as the form gives it: whom the source names, the words it wrote, and an account's code. */
 function sideGiven(whom: Whom | null, asWritten: string, account: string): object {
@@ -125,9 +141,10 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
     field({ name: at(name), label, takes: "line", ...(help !== undefined && { help }), ...(ownWords && { ownWords }) });
   const family = kind in KINDS ? KINDS[kind as MoneyKind] : null;
   const stages: readonly Stage[] = family === null ? [...STAGES.outlay, ...STAGES.receipt] : STAGES[family];
-  // An event is asked for only of money that was committed or moved, among those of whom it is of.
+  // An event is asked for only of money that was committed or moved, among those of what the figure names. What was chosen
+  // among other events doesn't stand for these.
   const isTied = phase === "actual" && stage !== "";
-  const eventIn = `event-${eventsOf(memory) ?? ""}`;
+  const eventIn = `event-${eventsOf(memory).join("-")}`;
   const taken = (given: Given): Parameters<typeof act<never, never, never, never>>[1] | object => {
     const typed = (name: string): string => given.typed(at(name)).trim();
     const chosen = (name: string): string | null => given.chosen(at(name)) || null;
@@ -225,10 +242,10 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
     whomIn(view, "payee", "screen.money.payee", "screen.money.party-help"),
     line("payee", "screen.money.payee-written", "screen.money.written-help", true),
     line("payee-account", "screen.money.payee-account"),
-    isTied ? itsEvent(view, at(eventIn), hasMoved(stage)) : null,
     line("buys", "screen.money.buys", "screen.money.buys-help", true),
     line("quantity", "screen.money.quantity"),
     whomIn(view, "concern", "screen.money.concerns", "screen.money.concerns-help"),
+    isTied ? itsEvent(view, at(eventIn), hasMoved(stage)) : null,
     layout(
       "acts",
       act(OPS.recordFact, {
@@ -247,36 +264,66 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
     note(inTrail ? "screen.money.read-says" : "screen.money.read-opens"),
   );
 }
-/** The event it is tied to: one that the Timeline holds of who paid or was paid. Where the money moved, it says when; where
+/** The event it is tied to: one that the Timeline holds of what it is about, of who paid or of who was paid, each once. Where the money moved, it says when; where
  *  it was only committed, spent or billed, it says of what it is, and what authorized it is followed from there. */
 function itsEvent(view: MoneyView, name: string, moved: boolean): View {
   const of = eventsOf(view.memory);
-  if (of === null) return note(moved ? "screen.money.moved-whom" : "screen.money.its-event-whom");
+  const [first] = of;
+  if (first === undefined) return note(moved ? "screen.money.moved-whom" : "screen.money.its-event-whom");
+  const asked = of.map((id) => atTimes(view.readings[`events-${id}`]) ?? ({ is: "waiting" } as const));
+  const read = asked.flatMap((one) => (one.is === "read" ? [one.value] : []));
+  const offered = new Map(
+    read.toReversed().flatMap(({ given, names }) => given.items.map((event) => [event.id, { event, names }] as const)),
+  );
+  const [isWaiting, isUnread] = [
+    asked.some(({ is }) => is === "waiting"),
+    asked.some(({ is }) => is === "refused" || is === "unreached"),
+  ];
+  const isCut = read.some(({ given }) => given.more);
   return together(
-    state(atTimes(view.readings.events) ?? { is: "waiting" }, ({ given: { items, more }, names }) =>
-      items.length === 0
-        ? note("screen.money.moved-none")
-        : together(
-            menu(
-              name,
-              moved ? "screen.money.moved" : "screen.money.its-event",
-              items.map((event) => ({ value: event.id, words: eventSaid({ event, names }) })),
-              moved ? "screen.money.moved-help" : "screen.money.its-event-help",
-            ),
-            more ? note("screen.money.moved-more") : null,
-          ),
-    ),
+    offered.size === 0
+      ? null
+      : menu(
+          name,
+          moved ? "screen.money.moved" : "screen.money.its-event",
+          [...offered.values()]
+            .toSorted((one, other) => dayIn(one.event).localeCompare(dayIn(other.event)))
+            .map((one) => ({ value: one.event.id, words: eventSaid(one) })),
+          moved ? "screen.money.moved-help" : "screen.money.its-event-help",
+        ),
+    // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+    isWaiting ? note("screen.timeline.events-waiting") : null,
+    isUnread ? note("screen.timeline.events-unread") : null,
+    isCut ? note("screen.money.moved-more") : null,
+    offered.size > 0 || isWaiting || isUnread || isCut ? null : note("screen.money.events-none"),
     layout(
       "links",
       link(
-        timelineOf([of]),
+        timelineOf([first]),
         withIcon("timeline", said(moved ? "screen.money.moved-record" : "screen.money.its-event-record")),
       ),
     ),
   );
 }
 
-/** Figures the record holds already, of somebody or something, each of which can be put in the trail or left out. */
+/** What an event is put in its order by: those with no day last. */
+const dayIn = ({ when }: Pick<Event, "when">): string => when?.value ?? "9999";
+
+/** Putting a figure that isn't in the trail yet in it, or leaving it out. */
+const inOrOut = (set: string, fact: string): View =>
+  layout(
+    "acts",
+    ...(["include", "exclude"] as const).map((is) =>
+      act(OPS.actInSet, {
+        key: is,
+        label: is === "include" ? "screen.money.include" : "screen.money.leave-out",
+        args: ({ reason }) => ({ set, fact, act: is, reason }),
+      }),
+    ),
+  );
+
+/** Figures the record holds already, of somebody or something, or read in a document, each of which can be put in the
+ *  trail or left out. */
 // canon:tkg27c — The member starts a money trail and includes or leaves out each item with a reason
 export function bringIn(view: MoneyView, set: string, known: ReadonlySet<string>): View {
   const { readings, memory, remember } = view;
@@ -317,18 +364,10 @@ export function bringIn(view: MoneyView, set: string, known: ReadonlySet<string>
                           said(codeWord("money", fact.stage ?? fact.phase)),
                           partySaid(names, fact.payer),
                           partySaid(names, fact.payee),
+                          periodOf(fact, names),
                           standingBrief(fact.standing),
                         ),
-                        says: layout(
-                          "acts",
-                          ...(["include", "exclude"] as const).map((is) =>
-                            act(OPS.actInSet, {
-                              key: is,
-                              label: is === "include" ? "screen.money.include" : "screen.money.leave-out",
-                              args: ({ reason }) => ({ set, fact: fact.id, act: is, reason }),
-                            }),
-                          ),
-                        ),
+                        says: inOrOut(set, fact.id),
                       }),
                     ),
                   ),
@@ -336,6 +375,53 @@ export function bringIn(view: MoneyView, set: string, known: ReadonlySet<string>
             );
           },
         ),
+    chooseSource({
+      key: "bring-source",
+      label: "screen.money.bring-source",
+      help: "screen.money.bring-source-help",
+      stands: memory.broughtFrom,
+      change: (broughtFrom) => remember({ broughtFrom, turnedRead: [] }),
+      found: atTimes(readings["bring-source"]),
+    }),
+    memory.broughtFrom.chosen === null ? null : readThere(view, set, known),
+  );
+}
+/** The figures read in the document chosen, those too that name nobody, which no list by whose money it is has. */
+function readThere({ readings, memory, remember, liking }: MoneyView, set: string, known: ReadonlySet<string>): View {
+  return together(
+    wentApart(atTimes(readings["read-there-went"]), liking.language),
+    state(atTimes(readings["read-there"]) ?? { is: "waiting" }, ({ facts, more, labels }) => {
+      if (facts.length === 0) return note("screen.money.bring-source-none");
+      const page = readFrom(facts, after(memory.turnedRead));
+      const last = page.at(-1);
+      const others = page.filter((id) => !known.has(id));
+      return together(
+        others.length === 0
+          ? note("screen.money.bring-source-all")
+          : state(labels, (called) =>
+              layout(
+                "sheet",
+                ...others.map((id) =>
+                  // One of whoever is chosen above may be of this document too, so each list has rows of its own.
+                  row({
+                    key: `read-${id}`,
+                    mark: withIcon("money"),
+                    ...figureParts({ labels: called }, id),
+                    says: inOrOut(set, id),
+                  }),
+                ),
+              ),
+            ),
+        pager(
+          "read-there",
+          memory.turnedRead,
+          last === undefined || last === facts.at(-1) ? null : last,
+          (turnedRead) => remember({ turnedRead }),
+        ),
+        more ? note("screen.money.bring-source-more") : null,
+      );
+    }),
+    note("screen.money.bring-source-rows"),
   );
 }
 

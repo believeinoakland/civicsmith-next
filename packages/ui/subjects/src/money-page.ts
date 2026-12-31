@@ -86,6 +86,9 @@ export type Memory = {
   readonly turned: Turned;
   readonly turnedSets: Turned;
   readonly turnedBrought: Turned;
+  /** The document whose figures may be brought in, by a passage of it, and the page turned to of these. */
+  readonly broughtFrom: Looking<Source>;
+  readonly turnedRead: Turned;
   /** The page turned to of what was set aside of the trail's proposals. */
   readonly turnedAside: Turned;
 };
@@ -117,6 +120,8 @@ export const BEGUN: Memory = {
   turned: [],
   turnedSets: [],
   turnedBrought: [],
+  broughtFrom: NOWHERE,
+  turnedRead: [],
   turnedAside: [],
 };
 /** What a form leaves behind once it was sent or closed: nothing chosen or written for the next. */
@@ -127,6 +132,8 @@ export const cleared = (memory: Memory): Partial<Memory> => ({
   source: NOWHERE,
   whom: BEGUN.whom,
   turnedBrought: [],
+  broughtFrom: NOWHERE,
+  turnedRead: [],
   kind: "",
   phase: "",
   stage: "",
@@ -192,10 +199,11 @@ export type Reads = {
   /** What authorized a figure, with each event and each document that it names, by its id. */
   readonly chain?: Bundle<AuthorityChain, Readonly<Record<string, EventsRead | HeldDocument>>>;
   readonly pair?: Reconciled;
-  /** The figures of whom the member would bring into the trail. */
+  /** The figures of whom the member would bring into the trail; or those read in a document, and what went of these. */
   readonly brought?: Named<FactsListed>;
-  /** What happened that the figure being read may be tied to. */
-  readonly events?: EventsRead;
+  readonly "bring-source"?: SearchAnswer;
+  readonly "read-there"?: ReadThere;
+  readonly "read-there-went"?: Removed["removed"];
   /** The zone that a period's dates are read in: that of the team's place. */
   readonly zone?: string | null;
   /** The fiscal year that the team stated as its own. */
@@ -208,6 +216,9 @@ export type Reads = {
 } & {
   /** The checks of a contract again, by what the member chose for one of them. */
   readonly [K in `counts-${string}`]?: ChecksRead;
+} & {
+  /** What happened to each that the figure being read names, which that figure may be tied to. */
+  readonly [K in `events-${string}`]?: EventsRead;
 } & {
   /** Each of the two that are compared: neither need stand on the page that the list is turned to. */
   readonly [K in `compared-${string}`]?: Known;
@@ -303,6 +314,30 @@ const askPage = (entity: string, after: string | null): Ask<FactsListed> =>
   look(OPS.moneyOf, { entity, period: null, kinds: null, phases: null, withdrawn: true, after, limit: FIGURES });
 export const askMoneyOf = (entity: string, after: string | null = null): Ask<Named<FactsListed>> =>
   named(askPage(entity, after), ({ items }) => factIds(items));
+/** The figures read in a document that no table's row gave, those of the page turned to with what each is called. */
+export type ReadThere = {
+  readonly facts: readonly string[];
+  /** Whether more were read in it than are given at once. */
+  readonly more: boolean;
+  readonly labels: Reading<FactLabels>;
+};
+/** The figures of the page that begins after one of them. */
+export const readFrom = (facts: readonly string[], after: string | null): readonly string[] => {
+  const from = after === null ? 0 : facts.indexOf(after) + 1;
+  return facts.slice(from, from + FIGURES);
+};
+// canon:81va3k — The member reads just the figures they need into money facts, each with its stage and period
+export const askReadThere = (document: string, after: string | null): Ask<ReadThere> =>
+  taken(
+    each(
+      look(OPS.factsFromPassage, {
+        passage: { document, extent: { kind: "document", ref: "document" } },
+        limit: LABELS_MOST,
+      }),
+      ({ facts }) => labelsOf(readFrom(facts, after)),
+    ),
+    ({ given, each: [labels] }) => ({ ...given, labels: labels ?? { is: "read", value: [] } }),
+  );
 /** A figure of a list, those that the list shows (`beside`) having their source there already. */
 export const askListedFact = (fact: string, beside: readonly string[]): Ask<FactAsked> =>
   askFact(fact, SOURCES_LISTED, beside);
@@ -340,6 +375,7 @@ export const checkKey = (at: ChecksAt, contract: string, check: string): string 
 export const askChecks = (contract: string, chosen: SumChosenAsked | null): Ask<ChecksRead> => {
   const all = (checks: readonly AmountCheck[]): readonly string[] => [
     ...checks.flatMap(toTellApart),
+    ...checks.flatMap(({ untied = [] }) => untied),
     ...checks.flatMap(({ counted }) => counted),
   ];
   const told = (checks: readonly AmountCheck[]): readonly string[] =>

@@ -1919,7 +1919,14 @@ test("what was committed against what was paid is noticed at the level looked at
       facts: yes({ given: { given: page(), names: NAMES }, more: {} }),
       sets: yes(page()),
       checks: checked([
-        { noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] } },
+        {
+          noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] },
+          compared: {
+            first: { value: "81500", sign: "+", precision: "exact", currency: "GBP" },
+            against: { value: "72000", sign: "+", precision: "exact", currency: "GBP" },
+            relation: "higher",
+          },
+        },
         { check: "signed_against_award", undetermined: "no_award_held", waitsOn: [], suggested: null },
         {
           ...{ check: "change_orders_against_award", undetermined: "no_threshold_stated", shareSourceGone: true },

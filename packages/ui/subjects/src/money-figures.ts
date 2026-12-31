@@ -53,6 +53,8 @@ import { actKey, oneOrTwo, type Stands, stateBrief, statesOn, statesTogether, TA
 import { OPS } from "./ops.ts";
 import {
   atTimes,
+  dateShown,
+  daysOf,
   documentNamed,
   documentThing,
   entityNamed,
@@ -97,6 +99,12 @@ const moved = ({ fact, names }: Row): { readonly event: string; readonly said: V
 /** Whether an event it is tied to is still being read, or could not be. */
 const movedUntold = ({ fact, names }: Row): boolean =>
   fact.concerns.some((id) => isEvent(id) && ["waiting", "unread"].includes(names.event(id) as string));
+/** Why the reading of a figure that a member typed from its document has the letter it has, and what would raise it. */
+// canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade
+const readingSaid = ({ method, source, attestations }: MoneyFact): ViewPart =>
+  method !== "typed" || !("passage" in source)
+    ? null
+    : said(attestations.length === 0 ? "screen.money.read-once" : "screen.money.read-vouched");
 /** Whether money moved at all: a plan moved none, nor did what was only committed, spent on account or billed. */
 const isMoved = ({ fact }: Row): boolean => hasMoved(fact.stage);
 
@@ -186,7 +194,7 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
   {
     heading: "screen.money.column-source",
     means: "screen.money.column-source-means",
-    cell: ({ fact }) => gradeOf(fact.grade.reading),
+    cell: ({ fact }) => gradeOf(fact.grade.reading, readingSaid(fact)),
     sortedBy: ({ fact }) => fact.grade.reading.letter ?? "Z",
   },
   ...(withTrail
@@ -543,6 +551,9 @@ function compared({ memory, readings, remember, liking }: MoneyView, all: readon
     return row !== undefined ? { is: "read", value: row } : (atTimes(readings[`compared-${id}`]) ?? { is: "waiting" });
   });
   const valueOf = (dimension: string, value: string): View => {
+    // A plan has no stage: it moved no money.
+    if (dimension === "stage" && value === "") return said("screen.money.no-money-moved");
+    if (dimension === "period" && daysOf(value) !== null) return dateShown(value);
     const word = wordFor(dimension === "standing" ? "calc.standing" : "money", value);
     return word === null ? called(value) : said(word);
   };
@@ -563,7 +574,13 @@ function compared({ memory, readings, remember, liking }: MoneyView, all: readon
                 facts(
                   told.differs.map(({ dimension, a, b }) => [
                     codeWord("money-sums", dimension),
-                    together(valueOf(dimension, a), called(" – "), valueOf(dimension, b)),
+                    together(
+                      valueOf(dimension, a),
+                      called("; "),
+                      said("screen.money.against"),
+                      gapless,
+                      valueOf(dimension, b),
+                    ),
                   ]),
                 ),
               ),

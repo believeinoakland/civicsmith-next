@@ -637,12 +637,13 @@ export function wordsSaid({ extent }: CitedPassage, words: Reading<Words> | unde
 
 // ---- what a claim rests on ----
 
-/** A grade as the record earned it, or that it can't be told yet. */
-export function gradeOf(given: Grade): View {
+/** A grade as the record earned it, with what it was earned by where the screen can say that, or that it can't be told
+ *  yet. */
+export function gradeOf(given: Grade, because: ViewPart = null): View {
   if (given.scale === "testimony") return grade({ scale: "testimony", letter: "D", because: called(given.author) });
   return given.letter === null
     ? undetermined(said("screen.subject.grade-untold"))
-    : grade({ scale: given.scale, letter: given.letter });
+    : grade({ scale: given.scale, letter: given.letter, because });
 }
 
 /** What is said beside something a document gave: that a later reading of it no longer gives this; and that it can't be
