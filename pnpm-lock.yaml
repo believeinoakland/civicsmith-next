@@ -5985,6 +5985,9 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../../../tools/world
+      '@civicsmith/world-determinations':
+        specifier: workspace:*
+        version: link:../../../tools/world-determinations
       '@civicsmith/world-drafts':
         specifier: workspace:*
         version: link:../../../tools/world-drafts
@@ -6771,6 +6774,9 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../../../tools/world
+      '@civicsmith/world-determinations':
+        specifier: workspace:*
+        version: link:../../../tools/world-determinations
       '@civicsmith/world-drafts':
         specifier: workspace:*
         version: link:../../../tools/world-drafts
@@ -7048,6 +7054,9 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../../../tools/world
+      '@civicsmith/world-determinations':
+        specifier: workspace:*
+        version: link:../../../tools/world-determinations
       '@civicsmith/world-drafts':
         specifier: workspace:*
         version: link:../../../tools/world-drafts

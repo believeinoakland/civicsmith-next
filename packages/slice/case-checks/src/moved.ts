@@ -17,12 +17,15 @@ import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { originsMark } from "@civicsmith/slice-question-reading";
 import { standingMark } from "@civicsmith/substrate-analysis";
 import type { EntityId } from "@civicsmith/substrate-entities";
+import { bindingChangesSeen } from "@civicsmith/substrate-norm-binding";
+import { normChangesSeen } from "@civicsmith/substrate-norms";
 import { lastOfficeAct, officeReadings, tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
+import { isStaleHere } from "./calculations.ts";
 import { counselIn, type Found, filesOutdated, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
 import { derivedMark } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
-import { endKey, isStillApart } from "./ended.ts";
+import { dutyApart, endKey, isApartNoMore } from "./ended.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
@@ -31,8 +34,8 @@ import { bearsOnMeasured, isTurned, isVersionOf, measuredMark } from "./measured
 import { observedOf } from "./observed.ts";
 import { contactsObserved, contactsTold, factStood } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
-import { isRuleStillApart, ruleMark, ruleOfKey } from "./rule-apart.ts";
-import { isLimited, maySeeAll, versionHeld } from "./seen.ts";
+import { isActApart, isRuleApart, isRuleEverApart, ruleOfKey } from "./rule-apart.ts";
+import { isLimited, maySeeAll, ownSightOfRules, versionHeld } from "./seen.ts";
 import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
 import { ACKNOWLEDGED } from "./tables.ts";
@@ -245,8 +248,9 @@ const TOLD: Told = {
     }
   },
   // A standard that the case doesn't name bears on it where its text lies in what the case brings. One that took the
-  // place of another is a standard too, and is told of as declared.
-  norms: (looking, { pins }, entry, state) => {
+  // place of another is a standard too, and is told of as declared. What the project's own sight isn't told of is no cause
+  // (`hiddenMoved`).
+  norms: (looking, { pins, draft }, entry, state) => {
     const named = "norm" in entry ? [entry.norm] : entry.norms;
     const isNamed = named.some(
       (norm) => pins.norms.includes(norm) || pins.measured.some(({ norms }) => norms.includes(norm)),
@@ -263,13 +267,21 @@ const TOLD: Told = {
         ),
       );
     const isTexts = !isNamed && declared !== null && bearsOnText(state, declared, pins);
-    if (isNamed || isVersion || isTexts === true) looking.move("standard_misstated", "standard_changed");
+    if (isNamed || isVersion || isTexts === true) {
+      const own = ownSightOfRules(state, draft.project);
+      if (normChangesSeen(state.given.norms, own, [entry.position])[0] === "seen")
+        looking.move("standard_misstated", "standard_changed");
+      else hiddenMoved(looking, pins, named, isTexts === true);
+    }
     looking.untold ||= isTexts === null || named.some((norm) => pins.out.includes(norm));
   },
-  bindings: (looking, { pins }, entry, state) => {
+  bindings: (looking, { pins, draft }, entry, state) => {
     const isNamed = entry.norms.some((norm) => pins.norms.includes(norm));
-    if (isNamed || pins.measured.some((one) => bearsOnMeasured(state, one, entry)))
+    if (!isNamed && !pins.measured.some((one) => bearsOnMeasured(state, one, entry))) return;
+    const own = ownSightOfRules(state, draft.project);
+    if (bindingChangesSeen(state.given.bindings, own, [entry.position])[0] === "seen")
       looking.move("standard_misstated", "standard_changed");
+    else hiddenMoved(looking, pins, entry.norms);
   },
   // From a position that was purged the feed begins again, and tells of acts that the case was composed after.
   lens: (looking, { pins, draft, at }, entry) => {
@@ -319,6 +331,18 @@ const TOLD: Told = {
     looking.moveAt(check, cause, material);
   },
 };
+/** Something recorded of a norm of the case by what not all the project may see. Of a rule by which the case measures or
+ *  judges it is told by itself whether that makes a difference on the days by which the case tells it (`isRuleApart`), and
+ *  where it makes none nobody is told that it came. Of any other, as one that only a duty rests on, or one whose text the
+ *  case has, and in a case of the form before, which doesn't say by which days, only judging the case again tells. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+function hiddenMoved(looking: Looking, pins: Pins, named: readonly string[], isTexts = false): void {
+  const isOfBefore = pins.rulesStood.some(({ on }) => on === null);
+  const isAsked = (norm: string): boolean =>
+    pins.rulesStood.some((one) => one.norm === norm) || pins.measured.some(({ norms }) => norms.includes(norm));
+  looking.untold ||= isTexts || isOfBefore || named.some((norm) => pins.norms.includes(norm) && !isAsked(norm));
+}
 const EVIDENCE = {
   credit: ["person_without_basis", "credit_changed"],
   cover: ["home_details_unchecked", "copy_lapsed"],
@@ -508,6 +532,50 @@ export function goneSince(state: State, of: Pick<Looked, "draft" | "opens" | "ev
   return looking.expunged || (looking.untold ? null : false);
 }
 
+/** That something not open to all the project tells otherwise of a duty, a rule or an act than the case does no feed tells,
+ *  since none is to tell of such a thing. A rule or an act of which it is another now than it was: the case states a
+ *  conflict that is none, or doesn't state one. Of a duty that is known only of one that is none any more; whether another
+ *  came to be, only the session of whoever prepared the case can read. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+function apartMoved(looking: Looking, state: State, project: Id<string>, pins: Pins, after: Mark | null): void {
+  const today = instantAt(state.given.clock.now(), "second").slice(0, 10);
+  const moved = (finding: string) => looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
+  /** What can't be compared with how it stood is dealt with once, by how it stands now. */
+  const isAnother = (key: string, was: string | null, now: string): boolean => {
+    looking.marks[key] = now;
+    const isIt = now !== (after?.marks[key] ?? was);
+    looking.untold ||= isIt;
+    return isIt;
+  };
+  for (const { question, leg, target, by, apart } of pins.derived) {
+    if (target.kind !== "occurrence") continue;
+    const now = looking.ask(() => dutyApart(state, project, target.obligation, by, today), null);
+    if (now === null) continue;
+    const key = endKey(target);
+    const isSaid = pins.conflicts.some(({ candidate, finding }) => candidate === key && finding === question);
+    isAnother(`apart ${question} ${leg}`, apart, now);
+    if (isSaid && isApartNoMore(now)) moved(question);
+  }
+  for (const { finding, determination, ...act } of pins.actsStood)
+    if (looking.ask(() => isActApart(state, project, act), act.apart) !== act.apart) moved(finding);
+  for (const [place, { finding, on, apart, ...rule }] of pins.rulesStood.entries()) {
+    const now = looking.ask(
+      () => (on === null ? isRuleEverApart(state, project, rule) : isRuleApart(state, project, rule, on)),
+      null,
+    );
+    if (now === null) continue;
+    if (finding === null || on === null || apart === null) isAnother(`rule ${place}`, null, String(now));
+    else if (now !== apart) moved(finding);
+  }
+  if (!pins.rulesStood.some(({ on }) => on === null)) return;
+  // One prepared in the form before names no rule beside a finding but in the conflicts that it states.
+  for (const { candidate, finding } of pins.conflicts) {
+    const rule = ruleOfKey(candidate);
+    if (rule !== null && !looking.ask(() => isRuleEverApart(state, project, rule), true)) moved(finding);
+  }
+}
+
 /** What of a case has moved, over every feed, mark and state it rests on. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export function lookAt(state: State, of: Looked, last: C.MovedMark | null, within?: CallContext): Look {
@@ -545,39 +613,21 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     looking.untold ||= now === null || now !== (after?.marks.grounds ?? mark);
     looking.marks.grounds = now;
   }
-  for (const { calculation, mark } of pins.calculations) {
+  for (const { calculation, mark, staleHere } of pins.calculations) {
     const now = looking.ask(() => standingMark(given.analysis, calculation as Id<"CALC">), null);
-    if (!markStands(looking, after, `calculation ${calculation}`, mark, now))
+    const isStale = staleHere === null ? null : looking.ask(() => isStaleHere(state, project, calculation), null);
+    if (
+      !markStands(looking, after, `calculation ${calculation}`, mark, now) ||
+      (isStale !== null && isStale !== staleHere)
+    )
       looking.move("calculation_misstated", "calculation_changed", { calculation: calculation as Id<"CALC"> });
   }
-  for (const { question, leg, target, ended, mark } of pins.derived) {
-    const now = looking.ask(() => derivedMark(state, project, { target, ended }), null);
+  for (const { question, leg, target, ended, by, mark } of pins.derived) {
+    const now = looking.ask(() => derivedMark(state, project, { target, ended, by }), null);
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
   }
-  // That something not open to all the project tells the end of a duty's law otherwise, or how a rule stood, no feed tells.
-  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-  const today = instantAt(given.clock.now(), "second").slice(0, 10);
-  for (const { question, target } of pins.derived) {
-    if (target.kind !== "occurrence") continue;
-    const isSaid = pins.conflicts.some(
-      ({ candidate, finding }) => candidate === endKey(target) && finding === question,
-    );
-    if (isSaid && !looking.ask(() => isStillApart(state, project, target.obligation, today), true))
-      looking.moveOf("contradiction_undisclosed", "conflict_moved", question);
-  }
-  for (const { candidate, finding } of pins.conflicts) {
-    const rule = ruleOfKey(candidate);
-    if (rule !== null && !looking.ask(() => isRuleStillApart(state, project, rule), true))
-      looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
-  }
-  // What came in since may have such a conflict come to be, or stand on other days: only judging the case again tells.
-  for (const { mark, ...rule } of pins.rulesStood) {
-    const key = `rule ${rule.norm} ${rule.body} ${rule.path ?? ""}`;
-    const now = looking.ask(() => ruleMark(state, project, rule), null);
-    looking.untold ||= now === null || now !== (after?.marks[key] ?? mark);
-    looking.marks[key] = now;
-  }
+  apartMoved(looking, state, project, pins, after);
   // An office corrected since, or whose correction was taken back, is another than the case names, though that was undone
   // since; and so may whether a standard binds the body measured be (`isTurned`).
   const isCorrected = looking.ask(() => lastOfficeAct(given.organisations) !== pins.officeAct, true);

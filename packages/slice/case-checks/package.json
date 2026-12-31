@@ -99,6 +99,7 @@
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@civicsmith/world": "workspace:*",
+    "@civicsmith/world-determinations": "workspace:*",
     "@civicsmith/world-drafts": "workspace:*",
     "@civicsmith/world-published": "workspace:*",
     "@civicsmith/world-stances": "workspace:*",

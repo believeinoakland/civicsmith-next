@@ -2605,6 +2605,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...{ gathering, withholding, safety, text, sources, provenance, contents, renditions, registers, looks },
       ...{ entities, organisations, ties, time, money, analysis, likeCases, norms, bindings, standards, obligations },
       ...{ evidencing, stances, inquiries, citing, reading, contradictions, importing, network, bias },
+      answers: answering,
       caseDrafts: drafts,
       copies: reviewCopies,
       docketSigning: signing,

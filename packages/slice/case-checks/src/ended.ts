@@ -5,7 +5,7 @@
 
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import type { EndToldOtherwise, EndUnshown, RuleToldOtherwise, RuleUnshown } from "@civicsmith/slice-case-check-forms";
@@ -13,14 +13,20 @@ import { dutyBehind } from "@civicsmith/slice-case-evidence";
 import type { ChainFinding, CitedOccurrence } from "@civicsmith/slice-case-facts";
 import { daysGiven } from "@civicsmith/slice-norm-answers";
 import { type InForceAnswer, inForce, type NormId, normOf, relationsAt } from "@civicsmith/substrate-norms";
-import { dutyEnded, type ObligationFields, obligationOf, type SourceEnded } from "@civicsmith/substrate-obligations";
-import { datedFactOf, type EventId, eventListed } from "@civicsmith/substrate-time";
+import {
+  dutyEnded,
+  type ObligationFields,
+  type OccurrenceRead,
+  obligationOf,
+  type SourceEnded,
+} from "@civicsmith/substrate-obligations";
+import { datedFactOf, dateGiven, type EventId, eventListed } from "@civicsmith/substrate-time";
 import type { At } from "./legs.ts";
 import type { Making } from "./making.ts";
 import { standsCarried } from "./quoted.ts";
 import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
-import { unique } from "./values.ts";
+import { asJson, unique } from "./values.ts";
 
 type Place = { readonly document: Id<string>; readonly extent: Extent };
 /** What ended a law: the rule that did, `null` where the law's own words, or an event, give its end; and every place that
@@ -163,19 +169,66 @@ export async function endOwn(
   return own === "met" ? null : own;
 }
 const openedBy = (found: EndFound | null): Id<string> | null => found?.by ?? found?.from[0].document ?? null;
-/** Whether something still tells the end of a duty's law otherwise than the project's own sight, as a prepared case says:
- *  asked at once and of nobody, and by whether they differ alone, so that another day given there is no change. Of one
- *  withdrawn since, only judging the case again tells. */
-// canon:4v8k5m — A held check is void as soon as anything it covered changes
-export function isStillApart(state: State, project: Id<string>, obligation: string, today: string): boolean {
-  const { obligations, whole } = state.given;
-  const held = obligationOf(obligations, whole(), obligation, today);
-  if (!held.ok || held.value.withdrawn !== null) return true;
-  const [own, all] = [ownSightOfRules(state, project), whole()].map((sight) =>
-    dutyEnded(obligations, sight, obligation, today),
-  );
-  return own?.lastDay !== all?.lastDay;
+
+/** What set a cited duty running, by the event, or by the day where it was none, and the day on which it was due, `null`
+ *  where that is no one day: as the project's own papers have it. */
+export type SetRunning = { readonly event: string | null; readonly day: string | null; readonly due: string | null };
+export function setRunning({ occurrence: { trigger, derivation, due } }: OccurrenceRead): SetRunning {
+  const isEvent = trigger.kind === "event";
+  const at = "due" in due && !("candidates" in due.due) && due.due.precision === "day" ? due.due.value : null;
+  return { event: isEvent ? trigger.ref : null, day: isEvent ? null : dayGiven(derivation.triggerDate), due: at };
 }
+const dayGiven = (when: unknown): string | null => {
+  const its = when as DateTime | null;
+  return its === null ? null : (daysGiven(its as unknown as Parameters<typeof daysGiven>[0], its.zone)?.first ?? null);
+};
+/** What something not open to all the project tells of a cited duty otherwise than the project's own sight, one yes or no
+ *  each: whether its law or order had ended before it fell due, and when; whether that was out of force on the day that set
+ *  it running; and when the event was that did, or that it was called off. Asked at once and of nobody, as one text, and
+ *  `NOT_ASKED` of a duty that is held no more or was withdrawn. What it comes to for the duty only judging the case again tells. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function dutyApart(
+  state: State,
+  project: Id<string>,
+  obligation: string,
+  by: SetRunning | null,
+  today: string,
+): string {
+  const { obligations, time, whole } = state.given;
+  const held = obligationOf(obligations, whole(), obligation, today);
+  if (!held.ok || held.value.withdrawn !== null) return NOT_ASKED;
+  const [own, all] = [ownSightOfRules(state, project), whole()];
+  const { event = null, due = null } = by ?? {};
+  const whenOf = (sight: CallContext) => {
+    const its = event === null ? null : eventListed(time, sight, event as Id<string>);
+    return its === null ? null : dateGiven(its);
+  };
+  const day = event === null ? (by?.day ?? null) : dayGiven(whenOf(own));
+  const isTold = (read: (sight: CallContext) => unknown): boolean =>
+    canonicalJson(asJson(read(own) ?? null)) !== canonicalJson(asJson(read(all) ?? null));
+  const told = [
+    isTold((sight) => {
+      const ended = dutyEnded(obligations, sight, obligation, today);
+      // One that came once the duty was due is nothing to it.
+      return ended === null || (due !== null && ended.lastDay >= due) ? null : ended.lastDay;
+    }),
+    day !== null &&
+      isTold((sight) => {
+        const read = obligationOf(obligations, sight, obligation, day);
+        const force = read.ok && "answer" in read.value.inForce ? read.value.inForce.answer.answer : null;
+        return force === "not_in_force" || force === "overridden";
+      }),
+    isTold((sight) => {
+      const when = whenOf(sight);
+      return when === null ? null : [when.value, when.precision, when.zone];
+    }),
+  ];
+  return told.map((is) => (is ? "yes" : "no")).join(" ");
+}
+/** Whether nothing of all that is told otherwise any more, so that a conflict that a prepared case states of it is none. */
+export const isApartNoMore = (told: string): boolean => told !== NOT_ASKED && !told.includes("yes");
+const NOT_ASKED = "not asked";
 
 /** Keeps what a cited duty whose law or order ended rests on for that, and gives what its leg says of it where the case's
  *  own documents show it. Any other end waits until the rest of the case is stated, since only then can be told whether

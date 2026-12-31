@@ -7,6 +7,7 @@ import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import type { ConflictStated, RuleOf, Waiting } from "@civicsmith/slice-case-check-forms";
 import type * as C from "../contract.ts";
+import type { SetRunning } from "./ended.ts";
 import type { Heads } from "./feeds.ts";
 import type { AgainstMark, SaidMark } from "./left-out.ts";
 import { asJson, isObject } from "./values.ts";
@@ -62,8 +63,10 @@ export type Pins = {
    *  `measured` has what leads up from the body; 6 since `against`, `out` and `said` do; 7 since `eventsOut` does, and each
    *  of `derived` says whether its duty had ended, by a mark that only the project's secret makes; 8 since the `norms` of
    *  `measured` name the acts of adoption too, and what displaces the section of one or of a law; 9 since `rulesStood`
-   *  does. */
-  readonly form: 9;
+   *  does; 10 since that says by which days the case tells a rule, `actsStood` does, `derived` says what of a duty a record
+   *  not shown tells otherwise, `calculations` how each read to the project, and `measured` goes by the project's own
+   *  sight. One of form 9 is read still (`pinsOf`). */
+  readonly form: 10;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
   readonly checks: string;
@@ -105,8 +108,8 @@ export type Pins = {
   readonly out: readonly string[];
   readonly said: readonly SaidMark[];
   readonly sides: readonly SideHeld[];
-  /** The conflicts that bear on the case, a duty of whose law's end something not open to all the project tells otherwise,
-   *  or a rule of which it tells otherwise how it stood, among them (`endKey`, `ruleOfKey`), each with its finding, by which acknowledgment the case states it, what it
+  /** The conflicts that bear on the case, a duty, a rule or an act of which something not open to all the project tells
+   *  otherwise among them (`endKey`, `ruleOfKey`), each with its finding, by which acknowledgment the case states it, what it
    *  says of it, whether the other side is out of the owner's sight, and whether more may stand in a side than was read. */
   readonly conflicts: readonly {
     readonly candidate: string;
@@ -117,25 +120,31 @@ export type Pins = {
     readonly readInPart: boolean;
   }[];
   readonly acknowledged: readonly number[];
-  /** `stale`: an input read otherwise already as the case was composed. */
+  /** `stale`: an input read otherwise to its owner already as the case was composed; `staleHere`, the same by what is open
+   *  to all the project, `null` where that has no such calculation, or a case of the form before doesn't say. */
   readonly calculations: readonly {
     readonly calculation: string;
     readonly mark: string | null;
     readonly stale: boolean;
+    readonly staleHere: boolean | null;
   }[];
   /** Each connection and each occurrence that a leg names, whether the law or order of that had ended first, and the mark
-   *  by which it stood (`derivedMark`), `null` where that couldn't be told. */
+   *  by which it stood (`derivedMark`), `null` where that couldn't be told. And of an occurrence what set it running and
+   *  when it was due, as the project's own papers have it, and what something not open to all the project then told
+   *  otherwise of it (`dutyApart`); `null` for a connection, and where a case of the form before doesn't say. */
   readonly derived: readonly {
     readonly question: string;
     readonly leg: number;
     readonly target: Extract<LegTarget, { readonly kind: "derived_connection" | "occurrence" }>;
     readonly ended: boolean;
     readonly mark: Sha256Hex | null;
+    readonly by: SetRunning | null;
+    readonly apart: string | null;
   }[];
   /** Each body or office it names from the record, with the one read in its place (`readAs` of `making.ts`): itself, but
    *  for an office that an administrator corrected. */
   readonly offices: readonly { readonly named: string; readonly read: string }[];
-  /** Each body measured against a standard it states, as it is read (`measured.ts`). */
+  /** Each body measured against a standard it states, as it is read, by what is open to all the project (`measured.ts`). */
   readonly measured: readonly {
     readonly body: string;
     readonly norm: string;
@@ -150,18 +159,33 @@ export type Pins = {
     readonly outside: readonly string[];
     /** Each office read as the body or as one it is part of, by the lines of which it is part of these. */
     readonly from: readonly string[];
-    /** The mark of all that leads up from it (`measuredMark`), `null` where that couldn't be told. */
+    /** The mark of all that leads up from it (`measuredMark`), `null` where that couldn't be told, or was told by the whole
+     *  record, as in the form before. */
     readonly mark: Sha256Hex | null;
   }[];
-  /** Each rule, or portion of one, that a finding of the case is measured by or an act is judged by, beside the office, with
-   *  the mark of how the project's own papers and the whole record tell otherwise how it stood, if they do (`ruleMark`),
-   *  `null` where that couldn't be told. */
+  /** Each rule, or portion of one, that a finding of the case is measured by or an act is judged by, beside the office: by
+   *  which acts, or on which day, it is told there; the act of which an outcome is stated by its list, `null` for none; and
+   *  whether something not open to all the project told it otherwise then (`isRuleApart`), `null` where that couldn't be
+   *  told. The days of an act are asked for anew, so that none is kept once the paper that gives it is expunged. A case of
+   *  the form before has neither the days nor the finding, and names none. */
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   readonly rulesStood: readonly {
+    readonly finding: string | null;
     readonly norm: string;
     readonly body: string;
     readonly path: string | null;
-    readonly mark: Sha256Hex | null;
+    readonly on: { readonly events: readonly string[] } | { readonly day: string } | null;
+    readonly outcomeOf: string | null;
+    readonly apart: boolean | null;
+  }[];
+  /** The same of each act of which the case tells the day, or states an outcome: whether something not open to all the
+   *  project told otherwise when it was, or that it took place (`isActApart`). */
+  readonly actsStood: readonly {
+    readonly finding: string;
+    readonly determination: string;
+    readonly event: string;
+    readonly apart: boolean;
   }[];
   /** The place of the last act on any office by then (`lastOfficeAct`). */
   readonly officeAct: number;
@@ -235,8 +259,30 @@ export type Pins = {
 };
 
 export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
-/** What a case keeps, read back; `null` for a form this program doesn't write. */
+/** What a case keeps, read back; `null` for a form this program doesn't read. */
 export function pinsOf(kept: C.CasePins): Pins | null {
   const value: unknown = kept;
-  return isObject(value) && value.form === 9 ? (value as unknown as Pins) : null;
+  if (!isObject(value)) return null;
+  if (value.form === 10) return value as unknown as Pins;
+  return value.form === 9 ? fromBefore(value as unknown as Before) : null;
 }
+type Without<List extends readonly unknown[], Key extends string> = readonly Omit<List[number], Key>[];
+type Before = Omit<Pins, "form" | "calculations" | "derived" | "rulesStood" | "actsStood"> & {
+  readonly calculations: Without<Pins["calculations"], "staleHere">;
+  readonly derived: Without<Pins["derived"], "by" | "apart">;
+  readonly rulesStood: readonly (Pick<Pins["rulesStood"][number], "norm" | "body" | "path"> & object)[];
+};
+/** One of the form before, with `null` for what it doesn't keep: that is asked once as something that can't be told, so that
+ *  the case is judged again whole, and from then on by how it stood at that look. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const fromBefore = (kept: Before): Pins => ({
+  ...kept,
+  form: 10,
+  calculations: kept.calculations.map((one) => ({ ...one, staleHere: null })),
+  derived: kept.derived.map((one) => ({ ...one, by: null, apart: null })),
+  measured: kept.measured.map((one) => ({ ...one, mark: null })),
+  rulesStood: kept.rulesStood.map(({ norm, body, path }) => ({
+    ...{ finding: null, norm, body, path, on: null, outcomeOf: null, apart: null },
+  })),
+  actsStood: [],
+});

@@ -1,99 +1,91 @@
-// Whether a rule that the case speaks of was in force on the day, and bound the office: where the project's own papers
-// tell the one or the other, and the whole record tells it otherwise, by something not open to all the project, the case
-// says no more than that a record not shown is in conflict (`conflicts.ts`), as of the end of a duty's law (`ended.ts`).
-// Both are asked of the norm's own owner, in two sights. What counts in the project and may go is worked out otherwise
-// (`bound.ts`, and `slice/norm-answers` for a determination), so neither is compared with the whole record.
+// What the case says of a rule, or of the act that it sets beside one, where the project's own papers tell it and the whole
+// record tells it otherwise, by something not open to all the project: no more than that a record not shown is in conflict
+// (`conflicts.ts`), as of a cited duty (`ended.ts`). `slice/norm-answers` judges both, on the days by which the case tells
+// them and on no other, so that a paper on another day is told to nobody. What counts in the project and may go is worked
+// out otherwise (`bound.ts`, and `slice/norm-answers` for a determination), so neither is compared with the whole record.
 
 import type { PortionPath } from "@civicsmith/found-passages";
-import { canonicalJson, type Id, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RuleToldOtherwise, RuleUnshown } from "@civicsmith/slice-case-check-forms";
 import type { CarriedSide, CaseDocument } from "@civicsmith/slice-case-document";
+import { actsHere, actToldApart, ruleToldApart } from "@civicsmith/slice-norm-answers";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { daysToAsk } from "@civicsmith/substrate-norm-binding";
-import { inForce, inForceTurns, type NormId } from "@civicsmith/substrate-norms";
-import { type Ask, boundTo, type On, turnsOn } from "./bound.ts";
+import type { NormId } from "@civicsmith/substrate-norms";
+import type { EventId } from "@civicsmith/substrate-time";
+import type { Ask, On, Span } from "./bound.ts";
 import type { ChainMade } from "./chain.ts";
 import { lawApartStated } from "./conflicts.ts";
+import type { LawApart } from "./ended.ts";
 import type { At } from "./legs.ts";
 import type { Making } from "./making.ts";
 import type { FindingPin, Pins } from "./pins.ts";
-import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
-import { asJson } from "./values.ts";
 
 /** A rule, whole or a portion of it, and the office or body that the case sets beside it. */
 type Rule = Ask & { readonly path: PortionPath | null };
 /** A leg on a standard, as it was measured (`bindingStated`). */
 export type MeasuredLeg = At & Rule & { readonly on: On };
 
-/** How a rule stands to a sight on a day, each `null` where that isn't known. */
-type Stood = { readonly force: "in_force" | "overridden" | "not_in_force" | null; readonly binds: string | null };
-function stoodTo(state: State, sight: CallContext, { norm, path, body }: Rule, date: string): Stood {
-  const force = inForce(state.given.norms, sight, { norm, path, date, asRule: path === null });
-  const answer = boundTo(state, sight, { norm, path, body, date }, true);
-  return { force: force.ok ? forceOf(force.value, norm) : null, binds: answer === "undetermined" ? null : answer };
-}
-/** Of a day on which another version was in force this one wasn't. */
-const forceOf = ({ answer, version }: { readonly answer: string; readonly version: NormId | null }, norm: NormId) => {
-  if (answer === "undetermined") return null;
-  if (answer === "not_in_force" || (version !== null && version !== norm)) return "not_in_force";
-  return answer === "overridden" ? "overridden" : "in_force";
-};
-/** Whether another sight tells otherwise what the first one knows: of what that leaves open the case says nothing firm. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-const isOtherwise = (own: Stood, other: Stood): boolean =>
-  (own.force !== null && own.force !== other.force) || (own.binds !== null && own.binds !== other.binds);
+/** Whether a call sees something that tells a rule otherwise than the project's own papers, on one of these days: how it
+ *  stood, or, of an outcome of the act given, whether another law of its list did. */
+const ruleApart = (
+  { given }: State,
+  sight: CallContext,
+  project: Id<string>,
+  { norm, path, body }: Rule,
+  by: { readonly days: readonly Span[]; readonly outcomeOf: string | null },
+): boolean =>
+  ruleToldApart(
+    given.answers,
+    sight,
+    { project, norm, portion: path, office: body },
+    { days: by.days, outcomeOf: by.outcomeOf as Id<string> | null },
+  );
 
-/** Each day on which how the rule stands may turn, by the project's own papers or by the whole record, with the day before,
- *  so that a stretch between two of them is asked at both its ends. None is ever kept or shown. */
-function turnsOf(state: State, sights: readonly CallContext[], { norm, path, body }: Rule) {
-  return sights.flatMap((sight): { readonly days: readonly string[] }[] => {
-    const force = inForceTurns(state.given.norms, sight, { norm, path, asRule: path === null });
-    const days = force.ok ? force.value.days.flatMap((day) => [dayBefore(day), day]) : [];
-    return [{ days }, ...(turnsOn(state, { norm, body }, sight) ?? [])];
-  });
-}
-const DAY = 86_400_000;
-const dayBefore = (day: string): string => new Date(Date.parse(day) - DAY).toISOString().slice(0, 10);
-const sightsOf = (state: State, project: Id<string>) => [ownSightOfRules(state, project), state.given.whole()] as const;
-/** Whether, on one of the days at least by which the case tells it, the whole record tells otherwise how a rule stood than
- *  the project's own sight does: `null` where it doesn't, else what tells of another sight whether it sees that too. */
-function apartOn(state: State, project: Id<string>, rule: Rule, on: On) {
-  const [own, whole] = sightsOf(state, project);
-  const turns = "day" in on ? [] : turnsOf(state, [own, whole], rule);
-  const days = "day" in on ? [on.day] : on.acts.flatMap((act) => daysToAsk(act, turns));
-  const stood = [...new Set(days)].map((day) => [day, stoodTo(state, own, rule, day)] as const);
-  const isApartTo = (sight: CallContext): boolean =>
-    stood.some(([day, one]) => isOtherwise(one, stoodTo(state, sight, rule, day)));
-  return isApartTo(whole) ? isApartTo : null;
-}
-/** Every day, of all on which the rule may turn and today, on which the two tell it otherwise, with what each does. */
-function apartEver(state: State, project: Id<string>, rule: Rule) {
-  const [own, whole] = sightsOf(state, project);
-  const today = instantAt(state.given.clock.now(), "second").slice(0, 10);
-  const turns = turnsOf(state, [own, whole], rule).flatMap(({ days }) => days);
-  const asked = [...[...new Set(turns)].sort().map((day) => [day, day] as const), ["today", today] as const];
-  return asked.flatMap(([name, day]) => {
-    const [one, other] = [stoodTo(state, own, rule, day), stoodTo(state, whole, rule, day)];
-    return isOtherwise(one, other) ? [[name, one, other] as const] : [];
-  });
-}
-/** A mark over that, made under the project's secret, since days are few and could be tried: another once anything told
- *  since has the two differ otherwise, though no feed tells of it, as of a vote taken back or of the day of an event. */
+type RulePin = Pins["rulesStood"][number];
+type ActPin = Pins["actsStood"][number];
+/** Whether the whole record tells a rule of a prepared case otherwise, on the days that the project's own papers give its
+ *  acts now, or on the one day that the case tells it on: asked at once and of nobody. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export const ruleMark = (state: State, project: Id<string>, { norm, body, path }: RulePin): Sha256Hex | null => {
+export function isRuleApart(
+  state: State,
+  project: Id<string>,
+  { norm, body, path, outcomeOf }: Pick<RulePin, "norm" | "body" | "path" | "outcomeOf">,
+  on: NonNullable<RulePin["on"]>,
+): boolean {
+  const of = "day" in on ? [] : on.events.map((event) => ({ project, event: event as EventId }));
+  const days = "day" in on ? [spanOf(on.day)] : actsHere(state.given.answers, of).flatMap(({ days: its }) => its ?? []);
   const rule = { norm: norm as NormId, body: body as EntityId, path: path as PortionPath | null };
-  return state.under(project, `rule ${canonicalJson(asJson([norm, body, path, apartEver(state, project, rule)]))}`);
-};
-type RulePin = Omit<Pins["rulesStood"][number], "mark">;
+  return ruleApart(state, state.given.whole(), project, rule, { days, outcomeOf });
+}
+const spanOf = (day: string): Span => ({ first: day, last: day });
+/** The same of an act: whether it took place, and when. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const isActApart = ({ given }: State, project: Id<string>, { event }: Pick<ActPin, "event">): boolean =>
+  actToldApart(given.answers, given.whole(), { project, event: event as Id<string> });
+
+/** From before any rule was made to long after it may end: all the days on which one may turn lie in it. */
+const EVER: readonly Span[] = [{ first: "1000-01-01", last: "9999-12-30" }];
+/** Whether the two tell a rule otherwise on any day at all: all that can be asked for a case prepared in the form before,
+ *  which keeps of no rule on which days it tells it. */
+export const isRuleEverApart = (state: State, project: Id<string>, rule: Pick<RulePin, "norm" | "body" | "path">) =>
+  ruleApart(
+    state,
+    state.given.whole(),
+    project,
+    { norm: rule.norm as NormId, body: rule.body as EntityId, path: rule.path as PortionPath | null },
+    { days: EVER, outcomeOf: null },
+  );
 
 /** One name for a rule beside an office at a leg, or as one act is judged by it: neither the day nor anything of what
  *  tells otherwise is in it. */
 const ruleKey = ({ norm, path, body }: Rule, at: RuleToldOtherwise["at"]): RuleUnshown =>
   [norm, body, "leg" in at ? "leg" : at.determination, ...(path === null ? [] : [path])].join(" ") as RuleUnshown;
-/** The rule that such a name is of, `null` for that of a conflict or of a duty. */
+/** One name for the act of a determination itself, which reads as that of no rule. */
+const actKey = (determination: string): RuleUnshown => `act ${determination}` as RuleUnshown;
+/** The rule that such a name is of, `null` for that of an act, of a conflict or of a duty. */
 export function ruleOfKey(key: string): Rule | null {
   const [norm = "", body = "", , ...path] = key.split(" ");
   if (!norm.startsWith("STD-") || body === "") return null;
@@ -104,68 +96,134 @@ export function ruleOfKey(key: string): Rule | null {
   };
 }
 
+type Determined = CaseDocument["determinations"][number];
+/** Whether the case states an outcome by a rule. */
+const hasOutcome = (rule: NonNullable<Determined["rules"]>[number]): boolean => !("none" in rule);
+/** Whether the case tells when an act was, or states an outcome that goes by it. */
+const goesByDay = ({ act: { when, named }, rules = [] }: Determined): boolean =>
+  when !== null || named.days !== null || rules.some(hasOutcome);
+
 /** For each finding of the case, every rule that it is measured by, or that is set beside an act determined on it, of which
  *  something not open to all the project tells otherwise whether it was in force, or bound the office, on the days by which
- *  the case tells it: once for a finding, a rule and an office at its legs, and once for each act judged. A determination
+ *  the case tells it, or, where the case states an outcome by the rule's list, whether another law of the list was: once for
+ *  a finding, a rule and an office at its legs, and once for each act judged. And before these, once for each act, that such
+ *  a thing tells otherwise when it was, or that it took place. A determination
  *  that rests on none of the case's findings, as one that only an outcome names, has its statement with those of the breach
  *  that it cured, or else with the first that the case relies on, since the form of a case has each stand with one. How it
- *  stands, which an owner acknowledges, is the same whoever asks. */
+ *  stands, which an owner acknowledges, is the same whoever asks. `events` gives the event that the act of each
+ *  determination is (`acts` of what `read` of the slot answers). */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export function rulesApartStated(
   making: Making,
   { chain, pins, acts }: ChainMade,
   { determinations, outcomes }: Pick<CaseDocument, "determinations" | "outcomes">,
+  events: ReadonlyMap<string, string | null>,
 ): readonly CopyContradiction[] {
-  const { state, project, ctx } = making;
+  const { state, project, ctx, rests } = making;
+  const whole = state.given.whole();
   const chosen = pins.filter(({ role }) => role !== null);
   const stated: CopyContradiction[] = [];
-  const say = (pin: FindingPin, rule: Rule, on: On, at: RuleToldOtherwise["at"], side: CarriedSide): void => {
-    const key = ruleKey(rule, at);
-    if (making.rulesApart.some((one) => one.key === key && one.question === pin.question)) return;
-    pinned(making, rule);
-    const apart = apartOn(state, project, rule, on);
-    if (apart === null) return;
-    const one = { question: pin.question as Id<"INQ">, key, unseen: !apart(ctx), end: { rule: rule.norm, at } };
+  const said = new Set<string>();
+  /** Says it once for a finding, where the whole record tells it otherwise, and answers whether it does; `null` where that
+   *  was said. */
+  const say = (
+    {
+      pin,
+      key,
+      end,
+      side,
+    }: { readonly pin: FindingPin; readonly side: CarriedSide } & Pick<LawApart, "key"> & {
+        readonly end: RuleToldOtherwise;
+      },
+    isApart: (sight: CallContext) => boolean,
+  ): boolean | null => {
+    const place = `${pin.question} ${key}`;
+    if (said.has(place)) return null;
+    said.add(place);
+    if (!isApart(whole)) return false;
+    const one = { question: pin.question as Id<"INQ">, key, unseen: !isApart(ctx), end };
     making.rulesApart.push(one);
     const how = state.how(project, "conflict", [pin.question, pin.version, key]);
     stated.push(lawApartStated(making, pin, one, side, how));
+    return true;
   };
+  /** The same of a rule on some days; and what of it is kept, by which it is asked again. Where an event isn't known, that
+   *  can't be told. */
+  const sayRule = (
+    pin: FindingPin,
+    rule: Rule,
+    { days, on, outcomeOf }: { readonly days: readonly Span[]; readonly on: ByDays } & Pick<RulePin, "outcomeOf">,
+    at: RuleToldOtherwise["at"],
+    side: CarriedSide,
+  ): void => {
+    const its = { pin, key: ruleKey(rule, at), end: { rule: rule.norm, at }, side };
+    const apart = say(its, (sight) => ruleApart(state, sight, project, rule, { days, outcomeOf }));
+    if (apart === null) return;
+    const { norm, body, path } = rule;
+    const events = "day" in on ? [] : on.events.flatMap((event) => event ?? []);
+    const isKnown = "day" in on || events.length === on.events.length;
+    rests.rulesStood.push({
+      ...{ finding: pin.question, norm, body, path, on: "day" in on ? on : { events }, outcomeOf },
+      apart: isKnown ? apart : null,
+    });
+  };
+
+  const eventOf = (determination: string): string | null => events.get(determination) ?? null;
+  const restsOn = (item: number): readonly FindingPin[] => {
+    const its = determinations[item]?.rests ?? [];
+    return chosen.filter(({ key }) => its.some((one) => one.from === "this_case" && one.finding === key));
+  };
+  const first = chosen.find(({ role }) => role === "relied_on") ?? chosen[0];
+  /** The findings with which what is said of a determination stands. */
+  const standsWith = (item: number): readonly FindingPin[] => {
+    const cured = outcomes.flatMap((one) =>
+      one.is === "cure" && one.curedBy.determination === item ? restsOn(one.breach.determination) : [],
+    );
+    const each = [restsOn(item), [...new Set(cured)], first === undefined ? [] : [first]];
+    return each.find((one) => one.length > 0) ?? [];
+  };
+
+  for (const [item, one] of determinations.entries()) {
+    const { determination, act } = one;
+    const event = eventOf(determination);
+    if (event === null || !goesByDay(one)) continue;
+    const at = { determination };
+    const side: CarriedSide = { at: { to: "determination", item }, says: act.what };
+    for (const pin of standsWith(item)) {
+      const its = { pin, key: actKey(determination), end: { rule: null, at }, side };
+      const of = { project, event: event as Id<string> };
+      const apart = say(its, (sight) => actToldApart(state.given.answers, sight, of));
+      if (apart !== null) rests.actsStood.push({ finding: pin.question, determination, event, apart });
+    }
+  }
   for (const { question, leg, on, ...rule } of making.measuredLegs) {
     const pin = chosen.find((one) => one.question === question);
     const its = chain?.find(({ key }) => key === pin?.key)?.legs[leg];
     if (pin === undefined || its === undefined || !("standard" in its)) continue;
-    say(pin, rule, on, { leg }, { at: { to: "leg", finding: pin.key, leg }, says: its.standard.citedAs });
+    const judged = acts?.filter(({ findings }) => (findings as readonly string[]).includes(question)) ?? [];
+    const by =
+      "day" in on
+        ? { days: [spanOf(on.day)], on }
+        : { days: on.acts, on: { events: judged.map(({ determination }) => eventOf(determination)) } };
+    const side: CarriedSide = { at: { to: "leg", finding: pin.key, leg }, says: its.standard.citedAs };
+    sayRule(pin, rule, { ...by, outcomeOf: null }, { leg }, side);
   }
-  const restsOn = (item: number): readonly FindingPin[] => {
-    const rests = determinations[item]?.rests ?? [];
-    return chosen.filter(({ key }) => rests.some((one) => one.from === "this_case" && one.finding === key));
-  };
-  const first = chosen.find(({ role }) => role === "relied_on") ?? chosen[0];
   for (const [item, { determination, rules = [] }] of determinations.entries()) {
     const act = acts?.find((one) => one.determination === determination);
     if (act?.acted == null) continue;
-    const on = { acts: [act.acted] };
-    const cured = outcomes.flatMap((one) =>
-      one.is === "cure" && one.curedBy.determination === item ? restsOn(one.breach.determination) : [],
-    );
-    const its = [restsOn(item), [...new Set(cured)], first === undefined ? [] : [first]].find((one) => one.length > 0);
-    for (const pin of its ?? [])
-      for (const { norm, portion, citedAs } of rules) {
+    const event = eventOf(determination);
+    const by = { days: [act.acted], on: { events: [event] } };
+    for (const pin of standsWith(item))
+      for (const one of rules) {
+        const { norm, portion, citedAs } = one;
         const rule = { norm: norm as NormId, path: portion as PortionPath | null, body: act.office };
         const says = portion === null ? citedAs : `${citedAs}, ${portion}`;
-        say(pin, rule, on, { determination }, { at: { to: "determination", item }, says });
+        const side: CarriedSide = { at: { to: "determination", item }, says };
+        sayRule(pin, rule, { ...by, outcomeOf: hasOutcome(one) ? event : null }, { determination }, side);
       }
   }
   return stated;
 }
-/** Keeps how a rule stood by both, whether or not they differ, so that a paper that comes in later is noticed. */
-function pinned({ state, project, rests }: Making, { norm, body, path }: Rule): void {
-  if (rests.rulesStood.some((one) => one.norm === norm && one.body === body && one.path === path)) return;
-  rests.rulesStood.push({ norm, body, path, mark: ruleMark(state, project, { norm, body, path }) });
-}
-/** Whether something still tells otherwise how a rule stood than the project's own sight, as a prepared case says: asked at
- *  once and of nobody, and by whether the two differ on any day at all, so that another day given there is no change. */
-// canon:4v8k5m — A held check is void as soon as anything it covered changes
-export const isRuleStillApart = (state: State, project: Id<string>, rule: Rule): boolean =>
-  apartEver(state, project, rule).length > 0;
+/** The days by which a rule is told: those of acts, each by its event, `null` for one not known; or one day. */
+type ByDays = { readonly events: readonly (string | null)[] } | { readonly day: string };

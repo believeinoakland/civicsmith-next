@@ -26,10 +26,11 @@ import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } fro
 import { dutyEnded, type Obligation, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
 import { dateGiven, eventListed } from "@civicsmith/substrate-time";
 import { boundOver, type Span, turnsOn } from "./bound.ts";
-import { endedStated, endOwn } from "./ended.ts";
+import { dutyApart, endedStated, endOwn, type SetRunning, setRunning } from "./ended.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { measuredPin } from "./measured.ts";
+import type { Pins } from "./pins.ts";
 import { addressGiven, asCarried } from "./quoted.ts";
 import {
   ASKED_ON,
@@ -218,8 +219,8 @@ export function bindingStated(
   const ask = { norm, path: portion, body: body.id };
   const bound = binds(given.bindings, making.ctx, { ...ask, date: day });
   const leads = turnsOn(making.state, ask);
-  const pin = leads === null ? null : measuredPin(making.state, making.project, norm, body.id, leads);
-  if (!bound.ok || leads === null || pin === null) return null;
+  if (!bound.ok || leads === null) return null;
+  const pin = measuredPin(making.state, making.project, norm, body.id);
   // It is kept, so that whatever makes the norm bind otherwise is found.
   if (!making.rests.measured.some((one) => one.norm === pin.norm && one.body === pin.body))
     making.rests.measured.push(pin);
@@ -309,7 +310,7 @@ export async function occurrenceStated(
   if (heldIn === null || owedBy === null || (owedTo === null && obligee !== null)) return null;
   const duty = held.withdrawn === null ? performance.act : `${performance.act} (${WITHDRAWN})`;
   const own = await endOwn(making, target, at, asOf, { source: held.fields.source, duty });
-  derivedPinned(making, target, at, own !== null);
+  derivedPinned(making, target, at, own !== null, setRunning(read.value));
   if (by.kind === "event") making.eventsBehind.add(by.ref);
   if (match?.event != null) making.eventsBehind.add(match.event);
   const ended = own === null ? {} : endedStated(making, at, own, held.fields.source);
@@ -428,13 +429,17 @@ function derivedPinned(
   target: Of<"derived_connection" | "occurrence">,
   { question, leg }: At,
   ended = false,
+  by: SetRunning | null = null,
 ): void {
   const { state, project, rests } = making;
-  rests.derived.push({ question, leg, target, ended, mark: derivedMark(state, project, { target, ended }) });
+  const mark = derivedMark(state, project, { target, ended, by });
+  const apart = target.kind === "occurrence" ? dutyApart(state, project, target.obligation, by, dayOf(making)) : null;
+  rests.derived.push({ question, leg, target, ended, mark, by, apart });
 }
 /** A mark over all that a case states of a connection or an occurrence that can be told at once: another once it is
- *  derived no more, rests on other documents, or its duty or its event reads otherwise, or, of a duty said to have ended
- *  (`ended`), on what day, by what is open to all the project; `null` where that can't be told. It is made under the
+ *  derived no more, rests on other documents, or its duty or its event reads otherwise, or, by what is open to all the
+ *  project, the day of the event that set a duty running (`by`) or, of one said to have ended (`ended`), its last;
+ *  `null` where that can't be told. It is made under the
  *  project's secret: days are few, and could be tried against a plain digest. What went of it with a letter's old file is
  *  no part of it: that is one call's. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -442,7 +447,7 @@ function derivedPinned(
 export function derivedMark(
   state: State,
   project: Id<string>,
-  { target, ended }: { readonly target: Of<"derived_connection" | "occurrence">; readonly ended: boolean },
+  { target, ended, by }: Pick<Pins["derived"][number], "target" | "ended" | "by">,
 ): Sha256Hex | null {
   const { given } = state;
   const [whole, own] = [given.whole(), ownSightOfRules(state, project)];
@@ -454,7 +459,11 @@ export function derivedMark(
   };
   if (target.kind === "occurrence") {
     const { obligation } = target;
-    return marked([dutyStands(obligation), ended ? dutyEnded(given.obligations, own, obligation, today) : null]);
+    const over = ended ? dutyEnded(given.obligations, own, obligation, today) : null;
+    const set = by?.event == null ? null : eventListed(given.time, own, by.event as Id<string>);
+    // One set running by no event is marked as in the form before, which says nothing of one.
+    const its = set === null ? [] : [[set.status, set.putOff, set.when]];
+    return marked([dutyStands(obligation), over, ...its]);
   }
   const read = connectionBehind(given.evidencing, whole, target);
   if (!read.ok) return read.code === "connection_underived" ? marked(null) : null;

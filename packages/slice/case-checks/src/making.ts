@@ -88,6 +88,7 @@ type Resting = Pick<
   | "offices"
   | "measured"
   | "rulesStood"
+  | "actsStood"
   | "norms"
   | "sets"
   | "rows"
@@ -141,6 +142,7 @@ export class Making {
     offices: [],
     measured: [],
     rulesStood: [],
+    actsStood: [],
     norms: [],
     sets: [],
     rows: [],
@@ -194,10 +196,11 @@ export class Making {
   readonly actsFrom = new Map<string, ReadonlySet<string>>();
   /** What each cited duty whose law or order ended rests on for that (`ended.ts`). */
   readonly ended: EndedDuty[] = [];
-  /** Each cited duty of whose law's end something that not all the project may see tells otherwise (`ended.ts`). */
+  /** Each cited duty of which something that not all the project may see tells otherwise whether, or when, it was owed
+   *  (`ended.ts`). */
   readonly endsApart: EndApart[] = [];
-  /** Each leg on a standard as it was measured, and each rule of which something that not all the project may see tells
-   *  otherwise whether it was in force or bound the office (`rule-apart.ts`). */
+  /** Each leg on a standard as it was measured, and each rule, or act judged by one, of which something that not all the
+   *  project may see tells otherwise how it stood, or when it was (`rule-apart.ts`). */
   readonly measuredLegs: MeasuredLeg[] = [];
   readonly rulesApart: LawApart[] = [];
   /** The events of what they did, those left out among them, in the order of their days; and each event that a cited duty

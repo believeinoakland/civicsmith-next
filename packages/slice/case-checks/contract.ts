@@ -196,6 +196,7 @@ import type { ImportedFindingRef, Importing } from "@civicsmith/slice-import";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { Looks } from "@civicsmith/slice-looks";
 import type { Network } from "@civicsmith/slice-network";
+import type { NormAnswers } from "@civicsmith/slice-norm-answers";
 import type { OpenedTo, ProjectStances } from "@civicsmith/slice-project-stances";
 import type { EditionRef, PublicDocket } from "@civicsmith/slice-public-docket";
 import type { PublicRead } from "@civicsmith/slice-public-read";
@@ -285,6 +286,7 @@ export type CaseChecksStart = {
   readonly publication: Publication;
   readonly publicRead: PublicRead;
   readonly stances: ProjectStances;
+  readonly answers: NormAnswers;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
   readonly citing: Citing;

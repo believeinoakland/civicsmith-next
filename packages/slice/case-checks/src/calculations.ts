@@ -24,6 +24,7 @@ import { coveredText } from "@civicsmith/slice-renditions";
 import {
   type CalculationForCase,
   type ComputedOver,
+  calculationForCase,
   calculationRemoved,
   type EvaluationSettings,
   type GradeFacts,
@@ -34,6 +35,8 @@ import {
 import { whatItTells } from "@civicsmith/substrate-like-cases";
 import { citeKey, type Making } from "./making.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
+import { ownSightOfRules } from "./seen.ts";
+import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
 
 type Calculation = Id<"CALC">;
@@ -140,7 +143,18 @@ function rested(making: Making, { id, status }: Held, inputs: readonly Calculati
     if (digest !== null) making.files.push({ sha256: digest, calculation: id, is: "input" });
   making.places.set(citeKey({ to: "calculation", calculation: id }), { to: "calculation", calculation: id });
   const mark = standingMark(making.state.given.analysis, id);
-  making.rests.calculations.push({ calculation: id, mark, stale: status === "stale" });
+  const staleHere = isStaleHere(making.state, making.project, id);
+  making.rests.calculations.push({ calculation: id, mark, stale: status === "stale", staleHere });
+}
+
+/** Whether a calculation reads otherwise than it was computed over by what is open to all the project; `null` where that has
+ *  no such one. By its own mark alone, which comes and goes some time after, one that reads again as before would be told as
+ *  it was. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function isStaleHere(state: State, project: Id<string>, id: string): boolean | null {
+  const read = calculationForCase(state.given.analysis, ownSightOfRules(state, project), id);
+  if (read.ok) return read.value.calculation.status === "stale";
+  return read.code === "calculation_stale" ? true : null;
 }
 
 /** The publisher's words on a workbook that wasn't recomputed, or that nobody could wholly. */

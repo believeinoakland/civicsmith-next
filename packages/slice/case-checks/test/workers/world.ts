@@ -43,6 +43,7 @@ import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { bindingsOf, normsOf, standardsOf } from "@civicsmith/world/substrate-policies";
 import { tiesOf } from "@civicsmith/world/substrate-ties";
 import { timeOf } from "@civicsmith/world/substrate-time";
+import { answersOf } from "@civicsmith/world-determinations";
 import {
   caseDraftsOf,
   DOORS,
@@ -288,6 +289,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
       docket: publicDocketOf(w),
       publication: publicationOf(w),
       publicRead: publicReadOf(w),
+      answers: answersOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
       citing: citingOf(w),
