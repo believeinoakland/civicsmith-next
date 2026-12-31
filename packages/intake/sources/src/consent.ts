@@ -81,6 +81,12 @@ function barred(
   return gives === "consent" && how === "hostile" ? "claim_unconfirmed" : null;
 }
 
+/** Whether a consent would show a stored detail that the call may not read itself, by its member's word alone. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+const opensUnread = (view: View, of: Of): boolean =>
+  of !== "everything" && "detail" in of && of.detail !== "pseudonym" && !view.reads(of.detail.entry);
+
 // canon:e7sb3z — A source with no account consents by presenting their secret
 export function askConsent(
   state: SourcesState,
@@ -250,11 +256,15 @@ export function recordTold(
     readonly given: string;
     readonly evidence: SourceEvidence;
   },
-): Outcome<ConsentEntry, SourceUnknown | EntryUnknown | ClaimUnconfirmed | GivenMalformed | EvidenceMissing> {
+): Outcome<
+  ConsentEntry,
+  SourceUnknown | EntryUnknown | ClaimUnconfirmed | DetailWithheld | GivenMalformed | EvidenceMissing
+> {
   const view = new View(state, ctx);
   if (!view.source(source)) return refuse("source_unknown");
   const bar = barred(new History(view, source), of, gives);
   if (bar !== null) return refuse(bar);
+  if (gives === "consent" && opensUnread(view, of)) return refuse("detail_withheld");
   const at = pastInstant(given, state.now());
   if (at === null) return refuse("given_malformed");
   if (!isEvidence(view, ctx, evidence)) return refuse("evidence_missing");
@@ -316,7 +326,7 @@ export function settleConsent(
     readonly holds: "consent" | "withdrawal";
     readonly reason: string;
   },
-): Outcome<ConsentEntry, SourceUnknown | ConsentUnknown | NotInDoubt | WordsMalformed> {
+): Outcome<ConsentEntry, SourceUnknown | ConsentUnknown | NotInDoubt | DetailWithheld | WordsMalformed> {
   const { source, consent, withdrawal, reason } = given;
   const view = new View(state, ctx);
   if (!view.source(source)) return refuse("source_unknown");
@@ -326,6 +336,7 @@ export function settleConsent(
   const { doubts } = consentTold(view, row);
   if (doubts.length === 0) return refuse("not_in_doubt");
   if (doubts.every((one) => one.withdrawal !== withdrawal)) return refuse("consent_unknown");
+  if (given.holds === "consent" && opensUnread(view, json<Of>(row.given_of))) return refuse("detail_withheld");
   const settled = settle(state, ctx, row, withdrawal, given);
   return settled.ok ? accept(toldById(state, ctx, consent as ConsentId)) : settled;
 }

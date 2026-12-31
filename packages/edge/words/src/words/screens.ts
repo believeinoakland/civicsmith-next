@@ -2600,6 +2600,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Only those who may read what they were asked about can read this. For what they are called, or for everything, only you can.",
     protected: true,
   },
+  "screen.source.agreement-readers": {
+    en: "Only a member named to read this can say that the source agreed to it. Ask one of them.",
+  },
   "screen.source.agreement-stays": {
     en: "An agreement is for good for whatever is published under it: that stays published, even if they take the agreement back later.",
     protected: true,
@@ -4765,7 +4768,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.removed-still-held": {
     en: "The same file is still held in these documents. Remove each of them too, if it must not be held at all:",
   },
-  "screen.document.removed-under-hold": { en: "It was under a hold for a court case. That is recorded." },
+  "screen.document.removed-under-hold": { en: "A litigation hold covered it, or may have. That is recorded." },
   "screen.document.repeated-by": { en: "Later documents that say the same:" },
   "screen.document.repeats": { en: "It says the same as an earlier document your team holds." },
   "screen.document.reread": { en: "Read it again" },
@@ -14516,7 +14519,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.imported-case.left-filed": {
     en: "Documents from it that your team still holds. Each is removed on its own page:",
   },
-  "screen.imported-case.left-held": { en: "A litigation hold keeps some of them:" },
+  "screen.imported-case.left-held": { en: "A litigation hold keeps some of them, or may:" },
   "screen.imported-case.left-hold-unknown": { en: "It can't be told whether a litigation hold keeps some of them:" },
   "screen.imported-case.lens": { en: "View under another lens" },
   "screen.imported-case.lens-applied": { en: "Now counts:" },
