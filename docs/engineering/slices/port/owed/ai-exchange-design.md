@@ -459,3 +459,28 @@ So the figures of §16 to §20 stand as what happened on these questions. They d
 **The first matter for them is collected,** held back like every fresh set (in the store: `cc4f7e1961b6f4e24d480d01a11ce63304dbded1af08155924083f32f84e48dd`, with the generator as mended by it, which goes before the digest above): 10 official texts for two editions and 10 public tables, one draw of each with its keys, and the address of each source. The texts were taken by a drawn place in the publisher's own list. In the tables every name of a firm, a group or a person is invented, since made-up rows would otherwise say untrue things of real ones; sentences that name a person are left out.
 - **12 of its wordings wait for a person's judgment** (reworded, or changed by a word); the rest is settled by program.
 - **Leans that remain:** a worker chose the kinds of text and three of the tables, and tightened the rule for a fit sentence after reading some; the sources lean to government prose, Oakland and California; "changed" falls mostly on sentences with figures, and four of the ten editions have no changed sentence.
+
+## 22. What Bob's blind judgments show (31 December 2026)
+
+Bob judged 18 of the questions used so far without seeing the keys. They had been picked for being tricky, and not drawn by lot, so none of these figures is a rate.
+
+| Of 14 papers for or against a claim, the same answer as | the key | Bob |
+|---|---|---|
+| Bob | 9 | |
+| Opus | 14 | 9 |
+| Haiku | 10 | 6 |
+| Luna | 8 | 4 |
+
+With the other four questions Bob agrees with the key on 11 of 18.
+
+**What it shows**
+1. **Opus and the keys are one mind.** Wherever Bob differs from the key on a paper, Opus has the key's answer. Whether the key or he reads better can't be told from this; that the two weren't independent can.
+2. **Two keys were wrong,** and both had been counted against Opus. In one, a list leaves something unexplained that he would want raised, and the key said that nothing was there; Opus and Haiku had raised it. In the other, a rule doesn't apply because of its exception: he asks only for the fact that shows the exception, as Opus had given, and the key wanted the other fact alone.
+3. **Three of the five papers hang on one word of the claim** ("morning", "on time", "shorter"). All three models took the narrow reading without a sign that there is another. So a member who means the wide one gets a wrong label and isn't warned.
+4. **On two papers he and the key differ without such a word.** They are set aside and count for nobody, since one judgment against another settles nothing.
+
+**What follows,** *decided by the session (item [1345](../../../../harvest/rulings/1345.md)):*
+1. The two keys are mended. Where an exception decides, the fact that shows the exception is what is needed; what was done may stand beside it and isn't asked for. That takes the place of what §20 decided on its first three misses.
+2. The five papers are set aside in the records of the runs. No question is asked again for it, and no figure of §16 to §20 is reckoned anew: they stand under §21.
+3. A key that is a judgment needs two people who don't see each other's answers. Who the second is, Bob is asked in `qtfhtws0z`.
+4. **What a word of a claim means is the member's to say, and not the AI's to guess.** An AI that was asked for second readings named them where there are none (§17), so it isn't asked. When a member changes the label of one paper because they mean a word otherwise, they can say so in the claim's remarks, and the other papers are then judged again by it. To be drawn on paper with evidence's act (`nr48trbre`).

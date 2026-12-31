@@ -2204,6 +2204,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1341** [What a hold keeps of an AI's words in follows, letters and sweeps, and a file's property covered under every name it has](rulings/1341.md). 31 December, a session, under Bob's delegation
 - **1342** [What a member sees of the first five AI jobs where an answer falls short or nothing fits](rulings/1342.md). 31 December, a session, under Bob's delegation
 - **1344** [An AI job larger than one message is done in parts](rulings/1344.md). 31 December, a session, under Bob's delegation
+- **1345** [What follows from Bob's blind judgments of 18 test questions](rulings/1345.md). 31 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
