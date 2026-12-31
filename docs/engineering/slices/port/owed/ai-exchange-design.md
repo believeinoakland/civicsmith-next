@@ -351,6 +351,6 @@ Of the 17:
 
 **Evidence:** the arguable words are no longer what does the harm: six of the 21 wrong papers are in claims that have one. 13 are in two questions where a figure has to be taken from another and compared (signatures handed in, struck out and needed; a bill and what was paid on it). The program adds figures of one kind that stand together, and subtracts none; Luna left such papers out, or gave them as both. The six on what an owner owes are "both" even after the second asking.
 
-**What follows** (item [1330](../../../../harvest/rulings/1330.md)): tables are the fourth job. Evidence gets no further round of mends; Bob has the choice between a stronger AI and leaving it out (`qjm1xrspa`). The way of asking stays as it is until then, so that the same questions are still a fair test for another model.
+**What follows** (item [1330](../../../../harvest/rulings/1330.md)): tables are the fourth job. Evidence gets no further round of mends; Bob has the choice between a stronger AI and leaving it out (`q15c4wbxh`). The way of asking stays as it is until then, so that the same questions are still a fair test for another model.
 
 **The records:** `9744e0d3f23b70c9ae78285c3f63a72dbdfcf9caaa453aeeb335b8c26e3b2e81`, with the digests of the questions, the briefs and the scripts. The driver's branch is `claude/arch38-exchange`.
