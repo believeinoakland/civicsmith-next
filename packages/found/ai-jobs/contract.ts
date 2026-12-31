@@ -17,8 +17,10 @@
 // member and the AI may both see, and tells a result only to somebody who may see everything that it speaks of.
 
 import type { CodeName, Job, Outcome } from "@civicsmith/found-ai-exchange";
+import { anotherAccount as anotherAccountImpl } from "./src/another-account.ts";
 import { forAndAgainst as forAndAgainstImpl } from "./src/for-and-against.ts";
 import { JOBS_OFFERED as JOBS_OFFEREDImpl } from "./src/offered.ts";
+import { ruleBesideRecord as ruleBesideRecordImpl } from "./src/rule-beside-record.ts";
 
 // ---- what every job shares ----
 
@@ -26,7 +28,7 @@ import { JOBS_OFFERED as JOBS_OFFEREDImpl } from "./src/offered.ts";
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export type JobName =
   // One line for each.
-  "for_and_against";
+  "for_and_against" | "rule_beside_record" | "another_account";
 
 /** The jobs that a team is offered through the exchange. Whatever starts a job for a team, or tests an AI for what a team is
  *  offered, goes by this list, and no setting adds to it. A job joins it once the rules that an AI is told are final and
@@ -110,3 +112,79 @@ export const forAndAgainst: (
   handed: Handed,
   input: { readonly claim: string; readonly meaning: string | null; readonly papers: readonly Document[] },
 ) => Made<ForAndAgainst> = forAndAgainstImpl;
+
+// ---- a rule beside the record ----
+
+/** How what was done stands beside what a rule asks: it agrees, it differs, or the record doesn't tell what was done. A
+ *  comparison for a member to go on from, and no finding. */
+export type Stands = "aligns" | "diverges" | "open";
+export type DayKind = "calendar" | "business";
+/** The days between two days, each as YYYY-MM-DD, as the caller's own counting has them. */
+export type DaysCounted = {
+  readonly from: string;
+  readonly to: string;
+  readonly days: number;
+  readonly kind: DayKind;
+};
+export type RuleBesideRecord = {
+  /** Every point handed in, in that order. */
+  readonly points: readonly ({
+    readonly point: string;
+    /** `null` where no usable answer came, or one without a sentence of the rule or of the record, whose fault says so; and
+     *  where nobody was asked, since the point, the rule or the record has no words. */
+    readonly label: Stands | null;
+    /** All the sentences that the AI rests this on, in their order: of the rule, and the exception where that decides; and of
+     *  the record. A member is shown them all. */
+    readonly rule: readonly Quote[];
+    readonly record: readonly Quote[];
+    /** The days on which it rests, or `null` where it rests on none. */
+    readonly count: DaysCounted | null;
+  } & Part)[];
+};
+/** Asks of each point how what was done stands beside what the rule asks, with every sentence that this rests on. `countDays`
+ *  counts the days between two, the first of them not counted; it is asked of every two days that the record tells of, and
+ *  answers `null` where it can't count them. Business days are counted where a text speaks of them and `holidays` isn't `null`;
+ *  the AI is told those holidays. Points left open are asked about once more by themselves. Two points of one id, or a document
+ *  that is handed in as rule and as record, are a fault of the caller's: it throws. */
+// canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
+export const ruleBesideRecord: (
+  handed: Handed,
+  input: {
+    readonly rule: readonly Document[];
+    readonly record: readonly Document[];
+    readonly points: readonly { readonly id: string; readonly words: string }[];
+    readonly countDays: (from: string, to: string, kind: DayKind) => number | null;
+    readonly holidays: readonly string[] | null;
+  },
+) => Made<RuleBesideRecord> = ruleBesideRecordImpl;
+
+// ---- another account of what a claim rests on ----
+
+/** `answered`: something else could also account for it. `not_in_record`: nothing that was read could. The other two: only a
+ *  member may write it, or only the evidence may settle it. */
+export type AccountOutcome = "answered" | "not_in_record" | "for_a_member" | "for_the_evidence";
+/** Its faults are those of the answer, and then of what was said of each document, which has that document as `other`. */
+export type AnotherAccount = {
+  /** `null` where nobody was asked, or where no usable answer came or stands: "answered" has its words and a sentence, and
+   *  "not_in_record" is told only where every document was read, at least one beside those that the claim rests on, and none is
+   *  said to hold such a thing. */
+  readonly outcome: AccountOutcome | null;
+  /** What else could account for it, in one sentence. */
+  readonly account: AiWords | null;
+  /** The sentences that the AI named for its answer. */
+  readonly quotes: readonly Quote[];
+  /** The documents that the AI says hold such a thing. `account` may tell of one alone. */
+  readonly accounts: readonly string[];
+  /** The documents of which the AI said something, and those that the claim rests on. */
+  readonly looked: readonly string[];
+  /** The others, those without words among them. */
+  readonly unread: readonly string[];
+} & Part;
+/** Asks whether anything else in what was read could also account for what a claim rests on. `rests` are the ids of the
+ *  documents that it rests on, all of them among `read`, which are those whose whole text the AI is given. Without a claim, or
+ *  where it rests on nothing or on a document that isn't there, it throws. */
+// canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
+export const anotherAccount: (
+  handed: Handed,
+  input: { readonly claim: string; readonly rests: readonly string[]; readonly read: readonly Document[] },
+) => Made<AnotherAccount> = anotherAccountImpl;
