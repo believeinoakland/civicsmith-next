@@ -623,8 +623,8 @@ export const lensFingerprint: (
  *  `explained`: a member said how both sides can be so, and nothing shows it yet. `held_irreconcilable`: the team holds
  *  that both sides are well supported, and chose neither. `not_shown`: the finding rests on a side in conflict with a
  *  record that is not shown, because the publisher, or some member of the team, may not see it, one that tells
- *  otherwise whether or when the law behind a duty that a leg cites had ended among them, or whether a rule that the
- *  case speaks of was in force or bound the office; that is all that is
+ *  otherwise whether or when a duty that a leg cites was owed among them, or how a rule stood that the case judges an act
+ *  by, or when that act was; that is all that is
  *  said of how it stands, since more would tell of that record. */
 // canon:kz6rn4 — The disclosure is stated and attributed
 // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
@@ -660,9 +660,10 @@ export type DisclosedContradiction = {
  *  is, and for anything else the leg that names it or the document it is in; and what it says: `says` is the side's
  *  words exactly as the record gives them (`SideShown.words` of `slice/contradiction`), neither cut nor worded anew,
  *  since by both it is known afterwards which conflict the case disclosed. Where the leg cites a duty, the side is that
- *  duty as its leg states it: what is said is of whether its law had ended, and of no conflict of `slice/contradiction`. So it is
+ *  duty as its leg states it: what is said is of whether, or when, it was owed, and of no conflict of `slice/contradiction`. So it is
  *  where the side is a leg on a standard and `says` how that is cited, or a determination, and `says` how a rule of it is:
- *  what is said is of whether that was in force, or bound the office. What the publisher says of it stands in
+ *  what is said is of whether that was in force, or bound the office, or whether another law of its list was in force; or
+ *  how the act is told, when what is said is of its day, or of whether it took place. What the publisher says of it stands in
  *  `publisherSays`. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type CarriedSide = { readonly at: Cite; readonly says: string };

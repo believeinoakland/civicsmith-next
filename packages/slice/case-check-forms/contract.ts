@@ -189,14 +189,14 @@ export type ActAndRule = {
 export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record_not_shown";
 
 /** What stands for a contradiction where a finding of the case cites a duty and something that not all the project may see
- *  says otherwise than the project's own papers of whether, or on which day, the duty's law or order had ended before it
- *  fell due. The case states that as `record_not_shown` too, and none of the publisher's words stand beside it. */
+ *  says otherwise than the project's own papers of whether the duty was owed, or when: that its law or order began later,
+ *  had ended or gave way, or that what set it running was on another day or was called off. The case states that as `record_not_shown` too, and none of the publisher's words stand beside it. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 export type EndUnshown = Branded<string, "EndUnshown">;
 /** Of such a one: the leg that cites the duty; and `last`, for an owner who may see what says otherwise alone, the last day
  *  in force by that, `exact` or the latest it may be, and what shows it, by the id of what its page opens by, `null` where
- *  that isn't found; `null` where it gives none, or the owner may not see it (`unseen`). */
+ *  that isn't found; `null` where it is of no end or gives none, or the owner may not see it (`unseen`). */
 export type EndToldOtherwise = {
   readonly leg: number;
   readonly last: { readonly day: string; readonly exact: boolean; readonly of: Id<string> | null } | null;
@@ -204,16 +204,19 @@ export type EndToldOtherwise = {
 
 /** The same of a rule that a finding of the case is measured by, or that the case sets beside an act: something that not
  *  all the project may see says otherwise than the project's own papers whether the rule was in force on the day by which
- *  the case tells it, or whether it bound the office. One for a finding, a rule, with its portion, and an office, whichever
- *  of its legs name the rule; and one for each act that is judged by it. */
+ *  the case tells it, or whether it bound the office, or, where the case states an outcome by the rule's list, whether
+ *  another law of that list was in force. One for a finding, a rule, with its portion, and an office, whichever
+ *  of its legs name the rule; and one for each act that is judged by it. And the same of the act itself, once for each
+ *  determination: when it was, or that it took place. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export type RuleUnshown = Branded<string, "RuleUnshown">;
-/** Of such a one: the rule, and where the case speaks of it, at a leg of the finding or in what was determined of an act.
+/** Of such a one: the rule, or `null` where it is of the act itself; and where the case speaks of it, at a leg of the
+ *  finding or in what was determined of an act.
  *  What says otherwise is told to nobody here: an owner who may see it (`unseen` is `false`) reads it on the rule's own
  *  page. */
 export type RuleToldOtherwise = {
-  readonly rule: Id<string>;
+  readonly rule: Id<string> | null;
   readonly at: { readonly leg: number } | { readonly determination: Id<string> };
 };
 

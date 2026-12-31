@@ -213,8 +213,9 @@ function dutySide(view: CaseView, { leg, last }: EndToldOtherwise, unseen: boole
   );
 }
 
-/** Of a rule of which something not open to all the project tells otherwise whether it was in force or bound the office:
- *  the rule, and where the case speaks of it. An owner who may see that reads it on the rule's own page. */
+/** Of a rule of which something not open to all the project tells otherwise whether it was in force or bound the office, or
+ *  another law of its list was in force: the rule, and where the case speaks of it; or of the act itself, the determination.
+ *  An owner who may see that reads it on the rule's own page, or the act's. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 function ruleSide({ rule, at }: RuleToldOtherwise, unseen: boolean): View {
   const name = said("screen.question.a-rule");
@@ -222,13 +223,18 @@ function ruleSide({ rule, at }: RuleToldOtherwise, unseen: boolean): View {
     "stack",
     small(
       line(
-        thing({ kind: "norm", id: String(rule), name, card: [name] }),
+        rule === null ? null : thing({ kind: "norm", id: String(rule), name, card: [name] }),
         "leg" in at
           ? said({ key: "screen.published.leg-of", values: { n: at.leg + 1 } })
           : said(codeWord("case-drafts", "determination")),
       ),
     ),
-    layout("note", said(unseen ? "screen.case.side-unseen" : "screen.case.rule-otherwise")),
+    layout(
+      "note",
+      said(
+        unseen ? "screen.case.side-unseen" : rule === null ? "screen.case.act-otherwise" : "screen.case.rule-otherwise",
+      ),
+    ),
   );
 }
 
