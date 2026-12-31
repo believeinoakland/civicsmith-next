@@ -1,0 +1,21 @@
+(node:12611) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/specification.test.ts
+
+✔ every format held has its specification, which names it, its checks and its grading method, and its bounds (14.946967ms)
+✔ the ids it shows of a case and a project are opaque, as every one made now is (0.308758ms)
+✔ it states the path of every kind of file (0.579953ms)
+✔ it names every publication check, every departure of a manifest, and every field of a case (35.096615ms)
+✔ it says what a credit's name is at each level, which legs support a source not named, and where every fact of a leg is taken from (0.238478ms)
+✔ its digests and statements, followed by hand, are those of a real case (11.218056ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 975.821299
+ran and passed: packages/tool/case-checker/test/specification.test.ts

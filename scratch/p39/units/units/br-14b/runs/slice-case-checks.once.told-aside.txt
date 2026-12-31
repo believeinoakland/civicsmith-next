@@ -1,0 +1,18 @@
+(node:22212) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/told-aside.test.ts
+
+▶ told-aside.cases.ts
+  ✔ each owner is told what the case says of each suggestion set aside that they may see, and what seems to be marked wrongly (4803.466347ms)
+✔ told-aside.cases.ts (7347.592849ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7766.055906
+ran and passed: packages/slice/case-checks/test/told-aside.test.ts

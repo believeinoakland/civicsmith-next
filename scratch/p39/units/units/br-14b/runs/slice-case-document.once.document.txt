@@ -1,0 +1,42 @@
+(node:10578) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/document.test.ts
+
+✔ a case is read back as it was written, whichever of the format's forms it uses, and written again to the same bytes (58.156131ms)
+✔ the same facts give the same bytes in whatever order an object holds them (20.100135ms)
+✔ a page that is not the one its facts write is refused, wherever it was changed (7.536918ms)
+✔ a text that names another format is refused by that name, and one that names none by none (9.848139ms)
+✔ a text past a bound is refused by the bound's name before it is read (62.131645ms)
+✔ facts that are none, or lack a field, or have one of another type or one no case has, are refused at its path (263.013351ms)
+✔ a contradiction with a record not shown has one side and nothing of the other, and any other standing has both (47.648531ms)
+✔ a version of a method that is not held is refused as that, by where it is named, before the rest is judged (48.837495ms)
+✔ a value of the right type and the wrong form is refused at its path (125.912265ms)
+✔ a grading fact that is missing or not of its type is refused, so the method never reads one (53.040574ms)
+✔ a withheld source with an address or the time of anything its document states, and a signature beside a member not credited by name, are refused (163.085255ms)
+✔ no text of a case can pass for the page's own lines, and nothing in one is hidden (4.65976ms)
+✔ every character that is not seen, or that turns what follows it, is written out by its number in both forms (81.407384ms)
+✔ what a first edition states of a change is on its page, and one that states none has no such section (6.701223ms)
+✔ somebody withheld stands only in material whose source is withheld, which tells when by the day (20.853728ms)
+✔ a derived connection is as of a day, so no hour of it enters a finding's signed text (15.821163ms)
+✔ a day stands wherever an instant may, and nothing that is neither (7.117367ms)
+✔ an account that relays an unnamed source states every when by the day, and one that relays nobody by no such rule (71.561444ms)
+✔ a case that lists parts drafted by the assistant carries one line that names each, and one that lists none carries no such line (7.250294ms)
+✔ a duty is due before its day and after it, and one with no day isn't said to have fallen due (3.665975ms)
+✔ a case that would fail its checks is written, so an owner sees what is not ready (1.065644ms)
+✔ a finding's signed text is the same whatever a case says of it, and another when the finding is another (4.244869ms)
+✔ findings that rest on each other in a long circle are written and read (33.856617ms)
+✔ a question that two findings answer is said to be answered by the one that its grade is taken from (1.815586ms)
+✔ facts whose page would repeat a long text past all bounds are refused, and many legs on one calculation are read at once (417.345594ms)
+✔ a long line of findings is written and read in time that grows with the line (959.408843ms)
+✔ a member credited by name is named by their handle: what no handle could be is no such credit (13.114334ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3330.342567
+ran and passed: packages/slice/case-document/test/document.test.ts

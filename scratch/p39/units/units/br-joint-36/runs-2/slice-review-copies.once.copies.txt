@@ -1,0 +1,31 @@
+(node:29236) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/copies.test.ts
+
+▶ copies.cases.ts
+  ✔ a copy is marked as what it is, and holds the words with the evidence composed for whoever saved them (1696.184401ms)
+  ✔ every reader is shown what the member who last wrote or drew it could see, a finding hidden from them by role alone (1434.471655ms)
+  ✔ a reader is handed where what is stated against an office stands in the evidence, and nothing while it holds none (1240.065093ms)
+  ✔ what is missing is told to whoever may know it, and to others that there is more (1293.868474ms)
+  ✔ words that stand only within the evidence are said to be unshown while that is not drawn (1426.954896ms)
+  ✔ a name kept inside stands in no words that leave, by whichever name the record has, and a member still sees them (1263.67747ms)
+  ✔ evidence is kept only if no other act came meanwhile, and one that fails leaves none (1507.047307ms)
+  ✔ evidence that may no longer be shown is shown to nobody at once, and is cleared as a document goes (2096.49594ms)
+  ✔ evidence that could not be judged as a document went is asked about again, and cleared once it can be (1799.214648ms)
+  ✔ a finding whose question changed since the evidence began to be composed is named, until it is drawn again (1566.981296ms)
+  ✔ a member saves the copy as a file, stamped over exactly its text, with nobody's name but as they chose (1884.445309ms)
+  ✔ a counsel matter's draft is neither shared nor saved, and a link made before it was one opens nothing (1676.73361ms)
+  ✔ a draft whose evidence states a document rests on it outside its own project, while that evidence stands (1555.66108ms)
+  ✔ the copy's date is that of its last change of any kind, and its author is whoever last wrote (1598.779598ms)
+✔ copies.cases.ts (25564.228153ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26021.63869
+ran and passed: packages/slice/review-copies/test/copies.test.ts

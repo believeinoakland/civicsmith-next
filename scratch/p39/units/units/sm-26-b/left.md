@@ -1,0 +1,13 @@
+# sm-26-b: left
+
+1. WAITS for 1013 (head 478364512 is merged in). Once it is on main: merge origin/main, `pnpm check` the five folders (packages/slice/action-keeping, slice/action, ui/home, edge/words, found/jurisdictions), `canon package-keys --check --since origin/main`, open the pull request with body.md. It closes nb711pwe9 and n30sb1md6.
+2. `package-keys --check` names one stale list, packages/slice/filings: not this unit's, it comes with 1013 or main. Look again after merging main.
+3. For whoever lands ui/action (claude/ui-action), in packages/ui/action/src:
+   - `shown.ts` `kindSaid(kind)`: take the kind with its `label`, and show the product's own word for its three, else `label`, else (label null) the key as words as now. Its comment "One that a profile gives has no name in any answer" goes.
+   - Its callers pass the label from what they hold: `KindOffered` (start-asks.ts, request-start.ts, counsel-making.ts), `ActionHeld` (action.ts, action-says.ts, action-past.ts, request.ts, send.ts, started.ts, templates.ts), `ActionBrief`/`ActionListed` (actions.ts, start-judged.ts), `ActionOutline` (from-outside.ts); shown.ts line 48 too. By reading of 617d1410d; the type check names any missed.
+   - Laws offered (start-asks.ts `kindTold`, started.ts, action-changing.ts): show `bases` beside each, as `howCurrent` of packages/ui/home/src/from-places.ts does.
+4. Not read: the Sunshine Ordinance as the code has it today (api.municode.com is refused by this session's network). Its basis is the City's copy of 2020, and says so.
+5. Seen, not changed: `requesters` of the Public Records Act is NOT_YET_REREAD. Gov. Code § 7920.520 as amended (Stats. 2026, ch. 863, from 1 January 2027) says a machine is no "person" who may ask, though a person may use one.
+6. The first commit of this branch also adds `kernel/passages`, which 1013 brought in, to the Dependencies line of slice/action-keeping's CLAUDE.md.
+7. Read afresh by a second worker, 27 December 2026: the four commits. It found one thing: 427ed618c left the marks of a second, unsettled conflict in docs/engineering/slices/port/owed/ui-home.md (the conflict in lists.ts is settled with both sides kept). Mended in the two commits after 383d69e5c (the marks go, with a line on ui/projects that dc39f2e0b had taken out as met), a page and no code, which nobody else has read. Both sources were fetched and read again, each section the two laws' entries cite: they say what the entries say. No package's code changed, so point 1's checks stand; after merging main, check only what that merge changes.
+8. Landed as pull request 1025 (27 December 2026). Points 1, 2 and the limit on labels are done; points 3 to 5 stand.
