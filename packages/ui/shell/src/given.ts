@@ -400,7 +400,7 @@ export class GivenHere {
 
   // canon:3y9hax — Every button answers a press in four states: pressed, working, answered, refused
   press(options: PressOptions, place: string): Content {
-    const { label, means, icon: drawn, tone, on, secret, does } = options;
+    const { label, means, icon: drawn, tone, on, secret, opens, does } = options;
     const key = JSON.stringify([place, typeof label === "string" ? label : label.key, options.key ?? ""]);
     const busy = this.#working.has(key);
     const pressed = (): void => {
@@ -431,6 +431,7 @@ export class GivenHere {
         class: "cs-btn",
         "data-tone": tone ?? null,
         "data-pressed": true,
+        "data-leads": opens?.map(({ name }) => name).join(" ") ?? null,
         "aria-pressed": on === undefined ? null : on ? "true" : "false",
         "aria-busy": busy ? "true" : null,
       },

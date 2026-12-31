@@ -558,7 +558,27 @@ const pausing = defineScreen<Nothing, Pausing>({
     ),
 });
 
+/** A button that opens an act, and says which while it is closed. */
+const leading = defineScreen<Nothing, { readonly open: boolean }>({
+  ...usual,
+  id: "leading",
+  at: ["app", "leading"],
+  memory: { open: false },
+  draw: ({ memory: { open }, remember }) =>
+    together(
+      press({
+        label: "screen.shell.pick",
+        means: "screen.shell.sorts",
+        on: open,
+        ...(!open && { opens: [reasoned, plain] }),
+        does: () => remember({ open: !open }),
+      }),
+      open ? act(plain, { label: "screen.shell.keep-draft", args: () => ({ id: "one" }) }) : null,
+    ),
+});
+
 export const MORE: readonly AnyScreen[] = [
+  leading,
   pausing,
   moving,
   keeping,
