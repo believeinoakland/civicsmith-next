@@ -1,5 +1,7 @@
 # The open flaws before the first walk: what each is, who meets it, what mends it
 
+**Corrected 18:2x UTC:** `nrjqw7mwz` is met on main already (79cf56e8e8, joint 39: `takeShutOut`, `takeDayOf` in force.ts); it belongs in no landing. See b20-force/paper.md.
+
 Port B #20's reader, 31 December 2026, 18:15 UTC. Read on 25420ff50 (joint 40, our joint, Port's provisions) and on Port's branches; no test run, no notice touched. "Lines" and hours are guesses unless a source is named. Items 1255, 1322.
 
 **Landings.** L0 = joint 40, then our joint with 1304. **LC** = Port's landing in hand (`br-provision-out`, `br-table-gone`, and what is proposed for it below). **LD** = `br-lasting-key` (Port). **LE** = one new landing beside the walk (us). **LX** = after the design of the exchange.
