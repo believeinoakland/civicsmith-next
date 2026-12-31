@@ -5,6 +5,7 @@ The package, what every job shares, and the first job, evidence for and against 
 ## Met
 
 - `found/ai-jobs`, of [`b21-exchange.md`](b21-exchange.md), "Owed by others": in part. Of the five jobs one stands.
+- What changed between two editions of a text (`twoEditions`), of canon `b7szx9`: whole. So of the four jobs under "Owes" it is no longer owed.
 
 ## Owes
 
@@ -15,6 +16,7 @@ The package, what every job shares, and the first job, evidence for and against 
 - `fleet/agent`: gives `RulesTold` for a job's step, with the lines that say what kind of step it is.
 - `found/ai-gate`: goes by `JOBS_OFFERED` where it tests an AI for what a team is offered.
 - `slice/assistant`: hands in only documents that the member and the AI may both see, whole, and in an order of the record's own; has every `AiWords` judged by `slice/answer-check` before anybody sees it; brings a paper for or against a claim as a proposal; and tells a result only to somebody who may see all that it speaks of.
+- `slice/assistant`, for two editions: the way in by which a member names the two texts, and the answer of a run that carries the result. Nothing has either yet.
 
 ## Must act
 
