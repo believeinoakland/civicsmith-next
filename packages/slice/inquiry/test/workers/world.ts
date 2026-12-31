@@ -494,7 +494,9 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     held,
     writing,
     /** What question-keeping gave to remove an AI's words, once something the run had read is expunged. */
-    forget: wordsForgetters(work)[0]?.forget ?? assert.fail("nothing was given that removes them"),
+    forget:
+      wordsForgetters(work).find(({ owner }) => owner === QUESTION_KEEPING_PACKAGE.name)?.forget ??
+      assert.fail("nothing was given that removes them"),
     /** Question-keeping's own holds, by which a test writes what an earlier Civicsmith would have. */
     keeping: { store: keeping, record: questions, attributed },
     clock,
