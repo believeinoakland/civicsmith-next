@@ -1,8 +1,9 @@
-// What is told before a letter is approved where only a paper limited to another project shows that a rule in it had
-// ended: the rule, to a member who may see that paper, and nothing to one who may not; and that nothing keeps it.
+// What is told before a letter is approved, or of a packet for counsel, where only a paper limited to another project shows
+// that a rule in it had ended, or that the act was before it began: the rule, to a member who may see that paper, and
+// nothing to one who may not; and that nothing keeps it.
 import assert from "node:assert/strict";
-import { declareNorm, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
-import { holdEvent } from "@civicsmith/substrate-time";
+import { declareNorm, type NormId, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
+import { askForDate, attest, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -10,10 +11,10 @@ import { paragraph } from "@civicsmith/world/slice-content";
 import { lawsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
-import { beforeApproving, FILINGS_PACKAGE } from "../../contract.ts";
+import { type BlankName, beforeApproving, FILINGS_PACKAGE, rulesToldOtherwise } from "../../contract.ts";
 import { carrying, mark, statementsOpened } from "./cited.ts";
 import { approve, prepare, readAs, send } from "./saying.ts";
-import { opened, world } from "./world.ts";
+import { filingsOf, opened, world } from "./world.ts";
 
 const ENDED = "2026-04-01";
 /** Has a policy that only the other project may see repeal a norm, a month before the acts here; and answers that policy
@@ -112,5 +113,55 @@ export const Cases = casesObject({
       await repealedUnseen(w, "Order 3", rule.by.norm);
       assert.deepEqual(await both(), [[one.norm], [rule.norm]]);
       assert.deepEqual([await told(w, naming, "bo"), await told(w, citing, "bo")], [[], []]);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a packet for counsel is told it of the rules it names, and of those that a blank of its briefing speaks of for its action":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w, { outcome: "compliant" });
+      const action = await opened(w, one.office, carrying(one, "followed"));
+      const [rule] = [{ determination: one.determination, norm: one.norm as NormId, portion: null }];
+      const asked = async (who: Who, ...[rules, ...blanks]: [readonly (typeof rule)[], ...BlankName[]]) =>
+        rulesToldOtherwise(filingsOf(w), await w.as(who), rules, action, blanks).map(({ norm }) => norm);
+      assert.deepEqual(await asked("ann", [rule], "statement", "norms"), []);
+      await repealedUnseen(w, "Order 4", one.norm);
+      for (const [rules, ...blanks] of [
+        [[rule]],
+        [[], "statement"],
+        [[], "norms"],
+        [[rule], "statement", "norms"],
+      ] as const)
+        assert.deepEqual(
+          [await asked("ann", rules, ...blanks), await asked("bo", rules, ...blanks)],
+          [[one.norm], []],
+          `${rules.length} ${blanks}`,
+        );
+      assert.deepEqual(await asked("ann", [], "laws"), []);
+    },
+
+  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a paper limited to another project that gives the act another day counts where the rule stood otherwise on it, for a member who sees that paper":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const rests = [{ on: { determination: one.determination }, as: "rests_on" }] as never;
+      const action = await opened(w, one.office, { rests });
+      const { text } = await prepare(w, action, "We write about {{norms}}.");
+      const dated = async (words: string, day: string) => {
+        const { document } = await bring(w, words, { limitedTo: [DUES] });
+        const passage = { document, extent: paragraph(0) };
+        const its = { value: day, precision: "day", zone: "America/Halifax" };
+        const fact = await w.done("ann", askForDate, { passage, kind: "meeting", value: its, method: "read" } as never);
+        await w.done("ann", attest, { event: one.event, attestation: { datedFact: fact.id, passage } } as never);
+      };
+      const both = async () =>
+        [await told(w, text), await told(w, text, "bo")].map((all) => all.map(({ norm }) => norm));
+      await dated("Signed on 2 May 2026.", "2026-05-02");
+      assert.deepEqual(await both(), [[], []], "a day on which the rule stood alike");
+      // The rule began in May 2019.
+      await dated("Signed on 3 June 2018.", "2018-06-03");
+      assert.deepEqual(await both(), [[one.norm], []]);
     },
 });

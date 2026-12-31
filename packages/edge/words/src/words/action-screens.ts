@@ -1086,7 +1086,7 @@ export const ACTION_SCREEN_WORDS = {
     protected: true,
   },
   "screen.send.rule-otherwise-says": {
-    en: "It is about whether the rule was in force on the day, or bound the office. The letter goes by what everyone in that project may see, and says nothing of this. Only members who may see it are told here, and no record is made of that. Words of your own about it could point to where it came from. This alone doesn't stop you from approving the letter or sending it.",
+    en: "It is about whether the rule was in force on the day of the act or bound the office, or about which day that was. The letter goes by what everyone in that project may see, and says nothing of this. Only members who may see it are told here, and no record is made of that. Words of your own about it could point to where it came from. This alone doesn't stop you from approving the letter or sending it.",
     protected: true,
   },
   "screen.send.say-of-it": { en: "Say more of it" },
@@ -1492,6 +1492,14 @@ export const ACTION_SCREEN_WORDS = {
   "screen.brief-counsel.rule-open": { en: "Read its words" },
   "screen.brief-counsel.rule-open-means": {
     en: "Shows the passages of the rule that this packet relies on, or closes them.",
+  },
+  "screen.brief-counsel.rule-otherwise": {
+    en: "Something that you may see, and not everyone in the project that looked into the act may, disagrees with this packet about a rule, or leaves it in doubt:",
+    protected: true,
+  },
+  "screen.brief-counsel.rule-otherwise-says": {
+    en: "It is about whether the rule was in force on the day of the act or bound the office, or about which day that was. The packet goes by what everyone in that project may see. Neither it nor its file says what disagrees. Only members who may see it are told here, and no record is made of that. Words of your own about it could point to where it came from. This alone doesn't stop you from taking the file out or writing the next version.",
+    protected: true,
   },
   "screen.brief-counsel.rules": { en: "The rules" },
   "screen.brief-counsel.rules-none": { en: "It names no rule." },

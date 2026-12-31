@@ -952,11 +952,13 @@ export const stoodFor: (
     })
   | null = above.stoodFor;
 
-/** Takes the handle, a call's context, a rule or a portion of it beside an office in a project, and the days of the acts
- *  that are judged by it; and returns whether, on one of those days, what the call sees tells otherwise than the project's
- *  own papers how the rule stood: whether it was in force, this version of it and not another, or overridden, and whether
- *  it bound the office. Where these papers leave that open nothing is told otherwise; where they don't, it is also where
- *  the call sees something that only leaves it open. The project's own papers are what is limited to nobody, or to it.
+/** Takes the handle, a call's context, a rule or a portion of it beside an office in a project, and the events of the acts
+ *  that are judged by it; and returns whether, on one of an act's days there (`actsHere`), what the call sees tells
+ *  otherwise than the project's own papers how the rule stood: whether it was in force, this version of it and not
+ *  another, or overridden, and whether it bound the office; or whether a paper that the call sees gives the act another
+ *  day, on which the rule stood, by what the call sees, otherwise than on each of the project's. Where these papers leave
+ *  that open, or the act's day, nothing is told otherwise; where they don't, it is also where the call sees something that
+ *  only leaves it open. The project's own papers are what is limited to nobody, or to it.
  *  It turns on nothing that the call may not see, so whoever asks for a caller tells them nothing of what is hidden from
  *  them; and it is asked for one who sees all that the project does, since to another a paper that they lack would read as
  *  one that says otherwise. With the whole record's own context it is told whether anything at all says otherwise, for
@@ -967,7 +969,7 @@ export const isRuleToldOtherwise: (
   answers: NormAnswers,
   ctx: CallContext,
   rule: Pick<ActAndNormRead, "project" | "norm" | "portion" | "office">,
-  acts: readonly NonNullable<ActDated["days"]>[],
+  events: readonly Id<string>[],
 ) => boolean = isRuleToldOtherwiseImpl;
 
 /** Civicsmith's statement of one norm and one act, with all it was worked out from, by the record's own ids: its list;
