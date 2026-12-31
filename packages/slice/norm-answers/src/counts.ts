@@ -42,8 +42,18 @@ export const allCount = (
   project: string,
   documents: readonly string[],
 ): boolean =>
-  documents.every((document) => isOf(state, within, project, document)) &&
-  documents.every((document) => state.mayGo?.(idOf(document)) !== false);
+  documents.every((document) => isOf(state, within, project, document)) && documents.every((document) => state.mayGo?.(idOf(document)) !== false);
+/** The sight of a project itself, which is no caller's: what is limited to nobody, or to this project. It stays the
+ *  scheduler's call, since of a text kept inside the team only that call and a member's own are told of the portions, the
+ *  overrides and what says that it was known to be in force. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const ownSight = ({ given }: State, project: string): CallContext =>
+  ({
+    ...given.whole(),
+    sight: { projects: [project as Id<string>], skeleton: [], administers: false },
+  }) as unknown as CallContext;
+
 /** Whether whoever sees a project may be told of each of these, a document or a norm: it is open to every member, or
  *  limited to that project alone. A member who sees one of the projects that a thing is limited to sees it; but the
  *  assistant sees none that is limited to its own project and to another whose material is kept from AI, which may come to
