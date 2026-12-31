@@ -65,6 +65,7 @@ import {
   stepsOf,
   successesOf,
 } from "@civicsmith/world-actions";
+import { answersOf } from "@civicsmith/world-determinations";
 import { FOLLOWING_FAMILY_FORGETTERS, startFollowingFamily } from "@civicsmith/world-following";
 import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
@@ -239,6 +240,7 @@ export const plansOf = starter("slice-plans", (w) => {
       ...gives,
       ...ownOf(w, FILINGS_PACKAGE, { types: FILINGS_TYPES, work: [FILINGS_WORK], items: FILINGS_ITEMS }),
       templates,
+      answers: answersOf(w),
       publication: publicationOf(w),
       importing: importingOf(w),
       publicRead: {} as never,

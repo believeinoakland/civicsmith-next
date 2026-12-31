@@ -267,6 +267,7 @@ import * as rebuilt from "./src/rebuild.ts";
 import { normAnswersResting as restingImpl } from "./src/resting.ts";
 import { startNormAnswers as startImpl } from "./src/start.ts";
 import { normStatement as statementImpl } from "./src/statement.ts";
+import { isRuleToldOtherwise as isRuleToldOtherwiseImpl } from "./src/told-otherwise.ts";
 
 // ---- binding ----
 
@@ -949,6 +950,24 @@ export const stoodFor: (
       };
     })
   | null = above.stoodFor;
+
+/** Takes the handle, a call's context, a rule or a portion of it beside an office in a project, and the days of the acts
+ *  that are judged by it; and returns whether, on one of those days, what the call sees tells otherwise than the project's
+ *  own papers how the rule stood: whether it was in force, this version of it and not another, or overridden, and whether
+ *  it bound the office. Where these papers leave that open nothing is told otherwise; where they don't, it is also where
+ *  the call sees something that only leaves it open. The project's own papers are what is limited to nobody, or to it.
+ *  It turns on nothing that the call may not see, so whoever asks for a caller tells them nothing of what is hidden from
+ *  them; and it is asked for one who sees all that the project does, since to another a paper that they lack would read as
+ *  one that says otherwise. With the whole record's own context it is told whether anything at all says otherwise, for
+ *  nobody. Which day it is, and what tells it, is told to nobody. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+export const isRuleToldOtherwise: (
+  answers: NormAnswers,
+  ctx: CallContext,
+  rule: Pick<ActAndNormRead, "project" | "norm" | "portion" | "office">,
+  acts: readonly NonNullable<ActDated["days"]>[],
+) => boolean = isRuleToldOtherwiseImpl;
 
 /** Civicsmith's statement of one norm and one act, with all it was worked out from, by the record's own ids: its list;
  *  the place it was read by, with the digest of its profile; the passages that give the act's days (`actShownBy`), and

@@ -321,6 +321,7 @@ import type {
   LitigationHoldUnknown,
   RemovedUnderHoldSource,
 } from "@civicsmith/slice-litigation-holds";
+import type { NormAnswers } from "@civicsmith/slice-norm-answers";
 import type { NotOwnHidden, OwnWordsChecker } from "@civicsmith/slice-project-journal";
 import type { DemandKindReader, ProjectStances, WordsGone } from "@civicsmith/slice-project-stances";
 import type { StakeUnread } from "@civicsmith/slice-projects";
@@ -432,6 +433,7 @@ export type FilingsStart = {
   readonly dates: ActionDates;
   readonly holds: LitigationHolds;
   readonly determinations: Determinations;
+  readonly answers: NormAnswers;
   readonly sources?: Sources;
   readonly effects: BreachEffects;
   readonly stances: ProjectStances;
@@ -1067,8 +1069,13 @@ export type ApproveRefused =
   | BlankOpen
   | AnswerDayMissing
   | StakeUnread;
+/** A rule that a text states or names, and how it is cited. */
+export type RuleOtherwise = { readonly norm: NormId; readonly portion: PortionPath | null; readonly citedAs: string };
 /** Takes a text, and answers every code by which approving its latest version would be refused now, with the sentences
- *  and the blanks each is about, in the order and by the very judge by which `approveText` refuses. */
+ *  and the blanks each is about, in the order and by the very judge by which `approveText` refuses; and `otherwise`, each
+ *  rule it speaks of whose standing on the act's day something tells otherwise that the caller may see and not everyone in
+ *  the project. It refuses nothing, is recorded nowhere, and is told by the caller's own sight to one who may approve the
+ *  text: to anybody else, and of what the caller may not see, it is empty. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 export const beforeApproving: Op<
   { readonly text: string },
@@ -1078,6 +1085,7 @@ export const beforeApproving: Op<
       readonly sentences: readonly string[];
       readonly blanks: readonly BlankName[];
     }[];
+    readonly otherwise: readonly RuleOtherwise[];
   },
   ArgumentsMalformed | TextUnknown,
   "look"

@@ -53,6 +53,7 @@ import {
   stepsOf,
   successesOf,
 } from "@civicsmith/world-actions";
+import { answersOf } from "@civicsmith/world-determinations";
 import { publicReadOf } from "@civicsmith/world-drafts";
 import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 
@@ -202,7 +203,7 @@ export const filingsOf = starter("slice-filings", (w) => {
         const says = stakes.get(project);
         return w.here.projects.has(project) ? ({ stake: says ?? null, since: null } as never) : null;
       },
-      ...{ cover: w.authority.cover, effects: breachEffectsOf(w) },
+      ...{ cover: w.authority.cover, effects: breachEffectsOf(w), answers: answersOf(w) },
     }),
   );
 });

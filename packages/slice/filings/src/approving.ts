@@ -23,6 +23,7 @@ import { actOnText, Eyes, placeRefused, textSeen } from "./sight.ts";
 import { digestsTold, sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
 import { notCurrent, placedIn } from "./statement.ts";
+import { rulesOtherwise } from "./told-otherwise.ts";
 import { accept, asJson, blanksIn, fingerprintOf, must, refuse, spelled, utf8 } from "./values.ts";
 import { LONG, wordingOf } from "./wording.ts";
 import { keepApproval, keepSending, keepSignature, keepTakenBack, knowAgain } from "./write.ts";
@@ -125,6 +126,7 @@ export async function beforeApprovingRun(state: State, ctx: CallContext, args: A
     const first = place === null || place === "not_a_session" ? [] : [{ code: place, sentences: [], blanks: [] }];
     return accept({
       refusedFor: [...first, ...refusals.map(({ code, sentences, blanks }) => ({ code, sentences, blanks }))],
+      otherwise: rulesOtherwise(state, ctx, latestOf(state, text)),
     });
   }
 }

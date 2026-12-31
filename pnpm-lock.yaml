@@ -11256,6 +11256,9 @@ importers:
       '@civicsmith/world-contradiction':
         specifier: workspace:*
         version: link:../../../tools/world-contradiction
+      '@civicsmith/world-determinations':
+        specifier: workspace:*
+        version: link:../../../tools/world-determinations
       '@civicsmith/world-following':
         specifier: workspace:*
         version: link:../../../tools/world-following
