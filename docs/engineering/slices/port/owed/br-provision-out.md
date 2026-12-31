@@ -12,7 +12,7 @@
 - `substrate/norms` `HeldPortion`, `portionsOf`, `portionOf`, `InForceReason`, `withdrawFact`, `holdPortion`, `endOn` -> none: every package that lists portions leaves out those withdrawn in this change; one that asks for a portion is answered as of one not held, and one that asks whether it was in force, that this isn't known.
 - `substrate/norms` `forcesOf` -> none: a force withdrawn with its portion is told to whoever sees that portion; every reader takes what it is given.
 - `substrate/norms` `withdrawnPapers` -> none: a new read; `substrate/norm-binding`, `substrate/obligations`, `substrate/analysis` and `slice/norm-answers` ask it in this change.
-- `substrate/norms` `InForceAsk`, `inForce`, `versionInForce`, `overridesAt`, `endOn` -> none: `uncounted` passes over a later version, a correction, an override, a known-through record and the date of a codifier's copy too. `slice/case-checks` and `slice/norm-answers`, which alone give it, name them by `mayEndBy` in this change.
+- `substrate/norms` `InForceAsk`, `inForce`, `versionInForce`, `overridesAt`, `endOn` -> none: `uncounted` passes over a later version, a correction, an override, a known-through record and the date of a codifier's copy too. `slice/case-checks` and `slice/norm-answers`, which alone give it, name them by `mayEndBy` in this change, and the known-through records by themselves.
 - `substrate/norms` `versionsBeside` -> none: a new read, for `mayEndBy`.
 - `substrate/norms` * -> none: comments.
 - `substrate/norm-binding` `mayEndBy`, `MayEnd`, `bindsWithout` -> none: the same; the last argument of `bindsWithout` may be left out.

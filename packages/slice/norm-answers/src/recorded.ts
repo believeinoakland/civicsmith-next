@@ -6,7 +6,7 @@ import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture"
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { bindingTurnsOn, bindsWithout, bodiesAbove, mayEndBy } from "@civicsmith/substrate-norm-binding";
+import { adoptionsOf, bindingTurnsOn, bindsWithout, bodiesAbove, mayEndBy } from "@civicsmith/substrate-norm-binding";
 import {
   endOn,
   inForce,
@@ -21,6 +21,7 @@ import {
   relationsAt,
   takenBack,
   versionInForce,
+  versionsBeside,
   withdrawnPapers,
 } from "@civicsmith/substrate-norms";
 import {
@@ -42,6 +43,9 @@ const named = (what: string, of: JsonValue): string => `${what} ${canonicalJson(
 
 export const normHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("declared", norm), () => normOf(state.given.norms, state.given.whole(), norm));
+/** Whether a sight sees a norm at all. */
+export const seenAs = (state: State, sight: CallContext, norm: NormId): boolean =>
+  normOf(state.given.norms, sight, norm).ok;
 export const portionHeld = (state: State, norm: NormId, path: PortionPath) =>
   onceHeld(state, named("portion", [norm, path]), () => portionOf(state.given.norms, state.given.whole(), norm, path));
 export const portionsHeld = (state: State, norm: NormId) =>
@@ -59,6 +63,12 @@ export const relatedHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("related", norm), () =>
     relationsAt(state.given.norms, state.given.whole(), norm, "referential"),
   );
+/** The other versions of a norm, and each that it supersedes or that supersedes it, step after step. */
+export const versionsHeld = (state: State, norm: NormId): readonly NormId[] =>
+  onceHeld(state, named("versions", norm), () => {
+    const read = versionsBeside(state.given.norms, state.given.whole(), norm);
+    return read.ok ? read.value : [];
+  });
 export const knownHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("known through", norm), () => knownThroughOf(state.given.norms, state.given.whole(), norm));
 
@@ -98,6 +108,8 @@ export const endHeld = (state: State, { norm, path, date, asRule = false }: OnDa
   onceHeld(state, named("ended", [norm, path, date, asRule, among(uncounted)]), () =>
     endOn(state.given.norms, state.given.whole(), { norm, path, date, asRule, uncounted }),
   );
+/** An override and a relation are listed by their owner whether or not they bear on the day asked. */
+export const ANY_DAY = "2000-01-01";
 /** The overrides that reach a portion, or may; for `null`, those of every portion. */
 export const overridesHeld = (state: State, { norm, path, date }: Omit<OnDay, "asRule">, uncounted = COUNTED) =>
   onceHeld(state, named("overrides", [norm, path, date, among(uncounted)]), () =>
@@ -106,6 +118,12 @@ export const overridesHeld = (state: State, { norm, path, date }: Omit<OnDay, "a
 
 // ---- whom it binds ----
 
+/** The standing adoptions of a norm, by whichever body. */
+export const adoptionsHeld = (state: State, norm: NormId) =>
+  onceHeld(state, named("adopted", norm), () => {
+    const read = adoptionsOf(state.given.bindings, state.given.whole(), norm);
+    return read.ok ? read.value.map(({ adoption }) => adoption) : [];
+  });
 /** Every body that a line leads to from an office, whatever its days, with the lines on every way there. */
 const aboveHeld = (state: State, office: EntityId) =>
   onceHeld(state, named("above", office), () => {

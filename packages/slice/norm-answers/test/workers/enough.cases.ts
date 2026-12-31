@@ -67,7 +67,7 @@ export const Cases = casesObject({
       const norm = await rule("Harbour rules 15", { end: stated("2027-12-31", ends) });
       await w.done("ann", recordKnownThrough, { norm, through: "2026-06-01", source: first(letter), reason });
       assert.deepEqual([inForce(norm), inForce(norm, letter), inForce(norm, ends)], [YES, YES, YES]);
-      assert.equal(inForce(norm, ends, letter)?.reads, "not_known");
+      assert.deepEqual(inForce(norm, ends, letter), open("boundNotStated"), "as though nobody had recorded either");
 
       // Both captures are of after the act, so that they leave it open whether the rule had begun by then.
       const [older, newer] = [
