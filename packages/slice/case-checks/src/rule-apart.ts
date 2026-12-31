@@ -11,9 +11,9 @@ import type { RuleToldOtherwise, RuleUnshown } from "@civicsmith/slice-case-chec
 import type { CarriedSide, CaseDocument } from "@civicsmith/slice-case-document";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { binds, daysToAsk } from "@civicsmith/substrate-norm-binding";
+import { daysToAsk } from "@civicsmith/substrate-norm-binding";
 import { inForce, inForceTurns, type NormId } from "@civicsmith/substrate-norms";
-import { type Ask, answerOf, type On, turnsOn } from "./bound.ts";
+import { type Ask, boundTo, type On, turnsOn } from "./bound.ts";
 import type { ChainMade } from "./chain.ts";
 import { lawApartStated } from "./conflicts.ts";
 import type { At } from "./legs.ts";
@@ -30,10 +30,9 @@ export type MeasuredLeg = At & Rule & { readonly on: On };
 
 /** How a rule stands to a sight on a day, each `null` where that isn't known. */
 type Stood = { readonly force: "in_force" | "overridden" | "not_in_force" | null; readonly binds: string | null };
-function stoodTo({ given }: State, sight: CallContext, { norm, path, body }: Rule, date: string): Stood {
-  const force = inForce(given.norms, sight, { norm, path, date, asRule: path === null });
-  const bound = binds(given.bindings, sight, { norm, path, body, date });
-  const answer = bound.ok ? answerOf(bound.value, true) : "undetermined";
+function stoodTo(state: State, sight: CallContext, { norm, path, body }: Rule, date: string): Stood {
+  const force = inForce(state.given.norms, sight, { norm, path, date, asRule: path === null });
+  const answer = boundTo(state, sight, { norm, path, body, date }, true);
   return { force: force.ok ? forceOf(force.value, norm) : null, binds: answer === "undetermined" ? null : answer };
 }
 /** Of a day on which another version was in force this one wasn't. */
