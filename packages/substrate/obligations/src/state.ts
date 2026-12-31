@@ -43,6 +43,7 @@ import type {
   ObligationsStart,
   OccurrenceEvidence,
   ProceedingReader,
+  TextReader,
   TriggerSource,
 } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
@@ -57,6 +58,7 @@ export type Slots = {
   readonly triggers: Map<string, TriggerSource>;
   proceedings: ProceedingReader | null;
   hypothesis: HypothesisTest | null;
+  texts: TextReader | null;
 };
 
 /** The names `kernel/dimension` gave obligations' kinds. */
@@ -95,6 +97,7 @@ export class ObligationsState {
     triggers: new Map(),
     proceedings: null,
     hypothesis: null,
+    texts: null,
   };
 
   constructor(given: ObligationsStart) {

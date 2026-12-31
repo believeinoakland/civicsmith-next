@@ -219,11 +219,12 @@ function match(view: FindInView, given: Found, one: Match, names: ReadonlyMap<st
       ...(held === undefined ? [] : standsSo(held)),
       recordedThere(one),
       one.recordedMore ? said("screen.find-in.recorded-more") : null,
-      ...done.flatMap(({ key, doing, other }) =>
+      ...done.flatMap(({ key, doing, inText }) =>
         key === one.key
           ? [
               strong(said(doing === "cite" ? "screen.find.cited" : "screen.find-in.recorded-now")),
-              ...(other ? [said("screen.find-in.dated-other")] : []),
+              ...(inText === false ? [said("screen.subject.day-not-found")] : []),
+              ...(inText === null ? [undetermined(said("screen.subject.day-untold"))] : []),
             ]
           : [],
       ),
@@ -267,8 +268,12 @@ function matches(view: FindInView, given: Found, all: readonly Match[], names: R
     surface(all.slice(0, at + 1)),
     layout(
       "box",
-      recording[open.doing].form(view, one, held, (other = false) =>
-        remember({ open: null, settledBy: null, done: [...done, { key: one.key, doing: open.doing, other }] }),
+      recording[open.doing].form(view, one, held, (inText) =>
+        remember({
+          open: null,
+          settledBy: null,
+          done: [...done, { key: one.key, doing: open.doing, ...(inText !== undefined && { inText }) }],
+        }),
       ),
     ),
     surface(all.slice(at + 1)),

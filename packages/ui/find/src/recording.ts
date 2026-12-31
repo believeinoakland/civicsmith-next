@@ -22,8 +22,9 @@ import { type Doing, type FindInView, type Match, tableAt, tableKey } from "./fi
 import { OPS } from "./ops.ts";
 import { asked, cited, isProject, orNull, questionField, roleField, type Told } from "./parts.ts";
 
-/** What is called once a match is recorded, with whether the date that was kept is another than was read there. */
-type Done = (other?: boolean) => void;
+/** What is called once a match is recorded; of a date, with whether the passage was found to give that day, `null` where
+ *  that can't be told. */
+type Done = (inText?: boolean | null) => void;
 /** An act that records a match: its op, by which it is offered at all, and the form for it. */
 type Recording = {
   readonly op: { readonly name: string };
@@ -119,12 +120,6 @@ const person: Recording = {
 
 // ---- a date the document states ----
 
-/** Whether a date that was kept is not the one read in its passage: neither that day nor a month or a year it is in. */
-export const isOther = (kept: unknown, read: string | null): boolean => {
-  const value = typeof kept === "string" ? kept : (kept as { readonly value?: unknown } | null)?.value;
-  return read !== null && typeof value === "string" && !read.startsWith(value) && !value.startsWith(read);
-};
-
 const DATED_FACTS = [
   "meeting",
   "adopted",
@@ -174,8 +169,7 @@ const dateStated: Recording = {
               facts: [{ passage: passageOf(match), kind, value, method: "typed", grade: held?.grade.letter ?? null }],
             };
           },
-          // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
-          then: ({ written }) => done(read.as === "date" && written.some((fact) => isOther(fact.value, read.date))),
+          then: ({ written: [fact] }) => done(fact?.inText),
         }),
       ),
     );

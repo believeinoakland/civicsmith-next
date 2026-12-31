@@ -16,7 +16,7 @@ import type {
   RuleProposal,
   Withdrawal,
 } from "../contract.ts";
-import { type Behind, behindOf, contractTexts } from "./behind.ts";
+import { type Behind, behindOf, clauseInText, contractTexts } from "./behind.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { OBLIGATION_ID, parseDeclare, parseFromRule, parseRevise, parseWithdraw } from "./declare.ts";
 import { tell } from "./feed.ts";
@@ -138,6 +138,9 @@ const readFor = (
     ({ document }) => document,
   );
 
+/** The clause a member names as they adopt, and whether the source's text holds it (`clauseInText`). */
+export type ClauseNamed = { readonly clause: string; readonly inText: boolean | null };
+
 /** Holds an obligation, adopted by the caller with the clause named, as version 1, in the transaction given; or refuses,
  *  where something it rests on went since it was judged. */
 export function holdObligation(
@@ -145,7 +148,7 @@ export function holdObligation(
   tx: Transaction,
   ctx: CallContext,
   { fields, texts, passagesUndetermined }: Judged,
-  clause: string,
+  { clause, inText }: ClauseNamed,
   from: FromProposal | null,
 ): Outcome<ObligationId, FieldCode> {
   const gone = judgeStanding(state, ctx, fields);
@@ -155,7 +158,7 @@ export function holdObligation(
   const at = state.nowOf(readFor({ fields, passagesUndetermined }, behind));
   runIn(
     tx,
-    sql`INSERT INTO ${OBLIGATION} (id, version, modality, obligor, obligee, enforcer, matter, commits_to, adopted_by, adopted_at, clause, proposal, proposed_by, proposed_machine, proposed_why, behind) VALUES (${id}, 1, ${fields.modality}, ${fields.obligor}, ${fields.obligee}, ${fields.enforcer}, ${matterKey(fields.matter)}, ${fields.commitsTo}, ${ctx.caller}, ${at}, ${clause}, ${from?.id ?? null}, ${from?.by ?? null}, ${from === null ? null : from.machine ? 1 : 0}, ${from?.why ?? null}, ${canonical(behind)})`,
+    sql`INSERT INTO ${OBLIGATION} (id, version, modality, obligor, obligee, enforcer, matter, commits_to, adopted_by, adopted_at, clause, in_text, proposal, proposed_by, proposed_machine, proposed_why, behind) VALUES (${id}, 1, ${fields.modality}, ${fields.obligor}, ${fields.obligee}, ${fields.enforcer}, ${matterKey(fields.matter)}, ${fields.commitsTo}, ${ctx.caller}, ${at}, ${clause}, ${inText === null ? null : Number(inText)}, ${from?.id ?? null}, ${from?.by ?? null}, ${from === null ? null : from.machine ? 1 : 0}, ${from?.why ?? null}, ${canonical(behind)})`,
   );
   must(
     append(tx, VERSION, {
@@ -193,8 +196,9 @@ export async function declareRun(
   if (clause === null) return refuse("text_malformed", textTold("clause_named", args.value.clause));
   const judged = await judgeForWrite(state, ctx, args.value.fields, [clause]);
   if (!judged.ok) return judged;
+  const named = { clause, inText: await clauseInText(state, ctx, judged.value.fields, clause) };
   if (judged.value.gaveWay()) return declareRun(state, ctx, given);
-  const held = inTransaction(state, ctx, (tx) => holdObligation(state, tx, ctx, judged.value, clause, null));
+  const held = inTransaction(state, ctx, (tx) => holdObligation(state, tx, ctx, judged.value, named, null));
   if (!held.ok) return held;
   return accept({ obligation: held.value, version: 1 as const, removed: judged.value.removed });
 }

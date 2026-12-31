@@ -433,7 +433,12 @@ export function obligationView(
     fields: focusSeen(ctx, fields),
     versions: held.versions.map((one) => versionSeen(state, ctx, one)),
     passagesRemoved: passagesRemoved(state, ctx, held),
-    adoption: { by: text(row.adopted_by) as Actor, at: text(row.adopted_at) as Instant, clause: text(row.clause) },
+    adoption: {
+      by: text(row.adopted_by) as Actor,
+      at: text(row.adopted_at) as Instant,
+      clause: text(row.clause),
+      inText: row.in_text === null ? null : Number(row.in_text) === 1,
+    },
     proposedBy: proposed,
     withdrawn: withdrawalOf(row),
     inForce: inForceOn(state, ctx, fields, day, period),

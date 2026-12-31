@@ -151,7 +151,11 @@ export const Cases = casesObject({
         `${n.citation} ${path}: each is told`,
       );
     }
-    assert.deepEqual(days(w, open), ["2023-01-01", "2024-05-01", "2024-08-01"], "both known-through records, in order");
+    assert.deepEqual(
+      days(w, open),
+      ["2023-01-01", "2023-01-02", "2024-05-01", "2024-08-01"],
+      "the day it starts, told apart from those after it, and both known-through records, in order",
+    );
   },
 
   // canon:84kats — An imprecise date is held as a band, graded, and never guessed

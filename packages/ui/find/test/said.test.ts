@@ -7,7 +7,6 @@ import { explore } from "../src/explore.ts";
 import { find } from "../src/find.ts";
 import { findIn } from "../src/find-in.ts";
 import { laneNamed } from "../src/parts.ts";
-import { isOther } from "../src/recording.ts";
 
 const AT = "2026-10-04T16:12:00.000Z";
 const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
@@ -37,10 +36,10 @@ function drawn<R, M>(screen: Screen<R, M>, { memory, readings = {}, subject = nu
 
 const WHOLE = { in: "whole", widenedFrom: null };
 const place = { kind: "pdf-page", ref: "page 1", page: 0 };
-const foundIn = (kind: string, cameOut: string, over: object = {}) =>
+const foundIn = (kind: string, cameOut: string, over: object = {}, memory: object = {}) =>
   drawn(findIn, {
     subject: "INFO-1",
-    memory: { asked: { kinds: [kind], term: null } },
+    memory: { asked: { kinds: [kind], term: null }, ...memory },
     readings: {
       found: yes({
         given: {
@@ -225,8 +224,17 @@ test("a thing that isn't there to be seen is said not to be, and one with no nam
   assert.ok(from(false).says("screen.explore.not-named") && !from(false).says("screen.explore.nothing-there"));
 });
 
-test("a date that was kept is another than was read, unless it is that day or the month or year it is in", () => {
-  const read = "2026-09-14";
-  const kept = ["2026-09-15", "2026-09-14", "2026-09", "2026", "2025"].map((value) => isOther({ value }, read));
-  assert.deepEqual([...kept, isOther({ value: read }, null)], [true, false, false, false, true, false]);
+// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
+test("of a date just recorded it is said where the passage wasn't found to give it, or where that can't be told", () => {
+  const read = { as: "date", date: "2026-09-14" };
+  const match = {
+    ...{ key: "d", kind: "dates", document: "INFO-1", place, words: "14 September 2026", part: "body" },
+    ...{ says: "document", hidden: false, machineRead: false, read, row: null, recorded: [], recordedMore: false },
+  };
+  const recorded = (inText: boolean | null) =>
+    foundIn("dates", "found", { matches: [match] }, { done: [{ key: "d", doing: "dated", inText }] });
+  assert.ok(recorded(false).says("screen.subject.day-not-found"));
+  assert.ok(recorded(null).says("screen.subject.day-untold"));
+  const given = recorded(true);
+  assert.ok(given.says("screen.find-in.recorded-now") && !given.says("screen.subject.day-not-found"));
 });

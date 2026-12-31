@@ -349,7 +349,10 @@ function takeWords(state: ObligationsState, tx: Transaction, ctx: CallContext, w
   keepListNotes(state, tx, ctx, new Set([...versions, ...facts].map(({ obligation }) => text(obligation))));
   const listed = (named: readonly unknown[]) => canonicalJson([...new Set(named.map(text))]);
   const adopted = listed(versions.flatMap(({ version, obligation }) => (Number(version) === 1 ? [obligation] : [])));
-  runIn(tx, sql`UPDATE ${OBLIGATION} SET clause = '' WHERE id IN (SELECT value FROM json_each(${adopted}))`);
+  runIn(
+    tx,
+    sql`UPDATE ${OBLIGATION} SET clause = '', in_text = NULL WHERE id IN (SELECT value FROM json_each(${adopted}))`,
+  );
   for (const { obligation, version } of versions)
     runIn(
       tx,

@@ -30,6 +30,11 @@ const isBound = (read: BindingRead | null): "yes" | "no" | "unsure" =>
       ? "no"
       : "unsure";
 
+/** A norm's answer, but for the last day before the one asked on which it was known in force: that decides nothing of a
+ *  duty, and a change recorded with it would rest on its paper too. */
+const unlessLater = (answer: InForceAnswer): InForceAnswer =>
+  "boundNotStated" in answer.reason ? { ...answer, reason: { boundNotStated: answer.reason.boundNotStated } } : answer;
+
 /** What a norm answers on a day for whoever owes by it, `null` where it answers nothing. An override by a norm that they are
  *  outside of counts as none; one by a norm that isn't known to bind them displaces nothing surely, so that a duty then
  *  stands with that doubt beside it; and any other that surely displaces it does, whichever was recorded first. A duty that
@@ -48,7 +53,7 @@ export function answerFor(
   const asked = { norm, path, date, asRule: true } as const;
   const answer = (without?: NonNullable<InForceAsk["without"]>): InForceAnswer | null => {
     const read = inForce(state.norms, ctx, without === undefined ? asked : { ...asked, without });
-    return read.ok ? read.value : null;
+    return read.ok ? unlessLater(read.value) : null;
   };
   if (obligor === null) return answer();
   const bindings = new Map<NormId, BindingRead | null>();
