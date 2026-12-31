@@ -2211,6 +2211,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1348** [A certificate that an office handed to a member counts as the office's word once a second member agrees](rulings/1348.md). 31 December, Bob
 - **1349** [A litigation hold goes by what the dispute is about](rulings/1349.md). 31 December, Bob
 - **1350** [Evidence and rules wait for people's judgments, and the next AI run is on tables and editions alone](rulings/1350.md). 31 December, Bob
+- **1351** [What rests on a paper that is gone is told to whoever could see the paper as it went](rulings/1351.md). 31 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
