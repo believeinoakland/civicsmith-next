@@ -10,7 +10,7 @@ As of 31 December 2026, 18:40 UTC, by **Arch #36**, for **Arch #37**, on the sam
 
 ## To do first
 
-**The exchange with an AI goes first.** Decided so far: items [1307](rulings/1307.md), [1310](rulings/1310.md), [1311](rulings/1311.md), [1314](rulings/1314.md) to [1317](rulings/1317.md), [1325](rulings/1325.md); the design with its four trials: [`ai-exchange-design.md`](../engineering/slices/port/owed/ai-exchange-design.md), §14 to §17, the last going before the others. **Bob has before him, unanswered,** [`ai-exchange-first-jobs.md`](../engineering/slices/port/owed/ai-exchange-first-jobs.md), second draft: a rule beside a record, another account of what a claim rests on, and two editions compared go into the product first. Once he has read it, it is folded, the hold of item 1313 on the Assistant's packages can end, and the two packages of its §4 are built. Evidence for and against (11 of 20) and tables (12 of 20) wait: §17, "What follows", has the mends, to be built on the branch. A run on them needs new questions and his yes.
+**The exchange with an AI goes first.** Decided so far: items [1307](rulings/1307.md), [1310](rulings/1310.md), [1311](rulings/1311.md), [1314](rulings/1314.md) to [1317](rulings/1317.md), [1325](rulings/1325.md); the design with its four trials: [`ai-exchange-design.md`](../engineering/slices/port/owed/ai-exchange-design.md), §14 to §17, the last going before the others. **Bob has before him, unanswered,** [`ai-exchange-first-jobs.md`](../engineering/slices/port/owed/ai-exchange-first-jobs.md), second draft: a rule beside a record, another account of what a claim rests on, and two editions compared go into the product first. Once he has read it, it is folded, the hold of item 1313 on the Assistant's packages can end, and the two packages of its §4 are built. Evidence for and against (11 of 20) and tables (12 of 20) wait: §17, "What follows", has the mends, built on the branch as exchange-5 and untried. **Two questions wait for Bob** (both on `7zhxq4`, asked in chat too, 31 December, 19:14 UTC): `qp4ncvqsr`, may the three jobs be built into the product, and `qh9h8tt1y`, may the mends be tried once with 40 new questions. For a yes to the second, questions are written and checked blind as for item 1326: the writers can't start a checker of their own, so Arch starts it; each file holds ten questions; the new digests of `hard_sides` go into `SIDES_FROM`.
 
 **What is the session's and what is his:** how a task is worded to an AI is the session's (1315); tests may try other rules than the approved 24, which change once, at the end, with his yes (1316). His are the rules, the pass marks, every run that asks an AI, and whatever lets a wrong answer pass.
 
@@ -136,7 +136,7 @@ Who is at work on what, and the order: "To do first".
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Open in the viewer:** nothing. In chat: the question above.
+**Open in the viewer:** `qp4ncvqsr` and `qh9h8tt1y` ("To do first"). **Told in chat on 31 December by Arch #37:** of 1295 reading 1, of 1298 reading 5, of 1304 reading 1, of 1261 readings 19 and 21. The last and 1298's differ: one act is refused while a hold stands, the other answers that it is done and says nothing of the copy that stays; to be made one.
 
 **Only he can do:** what [`setup/README.md`](setup/README.md) asks on the new account.
 
