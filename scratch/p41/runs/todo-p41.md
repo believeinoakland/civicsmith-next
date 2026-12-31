@@ -22,3 +22,8 @@
 - 22:03 br-walk-told BUILT f6fc438f91 (n10mjx4cd n5mwcy4zt nctav6cmf; questions qxqcyc4vf, qgsnevytj; AVOIDABLE: test file asker ran twice, own wrong check). STARTED its first reader. NEXT SLOT: gatherer.
 - 22:03 PORT B #21: 1401 ON MAIN; it STOPS; Port B #22 is started by Bob, br-walk-told + walk's notices first in its prompt. If #22 isn't there once the walkers have ended, run br-walk-told's suites HERE.
 - 22:08 br-walk-told FIRST READING 1a03e3cdc3 (two weighed); Port #41 reads those three. STARTED gatherer.
+- 22:09 br-walk-told READ TO THE END 1a03e3cdc3 (last three by Port #41); opening + kept green by once; PR 1404, ci runs the suites, merge26 runs.
+- 22:15 A WALKED (33 min): 15 findings, none w1 or w2. 1404 = item 1343, next free 1344. STARTED first reader of the case's hidden-record commits (claude/br-case from 73695fbcbd).
+- 22:17 1404 ci RED once: two older cases missed by writer, reader and Port #41 (intake/sources parts.cases: ann recorded consent to a detail only cy reads; edge/words say.test: a list of values lacks detail_opened). AVOIDABLE: suites of intake/sources and edge/words, once each. Mended, pushed, merge26 again. LESSON for writers: an item kind or a sentence with a placeholder that is new goes into edge/words test/say.test.ts's list.
+- 22:19 PORT B #22 = session_01RAN5eoMw4fbEMeUfsYXoMG began: does 9c (n7dwgtf13 nbtmhyvq1; app/plane named.ts). PROMISED it: the gatherer's list by package with who mends what.
+- 22:21 GATHERED D C F G A: 112 of 119 stand, 45 notices (notices.md, summary.md); question qx2mfqym6. NEXT: split with Port B #22, br-walk-words first.

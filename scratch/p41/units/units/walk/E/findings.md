@@ -111,3 +111,40 @@
 - The page says only "Look at the list above first, so that no proceeding is entered twice." The court and the number, by which a case is one (9f155y "court, number"), are compared with nothing.
 - Picture: proc-dup.png
 - Beside it (weight 4): a party entered wrongly can't be taken back on the case's page, and nothing says that it is done on the party's page ("Withdraw this statement" there works); in the picture of connections the case is "Orrin v. City of Port Ell… / **an event**".
+
+## E20 — A court order's page says that it binds the court that made it, and nobody else (weight 1, of a court and a government)
+- `/app/standard/STD-2026-i4q3zn8sqe0zp9m9`, "Order of 16 November 2026, MC-26-0142", entered as "Decision of a court", "Order", made by Marlow County Court, in the case Orrin v. City of Port Ellery (from the case's page › Enter a decision or an order), as ann.
+- Stands there, under "Whom it binds, and until when": "An office has to follow a rule only while it is in force and binds that office. … **Made by Marlow County Court / A rule binds the body that made it, while it is in force. / Nobody else is recorded here as having adopted it**, and no law as imposing it or taking it in." And at the top: "in force: its start not stated".
+- The paper: "Nell Orrin, plaintiff, against the City of Port Ellery, defendant / ORDER, entered on 16 November 2026 / 1. **The defendant shall** file its answer to the complaint by 7 December 2026." The order binds the City, which is entered as defendant in the same case; it doesn't bind the court as a rule binds the body that adopted it. Nothing on the page says so or lets one say so: "Record that a body adopted it", "Record a law that makes it binding", "Hold it only as a benchmark for a body".
+- Should: of a decision, whom it binds by its case (its parties), or nothing where that isn't known.
+- Picture: order-held.png
+
+## E21 — The City, and a court, are refused as "outside government" (weight 1, of a government)
+- `/app/proceeding/ENT-2026-0011` › Hold an order as an obligation › the order; Who has to do it "City of Port Ellery"; "File its answer to the complaint"; paragraph 1; 2026-12-07; passage order-MC-26-0142.pdf page 1, as ann. Stands there: "Refused. This duty can't be owed by the one named. / Reason: **it is outside government**, and the public body it acts for isn't named / Check who has to do it. For somebody outside government, choose the public body they act for …". The same with "Marlow County Court" (three times made to happen).
+- The City of Port Ellery is the defendant and a government; a court is government. Cause: both are of the kind "Institution", which is how the seed entered the City, and the only kind that the form itself offers for a court: "Another organization, such as a company, a nonprofit **or a court**". Nothing on the City's page says that it is held as something outside government, nothing tells the member that this is the cause, and the kind of an entry can't be changed: I had to enter the City a second time, as "Town of Port Ellery", "A public body", so that the defendant and the one who owes are now two entries.
+- Should: say what is so ("It is entered as an organization, not as a public body"), with a way to put it right; and a court entered as what it is.
+- Picture: obl-outside.png
+
+## E22 — A day that the order doesn't give is taken as "Stated in" it, and an office reads "Overdue" by it (weight 3 by a slip of the member's; to judge as 1, since it is said of a government)
+- Same form: paragraph 2, day 2026-12-28, passage order-MC-26-0142.pdf page 1. The paper: "2. The defendant shall give the plaintiff its notices of closing for 2026 by **18 December 2026**." Taken without a word. The case then says "December 28, 2026 · Overdue", and `/app/due-date/DUT-2026-mn0sw2txii4umwii/OCC-…`: "What started it: A date, December 28, 2026 / **Stated in order-MC-26-0142.pdf, page 1** / **A law or an order says when this is due. Due December 28, 2026**".
+- Neither at entering nor afterward is the reader told that the passage, which is held, doesn't have that day (it has 7 December, 18 December, 21 January), and the row shows no words of the passage beside the day. The same cause as E7 and E10: what a member types is told as the document's.
+- Picture: due-order.png
+- Withdrawn afterward by "Withdraw this duty". Its page then reads "This duty was withdrawn … Withdrawn" and right beneath still "**Overdue**", under the heading "Due December 28, 2026" (due-withdrawn.png).
+
+## E23 — A decision linked to a provision is shown nowhere, and the bylaw's page says there is no link (weight 2, of a court and a bylaw)
+- `/app/proceeding/ENT-2026-0011` › Link a decision to what it interprets: the order, "Applies it", Bylaw No. 1241, part 5(a), passage of the order, a reason, as ann. "Recorded by ann". It is held (`court_applies`, set `court_link`).
+- The case's page shows nothing of it at the order; the order's page (`/app/standard/STD-2026-i4q3zn8sqe0zp9m9`) and the bylaw's (`/app/standard/STD-2026-v47a0loyujiyj0bo`) both say "**No link to another rule is recorded.**" So no way either to withdraw it, and a member who sees nothing enters it again: the second was taken too, beside the first.
+- Should: zkmsah "The member links a decision to the provision it interprets", seen from both ends.
+- Cause: `ui/subjects/src/standard.ts:203` asks `norm_relations_of` for the sets `temporal` and `referential` alone, never `court_link`, though line 1013 has words for the family "court"; `proceeding.ts` asks for no links at all.
+- Before a provision is entered on the bylaw the form says only "No part of it is held yet, and a decision is linked to a part.", with no way to where it is entered.
+- Pictures: linked-decision.png, bylaw-linked.png
+
+## E24 — The team's own action can't be linked to the case from either side (weight 2)
+- `/app/proceeding/ENT-2026-0011`, every form open: no act that links an action. "Dates" there has a lane "What we did", always empty. `/app/start-action/PROJ-…` › What it rests on: "A question or a document your team holds"; `/app/action/ACTN-…` › Change what it says: the same. As ann, owner of the actions. No screen or package cites t2x4cy.
+- Should: t2x4cy "The member links the team's own action to the proceeding" (last step of f0xh6d). Not among what the plan's section 5 names for E, which has only the team's own deadlines there.
+
+## E25 — The wizards "Build a timeline" and "Follow a proceeding" say that a button isn't there which is (weight 3)
+- As ann. "Build a timeline", steps 1 to 3, on `/app/timeline/ENT-2026-0005`: "Show me where" answers each time "**The button isn't on this page now.** Something may have to be opened or chosen first, or this act isn't one you can do." On that page stand the buttons "Record an event", "Add who took part" and "Link events", by the very words of the steps. "Follow a proceeding", steps 2 to 5, the same: on the list `/app/proceeding`, where step 1 leaves one, nothing says to open the case; on the case's page "Add a party by role", "Follow its register" and "Hold an order as an obligation" stand there, and the guide still says that they don't. Only with the form open does it find the button within it.
+- Step 5 of "Follow a proceeding" never says that the order has first to be entered among the rules ("Enter a decision or an order"), without which "Which decision or order" is an empty list.
+- Should: point at the button that opens the form. (One cause with F2 of group F.)
+- Pictures: wiz-Bui0.png to wiz-Fol4.png, wiz-party.png

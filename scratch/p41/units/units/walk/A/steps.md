@@ -34,3 +34,14 @@
 - members, Sol: expertise confirmed, what a member may do changed, deactivated, made active again (password asked). dan-leaving, dan-gone, ended-open.
 - As Ann, by the page's own requests with her password: 20 administrators' acts and reads, all "not_an_administrator"; the one-time password already spent is refused.
 - As out, by the page's own requests: a real project's id and a made-up one answered alike; handles asked for with a dead invitation or with none: refused.
+- Links by one administrator for another (a): Fay's link for Sol does nothing in a fresh browser, in Fay's own (signed out), nor while anybody is signed in; it works in Sol's, and Sol's other browser is told "Your sign-in has ended". A link made for Ben while he was no administrator does nothing in a fresh browser once he is one. reset-admin-*, older-link. Done.
+- Sign-in, out: unknown handle, wrong password, a member who has left with the right password: same words, same time (55 to 95 ms). The eleventh try is paused, for all alike, on sign-in, forgot, new-password and in a signed-in member's password question. signin-wrong, signin-paused, codes-paused. Done.
+- 1zzsb5 again (a, Ann): a question with something cited; its strength isn't shown until she says how things belong together (ann-question). e6bvy9: the way from Home to a lead (opened, not saved). In part.
+- members, Fay (a-new): invitation made and withdrawn, join link off, website key made, used by its request, withdrawn; each link then dead. members-withdrawn.
+- Wizards: "Invite a member" walked to its end; "Set up and claim" can only be read once a team is claimed, by its own words (wizard-setup, wizard-invite).
+- Phone: all 11 screens measured, nothing wider than 390.
+## Last, the outsiders
+- Gil had become an administrator in the walk, so Ann (no administrator) and somebody without an account opened the addresses instead; nothing told. Cleo and Gil as ordinary members weren't used for it.
+## Count
+19 steps: 15 done, 1 in part (e6bvy9: the ways are offered and open, no first act was saved), 3 not reached (the installer's). Screens 11 of 11 (wide, phone, wrong or empty). Wizards: Welcome a new member, Invite a member; Set up and claim read only.
+Not reached: a website verified (nothing outside answers); locking after 30 minutes and signing out after 12 hours (the clock isn't moved); a complete copy and an approved signing key (`team`: needs a key, not made here); a link by whoever holds the hosting account; a link run out after 7 days; the assistant's choices but "No".
