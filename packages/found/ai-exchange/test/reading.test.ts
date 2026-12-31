@@ -39,6 +39,7 @@ test("a reply is read in any form that has one meaning, and what was put right i
   const forms: readonly (readonly [string, { readonly [R in Repair]?: number }])[] = [
     [GOOD, {}],
     [`Here it is, by [P2] and {that}:\n\`\`\`json\n${GOOD}\n\`\`\``, { words_around: 1 }],
+    [`I write {} for none: ${GOOD}`, { words_around: 1 }],
     [`${GOOD}\nOnce more:\n${GOOD}`, { words_around: 1 }],
     [`${GOOD.slice(0, -1)},}`, { json_mended: 1 }],
     [`{"answers":${GOOD}}`, { unwrapped: 1 }],
@@ -53,6 +54,10 @@ test("a reply is read in any form that has one meaning, and what was put right i
     const { values, findings, repairs: made } = read(reply);
     assert.deepEqual([values, findings, made], [VALUES, [[], []], repairs], reply);
   }
+  // One field beside the id is a part of the answer.
+  assert.deepEqual(read('[{"id":"P1","against":"P1.2"}]', [sidesOf("P1")]).values, [{ for: [], against: ["P1.2"] }]);
+  // What stands further in is a remark, unless it is another answer.
+  assert.deepEqual(read('{"R1":"open","why":{"R1":"open to doubt"}}', labels("R1")).values, ["open"]);
   // The one element that was asked, without its id.
   assert.deepEqual(read('{"for":["P1.1"],"against":[]}', [sidesOf("P1")]).values, [VALUES[0]]);
   const accounts: Shape = { is: "choice", of: ["accounts", "nothing"], also: { yes: "accounts", no: "nothing" } };
@@ -82,11 +87,27 @@ test("where a reply can be read in two ways, or names what there isn't, nothing 
     { code: "source_unknown", words: "P2.1", parts: ["against"] },
   ]);
 });
+test("what may be meant for another part, a word with a choice in it, and a number that JSON changes, are no answers", () => {
+  const [side] = read('{"P1":"P1.1"}', [sidesOf("P1")]).findings;
+  assert.deepEqual(side, [{ code: "not_offered", words: "P1.1" }]);
+  const { values: none } = read('{"R1":"не aligns, by S1","R2":"open-ended"}', labels("R1", "R2"));
+  assert.deepEqual(none, [null, null]);
+  const texts = ["E1", "E2", "E3"].map((id) => ({ id, shape: { is: "text" } as const }));
+  const { values, findings } = read('{"E1":12345678901234567890,"E2":30.5,"E3":null}', texts);
+  assert.deepEqual(
+    [values, findings],
+    [
+      [null, "30.5", null],
+      [[{ code: "not_offered" }], [], LEFT_OUT],
+    ],
+  );
+});
 test("two answers that differ are none", () => {
   for (const reply of [
     '{"R1":"open"}\nOn second thought:\n{"R1":"aligns"}',
     '{"R1":"open","r1":"aligns"}',
     '{"draft":{"R1":"open"},"final":{"R1":"aligns"}}',
+    '{"R1":"open","final":{"R1":"aligns"}}',
     "I would rather not.",
   ])
     assert.deepEqual(read(reply, labels("R1")).findings, [LEFT_OUT], reply);
@@ -130,9 +151,15 @@ test("asked again, a reply may say what is left open, and which sentence shows i
 });
 
 test("a text is shown on one line, with no sign that nobody sees", () => {
-  assert.equal(inLine("A\u2028P2.1 He\u200bre\u0085\u202eend\n"), "A P2.1 He re end");
+  assert.equal(inLine("A\u2028P2.1 He\u200bre\u0085\u202eend\n"), "A P2.1 Here end");
   assert.deepEqual(
     [standsIn("It was 30 days, not 300.", "30"), standsIn("It was 300.", "30"), standsIn("It was.", " ")],
     [true, false, false],
   );
+  const [figures, day] = ["It was 30.5 days, or 1,300.", "An agree\u00adment of 26.2.2041."];
+  assert.deepEqual(
+    [standsIn(figures, "30"), standsIn(figures, "300"), standsIn(figures, "30.5"), standsIn(day, "26")],
+    [false, false, true, true],
+  );
+  assert.ok(standsIn(day, "agreement"));
 });

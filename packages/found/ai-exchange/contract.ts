@@ -120,10 +120,12 @@ export type Repairs = { readonly [R in Repair]?: number };
  *  - `choice`: one of `of`, as written there. `also` are other ways to say one. `null` where nothing usable came, or where none
  *    was given and `orNone` allows that. `orNone` is for a part alone: an element that is `null` has no answer.
  *  - `sentences`: numbers of sentences, each of them `known` and once. The value is always a list. `known` is asked of any text
- *    at all that a reply holds. `of` is the one document whose sentences they are, where there is one: "12" is then `P3.12`.
- *  - `text`: the AI's own words, which nothing here judges or shortens; `""` where none came, or `null` with `orNone`.
+ *    at all that a reply holds. None is a bare decimal: JSON makes 3.1 of 3.10. `of` is the one document whose sentences they
+ *    are, where there is one: "12" is then `P3.12`.
+ *  - `text`: the AI's own words, which nothing here judges or shortens; in a part `""` where none came, or `null` with
+ *    `orNone`.
  *  - `parts`: each part by its name, all of them there, each by its own shape. Where the reply gives one text in place of the
- *    parts, it is the first part's. */
+ *    parts, it is the first part's, unless it could be another's too. */
 export type Shape =
   | {
       readonly is: "choice";
@@ -204,11 +206,13 @@ export type Job = {
  *  ways add the fields of an exchange that goes back, which the reply to a `Later` isn't read for. */
 export const formOf: (elements: readonly Element[], way: Way | "first") => string = formOfImpl;
 
-/** A text on one line, as an AI is shown one: every run of white space and of control and format signs, those that nobody sees
- *  among them, is one space. So no document can begin a line of its own, or hide or turn round what it says. */
+/** A text on one line, as an AI is shown one: signs that nobody sees are left out, and every run of white space and of other
+ *  control and format signs is one space. So no document can begin a line of its own, or hide or turn round what it says. It is
+ *  for an AI and for comparing: a member is shown a source's own words. */
 export const inLine: (text: string) => string = inLineImpl;
 
-/** Whether these words stand in a sentence, both on one line, and not as a piece of a longer word or number. Never for none. */
+/** Whether these words stand in a sentence, both on one line, and not as a piece of a longer word or number, as "30" is of
+ *  "30.5". Never for none. */
 export const standsIn: (sentence: string, words: string) => boolean = standsInImpl;
 
 // ---- the exchange ----
@@ -339,9 +343,9 @@ export type Outcome = {
 // canon:tfved1 — Civicsmith's tests ask an AI through the same exchange as members' runs, and score what comes out at its end
 export const outcomeOf: (job: Job, state: State) => Outcome | null = outcomeOfImpl;
 
-/** All that may stay of an exchange once a member's run has ended: no word, no id, and not how many documents or answers there
- *  were. `codes` counts the flaws of what stands, and `repairs` everything put right in any reply. It still comes from all that
- *  the run read, so it is told only to somebody who may see all of that. */
+/** All that may stay of an exchange once a member's run has ended: no word and no id. How many documents or answers there were
+ *  isn't told, though a high count hints at it. `codes` counts the flaws of what stands, and `repairs` everything put right in
+ *  any reply. It still comes from all that the run read, so it is told only to somebody who may see all of that. */
 // canon:hrs4jx — Of a member's exchange with an AI only counts, codes, tokens and times are kept, and no words
 export type Counts = {
   readonly made: string;
