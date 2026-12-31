@@ -7,8 +7,16 @@ import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { CONTENT_PAGE_MAX, materialHeld } from "@civicsmith/slice-content";
-import type { CarriageStated, Carried, ContainerCarried, CoverUnmade, Renditions, ToCover } from "../contract.ts";
-import { askForCopy, copyOf } from "./copies.ts";
+import type {
+  CarriageStated,
+  Carried,
+  ContainerCarried,
+  CoverUnmade,
+  PhotoCopyStands,
+  Renditions,
+  ToCover,
+} from "../contract.ts";
+import { askForCopy, copyOf, makeDocketCopy } from "./copies.ts";
 import { hasText } from "./covered-text.ts";
 import { coverUnlessRegister, placesKey } from "./covering.ts";
 import {
@@ -22,7 +30,7 @@ import {
   isUsed,
   lookAt,
 } from "./kinds.ts";
-import { isMarkedSince, standsAt } from "./marks.ts";
+import { homeAreasOf, isMarkedSince, standsAt } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { RenditionsState, runIn } from "./state.ts";
 import { ARCHIVE } from "./tables.ts";
@@ -53,6 +61,8 @@ class Asked {
   readonly state: RenditionsState;
   readonly ctx: CallContext;
   readonly covers: Covers | null;
+  /** Whether it is asked for a public docket, and not for a case. */
+  readonly onDocket: boolean;
   /** What each document's file is, `null` where that can't be read now. */
   readonly kinds = new Map<string, FileIs | null>();
   /** Those whose bytes the storage holds no more. */
@@ -61,13 +71,14 @@ class Asked {
   readonly insides = new Map<string, Inside>();
   /** Why a document has no covered copy, `null` where one is waited for. */
   readonly uncovered = new Map<string, CoverUnmade | null>();
-  /** The photos whose copy the consumer was asked for. */
+  /** The photos whose copy the consumer was asked for, or, for a docket, was tried to be made. */
   readonly awaited = new Set<string>();
 
-  constructor(state: RenditionsState, ctx: CallContext, covers: Covers | null) {
+  constructor(state: RenditionsState, ctx: CallContext, covers: Covers | null, onDocket = false) {
     this.state = state;
     this.ctx = ctx;
     this.covers = covers;
+    this.onDocket = onDocket;
   }
 }
 
@@ -225,8 +236,9 @@ async function prepare(asked: Asked, document: Id<string>): Promise<void> {
   const usable = inUse(state, ctx, document);
   if (!usable.ok || isRegisterFile(state, document)) return;
   const is = await kindOf(asked, usable.value);
-  if (is === "photo" && standsAt(state, usable.value).is === "waiting") {
+  if (is === "photo" && photoAt(asked, usable.value).is === "waiting") {
     asked.awaited.add(document);
+    if (isDocketsOwn(asked, document)) return makeDocketCopy(state, ctx, usable.value);
     return askForCopy(state, document);
   }
   if (is === null || is === "photo") return;
@@ -255,7 +267,7 @@ function isPrepared(asked: Asked, document: Id<string>): boolean {
   if (!usable.ok || isRegisterFile(state, document)) return true;
   const is = kindIn(asked, document);
   if (is === undefined) return false;
-  if (is === "photo") return asked.awaited.has(document) || standsAt(state, usable.value).is !== "waiting";
+  if (is === "photo") return asked.awaited.has(document) || photoAt(asked, usable.value).is !== "waiting";
   if (is === null) return true;
   const cover = covers === null ? [] : covers(document);
   if (cover === null || cover === "private_list") return true;
@@ -334,8 +346,20 @@ function carriedNow(asked: Asked, seen: Seen): Carried | null {
     : null;
 }
 
-function carriedPhoto(asked: Asked, seen: Seen): Carried {
+/** Whether a photo goes in another copy than a case carries: on a docket, one that a member called public, with an area
+ *  marked as somebody's home details. */
+const isDocketsOwn = ({ state, onDocket }: Asked, document: Id<string>): boolean =>
+  onDocket && homeAreasOf(state, document) !== null;
+/** Where the copy of a photo that is asked for stands now. */
+function photoAt(asked: Asked, seen: Seen): PhotoCopyStands {
   const stands = standsAt(asked.state, seen);
+  if (stands.is === "held" || !isDocketsOwn(asked, seen.document)) return stands;
+  const copy = copyOf(asked.state, seen.document, "docket");
+  if (copy === null) return { is: "waiting" };
+  return copy.is === "cannot" ? copy : { is: "made", copy: copy.copy };
+}
+function carriedPhoto(asked: Asked, seen: Seen): Carried {
+  const stands = photoAt(asked, seen);
   switch (stands.is) {
     case "held":
       return { as: "held", heldFrom: stands.heldFrom, passes: isUseAwaited(asked, seen.document) };
@@ -377,11 +401,12 @@ export async function carry(
   ctx: CallContext,
   documents: readonly Id<string>[],
   covers: Covers,
+  on?: "docket",
 ): Promise<readonly (Carried | null)[]> {
   if (documents.length > CONTENT_PAGE_MAX)
     throw new TypeError(`renditions: ${documents.length} documents were asked for at once, over ${CONTENT_PAGE_MAX}`);
   const state = RenditionsState.of(renditions);
-  const asked = new Asked(state, ctx, covers);
+  const asked = new Asked(state, ctx, covers, on === "docket");
   return oncePrepared(asked, documents, () =>
     documents.map((document) => {
       if (isObservationId(document))
