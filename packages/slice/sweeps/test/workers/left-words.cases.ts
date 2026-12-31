@@ -77,4 +77,33 @@ export const Cases = casesObject({
       assert.deepEqual(w.holding("Zanzibar"), []);
       for (const who of ["bo", "kit", "ann"] as const) assert.deepEqual(await told(who), gone);
     },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "why a member set an AI's proposal aside goes by their own act on the words of what came of it, though a hold keeps the rest":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", `${SITE}/may.txt`, "The council met in May.\n");
+      const proposal: StandingProposal = {
+        ...{ of: "watch", document, project: TIPS, page: "as_served", archiveSave: "declined", until: null },
+        why: "Zanzibar asked.",
+      };
+      w.clock.advance(1000);
+      const { proposal: id } = await w.done("run", proposeStanding, { request: null, proposal });
+      assert.ok(id !== null);
+      await w.done("kit", declineStanding, { proposal: id, reason: "It came late." });
+      const taken = { uptake: "edited", content: { ...proposal, why: "It is due." } } as const;
+      const { act } = await w.done("ann", acceptStanding, { proposal: id, taken });
+      assert.ok(act !== null);
+      await w.done("ann", stopAct, { act, reason: "The clerk is away." });
+
+      w.here.blind.add("kit");
+      w.here.holds.set("whole", true);
+      await w.done("kit", expungeStandingWords, { item: { act, instead: null }, ground: { ground: "confidential" } });
+      assert.deepEqual(w.holding("It came late."), []);
+      assert.notDeepEqual(w.holding("Zanzibar asked."), []);
+      w.here.holds.set("whole", false);
+      const takes = () => askHold(w.start.store, { form: "whole" }, (hold) => w.takeLeft(hold, 20));
+      assert.deepEqual([await takes(), await takes()], [1, 0]);
+      assert.deepEqual(w.holding("Zanzibar asked."), []);
+    },
 });

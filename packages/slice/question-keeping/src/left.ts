@@ -13,15 +13,21 @@ import { accept, must, orNull } from "./values.ts";
 
 /** A place in the history, and whose act is meant by it. */
 type Placed = { readonly place: number; readonly by: Actor };
-type Emptying = Placed & { readonly at: string };
+/** `isRest`: it has no reason, since the line before it, of the same act, has that (`expungeHeld`). */
+type Emptying = Placed & { readonly at: string; readonly isRest: boolean };
 /** Each expunging of a question as confidential that empties the reasons of its past acts, oldest first. One of a
  *  suggestion empties those on that suggestion alone. */
 const emptyings = (state: State, question: C.QuestionId): readonly Emptying[] =>
   state
     .rows(
-      sql`SELECT place, by_actor, at FROM ${ACT} WHERE question = ${question} AND did = 'expunged' AND proposal IS NULL AND json_extract(ground, '$.ground') = 'confidential' ORDER BY place`,
+      sql`SELECT place, by_actor, at, worded FROM ${ACT} WHERE question = ${question} AND did = 'expunged' AND proposal IS NULL AND json_extract(ground, '$.ground') = 'confidential' ORDER BY place`,
     )
-    .map((row) => ({ place: Number(row.place), by: String(row.by_actor) as Actor, at: String(row.at) }));
+    .map((row) => ({
+      place: Number(row.place),
+      by: String(row.by_actor) as Actor,
+      at: String(row.at),
+      isRest: row.worded === 0,
+    }));
 
 /** By whose act a line that holds a run's words is left, by its place: with no hold that act would have taken it. `null`
  *  where none came after the line. An act that removed why an AI raised the question too wrote a line of that first, which
@@ -30,7 +36,8 @@ const emptyings = (state: State, question: C.QuestionId): readonly Emptying[] =>
 export function leftBy(state: State, line: number): Actor | null {
   const [row] = state.rows(sql`SELECT question, did, by_actor, at FROM ${ACT} WHERE place = ${line}`);
   if (row === undefined) return null;
-  const isSameAct = ({ by, at }: Emptying) => row.did === "expunged" && row.by_actor === by && row.at === at;
+  const isSameAct = ({ by, at, isRest }: Emptying) =>
+    isRest && row.did === "expunged" && row.by_actor === by && row.at === at;
   const after = emptyings(state, String(row.question) as C.QuestionId).filter(({ place }) => place > line);
   return after.find((one) => !isSameAct(one))?.by ?? null;
 }

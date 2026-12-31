@@ -66,5 +66,15 @@ export const Cases = casesObject({
       ]);
       assert.equal(await takes(), 0);
       assert.equal(value(open(w, ai, raising)).already, false);
+
+      // Another act of hers in the same instant leaves that reason, as any would.
+      value(await expunged(w, ann, w.read(ann, id), [], { ground: "confidential" }, null, alone));
+      const later = actsTold(w.held, ann, actsHeld(w.held, id, null, 3)).map((one) => [one.reason, one.removed]);
+      assert.deepEqual(later, [
+        ["Not ours to hold", false],
+        [null, false],
+        [null, true],
+      ]);
+      assert.deepEqual([await takes(), await takes()], [1, 0]);
     },
 });

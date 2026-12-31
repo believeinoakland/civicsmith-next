@@ -92,8 +92,11 @@ export function tellingTo(state: SweepsState, ctx: CallContext): (row: Row) => S
     // Of what is left it reads the rest already as it will once that goes, so their own reason alone tells them of a hold,
     // and of the day it ended.
     const own = told?.aside?.reason ?? null;
-    if (told === null || own === null || tells(made, ANY_WORDS) === ANY_WORDS || leftBy(state, row) === null)
-      return told;
+    if (told === null || own === null || tells(made, ANY_WORDS) === ANY_WORDS) return told;
+    // Their own act takes it whatever a hold keeps (`runsAlone`), so while that is under way they are told it: else it
+    // would be left as words that they aren't told.
+    const by = leftBy(state, row);
+    if (by === null || by === ctx.caller) return told;
     return { ...told, aside: told.aside && { ...told.aside, reason: null } };
   };
 }
