@@ -1,6 +1,6 @@
 # The exchange between Civicsmith and an AI: ideas under talk
 
-Begun 30 December 2026 by Arch #35, for the talk with Bob of items [1306](../../../../harvest/rulings/1306.md) and [1307](../../../../harvest/rulings/1307.md). Decided is only how it is tested (item [1310](../../../../harvest/rulings/1310.md)): the exchange is one module, used by the Assistant and the tests alike. **Nothing else here is decided.** An idea stays until he drops it.
+Begun 30 December 2026 by Arch #35, for the talk with Bob of items [1306](../../../../harvest/rulings/1306.md) and [1307](../../../../harvest/rulings/1307.md). Decided is only how it is tested (item [1310](../../../../harvest/rulings/1310.md)): the exchange is one module, used by the Assistant and the tests alike. **Nothing else here is decided.** An idea stays until he drops it. The first draft of a design: [`ai-exchange-design.md`](ai-exchange-design.md).
 
 ## The skeleton under talk
 
