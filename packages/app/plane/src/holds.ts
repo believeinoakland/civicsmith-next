@@ -53,7 +53,7 @@ import { draftsExpungedUnderHold } from "@civicsmith/slice-review-copies";
 import { standingWordsExpungedUnderHold } from "@civicsmith/slice-standing-acts";
 import { stepsExpungedUnderHold } from "@civicsmith/slice-steps";
 import { successesExpungedUnderHold } from "@civicsmith/slice-success-records";
-import { proposedWordsExpungedUnderHold } from "@civicsmith/slice-sweeps";
+import { proposedWordsExpungedUnderHold as standingProposalsExpungedUnderHold } from "@civicsmith/slice-sweeps";
 import { understandingExpungedUnderHold } from "@civicsmith/slice-understanding";
 import { notesExpungedUnderHold } from "@civicsmith/slice-watches";
 import { scriptWordsExpungedUnderHold } from "@civicsmith/slice-wizard-scripts";
@@ -224,7 +224,7 @@ export type HoldFeedsGiven = {
   readonly understanding: First<typeof understandingExpungedUnderHold>;
   readonly aspiring: First<typeof aspirationsExpungedUnderHold>;
   readonly acts: First<typeof standingWordsExpungedUnderHold>;
-  readonly sweeping: First<typeof proposedWordsExpungedUnderHold>;
+  readonly sweeping: First<typeof standingProposalsExpungedUnderHold>;
   readonly following: First<typeof followWordsExpungedUnderHold>;
   readonly watches: First<typeof notesExpungedUnderHold>;
   readonly registers: First<typeof rowsRemovedUnderHold>;
@@ -297,7 +297,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/understanding": source(understandingExpungedUnderHold, given.understanding),
   "slice/aspirations": source(aspirationsExpungedUnderHold, given.aspiring),
   "slice/standing-acts": source(standingWordsExpungedUnderHold, given.acts),
-  "slice/sweeps": source(proposedWordsExpungedUnderHold, given.sweeping),
+  "slice/sweeps": source(standingProposalsExpungedUnderHold, given.sweeping),
   "slice/following": source(followWordsExpungedUnderHold, given.following),
   "slice/watches": source(notesExpungedUnderHold, given.watches),
   "slice/registers": source(rowsRemovedUnderHold, given.registers),
