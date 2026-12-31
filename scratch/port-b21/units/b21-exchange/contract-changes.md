@@ -20,3 +20,4 @@
 3. One text in place of an answer's parts is the first part's only where no other part (texts aside) could be it: else `not_offered`. "same" for a label is read as before.
 4. An element whose whole shape is `text` has no answer (`left_out`) where `null` or an empty text came. In a part it is `""` as before.
 5. A sentence's number is never a bare decimal ("3.10").
+## By the second reader (no type changed): see `base-changes.md`, 4

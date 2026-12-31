@@ -19,13 +19,17 @@ The package that the canon names in `18vwa4`, by items 1327 and 1329: it says wh
 13. **One text in place of an answer's parts is the first part's only where no other part could be it.** `{"P1": "P1.1"}` doesn't say whether the sentence speaks for or against. *Tradeoff:* it costs a try.
 14. **A number that JSON may have changed** (more than 15 digits) isn't taken as a text.
 
+15. **What may say the opposite isn't taken.** An answer under a name such as "not" in a list, within a field named "nothing" or "against", or with one word alone after it ("accounts: no", "aligns: nein"); a side left out beside a field that could be it ("not_for"); another answer within an answer, or under "P1 corrected"; and an answer beside another that can't be read. *Tradeoff:* a remark of one word ("aligns, clearly") costs a try; and a remark of more words that takes the answer back in another language isn't seen.
+16. **"P1.1" is no name for "P11".** Marks between two digits count in a name.
+17. **An answer given twice, or left open, isn't held to** by the sentence named beside it.
+
 ## Hostile replies
 
 Two of the trial's readings could be broken by a reply: an object with its own `toString` in a list of choices threw, and two patterns went over a long run of spaces or dots again and again. Neither can happen here. Nesting past 32, 100,000 brackets, 20,000 fields and `__proto__` are among the tests. The same key twice to the letter can't be seen after `JSON.parse`, which keeps the last.
 
 ## Tests
 
-18 cases in two files, by replies written by hand; no AI was asked. They passed. The types of `edge/words` pass; its suite runs with the reader's.
+22 cases in three files, by replies written by hand; no AI was asked. They passed. The trial's stored replies, each in eight forms (904 answers), were read by the trial's reader and by this one, with the same outcome (a throwaway script). The types of `edge/words` pass; its suite runs with the reader's.
 
 ## Notices
 

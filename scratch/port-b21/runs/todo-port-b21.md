@@ -30,3 +30,7 @@
 - found/ai-jobs base + evidence BUILT 743355340 (0 needless). WRITERS going: unit 4 rule+account on claude/sm-b21-rule, unit 5 editions on claude/sm-b21-editions; unit 6 table: worktree claude/sm-b21-table ready, waits for a free slot; READER of the base + evidence waits too
 - exchange READER 1: mended 6f743c426c, 8c959b6dd8 (replies AGAINST were read as FOR). READER of those two + jobs base + evidence going (sm-b21-jobs) -> b21-exchange/read-jobs-1.md, base-changes.md. Unit 6 (table) takes the next free slot; its branch then merges sm-b21-jobs in
 - 1389 MERGED (lasting key), 8 closed; Arch + Port #41 told. land-two.sh goes on with kept
+- KEPT MERGED too (see land-*.log); nd3fwv4gz stays open. NEXT: places (reader 2 going), then the exchange's branches
+- places READ TO THE END (my reading of c8eae284f4, 75ca1795c0; nv39mc0m0 raised on found/redaction: PDF creator/Author, ours to look at). main in; ITS ONE LIST RUNS (types-places.log, places-check.log: 22 suites). Then open21.sh places, bg.sh <pr> nvm8dm6fc,nm3f4yw4a,nnyvf4vgz (n8qqnrppr stays open)
+- exchange dea73464ba, jobs 0425409d6d READ + mended; three writers told (base-changes.md). Before landing: ONE MORE reader of ai-exchange's reading of replies (two readings in a row found replies turned round), on the joined branch
+- unit 6 table WRITER going. nd3fwv4gz for following + filings: BUILDER going on claude/sm-b21-left -> p19/b21-left/
