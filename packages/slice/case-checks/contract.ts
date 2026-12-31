@@ -592,7 +592,8 @@ export type CaseMoved = {
  *    since such a conflict may have come to be.
  *  - *What was recorded of a standard that the project's own sight doesn't see:* nothing, since whether it makes a
  *    difference is asked so; `untold` where it is a norm whose text the case may have. And of a calculation that the project
- *    reads, only how it stands by that sight is asked: that something else moved it is told to nobody.
+ *    reads, only how it stands by that sight is asked: that something else moved it is told to nobody. Nor is a line
+ *    between bodies that this sight doesn't see, or that leads from no body whose law a leg names.
  *  - *Something of a document held back from a rule* (any feed, by its id, or by that of what it came in): `untold`,
  *    since the case might state more now.
  *    It is never a cause, nor `expunged`: the case says nothing of that document.
