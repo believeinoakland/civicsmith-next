@@ -370,6 +370,20 @@ export const CHANGE = table(
   ]),
 );
 
+/** That a relation between events was recorded or withdrawn, in the order done, each at a position of its own, with when.
+ *  Its kind, its ends and what it rests on are the relation's own row's, which stays once withdrawn. */
+export const RELATION_CHANGE = table(
+  "relation_change",
+  "exported",
+  "append-only",
+  ["position"],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER NOT NULL, relation TEXT NOT NULL, did TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_position ON ${t} (position)`,
+  ]),
+);
+
 /** Whom each cascade that time set off is told to: the event or the participant it was set off over; two instants that
  *  enclose the cascade's; and whom (`Readers`, as JSON), by the documents they see, each by its id, with those by whose
  *  going it was set off. It holds no day and no word. */
@@ -425,4 +439,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PROPOSAL,
   ROW_DONE,
   MOVED_FOR,
+  RELATION_CHANGE,
 ]);

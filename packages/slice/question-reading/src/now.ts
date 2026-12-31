@@ -18,7 +18,7 @@ import {
   type TargetLimit,
   targetLimit,
 } from "@civicsmith/slice-question-keeping";
-import { gradeFactsOf, type StalePosition, staleSince } from "@civicsmith/substrate-analysis";
+import { gradeFactsOf, staleSince } from "@civicsmith/substrate-analysis";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { type MoneyFactId, statesOf } from "@civicsmith/substrate-money";
 import { type Norm, normOf, portionOf } from "@civicsmith/substrate-norms";
@@ -444,15 +444,9 @@ function actAt(state: State, question: HeldQuestion, did: ReturnType<typeof acts
     after = last.place;
   }
 }
-const STALE = 500;
-type StalePage = Extract<ReturnType<typeof staleSince>, { readonly ok: true }>["value"];
 /** Since when a calculation is stale to a call. */
 function staleAt(state: State, ctx: CallContext, calculation: Id<"CALC">): Instant | null {
-  let found: Instant | null = null;
-  for (let after: StalePosition | null = null; ; ) {
-    const page: StalePage = must(staleSince(state.given.analysis, ctx, after, STALE), "a page of what went stale");
-    for (const one of page.items) if (one.calculation === calculation) found = one.at;
-    if (page.items.length < STALE || page.next === null) return found;
-    after = page.next;
-  }
+  // The feed holds one line of it at most.
+  const { items } = must(staleSince(state.given.analysis, ctx, null, 1, calculation), "since when it is stale");
+  return items[0]?.at ?? null;
 }

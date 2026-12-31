@@ -9,7 +9,10 @@ import { AT, drawn, yes } from "./drawn.ts";
 const none = { items: [], next: null };
 /** Every kind read whole and holding nothing, but for those given. */
 const at = (kinds: Readonly<Record<string, Reading<never>>> = {}) => {
-  const nothing: Readonly<Record<string, unknown>> = { held: [], options: { given: none, each: [] } };
+  const nothing: Readonly<Record<string, unknown>> = {
+    held: [],
+    ...{ options: { given: none, each: [] }, rules: { given: none, each: [] } },
+  };
   const read = KINDS.map(({ id }) => kinds[id] ?? yes({ given: nothing[id] ?? none, each: [] }));
   const questions = { items: [{ question: "INQ-1", words: "Were the bridges repaired in time?" }], next: null };
   const { keys } = drawn(setAside, {

@@ -908,7 +908,8 @@ export const calculation: Screen<Reads, Memory> = {
       ...((form === "ask" || form === "table" || form === "remarks") && { projects: look(OPS.ownProjects, {}) }),
       ...(of.of === "nothing" && {
         samples: askSamples(memory.turnedSamples),
-        proposed: askProposed(memory.turnedProposed),
+        proposed: askProposed(memory.turnedProposed, "open"),
+        proposedAside: askProposed(memory.turnedAside, "aside"),
       }),
       ...(sample !== null && { drawn: askDraw(sample, memory.turnedThings), spot: askSpot(sample) }),
       ...((form === "work" ||

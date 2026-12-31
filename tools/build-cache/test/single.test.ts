@@ -78,3 +78,21 @@ test("each test file and each part is kept by itself, and a file whose package p
   rmSync(join(root, "tools/ai/parts.ts"));
   await assert.rejects(run(["tools/ai/parts.ts"]), /there is no file/);
 });
+
+test("a test's failure is told of only where nothing changed, behind a contract beneath it neither", async (t) => {
+  const root = checkout(t, {
+    "packages/x/low/src/a.ts": "",
+    "packages/x/top/test/one.test.ts":
+      'import { appendFileSync } from "node:fs";\nappendFileSync("../low/src/a.ts", "//");\nthrow new Error("half");',
+    "packages/x/top/test/two.test.ts": 'throw new Error("whole");',
+  });
+  const failed: string[] = [];
+  const run = (word: string) =>
+    runSingly(root, join(root, "packages/x/top"), [word], {
+      stores: [],
+      withAll: async () => false,
+      failed: ({ name }) => failed.push(name),
+    });
+  assert.deepEqual([await run("test/one.test.ts"), await run("test/two.test.ts")], [1, 1]);
+  assert.deepEqual(failed, ["packages/x/top/test/two.test.ts"]);
+});

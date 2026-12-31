@@ -38,7 +38,7 @@ import type {
   WorkbookForCase,
 } from "../contract.ts";
 import { focusAllowed, hypothesisFence } from "./acts.ts";
-import { keepBehind } from "./behind.ts";
+import { goneNow, keepBehind, keepGone } from "./behind.ts";
 import { type CellCutter, cellCutter } from "./cell-contacts.ts";
 import { type CitationCode, heldOutOfUse, judgePassage, readCapture } from "./citations.ts";
 import {
@@ -753,6 +753,8 @@ export async function bindRun(
     );
     if (indexed.length === 0) must(append(tx, CALC_INPUT, { calculation, ref }), "an input's index");
     keepBehind(state, tx, ctx, calculation);
+    // A table bound now may name a document that had gone before.
+    keepGone(state, tx, calculation, goneNow(state, ctx));
     return accept(id);
   });
   if (!bound.ok) return bound;

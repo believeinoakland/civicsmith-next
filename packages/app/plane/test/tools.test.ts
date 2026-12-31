@@ -24,6 +24,7 @@ const TOOLS = toolsGiven(
     isHeld: (id) => ([HELD, ENTITY] as readonly string[]).includes(id),
     workOf: (id) => (id === ACTION ? (OTHER as Id<string>) : null),
     goneLately: () => new Set([LATE]),
+    limitAsGone: () => null,
     behindKey: (digest) => (digest === TABLE ? [{ project: OTHER as Id<string>, ids: [HELD as Id<string>] }] : []),
     holding: (file) => (file === FILE ? [HELD as Id<string>] : []),
   },

@@ -45,7 +45,7 @@ import {
   RECOMMENDATION_FREE_WORDS,
   recommendRespects,
 } from "@civicsmith/slice-contradiction-acts";
-import { openTheories, proposeTheory } from "@civicsmith/slice-counsel-packets";
+import { openTheories, proposeTheory, THEORY_FREE_WORDS } from "@civicsmith/slice-counsel-packets";
 import {
   COMPARISON_FREE_WORDS,
   comparisonFrom,
@@ -69,7 +69,13 @@ import { importedFindings } from "@civicsmith/slice-import";
 import { QUESTION_FREE_WORDS, surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { type LookGiven, readFrontier } from "@civicsmith/slice-looks";
 import { readNormAnswers } from "@civicsmith/slice-norm-answers";
-import { legalBeside, optionProposals, planTimeline, proposeOption } from "@civicsmith/slice-plan-replies";
+import {
+  legalBeside,
+  OPTION_FREE_WORDS,
+  optionProposals,
+  planTimeline,
+  proposeOption,
+} from "@civicsmith/slice-plan-replies";
 import { plans, readActionPlan } from "@civicsmith/slice-plans";
 import { accounts, selection } from "@civicsmith/slice-project-journal";
 import { projectBar, readStance, stances } from "@civicsmith/slice-project-stances";
@@ -77,7 +83,7 @@ import { gapsOf, progressOf, readProject } from "@civicsmith/slice-projects";
 import { listCases, readCase } from "@civicsmith/slice-public-read";
 import { questions, readQuestion, restingOn, strengthOf } from "@civicsmith/slice-question-reading";
 import { reevaluationOf } from "@civicsmith/slice-reevaluation";
-import { openRegisterProposals, proposeForRegisters } from "@civicsmith/slice-register-imports";
+import { openRegisterProposals, proposeForRegisters, REGISTERS_FREE_WORDS } from "@civicsmith/slice-register-imports";
 import { REGISTERS_WAIT, registers } from "@civicsmith/slice-register-list";
 import { readRow, searchRegisters } from "@civicsmith/slice-registers";
 import { type ToolGiven } from "@civicsmith/slice-run-kinds";
@@ -129,7 +135,12 @@ import {
   proposeToObligations,
   readObligation,
 } from "@civicsmith/substrate-obligations";
-import { openOfficeActsProposals, proposeToOfficeActs, readOfficeActs } from "@civicsmith/substrate-office-acts";
+import {
+  OFFICE_ACTS_FREE_WORDS,
+  openOfficeActsProposals,
+  proposeToOfficeActs,
+  readOfficeActs,
+} from "@civicsmith/substrate-office-acts";
 import {
   careerOf,
   holderAt,
@@ -661,6 +672,7 @@ const PROPOSALS: readonly Proposal[] = [
     {
       ...{ parts: [], quotes: ["words"], ofAsk: ofActsAsked },
       worded: 'Say why as what the words show: "It says why the fee was waived."',
+      free: OFFICE_ACTS_FREE_WORDS,
     },
   ],
   [proposeToTime, "propose_reading", listed(openTimeProposals), { parts: [] }],
@@ -744,6 +756,7 @@ const PROPOSALS: readonly Proposal[] = [
     {
       ...{ parts: [], named: ["to.role", "to.name"] },
       ofAsk: (sent, ask) => put(sent, ["proposal", "plan"], at(ask, "plan")),
+      free: OPTION_FREE_WORDS,
       worded: `${AS_TASK} Say so too what is due on a date: "Send the letter." ${AS_REASON} ${AS_NAMED}`,
     },
   ],
@@ -766,7 +779,7 @@ const PROPOSALS: readonly Proposal[] = [
     listed(openFilingsProposals),
     { repeats: ["sentence"], free: FILINGS_FREE_WORDS },
   ],
-  [proposeTheory, "propose_for_filing", listed(openTheories), { ofProject: forProject }],
+  [proposeTheory, "propose_for_filing", listed(openTheories), { ofProject: forProject, free: THEORY_FREE_WORDS }],
   [
     proposeStanding,
     "propose_standing",
@@ -783,7 +796,7 @@ const PROPOSALS: readonly Proposal[] = [
     proposeForRegisters,
     "propose_standing",
     listed(openRegisterProposals),
-    { ofProject: forProject },
+    { ofProject: forProject, free: REGISTERS_FREE_WORDS },
   ]),
   [proposeGuide, "propose_guide", listed(openGuideProposals), { worded: AS_TASK, free: GUIDE_FREE_WORDS }],
   [

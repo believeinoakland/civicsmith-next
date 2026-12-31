@@ -33,6 +33,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { withdrawnSaid } from "./money-aside.ts";
 import { LEVELS } from "./money-checks.ts";
 import {
   amountOf,
@@ -64,6 +65,7 @@ import {
   moneyAt,
   note,
   removedSaid,
+  settingAside,
   timelineOf,
   wordFor,
 } from "./parts.ts";
@@ -351,13 +353,16 @@ const include = (set: string, fact: string, label: "include" | "exclude", then?:
     ...(then !== undefined && { then }),
   });
 
-/** What is done about a figure in a trail: put in or left out; or, of one that the assistant proposed and nobody spoke of,
- *  the proposal taken up or set aside, so that what became of it is kept with it. */
+/** What a figure that the assistant proposed for a trail, and that nobody spoke of, waits by; `null` for any other. */
+const waitingIn = ({ act: stands, proposed }: Row): string | null => (stands == null ? (proposed ?? null) : null);
+/** What is done about a figure in a trail: put in or left out; or, of one that waits, the proposal taken up, so that what
+ *  became of it is kept with it. */
 // canon:3c03sk — Proposal
 function inTheTrail({ memory, remember }: MoneyView, set: string, row: Row): readonly ViewPart[] {
-  const { fact, act: stands, proposed } = row;
+  const { fact, act: stands } = row;
+  const proposed = waitingIn(row);
   const then = (): void => remember({ beside: memory.beside.filter((one) => one !== fact.id) });
-  if (proposed != null && stands == null)
+  if (proposed !== null)
     return [
       act(OPS.acceptMoneyProposal, {
         label: "screen.money.include",
@@ -365,9 +370,20 @@ function inTheTrail({ memory, remember }: MoneyView, set: string, row: Row): rea
         args: ({ reason }) => ({ proposal: proposed, taken: { uptake: "as_proposed" }, reason }) as never,
         then,
       }),
-      act(OPS.setAsideMoneyProposal, { args: ({ reason }) => ({ proposal: proposed, reason }) as never, then }),
     ];
   return (["include", "exclude"] as const).map((is) => (stands?.act === is ? null : include(set, fact.id, is, then)));
+}
+/** Setting aside one that waits. */
+function settingAsideIn({ memory, remember, offers }: MoneyView, row: Row): ViewPart {
+  const proposed = waitingIn(row);
+  if (proposed === null || !offers(OPS.setAsideMoneyProposal)) return null;
+  return settingAside(proposed, (reasonIn) =>
+    act(OPS.setAsideMoneyProposal, {
+      reason: "own",
+      args: (given) => ({ proposal: proposed, reason: reasonIn(given) }),
+      then: () => remember({ beside: memory.beside.filter((one) => one !== row.fact.id) }),
+    }),
+  );
 }
 
 /** What went with a passage of a letter, of a figure, its other states and what adjusts it: how settled one was may so be
@@ -397,13 +413,7 @@ function panel(view: MoneyView, set: string | null, row: Row): View {
       ? note({ key: "screen.money.period-untold", values: { label: fact.period.fiscal.label } })
       : null,
     cameFrom(row),
-    fact.withdrawn === null
-      ? null
-      : together(
-          said({ key: "screen.money.withdrawn-by", values: { member: fact.withdrawn.by } }),
-          gapless,
-          written(fact.withdrawn.reason),
-        ),
+    withdrawnSaid(fact),
     removedSaid(wentOf(row), view.liking.language),
     told(row),
     standingsSaid(row, typeof row.stands === "object" ? row.stands.standings : undefined),
@@ -452,6 +462,7 @@ function panel(view: MoneyView, set: string | null, row: Row): View {
         ? null
         : act(OPS.withdrawMoneyFact, { tone: "quiet", args: ({ reason }) => ({ fact: fact.id, reason }) }),
     ),
+    set === null ? null : settingAsideIn(view, row),
     layout(
       "links",
       ...[fact.payer, fact.payee].flatMap((party) => {

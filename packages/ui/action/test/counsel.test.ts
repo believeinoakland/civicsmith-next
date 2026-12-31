@@ -62,7 +62,10 @@ const COMMON = {
 const onPacket = (more: object = {}, memory: object = {}) =>
   drawn(briefCounsel, {
     subject: "BRIEF-1",
-    readings: { ...COMMON, one: yes({ given: { packet: { ...PACKET, ...more }, versions: 1 }, more: {} }) },
+    readings: {
+      ...COMMON,
+      one: yes({ given: { packet: { ...PACKET, ...more }, versions: 1, otherwise: [] }, more: {} }),
+    },
     memory,
   });
 

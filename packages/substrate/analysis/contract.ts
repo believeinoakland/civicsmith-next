@@ -118,6 +118,7 @@ import type { ContactInText, Money, MoneyFactId } from "@civicsmith/substrate-mo
 import type { BindingUndetermined, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type {
+  EvidenceAgain,
   ObligationId,
   Obligations,
   OccurrenceEvidence,
@@ -305,12 +306,15 @@ export const registerAccountTest: (analysis: Analysis, test: (id: Id<string>) =>
 // ---- what analysis offers the slots of lower packages ----
 
 /** Takes the handle, and answers the source `substrate/obligations`' `registerOccurrenceEvidence` is filled with,
- *  under the name `analysis`: the accepted calculations that name the occurrence as what they measure, each with the
+ *  as `analysis`: the accepted calculations that name the occurrence as what they measure, each with the
  *  date its terms state it measures, its grade, whether it is stale, and whether it is a target met by the rule asked
  *  about; one with any input the call may not see is absent; and in `removed`, what went (`Staled`). */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const occurrenceEvidence: (analysis: Analysis) => OccurrenceEvidence = handle.occurrenceEvidence;
+
+/** The same slot's `again`: asks and keeps anew by what a calculation, and each input of it, is stale. */
+export const staleAgain: (analysis: Analysis) => EvidenceAgain = handle.staleAgain;
 
 // ---- codes ----
 
@@ -1139,7 +1143,7 @@ export type StalePosition = Branded<string, "StalePosition">;
 
 /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input
  *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they are;
- *  and `threshold` is named where it would now be told otherwise whether a target's norm binds the body and stands for it. Of one that went with a document or a letter's old file, `removed` tells which; else it is empty. */
+ *  and `threshold` is named where a target's norm would now be told otherwise to bind the body or stand for it, or its portion was withdrawn. Of one that went with a document or a letter's old file, `removed` tells which; else it is empty. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type Staled = {
   readonly calculation: CalculationId;
@@ -1158,17 +1162,17 @@ export type Staled = {
  *  causes came or went while it stayed so, and again only where it was marked anew after its mark was lifted; and once
  *  more each that went with an expunged document, or with a file that gave way, to whoever could see all it rested on.
  *  The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, or the figures
- *  read as before; until then, up to an hour, the calculation reads
- *  as stale, to whoever comes to be concerned meanwhile too, and a duty that it is evidence of can come overdue by that. A
- *  mark goes at once for whoever doesn't see each paper by which it was made. A paper that an event or a line alone is seen
- *  by, or by which the figures came to read otherwise after the mark was made, is none of these, and is asked by the pass.
- *  With the position to read after: the one given where nothing it may see was marked since. */
+ *  read as before; a mark that they read otherwise tells nobody to whom they no longer do, nor whoever doesn't see each
+ *  paper by which it was made. One undone and brought back before a pass isn't told again after a position between. With
+ *  `of`, of that calculation alone. With the position to read after: the one given where nothing it may see was marked
+ *  since. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const staleSince: (
   analysis: Analysis,
   ctx: CallContext,
   after: StalePosition | null,
   limit: number,
+  of?: CalculationId,
 ) => Outcome<
   { readonly items: readonly Staled[]; readonly next: StalePosition | null },
   ArgumentsMalformed | PositionMalformed
@@ -1193,7 +1197,7 @@ export const calculationRemoved: (analysis: Analysis, ctx: CallContext, of: stri
 /** Takes the handle and a calculation, and answers at once a mark of how it stands, opaque: another once its method
  *  note, a check of it or a binding changed, or an input was found to read otherwise, and the same while none did;
  *  `null` for one not held. A check is a second member's or a recompute, one kept with a workbook's acceptance among
- *  them. An input is found to read otherwise by the hourly pass that `staleSince` tells of, whoever may see the cause,
+ *  them. An input is found to read otherwise by the hourly pass, or as a duty is judged, whoever may see the cause,
  *  and again where that lifts its mark; until the pass `calculationForCase` alone says so. What was done and undone
  *  since, a binding withdrawn or a mark lifted, leaves it another than it was at first. Internal: it applies no sight,
  *  and is told to nobody; whoever holds one with the calculation's id could find by trial how much was done to it, so a

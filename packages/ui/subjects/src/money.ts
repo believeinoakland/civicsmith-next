@@ -3,7 +3,6 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
-import type { SetAct } from "@civicsmith/substrate-money";
 import {
   type Ask,
   called,
@@ -26,6 +25,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { chooseWhom, lookForSource, lookForWhom } from "./choosing.ts";
+import { asideOn, askAside } from "./money-aside.ts";
 import { checksOn } from "./money-checks.ts";
 import { figuresOn, type Row } from "./money-figures.ts";
 import { bringIn, chooseContract, eventsOf, kindsOf, readFigure, startTrail } from "./money-forms.ts";
@@ -46,9 +46,9 @@ import {
   isDocument,
   isEvent,
   isFigure,
-  isProject,
   isTrail,
   type Known,
+  latest,
   type Memory,
   type MoneyView,
   opens,
@@ -67,6 +67,7 @@ import {
   exploreFrom,
   gapless,
   inLine,
+  isProject,
   kindWord,
   moneyAt,
   note,
@@ -93,8 +94,6 @@ const askSet = (set: string, beside: readonly string[]): Ask<SetRead> =>
     const read = figuresIn(given, beside).slice(0, IN_TRAIL);
     return Object.fromEntries(read.map((fact) => [fact, askListedFact(fact, read)]));
   });
-const latest = (acts: readonly SetAct[], fact: string): SetAct | null =>
-  acts.findLast((one) => one.fact === fact) ?? null;
 
 /** What a figure read by itself is as a row. */
 const rowOf = ({ given: { fact, adjustments, ...stands }, names, labels, sources }: FactAsked): Row => ({
@@ -143,8 +142,12 @@ const zoneOf = ({ readings }: MoneyView): string | null => {
 };
 
 /** A trail, with its figures, as a picture and as a table. */
-function trailOn(view: MoneyView, set: string, { given, more }: SetRead): View {
-  const { memory } = view;
+function trailOn(view: MoneyView, set: string, { given: whole, more }: SetRead): View {
+  const { memory, readings: asked } = view;
+  const asides = atTimes(asked.proposedAside);
+  const apart = new Set<string>(asides?.is === "read" ? asides.value.given.items.map(({ id }) => id) : []);
+  // One set aside since the trail was read is told among those set aside alone.
+  const given = { ...whole, proposed: whole.proposed.filter(({ proposal }) => !apart.has(proposal)) };
   const ids = figuresIn(given, memory.beside);
   const read = ids.flatMap((id): readonly Row[] => {
     const one = more[id];
@@ -179,6 +182,7 @@ function trailOn(view: MoneyView, set: string, { given, more }: SetRead): View {
     readings.some((is) => is === "refused" || is === "unreached") ? note("screen.money.some-unread") : null,
     ids.length > IN_TRAIL ? note("screen.money.trail-cut") : null,
     figuresOn(view, set, read, "screen.money.trail-empty", given.removed),
+    asideOn(view, given.acts),
   );
 }
 
@@ -352,7 +356,11 @@ export const moneyTrail: Screen<Reads, Memory> = {
     const events = form === "read" && memory.phase === "actual" ? eventsOf(memory) : null;
     const isOf = subject !== null && !isTrail(subject) && !isFigure(subject) && !isProject(subject);
     return {
-      ...(subject !== null && isTrail(subject) && { set: askSet(subject, beside) }),
+      ...(subject !== null &&
+        isTrail(subject) && {
+          set: askSet(subject, beside),
+          proposedAside: askAside(subject, memory.turnedAside),
+        }),
       ...(subject !== null && isFigure(subject) && { fact: askFact(subject) }),
       ...(isOf && {
         entity: look(OPS.readEntity, { entity: subject }),

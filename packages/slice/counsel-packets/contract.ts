@@ -34,12 +34,14 @@
 // showed of each norm (`reads`), the words in which Civicsmith states it with the documents and the passages laid that
 // these were worked out from, or why there are none; and an action's with each statement it carries and how that stands.
 // It is told of what the call may see alone: a part of it that something hidden from the call told of, then or now, is
-// passed over.
+// passed over. A law stands otherwise too once it, or a part of it, was renumbered or moved to another place; `moved` says
+// neither that this was it, nor where the law is now.
 //
 // Rule: whose words. What a member wrote, why the packet was made, counsel's name, a statement, a theory, a briefing,
 // is kept by the act that assembled that version, and is expunged with it, and so is what a proposal said that one of its
-// theories was taken from. It then reads `null`, and never as none given. That there was a packet, its versions, by whom
-// and when, stay.
+// theories was taken from; but where any of that is still an AI's own words, all of it waits while a hold on confidential
+// material stands anywhere in the team, told to nobody from then on, and goes by itself within a day after. It then reads
+// `null`, and never as none given. That there was a packet, its versions, by whom and when, stay.
 //
 // Rule: words that accuse. The reason, a theory, its remedy and a briefing in the member's own words or by a template of
 // the team's own, what the action declares of its stake, what a blank of a template's
@@ -66,9 +68,18 @@
 //
 // What a theory's draft mark and `machine` say is read from the proposal as it is held, and never from the caller.
 //
+// Rule: to whom an AI's theory is told. What it says is the proposal, and may rest on all that the AI's run had read. So
+// it is told, taken up, set aside and removed by its id only by whoever may see all of that; to anybody else there is no
+// such theory, open, set aside or gone, and no list, position or refusal tells of one. Once a packet took it, whoever
+// reads whole the version that took it first, with nothing gone of what that pins, is told what the member made theirs:
+// all of one taken as proposed; of one edited, what it says and its remedy where both were left as they were, with a text
+// of nothing for why; where either was changed, nothing. Whoever set it aside reads their own reason wherever it is told
+// at all, and others only with all the rest. The packet's own words are the member's, and go by the packet alone. Once
+// something that the run had read is expunged, what no member made theirs goes for good, and a packet stays as it was.
+//
 // Rule: acts that meet. An act reads and judges, waiting for what must be waited for, and in the transaction that
 // writes reads again, without waiting, all it judged by. So the second of two versions made over one is `packet_moved`,
-// of two packets that name one theory the second is `proposal_unknown`, and no act writes back words expunged
+// of two packets that name one theory the second is `proposal_unknown`, and no act writes back words of a packet expunged
 // meanwhile.
 //
 // Rule: what a refusal tells. What it concerns stands in its items by its id, and anything else as a fact
@@ -99,6 +110,7 @@ import type {
 } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -115,6 +127,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   DraftMark,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -157,6 +170,7 @@ import type {
   FaceDisclosure,
   Filings,
   FilingsPage,
+  RuleOtherwise,
   TemplateNotOffered,
   TemplateRetired,
   TemplateUnknown,
@@ -195,6 +209,7 @@ import {
   readPacket as readPacketImpl,
   setTheoryAside as setTheoryAsideImpl,
   THEORIES_WORK as THEORIES_WORKImpl,
+  THEORY_FREE_WORDS as THEORY_FREE_WORDSImpl,
 } from "./src/declare.ts";
 import { PACKET_MAX as PACKET_MAXImpl } from "./src/judge.ts";
 import {
@@ -234,8 +249,8 @@ export const COUNSEL_PACKETS_TYPES: readonly BundleType[] = COUNSEL_PACKETS_TYPE
 /** This package's handle, given by the composition root to the packages that depend on it. */
 export type CounselPackets = Branded<object, "CounselPackets">;
 
-/** What this package is given at startup: its store handle; its holds on ops, the record, and work, bound with
- *  `THEORIES_WORK`; the handles it reads by; the active profiles read as one; authority's readers of who may contribute
+/** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler, and work, bound
+ *  with `THEORIES_WORK`; the handles it reads by; the active profiles read as one; authority's readers of who may contribute
  *  and of which project is a counsel matter; the kinds of lawful demand; the context of the scheduler's own calls,
  *  which sees every project, for what is so and is shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -243,6 +258,7 @@ export type CounselPacketsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly record: RecordHold;
+  readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
   readonly filings: Filings;
   readonly actions: Actions;
@@ -267,7 +283,9 @@ export type CounselPacketsStart = {
 
 /** Takes what this package is given; registers with the record its type and the project each packet names as the reader
  *  of its focus; provides every op below; and returns the handle, or refuses. Called once by the composition root, at
- *  startup, after `startFilings`. It registers nothing with the scheduler, and raises no item.
+ *  startup, after `startFilings`. It registers one consumer with the scheduler, `counsel-packets-left`, which removes
+ *  what an expunging left (`expungeFromPackets`) at once, or where a hold kept it a day after, and wants no wake with
+ *  nothing left; and raises no item.
  *
  *  A packet's bundle has an edge only to what is of its own project or open to the team, since the record would tell of
  *  any other to whoever sees the packet's project; the rest it pins by rows, of which `packetsResting` tells.
@@ -331,7 +349,7 @@ export type TheoryAsked = {
   readonly proposal: string | null;
 };
 /** How a packet read when a member looked at one version of it, opaque, and given back with the next version. It changes
- *  with a version made since, and once words of the packet, or of a theory it took, are expunged. */
+ *  with a version made since, and once words of the packet are expunged. */
 // canon:343836 — A write over a stale base is never silently applied
 export type PacketSeen = Branded<string, "PacketSeen">;
 /** What a packet states, unchecked: the packet a new version is of, or `null`, and how that read when the member
@@ -534,10 +552,18 @@ export const assemblePacket: Op<
   | TooMany,
   "authored"
 > = assemblePacketImpl;
-/** Takes a packet and a version, or `null` for the latest, and answers it, with how many versions it has. */
+/** Takes a packet and a version, or `null` for the latest, and answers it, with how many versions it has; and `otherwise`,
+ *  each rule of its determinations, or that its briefing speaks of for its action, whose standing on the act's day, or on
+ *  another that it gives the act, something tells otherwise that the caller may see, and not everyone in the project of
+ *  the determination (`rulesToldOtherwise` of `slice/filings`). It is told by the
+ *  caller's own sight to a member who may act in the packet's project, sees the version whole and sees the determination's
+ *  project in full. It stands in no version, file or list, moves none, and refuses nothing. Empty, it says only that
+ *  nothing is told to this call, and never that nothing disagrees. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const readPacket: Op<
   { readonly packet: string; readonly version: number | null },
-  { readonly packet: PacketShown; readonly versions: number },
+  { readonly packet: PacketShown; readonly versions: number; readonly otherwise: readonly RuleOtherwise[] },
   ArgumentsMalformed | PacketUnknown,
   "look"
 > = readPacketImpl;
@@ -561,7 +587,7 @@ export const packets: Op<
 export type PacketWithheld = "packet_withheld";
 /** Takes a packet, a version, how the caller is credited and that they were told that what leaves can't be called back;
  *  and answers its file, for one who may see that version whole: the canonical JSON of the packet, its marks in it,
- *  but for `seen`, what is told of removals, why a blank has no value or a norm no statement, the proposals, and every member who wrote anything:
+ *  but for `seen`, whether something moved, what is told of removals, why a blank has no value or a norm no statement, the proposals, and every member who wrote anything:
  *  it names none, says that something is gone and never what, says of a theory only whether the machine proposed it, and of another team's finding whose it is and when it was accepted, as
  *  `FaceDisclosure` of `slice/filings` does; and the stamp over its bytes (`stampFor` of `slice/filings`), with the bar
  *  and the stake of its project. What its action says of itself is looked through once more (rule: words that accuse),
@@ -598,6 +624,10 @@ export type TheoryProposal = {
   readonly norms: readonly string[];
   readonly why: string;
 };
+/** Where a machine's own words stand in a theory it proposes (`FreeWords` of `kernel/work`, and the rule of its head): what
+ *  it says, and the remedy, are the proposal itself; why stands beside it. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const THEORY_FREE_WORDS: FreeWords = THEORY_FREE_WORDSImpl;
 /** What the work is asked about: matters, for a project or for none. */
 export type TheoriesAsk = { readonly project: string | null; readonly about: readonly PacketMatterAsked[] };
 /** The kind of work by which a member has theories looked for. */
@@ -615,7 +645,7 @@ export const askForTheories: Op<
 > = askForTheoriesImpl;
 /** Takes a theory and holds it apart, labeled the machine's where the assistant sent it. It enters a packet only as a
  *  member puts it there (`TheoryAsked`). The assistant's is for the project its run is over, or for none, whatever it
- *  says. Admitted to a member's session and to the assistant. */
+ *  says, and may give a text of nothing for why. Admitted to a member's session and to the assistant. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -633,8 +663,8 @@ export const proposeTheory: Op<
   "propose"
 > = proposeTheoryImpl;
 /** Answers the proposals still open (rule: how a proposed theory stands), or with `aside` those set aside, of projects
- *  the call sees and that name nothing it may not see; of what is held no longer, by the rule of what a version holds.
- *  By `about`, it answers those alone for a project, or about a question or of a run over one, that is named. One set
+ *  the call sees and that name nothing it may not see; of what is held no longer, by the rule of what a version holds; an
+ *  AI's, by the rule of to whom an AI's theory is told. After one that has left the list since, it goes on from there. By `about`, it answers those alone for a project, or about a question or of a run over one, that is named. One set
  *  aside that a packet took since is told of to whoever may know of the packet, and to nobody else, since `taken`
  *  would tell of it. */
 // canon:3c03sk — Proposal
@@ -642,7 +672,7 @@ export const proposeTheory: Op<
 export const openTheories: Op<ProposalsAsked, readonly OpenProposal<TheoryProposal>[], ArgumentsMalformed, "look"> =
   openTheoriesImpl;
 /** Takes a proposed theory and why, or `null`, and sets it aside: it is no longer open, and a packet may still
- *  take it. Rung: reversible. */
+ *  take it. An AI's that the caller isn't told is `proposal_unknown` (rule: to whom an AI's theory is told). Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setTheoryAside: Op<
   SettingAside,
@@ -656,12 +686,18 @@ export const setTheoryAside: Op<
 /** Takes the acts that assembled the versions of packets, or proposals, the ground and why, and removes all that a
  *  member wrote in each for good (rule: whose words), with what the proposals said that a version's theories were taken
  *  from, leaving a tombstone. A proposal that a packet took goes by that packet from then on, and only whoever may know of
- *  the packet can name it. What a packet pins of others is theirs to
+ *  the packet can name it; an AI's, taken or not, only whoever may see all that its run had read, and to anybody else it is
+ *  `nothing_there`: their way is the act of the version that took it. A packet that took a proposal removed by its id keeps
+ *  its own words. What a packet pins of others is theirs to
  *  remove, and a file handed out is out of reach.
  *
  *  While a litigation hold reaches the packet, by its action, an entry of it or its project, or that can't be told,
- *  the confidential ground waits, and the other three go on; for one of neither, and so for a proposal that no packet took, it waits
- *  while any hold stands in the team. What is named of several goes one by one, each in one commit, and every hold is asked before anything goes.
+ *  the confidential ground waits, and the other three go on; for one of neither, and so for a proposal that no packet took
+ *  and for an AI's own words in any, it waits while any hold stands in the team. Of a version's act a member's words go all
+ *  the same then, and a proposal that one of its theories was taken from stays, told to nobody, where any of it is still
+ *  an AI's own, until the consumer finds no hold any more, within a day after; the answer is the same. On the other
+ *  three it goes at once, and whoever placed any hold in the team is told of it. What is named of several goes one by
+ *  one, each in one commit, and every hold is asked before anything goes.
  *  What is gone already is passed over, so the act is repeated after an interruption. Its reason can't be cut later:
  *  one that begins with a web address is `text_malformed`. It asks for the member's password. Rung: terminal, and
  *  never undone. */
@@ -692,7 +728,8 @@ export const expungeFromPackets: Op<
 export const actionOfPacket: (packets: CounselPackets, bundle: Id<string>) => ActionId | null = actionOfPacketImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
  *  expungings that went on under a hold, or while none could be asked, in order, for `slice/litigation-holds`
- *  (`registerRemovedUnderHold`): `over` is the packet that the hold was asked of, by which whoever placed it is found.
+ *  (`registerRemovedUnderHold`): `over` is the packet that the hold was asked of, by which whoever placed it is found, and
+ *  `null` where it was asked of the whole team, as for an AI's own words, though a packet had taken them.
  *  Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const packetsExpungedUnderHold: (

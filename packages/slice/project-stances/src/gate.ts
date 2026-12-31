@@ -58,9 +58,11 @@ export const gate: typeof C.gate = (stances, ctx, project) => {
   const { given } = state;
   const named = (typeof project === "string" ? project : "") as Id<string>;
   const { sight } = ctx;
-  const to = openedOf(state, named)?.to ?? "closed";
+  // Of a name that is no project's nothing more is asked: whoever tells what a case opened would open its scope.
+  const held = given.owners(named) !== null;
+  const to = (held ? openedOf(state, named)?.to : null) ?? "closed";
   const caller: Caller = {
-    held: given.owners(named) !== null,
+    held,
     class: ctx.class,
     inSession: ctx.session !== null && !ctx.away,
     place: given.position(ctx, named),

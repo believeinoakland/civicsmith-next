@@ -345,18 +345,20 @@ export type OccurrenceEvidence = (
   ctx: CallContext,
   ask: EvidenceAsk | { readonly obligation: ObligationId; readonly occurrence: null },
 ) => Outcome<EvidenceRead, ForeignCode>;
+/** Has a source ask and keep anew by what a calculation is stale. */
+export type EvidenceAgain = (ctx: CallContext, calculation: Id<string>) => void;
 
 /** Takes the handle, a source's name and the source, and adds it to what an occurrence reads as measured evidence;
- *  one per name. Filled once at startup by the composition root with `substrate/analysis`' `occurrenceEvidence`,
- *  under the name `analysis`; obligations imports not analysis. Evidence counts only where no member's match governs: as
- *  a match where the duty's own rule is met by it (`MeasuredEvidence.meets`); where it can't be told whether that is
- *  enough, what would be overdue is undetermined (`measure_not_judged`). Until one is filled, none is read. */
+ *  one per name; the root gives `substrate/analysis`' `occurrenceEvidence`, as `analysis`. It counts only where no
+ *  member's match governs: as a match where it meets the duty's own rule; where that can't be told, what would be overdue
+ *  is undetermined (`measure_not_judged`). `again` is asked of stale evidence before a change is kept. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:dhg5qm — What each dimension supplies to an obligation
 export const registerOccurrenceEvidence: (
   obligations: Obligations,
   name: string,
   source: OccurrenceEvidence,
+  again?: EvidenceAgain,
 ) => Outcome<true, SlotClosed | SourceNameTaken> = registerOccurrenceEvidenceImpl;
 
 /** What a trigger source is asked: the obligation; the inclusive local days of the window derived over; and, where a

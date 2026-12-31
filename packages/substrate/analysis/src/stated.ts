@@ -27,15 +27,26 @@ export const restStands = (state: AnalysisState, id: string, at: Instant): boole
   !bundleHeld(state.record, id as Id<string>) || state.standsIn(id, at);
 
 /** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
- *  time, anything else through the record. */
-const restSeen = (state: AnalysisState, ctx: CallContext, id: string, at: Instant): boolean =>
-  id.startsWith("EVT-") ? eventOf(state.time, ctx, id).ok : state.sees(ctx, id) && restStands(state, id, at);
+ *  time, anything else through the record; and a document that had gone before, where it could as that went. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function restSeen(state: AnalysisState, ctx: CallContext, id: string, at: Instant, gone: readonly string[]): boolean {
+  if (id.startsWith("EVT-")) return eventOf(state.time, ctx, id).ok;
+  return gone.includes(id) ? state.saw(ctx, id) : state.sees(ctx, id) && restStands(state, id, at);
+}
 
-/** Whether the call may see every value told, as it was read at that instant, stated by something. What was kept
- *  without what it rests on is seen by nobody, since nothing says whom it may be shown to. */
+/** Whether the call may see every value told, as it was read at that instant, stated by something, given the
+ *  documents that had gone before what is kept was made (`goneBehind`). What was kept without what it rests on is seen by
+ *  nobody, since nothing says whom it may be shown to. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export const restsSeen = (state: AnalysisState, ctx: CallContext, rests: Rests | undefined, at: Instant): boolean =>
-  rests?.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id, at)))) ?? false;
+export const restsSeen = (
+  state: AnalysisState,
+  ctx: CallContext,
+  rests: Rests | undefined,
+  at: Instant,
+  gone: readonly string[] = [],
+): boolean =>
+  rests?.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id, at, gone)))) ??
+  false;
 
 /** The attestation an event's day is taken from: its governing one, else its first. */
 const governingOf = (event: Event): Attestation | undefined =>

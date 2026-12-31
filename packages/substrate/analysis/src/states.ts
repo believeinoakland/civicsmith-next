@@ -276,6 +276,34 @@ export function moneyCounted(
   };
 }
 
+/** Money facts with all by which a call reads their figures, as far as it sees it: what they adjust, every other state of
+ *  their figures, and each fact that members said to be one with one of these or another. An act that names a fact which
+ *  the call doesn't see is none to it, so whoever loses sight of one of these may read the figures otherwise. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function factsBeside(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: Iterable<MoneyFactId>,
+): ReadonlySet<MoneyFactId> {
+  const facts = new Set(given);
+  for (let many = -1; many !== facts.size; ) {
+    many = facts.size;
+    // A set goes on over what is added to it as it is gone through.
+    for (const id of facts) {
+      const fact = factOf(state.money, ctx, id);
+      if (fact.ok && fact.value.adjusts !== null) facts.add(fact.value.adjusts);
+    }
+    for (const one of statesOf(state.money, ctx, [...facts], "all").held)
+      for (const id of [
+        ...(one?.states ?? []).map(({ fact }) => fact),
+        ...(one?.others ?? []),
+        ...(one?.said ?? []).flatMap((said) => said.facts),
+      ])
+        facts.add(id);
+  }
+  return facts;
+}
+
 // ---- tables and cited figures ----
 
 /** What is told of a table that an input names, without its rows, or `null` where the call may not see it. */

@@ -1,15 +1,17 @@
 // The older words of a register that a member named, removed for good; and what is told of it to whoever keeps the holds.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { despiteHoldWithWords } from "@civicsmith/kernel-passages";
 import { askHold, type ExpungeGround, sql } from "@civicsmith/kernel-store";
 import { registerRead } from "@civicsmith/slice-register-list";
 import { forgetNamedWords } from "@civicsmith/slice-registers";
 import type * as C from "../contract.ts";
+import { REGISTER_IMPORTS_PACKAGE } from "./declare.ts";
 import { lookAtLeaving } from "./reading.ts";
 import { endedIn, hasCome, underWay, workOf } from "./runs.ts";
 import { reasonRefused } from "./settled.ts";
 import { mayAct, runIn, State } from "./state.ts";
-import { UNDER_HOLD, WORDS_EXPUNGED, WORK } from "./tables.ts";
+import { PROPOSAL, UNDER_HOLD, WORDS_EXPUNGED, WORK } from "./tables.ts";
 import { accept, limitOf, parsed, refuse } from "./values.ts";
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -98,3 +100,17 @@ export const registerWordsExpungedUnderHold: typeof C.registerWordsExpungedUnder
     typeof C.registerWordsExpungedUnderHold
   >;
 };
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const registerProposalsExpungedUnderHold: typeof C.registerProposalsExpungedUnderHold = (
+  importing,
+  after,
+  limit,
+) =>
+  despiteHoldWithWords(
+    State.of(importing).given.store,
+    REGISTER_IMPORTS_PACKAGE.name,
+    [],
+    [PROPOSAL],
+    after,
+    limitOf(limit, ACTS_MOST),
+  );

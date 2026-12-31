@@ -1,11 +1,13 @@
-// Starting: the producer of items registered, every op provided, and the handle made; and the one slot, filled after it.
+// Starting: the producer of items and what forgets an AI's words registered, every op provided, and the handle made; and the one slot, filled after it.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
+import { forgetOptionWords } from "./free-words.ts";
 import { producer } from "./items.ts";
 import { legalRun } from "./legal.ts";
 import { adoptRun, askRun, proposalsRun, proposeRun, setAsideRun } from "./proposals.ts";
@@ -19,6 +21,8 @@ export const startPlanReplies: typeof C.startPlanReplies = (start) => {
   const held: object = state;
   const registered = registerItemProducer(start.items, producer(state));
   if (!registered.ok) return refuse("registration_refused", { package: "kernel/notice", packageCode: registered.code });
+  const forgets = registerWordsForgetter(start.work, forgetOptionWords(state));
+  if (!forgets.ok) return refuse("registration_refused", { package: "kernel/work", packageCode: forgets.code });
   /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
   const provide = <A, T extends JsonValue, K extends string, N extends Nature>(
     op: Op<A, T, K, N>,

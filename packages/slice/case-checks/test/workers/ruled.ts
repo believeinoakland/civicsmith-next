@@ -59,6 +59,9 @@ export const byAnotherList = (): CaseRule => {
   const other = sha256("a list that was corrected since");
   return { ...ruled, list: { ...(ruled as { readonly list: object }).list, sha256: other } } as CaseRule;
 };
+/** The same as stated of a norm that the record holds, by how that is cited. */
+export const ruledBy = (norm: string, citedAs: string): CaseRule =>
+  ({ ...ruled, norm, title: citedAs, citedAs }) as unknown as CaseRule;
 /** What the case of a finding determines of the act by that rule. */
 export const determinedOn = (question: string, rule: CaseRule = ruled): CaseDetermination =>
   ({

@@ -16,7 +16,7 @@ import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import { INQUIRY_ID } from "@civicsmith/slice-inquiry";
 import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { WordsOf } from "@civicsmith/slice-run-kinds";
-import { overSeen, type Run } from "./runs.ts";
+import { overSeen, type Run, runAt } from "./runs.ts";
 import { spentBy } from "./spent.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWER, PROPOSAL, RESTS, RUN, USED } from "./tables.ts";
@@ -224,6 +224,20 @@ export function lostFrom(state: State, run: Pick<Run, "n" | "project">): string 
   const rows = rowsRead(state, run).filter(({ sort }) => sort === "document");
   const may = aiMayHave(state, run, wordsOfRows(rows).documents);
   return firstOf(rows.filter((row) => !may.has(row.what) || isOldRow(state)(row)));
+}
+
+/** What a find's words, how it was judged and why it was set aside, may quote, and whether the call may see all of that;
+ *  `null` where it is not kept, as in a team's copy taken before that travelled. */
+export function restsFor(
+  state: State,
+  ctx: CallContext,
+  find: string,
+): { readonly of: Rests; readonly seen: boolean } | null {
+  const [from] = state.rows(sql`SELECT n, answer FROM ${RESTS} WHERE role = 'found' AND id = ${find} LIMIT 1`);
+  const run = from === undefined ? null : runAt(state, Number(from.n));
+  if (from === undefined || run === null) return null;
+  const of = restsOf(state, run, Number(from.answer), "found").get(find);
+  return of === undefined ? null : { of, seen: seeing(state, ctx, run)(of) };
 }
 
 /** The bounds that count what a run looked at and proposed, each of which a call is told of what it may see alone. */

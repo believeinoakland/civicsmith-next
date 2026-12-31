@@ -1,6 +1,6 @@
 // What the assistant, or a member, is asked to read in one document of acts that used a power, and what is proposed of
 // them. Each proposal is told whole, apart from what is stated, and is then taken up as it is or with the member's
-// changes, or set aside.
+// changes, or set aside. Those set aside stand at the foot, each to be taken up as an open one is.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Page } from "@civicsmith/substrate-entities";
@@ -21,9 +21,12 @@ import {
   look,
   machineWork,
   moment,
+  origin,
   press,
+  type Reading,
   said,
   section,
+  setAside,
   state,
   together,
   type View,
@@ -140,13 +143,28 @@ export function asking(view: PowerView, power: string, acts: ReturnType<typeof s
 
 const PROPOSALS = 10;
 const eventOf = ({ act: of }: StatementProposal): string | null => ("event" in of ? of.event : null);
+/** Those decided on here that stand where they waited, for their receipt. One taken up from among those set aside is told
+ *  there alone. */
+const whereTheyWaited = (decided: readonly DecidedOn[]): readonly Held[] =>
+  decided.flatMap(({ held }) => (held.aside === undefined ? [held] : []));
 /** A page of what is proposed of the acts of a power, the oldest first, with the names of what it and those decided on here
- *  tell of. */
-export const askProposed = (power: string, turned: Turned, decided: readonly DecidedOn[]): Ask<Named<Page<Held>>> =>
+ *  tell of: of the open ones, or of those that members set aside. */
+export const askProposed = (
+  power: string,
+  turned: Turned,
+  which: "open" | "aside",
+  decided: readonly DecidedOn[] = [],
+): Ask<Named<Page<Held>>> =>
   named(
-    look(OPS.openOfficeActsProposals, { request: null, after: after(turned), limit: PROPOSALS, of: power }),
+    look(OPS.openOfficeActsProposals, {
+      request: null,
+      aside: which === "aside",
+      after: after(turned),
+      limit: PROPOSALS,
+      of: power,
+    }),
     ({ items }) => {
-      const all = [...items, ...decided.map(({ held }) => held)].map(({ proposal }) => proposal);
+      const all = [...items, ...whereTheyWaited(decided)].map(({ proposal }) => proposal);
       return {
         events: all.map(eventOf).filter((one) => one !== null),
         documents: all.map(({ cites }) => cites.document),
@@ -156,10 +174,15 @@ export const askProposed = (power: string, turned: Turned, decided: readonly Dec
 
 const howOf = ({ memory }: PowerView, { id }: Held): DecidedOn["how"] | null =>
   memory.decided.find(({ held }) => held.id === id)?.how ?? null;
-/** This one as decided here. A form that stands open on another stays, with what was typed. */
+/** Whether nothing more is to be sent of one here. One set aside here can still be taken up from among those set aside. */
+const isDecided = (view: PowerView, held: Held): boolean => {
+  const how = howOf(view, held);
+  return how !== null && !(how === "aside" && held.aside !== undefined);
+};
+/** This one as decided here, last. A form that stands open on another stays, with what was typed. */
 const decidedAs = ({ memory }: PowerView, held: Held, how: DecidedOn["how"]) => ({
   ...(memory.changing === held.id && cleared(memory)),
-  decided: [...memory.decided, { held, how }],
+  decided: [...memory.decided.filter((one) => one.held.id !== held.id), { held, how }],
 });
 
 /** What is proposed, whole: the act, the part and what is said of it, the words, whose they are and where, and why. */
@@ -198,7 +221,7 @@ function takingUp(
   changed: ((given: Given) => ReturnType<typeof statementGiven>) | null,
 ): View {
   const { id, proposal } = held;
-  const isDone = howOf(view, held) !== null;
+  const isDone = isDecided(view, held);
   return act(OPS.acceptOfficeActsProposal, {
     key: changed === null ? id : `changed-${id}`,
     label: changed === null ? "screen.power.take-up" : "screen.power.take-up-changed",
@@ -235,7 +258,7 @@ function changing(view: PowerView, held: Held): View {
 /** Setting one aside, with why where the member wants to say. */
 function settingAside(view: PowerView, held: Held): View {
   const { id } = held;
-  const isDone = howOf(view, held) !== null;
+  const isDone = isDecided(view, held);
   const why = `aside-${id}`;
   return form(
     isDone
@@ -262,68 +285,121 @@ function settingAside(view: PowerView, held: Held): View {
   );
 }
 
+/** Taking one up as it stands, and the way to the form in which it is changed, with that form where it is open. */
+function takingUpHere(view: PowerView, held: Held): readonly ViewPart[] {
+  const { memory, remember } = view;
+  const { id, proposal } = held;
+  const isDone = isDecided(view, held);
+  const isChanged = isDone && howOf(view, held) === "changed";
+  const isOpen = !isDone && memory.changing === id;
+  return [
+    layout(
+      "acts",
+      // Once taken up with changes, the act stays for its receipt, and its form goes.
+      takingUp(view, held, isChanged ? () => ({ missing: "screen.power.proposal-decided" }) : null),
+      isDone || !view.offers(OPS.acceptOfficeActsProposal)
+        ? null
+        : press({
+            key: `change-${id}`,
+            label: isOpen ? "screen.power.change-close" : "screen.power.change",
+            means: isOpen ? "screen.power.change-close-means" : "screen.power.change-means",
+            tone: "quiet",
+            // The part is remembered for what is read for it: of a waiver's end, the zone.
+            does: () =>
+              remember({ ...cleared(memory), form: "", ...(!isOpen && { changing: id, part: proposal.says.part }) }),
+          }),
+    ),
+    isOpen ? changing(view, held) : null,
+  ];
+}
+const proposedWhen = ({ at: when }: Held): View => together(said("screen.power.proposed-on"), gapless, moment(when));
+
 /** One proposal, and what the member can do with it; once decided here, the act that they did, for its receipt. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function proposedRow(view: PowerView, names: Names, held: Held): View {
-  const { memory, remember } = view;
-  const { id, by, machine, at: when, proposal } = held;
+  const { id, by, machine, proposal } = held;
   const how = howOf(view, held);
-  const isOpen = how === null && memory.changing === id;
   const body = [
     ...whole(names, proposal),
-    how === "aside"
-      ? null
-      : layout(
-          "acts",
-          how === "changed" ? null : takingUp(view, held, null),
-          // Once taken up with changes, the act stays for its receipt, and its form goes.
-          how === "changed" ? takingUp(view, held, () => ({ missing: "screen.power.proposal-decided" })) : null,
-          how !== null || !view.offers(OPS.acceptOfficeActsProposal)
-            ? null
-            : press({
-                key: `change-${id}`,
-                label: isOpen ? "screen.power.change-close" : "screen.power.change",
-                means: isOpen ? "screen.power.change-close-means" : "screen.power.change-means",
-                tone: "quiet",
-                // The part is remembered for what is read for it: of a waiver's end, the zone.
-                does: () =>
-                  remember({
-                    ...cleared(memory),
-                    form: "",
-                    ...(!isOpen && { changing: id, part: proposal.says.part }),
-                  }),
-              }),
-        ),
-    isOpen ? changing(view, held) : null,
+    ...(how === "aside" ? [] : takingUpHere(view, held)),
     (how !== null && how !== "aside") || !view.offers(OPS.setAsideOfficeActsProposal)
       ? null
       : fold(`aside-${id}`, "screen.power.aside", settingAside(view, held)),
   ];
-  const on = together(said("screen.power.proposed-on"), gapless, moment(when));
+  const on = proposedWhen(held);
   return machine ? machineWork(on, ...body) : layout("box", ...body, layout("small", inLine(on, called(by))));
 }
 
+/** Those that members set aside, apart, each whole and to be taken up as an open one is; `null` for none. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function asideHere(view: PowerView, read: Reading<Named<Page<Held>>>): View | null {
+  const { memory, remember } = view;
+  const { items, next } = read.is === "read" ? read.value.given : { items: [], next: null };
+  const ways = pager("proposed-aside", memory.turnedAside, next, (turnedAside) =>
+    // One set aside here would stand again where it waited, once it is on another page of them.
+    remember({ ...cleared(memory), form: "", decided: [], turnedAside }),
+  );
+  return setAside(
+    "proposed",
+    read.is !== "read"
+      ? []
+      : items.map((held) => {
+          const { id, proposal, by, machine, aside, taken } = held;
+          const [words = null, ...rest] = whole(read.value.names, proposal);
+          return {
+            key: id,
+            ...(machine && { mark: origin({ by: "machine" }) }),
+            words,
+            by: aside === undefined ? null : { who: called(aside.by), at: aside.at },
+            reason: aside?.reason ?? null,
+            says: layout("stack", ...rest, layout("small", inLine(proposedWhen(held), machine ? null : called(by)))),
+            ...(taken !== undefined && { taken: { by: called(taken.by), at: taken.at } }),
+            act: layout("stack", ...takingUpHere(view, held)),
+          };
+        }),
+    {
+      rest:
+        read.is === "refused" || read.is === "unreached"
+          ? state(read, () => null)
+          : ways === null
+            ? null
+            : layout("stack", layout("small", said("screen.shell.aside-more")), ways),
+    },
+  );
+}
+
 /** What is proposed of this power's acts, apart from what is stated of them: an act on another page of the list has its
- *  proposal here all the same. Nothing is drawn where nothing waits, nor is it said how many do. */
+ *  proposal here all the same. At the foot stands what was set aside. Nothing is drawn where there is neither, nor is it
+ *  said how many wait. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 export function proposedOn(view: PowerView): ViewPart {
   const { readings, memory, remember } = view;
-  const read = atTimes(readings.proposed) ?? { is: "waiting" };
-  const isNone = read.is === "read" && read.value.given.items.length === 0;
-  if (isNone && memory.decided.length === 0 && memory.turnedProposed.length === 0) return null;
+  const read: Reading<Named<Page<Held>>> = atTimes(readings.proposed) ?? { is: "waiting" };
+  const asides: Reading<Named<Page<Held>>> = atTimes(readings.proposedAside) ?? { is: "waiting" };
+  const apart = new Set(asides.is === "read" ? asides.value.given.items.map(({ id }) => id) : []);
+  // One set aside here stands where it waited, for its receipt, until it is told among those set aside.
+  const decidedHere = whereTheyWaited(memory.decided).filter(({ id }) => !apart.has(id));
+  const isNone = read.is === "read" && read.value.given.items.length === 0 && memory.turnedProposed.length === 0;
+  const isNoneAside = asides.is === "waiting" || (asides.is === "read" && apart.size === 0);
+  if (isNone && decidedHere.length === 0 && isNoneAside && memory.turnedAside.length === 0) return null;
   return section(
     "screen.power.proposed",
-    state(read, ({ given: { items, next }, names }) => {
-      const listed = new Set(items.map(({ id }) => id));
-      const all = [...items, ...memory.decided.map(({ held }) => held).filter(({ id }) => !listed.has(id))];
-      return together(
-        note("screen.power.proposed-says"),
-        ...all.sort((one, other) => one.at.localeCompare(other.at)).map((held) => proposedRow(view, names, held)),
-        pager("proposed", memory.turnedProposed, next, (turnedProposed) =>
-          remember({ ...cleared(memory), form: "", decided: [], turnedProposed }),
-        ),
-      );
-    }),
+    together(
+      state(read, ({ given: { items, next }, names }) => {
+        const listed = new Set(items.map(({ id }) => id));
+        const all = [...items.filter(({ id }) => !apart.has(id)), ...decidedHere.filter(({ id }) => !listed.has(id))];
+        return together(
+          note("screen.power.proposed-says"),
+          ...all.sort((one, other) => one.at.localeCompare(other.at)).map((held) => proposedRow(view, names, held)),
+          pager("proposed", memory.turnedProposed, next, (turnedProposed) =>
+            remember({ ...cleared(memory), form: "", decided: [], turnedProposed }),
+          ),
+        );
+      }),
+      // Not lost with the open ones where those can't be read.
+      asideHere(view, asides),
+    ),
   );
 }

@@ -274,6 +274,7 @@ function bindsOf(
     readonly date: string;
   },
   without: ReadonlySet<string> = new Set(),
+  silent: ReadonlySet<string> = new Set(),
 ): Outcome<C.BindingRead, NormUnknown | EntityUnknown | DateMalformed> {
   const norm = state.norm(ctx, given.norm);
   if (norm === null) return refuse("norm_unknown");
@@ -281,7 +282,7 @@ function bindsOf(
   if (body === null) return refuse("entity_unknown");
   if (!calendarDate(given.date)) return refuse("date_malformed");
   const { path } = given;
-  const asking = askedOf(state, ctx, { body, path, date: given.date }, without);
+  const asking = askedOf(state, ctx, { body, path, date: given.date }, without, silent);
   const isBody = (one: string): boolean => !without.has(one) && asking.isAsked(one);
   const leads = gathered(state, ctx, { ...asking, norm: norm.id, isBody });
   workedOut(leads);
@@ -295,7 +296,7 @@ function bindsOf(
     norm.id,
     [...new Set([...leads.values()].map((one) => one.norm))],
     isOf,
-    without,
+    new Set([...without, ...silent]),
   );
   const answered = (answer: C.Binding) => {
     const ofLines = namesLines(answer.restsOn) ? asking.walk().removed : [];
@@ -334,6 +335,7 @@ function askedOf(
   ctx: CallContext,
   { body, path, date }: { readonly body: EntityId; readonly path: PortionPath | null; readonly date: string },
   without: ReadonlySet<string>,
+  silent: ReadonlySet<string>,
 ): AskedOf {
   const read = new Map<string, EntityId>();
   const readAs = (one: string): EntityId => {
@@ -351,7 +353,7 @@ function askedOf(
       return walk;
     },
     date,
-    force: forceOn(state, ctx, date, without),
+    force: forceOn(state, ctx, date, without, silent),
     without,
   };
 }
@@ -373,8 +375,8 @@ export function binds(
   return bindsOf(BindingState.of(bindings).serve(), ctx, ask);
 }
 
-export const bindsWithout: typeof C.bindsWithout = (bindings, ctx, ask, without) =>
-  bindsOf(BindingState.of(bindings).serve(), ctx, ask, without);
+export const bindsWithout: typeof C.bindsWithout = (bindings, ctx, ask, without, silent) =>
+  bindsOf(BindingState.of(bindings).serve(), ctx, ask, without, silent);
 
 export async function bindsAtRun(
   state: BindingState,
@@ -680,7 +682,7 @@ export const adoptionsFor: typeof C.adoptionsFor = (bindings, ctx, ask) => {
   const body = state.body(ctx, ask.body);
   if (body === null) return refuse("entity_unknown");
   if (!calendarDate(ask.date)) return refuse("date_malformed");
-  const asked = askedOf(state, ctx, { body, path: null, date: ask.date }, new Set());
+  const asked = askedOf(state, ctx, { body, path: null, date: ask.date }, new Set(), new Set());
   const own = standing(state, ctx, "adoption", norm.id, asked.isAsked).map((row) => ({ row, through: null }));
   return accept(
     [...own, ...adoptionsAbove(state, ctx, norm, asked)].flatMap(({ row, through }) => {

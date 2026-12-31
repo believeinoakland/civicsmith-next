@@ -148,6 +148,7 @@ type Owned = Pick<
     | "factsFromPassage"
     | "fundTypeOf"
     | "moneyOf"
+    | "openMoneyProposals"
     | "readFact"
     | "readSet"
     | "recordFact"
@@ -327,6 +328,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   occurrencesOf: opRef("occurrences_of"),
   officesAsHeld: opRef("offices_as_held"),
   openAnalysisProposals: opRef("open_analysis_proposals"),
+  openMoneyProposals: opRef("open_money_proposals"),
   openOfficeActsProposals: opRef("open_office_acts_proposals"),
   outsideOf: opRef("what_office_is_outside"),
   ownProjects: opRef("own_projects"),

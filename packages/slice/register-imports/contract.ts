@@ -51,7 +51,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { DocumentNotInUse } from "@civicsmith/kernel-passages";
+import type { DespiteHold, DocumentNotInUse } from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
@@ -72,6 +72,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -173,6 +174,7 @@ import {
   stopReading as stopReadingImpl,
   takeOverStanding as takeOverStandingImpl,
 } from "./src/declare.ts";
+import { REGISTERS_FREE_WORDS as REGISTERS_FREE_WORDSImpl } from "./src/free-words.ts";
 import {
   interestSource as interestSourceImpl,
   registerInterestTurns as registerInterestTurnsImpl,
@@ -196,7 +198,10 @@ import {
   registerProjectFacts as registerProjectFactsImpl,
   startRegisterImports as startRegisterImportsImpl,
 } from "./src/start.ts";
-import { registerWordsExpungedUnderHold as registerWordsExpungedUnderHoldImpl } from "./src/words.ts";
+import {
+  registerProposalsExpungedUnderHold as registerProposalsExpungedUnderHoldImpl,
+  registerWordsExpungedUnderHold as registerWordsExpungedUnderHoldImpl,
+} from "./src/words.ts";
 
 // ---- binding ----
 
@@ -333,7 +338,8 @@ export type RegistersConsumer =
  *  none; with `slice/registers` the imports a call may see, and by what filter a reading asked a file
  *  (`registerImportsSeen`); with withholding its forgetter, by which a reading or a plan that takes an expunged
  *  document ends, and one of a part a kept file of which went begins its file anew, in that commit; registers its
- *  consumers and the producers of `REGISTERS_ITEMS`; provides every op below; and returns the handle, or refuses.
+ *  consumers and the producers of `REGISTERS_ITEMS`; with `kernel/work` what removes an AI's words from its proposals
+ *  once something that its run had read is expunged; provides every op below; and returns the handle, or refuses.
  *  Called once by the composition root, at startup, after `slice/registers`. The root then gives `interestSource` to
  *  following and `registerImportsResting` to withholding, and joins `standingBehind` with those of standing acts and
  *  following. Among withholding's forgetters it stands before `slice/registers`, whom it asks what the document was. */
@@ -1054,6 +1060,22 @@ export const registerWordsExpungedUnderHold: (
   readonly next: RegisterWordsPosition | null;
 } = registerWordsExpungedUnderHoldImpl;
 
+/** A place in the feed `registerProposalsExpungedUnderHold` answers: opaque. */
+export type RegisterProposalsPosition = Branded<number, "RegisterProposalsPosition">;
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns each proposal of an AI's
+ *  whose words went while a litigation hold stood, or could not be asked, since something that the AI's run had read was
+ *  expunged: as `registerWordsExpungedUnderHold`, for the same package, and never of what was proposed. Internal: it
+ *  applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const registerProposalsExpungedUnderHold: (
+  importing: RegisterImports,
+  after: RegisterProposalsPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly DespiteHold<RegisterProposalsPosition>[];
+  readonly next: RegisterProposalsPosition | null;
+} = registerProposalsExpungedUnderHoldImpl;
+
 // ---- watching a filer, a license or a docket by its number ----
 
 /** The register cannot be asked for one number of that kind (`Register.asksOne` of `slice/registers`). Where its rows
@@ -1269,7 +1291,7 @@ export type RegisterWork =
 
 /** What the assistant proposes, and why, never more than it could be shown to rest on: a search to run, of rows held; a
  *  match, by a number that stands in the row, as `matchRow` of `slice/registers` takes one; or a number to watch for a
- *  project, as `identifierSubject` takes one. */
+ *  project, as `identifierSubject` takes one. An AI may give no reason, a text of nothing; a member gives one. */
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
 export type RegisterProposal = { readonly why: string } & (
@@ -1283,6 +1305,13 @@ export type RegisterProposal = { readonly why: string } & (
       readonly project: string;
     }
 );
+
+/** Where an AI's own words stand in what it proposes (rule of `kernel/work`: on what a machine's words rest). Whatever a
+ *  search is to find, numbers, amounts and days among them, and a number to watch are the proposal itself, so whoever may
+ *  not see all that the AI's run had read is told of no such proposal. Why stands beside: a match, and a search that names
+ *  registers alone, is told without it. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const REGISTERS_FREE_WORDS: FreeWords = REGISTERS_FREE_WORDSImpl;
 
 /** The kind of work whose results `proposeForRegisters` receives; accepting one vouches for no statement. */
 export const REGISTER_WORK: WorkKind<RegisterWork, RegisterProposal> = REGISTER_WORKImpl;
@@ -1327,7 +1356,8 @@ export type RegisterProposalRefused =
  *  changing nothing. One about a project is held only from a call that sees it; and a search from the assistant only in
  *  answer to a request, since a run's call names no member whose the search would be: any other is
  *  `arguments_malformed`. What the assistant sends in a run over a project is that project's, whatever it says, and only
- *  a call that sees the project is told of it. Admitted to a member's session and to the assistant. */
+ *  a call that sees the project is told of it; its words, only one that may see all that the run had read
+ *  (`REGISTERS_FREE_WORDS`). A purge of the project takes it. Admitted to a member's session and to the assistant. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
@@ -1341,7 +1371,10 @@ export const proposeForRegisters: Op<
 /** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, or with
  *  `aside` those set aside, newest first, to a call that sees the project each is of, a search only to the member who
  *  asked for it, or in whose session it was proposed; by `about`, those alone for projects, or of runs over questions,
- *  named. A match whose row was removed is in neither, and what was said of it goes. Admitted to a member's session
+ *  named. An AI's words, and why another member set its proposal aside, are told as `REGISTERS_FREE_WORDS` says; what a
+ *  member took up as proposed, or left as it was in an edit all of which the call may see, is theirs. A match whose row
+ *  was removed is in neither, and what was said of it goes. A page may hold fewer than the limit where words went while it
+ *  was read. A position is one of a proposal that the call is told of. Admitted to a member's session
  *  and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -1353,11 +1386,12 @@ export const openRegisterProposals: Op<
 > = openRegisterProposalsImpl;
 
 /** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, another act is just
- *  taking it up, the row it would match was removed, or the call may not see it; they answer alike. */
+ *  taking it up, the row it would match was removed, the call may not see it or is not told of it
+ *  (`REGISTERS_FREE_WORDS`), or its words went, or were kept from the call, just as it was taken up; they answer alike. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes a proposal, set aside or not, and how it is taken, as proposed or changed, and does what it says as the
- *  caller's own act: a search is answered to be run by `searchRegisters` of `slice/registers`, which writes nothing
+ *  caller's own act: what is taken as proposed is what the caller is told, which may be without why. A search is answered to be run by `searchRegisters` of `slice/registers`, which writes nothing
  *  more of it than the proposal already does (`RegisterWork`); a match is made by its `matchRow`; a watch is a follow
  *  made by `slice/following`'s `followSubject`, for the project. That act's own refusal is passed on, and the proposal
  *  then stands as it stood. Admitted to a session of a member who holds contribute and, for a watch, has joined the

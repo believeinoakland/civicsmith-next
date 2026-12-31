@@ -4,7 +4,8 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import type { TargetReading } from "../contract.ts";
+import { withdrawnPapers } from "@civicsmith/substrate-norms";
+import type { TargetReading, Threshold } from "../contract.ts";
 import { limitStanding, limitTurnsOn } from "./compute.ts";
 import { heldAs, heldOrNone } from "./held.ts";
 import { THRESHOLD_NAME } from "./inputs.ts";
@@ -13,8 +14,17 @@ import type { EvaluationRead } from "./settings.ts";
 import { json, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 
+/** The documents of the portion that a threshold names, where the call is told that it was withdrawn, one gone since among
+ *  them; none otherwise. */
+export const withdrawnBy = (state: AnalysisState, ctx: CallContext, threshold: Threshold): readonly string[] =>
+  "norm" in threshold && threshold.path !== null
+    ? (withdrawnPapers(state.norms, ctx, threshold.norm, threshold.path) ?? [])
+    : [];
+
 /** Whether the call would now be told otherwise whether a target could be met, or missed, by the body: its norm binds it
- *  and stands no more, or does by now, or is a benchmark. That a doubt has another reason than before is no news. */
+ *  and stands no more, or does by now, or is a benchmark; or the portion that it was measured against was withdrawn, so
+ *  that it says nothing more of a duty of that portion. That a doubt has another reason than before is no news. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
 function targetOtherwise(state: AnalysisState, ctx: CallContext, row: Row): ReadOtherwise | null {
   if (row.target === null) return null;
@@ -23,13 +33,14 @@ function targetOtherwise(state: AnalysisState, ctx: CallContext, row: Row): Read
   const { stands, isUnread } = limitStanding(state, ctx, target, period);
   if (isUnread === true) return null;
   const now = stands === "binds" ? true : stands === "benchmark" ? false : "undetermined";
-  if (now === target.reading.binds) return null;
+  const withdrawn = now === true ? withdrawnBy(state, ctx, json<Threshold>(row.threshold)) : [];
+  if (now === target.reading.binds && withdrawn.length === 0) return null;
   const papers = (): readonly string[] => {
     const kept = heldOrNone<EvaluationRead>(state, heldAs.read(text(row.id)))?.binding?.flat(2) ?? [];
     const before = new Set<string>([target.norm, ...kept]);
     // An event is seen by the papers that attest it, which are named beside it. One that the call can't see, as a paper
     // deleted, would undo the mark at once.
-    return limitTurnsOn(state, ctx, target, period).filter(
+    return [...new Set([...limitTurnsOn(state, ctx, target, period), ...withdrawn])].filter(
       (one) => !before.has(one) && !one.startsWith("EVT-") && state.sees(ctx, one),
     );
   };

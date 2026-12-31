@@ -481,7 +481,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", setAsideScriptProposal, { proposal, reason: null }), "proposal_unknown");
     const ground = { ground: "confidential" } as const;
     assert.equal(await w.refused("bo", expungeScriptWords, { item: { proposal }, ground }), "proposal_unknown");
-    // The hold is asked of the project alone, and the words are its rows.
+    // The words are the project's rows.
     const { proposal: another } = await propose(MINE, "Concealed");
     await w.done("ann", expungeScriptWords, { item: { proposal: another }, ground });
     // canon:a19qth — Purge clears declared tables only, and names the store it clears

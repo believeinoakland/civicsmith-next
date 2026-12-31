@@ -64,7 +64,8 @@ export const FACT = table(
 
 /** A norm's portions: its path, the passage it points at, its requirements as quoted passages, who held it and
  *  when (`NULL` for one held before step 2, whose rows an append-only table never fills in). One path has more than one
- *  once the passage of the first is gone, and of those one at most stands (`portionRow`). */
+ *  once the passage of the first is gone, or it was withdrawn and entered again, and of those one at most stands
+ *  (`portionRow`). */
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
 export const PORTION = table(
   "portion",

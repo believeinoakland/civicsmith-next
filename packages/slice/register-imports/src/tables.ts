@@ -222,23 +222,23 @@ export const SERVICE_KEY = table(
 );
 
 /** Who asked for a piece of the assisted part, for which project, and which of the three it is, by the request's id. What
- *  they wrote goes to whoever does the work, and isn't kept here. */
+ *  they wrote goes to whoever does the work, and isn't kept here. A purge of the project takes it. */
 export const WORK_ASKED = table(
   "work_asked",
   (t) => [
     sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, by_actor TEXT NOT NULL, project TEXT, want TEXT NOT NULL, at TEXT NOT NULL)`,
   ],
-  { key: ["request"], ...NEVER },
+  { key: ["request"], ...NEVER, bundleColumn: "project" },
 );
-/** A proposal: `for_member` is who alone sees one of a search, `state` whether it is `open`, `taken` or `set_aside`,
- *  and `decided` how, by whom and when, with how one taken up had been set aside before; `claim` that an acceptance has
- *  it in hand, until `claimed_until` at most. */
+/** A proposal: `for_member` is who alone sees one of a search; `content` what it says, the JSON `null` once that was an
+ *  AI's words alone, gone for good; `state` whether it is `open`, `taken` or `set_aside`, and `decided` how, by whom and when, with how one taken up had been set aside before; `claim` that an acceptance has
+ *  it in hand, until `claimed_until` at most. A purge of its project takes it. */
 export const PROPOSAL = table(
   "proposal",
   (t) => [
     sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY AUTOINCREMENT, proposal TEXT NOT NULL UNIQUE, request TEXT, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, for_member TEXT NOT NULL, project TEXT, content TEXT NOT NULL, made TEXT NOT NULL, state TEXT NOT NULL, decided TEXT, claim TEXT, claimed_until TEXT)`,
   ],
-  { key: ["proposal"], ...NEVER },
+  { key: ["proposal"], ...NEVER, bundleColumn: "project" },
 );
 
 /** Every act that removed what members had said of a register: the mark it leaves, with its reason. It travels, as the

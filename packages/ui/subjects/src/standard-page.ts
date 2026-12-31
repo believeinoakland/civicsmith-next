@@ -68,14 +68,15 @@ export type Memory = {
   readonly held: string;
   /** The proposal that is taken up by entering it; empty for none. */
   readonly proposal: string;
-  /** The project whose proposals are listed; empty for those made for none. */
-  readonly project: string;
+  /** The project whose proposals are listed; empty for those made for none, `null` until one is chosen here. */
+  readonly project: string | null;
   /** The list: the words of a citation looked for, a kind, and the pages turned to. */
   readonly words: string;
   readonly listed: string;
   readonly turned: Turned;
   /** The pages turned to of what was proposed, and of each set of links to other rules. */
   readonly turnedProposals: Turned;
+  readonly turnedAside: Turned;
   readonly turnedTemporal: Turned;
   readonly turnedReferential: Turned;
   /** The pages turned to of the acts set beside the rule. */
@@ -118,11 +119,12 @@ export const BEGUN: Memory = {
   kind: "",
   held: "",
   proposal: "",
-  project: "",
+  project: null,
   words: "",
   listed: "",
   turned: [],
   turnedProposals: [],
+  turnedAside: [],
   turnedTemporal: [],
   turnedReferential: [],
   turnedActs: [],
@@ -154,6 +156,7 @@ export const sent = (memory: Memory, form: FormKey): Partial<Memory> => ({
 export type Cited = Bundle<unknown, Readonly<Record<string, Norm>>>;
 /** What each of several answers names, by its id: other rules, documents and events. */
 type Beside = Readonly<Record<string, Norm | HeldDocument | Event>>;
+export type Proposed = Bundle<Page<HeldProposal>, Beside>;
 export type Relations = Bundle<Page<Relation>, Beside>;
 export type Reads = {
   readonly read?: Named<NormRead>;
@@ -171,8 +174,10 @@ export type Reads = {
   readonly acts?: ActsRead;
   readonly zone?: string | null;
   readonly list?: Named<Page<Norm>>;
-  /** What was proposed, with what each proposal names; and the projects of the member's that some may be made for. */
-  readonly proposals?: Bundle<Page<HeldProposal>, Beside>;
+  /** What was proposed, with what each proposal names; the same of what members set aside; and the projects of the
+   *  member's that some may be made for. */
+  readonly proposals?: Proposed;
+  readonly proposalsAside?: Proposed;
   readonly projects?: readonly ProjectStanding[];
 } & { readonly [K in SourceKey as `source-${K}`]?: SearchAnswer } & {
   readonly [K in WhomKey as `whom-${K}`]?: Page<import("@civicsmith/substrate-entities").Entity>;
