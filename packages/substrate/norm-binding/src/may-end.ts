@@ -44,11 +44,13 @@ export const mayEndBy: typeof C.mayEndBy = (bindings, ctx, asked) => {
     started(norm);
     dated(state.norm(ctx, norm)?.period.end ?? null);
   };
-  /** What acts on a norm; when that is in force may turn on when the norm that does it started. */
+  /** What acts on a norm, by its own letter, and by itself the norm that does it, on whose start it may turn when that has
+   *  come. */
   const actedOn = (norm: NormId): void => {
     for (const one of must(relationsAt(norms, ctx, norm, "temporal"), "what acts on a norm")) {
       if (one.to.norm !== norm || one.withdrawn !== null) continue;
-      add(one.id, [one.cites.document, ...textOf(one.from.norm)]);
+      add(one.id, [one.cites.document]);
+      add(one.from.norm, textOf(one.from.norm));
       dated(one.effective);
       started(one.from.norm);
     }

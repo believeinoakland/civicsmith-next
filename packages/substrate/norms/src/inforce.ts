@@ -492,9 +492,10 @@ function undatedMayHaveCome(
   const from = startOfActing(state, ctx, one, asked);
   return from === null || date >= from;
 }
-/** The first day on which the norm that makes a relation may have started, `null` where that can't be told. */
+/** The first day on which the norm that makes a relation may have started, `null` where that can't be told, as of one that
+ *  counts for nothing. */
 function startOfActing(state: NormsState, ctx: CallContext, { by }: RelationEnd, asked: Asked): string | null {
-  const norm = state.normRow(ctx, by);
+  const norm = isLeftOut(asked, by) ? null : state.normRow(ctx, by);
   return norm === null ? null : (startDays(state, ctx, norm, asked)?.earliest ?? null);
 }
 
@@ -706,8 +707,8 @@ const revisionsOf = (
 const byPortion = (row: Row): Asked => ({ path: text(row.by_path) as PortionPath });
 
 /** The standing overrides that reach what is asked of a version, or may, that the call may see, by a norm it may see, the
- *  first recorded first, neither it nor its norm one that counts for nothing: each with the overriding norm, the event that
- *  ends it (`null` where a later revision does), and whether it surely reaches all that is asked. */
+ *  first recorded first, but any that counts for nothing by its own id: each with the overriding norm, the event that ends
+ *  it (`null` where a later revision does), and whether it surely reaches all that is asked. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function overridesSeen(
   state: NormsState,
@@ -719,7 +720,7 @@ function overridesSeen(
   const rows = state.rows(sql`SELECT * FROM ${OVERRIDE} WHERE target_norm = ${text(norm.id)} ORDER BY write_order`);
   return reaching(norm, rows, "target_path", asked).flatMap(({ row, reach }) => {
     if (!notWithdrawn(state, row.id) || factSeen(state, ctx, text(row.id)) === null) return [];
-    if ([row.id, row.by_norm].some((one) => isLeftOut(asked, text(one)))) return [];
+    if (isLeftOut(asked, text(row.id))) return [];
     const by = state.normRow(ctx, row.by_norm);
     const event = json<{ event?: EventId }>(row.until).event ?? null;
     return by === null ? [] : [{ row, by, event, isAll: reach !== "part" }];
@@ -727,7 +728,8 @@ function overridesSeen(
 }
 
 /** The same, each with what the overriding portion's own bounds answer on the date, at most that it isn't known where the
- *  override may not reach all that is asked; and with what ends it. */
+ *  override may not reach all that is asked, or its norm counts for nothing; and with what ends it, of which it isn't known
+ *  either whether it is a later version of such a norm. */
 // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
 function* overridesOn(
   state: NormsState,
@@ -737,11 +739,12 @@ function* overridesOn(
   date: string,
 ): Iterable<Omit<C.OverrideHeld, "override"> & { readonly row: Row }> {
   for (const { row, by, event, isAll } of overridesSeen(state, ctx, norm, asked)) {
+    const isUntold = isLeftOut(asked, text(by.id));
     const { answer } = boundedAt(state, ctx, by, { ...byPortion(row), ...alike(asked) }, date);
-    const own = answer === "in_force" && !isAll ? "undetermined" : answer;
-    const ends =
+    const own = isUntold || (answer === "in_force" && !isAll) ? "undetermined" : answer;
+    const ends: C.OverrideHeld["ends"] =
       event === null
-        ? revisionsOf(state, ctx, by, asked, date)
+        ? revisionsOf(state, ctx, by, asked, date).map((one) => (isUntold ? { ...one, ended: "undetermined" } : one))
         : [
             {
               by: event,

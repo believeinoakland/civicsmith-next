@@ -1,5 +1,5 @@
 // What counts for nothing for whoever asks (`uncounted`): a later version, a correction and an override are as not
-// recorded; what alone gives the day of one that counts leaves it open on any day; and which versions stand beside a norm.
+// recorded, and whether an override by such a norm holds isn't known; what alone gives the day of one that counts leaves it open on any day; and which versions stand beside a norm.
 import assert from "node:assert/strict";
 import { relateEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -152,7 +152,7 @@ export const Cases = casesObject({
 
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "an override that counts for nothing, by its norm or its own id, is as not recorded; what alone gives its first or its last day leaves that open":
+  "an override that counts for nothing is as not recorded; its norm that does, or what alone gives its first or its last day, leaves it open":
     async (s) => {
       const w = await world(s);
       const [from, until] = [await event(w, "2020-01-01", "vote"), await event(w, "2022-01-01", "vote")];
@@ -181,11 +181,12 @@ export const Cases = casesObject({
         ["undetermined", OPEN],
       ];
       assert.deepEqual(told("2"), ["overridden", OPEN]);
-      for (const one of [order.id, override.id]) assert.deepEqual(told("2", [one]), stands, one);
+      assert.deepEqual([told("2", [override.id]), told("2", [order.id])], [stands, open]);
       assert.deepEqual([told("2", [], "2015-01-01"), told("2", [from.id], "2015-01-01")], [stands, open]);
       assert.deepEqual([told("3"), told("3", [until.id])], [stands, open]);
       const revised = await held(w, "HSO 1/21", ["2022-01-01", "2030-12-31"], { kind: "policy" });
       assert.deepEqual([told("2"), told("2", [revised.id])], [stands, ["overridden", OPEN]]);
+      assert.deepEqual(told("2", [order.id]), open, "nothing that counts says of what that one is a version");
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

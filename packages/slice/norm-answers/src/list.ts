@@ -352,16 +352,16 @@ function cameHere(
     ? ended
     : "undetermined";
 }
-/** Each override on a day that counts here, isn't over by what counts here and reaches what is asked of a norm, or may;
- *  whomever its own norm binds. `isUnsure`: its end or its own force isn't known, or whether it reaches all that is asked,
- *  as one of a part of it doesn't, which its owner says by `own`. */
+/** Each override on a day that counts here by its own letter, isn't over by what counts here and reaches what is asked of a
+ *  norm, or may; whomever its own norm binds. `isUnsure`: its end or its own force isn't known, as of a norm whose text
+ *  doesn't count, or whether it reaches all that is asked, as one of a part of it doesn't, which its owner says by `own`. */
 function standingOver(state: State, within: CallContext | null, rule: Judged, date: string) {
   const { project, norm, portion, office, asRule = false } = rule;
   if (portion === null && !asRule) return [];
   const uncounted = uncountedOf(state, within, project, [norm, ...overriders(state, rule)]);
   const read = overridesHeld(state, { norm, path: portion as PortionPath | null, date }, uncounted);
   return (read.ok ? read.value : [])
-    .filter(({ override }) => answerCounts(state, within, rule, [override.by, override.cites]))
+    .filter(({ override }) => answerCounts(state, within, rule, override.cites))
     .flatMap(({ override: { by }, own: told, ends }) => {
       const its = { project, norm: by.norm, portion: by.path, office };
       const own = aloneOn(state, within, its, date)?.answer ?? "undetermined";
@@ -389,9 +389,11 @@ function displacedOn(state: State, within: CallContext | null, rule: Judged, dat
   const standing = displacing(state, within, rule, date);
   const on = standing.find(({ is }) => is === "on") ?? standing.find(({ is }) => is === "unsure");
   if (on === undefined) return null;
+  // A norm whose text doesn't count here isn't named.
+  const named = answerCounts(state, within, rule, on.by.norm) ? on.by.norm : rule.norm;
   return on.is === "on"
     ? { answer: "overridden", reason: { overriddenBy: on.by }, version: rule.norm }
-    : { answer: "undetermined", reason: { noVersionDecides: [on.by.norm] }, version: null };
+    : { answer: "undetermined", reason: { noVersionDecides: [named] }, version: null };
 }
 /** What had ended a version, or a portion of it, by a day, or moved it to another place, as its owner judges it (`endOn`), by
  *  what counts here alone (`uncountedOf`). */

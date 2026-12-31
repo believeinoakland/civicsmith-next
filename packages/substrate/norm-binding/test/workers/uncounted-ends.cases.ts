@@ -1,7 +1,14 @@
 // By what a law may have ended, moved or given way (`mayEndBy`), each with its papers; that a law binds as before once all
 // of it counts for nothing; and that a norm which only says nothing still tells how others stood.
 import assert from "node:assert/strict";
-import { holdPortion, type Norm, roleKinds, writeOverride, writeRelation } from "@civicsmith/substrate-norms";
+import {
+  holdPortion,
+  type Norm,
+  roleKinds,
+  versionInForce,
+  writeOverride,
+  writeRelation,
+} from "@civicsmith/substrate-norms";
 import { relateEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bindsWithout, mayEndBy, recordAdoption, recordImposition } from "../../contract.ts";
@@ -99,6 +106,7 @@ export const Cases = casesObject({
           [next.norm.id, [next.doc]],
           [undone.id, []],
           [repeal.id, [other.doc]],
+          [other.norm.id, [other.doc]],
           [override.id, [order.doc]],
           [order.norm.id, [order.doc]],
           [revised.norm.id, [revised.doc]],
@@ -122,6 +130,49 @@ export const Cases = casesObject({
       await made("policy", "HSO 5/21", ["2023-01-01", "2030-12-31"], enacted);
       const named = mayEndBy(w.bindings, w.ctx.ann, [rule.norm.id]).map(({ id }) => String(id));
       assert.ok(named.includes(String(undone.id)), "what took back the vote behind a version of its key alone");
+    },
+
+  // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a repeal goes by its own letter, where another part of the text of the law that repeals doesn't count; and nothing is then told by when that law started, nor by which vote it was enacted":
+    async (s) => {
+      const { w, made, imposes, code, told } = await harbour(s);
+      const annex = captured(w);
+      const repeals = async (citation: string, to: Norm, effective: object, over: (letter: string) => object) => {
+        const letter = captured(w);
+        const text = { state: "text", text: [whole(letter), whole(annex)] };
+        const by = await norm(w, { kind: "statute", citation, held: text, ...over(letter) }, letter);
+        const relation = {
+          ...{ kind: roleKinds(w.norms).repeals, from: { norm: by.id, path: null }, to: { norm: to.id, path: null } },
+          ...{ cites: whole(letter), effective, detail: null, reason, proposal: null },
+        };
+        value(await writeRelation(w.layers.law, w.ctx.ann, relation as Parameters<typeof writeRelation>[2]));
+        const all = mayEndBy(w.bindings, w.ctx.ann, [to.id]);
+        const lost = all.filter(({ documents }) => documents?.includes(annex)).map(({ id }) => String(id));
+        assert.deepEqual(lost, [by.id]);
+        return lost;
+      };
+      const [its, law] = [await code("MHS 4"), await made("statute", "Harbour Act s. 7", STANDS)];
+      await imposes(law, its);
+      const [enacting, reversing] = [await vote(w, "2022-12-01"), await vote(w, "2023-12-01")];
+      const attestation = { testimony: { basis: "The minutes say so.", date: null } };
+      await wrote(w, relateEvents, { from: reversing, to: enacting, kind: "reverses", attestation });
+      const lost = await repeals("Harbour Act s. 8", law.norm, { date: "2023-01-01" }, (letter) => ({
+        period: { start: on("2023-01-01", page(letter, 0)), end: on("2030-12-31", page(letter, 0)) },
+        basis: { enactment: { event: enacting } },
+      }));
+      assert.deepEqual([told(its, []), told(its, lost)], [FORCE, GONE]);
+
+      const [open, starting] = [await event(w, null, "vote"), await vote(w, "2026-06-01")];
+      const { norm: next } = await made("statute", "Harbour Act s. 9", STANDS);
+      const later = await repeals("Harbour Act s. 10", next, { event: open.id }, (letter) => ({
+        period: { start: { stated: true, event: starting }, end: on("2030-12-31", page(letter, 0)) },
+      }));
+      const ended = (uncounted: readonly string[]) =>
+        value(
+          versionInForce(w.norms, w.ctx.ann, { norm: next.id, path: null, date: DAY, uncounted: new Set(uncounted) }),
+        ).ended;
+      assert.deepEqual([ended([]), ended(later)], ["no", "not_known"]);
     },
 
   // canon:m1nrdd — An imposition binds from the imposing law's own in-force date

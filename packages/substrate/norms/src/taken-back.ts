@@ -120,7 +120,8 @@ function startedBy(state: NormsState, ctx: CallContext, row: Row, asked: Asked):
  *  that tells once it has started (`until`), and until then nothing does; nor once a still later vote took back the one
  *  that enacted it, which may have left the end undone and nothing in its place (`after`). The next version of another law
  *  that ended it tells nothing: it may repeal the norm no more. Nor does a version that doesn't count (`asked`), nor one
- *  whose first day is told only by what doesn't, since no day is known from which it would. */
+ *  whose first day is told only by what doesn't, since no day is known from which it would; nor, of the norm that ends it,
+ *  one that doesn't count by which vote it was enacted. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function endTakenBack(
   state: NormsState,
@@ -129,7 +130,7 @@ export function endTakenBack(
   { event, by }: { readonly event: string | null; readonly by: string | null },
   asked: Asked,
 ): readonly C.Undoing[] {
-  const acting = by === null ? null : state.normRow(ctx, by);
+  const acting = by === null || isLeftOut(asked, by) ? null : state.normRow(ctx, by);
   const events = [
     ...(event === null ? [] : [event as EventId]),
     ...(acting === null ? [] : enactedAt(state, ctx, acting)),

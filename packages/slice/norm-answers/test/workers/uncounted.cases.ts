@@ -68,9 +68,11 @@ export const Cases = casesObject({
       const next = await version("Harbour Act, revised", "2026-01-01");
       assert.deepEqual([binds(), binds(next.document)], [open("in_force_undetermined"), YES]);
 
+      const { document: annex } = await bring(w, "An annex, of the repeals and of the notice alike.");
       const { document: repeal } = await bring(w, "Section 4 of the Harbour Act is repealed from 1 February 2026.");
       const by = await declared(w, repeal, "2019-05-01", undefined, "Harbour repeals", undefined, {
         kind: "ordinance",
+        also: first(annex),
       });
       const relation = {
         ...{ kind: roleKinds(normsOf(w)).repeals, from: { norm: by, path: null }, to: { norm: law, path: "4" } },
@@ -81,9 +83,10 @@ export const Cases = casesObject({
         [binds(), binds(next.document), binds(repeal), binds(repeal, next.document)],
         [open("not_recorded"), open("not_recorded"), open("in_force_undetermined"), YES],
       );
+      assert.deepEqual(binds(next.document, annex), open("not_recorded"), "the repeal's own letter counts");
 
       const { document: order } = await bring(w, "A law on the harbour: it goes before section 4.");
-      const laws = { kind: "ordinance" };
+      const laws = { kind: "ordinance", also: first(annex) };
       const displacing = await declared(w, order, "2020-01-01", undefined, "Harbour notice 1", undefined, laws);
       await w.done("ann", holdPortion, { norm: displacing, path: "1", passage: first(order), requires: [] });
       const override = {
@@ -95,6 +98,7 @@ export const Cases = casesObject({
         [binds(repeal, next.document), binds(repeal, next.document, order)],
         [open("in_force_undetermined"), YES],
       );
+      assert.deepEqual(binds(repeal, next.document, annex), open("in_force_undetermined"), "so does the override's");
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

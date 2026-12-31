@@ -1015,8 +1015,8 @@ export const bodiesBound: (
  *  an adoption that starts at such an event or was made by such an event or norm, and by a reliance for such a decision, it
  *  can't be told whether the norm binds; a line that begins or ends at such an event may do so on any day; and an adoption of another edition, or a relation by which a vote was taken back,
  *  stays a sign, from any day where it is by such an event.
- *  `without` is asked of the norms' owner as `uncounted` of `InForceAsk` too, so a norm in it neither follows, corrects nor
- *  overrides another. `silent`, absent for none: norms that say nothing themselves, as one in `without`, but count for how
+ *  `without` is asked of the norms' owner as `uncounted` of `InForceAsk` too, so a norm in it neither follows nor corrects
+ *  another, and whether it overrides one isn't known. `silent`, absent for none: norms that say nothing themselves, as one in `without`, but count for how
  *  others stood. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export const bindsWithout: (
@@ -1038,12 +1038,12 @@ export const bindsWithout: (
 export type MayEnd = { readonly id: Id<string>; readonly documents: readonly Id<string>[] | null };
 
 /** Takes norms, and answers at once all of these for them, each once. Of each norm and of what supersedes it, step after
- *  step: every relation that ends, changes or moves it, with the documents of the norm that does; every override, and the
- *  norm that overrides, with all that may end that one; and every other version of the norm and of one that overrides it.
- *  Of each, and of the norm's own end, the event or the document that gives a day stands by itself; and what took back a
- *  vote behind another version or one that overrides it. What took back one behind the norm itself `takenBack` and
- *  `BindingTurnsOn` tell, and its own first day and the days it was known in force aren't among these. Asked with the whole
- *  record's sight, for whoever leaves out what doesn't count: never kept, shown or counted. */
+ *  step: every relation that ends, changes or moves it, by its own letter alone, and the norm that does; every override, by
+ *  its own letter too, and the norm that overrides, with all that may end that one; and every other version of the norm and
+ *  of one that overrides it. Of each, and of the norm's own end, the event or the document that gives a day stands by
+ *  itself; and what took back a vote behind another version or one that overrides it. What took back one behind the norm
+ *  itself `takenBack` and `BindingTurnsOn` tell, and its own first day and the days it was known in force aren't among
+ *  these. Asked with the whole record's sight, for whoever leaves out what doesn't count: never kept, shown or counted. */
 // canon:3nfd2b — Norms that share an instrument key are its versions
 export const mayEndBy: (bindings: NormBindings, ctx: CallContext, norms: readonly NormId[]) => readonly MayEnd[] =
   mayEndByImpl;
