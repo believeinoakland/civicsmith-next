@@ -44,13 +44,9 @@ export function unboundIn(
   return putUp(release).flatMap(({ program, bindings }) => {
     const said = there.get(program);
     const held = new Set(said?.ok === true ? said.value.map(({ name }) => name) : []);
-    const store = bindings.find((one) => one.is === "value" && one.value === "key_store")?.name;
     const whyNot = (one: (typeof bindings)[number]): Unbound["why"] | null => {
       if (one.is === "private_network") return "network";
-      if (one.name === store) return "key_store";
-      if (one.is === "secret" && one.secret === "given" && store !== undefined && one.name === `${store}_TOKEN`)
-        return "key_store";
-      const isGateway = one.is === "value" && (one.value === "ai_gateway" || one.value === "search_gateway");
+      const isGateway = one.is === "value" && ["ai_gateway", "search_gateway", "key_store"].includes(one.value);
       return isGateway && !granted.includes("gateways") ? "declined" : null;
     };
     const lacking = bindings
@@ -59,7 +55,7 @@ export function unboundIn(
         const why = whyNot(one);
         return why === null ? [] : [{ name: one.name, why }];
       });
-    return (["network", "key_store", "declined"] as const).flatMap((why): Unbound[] => {
+    return (["network", "declined"] as const).flatMap((why): Unbound[] => {
       const names = lacking.filter((one) => one.why === why).map(({ name }) => name);
       return names.length === 0 ? [] : [{ program, bindings: names, why }];
     });
