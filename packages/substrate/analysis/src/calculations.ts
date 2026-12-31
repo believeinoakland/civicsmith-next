@@ -63,7 +63,7 @@ import type {
   Trial,
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
-import { couldSee, keepBehind, wentBy } from "./behind.ts";
+import { couldSee, goneNow, keepBehind, keepGone, wentBy } from "./behind.ts";
 import { choiceSheet } from "./choice-sheet.ts";
 import { chosenHeld, NOTHING_CHOSEN, termsHeld } from "./chosen.ts";
 import { asFilesStand } from "./citations.ts";
@@ -245,6 +245,7 @@ async function judgedOnce(
     return refuse("focus_refused");
   const cited = await passagesOf(state, ctx, asked);
   if ("ok" in cited) return refused(cited);
+  const gone = goneNow(state, ctx);
   const computed = compute(state, ctx, asked);
   if ("ok" in computed) return refused(computed);
   const evidence = await evidenceOf(state, ctx, given.evidenceOf);
@@ -286,6 +287,7 @@ async function judgedOnce(
       must(append(tx, CALC_INPUT, { calculation: made, ref: notedBy(state, ref) }), "an input's index");
     keepEvidence(state, tx, ctx, { calculation: made as CalculationId, evidence });
     keepBehind(state, tx, ctx, made);
+    keepGone(state, tx, made, gone);
     return made as CalculationId;
   };
   return accept({ write, readIn });

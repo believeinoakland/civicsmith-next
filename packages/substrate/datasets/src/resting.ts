@@ -13,6 +13,7 @@ import {
   restingOutside,
   type StandsOutside,
 } from "@civicsmith/kernel-passages";
+import { expungedAt } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Column, CountedOutside, CountedRef, Datasets, SeenThrough } from "../contract.ts";
 import { declarationsNamed, declarationsOf, usesOf } from "./datasets.ts";
@@ -79,11 +80,15 @@ class Outside {
     return (this.#hidden(project)?.hidden ?? true) ? ["hidden"] : [];
   }
 
-  /** How what was read of an id at an instant stands: as `goneOutside` says once it stands no more. */
+  /** How what was read of an id at an instant stands: as `goneOutside` says once it stands no more. By a document that had
+   *  gone before (`gone`) nothing goes as another is expunged; where one is to be limited, it is as limited still as it was. */
   readonly #read =
-    (at: Instant) =>
-    (id: string): Told =>
-      restStands(this.#state, id, at) ? this.id(id) : this.#gone([id]);
+    (at: Instant, gone: readonly string[] = []) =>
+    (id: string): Told => {
+      if (gone.includes(id) && expungedAt(this.#state.record, id as Id<string>) !== null)
+        return this.#within.length === 0 ? "apart" : this.id(id);
+      return restStands(this.#state, id, at) ? this.id(id) : this.#gone([id]);
+    };
 
   /** What values told rest on, each seen by any one of its statements. */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -94,8 +99,8 @@ class Outside {
   /** What a declaration of a table is seen by: its document, or, frozen from acts, every event it rests on and what
    *  states what its rows tell of them. */
   #seenBy(row: Row): readonly Told[] {
-    const how = this.#read(text(row.made_at) as Instant);
     const uses = row.document === null ? usesOf(this.#state, row) : null;
+    const how = this.#read(text(row.made_at) as Instant, uses?.gone);
     const on = uses === null ? [how(text(row.document))] : [...uses.events.map(how), ...this.#stated(uses.rests, how)];
     return [...on, ...this.#madeIn(row.focus)];
   }
