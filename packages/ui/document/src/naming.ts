@@ -234,8 +234,9 @@ function whoItIs(view: DocumentView, document: string, unmatched: readonly Unmat
   );
 }
 
-/** Words as they are compared, whatever stands between them and in whichever case. */
-const plainly = (words: string): string => words.trim().replace(/\s+/g, " ").toLowerCase();
+/** Words as they are compared, however far apart they stand. A name is told as the document's own words, so its letters
+ *  are held to be those. */
+const plainly = (words: string): string => words.trim().replace(/\s+/g, " ");
 /** Saying whom a passage names that the member chose in the text, by the name as it stands there: the way that needs no
  *  program to have found the name. */
 // canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
@@ -301,28 +302,39 @@ function whomItNames(view: DocumentView, document: string): View | null {
 }
 
 /** What came of looking for names, where none was matched: that nobody has looked, that it goes on, or that none of
- *  those found is somebody the team follows; and wherever they couldn't be looked for, that and why. */
+ *  those found is somebody the team follows, in all of it or in the parts that were looked through, since a part that is
+ *  only cited is looked through by itself; and wherever they couldn't be looked for, that and why. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 function lookedFor(view: DocumentView, anyMatched: boolean): View {
   return state(view.readings.interpreted, ({ items }) => {
-    const names = items.flatMap(({ kinds }) => kinds.filter(({ kind }) => kind === "names").map((one) => one.state));
-    const stands = (how: (typeof names)[number]["stands"]): boolean => names.some((one) => one.stands === how);
-    const why = [...new Set(names.flatMap((one) => (one.stands === "not_done" ? [one.why] : [])))];
+    const names = items.flatMap(({ part, kinds }) =>
+      kinds.flatMap((one) => (one.kind === "names" ? [{ part, state: one.state }] : [])),
+    );
+    const stands = (how: (typeof names)[number]["state"]["stands"]): boolean =>
+      names.some((one) => one.state.stands === how);
+    const isWhole = names.some((one) => one.part.kind === WHOLE_DOCUMENT.kind && one.state.stands === "done");
+    // Where all of it was looked through, a part that couldn't be by itself leaves nothing out.
+    const why = isWhole
+      ? []
+      : [...new Set(names.flatMap(({ state: one }) => (one.stands === "not_done" ? [one.why] : [])))];
+    const isPartly = stands("done") || stands("waiting");
     return together(
-      anyMatched || (why.length > 0 && !stands("done") && !stands("waiting"))
+      anyMatched || (why.length > 0 && !isPartly)
         ? null
         : empty(
             stands("waiting")
               ? "screen.document.names-waiting"
-              : stands("done")
+              : isWhole
                 ? "screen.document.names-none"
-                : "screen.document.names-unasked",
+                : isPartly
+                  ? "screen.document.names-none-in-parts"
+                  : "screen.document.names-unasked",
           ),
       why.length === 0
         ? null
         : undetermined(
             together(
-              said(stands("done") || anyMatched ? "screen.document.names-in-part" : "screen.document.names-not-looked"),
+              said(isPartly || anyMatched ? "screen.document.names-in-part" : "screen.document.names-not-looked"),
               ...why.flatMap((code) => {
                 const word = foreignCodeWord("@civicsmith/intake-interpretation" as never, code);
                 return word === null ? [] : [space, said(word), called(".")];

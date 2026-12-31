@@ -170,24 +170,34 @@ test("a connection in time says which of the two came first, from this document'
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 test("that names couldn't be looked for is told apart from none matched, from waiting, and from nobody having asked", () => {
-  const says = (...states: readonly object[]) => {
-    const kinds = states.map((state) => ({ kind: "names", state }));
-    const items = states.length === 0 ? [] : [{ part: { kind: "document", ref: "all" }, kinds, for: [] }];
+  /** The first is how all of it stands, `null` where only parts were looked through; each other, how a page does. */
+  const says = (whole: object | null = null, ...pages: readonly object[]) => {
+    const part = (place: object, state: object) => ({ part: place, kinds: [{ kind: "names", state }], for: [] });
+    const items = [
+      ...(whole === null ? [] : [part({ kind: "document", ref: "the document" }, whole)]),
+      ...pages.map((state, page) => part({ kind: "pdf-page", ref: `page ${page + 1}`, page }, state)),
+    ];
     const { keys } = drawn(BROUGHT, {
       readings: {
         names: yes({ given: [], each: [] }),
         interpreted: yes({ items, next: null }),
       },
     });
-    return ["none", "waiting", "unasked", "not-looked", "in-part"].filter((one) =>
+    return ["none", "none-in-parts", "waiting", "unasked", "not-looked", "in-part"].filter((one) =>
       keys.includes(`screen.document.names-${one}`),
     );
   };
   const unread = { stands: "not_done", why: "no_reader" };
   const done = { stands: "done", found: 0, resolved: 0 };
+  const waiting = { stands: "waiting" };
   assert.deepEqual(
-    [says(), says(unread), says(done), says({ stands: "waiting" }), says(done, unread)],
-    [["unasked"], ["not-looked"], ["none"], ["waiting"], ["none", "in-part"]],
+    [says(), says(unread), says(done), says(waiting)],
+    [["unasked"], ["not-looked"], ["none"], ["waiting"]],
+  );
+  // What was only cited or opened is looked through by itself, which says nothing of the rest.
+  assert.deepEqual(
+    [says(null, done), says(unread, done), says(unread, waiting), says(done, unread)],
+    [["none-in-parts"], ["none-in-parts", "in-part"], ["waiting", "in-part"], ["none"]],
   );
 });
 // canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
@@ -208,7 +218,8 @@ test("a member says whom a passage names by the name as it stands there, where n
   const given = (name: string) => ({
     typed: (field: string) => (field.startsWith("named-as") ? name : "I have met them."),
   });
-  assert.deepEqual(args(given("Tobias Fen, junior")), { missing: "screen.document.names-not-there" });
+  for (const other of ["Tobias Fen, junior", "tobias fenn"])
+    assert.deepEqual(args(given(other)), { missing: "screen.document.names-not-there" });
   assert.deepEqual(args(given("Tobias Fenn")), {
     document: "INFO-1",
     reference: {

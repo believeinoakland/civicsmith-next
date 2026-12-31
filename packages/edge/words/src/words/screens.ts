@@ -4600,6 +4600,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Whom and what your team follows that this document names, and how each was matched.",
   },
   "screen.document.names-none": { en: "No name in it was matched to somebody or something your team follows." },
+  "screen.document.names-none-in-parts": {
+    en: "Names were looked for in parts of it only, and none was matched to somebody or something your team follows.",
+  },
   "screen.document.names-not-looked": { en: "Names could not be looked for in it" },
   "screen.document.names-not-there": { en: "Write the name as it stands in the passage you chose." },
   "screen.document.names-unasked": { en: "Nobody has had names looked for in it yet." },

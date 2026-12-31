@@ -56,6 +56,8 @@ import { versions } from "./versions.ts";
 /** The most items of a list shown at once; and of one whose items are each asked about. */
 const PAGE = 50;
 const ASKED_ABOUT = 25;
+/** The most parts of it that are asked for with what came of looking through each, as many as one page of them holds. */
+const PARTS = 200;
 /** The most ids whose names are asked for at once, and the most placements of a theme looked through for its own. */
 const LABELS = 500;
 
@@ -188,7 +190,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     ),
     // What was asked for is looked through in the background.
     // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
-    interpreted: refreshed(look(OPS.interpretedParts, { document, after: null, limit: PAGE })),
+    interpreted: refreshed(look(OPS.interpretedParts, { document, after: null, limit: PARTS })),
     namesWent: look(OPS.referencesRemoved, { document }),
     figuresWent: taken(look(OPS.factsRemoved, { document }), ({ removed }) => removed),
     tablesWent: taken(look(OPS.tablesRemoved, { document }), ({ removed }) => removed),
