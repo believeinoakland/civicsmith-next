@@ -571,3 +571,25 @@ He judged them blind on a private page: would a reader learn exactly the same fr
 4. The form as built ("reworded", "changed") stays until this one is tried with Opus.
 
 *Tradeoff:* the member reads a line more for each changed sentence, and nobody tells them that a synonym is safe to skip.
+
+## 26. Harder questions on tables (31 December 2026)
+
+`claude-opus-5-6` by item [1353](../../../../harvest/rulings/1353.md): 24 newly drawn questions on tables of 30 to 3,000 rows, in the form "conditions" (§24) and in everyday words; 81 askings, no money. An answer counts as right where it comes out right on the table and on five others drawn after the same pattern.
+
+| Of 8 each | Right |
+|---|---|
+| Names that have to be read, such as the schools among up to 400 payees | 7, with 1,600 of 1,600 names sorted right |
+| Conditions joined by "or" or "neither ... nor", or a limit on a group's result | 8 |
+| Sums, counts and firsts by group, in order, the first few only | 8 |
+
+**The one miss is our form's:** three conditions came as a flat list, where the form wants a list of lists. Read as one group they are right. *Decided:* the program takes a flat list as one group, since that has only one meaning; the form is worded so that the outer list is plain.
+
+**The scoring is sound:** of 118 small slips made on purpose, 18 pass on the table itself and none on all six; all 47 other ways to write a right recipe pass. One name sorted wrongly often doesn't show in the outcome, so names are counted beside it.
+
+**One slip of ours was found:** a question said "by department" where its key goes by vendor. It was put right and asked anew; its first answer isn't counted.
+
+**So this form is what the table job is to be built on,** with "read", "or" and a limit on a result. What it can't say yet: how many different names there are; averages and shares; the largest by a number within each group; the first few of each group; one column against another; groups that have none.
+
+**What the set is fit for:** a first sieve of cheap models. Not for ranking good ones: Opus is at the top of it, eight of a kind are few, and Opus wrote the everyday wording. Whether Luna and Haiku are asked it is before Bob as `qy9vwbswm`.
+
+**The records and the set:** `26280b56e5be6c8827d5366f2001cb938407b96eb21328da36ce68ccb83544e9` (its README says how another model is asked).
