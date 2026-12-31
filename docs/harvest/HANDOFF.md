@@ -8,13 +8,13 @@
 >
 > **Gather first, then run once.** Every last reading and every mend, beneath a package too, is gathered before its one run. A new test is read line by line against the code first, every made-up value against its type **and against what the package refuses**; the older cases, in the package and in those above it, are searched for the behavior that the unit changes. New cases go into a small test file of their own, which runs first by `once`, after its type check and directly before its own package's check (`tools/build-cache/README.md`). No made-up value in a test is cast past its type. Before a joined branch runs, `git log --no-merges <joint>..origin/<branch>` is empty for every branch it is made of. `runs/worker.md` says it all at its head.
 >
-> **On Port #39's own account:** [FILL tests]. What was learned:
+> **On Port #39's own account:** the truthful answer was not yet no. Joint 40, 35 suites: **three test files run twice.** One case named a made-up id that the program refuses, which three readers had missed; avoidable. Two came of one loop's variable that Node can't read (1, below): one failed by it, and one had to come again since its package was mended; a parse beforehand would have spared both. What was learned:
 > 1. **Before a list begins, every source file is read as Node reads it:** `git ls-files 'packages/**/*.ts' | grep -v /test/ | node --no-warnings runs/parse.mjs`. Node refuses some TypeScript that the type check takes (`for (const of of ...)`).
 > 2. **A made-up id is well formed** for the reader of that id: a proposal's is `proposal-` and 32 hexadecimal characters.
 > 3. **The gate judges a package by its own code and the contracts beneath, not by the code beneath.** So a file that failed by a fault beneath is refused once that is mended; it then runs by `--again="<cause>"`, with the cause written out.
 > 4. **A new case that hangs on a package beneath which isn't mended yet fails.** Look what it rests on before a branch runs alone.
 
-As of 31 December 2026, about 17:30 UTC, by Port #39 (`session_01RAN5eojtertuHKuD4GA4Ai`, depth 33), for **Port #40, depth 34**, which Port #39 starts on the same account (item [1137](rulings/1137.md)). **Arch** is Arch #36 (`session_01RAN5ekW1eaJ7KkWFtZBg2D`), **Port B** is Port B #19 (`session_01RAN5em3xGtP8GABNjrkgm8`), or whoever follows them: `list_sessions` shows it. **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
+As of 31 December 2026, about 17:30 UTC, by Port #39 (`session_01RAN5eojtertuHKuD4GA4Ai`, depth 33), for **Port #40, depth 34**, which Bob starts himself on the same account, while Port #39 finishes joint 40 and the walk's parts and then stops. **Arch** is Arch #36 (`session_01RAN5ekW1eaJ7KkWFtZBg2D`), **Port B** is Port B #19 (`session_01RAN5em3xGtP8GABNjrkgm8`), or whoever follows them: `list_sessions` shows it. **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
 
 **Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "Under the guidelines provided in your last prompt, continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." What it covers: item [1160](rulings/1160.md). Questions go into the viewer, and the work that doesn't hang on one goes on (item [1138](rulings/1138.md)).
 
@@ -26,7 +26,7 @@ The order is Bob's, item [1255](rulings/1255.md): read it whole, it governs. Wit
 
 ### 1. Joint 40 (`claude/br-joint-40`; items 1295, 1298, 1299 and the holds of `5qbxm3`)
 
-[FILL 40]
+**Read to the end (six readings), and its one list runs in Port #39's container** at `ceed8d6af`: 23 of 35 suites have passed at 17:34 UTC, `slice/action` is running. All its new test files pass. Port #39 opens the pull request, merges it and writes to Port #40, Arch and Port B. If it can't, what has passed is in the shared record: `runs/run-br-joint-40-run.mjs` has the list, `units/br-joint-40/body.md` the description, `ids-final.txt` the 15 notices.
 
 Once it is on `main`: raise `units/br-joint-40/notice-left-after-hold.md` (on `slice/citing`, `expungeFromQuestion`), with both its limits written in: after the walk, and before any real team's papers. Tell Arch the entries to fold and the readings of `body.md`, and Port B that it has landed.
 
@@ -63,7 +63,7 @@ The papers: `units/br-provision-out/` and `units/br-letter-apart/`; Port B's on 
 
 All screens but the case: `units/walk/plan.md`, read whole. It runs in the container, with made-up papers, no account and no AI. Its four parts (the program at an address, the helpers, the hands, the papers and the seed) are built on `claude/walk-here`, **which is never merged:**
 
-[FILL walk]
+- **Built by Port #39's worker, which is still at it:** first commit `a463396e5`. The program, its interface, the helpers and the browser's hands run together; the papers and the seed are being made. Port #39 writes to Port #40 once all is pushed.
 
 What came to light as the halves met is in `units/walk/found.md`: each flaw is a notice, once it was looked whether one stands. The AI's stand-in (part 5) waits for the design. **The walk begins only when all it covers is on `main` and its notices are handled;** Arch tells Bob before and after.
 
