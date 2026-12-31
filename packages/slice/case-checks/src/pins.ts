@@ -19,7 +19,8 @@ export type Opens = readonly (readonly string[])[];
 export type SideHeld = { readonly finding: string; readonly side: string; readonly document: string | null };
 
 /** One finding the case states, or one beneath it. `entry` and `role` are `null` for one beneath. `origins` is the mark
- *  of which of its legs share an origin, `null` where it couldn't be told at once. */
+ *  of which of its legs share an origin, as the project's own sight has what bears on that, `null` where it couldn't be
+ *  told at once, or a case of the form before was read, which had it by the whole record. */
 export type FindingPin = {
   readonly question: string;
   readonly version: string;
@@ -279,6 +280,7 @@ type Before = Omit<Pins, "form" | "calculations" | "derived" | "rulesStood" | "a
 const fromBefore = (kept: Before): Pins => ({
   ...kept,
   form: 10,
+  findings: kept.findings.map((one) => ({ ...one, origins: null })),
   calculations: kept.calculations.map((one) => ({ ...one, here: null })),
   derived: kept.derived.map((one) => ({ ...one, by: null, apart: null })),
   measured: kept.measured.map((one) => ({ ...one, mark: null })),

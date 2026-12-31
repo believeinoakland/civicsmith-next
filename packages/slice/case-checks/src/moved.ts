@@ -606,11 +606,12 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
 
   // By the act or the mark.
   const stands = new Map(pins.stands.map(([question, version]) => [question as Id<string>, version]));
+  const own = ownSightOfRules(state, project);
   for (const { question, version, origins } of pins.findings) {
     // No mark could be made of this one: what it turns on is asked of the whole case, below.
-    if (origins === null) continue;
+    if (origins === null && pins.grounds !== null) continue;
     const now = looking.ask(
-      () => originsMark(given.reading, { question: question as QuestionId, version, stands }),
+      () => originsMark(given.reading, { question: question as QuestionId, version, stands }, own),
       null,
     );
     if (!markStands(looking, after, `origins ${question}`, origins, now))

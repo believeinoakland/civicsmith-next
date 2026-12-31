@@ -148,7 +148,7 @@ function rested(making: Making, { id, status }: Held, inputs: readonly Calculati
 }
 
 /** The mark of how a calculation stands as the project's own sight reads it: its note, what its checks came to, whether it
- *  reads otherwise than it was computed over, and its workbook's bindings and checks; `null` where that has no such one. By `standingMark`,
+ *  reads otherwise than it was computed over, and its workbook's bindings, notes and checks; `null` where that has no such one. By `standingMark`,
  *  which goes by the whole record, some time after, an input that only a paper not open to all the project moves would be
  *  told to its owners, and one that reads again as before wouldn't be. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -157,7 +157,9 @@ export function calculationHere(state: State, project: Id<string>, id: string): 
   const read = calculationForCase(state.given.analysis, ownSightOfRules(state, project), id);
   if (!read.ok && read.code !== "calculation_stale") return null;
   const { calculation = null, workbook = null } = read.ok ? read.value : {};
-  const stands = calculation === null ? "calculation_stale" : [calculation.status, calculation.methodNote, workbook];
+  // The notes and checks of a workbook are told at once by the whole record's mark alone.
+  const checks = workbook === null ? null : standingMark(state.given.analysis, id as Calculation);
+  const stands = calculation === null ? read.ok : [calculation.status, calculation.methodNote, workbook, checks];
   return state.under(project, `calculation ${id} ${canonicalJson(asJson(stands))}`);
 }
 

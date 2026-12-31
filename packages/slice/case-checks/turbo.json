@@ -37,7 +37,7 @@
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "$TURBO_ROOT$/tools/world-stances/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{act-not-shown,after,beneath,composing,confirmed,documents,duty-ended,duty-not-shown,end-not-shown,form-before,late,legs,list-not-shown,moved,not-told,rule-not-shown,timeline-out,told}.{test,cases}.ts"
+        "!test/**/{act-not-shown,after,beneath,composing,confirmed,documents,duty-ended,duty-not-shown,end-not-shown,form-before,late,legs,list-not-shown,moved,not-told,rule-not-shown,stale-again,timeline-out,told}.{test,cases}.ts"
       ]
     },
     "test:moved": {
@@ -57,7 +57,7 @@
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "$TURBO_ROOT$/tools/world-stances/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{act-not-shown,after,beneath,composing,confirmed,documents,duty-ended,duty-not-shown,end-not-shown,form-before,judging,late,legs,list-not-shown,not-told,rule-not-shown,timeline-out,told}.{test,cases}.ts"
+        "!test/**/{act-not-shown,after,beneath,composing,confirmed,documents,duty-ended,duty-not-shown,end-not-shown,form-before,judging,late,legs,list-not-shown,not-told,rule-not-shown,stale-again,timeline-out,told}.{test,cases}.ts"
       ]
     }
   }
