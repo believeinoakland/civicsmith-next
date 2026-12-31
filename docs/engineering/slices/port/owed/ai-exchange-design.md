@@ -546,3 +546,28 @@ With the other four questions Bob agrees with the key on 11 of 18.
 **Not tried:** a column of words with more than 40 different values, where names have to be read; conditions joined by "or"; and many sums and groups. They come next, with Opus alone.
 
 **The records:** `c7764b35dd449081c282dd1c919b8d44ba991bd8d4952ee459b1349b12a1baf2`.
+
+## 25. Whether a changed word matters: Bob's judgment of 12 sentences (31 December 2026)
+
+He judged them blind on a private page: would a reader learn exactly the same from both? Eight had been written as "changed by a word" and marked so in the key, and one more by a value of direction; three as "the same in other words".
+
+| Of the 11 that he answered | The same answer as Bob |
+|---|---|
+| The key | 3 |
+| Opus | 8 |
+
+- **The key was wrong on six.** The writer had changed one word for another of the same meaning ("ended" and "closed", "increased" and "raised") and called it a change. Opus and Bob both read them as the same. So by these six, five of Opus' ten answers (§23) had been marked wrong for being right.
+- **On two he sees a change where Opus sees none** ("voluntarily" and "willingly"; a sentence turned from what a judge allows to what influences a judge's conduct).
+- **On one he saw none where there is one:** cross members "perpendicular" to a wall became "parallel" to it. Opus and the key have the change. *Read by the session as overlooked, for him to overturn.*
+
+**What it shows of the design**
+1. **"Reworded or changed" is no question with one answer** where one word stands for another of nearly the same meaning. Asking for it as a fact makes a key, a model and a member disagree over nothing.
+2. **What is worth an AI's work is what a member overlooks:** a word that turns the sense around, hidden in a long sentence.
+
+**Decided by the session,** item [1355](../../../../harvest/rulings/1355.md):
+1. For each sentence whose words differ, the member always sees the words that differ. That is the program's, and a fact.
+2. The AI answers one thing more: what a reader would now do or believe otherwise, in one short line, or nothing. What it names comes first in the list; the rest is shown as "worded otherwise". It is a proposal, and hides nothing.
+3. In a test only those count that are plain: a value, a direction, a "not", who does it, "may" and "shall". A word for a near synonym is counted for nobody.
+4. The form as built ("reworded", "changed") stays until this one is tried with Opus.
+
+*Tradeoff:* the member reads a line more for each changed sentence, and nobody tells them that a synonym is safe to skip.

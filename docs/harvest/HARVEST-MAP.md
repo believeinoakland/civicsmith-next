@@ -2215,6 +2215,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1352** [A session is refreshed at 50% of its context](rulings/1352.md). 31 December, Bob
 - **1353** [Opus is asked the new test questions first, on the subscription](rulings/1353.md). 31 December, Bob
 - **1354** [Six steps of four guides are worded and ordered to match the page](rulings/1354.md). 31 December, Bob
+- **1355** [Of a sentence worded otherwise a member always sees the words that differ, and an AI says only what a reader would now do or believe otherwise](rulings/1355.md). 31 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
