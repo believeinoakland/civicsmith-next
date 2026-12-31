@@ -313,7 +313,8 @@ export async function clearStanding(
   if (!found.ok) return found;
   const { id } = found.value;
   const done = await askHold(state.given.store, holdOver(found.value), (hold) => {
-    const q = questionNow(state, id);
+    // Cleared by another act meanwhile, it is unknown, whether or not a hold keeps its rows.
+    const q = ownQuestion(state, ctx, id);
     if (q === null) return refuse("standing_unknown");
     // The answer is the same either way: one of its own would tell of a hold on what the member may not see.
     // canon:z00r6r — Sight: discoverable and hidden

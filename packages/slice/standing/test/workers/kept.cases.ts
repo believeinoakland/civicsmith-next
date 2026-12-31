@@ -49,4 +49,16 @@ export const Cases = casesObject({
       await w.pass(DAY + MINUTE);
       assert.equal(everyRow(w), "[]");
     },
+
+  // canon:z00r6r — Sight: discoverable and hidden
+  "a question cleared twice at once is answered alike whether or not a hold keeps it": async (state, env) => {
+    const w = await world(state, env);
+    const free = await asks(w);
+    const held = await asks(w, { over: { kind: "project", item: TIPS } });
+    w.here.holds.set(TIPS, true);
+    for (const { question } of [free, held]) {
+      const clear = () => w.refused("ann", clearStanding, { question });
+      assert.deepEqual((await Promise.all([clear(), clear()])).sort(), ["accepted", "standing_unknown"]);
+    }
+  },
 });
