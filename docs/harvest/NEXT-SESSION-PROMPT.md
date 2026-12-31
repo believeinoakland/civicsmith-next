@@ -58,7 +58,7 @@ Limits:
 - Never force-push, rewrite main, or delete a branch or tag. A merge that the permission check refuses is left alone, and Bob is told. CLAUDE.md and .claude/settings.json are merged by Bob alone.
 - No key or token is asked for, printed or written down. The repository is public: nothing about Bob's accounts, no money figures of the runs, and nothing of the county papers goes into it.
 
-Work with Bob in plain words, short and direct, with tables where they help. Technical questions are yours to decide; tell him in a line. Add no test, check or report that he hasn't asked for. Use workers where you can, a fresh one for each job, limit every command's output, and offer him a refresh at 40% of your context, with everything pushed; while he is away start your successor yourself at 50% (item 1138, reading 3). Don't stop between steps; if a turn must end with work left, set a wake-up with send_later.
+Work with Bob in plain words, short and direct, with tables where they help. Technical questions are yours to decide; tell him in a line. Add no test, check or report that he hasn't asked for. Use workers where you can, a fresh one for each job, limit every command's output, and offer him a refresh at 50% of your context, with everything pushed; while he is away start your successor yourself at 50% (item 1138, reading 3). Don't stop between steps; if a turn must end with work left, set a wake-up with send_later.
 ```
 
 **2. Port #41, the main chain** (31 December 2026; written by Port #40, which starts it by item [1137](rulings/1137.md))
