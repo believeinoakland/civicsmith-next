@@ -201,6 +201,7 @@ export function documents(view: CaseView, draft: Draft): View {
                     travels.as === "photo_copy"
                       ? said(travels.covered ? "screen.published.photo-covered" : "screen.published.photo-as-taken")
                       : null,
+                    travels.as === "whole" && travels.container != null ? said("screen.published.archive-goes") : null,
                   ),
                   says: layout(
                     "stack",

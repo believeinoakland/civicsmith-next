@@ -849,6 +849,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.acknowledged-by": { en: "Read by" },
   "screen.published.addressed": { en: "Whom it is addressed to, and for what" },
   "screen.published.archive-file": { en: "That archive file, by which its timestamp can be checked" },
+  "screen.published.archive-goes": {
+    en: "The archive file that this was taken from goes with the case too, with every file in it.",
+  },
   "screen.published.archived": { en: "Its copy in a public archive" },
   "screen.published.area": { en: "Area of government" },
   "screen.published.author": { en: "Written by" },

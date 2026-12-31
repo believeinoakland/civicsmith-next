@@ -167,10 +167,9 @@ function sourceOf(facts: Held, held: Material): ViewPart {
 }
 
 /** Who vouches for it, a line for each. A signed account can be taken away and checked with the document alone; and a
- *  timestamp of the archive file that it was taken from, which is said to be that, with that file, which is destroyed with
- *  the document. */
+ *  timestamp of the archive file that it was taken from, which is said to be that, with that file where it can be opened. */
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
-const vouchedBy = ({ attestations, travels }: Material, opens: boolean, isDestroyed: boolean): View =>
+const vouchedBy = ({ attestations }: Material, opens: boolean, archive: string | null): View =>
   layout(
     "stack",
     ...attestations.map((one) =>
@@ -189,8 +188,8 @@ const vouchedBy = ({ attestations, travels }: Material, opens: boolean, isDestro
           : null,
         "over" in one ? layout("small", said("screen.published.timestamp-of-archive")) : null,
         opens && "token" in one ? link(fileAt(one.token), said("screen.published.token")) : null,
-        opens && !isDestroyed && "over" in one && travels.as === "whole" && travels.container !== null
-          ? link(fileAt(travels.container), said("screen.published.archive-file"))
+        opens && "over" in one && archive !== null
+          ? link(fileAt(archive), said("screen.published.archive-file"))
           : null,
       ),
     ),
@@ -260,6 +259,17 @@ const rowOf = ({ register, cells, useLimit }: RegisterExtract): View =>
     useLimit === null ? null : layout("small", called(useLimit.law), called(": "), written(useLimit.words)),
   );
 
+/** The archive file that goes with a document, by its digest; `null` for none, and once it was destroyed, as it is with
+ *  each document that came in it. */
+const archiveWith = ({ materials }: { readonly materials: readonly Material[] }, held: Material, gone: Gone) => {
+  const archive = held.travels.as === "whole" ? held.travels.container : null;
+  const isDestroyed = (one: Material, at: number): boolean =>
+    gone !== "draft" &&
+    gone.has(at) &&
+    (one.sha256 === archive || (one.travels.as === "whole" && one.travels.container === archive));
+  return archive === null || materials.some(isDestroyed) ? null : archive;
+};
+
 /** One document or account, with all that is told of it in a layer beneath. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 const materialOne = (
@@ -269,6 +279,7 @@ const materialOne = (
   printing: boolean,
   gone: Gone,
   resting: ViewPart,
+  archive: string | null,
 ): View => {
   const note = gone === "draft" ? null : (gone.get(at) ?? null);
   return layout(
@@ -289,7 +300,7 @@ const materialOne = (
       isCutFromServed(held) ? paragraph(said("screen.published.cut-from-served")) : null,
       held.archivedCopy === null ? null : fact("screen.published.archived", identifier(held.archivedCopy)),
       strong(said("screen.published.vouchers")),
-      vouchedBy(held, gone !== "draft", note !== null),
+      vouchedBy(held, gone !== "draft", archive),
       strong(said("screen.published.custody")),
       custodyOf(held),
       isDocument(held) && held.releases.length > 0
@@ -299,6 +310,8 @@ const materialOne = (
           )
         : null,
       travelsAs(held, gone !== "draft" && note === null),
+      // Whoever reads the case before it is signed sees that more goes out than the document.
+      archive === null ? null : layout("small", said("screen.published.archive-goes")),
       layout(
         "small",
         fact(
@@ -333,5 +346,7 @@ export const evidenceOf = (
     ? empty("screen.published.evidence-none")
     : together(
         layout("note", said("screen.published.evidence-claims")),
-        ...facts.materials.map((held, at) => materialOne(facts, held, at, printing, gone, restingOn(held.sha256))),
+        ...facts.materials.map((held, at) =>
+          materialOne(facts, held, at, printing, gone, restingOn(held.sha256), archiveWith(facts, held, gone)),
+        ),
       );
