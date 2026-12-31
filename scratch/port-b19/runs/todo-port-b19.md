@@ -25,3 +25,7 @@
 - Port: joint 40 also changes slice/assistant src/read.ts (seeing); thingsSeen of slice/project-stances answers 'withheld' for a question in an AI's words: AT MERGE look which of ours call thingsSeen. 1304 built at e116f7cda, not read: don't build versions on it till Port gives the commit.
 - b19-stale PAPER ready; BLIND READER going -> paper-read.md. Builds after joint 40; its +22 lines in substrate/obligations: agree with Port
 - versions READ (W1-W7); BUILDER of norms, norm-binding, norm-answers going (case-checks part waits for 1304's commit); its flaw 7 raised on slice/case-checks composeCase
+- moved READ twice, sound (0daf73352e read by me), MERGED into the joint; ids added; joint pr.md to be remade by joint18.py with b19-moved, b19-aside + the five closed
+- Port: nxy87nzpv on claude/br-provision-out touches norms (portionOf, readNorm; cuts four canon lines of the contract), norm-binding provisionsOf, norm-answers versionOn+normThen, ui/subjects standard.ts + standard-provisions.ts. Our aside touches standard.ts too: told Port.
+- Port: its br-provision-out goes OVER our versions branch: TELL IT THE COMMIT once versions is read to the end; canon lines of VersionInForce/inForce are ours to cut
+- stale READ, ready with F1-F7; builds after joint 40; asked Port for the 22 lines in substrate/obligations; builder raises a flaw on case-checks moved.ts:548
