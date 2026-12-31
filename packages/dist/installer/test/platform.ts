@@ -242,15 +242,24 @@ export function goneFrom(rest: string, { stores, gateways, containers, files }: 
   );
 }
 
+/** What a gateway is after an update. Cloudflare's page says of the store and of `authentication` alone that they stay
+ *  where they are left out, and nothing of the other settings: here those are lost, and what is no setting stays.
+ *  https://developers.cloudflare.com/api/ai-gateway/gateways/methods/update/ */
+function updated(before: Set, asked: Set): Set {
+  const STAYS = ["id", "internal_id", "created_at", "store_id", "authentication"];
+  return { ...Object.fromEntries(Object.entries(before).filter(([name]) => STAYS.includes(name))), ...asked };
+}
+
 /** Makes or changes a store, a gateway, a provider or containers; `null` for anything else. */
 export async function madeIn(request: Request, rest: string, holds: Holds): Promise<Response | null> {
-  if (request.method === "GET") {
-    if (rest.endsWith("/rollouts")) return gives(holds.rollouts.toReversed());
-    return null;
-  }
   const { stores, gateways, containers, spaces, made, providers, rollouts } = holds;
-  const asked = setIn(await request.clone().json());
   const [, gateway] = /^ai-gateway\/gateways\/([\w-]+)$/.exec(rest) ?? [];
+  if (request.method === "GET") {
+    if (rest.endsWith("/rollouts")) return gives(rollouts.toReversed());
+    // https://developers.cloudflare.com/api/ai-gateway/gateways/methods/get/
+    return gateway === undefined ? null : gives({ ...made.get(gateway), id: gateway });
+  }
+  const asked = setIn(await request.clone().json());
   const [, application, of] = /^containers\/applications\/([^/]+)(\/rollouts)?$/.exec(rest) ?? [];
   if (rest === "r2/buckets") {
     const name = textOf(asked["name"]);
@@ -262,7 +271,7 @@ export async function madeIn(request: Request, rest: string, holds: Holds): Prom
     if (gateways.includes(id)) return refuses(409, 7001, "A gateway of that id already exists");
     gateways.push(id);
     made.set(id, asked);
-  } else if (gateway !== undefined) made.set(gateway, { ...made.get(gateway), ...asked });
+  } else if (gateway !== undefined) made.set(gateway, updated(made.get(gateway) ?? {}, asked));
   else if (rest === "ai-gateway/custom-providers") providers.push(asked);
   else if (rest === "containers/applications") {
     const [name, space] = [textOf(asked["name"]), textOf(setIn(asked["durable_objects"])["namespace_id"])];
