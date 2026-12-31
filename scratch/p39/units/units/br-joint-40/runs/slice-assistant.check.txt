@@ -1,0 +1,37 @@
+(node:10230) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/assistant
+
+--- @civicsmith/slice-assistant#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ what came with the work handed over may be said again where its receiver takes a text's own sentences, and nowhere else; and what is proposed is for what was asked about (5323.083456ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ [ 'sentence' ], [ 'why', 'about' ], [ 'quote' ] ]
+  - [ [ 'why', 'about' ], [ 'quote' ] ]
+      at test/workers/desk.cases.ts:629:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 179 tasks in 1.5 minutes
+  172 had passed before (0 from the shared cache, 172 from this machine's)
+  7 ran, 1 failed
+  failed: @civicsmith/slice-assistant#test
+  slowest: @civicsmith/slice-assistant#test 90 s
+  5 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/dist-installer is never kept, since it reads what it doesn't declare: packages/dist/installer/test/dockerfile.test.ts reads packages/fleet: name it in the inputs of "test" in packages/dist/installer/turbo.json, as "$TURBO_ROOT$/packages/fleet"
+  the whole output: .turbo/check-1798740167496.log
+ ELIFECYCLE  Command failed with exit code 1.

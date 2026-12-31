@@ -7,3 +7,15 @@
 ran and passed: packages/slice/plans/test/days.test.ts
 ran and passed: packages/slice/plans/test/matters.test.ts
 ran and passed: packages/slice/plans/test/plans.test.ts
+ran and passed: packages/slice/plans/test/options.test.ts
+ran and passed: packages/slice/plans/test/reading.test.ts
+ran and passed: packages/slice/plans/test/replies.test.ts
+ran and passed: packages/slice/plans/test/shapes.test.ts
+ran and passed: packages/slice/plans/test/scenarios.test.ts
+Passed: 170 tasks in 0.1 minutes
+  168 had passed before (0 from the shared cache, 168 from this machine's)
+  2 ran, 0 failed
+  12 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-plans#test: 1 of 9 test files had passed before by themselves, 8 ran
+  @civicsmith/dist-installer is never kept, since it reads what it doesn't declare: packages/dist/installer/test/dockerfile.test.ts reads packages/fleet: name it in the inputs of "test" in packages/dist/installer/turbo.json, as "$TURBO_ROOT$/packages/fleet"
+  the whole output: .turbo/check-1798739427425.log

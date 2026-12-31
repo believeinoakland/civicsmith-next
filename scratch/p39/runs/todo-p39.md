@@ -48,3 +48,5 @@
 - 17:30 HANDOFF DRAFTED claude/p39-handoff (/home/user/p39-handoff): [FILL] tests, 40, landing, walk in HANDOFF.md. Prompt 2 = Port #40's.
 - 17:31 ONE LANDING JOINED c46d11361 (fifth reading). n5ncxb1q2 raised (our own e25027df8): mend before landing. nzt3s5hmb stays open (4th report). Rest = Port #40.
 - 17:35 BOB, typed: 'Prepare a prompt so that I can refresh you while you finish your work here.' SO BOB STARTS Port #40, not me. Handoff PR 1361 (merge26 runs). LEFT TO ME: land joint 40 (body.md, ids-final.txt), raise notice-left-after-hold.md, tell Arch (folds, 3 files twice), Port B, Port #40; walk-here worker to its end; save; stop.
+- 17:55 WALK PARTS DONE 5451c70da, handed to Port #40 (session_01RAN5en3V25993cSKvoeRtB) with found.md (five notices; gravest: overOf seals evidencePins with their instant, no case can be prepared). LEFT TO ME: joint 40 only.
+- 18:05 LIST: 29 of 35 passed; slice/assistant desk case (handed-over sentence) FAILED, cause not found yet. Given to a worker as lander: cause, mend, rest of the list (edge/words app/plane ui/action ui/case ui/subjects), PR, merge26.

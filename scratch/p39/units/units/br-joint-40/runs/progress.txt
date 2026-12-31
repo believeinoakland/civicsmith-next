@@ -70,3 +70,7 @@
 17:43:13 slice/case-signing check passed
 17:50:16 slice/filings check passed
 17:50:16 slice/plans begins
+18:02:35 slice/plans check passed
+18:02:35 slice/assistant begins
+18:04:31 slice/assistant check FAILED 1
+18:04:31 stopped
