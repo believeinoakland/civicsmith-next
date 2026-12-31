@@ -29,3 +29,9 @@
 19:34:41 substrate/norms check passed
 19:34:41 substrate/norm-binding begins
 19:34:41 substrate/obligation-forms begins
+19:35:06 substrate/obligation-forms check passed
+19:36:29 substrate/norm-binding check passed
+19:36:29 substrate/obligations begins
+19:36:29 slice/inquiry begins
+19:37:14 slice/inquiry check passed
+19:37:14 slice/following begins

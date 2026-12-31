@@ -63,3 +63,4 @@
 - 19:28 every other new file's made-up values compared with the parsers by a worker: none refused. worker.md has the lesson.
 - 19:35 ARCH #37: I am at 45% of context: finish the one landing, write the handover, START Port #41 (depth 35), which runs the walk itself; begin nothing new. If the landing passes 50%, hand over with the list as it stands.
 - 19:40 CASE JOINED claude/br-case 73695fbcbd; hidden-record steps 1-7 at 2210c75e54. DON'T LAND before step 9 (dutyBehind hands apart, case-checks doesn't look yet). STARTED worker for steps 8 to 12 (units/br-hidden-record/left.md). Unread by another: 9d16cf8c41 7bf5e01ca8 2d1f37b5d9 b2198f5238 43d29c0550 7635888923 2210c75e54.
+- 19:38 ARCH #38 = session_01RAN5enBp51PUcpZwEeX536 follows Arch #37: write there; NAME IT IN PORT #41's PROMPT.
