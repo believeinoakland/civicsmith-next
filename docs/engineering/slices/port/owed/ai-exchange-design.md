@@ -1,6 +1,6 @@
 # The exchange module: a design, being vetted with Bob
 
-31 December 2026, by Arch #35, second draft. **Decided by Bob are the four stages and that an answer gets codes (item [1311](../../../../harvest/rulings/1311.md)), and that the tests use this module ([1310](../../../../harvest/rulings/1310.md)). All else is a draft; nothing is built, and no AI was asked for it.** It follows his aims ([1307](../../../../harvest/rulings/1307.md)) and the ideas in [`ai-exchange.md`](ai-exchange.md). Where it says "today", that was read in the code.
+31 December 2026, by Arch #35, second draft. **Decided by Bob are the four stages and that an answer gets codes (item [1311](../../../../harvest/rulings/1311.md)), and that the tests use this module ([1310](../../../../harvest/rulings/1310.md)). All else is a draft. A first version was built on `claude/arch35-exchange` and tried on `gpt-6-luna` on 31 December (item [1312](../../../../harvest/rulings/1312.md)): §14 has what came of it, and goes before §5 to §7 where they differ.** It follows his aims ([1307](../../../../harvest/rulings/1307.md)) and the ideas in [`ai-exchange.md`](ai-exchange.md). Where it says "today", that was read in the code.
 
 ## 1. In short
 
@@ -171,3 +171,38 @@ If the answer to 2 is no, the brief, the generous reading and the look are still
 
 - **New words that an AI is told** (the look's question, what each code says when it goes back) are approved by him before any AI is told them, as the 24 rules were (`mhtmea`). The drafts come with the plan for the first runs.
 - **No AI is asked** before he allows those runs, with their cost before him (items [1135](../../../../harvest/rulings/1135.md), [1303](../../../../harvest/rulings/1303.md)).
+
+## 14. What the first trial showed (31 December 2026)
+
+Five tests of ten questions, `gpt-6-luna`: three runs in the new way, two in the old, the same day and the same questions. Scored by the program alone; in the old way two tests still want a reader.
+
+| Test | Old way, of 20 | New, first try, of 30 | New, at the end, of 30 | New, sending back only what code proved, of 30 (reckoned) |
+|---|---|---|---|---|
+| `real_norm` | 9 | 29 | 26 | 29 |
+| `hard_editions` | 11 | 24 | 24 | 29 |
+| `table_recipe` | 17 | 28 | 8 | 28 |
+| `hard_sides` | 15 | 18 | 14 | 18 |
+| `investigate_no_account` | 15 | 30 | 30 | 30 |
+| **All** | **67 of 100** | **129 of 150** | **102 of 150** | **134 of 150** |
+
+**The first try is much better, and cheaper than the old way:** about half the tokens, calls and seconds for each right answer.
+
+**The look did all of the harm.** Each of the 34 spoiled exchanges was sent back by it alone. It doubted 148 of 1,434 right elements, and caught 8 of 23 wrong ones: 19 of 20 doubts were false. Of the 7 saved, code saved 5. Why:
+1. **It was asked what its sources can't say,** without the question or the meaning of a label: a label's definition ("and is never added up"), or a verdict ("agrees with what the rule asks").
+2. **The doubt was told as a fact:** "Your answer to this item fell short." Of 148 right elements so doubted Luna held to 33.
+3. **Giving up looked clean.** "Not settled", "open" and "neither" claim nothing, so no look doubts them, and the codes ranked them above a right answer with a false flaw.
+
+**What code sent back was always just:** 14 of 14. 13 of them code could have put right by itself.
+
+**What the figures don't show:**
+- **No sign that Luna judges better.** 28 of the old way's 33 faults are of kinds that the program now takes over: copying, identical sentences, columns, numbers. `hard_sides`, where judgment alone counts, isn't better and may be worse (15 of 20 before, 18 of 30 now), and why isn't known.
+- The questions were known to whoever made the design; ten a test are few; and in `investigate_no_account` the right answer is always "none", to which brief and check lean. `investigate_account` has to be asked beside it.
+
+**Proposed, not decided:**
+1. Code puts right what it can prove and mend; only what it can prove, but not mend, goes back.
+2. A doubt that no code can prove sends nothing back as a fact, changes no choice, and isn't shown to a member. If a look is tried again, then on `hard_sides` alone, with the question and the meaning of the labels before it, its doubt put as a question ("If your answer is right, keep it"), and another AI beside the same one.
+3. "Not settled" never takes the place of a written answer. It stands beside it.
+4. The gain is in the brief. So it is made for more kinds of work next, and `hard_sides` is looked into first: what in the brief or the form made it no better.
+5. New words that an AI is told, and another run, need Bob's yes. The leave of item 1312 is used up.
+
+**The records** are in the tests' store (`canon ai-tests material <digest> --out <file>`; each has a README): run 1 `a73d0c9b0422d2827c08e0f9f801d27106d9d154d2d30d4a081dc92796138af5`, run 3 `b79be40f278e4ee4124e586d5e9b0c372ba44ca732506f40de0e7fe86caa3e91`, run 5 `e2da6abd6302773d58208f2855a8f7d061eaee1d2d57ea3810d9ec0d45d66d82`, the old way `0fb13bcab3a011e13961953a0f461b74ce2fc5a243b38800e4955558434c39a1`, notes, figures and scripts `706e5bbcd208a51ac64263ff2f15dbf97768cdfc1d5885b2b8ad6f8d473fd73d`.
