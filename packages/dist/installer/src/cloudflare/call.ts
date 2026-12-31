@@ -280,7 +280,10 @@ export class Permission {
   // canon:r39y0h — The final panel shows the address, the one-time password and the probe credential, once, and no credential appears anywhere else
   #without(said: string | null, secrets: readonly string[]): string | null {
     if (said === null) return null;
-    const all = [this.#token, ...secrets].sort((one, other) => other.length - one.length);
+    // Each as it is and as JSON writes it, since a quote in it is told otherwise where Cloudflare repeats the JSON sent.
+    const all = [this.#token, ...secrets]
+      .flatMap((secret) => [secret, JSON.stringify(secret).slice(1, -1)])
+      .sort((one, other) => other.length - one.length);
     const without = (text: string, some: readonly string[]): string =>
       some.reduce((rest, secret) => rest.replaceAll(secret, "…"), text);
     // The longest first, and those too short to have a part once no part of a longer one stands: a short one taken out of
