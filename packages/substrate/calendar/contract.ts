@@ -1028,7 +1028,8 @@ export type DaysTold = string | readonly [first: string, last: string];
 export type DayStanding = "before" | "on_the_day" | "after" | "nothing_owed" | "undetermined";
 /** A deadline as it is told, each day in the zone the due date falls in:
  *
- *  - `due`: the day, `null` where it can't be told or nothing is owed; `hour`, where it ends at an hour (`HH:MM`).
+ *  - `due`: the day, `null` where it can't be told or nothing is owed, or it goes by the day of an event that the passage
+ *    cited for it was found not to give (`anchor_undated`); `hour`, where it ends at an hour (`HH:MM`).
  *  - `countedFrom`: the day counted from, after whatever moved the day of receipt; `null` where nothing was counted.
  *  - `counted`: how much, in which units, whether of every day (`calendar`) or of those the office is open (`business`),
  *    and which way.
