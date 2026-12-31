@@ -8514,6 +8514,21 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.calculation.data-untold": { en: "It can't be told" },
   "screen.calculation.data-untold-why": { en: "because it can't be told" },
+  "screen.calculation.dated": { en: "Which column says what day or period each row is for?" },
+  "screen.calculation.dated-help": {
+    en: "By it a total or a count can be held to the dates that it is worked out for.",
+  },
+  "screen.calculation.dated-identifies": {
+    en: "“{name}” can't say both what day a row is for and who or what it is of. Choose it for one of the two.",
+  },
+  "screen.calculation.dated-needed": {
+    en: "Say which column holds the day or period of each row, or that none of them does.",
+  },
+  "screen.calculation.dated-none": { en: "None of them" },
+  "screen.calculation.dates-loose": {
+    en: "These dates leave no row of this table out. Read the table in again and say which column holds each row's day, to hold it to them.",
+  },
+  "screen.calculation.dates-share": { en: "These dates leave no row of this table out of a share." },
   "screen.calculation.days-between": { en: "The days between two columns" },
   "screen.calculation.days-from": { en: "From" },
   "screen.calculation.days-needed": { en: "Choose the two columns the days are counted between." },
@@ -8579,7 +8594,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.figures-listed": { en: "Each of them, with its period: {count}" },
   "screen.calculation.figures-own": { en: "What was chosen for that calculation's own figures" },
   "screen.calculation.figures-span": { en: "for" },
-  "screen.calculation.figures-unplaced": { en: "with no exact days: {count}" },
+  "screen.calculation.figures-unplaced": { en: "whose exact day isn't told here: {count}" },
   "screen.calculation.figures-untold": {
     en: "It was worked out before the figures behind a result were listed. Work it out again to see them.",
   },
@@ -8606,6 +8621,15 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.calculation.from-same": { en: "It is worked out in the same way, from the same things as they stand now." },
   "screen.calculation.group-by": { en: "for each:" },
+  "screen.calculation.held-beyond": { en: "Some of what is counted here lies outside these dates: it is for" },
+  "screen.calculation.held-only": { en: "Counted here is only what is for" },
+  "screen.calculation.held-unlooked": { en: "Whether what was counted lies within these dates wasn't looked at." },
+  "screen.calculation.held-unplaced": {
+    en: "The days of {count} figures counted here aren't known, so they weren't held to these dates.",
+  },
+  "screen.calculation.held-unplaced-one": {
+    en: "The day of 1 figure counted here isn't known, so it wasn't held to these dates.",
+  },
   "screen.calculation.how": { en: "How spot-checks work" },
   "screen.calculation.how-does": {
     en: "A calculation counts what a source says. A spot-check looks whether what the source says is really so: members visit a random sample of what was counted, and record what they find.",
@@ -8624,9 +8648,12 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.calculation.identifies": { en: "Does it say by an identifier who or what each row is of?" },
   "screen.calculation.identifies-help": {
-    en: "Only an identifier joins a row to somebody or something your team follows, never a name.",
+    en: "Only an identifier joins a row to somebody or something your team follows, never a name. One column can say which person a row is of, and one more which other thing.",
   },
   "screen.calculation.identifies-none": { en: "No" },
+  "screen.calculation.identifies-twice": {
+    en: "One column can say which person a row is of, and one more which other thing. Choose only one of these: {names}",
+  },
   "screen.calculation.inputs": { en: "What went in" },
   "screen.calculation.item": { en: "The thing drawn" },
   "screen.calculation.item-needed": { en: "Say which of the things drawn you saw." },
@@ -9052,6 +9079,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.whole-to": { en: "Its last day" },
   "screen.calculation.with-photo": { en: "with a photo" },
   "screen.calculation.with-transfers": { en: "This total includes money moved between funds." },
+  "screen.calculation.within": { en: "The days above, from the first to the last" },
+  "screen.calculation.within-needed": {
+    en: "To hold the figures to these dates, give the first and the last, each as a day, a month or a year. Or choose another period below.",
+  },
   "screen.calculation.work": { en: "Work it out" },
   "screen.calculation.workbook": { en: "Your own spreadsheet" },
   "screen.calculation.workbook-document": { en: "The spreadsheet, as a document your team holds" },

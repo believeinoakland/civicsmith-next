@@ -750,6 +750,22 @@ export function daysOf(value: string): readonly [first: string, last: string] | 
     to === null || to === "unknown" ? "9999" : `${to.on}${"-12-31".slice(to.on.length - 4)}`,
   ];
 }
+/** The first and the last whole day of a span, `null` for an end left open; or `null` where they aren't known as days: a
+ *  time of a day, a day that is only about then or perhaps, one of several, or an end that isn't known. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function wholeDaysOf(value: string): { readonly start: string | null; readonly end: string | null } | null {
+  const band = /[TX]/.test(value) ? null : bandOf(value);
+  if (band === null || band.from === "unknown" || band.to === "unknown") return null;
+  const { from, to } = band;
+  if ([from, to].some((edge) => edge !== null && edge.doubt !== "")) return null;
+  const [year = "", month = "12", date] = to?.on.split("-") ?? [];
+  // The day before the first of the month that follows is the last of it.
+  const last = date ?? String(new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate());
+  return {
+    start: from === null ? null : `${from.on}${"-01-01".slice(from.on.length - 4)}`,
+    end: to === null ? null : `${year}-${month}-${last}`,
+  };
+}
 const INSTANT_OR_TIME = /^\d{4}-\d{2}-\d{2}T/;
 
 const DOUBTS: Readonly<Record<string, WordKey>> = {

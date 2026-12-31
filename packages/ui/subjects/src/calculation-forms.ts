@@ -27,7 +27,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { askWhereItIs } from "./calculation-asking.ts";
-import { dataFields, dataGiven } from "./calculation-data.ts";
+import { dataFields, dataGiven, UNITS } from "./calculation-data.ts";
 import { at, line, sourceIn } from "./calculation-fields.ts";
 import {
   askLabels,
@@ -38,6 +38,7 @@ import {
   figureFields,
   figuresGiven,
   inputsSaid,
+  isHeldToIts,
   triedOn,
   UNCHOSEN,
 } from "./calculation-figures.ts";
@@ -94,7 +95,7 @@ const periodGiven = (
   view: CalculationView,
   { typed }: Given,
   stands: Calculation["period"] | null = null,
-): { period: object } | { missing: Phrase } => {
+): { period: { readonly value: string } } | { missing: Phrase } => {
   const [from, to] = [typed(at(view, "from")).trim(), typed(at(view, "to")).trim()];
   if (from === "" && to === "" && stands !== null) return { period: stands };
   const zone = zoneIn(atTimes(view.readings.zone));
@@ -119,6 +120,34 @@ const identified = (space: string | null) =>
     : { role: null, resolves: null };
 const identifiesAt = (view: CalculationView, name: string): string =>
   at(view, `identifies-${encodeURIComponent(name)}`);
+/** The choice that no column says what day or period its row is for. */
+const NO_COLUMN = "none";
+/** What each column of a table is said to be: who or what its row is of, or for what day or period; or what of that can't
+ *  stand together, told with the columns it is of. */
+// canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+function rolesGiven(
+  view: CalculationView,
+  columns: readonly string[],
+  { chosen }: Pick<Given, "chosen">,
+):
+  | readonly (ReturnType<typeof identified> | { readonly role: "period"; readonly resolves: null })[]
+  | { missing: Phrase } {
+  const dated = chosen(at(view, "dated"));
+  const place = columns.findIndex((_, nth) => dated === `column ${nth}`);
+  // Rows said to be of a day or a month each say of which somewhere, or nothing is known of any.
+  if (place < 0 && dated !== NO_COLUMN && (UNITS as readonly string[]).includes(view.memory.resolution))
+    return { missing: "screen.calculation.dated-needed" };
+  const roles = columns.map((name) => identified(chosen(identifiesAt(view, name))));
+  const name = columns[place];
+  if (name !== undefined && roles[place]?.role !== null)
+    return { missing: { key: "screen.calculation.dated-identifies", values: { name } } };
+  for (const role of ["person_key", "entity_key"]) {
+    const same = columns.filter((_, nth) => roles[nth]?.role === role);
+    if (same.length > 1)
+      return { missing: { key: "screen.calculation.identifies-twice", values: { names: same.join(", ") } } };
+  }
+  return roles.map((one, nth) => (nth === place ? { role: "period", resolves: null } : one));
+}
 
 /** Reading a table in: its document, the names of its columns, and then what each holds and what is said of the data.
  *  That the phone numbers and addresses in a column are nobody's own is said of it only where the member chooses so. */
@@ -188,7 +217,20 @@ export function aTable(view: CalculationView): View {
         ),
       ),
     ),
-    columns.length === 0 ? null : dataFields(view),
+    columns.length === 0
+      ? null
+      : together(
+          dataFields(view),
+          menu(
+            at(view, "dated"),
+            "screen.calculation.dated",
+            [
+              ...columns.map((name, nth) => ({ value: `column ${nth}`, words: called(name) })),
+              { value: NO_COLUMN, words: said("screen.calculation.dated-none") },
+            ],
+            "screen.calculation.dated-help",
+          ),
+        ),
     columns.length === 0
       ? null
       : layout(
@@ -207,6 +249,8 @@ export function aTable(view: CalculationView): View {
               if (sheet === "" && range !== "") return { missing: "screen.calculation.sheet-needed" };
               const data = dataGiven(view, given);
               if ("missing" in data) return data;
+              const roles = rolesGiven(view, columns, given);
+              if ("missing" in roles) return roles;
               return {
                 capture: file.capture,
                 extent: sheet === "" ? { whole: "file" } : { sheet, range: range || null },
@@ -214,7 +258,7 @@ export function aTable(view: CalculationView): View {
                 columns: columns.map((name, nth) => ({
                   name,
                   type: types[nth],
-                  ...identified(of(identifiesAt(view, name))),
+                  ...roles[nth],
                   unit: typed(at(view, `unit-${nth}`)).trim() || null,
                   combinedMeasure: false,
                   locale: of(at(view, `locale-${nth}`)) || null,
@@ -450,7 +494,7 @@ type Asked = Pick<
   Calculation,
   "question" | "terms" | "recipe" | "threshold" | "methodNote" | "evidenceOf" | "focus"
 > & {
-  readonly period: object;
+  readonly period: { readonly value: string };
   readonly kind: string;
   readonly inputs: Standing["inputs"];
 };
@@ -486,7 +530,7 @@ export function askedFor(view: CalculationView, from: From, given: Given): Asked
         });
   if (steps !== null && "missing" in steps) return steps;
   const held = again?.terms.figures ?? null;
-  const choice = figuresGiven(view, given, held, combinesIn(from, kind));
+  const choice = figuresGiven(view, given, held, combinesIn(from, kind), when.period);
   if ("missing" in choice) return choice;
   const { figures } = choice;
   const isAsBefore =
@@ -524,12 +568,17 @@ export const trialOf = ({
   focus: ___,
   ...args
 }: Readonly<Record<string, unknown>>): object => args;
+/** Whether a column of a table was said to hold the day or the period of each row, by which alone its rows can be held to
+ *  the dates that something is worked out for: one that is only called so holds none to the evaluator. */
+const isDated = ({ columns }: Table): boolean => columns.some(({ role }) => role === "period");
 /** What can be combined of what a form is over: a trail's figures are added up, as its default recipe has it. */
 function combinesIn(from: From, kind: string): Combines {
-  const recipe = standingOf(from)?.recipe ?? null;
-  if (recipe !== null) return combinesOf(recipe);
-  if ("table" in from) return { figures: kind === "total", periods: kind === "total" || kind === "count" };
-  return { figures: true, periods: true };
+  const stands = standingOf(from);
+  const within = stands !== null && stands.terms.figures !== null && isHeldToIts(stands.terms.figures, stands.period);
+  if (stands !== null && stands.recipe !== null) return { ...combinesOf(stands.recipe), within };
+  if (!("table" in from)) return { figures: true, periods: true, within };
+  const periods = kind === "total" || kind === "count";
+  return { figures: kind === "total", periods, within: periods && isDated(from.table) };
 }
 
 /** Working it out: what is asked, for when, and what of it counts, each of which the result is shown with. */
@@ -552,6 +601,13 @@ export function workOut(
   return form(
     line(view, "question", "screen.calculation.question", "screen.calculation.question-help", true, proposed?.question),
     periodFields(view, proposed?.period),
+    table === null
+      ? null
+      : !isDated(table)
+        ? note("screen.calculation.dates-loose")
+        : kind === "share"
+          ? note("screen.calculation.dates-share")
+          : null,
     // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
     line(view, "counts", "screen.calculation.counts", "screen.calculation.counts-help", true, proposed?.terms.counts),
     table === null

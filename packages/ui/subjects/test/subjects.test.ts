@@ -2348,7 +2348,9 @@ test("whether it was in force on a day is said with its reason, and what can't b
   assert.ok(on("not_in_force", { excludedBy: "start", boundBy: null }).includes("screen.standard.before-start"));
   assert.ok(on("overridden", { overriddenBy: { norm: "STD-2", path: "1" } }).includes("screen.standard.overridden-by"));
   assert.ok(
-    on("in_force", { covered: { start: { stated: false }, end: { stated: false } } }).includes("screen.standard.covered"),
+    on("in_force", { covered: { start: { stated: false }, end: { stated: false } } }).includes(
+      "screen.standard.covered",
+    ),
   );
 });
 
@@ -3006,7 +3008,7 @@ test("a calculation worked out again is held to the same limit, of the same popu
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
 // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
-test("the form sends the natural resolution and nothing else chosen, a suggestion only once it is taken, and what is said of a cited figure", () => {
+test("the form sends what the member chooses of its figures and nothing else, a suggestion only once it is taken, and what is said of a cited figure", () => {
   const table = {
     ...{ key: "a".repeat(64), extent: { whole: "file" }, header: [], rows: 3, vintage: null, supersededBy: null },
     ...{ columns: [{ name: "paid", type: "date", role: "period" }], undetermined: { count: 0, listed: [] } },
@@ -3038,10 +3040,10 @@ test("the form sends the natural resolution and nothing else chosen, a suggestio
   };
   const sent = (memory: object, more?: object) => begun(memory).act(OPS.createCalculation)?.args(typed(more)) as Sent;
   const natural = { resolution: { by: "natural" }, combining: null, states: null, named: [] };
-  const plain = sent({});
+  const plain = sent({ over: "natural" });
   assert.deepEqual([plain.terms.figures, plain.recipe.steps.length], [natural, 1]);
   // Taking what is suggested fills it in: until then it is only shown.
-  const page_ = begun({});
+  const page_ = begun({ over: "natural" });
   assert.ok(page_.keys.includes("screen.calculation.suggested"));
   pressed(page_.view, "take-suggestion")(typed());
   const taken = sent(page_.remembered.at(-1) ?? {});
