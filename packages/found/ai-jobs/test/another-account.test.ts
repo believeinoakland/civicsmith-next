@@ -2,9 +2,10 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { begin, type Message, next, outcomeOf, take } from "@civicsmith/found-ai-exchange";
+import { begin, next } from "@civicsmith/found-ai-exchange";
 import { anotherAccount, type Document } from "../contract.ts";
 import { figuresNotIn, idsIn, listed, namedIn } from "../src/names.ts";
+import { drive, inTurn, onlyJob } from "./driven.ts";
 import { HANDED, pinOf } from "./pin.ts";
 
 const LEDGER: Document = {
@@ -35,18 +36,10 @@ function made(read: readonly Document[] = READ) {
   assert.ok(job.ok);
   return job;
 }
-/** Drives a job to its end, each message answered in turn, and the last answer given again as often as it is asked for. */
+/** Drives a matter of one message to its end, each message answered in turn. */
 function driven(read: readonly Document[], ...replies: readonly unknown[]) {
-  const { job, resultOf } = made(read);
-  let state = begin(job);
-  const sent: Message[] = [];
-  for (let message = next(job, state); message !== null; message = next(job, state)) {
-    sent.push(message);
-    state = take(job, state, message.id, JSON.stringify(replies[Math.min(sent.length, replies.length) - 1]));
-  }
-  const outcome = outcomeOf(job, state);
-  assert.ok(outcome !== null);
-  return { sent, outcome, result: resultOf(outcome) };
+  const { sent, first, result } = drive(made(read), inTurn(...replies));
+  return { sent, outcome: first[0] ?? null, result };
 }
 const quote = ({ id, text }: Document, words: string) => ({ document: id, from: text.indexOf(words), text: words });
 const PAID = quote(NOTE, "Of the payments to Ash Supply under AG-4431, $166,071 was paid under AG-7434.");
@@ -57,7 +50,7 @@ const QUESTION = `Here is a claim: "Ash Supply was paid more under AG-4431 than 
 
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 test("the first message, to the letter, and the version that its words have", () => {
-  const { job } = made();
+  const job = onlyJob(made());
   const of = "Of Ash Supply, Elm Works Board, AG-4431 it names:";
   assert.equal(
     next(job, begin(job))?.said,
@@ -99,14 +92,14 @@ test("another account comes with its sentence, and with what was looked in", () 
     ...{ P2: "accounts", P4: false },
     answer: { outcome: "answered", text, at: ["P2.2"] },
   });
-  assert.deepEqual([sent.length, outcome.ended], [1, "met"]);
+  assert.deepEqual([sent.length, outcome?.ended], [1, "met"]);
   assert.deepEqual(result, {
-    ...{ outcome: "answered", account: { byAi: text }, quotes: [PAID], accounts: ["note"] },
-    ...{ looked: ALL, unread: [], faults: [], open: null },
+    ...{ outcome: "answered", finds: [{ account: { byAi: text }, quotes: [PAID], faults: [], open: null }] },
+    ...{ accounts: ["note"], looked: ALL, unread: [], groups: [ALL], faults: [], open: null },
   });
 });
 test("nothing is said to be found only where every document was read, and none holds such a thing", () => {
-  const empty = { account: null, quotes: [], accounts: [], faults: [], open: null };
+  const empty = { finds: [], accounts: [], groups: [ALL], faults: [], open: null };
   const nothing = { P2: "nothing", P4: "nothing", answer: NONE };
   assert.deepEqual(driven(READ, nothing).result, { ...empty, outcome: "not_in_record", looked: ALL, unread: [] });
   // A page without words was read by nobody.
@@ -117,16 +110,18 @@ test("nothing is said to be found only where every document was read, and none h
     ...{ ...empty, outcome: null, looked: ["led", "note", "min"], unread: ["door"] },
     faults: [{ code: "left_out", ways: null, other: "door", quotes: [] }],
   });
-  // The note is said to hold one, and the answer says that there is none. Its text goes, and what isn't of the claim's papers.
+  // The note is said to hold one, and the answer says that there is none. Nothing that it says or names is told then.
   const clash = { ...nothing, P2: "accounts", answer: { ...NONE, text: "None.", at: ["P4.1", "P3.1"] } };
   assert.deepEqual(driven(READ, clash).result, {
-    ...{ ...empty, outcome: null, looked: ALL, unread: [], accounts: ["note"] },
-    quotes: [quote(MINUTES, MINUTES.text)],
+    ...{ ...empty, outcome: null, looked: ALL, unread: [] },
     faults: [{ code: "contradicts_itself", ways: null, other: "note", quotes: [] }],
   });
   // There is nothing beside what the claim rests on, so that nobody was asked, and nothing was looked in.
   const alone = driven([LEDGER, MINUTES]);
-  assert.deepEqual([alone.sent, alone.result], [[], { ...empty, outcome: null, looked: [], unread: ["led", "min"] }]);
+  assert.deepEqual(
+    [alone.sent, alone.result],
+    [[], { ...empty, outcome: null, groups: [], looked: [], unread: ["led", "min"] }],
+  );
 });
 // The sentences named are what a member counts on; nothing hangs on the AI's own.
 test("an answer without its own sentence is whole, and one that has a figure of its own isn't told", () => {
@@ -138,8 +133,8 @@ test("an answer without its own sentence is whole, and one that has a figure of 
     });
     assert.equal(sent.length, 1);
     assert.deepEqual(
-      [result.outcome, result.account, result.quotes, result.faults],
-      ["answered", null, [PAID], []],
+      [result.outcome, result.finds, result.faults],
+      ["answered", [{ account: null, quotes: [PAID], faults: [], open: null }], []],
       JSON.stringify(own),
     );
   }
@@ -158,16 +153,10 @@ test("no word of a reply is in the result but as the AI's own", () => {
     return name === "byAi" ? undefined : value;
   });
   assert.ok(!rest.includes("zebra"), rest);
-  assert.deepEqual(own, ["zebra text", "zebra left zebra open"]);
+  assert.deepEqual(own, ["zebra text", "zebra left", "zebra open"]);
   assert.deepEqual(
-    [result.outcome, result.faults.map(({ code, other }) => [code, other])],
-    [
-      "answered",
-      [
-        ["not_settled", null],
-        ["not_settled", "door"],
-      ],
-    ],
+    [result.outcome, ...[...result.finds, result].map(({ faults }) => faults.map(({ code, other }) => [code, other]))],
+    ["answered", [["not_settled", null]], [["not_settled", "door"]]],
   );
 });
 test("what can't be asked, and what is more than a job takes", () => {
@@ -176,12 +165,15 @@ test("what can't be asked, and what is more than a job takes", () => {
   assert.throws(() => asked({ claim: " " }), /no claim/);
   assert.throws(() => asked({ rests: [] }), /rests on nothing/);
   assert.throws(() => asked({ rests: ["min", "other"] }), /wasn't handed in/);
-  // The numbers of the claim's own papers are told with each paper, and would make more of the message than the papers do.
+  // The numbers of the claim's own papers are told with each paper, and would make more of a message than the papers do.
   const text = Array.from({ length: 3000 }, (_, n) => `AG-${1000 + n}`).join(" ");
   const others = Array.from({ length: 9 }, (_, n) => ({ ...NOTICE, id: String(n) }));
-  assert.deepEqual(asked({ read: [{ ...LEDGER, text }, MINUTES, ...others] }), {
-    ...{ ok: false, code: "job_too_large", what: "text", most: 120_000 },
-  });
+  const refused = asked({ read: [{ ...LEDGER, text }, MINUTES, ...others] });
+  assert.deepEqual(refused.ok ? null : [refused.what, refused.most, refused.many > refused.most], [
+    "claim",
+    32_000,
+    true,
+  ]);
 });
 test("figures and days that no source has, and the numbers that stand in a text", () => {
   assert.deepEqual(figuresNotIn("It moved from 9 August 2045 to 1,200.", ["on August 9, 2045 for 1200", "17"]), []);

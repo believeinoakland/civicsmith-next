@@ -1,7 +1,8 @@
 // The contract of `found/ai-jobs`: the jobs that are asked of an AI through `found/ai-exchange`. Each is made for one matter
 // from what its caller hands in, and has the way its documents are laid out, what is asked, the form of the answer, what the
-// program puts right and checks, and what is asked once more. Once the exchange is over, `resultOf` says what it came to in
-// the caller's own ids and the documents' own words.
+// program puts right and checks, and what is asked once more. A matter too large for one message is made into several, each an
+// exchange of its own. Once they are over, `resultOf` says what all of them came to in the caller's own ids and the documents'
+// own words.
 //
 // It calls nobody, stores nothing, and has no clock and no words that a member reads. The rules that an AI is told, the days
 // counted and the documents are handed in.
@@ -53,11 +54,16 @@ export type Document = { readonly id: string; readonly title: string; readonly t
 export type Quote = { readonly document: string; readonly from: number; readonly text: string };
 /** Words that an AI wrote itself. They are `slice/answer-check`'s to judge before anybody sees them. */
 export type AiWords = { readonly byAi: string };
-/** What is said of an answer that stands: a flaw of it, or that the AI holds to it or leaves something open. `ways` are the two
- *  answers that it could be read as, but for sentences, which are among `quotes`, `other` is the caller's id of what it doesn't go with, or the name of a part, and `quotes`
- *  are the sentences that show it. */
+/** What a result itself says of an answer, beside the exchange's codes. `not_reached`: no reply came to the message that asked it.
+ *  `not_compared`: a sentence isn't said to be gone or new, since some of the other edition (`other`) weren't set beside it, or
+ *  have no sure answer. `not_shown`: the AI named no sentence that shows it, of the rule or of the document that is `other`.
+ *  `not_its_to_say`: the AI says that this isn't for it to answer. Each has no `ways` and no `quotes`. */
+export type ResultFault = "not_reached" | "not_compared" | "not_shown" | "not_its_to_say";
+/** What is said of an answer that stands, or of one that isn't there: a flaw of it, or that the AI holds to it or leaves
+ *  something open. `ways` are the two answers that it could be read as, but for sentences, which are among `quotes`, `other` is
+ *  the caller's id of what it doesn't go with, or the name of a part, and `quotes` are the sentences that show it. */
 export type Fault = {
-  readonly code: Exclude<CodeName, "says_it_directly" | "read_as_meant" | "no_check">;
+  readonly code: Exclude<CodeName, "says_it_directly" | "read_as_meant" | "no_check"> | ResultFault;
   readonly ways: readonly [string, string] | null;
   readonly other: string | null;
   readonly quotes: readonly Quote[];
@@ -65,21 +71,49 @@ export type Fault = {
 /** What every answer in a result has beside itself. `open`: what the AI says that the documents leave open. */
 export type Part = { readonly faults: readonly Fault[]; readonly open: AiWords | null };
 
-/** More was handed in than a job takes. `text` counts characters, of all that is handed in or, with the sentences' numbers
- *  and what the program adds up, shown. `counts` are those of a rule beside the record, between every two days that the record
- *  tells of: some 25 days are the most, or 17 where business days are counted too. The refusal says what was read, so it is told only to the member whose work it is. */
+/** More was handed in than a job takes, also in parts. `text` counts characters, of all that is handed in or, with the sentences'
+ *  numbers and what the program adds up, shown. `parts` are the messages that would each begin an exchange. `claim` counts the
+ *  characters of a claim, with what is said of it and with the documents that it rests on, which every part is shown, and
+ *  `rests` those documents. `counts` are those of a rule beside the record, between every two days that the record tells of:
+ *  some 25 days are the most, or 17 where business days are counted too. The refusal says what was read, so it is told only to
+ *  the member whose work it is. */
 export type JobTooLarge = {
   readonly ok: false;
   readonly code: "job_too_large";
-  readonly what: "documents" | "points" | "rows" | "columns" | "sentences" | "counts" | "text";
+  readonly what: "documents" | "rows" | "columns" | "counts" | "text" | "parts" | "claim" | "rests";
   /** The most that a job takes. */
   readonly most: number;
+  /** How many there are of what is counted: of documents, rows, columns and characters a member can take `many - most` less.
+   *  Of `parts` it is the least that there would be. */
+  readonly many: number;
 };
-/** A job, made for one matter: the same for the same things handed in. `resultOf` reads what its own exchange came to, also
- *  where that was stopped before its end; what no answer came to has nothing in the place of its label. */
+/** What came of a job's exchange so far; `null` where no reply was taken. */
+export type Came = Outcome | null;
+/** A matter, made into jobs: the same jobs in the same order for the same things handed in. Each is an exchange of its own, and
+ *  they go in no order, side by side or one by one. A matter that fits one message is a list of one, and with nothing to ask the
+ *  list is empty.
+ *
+ *  A caller keeps a state for each job, by its list and its place there, and takes a reply to the state of that place alone: two
+ *  parts may have the same words, and so messages of one id. A state is taken up by the job that now stands at its place, so that
+ *  after a change those parts stand whose words and place are the same. */
 // canon:0cznyk — `found/ai-jobs`: the jobs asked of an AI through the exchange, each with its layout, form and checks
 export type Made<Result> =
-  { readonly ok: true; readonly job: Job; readonly resultOf: (outcome: Outcome) => Result } | JobTooLarge;
+  | {
+      readonly ok: true;
+      readonly jobs: readonly Job[];
+      /** The second list, by what came of the first, in the order of `jobs`: always the same for the same answers, so that it is
+       *  asked for anew and never kept. `null` as long as one of the first hasn't ended (`Outcome.ended`); `[]` where nothing is
+       *  left to ask. There is no third. */
+      readonly more: (first: readonly Came[]) => readonly Job[] | null;
+      /** The most jobs that `more` can give. Each job of either list takes one message at the least and six at the most, so that
+       *  it is known before anything is sent: from `jobs.length` to `6 * (jobs.length + mostMore)` askings. */
+      readonly mostMore: number;
+      /** What all of it came to, also where it was stopped before its end: a job that is `null`, or isn't in its list, gave no
+       *  answer, and each thing that it asks about says so (`not_reached`). What no answer came to has nothing in the place of its
+       *  label. */
+      readonly resultOf: (first: readonly Came[], second: readonly Came[]) => Result;
+    }
+  | JobTooLarge;
 
 // ---- evidence for and against a claim ----
 
@@ -89,14 +123,15 @@ export type ForAndAgainst = {
   /** Every paper handed in, in that order. */
   readonly papers: readonly ({
     readonly document: string;
-    /** `null` where no usable answer came, whose fault says why, or where the paper has no words, so that nobody was asked. */
+    /** `null` where no usable answer came, of the paper or of a piece of it, whose fault says why, or where the paper has no words,
+     *  so that nobody was asked. "both" stands with sentences of both sides, whatever a piece without an answer has. */
     readonly label: Side | null;
-    /** The sentences that speak for the claim, and those that speak against it, as they stand in the paper. */
+    /** The sentences that speak for the claim, and those that speak against it, as they stand in the paper and in its order. */
     readonly for: readonly Quote[];
     readonly against: readonly Quote[];
-    /** A paper that was first given as both, and speaks for one side alone by the plainest meaning of a word: the word as it
-     *  stands in the claim, that meaning, and the other. */
-    readonly word: { readonly word: string; readonly plainest: AiWords; readonly other: AiWords } | null;
+    /** Each word by whose plainest meaning the paper, or a piece of it, that was first given as both speaks for one side alone:
+     *  the word as it stands in the claim, that meaning, and the other. Usually none. */
+    readonly words: readonly { readonly word: string; readonly plainest: AiWords; readonly other: AiWords }[];
     /** Figures of one kind that stand together in a sentence, added up by the program, as the AI was told them. `unit` is the
      *  paper's own word, or "$". Whether something was counted twice isn't known. */
     readonly sums: readonly {
@@ -106,6 +141,10 @@ export type ForAndAgainst = {
       readonly unit: string;
     }[];
   } & Part)[];
+  /** Which papers were put to an AI together, one list for each asking of the first list, whether or not an answer came: of that
+   *  the papers' faults tell. One list where all were, and none where nobody is asked. A paper stands once in a list, and one
+   *  that is longer than an asking takes stands in several. */
+  readonly groups: readonly (readonly string[])[];
 };
 /** Asks, for each paper, which of its sentences speak for a claim and which against it, by what they say themselves. `meaning` is
  *  what whoever asks says of the claim, which the AI is told beside it. A paper given as both is asked about once more by
@@ -130,32 +169,34 @@ export type DaysCounted = {
   readonly kind: DayKind;
 };
 export type RuleBesideRecord = {
-  /** The documents that nobody read, since they have no words, or since nobody was asked at all. No label speaks of them:
+  /** The documents that nobody read, since they have no words, or since no answer came at all. No label speaks of them:
    *  "open" is said of the others alone, and an exception may stand in one of these. */
   readonly unread: readonly string[];
   /** Every point handed in, in that order. */
   readonly points: readonly ({
     readonly point: string;
     /** What the AI says. That no fault is told beside it doesn't mean that it was proved.
-     *  `null` where no usable answer came, or one without a sentence of the rule or of the record, whose fault says so; and
-     *  where nobody was asked, since the point, the rule or the record has no words. */
+     *  `null` where no usable answer came, or one that says how the two stand without a sentence of the rule or of the record,
+     *  whose fault says so; and where nobody was asked, since the point, the rule or the record has no words. */
     readonly label: Stands | null;
     /** All the sentences that the AI rests this on, in their order: of the rule, and the exception where that decides; and of
-     *  the record, with those that tell of the days counted. A member is shown them all. One that the AI named and that isn't
-     *  there is told as a fault. */
+     *  the record, with those that tell of the days counted. Where an exception decides, they show that the case is one of it, and
+     *  what was done may stand beside them. A point that is "open" has those of the rule alone, and the fault `not_shown` where
+     *  none came. A member is shown them all. One that the AI named and that isn't there is told as a fault. */
     readonly rule: readonly Quote[];
     readonly record: readonly Quote[];
     /** The days on which it rests, or `null` where it rests on none, or on days that no sentence of `record` here tells of.
-     *  Where they go against the label, and what else the rule says may let that be, the faults have `held`, with `other`
-     *  "count". */
+     *  Where they go against the label, and what else the rule says may let that be, nothing is said of it: code can't prove
+     *  which holds, so no answer here has `held`. */
     readonly count: DaysCounted | null;
   } & Part)[];
 };
 /** Asks of each point how what was done stands beside what the rule asks, with every sentence that this rests on. `countDays`
  *  counts the days between two, the first of them not counted; it is asked of every two days that the record tells of, and
  *  answers `null` where it can't count them. Business days are counted where a text speaks of them and `holidays` isn't `null`;
- *  the AI is told those holidays. Points left open are asked about once more by themselves. Two points of one id, or a document
- *  that is handed in as rule and as record, are a fault of the caller's: it throws. */
+ *  the AI is told those holidays. Points left open are asked about once more by themselves. More than 20 points are asked about in
+ *  parts, each with the whole rule and the whole record, so that no answer hangs on another part's. Two points of one id, or a
+ *  document that is handed in as rule and as record, are a fault of the caller's: it throws. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export const ruleBesideRecord: (
   handed: Handed,
@@ -170,26 +211,36 @@ export const ruleBesideRecord: (
 
 // ---- another account of what a claim rests on ----
 
-/** `answered`: something else could also account for it. `not_in_record`: nothing that was read could. The other two: only a
- *  member may write it, or only the evidence may settle it. */
-export type AccountOutcome = "answered" | "not_in_record" | "for_a_member" | "for_the_evidence";
-/** Its faults are those of the answer, and then of what was said of each document, which has that document as `other`. */
+/** `answered`: something else could also account for it. `not_in_record`: nothing that was read could. */
+export type AccountOutcome = "answered" | "not_in_record";
+/** The faults and the open points beside `finds` are those of answers that found nothing, and of what was said of each document,
+ *  which is then `other`. */
 export type AnotherAccount = {
-  /** `null` where nobody was asked, or where no usable answer came or stands: "answered" has a sentence that shows it, and
-   *  "not_in_record" is told only where every document was read, at least one beside those that the claim rests on, and none is
-   *  said to hold such a thing. */
+  /** "answered" where at least one part found something, with a sentence that shows it. "not_in_record" only where every document
+   *  was read, at least one beside those that the claim rests on, every part says so, and no document is said to hold such a thing.
+   *  Else `null`: where nobody was asked, and where no usable answer came or stands. */
   readonly outcome: AccountOutcome | null;
-  /** The AI's own sentence on what else could account for it, for a member only beside `quotes`. Nothing hangs on it: `null`, and no
-   *  fault, where none came, or where it has a figure or a day that those sentences don't have. */
-  readonly account: AiWords | null;
-  /** The sentences that the AI named for its answer, as they stand in the documents: what a member counts on. */
-  readonly quotes: readonly Quote[];
-  /** The documents that the AI says hold such a thing. `account` may tell of one alone. */
+  /** All that was found, in the order of the parts; `[]` where nothing was, which is an ordinary answer, and so are several. */
+  readonly finds: readonly ({
+    /** The AI's own sentence on what else could account for it, for a member only beside `quotes`. Nothing hangs on it: `null`,
+     *  and no fault, where none came, or where it has a figure or a day that those sentences don't have. */
+    readonly account: AiWords | null;
+    /** The sentences that the AI named for it, as they stand in the documents: what a member counts on. Never empty. */
+    readonly quotes: readonly Quote[];
+  } & Part)[];
+  /** The documents that the AI says hold such a thing and of which a sentence stands in `finds`. One without a sentence has the
+   *  fault `not_shown`, or one that says how it clashes with the answer. */
   readonly accounts: readonly string[];
-  /** The documents of which the AI said something, and, where it said anything at all, those that the claim rests on. */
+  /** The documents of which, or of every piece of which, the AI said something, and, where it said anything at all, those that
+   *  the claim rests on. */
   readonly looked: readonly string[];
-  /** The others, those without words among them. */
+  /** Those without words, and those of which, or of a piece of which, no usable answer came. One of these may stand in `accounts`
+   *  too, where another piece of it has a sentence that shows something. */
   readonly unread: readonly string[];
+  /** Which documents were put to an AI together, one list for each asking of the first list, whether or not an answer came: of
+   *  that `unread` tells. Each has those that the claim rests on. One list where all were, and none where nobody is asked. What
+   *  shows only by two documents of different groups may be missed. */
+  readonly groups: readonly (readonly string[])[];
 } & Part;
 /** Asks whether anything else in what was read could also account for what a claim rests on. `rests` are the ids of the
  *  documents that it rests on, all of them among `read`, which are those whose whole text the AI is given. Without a claim, or
@@ -215,20 +266,28 @@ export type TwoEditions = {
   readonly unread: readonly string[];
   readonly first: readonly ({
     readonly quote: Quote;
-    /** `null` where no usable answer came, or where the two texts refute the one that did: its faults say so. */
+    /** `null` where no usable answer came, or where the two texts refute the one that did: its faults say so. "gone" is said only
+     *  where every part came back (item 1344), and every sentence of the second edition that has no answer was shown beside this
+     *  one; else it is `null`, with the fault `not_compared`. Where the second edition has the same words more often than the
+     *  first, as "Reserved.", nobody is asked about those copies: one that stands for none of the first, and between the same
+     *  unchanged sentences as this one, was shown beside it too, and of those elsewhere the likest. So was every sentence with
+     *  the very words of this one that stands for no other. */
     readonly label: Exclude<WhatWasDone, "new"> | null;
     /** The sentence of the second edition that stands for it. */
     readonly as: Quote | null;
     /** Every place at which its words and those of `as` differ, to the letter, in their order and on one line: found by the
      *  program in the two sentences, whatever the AI says. So a sentence that is said to be only reworded has them too. One of
-     *  the two is `""` where words were only put in or left out. Empty where only spaces beside a stop differ. `null` where
-     *  there are no two sentences with other words, and for a piece of a very long sentence that was cut at another word in the
-     *  other edition. */
+     *  the two is `""` where words were only put in or left out. Empty where only spaces beside a stop differ. Of a piece of a
+     *  very long sentence: the places of the whole sentence that touch it. Empty where none does, though the pieces were cut at
+     *  other words. Of two very long sentences with little in common, one place may stand for all between their ends, and hold
+     *  words that both have. `null` only where there are no two sentences with other words. */
     readonly differ: readonly { readonly was: string; readonly now: string }[] | null;
   } & Part)[];
   readonly second: readonly ({
     readonly quote: Quote;
-    /** `null` where it stands for one of the first, and also where that isn't known, so that `of` is `null` too. */
+    /** `null` where it stands for one of the first, and also where that isn't known, so that `of` is `null` too. "new" is said
+     *  only where every part came back, and every sentence of the first edition that has no answer was shown beside this one;
+     *  else it has the fault `not_compared`. */
     readonly label: Extract<WhatWasDone, "new"> | null;
     /** The sentence of the first edition that it stands for. */
     readonly of: Quote | null;
@@ -275,6 +334,18 @@ export type CameOut =
   | { readonly is: "figure"; readonly figure: string }
   | { readonly is: "groups"; readonly groups: readonly { readonly cell: string; readonly figure: string }[] }
   | { readonly is: "rows"; readonly rows: readonly string[] };
+/** Why nothing came out of a recipe. `not_answered`: a part of it, a row or a column has no usable answer, or the table has no row.
+ *  `at_fault`: code finds a fault in it. `amount_unread`, `day_unread`: a cell of the column that is taken isn't written as a
+ *  number, or as a day. `order_unread`: the cells that the order goes by can't be put in one. `order_not_of_groups`: groups are to
+ *  be in the order of a column that isn't their own. `not_calculated`: `found/calc` made no exact figure of it. */
+export type NotCarried =
+  | "not_answered"
+  | "at_fault"
+  | "amount_unread"
+  | "day_unread"
+  | "order_unread"
+  | "order_not_of_groups"
+  | "not_calculated";
 /** A recipe that an AI proposes for a member's question, and what the program made by it. */
 export type TableRecipe = {
   /** Every column, in the order of the headings. `null` where no usable answer came. */
@@ -288,15 +359,17 @@ export type TableRecipe = {
    *  plain number or an amount in dollars. Such a recipe isn't one to propose. Where it keeps no row, that is what came out:
    *  no rows, no groups, or a count or a sum of nothing. */
   readonly came: CameOut | null;
+  /** Why `came` is `null`, and `null` where it isn't. */
+  readonly notCarried: NotCarried | null;
   readonly apart: readonly DoneApart[];
   /** What the AI, shown what came out, said of whether it answers the question. `false`: it said no, and gave no change that can
    *  be read and carried out whole, so that `came` is what it said no to. `null` where it wasn't shown or didn't say, and where it changed the
    *  recipe, for what came out then it isn't shown. */
   readonly stands: boolean | null;
-  /** Rows that may be counted twice in `came`, as a line "Total" kept with what it sums up is: each is kept, and its number is as
-   *  much as `of`, of which some are kept too. It may also be chance. A sum of rows that don't stand right above it isn't seen,
-   *  unless it is as much as all the others kept. A member is shown these rows beside the figure. */
-  readonly twice: readonly { readonly row: string; readonly of: readonly string[] }[];
+  /** Rows counted in `came` whose number in `column` is the sum of the numbers of the rows `of`, every one of them counted too, as
+   *  a line "Total" kept with all that it sums up is. A fact of the table: it says nothing of whether the recipe is right. A sum of
+   *  rows that don't stand right above it isn't seen, unless it is as much as all the others counted. */
+  readonly twice: readonly { readonly row: string; readonly column: number; readonly of: readonly string[] }[];
   /** Rows, kept or not, whose cell in the column that is taken may be a number or a day and is written in a form that the program
    *  doesn't read, as "€5" and "(500)" are. Where one isn't kept, a member is told that `came` is without it. */
   readonly unread: readonly string[];
