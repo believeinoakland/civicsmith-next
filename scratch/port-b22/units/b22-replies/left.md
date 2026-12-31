@@ -1,3 +1,27 @@
+# Left by the second builder (head a75613eaae, pushed)
+
+All of the group is built but the one case below. Types pass for slice/understanding and all that uses it (aspirations, assistant, project-journal, projects, reevaluation, ui/home, ui/projects, ui/question, ui/settings, app/plane), edge/words, ui/shell and ui/interface; not run by folder: the other pages that use only ui/shell and edge/words. `canon merged --dry-run` raises nothing, `biome ci` has no errors.
+New files, each passed on its first run: slice/understanding test/overdue.test.ts and test/brought-back.test.ts, ui/home test/told.test.ts, ui/question test/compared.test.ts. After ui/home's ran, one comment of src/queue.ts was rewrapped, so its record lapsed; it wasn't run again.
+
+## Still to build
+
+- **ui/shell `test/` (its suite runs in ci alone): the case of nbpaxtmm3's 1.** The mend is in src/given.ts (`#paused`): the timer calls what the field's last drawing gave. The case needs a small screen in test/page/more.ts: a field with `paused` that writes `{ ...memory.kept, typed }`, and a press that writes `{ ...memory.kept, pressed }`. In a test file beside steps.test.ts: type, press at once, wait past 500 ms, both stand.
+
+## For the reader to weigh
+
+- A field that has gone from the page still tells what it was drawn with last (given.ts isn't told when a drawing begins).
+- The paper wanted a revised duty named by the version it was due under. The program works each occurrence out by the current version, so the item names the current act; no case was written for it.
+- The band's words against `0wgzgq` (ruling 21).
+- slice/understanding `sideOf` is now the one place that says a side has no decision after `reopened`; `lastOf` still answers the row (`adoptedInto`, `last`).
+- ui/home acting.ts and ui/question seen.ts find a copy's words by its place among the asks: read ask and drawing together.
+- ne0ck4bea stays open for B1, nbpaxtmm3 for its 3.
+
+## To run
+
+Whole suites, once, after the mends: slice/action-dates, slice/escalation, slice/action, slice/understanding, ui/action, ui/home, ui/question, edge/words. ui/shell in ci.
+
+---
+
 # Left by the first builder (head 7ed936d4db, pushed)
 
 Built: all of builder 1's part in paper-read.md. Types pass for every package that uses slice/action-dates or slice/escalation, edge/words and app/plane included (those above ui/home and slice/action were checked before the last merge of main, which changed run-kinds, assistant and app/plane alone).
