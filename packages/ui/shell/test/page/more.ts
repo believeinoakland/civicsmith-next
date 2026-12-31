@@ -152,6 +152,17 @@ const heavy = defineScreen<Nothing, Nothing>({
       },
     }),
 });
+/** An act after which one with a rung is sent, of which the member would be told nothing. */
+const following = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "following",
+  at: ["app", "following"],
+  draw: () =>
+    act(plain, {
+      args: () => ({ id: "one" }),
+      next: async (_, __, send) => void (await send(one, { upload: "u1", index: 0 })),
+    }),
+});
 const alike = defineScreen<Nothing, Nothing>({
   ...usual,
   id: "alike",
@@ -521,6 +532,7 @@ export const MORE: readonly AnyScreen[] = [
   pressing,
   reading,
   heavy,
+  following,
   alike,
   writing,
   grid,

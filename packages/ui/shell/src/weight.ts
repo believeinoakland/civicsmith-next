@@ -79,9 +79,17 @@ const NOT_THEIRS: ReadonlySet<string> = new Set([
   "session_required",
 ]);
 
-/** Whether an op may be a step of another act: one with no rung, nothing felt outside, nothing beyond undoing, and no
- *  password asked. */
+/** Whether an op may be a step of another act, before it is sent: one that a press alone would do, with no rung or
+ *  reversible, nothing felt outside, nothing beyond undoing, and no password asked. */
 // canon:t6q5xx — Friction is as low as it can be, and rises with the rung
 export const mayBeStep = ({ weight, asksPassword }: Pick<OpDescription, "weight" | "asksPassword">): boolean =>
-  weight === null || (weight.rung === null && !weight.neverUndone && !weight.effectOutside && asksPassword === "never");
+  weight === null ||
+  ((weight.rung === null || weight.rung === "reversible") &&
+    !weight.neverUndone &&
+    !weight.effectOutside &&
+    asksPassword === "never");
+/** Whether an op may be sent where nothing is said of what came of it: a step that has no rung at all. */
+export const mayGoUnsaid = (op: Pick<OpDescription, "weight" | "asksPassword">): boolean =>
+  mayBeStep(op) && (op.weight === null || op.weight.rung === null);
+
 export const notTheirs = (code: string): boolean => NOT_THEIRS.has(code);
