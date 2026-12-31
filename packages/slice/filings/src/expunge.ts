@@ -668,7 +668,8 @@ export const stakeCopies: typeof C.stakeCopies = (handle) => (ctx, project, sinc
 const PHASE = 20;
 /** The consumer `filings-expunged`: of a document expunged, empties each blank that a passage of it filled, changed since
  *  or not, in every version of every text, and takes the words from each approved file of such a version, by the member
- *  and on the ground of that expunging, each text's own hold asked. No bundle is written, since none holds a passage.
+ *  and on the ground of that expunging, each text's own hold asked, and the whole team's of why a machine pointed out a
+ *  sentence that held one. No bundle is written, since none holds a passage.
  *  Then it notes the letters sent out of whose documents the passage is still to go (`as-sent.ts`). Of a document that
  *  stays while its file gives way, as another letter's does, it empties what was filled from the file that is gone. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
@@ -706,15 +707,22 @@ export function filingsExpunged(state: State): ConsumerSpec {
     under: [],
     stays: () => [],
     elsewhere: (went) =>
-      [...new Set(slotsOfWent(went).map(({ text }) => text as Id<string>))].map((text) => ({
-        over: { form: "bundle", bundle: text },
-        remove: (tx, _ctx, { ground, by, hold }) => {
-          const slots = () => slotsOfWent(went).filter((one) => one.text === text);
-          // Why the document went its own expunging says.
-          const one: Removal = { from: text, slots, proposals: [], passages: true };
-          removeOne(state, tx, one, { ground, by, reason: "", hold });
-        },
-      })),
+      [...new Set(slotsOfWent(went).map(({ text }) => text as Id<string>))].flatMap((text) => {
+        const slots = () => slotsOfWent(went).filter((one) => one.text === text);
+        // Why the document went its own expunging says.
+        const one: Removal = { from: text, slots, proposals: [], passages: true };
+        const by = (over: HoldAnswer["over"]) => ({
+          over,
+          remove: (tx: Transaction, _ctx: CallContext, { ground, by, hold }: Omit<Why, "reason">): void => {
+            const stays = over.form === "bundle" && ground.ground === "confidential";
+            if (anythingLeft(state, one)) removeOne(state, tx, one, { ground, by, reason: "", hold }, stays);
+          },
+        });
+        // As in `removeAll`: where a machine said why of a sentence there, all goes by the answer for the whole team, which
+        // covers the text; and where a hold stands there, what is confidential goes by the text's own without that.
+        const own = by({ form: "bundle", bundle: text });
+        return resting(state, one).length > 0 ? [by({ form: "whole" }), own] : [own];
+      }),
   });
 }
 
