@@ -58,6 +58,13 @@ export const MODELS: { readonly [id: string]: Model } = {
       prices: { input: "0.50", cache_read: "0.05", cache_write: "0.625", cache_write_long: "1.00", output: "2.50" },
     },
   },
+  // Asked through Claude Code alone (`--claude-code`), by a subscription. The prices are reckoned from the cost that Claude
+  // Code states of a call at list prices (31 December 2026), and what is read from the cache isn't known by that.
+  "claude-opus-5-6": {
+    provider: "anthropic",
+    prices: { input: "4.00", cache_read: "4.00", cache_write: "5.00", cache_write_long: "8.00", output: "20.00" },
+    long: null,
+  },
   "claude-sonnet-5-6": {
     provider: "anthropic",
     prices: { input: "2.00", cache_read: "0.10", cache_write: "2.50", cache_write_long: "4.00", output: "10.00" },

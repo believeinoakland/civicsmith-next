@@ -62,10 +62,14 @@ const SIDES_FROM = [
 
 const here = dirname(fileURLToPath(import.meta.url));
 const given = process.argv.slice(2);
-const unknown = given.find((one) => !/^--(real-ai|print|(model|material|out|way|forms|items|stand-in|store|rules|draw|most|steps)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|print|claude-code|(model|material|out|way|forms|items|stand-in|store|rules|draw|most|steps)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const option = (name: string): string | undefined => given.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3);
 const isReal = given.includes("--real-ai");
+/** Asks through Claude Code, by the subscription that whoever runs this is signed in with, as members' own would be. It costs
+ *  no money by the call, so the ledger isn't touched. Only for work without tools: each message is one fresh asking. */
+const isClaudeCode = given.includes("--claude-code");
+if (isClaudeCode && isReal) throw new Error("one way of asking, and not both");
 /** The most that all runs of this trial may cost together, the old way's among them. For an AI it is nothing until Bob gives
  *  leave for a run: that of item 1312 is used up. */
 const ALL = isReal ? 0 : 3e9;
@@ -146,7 +150,7 @@ const atStart = spentInAll();
 const spentHere = (): number => (way === "plain" ? spentInAll() - atStart : guard({ ledger, stop }).spent(step));
 /** What this run may still spend: of its share, and of what all runs together leave of the limit. */
 const left = (): number => Math.min(before + ALL - spentInAll(), SHARE - spentHere());
-const name = `${way}-${rules === APPROVED ? "" : `rules-${rules.name}@${rules.version}-`}${new Date().toISOString().replaceAll(":", "-")}-${isReal ? randomBytes(3).toString("hex") : standIn}`;
+const name = `${way}-${rules === APPROVED ? "" : `rules-${rules.name}@${rules.version}-`}${new Date().toISOString().replaceAll(":", "-")}-${isReal || isClaudeCode ? randomBytes(3).toString("hex") : standIn}`;
 const ending = new AbortController();
 const store = canon === undefined ? null : storeAt({ ...{ canon, provider, model: MODEL, protocol: way === "plain" ? "plain" : PROTOCOL, run: `practice-${name}`, isPractice: true, step, ledger, ...(way === "plain" ? { before: atStart } : {}), task: undefined }, ...keptAt(isReal) });
 if (left() <= 0) throw new Error("the trial's ceiling is reached");
@@ -260,8 +264,37 @@ const caller = new Caller(
   },
 );
 type Said = { readonly purpose: Message["purpose"] | "looking"; readonly try: number; readonly way: string; readonly id: string; readonly told: string; readonly said: string; readonly reply: Reply; readonly cost: number | null; readonly at: number };
+const EMPTY = mkdtempSync(join(tmpdir(), "claude-code-"));
+/** One asking of Claude Code, with no tools, no settings, no memory and an empty folder: it sees the words given and no more. */
+async function byClaudeCode(told: string, said: string, item: string): Promise<Reply> {
+  for (let go = 1; ; go += 1) {
+    const out_ = await new Promise<string>((resolve) => {
+      const child = spawn("claude", ["-p", "--model", MODEL, "--system-prompt", told, "--tools", "", "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"], { cwd: EMPTY, stdio: ["pipe", "pipe", "ignore"] });
+      let text = "";
+      child.stdout.on("data", (part) => (text += part));
+      child.on("close", () => resolve(text));
+      child.stdin.end(said);
+    });
+    let came: any = null;
+    try {
+      came = JSON.parse(out_.trim().split("\n").at(-1) ?? "");
+    } catch {}
+    const models = Object.keys(came?.modelUsage ?? {});
+    if (came !== null && came.is_error === false && typeof came.result === "string") {
+      if (models.some((one) => one !== MODEL)) throw new Error(`another model answered: ${models.join(", ")}`);
+      const u = came.usage;
+      return { ...SYNTHETIC, text: came.result, calls: [], stopped: came.stop_reason === "max_tokens" ? "length" : "finished", input: u.input_tokens + u.cache_creation_input_tokens + u.cache_read_input_tokens, output: u.output_tokens, ms: came.duration_ms } as unknown as Reply;
+    }
+    console.log(`  ${item}: no answer (${String(came?.result ?? out_).slice(0, 160)})`);
+    if (go === 3) throw new Error("Claude Code gave no answer three times");
+  }
+}
 /** One call, or `null` where none came through. */
 async function say(talk: Conversation, messages: Parameters<Caller["say"]>[1], about: Asked): Promise<{ readonly reply: Reply; readonly cost: number | null } | null> {
+  if (isClaudeCode) {
+    if (talk.tools.length > 0 || talk.history.length > 0) throw new Error("Claude Code is asked without tools here");
+    return { reply: await byClaudeCode(talk.told, messages.map((one) => (one.kind === "words" ? one.text : "")).join("\n\n"), about.item.id), cost: null };
+  }
   const store_ = { ...about, cost: 0 as number | null };
   const called = await asked.run(store_, () => caller.say(talk, messages));
   if (called.ok && called.reply.model !== null && !called.reply.model.startsWith(MODEL)) ended ??= `another model answered: ${called.reply.model.slice(0, 80)}`;
@@ -376,7 +409,7 @@ async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
 
 const came: Came[] = [];
 const file = join(out, `${name}.json`);
-const write = (): void => writeFileSync(file, JSON.stringify({ protocol: PROTOCOL, model: MODEL, isReal, standIn: isReal ? null : standIn, draw: DRAW, gate: GATE_VERSION, codes: CODES_VERSION, builtFrom: Object.fromEntries([...builtFrom].map(([form, { sets, drawn: name }]) => [form, { materials: sets.map(({ material }) => material), drawn: name }])), rules: recordOf(rules), steps, limits: LIMITS, items: came }, null, 1), { mode: 0o600 });
+const write = (): void => writeFileSync(file, JSON.stringify({ protocol: PROTOCOL, model: MODEL, isReal, standIn: isReal || isClaudeCode ? null : standIn, by: isClaudeCode ? "claude-code" : null, draw: DRAW, gate: GATE_VERSION, codes: CODES_VERSION, builtFrom: Object.fromEntries([...builtFrom].map(([form, { sets, drawn: name }]) => [form, { materials: sets.map(({ material }) => material), drawn: name }])), rules: recordOf(rules), steps, limits: LIMITS, items: came }, null, 1), { mode: 0o600 });
 const queue = [...all];
 await Promise.all(
   Array.from({ length: EXCHANGES_AT_ONCE }, async () => {
@@ -398,7 +431,7 @@ if (given.includes("--print")) for (const { item, calls } of came) for (const { 
 /** Whether no answer of it is wrong, but one is open: that the first one's stands beside it doesn't make it right. */
 const isUnsettled = (one: Judged | undefined): boolean => one?.papers !== undefined && one.papers.wrong.length === 0 && one.papers.open.length > 0;
 const isRight = (one: Judged | undefined): boolean => one !== undefined && one.failed.length === 0 && (one.papers?.open.length ?? 0) === 0;
-console.log(`${MODEL}, ${isReal ? "asked" : `the stand-in ${standIn}`}; ${PROTOCOL}, codes ${CODES_VERSION}, rules ${rules.name}@${rules.version}, steps ${steps.join(", ") || "none"}, at most ${LIMITS.tries} tries`);
+console.log(`${MODEL}, ${isReal ? "asked" : isClaudeCode ? "asked through Claude Code" : `the stand-in ${standIn}`}; ${PROTOCOL}, codes ${CODES_VERSION}, rules ${rules.name}@${rules.version}, steps ${steps.join(", ") || "none"}, at most ${LIMITS.tries} tries`);
 for (const form of forms) {
   const own = came.filter((one) => one.form === form && one.isWhole);
   if (own.length === 0) {
