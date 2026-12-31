@@ -1,6 +1,6 @@
-# Port B: where it stands (31 December 2026, @@HOUR@@ UTC)
+# Port B: where it stands (31 December 2026, 17:40 UTC)
 
-**The exchange with an AI is being designed anew** (items [1307](rulings/1307.md) to [1312](rulings/1312.md)). Until Arch says that the design is decided, **nothing new is built or mended in `found/ai-gate`, `fleet/agent`, `fleet/ai-tester`, `slice/answer-check`, `slice/run-kinds`, `slice/assistant`, `dist/ai-*`, nor in what an AI is told or answers, wherever it stands** (Arch's limit). Notices on those wait, but for one that shows somebody what they may not see: tell Arch of it.
+**The exchange with an AI is being designed anew** (items [1307](rulings/1307.md) to [1312](rulings/1312.md)). Until Arch says that the design is decided (item [1313](rulings/1313.md)), **nothing new is built or mended in `found/ai-gate`, `fleet/agent`, `fleet/ai-tester`, `slice/answer-check`, `slice/run-kinds`, `slice/assistant`, `dist/ai-*`, nor in what an AI is told or answers, wherever it stands** (Arch's limit). Notices on those wait, but for one that shows somebody what they may not see: tell Arch of it.
 
 For a session that starts with nothing but this repository. Port B #19 (`session_01RAN5em3xGtP8GABNjrkgm8`) followed Port B #18, beside the main chain ([`HANDOFF.md`](HANDOFF.md)), and stopped at half of its context. Nothing here waits for Bob's word (item [1160](rulings/1160.md)) but what its reading (4) keeps held: asking an AI model (item [1135](rulings/1135.md)), money and accounts, the trial installation, and what CLAUDE.md reserves. Read heads, notices and pull requests again: what is said here is of the hour above.
 
@@ -12,7 +12,18 @@ For a session that starts with nothing but this repository. Port B #19 (`session
 
 **Merging is allowed.** Asked whether Port B may merge its own later pull requests, Bob typed to Port B #17 on 30 December 2026, about 05:40 UTC: "Why are you asking to merge? You have standing approval to do development." So its own pull requests, each read by somebody else and green on today's `main`, are merged by `bg.sh` without asking him. Should the permission check of auto mode refuse one all the same, it is left alone and Bob is told in one line.
 
-@@STATE@@
+## First: land what is built
+
+**One landing: claude/sm-b18-joint.** It holds nine units of Port B, item 1304 of Port (claude/br-rule-apart at 71f9e0ffc), and all of Port's joint 40 at ceed8d6af5. By Arch #36 they land together, with one list of runs. It closes 27 notices (`b18-joint/ids.txt`): the units of 1261 (acts, registers, plans, packets), a vote taken back or merged, what was set aside on Calculation, Power, Money trail and Standard, the mark in a counsel packet that a law was moved, 1304's `nc0vjnr8f`, and five that `main` met already. All is read to its end, the places where 1304 meets the rest too (`b18-joint/read.md`, `read-2.md` to `read-4.md`). The types pass and the sources are parsed.
+
+What is left to do, if it isn't on `main` yet:
+
+1. **The suites.** Port B #19 began the one list at 17:36 UTC. How it stands: the end of `runs/todo-port-b19.md`. What passed is in the shared record, so `pnpm check` runs only the rest: `substrate/` office-acts, money, time, norms, norm-binding; `slice/` register-imports, wizard-scripts, plan-replies, counsel-packets, plans, assistant, norm-answers, determinations, case-words, case-document, case-check-forms, docket-signing, case-checks; `ui/` subjects, projects, published, case; `edge/words`; `app/plane`. One group at a time: two ran the 16 GB out.
+2. **Port's joint 40 lands first** (Port #39 finishes it). Then `main` is taken in, once, and nothing that passed runs again unless joint 40 changed what it rests on.
+3. **One pull request:** `python3 runs/joint19.py` makes its text, `runs/open18.sh joint` opens it, `runs/bg.sh <pr> <ids>` lands it and closes the notices. `nc0vjnr8f` closes with both its reports: what was left of the second is met in the landing below.
+4. **One line to Arch** with the folds of the ten parts (each part's "For the canon" in `b18-joint/pr.md`; `w6sevv` for 1304) and the count of avoidable runs: 3 (a case exported under a wrong name; a made-up law without a claim; a case of 1304 whose data the program refuses), each one small file.
+
+**The landing after it is Port's** (Port #40): `claude/br-provision-out` with two units of Port B, both read to the end and given over in one commit, aabb28687d of claude/sm-b19-counsel. They are `nb0k0387x` and `npn2recxk` (what only another project's paper tells of a law counts for nothing in a project; five readings, `b19-versions/`), and `nhsgmck2h` and `nyr6py0q8` (whoever prepares a packet for counsel is told where a paper that they may see tells otherwise of a rule in it; `b19-counsel/`). Port runs its list, lands it and closes the notices. Nothing of them is to be built again.
 
 ## Then, in order
 

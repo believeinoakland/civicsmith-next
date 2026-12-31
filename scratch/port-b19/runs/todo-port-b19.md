@@ -60,3 +60,9 @@
 - counsel READ (9b5a7b5ff4 by me), aabb28687d holds letters+versions+joint+1304: GIVEN TO PORT for its landing (it runs + lands + closes nhsgmck2h nyr6py0q8 nb0k0387x npn2recxk)
 - LEFT FOR US: land joint+1304; build stale (n3d4cwks4) after joint 40; raise b19-aside/notice-form.md after n88p1v700 closes
 - Arch #36: begin nothing new; land joint+1304 if joint 40 is on main before I stand at 46%, else CLOSE at once and Port B #20 lands it. Drafts: runs/PORT-B-HANDOVER.md (@@HOUR@@, @@STATE@@), runs/PROMPT-PORT-B20.md (@@LANDING4@@ @@LANDINGA@@ @@BRANCHES@@)
+- 17:3x BOB: 'Why are you waiting?' -> the suites of the joint START NOW: it holds all of joint 40 (ceed8d6af), passes are kept by content. Logs p19/b18-joint/suites-{a,b}.log. Port's 40: 23 of 35 passed at 17:34; Port #40 comes, Port #39 finishes joint 40
+- first case of 1304 rule-not-shown was red by its data (a limited letter as source of an open rule): mended (limit after), uncommitted until green; COUNT: 1 needless run (Port's case). Memory ran out with two groups at once: ONE group at a time; groupb.sh runs after A; failures by memory get --again="memory ran out"
+- PORT is now #40: session_01RAN5en3V25993cSKvoeRtB (Port #39 still finishes joint 40)
+- handover page: PR 1362
+- GROUP A done, see suites-a.log
+- GROUP A: 13 of 17 tasks passed, but 11 passes NOT KEPT (I edited the worktree while they ran); 4 failed by a storage timeout alone (memory ran out: two groups at once): assistant, counsel-packets, plan-replies, plans. groupc.sh runs these 4 after group B; the 11 are left to ci. NO EDIT in /home/user/sm-b18-joint till C ends. COUNT: 15 suites avoidable, both causes mine; + 1 file (1304's case)
