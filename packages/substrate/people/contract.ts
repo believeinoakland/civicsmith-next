@@ -555,7 +555,8 @@ export const sourceLinksOf: Op<
 export type SourceLinkUnknown = "source_link_unknown";
 
 /** Takes a link's id, and answers its reader whom it joins and what shows it. That they were told is written down in the
- *  commit without which nothing is answered. Admitted to a member's own session. */
+ *  commit without which nothing is answered. It carries no rung, on the ground of an observation. Admitted to a
+ *  member's own session. */
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 export const readSourceLink: Op<
