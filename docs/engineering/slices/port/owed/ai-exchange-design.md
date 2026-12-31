@@ -443,3 +443,15 @@ So the figures of §16 to §20 stand as what happened on these questions. They d
 **When they are good enough to ask for a run:** the make-up is as drawn, the worked-out keys come from the program, and people's blind judgments have been set beside the keys, with each difference looked into. Bob's 18 blind judgments are the first of these. How many more are needed, and from whom, follows from how far his differ from the keys, and is put to him then.
 
 *Tradeoff:* people's judgments are slow, so sets with judgments stay small and their figures rough, while tables and editions can grow at no cost.
+
+**The program that draws them is built** (in the store: `7d4ed725aa550ff0fed00df2d0d9a51946a2c8a66bc609fe957947cc10df8386`; `draw.py`, `editions.py`, `tables.py`, `check.py`). It was tried on invented examples alone, and nothing of it has gone through the driver of a run.
+
+| Test | What the program settles | What stays a judgment |
+|---|---|---|
+| Tables | The rows, the question, the recipe and what comes out | Nothing, but for four kinds of question that only the words of the instructions keep to one answer; they stand at the head of `tables.py` |
+| Two editions | Same, moved, gone, new, changed by a value | Reworded in other words, and changed by a word |
+| Evidence, a rule | How many of each kind, and where | Every key |
+
+*What it costs in trueness, known now:* the questions about tables come from templates, so they are stiffer than a member's own words and test loose wording less. And a small set holds the cases where nothing is to be found oftener than life does, so its overall figure is no rate: the kinds are told apart.
+
+**Further leans of the old questions, found while building it:** two editions always had equally many sentences, and the first and last were never touched; evidence always had 26 to 28 papers; a table's first column was always the one with the row's number, and 49 of 50 questions kept 4 to 8 rows, never none and never all.
