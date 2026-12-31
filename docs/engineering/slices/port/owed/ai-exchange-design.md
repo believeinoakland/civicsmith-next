@@ -397,6 +397,8 @@ It rests on the readers' reasons for the 140 answers of `claude-haiku-5-5` that 
 |---|---|---|---|
 | By the program's count, of 320 | 316 | 247 | 230 |
 
+**Whether it could have known the answers** (Bob asked in chat, 31 December 2026): no way was found. It ran in an empty folder, without tools, memory or skills, and nothing it was sent holds a key. Claude Code itself adds some general lines to each asking (the day, the machine, whose session it is), none of them on the questions.
+
 **How far it can be trusted.** The questions and keys were written and checked by workers that are the same model, so its score is flattered. The old tests were chosen for where the other two were weak. Nobody has read Opus' sentences; reading took 20 answers from Luna and 32 from Haiku. Another account wasn't asked, since it needs tools. Luna's figures for a rule and for editions are from earlier versions of the exchange.
 
 **Its eight misses:**
