@@ -74,6 +74,7 @@ import {
 import {
   bindWorkPackage,
   createWork,
+  leftWordsTakers,
   registerRoute,
   registerRunReads,
   type WorkHold,
@@ -467,6 +468,9 @@ export function kernel(state: DurableObjectState, env: CasesEnv) {
     /** What a package gave that removes the words of an AI's, once something the run had read is expunged. */
     forgetterOf: (of: PackageDeclaration) =>
       wordsForgetters(work).find(({ owner }) => owner === of.name)?.forget ?? assert.fail("nothing was given"),
+    /** What a package gave that takes for good what a hold kept of an AI's words. */
+    takerOf: (of: PackageDeclaration) =>
+      leftWordsTakers(work).find(({ owner }) => owner === of.name)?.take ?? assert.fail("nothing was given"),
     /** The jurisdiction the team works in, with its conflicts; `.view` is the combined profile. */
     jurisdiction: () => place,
     holds,
