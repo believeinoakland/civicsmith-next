@@ -53,6 +53,8 @@ export type Shape =
 export const LEFT_OPEN = "left_open";
 /** The field that says of an answer given again which sentence shows it. */
 export const KEPT = "kept";
+/** The field that says of an answer which fact, not in the sources, it rests on, where the rules let the AI use one. */
+export const KNOWN = "known";
 /** What says in an answer's place that there is none. It is taken as said beside it, and the item as not answered. */
 const NOT_SETTLED = /^(?:notsettled|unsettled|leftopen)$/;
 
@@ -60,6 +62,8 @@ export type ReadItem = {
   readonly value: JsonValue;
   /** What the sources leave open of it, by the AI's word. It never takes the place of an answer. */
   readonly open: string | null;
+  /** The fact that everybody knows and the answer rests on, by the AI's word. It is no fault, and nothing is made of it. */
+  readonly fact: string | null;
   /** The sentences that the AI names to hold to its answer. */
   readonly kept: readonly string[];
   readonly repairs: readonly Repair[];
@@ -253,6 +257,8 @@ export function readReply(
   reply: string,
   items: readonly { readonly id: string; readonly shape: Shape }[],
   isAgain: boolean,
+  /** Whether it may say which facts it used (`KNOWN`). */
+  hasFacts = false,
 ): { readonly items: ReadonlyMap<string, ReadItem>; readonly repairs: readonly Repair[] } {
   const repairs: Repair[] = [];
   const given = new Map<string, JsonValue>();
@@ -264,11 +270,15 @@ export function readReply(
     if (!given.has(own.id)) given.set(own.id, value);
     return true;
   };
-  const beside = { [LEFT_OPEN]: new Map<string, string>(), [KEPT]: new Map<string, string>() };
+  const beside = {
+    [LEFT_OPEN]: new Map<string, string>(),
+    [KEPT]: new Map<string, string>(),
+    [KNOWN]: new Map<string, string>(),
+  };
   /** Whether a field stands beside the answers and says something of them, which is then taken. */
   const isBeside = (name: string, value: JsonValue): boolean => {
-    const field = ([LEFT_OPEN, KEPT] as const).find((one) => bare(one) === bare(name));
-    if (!isAgain || field === undefined) return false;
+    const field = ([LEFT_OPEN, KEPT, KNOWN] as const).find((one) => bare(one) === bare(name));
+    if (field === undefined || !(field === KNOWN ? hasFacts : isAgain)) return false;
     const [only] = items;
     const said = !isFields(value) && items.length === 1 && only !== undefined ? { [only.id]: value } : value;
     if (isFields(said))
@@ -327,15 +337,22 @@ export function readReply(
   for (const { id, shape } of items) {
     const [open, named = ""] = [beside[LEFT_OPEN].get(id) ?? null, beside[KEPT].get(id)];
     const kept = named === "" ? [] : [...new Set([named, ...(named.match(/[\p{L}\d]+(?:\.\d+)*/gu) ?? [])])];
-    const value = given.get(id);
+    let value = given.get(id);
+    if (hasFacts && shape.is === "parts" && isFields(value) && Object.hasOwn(value, KNOWN)) {
+      // It stands within the answer that it is said of.
+      const { [KNOWN]: said, ...rest } = value;
+      value = rest;
+      if (typeof said === "string" && !isEmpty(said) && !beside[KNOWN].has(id)) beside[KNOWN].set(id, said.trim());
+    }
+    const fact = beside[KNOWN].get(id) ?? null;
     const own: Repair[] = spelled.has(id) ? ["spelling"] : [];
     const first = isFields(value) && shape.is === "parts" ? value[Object.keys(shape.parts)[0] ?? ""] : value;
     if (isAgain && typeof first === "string" && NOT_SETTLED.test(bare(first))) {
-      read.set(id, { ...bad(null, { code: "left_out" }), repairs: own, open: open ?? first, kept });
+      read.set(id, { ...bad(null, { code: "left_out" }), repairs: own, open: open ?? first, fact, kept });
       continue;
     }
     const { value: made, findings } = value === undefined ? bad(null, { code: "left_out" }) : partOf(shape, value, own);
-    read.set(id, { value: made, repairs: own, findings, open, kept });
+    read.set(id, { value: made, repairs: own, findings, open, fact, kept });
   }
   return { items: read, repairs };
 }

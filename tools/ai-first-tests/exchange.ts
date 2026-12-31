@@ -249,7 +249,7 @@ type Way = keyof typeof WAYS;
 const isSpoilt = ({ reply }: Said): boolean => reply.stopped === "length" || jsonOf(reply.text, []) === undefined;
 /** What one of the three ways came to in this exchange, and what it took: its time is that of its last reply. */
 type Reckoned = { readonly papers: NonNullable<Judged["papers"]>; readonly calls: number; readonly spoilt: number; readonly input: number; readonly output: number; readonly cost: number; readonly ms: number };
-type Came = { readonly item: string; readonly form: string; readonly isWhole: boolean; readonly after: readonly Judged[]; readonly calls: readonly Said[]; readonly ms: number; readonly state: State | Twice; readonly outcome: ReturnType<typeof outcomeOf> | TwiceOutcome; readonly stages: { readonly [way in Way]: Reckoned } | null; readonly runs: readonly Run[] };
+type Came = { readonly item: string; readonly form: string; readonly isWhole: boolean; readonly after: readonly Judged[]; readonly calls: readonly Said[]; readonly ms: number; readonly state: State | Twice; readonly outcome: ReturnType<typeof outcomeOf> | TwiceOutcome; readonly stages: { readonly [way in Way]: Reckoned } | null; /** How many items were handed over with a fact that no source says. */ readonly facts: number; readonly runs: readonly Run[] };
 const SYNTHETIC = { stopped: "finished", model: MODEL, input: null, output: null, ms: null } as const;
 
 async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
@@ -325,7 +325,8 @@ async function exchange(item: Item, expects: readonly Expect[]): Promise<Came> {
     const own = calls.filter(({ id }) => names.includes(id));
     return { papers: papersJudged(expects, ids, values, open), calls: own.length, spoilt: own.filter(isSpoilt).length, input: sum(own.map(({ reply }) => reply.input ?? 0)), output: sum(own.map(({ reply }) => reply.output ?? 0)), cost: sum(own.map(({ cost }) => cost ?? 0)), ms: Math.max(0, ...own.map(({ at: ended }) => ended)) };
   };
-  return { item: item.id, form: item.form, isWhole, after, calls, ms: Date.now() - began, state: twice ?? state, outcome: isTwice(kind) && twice !== null ? outcomeOfTwice(kind, twice) : outcomeOf(kind, state), stages: stages === null ? null : { one: reckoned("one"), two: reckoned("two"), three: reckoned("three") }, runs };
+  const outcome = isTwice(kind) && twice !== null ? outcomeOfTwice(kind, twice) : outcomeOf(kind, state);
+  return { item: item.id, form: item.form, isWhole, after, calls, ms: Date.now() - began, state: twice ?? state, outcome, facts: (outcome?.elements ?? []).filter(({ fact }) => fact !== null).length, stages: stages === null ? null : { one: reckoned("one"), two: reckoned("two"), three: reckoned("three") }, runs };
 }
 
 const came: Came[] = [];
@@ -370,6 +371,7 @@ for (const form of forms) {
   console.log(`  right after try 1 to ${LIMITS.tries}: ${after.join(" ")}; ended ${[...Map.groupBy(own, ({ outcome }) => outcome?.ended)].map(([why, some]) => `${why} ${some.length}`).join(", ")}; elements handed over as lacking ${sum(own.map(({ outcome }) => outcome?.lacking.length ?? 0))}`);
   console.log(`  per exchange: ${(calls.length / own.length).toFixed(1)} calls, ${Math.round(sum(calls.map(({ reply }) => reply.input ?? 0)) / own.length)} tokens in, ${Math.round(sum(calls.map(({ reply }) => reply.output ?? 0)) / own.length)} out, $${per(cost / own.length, 1)}, ${(seconds / own.length).toFixed(1)} s; per right answer: $${per(cost / Math.max(1, last.length), last.length)}, ${per(seconds / Math.max(1, last.length), last.length)} s${calls.some((one) => one.cost === null) ? "; the cost of some calls isn't stated" : ""}`);
   console.log(`  of it: ${[...Map.groupBy(calls, ({ purpose }) => purpose)].map(([purpose, some]) => `${purpose} ${some.length} calls $${(sum(some.map((one) => one.cost ?? 0)) / 1e9).toFixed(5)}`).join("; ")}; repairs ${JSON.stringify(own.map(({ outcome }) => outcome?.repairs ?? {}).reduce((a, b) => ({ ...a, ...Object.fromEntries(Object.entries(b).map(([one, many]) => [one, (a[one] ?? 0) + many])) }), {}))}`);
+  if (rules.hasFacts === true) console.log(`  items that rest on a fact everybody knows: ${sum(own.map(({ facts }) => facts))} of ${sum(own.map(({ outcome }) => outcome?.elements.length ?? 0))}`);
   // Right, wrong and open: of papers, and of questions, where one is wrong for one paper, and open where none is wrong and one is open.
   const reckoned = own.flatMap(({ stages }) => (stages === null ? [] : [stages]));
   if (reckoned.length === 0) console.log(`  replies cut or unreadable: ${calls.filter((one) => one.purpose !== "looking" && isSpoilt(one)).length}`);

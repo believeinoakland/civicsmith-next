@@ -11,7 +11,7 @@ export type Work = "sorts" | "writes_into" | "numbered" | "judges";
 type Change = { readonly rule: string; readonly for: Work; /** `null`: left out. A rule of a new name is added. */ readonly words: string | null };
 /** A line on the step itself, which is no rule. */
 type Line = { readonly for: Work; readonly approved: string; readonly words: string };
-export type RuleSet = { readonly name: string; readonly version: number; readonly changes: readonly Change[]; readonly lines: readonly Line[] };
+export type RuleSet = { readonly name: string; readonly version: number; readonly changes: readonly Change[]; readonly lines: readonly Line[]; /** Whether work that judges may use what everybody knows, and is to say what it used. */ readonly hasFacts?: true };
 
 export const APPROVED: RuleSet = { name: "approved", version: 1, changes: [], lines: [] };
 const TRIAL_1: RuleSet = {
@@ -44,6 +44,7 @@ const TRIAL_2: RuleSet = {
   ...TRIAL_1,
   name: "trial-2",
   version: 1,
+  hasFacts: true,
   changes: [
     ...TRIAL_1.changes,
     {
@@ -83,8 +84,8 @@ export function toldBy({ name, changes, lines: steps }: RuleSet, told: string, w
     .join("\n");
 }
 /** What a run's record says of its rules. Results under different rules are never added up together. */
-export const recordOf = ({ name, version, changes, lines }: RuleSet) => ({
-  ...{ name, version },
+export const recordOf = ({ name, version, changes, lines, hasFacts = false }: RuleSet) => ({
+  ...{ name, version, hasFacts },
   differs: changes.map(({ rule, for: work, words }) => ({ rule, for: work, approved: approvedWords(rule), told: words })),
   lines: lines.map(({ for: work, approved, words }) => ({ for: work, approved, told: words })),
 });

@@ -21,7 +21,12 @@ import { type JsonValue, type Repair, readReply } from "./read.ts";
 
 const BOTH = ["first", "second"] as const;
 type Which = (typeof BOTH)[number];
-type Third = { readonly value: JsonValue; readonly open: string | null; readonly findings: readonly Finding[] };
+type Third = {
+  readonly value: JsonValue;
+  readonly open: string | null;
+  readonly fact: string | null;
+  readonly findings: readonly Finding[];
+};
 /** A kind of work that is asked twice. */
 export type TwiceKind = Kind & { readonly twice: NonNullable<Kind["twice"]> };
 export type Twice = {
@@ -44,6 +49,8 @@ export type TwiceOutcome = Omit<Outcome, "elements" | "ended"> & {
     readonly id: string;
     readonly value: JsonValue;
     readonly open: string | null;
+    /** What the chosen reading rests on that no source says. */
+    readonly fact: string | null;
     readonly findings: readonly Finding[];
     readonly chosen: Which | "third";
     /** All that were given, whichever was chosen. */
@@ -115,7 +122,7 @@ function compare(kind: TwiceKind, state: Twice): Twice {
     }),
   );
   const elements = kind.elements.filter(({ id }) => differ.includes(id));
-  const said = `${kind.twice.asksThird(readings)}\n\n${formOf(elements, "afresh")}`;
+  const said = `${kind.twice.asksThird(readings)}\n\n${formOf(elements, "afresh", kind.hasFacts)}`;
   const third: Message = {
     ...{ id: "third", purpose: "third", try: state.first.try + state.second.try + 1, way: "afresh" },
     ...{ told: kind.told, said, elements: differ },
@@ -128,11 +135,11 @@ export function takeTwice(kind: TwiceKind, state: Twice, replies: ReadonlyMap<st
   if (state.ended) return state;
   if (state.differ !== null) {
     const elements = kind.elements.filter(({ id }) => state.differ?.includes(id));
-    const read = readReply(replies.get("third") ?? "", elements, true);
+    const read = readReply(replies.get("third") ?? "", elements, true, kind.hasFacts);
     return {
       ...{ ...state, waits: [], ended: true },
       third: Object.fromEntries(
-        [...read.items].map(([id, { value, open, findings }]) => [id, { value, open, findings }]),
+        [...read.items].map(([id, { value, open, fact, findings }]) => [id, { value, open, fact, findings }]),
       ),
       repairs: [...read.repairs, ...[...read.items.values()].flatMap(({ repairs }) => repairs)],
     };
@@ -156,7 +163,7 @@ export function outcomeOfTwice(kind: TwiceKind, state: Twice): TwiceOutcome | nu
     const { first, second } = pair;
     const readings = { first: first.value, second: second.value };
     const third = state.third?.[id];
-    const written = ({ value, open, findings }: Pair["first"]) => ({ id, value, open, findings });
+    const written = ({ value, open, fact, findings }: Pair["first"]) => ({ id, value, open, fact, findings });
     if (third === undefined) {
       const which = first.value === null && second.value !== null ? "second" : "first";
       return { ...written(pair[which]), chosen: which, readings };
@@ -169,12 +176,12 @@ export function outcomeOfTwice(kind: TwiceKind, state: Twice): TwiceOutcome | nu
     const beside: readonly Finding[] = third.open === null ? [] : [{ code: "not_settled", words: third.open }];
     if (isSettled)
       return {
-        ...{ id, value: third.value, open: third.open, findings: [{ code: "no_check" }, ...beside] },
+        ...{ id, value: third.value, open: third.open, fact: third.fact, findings: [{ code: "no_check" }, ...beside] },
         ...{ chosen: "third", readings: all },
       };
-    const { value, open, findings } = written(first);
+    const { value, open, fact, findings } = written(first);
     return {
-      ...{ id, value, open: third.open ?? open, chosen: "first", readings: all },
+      ...{ id, value, open: third.open ?? open, fact, chosen: "first", readings: all },
       findings: [{ code: "readings_differ" }, ...findings.filter(({ code }) => code !== "not_settled"), ...beside],
     };
   });

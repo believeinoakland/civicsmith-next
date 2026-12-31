@@ -4,7 +4,7 @@
 
 import { standsIn } from "./brief.ts";
 import { CODES, type CodeName, type Finding, isBetter, isFlaw, orderOf, type Weight, weightOf } from "./codes.ts";
-import { type JsonValue, KEPT, LEFT_OPEN, type Repair, readReply, type Shape } from "./read.ts";
+import { type JsonValue, KEPT, KNOWN, LEFT_OPEN, type Repair, readReply, type Shape } from "./read.ts";
 import { inLine } from "./sentences.ts";
 import { AGAIN, changeOf, HOLD, OTHERS_STAND, STANDS, toldOf } from "./words.ts";
 
@@ -29,6 +29,8 @@ export type Kind = {
   /** The rules that the AI is told, and nothing of the form. */
   readonly told: string;
   readonly elements: readonly Element[];
+  /** Whether its rules let the AI use what everybody knows, and it is to say what it used. */
+  readonly hasFacts?: true;
   /** The sources and the question, for all elements (`null`) or for those asked again. */
   readonly asks: (ids: readonly string[] | null, way: Way, best: Values) => string;
   /** The words of a sentence by its number. */
@@ -67,6 +69,8 @@ export type Version = {
   readonly read: readonly Finding[];
   /** What the sources leave open, by the AI's word beside this answer or in place of one. */
   readonly open: string | null;
+  /** The fact that everybody knows and this answer rests on, by the AI's word. */
+  readonly fact: string | null;
 };
 /** An answer that the AI gave again, with the sentences that it named for it. While that answer stands, the same fault isn't
  *  told again: code can't refute it, and it is a flaw no more; or it can, and the answer is marked. */
@@ -118,6 +122,8 @@ export type Outcome = {
     readonly value: JsonValue;
     /** What the sources leave open of it, by the AI's last word on it, whichever version was chosen. */
     readonly open: string | null;
+    /** What the chosen version rests on that no source says, for a member to see. */
+    readonly fact: string | null;
     readonly findings: readonly Finding[];
     readonly chosen: number;
     readonly versions: readonly Version[];
@@ -129,16 +135,17 @@ export type Outcome = {
 
 const JSON_ALONE = "Answer with one JSON object and nothing else, with";
 /** The form of an answer to these elements, those with the same form told of together. */
-export function formOf(elements: readonly Element[], way: Way | "first"): string {
+export function formOf(elements: readonly Element[], way: Way | "first", hasFacts = false): string {
   const forms = [...new Set(elements.map(({ form }) => form))].map(
     (form) => [form, elements.filter((one) => one.form === form)] as const,
   );
   const lines = forms.map(([form, own]) => `- ${own.map(({ id }) => `"${id}"`).join(", ")}: ${form}`);
   const open = `- "${LEFT_OPEN}": {}, or with what the sources leave open of any of these, under its name`;
   const kept = `- "${KEPT}": {}, or for each of these that you give again as it stands, the number of the sentence that shows it, under its name`;
+  const facts = `- "${KNOWN}": {}, or for each of these whose answer rests on something that everybody can look up and that isn't in the sources, that fact in a few words, under its name`;
   // Asked afresh, the AI isn't shown its former answer.
   const beside = way === "first" ? [] : way === "afresh" ? [open] : [open, kept];
-  return `${JSON_ALONE} exactly these fields:\n${[...lines, ...beside].join("\n")}`;
+  return `${JSON_ALONE} exactly these fields:\n${[...lines, ...(hasFacts ? [facts] : []), ...beside].join("\n")}`;
 }
 const elementOf = (kind: Kind, id: string): Element => kind.elements.find((one) => one.id === id) as Element;
 
@@ -270,7 +277,7 @@ function askAgain(kind: Kind, state: State, limits: Limits): State {
             ...elements.map((one) => backOf(kind, one, best, toTell(state, best, one.id, findings.get(one.id) ?? []))),
             ...(left.length < kind.elements.length ? [OTHERS_STAND] : []),
           ];
-    const said = [kind.asks(left, way, best), ...back, formOf(elements, way)].join("\n\n");
+    const said = [kind.asks(left, way, best), ...back, formOf(elements, way, kind.hasFacts)].join("\n\n");
     // No try repeats one before it.
     if (state.sent.includes(said)) continue;
     const waits: readonly Message[] = [
@@ -352,7 +359,7 @@ function choose(kind: Kind, state: State, limits: Limits): State {
 /** What to ask now, all of it at once; or nothing, where it is done (`outcomeOf`). */
 export function next(kind: Kind, state: State): { readonly state: State; readonly ask: readonly Message[] } {
   if (state.try > 0) return { state, ask: state.waits };
-  const said = [kind.asks(null, "told", new Map()), formOf(kind.elements, "first")].join("\n\n");
+  const said = [kind.asks(null, "told", new Map()), formOf(kind.elements, "first", kind.hasFacts)].join("\n\n");
   const ids = kind.elements.map(({ id }) => id);
   const waits: readonly Message[] = [
     { id: "try-1", purpose: "first", try: 1, way: "first", told: kind.told, said, elements: ids },
@@ -368,12 +375,13 @@ export function take(kind: Kind, state: State, replies: ReadonlyMap<string, stri
     replies.get(message.id) ?? "",
     message.elements.map((id) => elementOf(kind, id)),
     message.purpose === "again",
+    kind.hasFacts,
   );
   const versions = { ...state.versions };
   const held = [...state.held];
   const repairs: Repair[] = [...state.repairs, ...read.repairs];
   const [best, before] = [valuesOf(state, state.chosen), findingsOf(kind, state, state.chosen)];
-  for (const [id, { value: given, repairs: own, findings, open, kept }] of read.items) {
+  for (const [id, { value: given, repairs: own, findings, open, fact, kept }] of read.items) {
     const all = [...own];
     const former = message.way === "first" || message.way === "afresh" ? undefined : best.get(id);
     const faults = toTell(state, best, id, before.get(id) ?? []);
@@ -402,7 +410,7 @@ export function take(kind: Kind, state: State, replies: ReadonlyMap<string, stri
     repairs.push(...all);
     versions[id] = [
       ...(versions[id] ?? []),
-      { try: state.try, way: message.way, value, repairs: all, read: found, open },
+      { try: state.try, way: message.way, value, repairs: all, read: found, open, fact },
     ];
     if (kept.length > 0 && former !== undefined && JSON.stringify(value) === JSON.stringify(former))
       for (const one of faults)
@@ -425,6 +433,7 @@ export function outcomeOf(kind: Kind, state: State): Outcome | null {
       id,
       value: versions[chosen]?.value ?? null,
       open: openOf(state, id),
+      fact: versions[chosen]?.fact ?? null,
       findings: [...(findings.get(id) ?? [])].sort((a, b) => orderOf(b) - orderOf(a)),
       chosen,
       versions,

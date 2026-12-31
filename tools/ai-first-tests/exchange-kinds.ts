@@ -77,6 +77,7 @@ function rulesOf({ told }: Item, rules: RuleSet, work: readonly Work[]): string 
   const own = toldBy(rules, caught(told, /^([\s\S]*?)\n\nAnswer with one JSON object and nothing else/), work);
   return work.includes("numbered") ? `${own}\n\n${POINTING}` : own;
 }
+const factsOf = ({ hasFacts }: RuleSet): Pick<Kind, "hasFacts"> => (hasFacts === undefined ? {} : { hasFacts });
 /** What is asked stands before the papers, and again after them. */
 const around = (question: string, papers: readonly string[]): string => [question, ...papers, question].join("\n\n");
 const shown = ({ id, title }: Passage, body: string): string => `[${id}] ${title}\n${body}`;
@@ -151,6 +152,7 @@ export function normOf(item: Item, rules: RuleSet = APPROVED): Trialled {
   return {
     name: "real_norm",
     told: rulesOf(item, rules, ["numbered", "judges"]),
+    ...factsOf(rules),
     elements,
     asks(asked, way, best) {
       const narrow = new Set<string>();
@@ -256,6 +258,7 @@ export function sidesOf(item: Item, rules: RuleSet = APPROVED, seed?: string): T
   return {
     name: "hard_sides",
     told: swappedLine(rulesOf(item, rules, ["sorts", "numbered", "judges"]), LOOKS, SORTS),
+    ...factsOf(rules),
     elements,
     // Of these papers each is judged by itself, so that only those asked about are shown again.
     asks: (asked) => around(question, papers.filter(({ id }) => asked?.includes(id) ?? true).map((paper) => shown(paper, shownAs(paper.sentences)))),
@@ -561,6 +564,7 @@ export function accountOf(item: Item, read: ReadonlySet<string>, rules: RuleSet 
     name: item.form,
     // It was looked for before this, and no tool is offered here.
     told: swappedLine(rulesOf(item, rules, ["sorts", "numbered", "judges"]), LOOKS, SORTS),
+    ...factsOf(rules),
     elements,
     asks(asked, way) {
       const isNarrow = asked !== null && way === "narrow" && !asked.includes("answer");

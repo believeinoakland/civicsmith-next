@@ -388,6 +388,38 @@ test("a sentence's number without its paper is read as that paper's, where the i
   assert.equal(read('{"S1":[3]}', "S1")?.findings[0]?.code, "source_unknown");
   assert.equal(read('{"S1":[2]}')?.findings[0]?.code, "source_unknown");
 });
+test("a fact that everybody knows stands beside its answer, makes no fault, and is asked for only where the rules allow it", () => {
+  const isIn = (of: Kind): boolean => next(of, begin()).ask[0]?.said.includes('"known"') === true;
+  const open: TwiceKind = { ...twiceOf(papers), hasFacts: true };
+  const openToo: TwiceKind = {
+    ...open,
+    twice: { ...open.twice, inOrder: (seed) => ({ ...twiceOf(inOtherOrder(papers, seed)), hasFacts: true }) },
+  };
+  assert.deepEqual([isIn(twiceOf(papers)), isIn(open)], [false, true]);
+  let state = beginTwice(openToo, "a seed");
+  const FACT = "The hall is in the town";
+  state = takeTwice(
+    openToo,
+    state,
+    new Map([
+      ["first/try-1", `${ONE.slice(0, -1)},"known":{"S1":"${FACT}"}}`],
+      ["second/try-1", OTHER],
+    ]),
+    LIMITS,
+  );
+  assert.ok(!state.waits[0]?.said.includes(FACT) && state.waits[0]?.said.includes('"known"'));
+  state = takeTwice(
+    openToo,
+    state,
+    new Map([["third", '{"S2":{"for":[],"against":["S2.3"],"known":"Another"}}']]),
+    LIMITS,
+  );
+  const outcome = outcomeOfTwice(openToo, state);
+  assert.deepEqual(
+    [outcome?.ended, outcome?.lacking, outcome?.repairs, outcome?.elements.map(({ fact }) => fact)],
+    ["met", [], {}, [FACT, "Another", null]],
+  );
+});
 test("a table: what its cells are, and which are sums", () => {
   const table = tableOf(
     "row | A: Day | B: Sum\nr1 | L-1 | 10\nr2 | L-2 | 1,200\nr3 | (empty) | 1,210\nr4 | L-3 | 5\nr5 | L-4 | 6\nr6 | (empty) | 11\nr7 | (empty) | 1,221",
