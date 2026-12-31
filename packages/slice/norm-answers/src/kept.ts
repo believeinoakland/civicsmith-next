@@ -23,7 +23,7 @@ export const isKeptFrom = (state: State, project: string, norm: string): boolean
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
 export function keptOf(state: State, project: string, norms: readonly NormId[]): ReadonlySet<string> {
   const isKept = (norm: string) => isKeptFrom(state, project, norm);
-  // Whatever names one is recorded of another of these, by which that one is found.
+  // Whoever asks names both ends of all that may bear, so where none of these is kept nothing is.
   if (!norms.some(isKept)) return new Set();
   return new Set(
     norms.flatMap((norm): readonly string[] => {

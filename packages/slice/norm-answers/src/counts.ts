@@ -1,5 +1,6 @@
 // For whom an answer counts, and what of one project is told in another. This file alone asks the record and the project's
-// stances for it: every read, list, refusal, history, feed and statement asks here.
+// stances for it: every read, list, refusal, history, feed and statement asks here. Whether a norm is kept from a project is
+// asked in `kept.ts`.
 import { textsHeld } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -42,7 +43,8 @@ export const allCount = (
   project: string,
   documents: readonly string[],
 ): boolean =>
-  documents.every((document) => isOf(state, within, project, document)) && documents.every((document) => state.mayGo?.(idOf(document)) !== false);
+  documents.every((document) => isOf(state, within, project, document)) &&
+  documents.every((document) => state.mayGo?.(idOf(document)) !== false);
 /** The sight of a project itself, which is no caller's: what is limited to nobody, or to this project. It stays the
  *  scheduler's call, since of a text kept inside the team only that call and a member's own are told of the portions, the
  *  overrides and what says that it was known to be in force. */

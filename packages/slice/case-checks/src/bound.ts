@@ -21,7 +21,7 @@ import {
 import { knownThroughOf, type NormId, normDocuments, normOf, takenBack } from "@civicsmith/substrate-norms";
 import { lineSeenBy, officeReadAs } from "@civicsmith/substrate-organisations";
 import { eventDocuments, limitedTo } from "@civicsmith/substrate-time";
-import { keptFrom, keptOf, leadingHere } from "./kept.ts";
+import { keptFrom, keptOf } from "./kept.ts";
 import type { Making } from "./making.ts";
 import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
@@ -88,9 +88,7 @@ function restingElse(
     ...onWay(leads)
       .filter((norm) => !kept.has(norm))
       .flatMap(lostOf),
-    ...may
-      .filter(({ id, documents }) => !kept.has(id) && isLost(documents ?? ofEvent(id)))
-      .map(({ id }) => id),
+    ...may.filter(({ id, documents }) => !kept.has(id) && isLost(documents ?? ofEvent(id))).map(({ id }) => id),
     ...leads.flatMap(({ norm, facts, lines, laws, events, reversals }): string[] => [
       ...facts.filter(({ fact, document }) => !kept.has(fact) && isLost([document])).map(({ fact }) => fact),
       // Of a line whose event is lost, and not the document it was read in, only the day isn't known.
@@ -108,21 +106,16 @@ function restingElse(
 }
 
 /** Whether something in the record puts a norm in force for the body, if not on the day asked about: as of a policy it
- *  issued that has ended since; none by a norm that is kept (`keptFrom`). `mayBind` of `app/plane` goes by the same. */
-const isAnotherDays = (basis: BindingBasis, isKept: (norm: string) => boolean): boolean =>
+ *  issued that has ended since. `mayBind` of `app/plane` goes by the same. */
+const isAnotherDays = (basis: BindingBasis): boolean =>
   "incorporatedBy" in basis
-    ? !isKept(basis.incorporatedBy.norm) &&
-      basis.incorporatedBy.restsOn?.some((one) => isAnotherDays(one, isKept)) === true
+    ? basis.incorporatedBy.restsOn?.some(isAnotherDays) === true
     : !("benchmark" in basis || "outside" in basis || "kindDefault" in basis);
 const isOutside = ({ restsOn }: BindingRead): boolean => restsOn.some((one) => "outside" in one);
 /** What a leg may say of a read: of what binds the body on another day it isn't said that it is a benchmark, but where, on
  *  the day of its act, the record shows the body to be outside it. */
-const answerOf = (
-  read: BindingRead,
-  isActs: boolean,
-  isKept: (norm: string) => boolean = () => false,
-): BindingRead["answer"] =>
-  read.answer === "benchmark" && read.restsOn.some((one) => isAnotherDays(one, isKept)) && !(isActs && isOutside(read))
+const answerOf = (read: BindingRead, isActs: boolean): BindingRead["answer"] =>
+  read.answer === "benchmark" && read.restsOn.some(isAnotherDays) && !(isActs && isOutside(read))
     ? "undetermined"
     : read.answer;
 
@@ -184,7 +177,7 @@ const UNTOLD: Bound = { answer: "undetermined", by: [] };
 export function boundOver(
   making: Making,
   ask: Ask & { readonly path: PortionPath | null },
-  allLeads: readonly BindingTurnsOn[],
+  leads: readonly BindingTurnsOn[],
   on: On,
 ): Bound | null {
   const { bindings, whole } = making.state.given;
@@ -194,11 +187,13 @@ export function boundOver(
   // case keeps which were asked of, and of one that another project's paper is part of nothing may tell.
   const goes: Are = (documents) => counts(documents) && documents.filter((one) => !making.mayGo(one)).length === 0;
   const isKept = keptFrom(making.state, own);
-  const leads = leadingHere(allLeads, isKept);
   const may = mayEndBy(bindings, whole(), onWay(leads));
   const isNorm = (id: string): id is NormId => id.startsWith("STD-");
-  const kept = keptOf(making.state, isKept, [...onWay(allLeads), ...may.map(({ id }) => id as string).filter(isNorm)]);
-  const [lost, lostGoing] = [restingElse(making, leads, may, kept, counts), restingElse(making, leads, may, kept, goes)];
+  const kept = keptOf(making.state, isKept, [...onWay(leads), ...may.map(({ id }) => id as string).filter(isNorm)]);
+  const [lost, lostGoing] = [
+    restingElse(making, leads, may, kept, counts),
+    restingElse(making, leads, may, kept, goes),
+  ];
   const isActs = "acts" in on;
   const days = isActs ? on.acts.flatMap((act) => daysToAsk(act, leads)) : [on.day];
   const reads: BindingRead[] = [];
@@ -207,8 +202,8 @@ export function boundOver(
     const all = bindsWithout(bindings, whole(), asked, lost);
     const going = bindsWithout(bindings, whole(), asked, lostGoing);
     if (!all.ok || !going.ok) return null;
-    const answer = answerOf(going.value, isActs, isKept);
-    if (answer !== answerOf(all.value, isActs, isKept)) return UNTOLD;
+    const answer = answerOf(going.value, isActs);
+    if (answer !== answerOf(all.value, isActs)) return UNTOLD;
     // Nothing firm is said here that the project's own papers leave open, or tell otherwise, as by one out of use since.
     if (boundTo(making.state, own, asked, isActs) !== answer) return UNTOLD;
     reads.push({ ...going.value, answer } as BindingRead);
