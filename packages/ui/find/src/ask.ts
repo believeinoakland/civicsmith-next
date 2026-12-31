@@ -39,6 +39,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { countIn, covered, hitsOf, isSearched, nothing, warned, widened } from "./find-results.ts";
+import type { FoundNamed } from "./find-seen.ts";
 import { everyChosen, everyField, keepFields, keptAs, oftenAs } from "./keeping.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
@@ -60,6 +61,7 @@ import {
   turning,
   withWords,
 } from "./parts.ts";
+import { type Called, calledIn, withNames } from "./records-said.ts";
 
 /** How much of each part of the record an answer shows, and how much there is of the other lists. */
 const FIRST = 3;
@@ -77,7 +79,7 @@ type News = Answer<"standingNews">["items"][number];
 type Reads = {
   /** The question of the team's that this is asked over, among those the member sees. */
   readonly questions: Answer<"questions">;
-  readonly found: Answer<"search">;
+  readonly found: FoundNamed;
   readonly counts: Answer<"countMatches">;
   readonly kept: Answer<"standingQuestions">;
   /** The member's questions, as many as are read at once, by which what turned up says which it answers. */
@@ -90,6 +92,8 @@ type Reads = {
 type Memory = {
   /** What was asked, `null` until the member has asked here, when what the address gives stands. */
   readonly words: string | null;
+  /** Whether the member last pressed Search with nothing typed. */
+  readonly empty: boolean;
   /** Whether all of the words must be found, and nothing wider is tried. */
   readonly allOfThem: boolean;
   readonly shown: boolean;
@@ -120,7 +124,7 @@ function asks(address: Address, memory: Memory) {
       questions: look(OPS.questions, { states: ["open"], about: null, project: null, after: null, limit: MANY }),
     }),
     ...(words !== "" && {
-      found: look(OPS.search, { ask, after: null, limit: FIRST }),
+      found: withNames(look(OPS.search, { ask, after: null, limit: FIRST })),
       counts: look(OPS.countMatches, { ask }),
     }),
     named: look(OPS.standingQuestions, { running: false, after: null, limit: QUESTIONS }),
@@ -147,7 +151,7 @@ function asks(address: Address, memory: Memory) {
 /** What each part of the record answers: how many match, the first of them, and the way to them all. */
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
 // canon:h231mb — One search answers in lanes, each in its own order, with no ranking or total across them
-function answered(view: AskView, answer: Answer<"search">): View {
+function answered(view: AskView, answer: Answer<"search">, names: Called): View {
   const { memory, readings, remember } = view;
   const words = wordsOf(view);
   const some = answer.lanes.filter(isSearched).filter(({ hits }) => hits.length > 0);
@@ -172,7 +176,7 @@ function answered(view: AskView, answer: Answer<"search">): View {
                   "note",
                   state(asked(readings.counts), (counts) => countIn(counts, lane.lane)),
                 ),
-                layout("sheet", ...hitsOf(answer, lane).map((hit) => row(hit.row))),
+                layout("sheet", ...hitsOf(answer, lane, names).map((hit) => row(hit.row))),
               ),
             ),
           ),
@@ -474,10 +478,13 @@ export const ask: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.ask.title",
   place: "find",
-  memory: { words: null, allOfThem: false, shown: false, keeping: null, changing: null, turned: [], told: [] },
+  memory: {
+    ...{ words: null, empty: false, allOfThem: false, shown: false },
+    ...{ keeping: null, changing: null, turned: [], told: [] },
+  },
   asks: (address, memory) => asks(address, memory) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => {
-    const { readings, remember } = view;
+    const { memory, readings, remember } = view;
     const words = wordsOf(view);
     return together(
       heading("screen.ask.purpose", "screen.ask.find-and-count", said("screen.ask.says")),
@@ -489,11 +496,16 @@ export const ask: Screen<Reads, Memory> = {
           means: "screen.find.search-means",
           icon: "search",
           tone: "primary",
-          does: ({ typed }) =>
-            remember({ words: typed("words").trim(), allOfThem: false, shown: false, keeping: null }),
+          does: ({ typed }) => {
+            const now = typed("words").trim();
+            remember({ words: now, empty: now === "", allOfThem: false, shown: false, keeping: null });
+          },
         }),
       ),
-      words === "" ? null : state(asked(readings.found), (found) => answered(view, found)),
+      memory.empty ? layout("note", said("screen.find.look-words-needed")) : null,
+      words === ""
+        ? null
+        : state(asked(readings.found), ({ given, each: names }) => answered(view, given, calledIn(names))),
       keptAsked(view),
     );
   },

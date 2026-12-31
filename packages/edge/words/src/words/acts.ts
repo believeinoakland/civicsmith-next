@@ -1897,12 +1897,12 @@ export const WARNED_ACTS = {
   read_register_import_again: ["Read it again", "Its site is asked again, under your name in the record."],
   look_at_register: [
     "Look at this file",
-    "Its site is asked for the beginning of the file, under your name in the record.",
+    "At an address, its site is asked for the beginning of the file, under your name in the record. A document your team holds is read here, and no site is asked.",
   ],
   measure_register: ["Find out how large it is", "Its site is asked now, under your name in the record."],
   plan_register_import: [
     "Plan it",
-    "Its site is asked for a small part now, or for all of it if you have every row counted, under your name in the record.",
+    "Its site is asked for a small part now, or for all of it if you have every row counted, under your name in the record. Rows from a document your team holds are read here, and no site is asked.",
   ],
   remove_row: [
     "Remove this row for good",

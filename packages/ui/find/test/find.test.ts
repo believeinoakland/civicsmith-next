@@ -133,7 +133,10 @@ const answer = (over: object = {}) => ({
   ...over,
 });
 const searched = (over: object = {}, memory: object = {}) =>
-  drawn(find, { memory: { words: "sewer fund", ...memory }, readings: { found: yes(answer(over)) } });
+  drawn(find, {
+    memory: { words: "sewer fund", ...memory },
+    readings: { found: yes({ given: answer(over), each: [] }) },
+  });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 test("what could not be read is never said to be none", () => {
@@ -153,7 +156,7 @@ test("what could not be read is never said to be none", () => {
         memory: { asked: { kinds: ["money"], term: null } },
         readings: { found: UNREAD },
       }),
-      "screen.find-in.nothing",
+      "screen.find-in.none-recognized",
     ],
   ] as const) {
     assert.ok(says("screen.shell.could-not-read"), none);
@@ -345,6 +348,7 @@ test("where nobody looked is told from where somebody looked and found nothing",
 
 // canon:crnvxr — Find
 test("watching and flagging are offered only for a kind that a mark can be set on", () => {
+  // What is picked in the list of what is held, or, of an inquiry, in the list of the team's questions.
   const listed = (kind: string) =>
     ({ kind, id: kind, name: null, state: null, changed: null, awaitsReview: false, marks: null }) as never;
   const picked = (...kinds: readonly string[]) => {
@@ -447,9 +451,10 @@ const foundIn = (matches: readonly object[], memory: object = {}, cameOut = "fou
 
 // canon:r36beb — "Find in this", and browse
 test("that there is nothing of a kind is said only once every document was read whole for it", () => {
-  assert.ok(foundIn([], {}, "nothing").says("screen.find-in.nothing"));
+  const none = foundIn([], {}, "nothing");
+  assert.ok(none.says("screen.find-in.none-recognized") && none.says("screen.find-in.nobody"));
   const some = foundIn([], {}, "none_so_far");
-  assert.ok(some.says("screen.find-in.none-so-far") && !some.says("screen.find-in.nothing"));
+  assert.ok(some.says("screen.find-in.none-so-far") && !some.says("screen.find-in.none-recognized"));
 });
 
 // canon:zdr2jj — Find in this
@@ -585,7 +590,9 @@ test("that nothing joins two ends is said only where the whole of the look was m
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("a chain whose dates don't settle the day is never said to hold", () => {
   const checked = (undetermined: boolean) => {
-    const path = { hops: [hop("REL-1", "ENT-1", "ENT-2", GRADED)], grade: null, lead: false, undetermined };
+    // Only a step that was worked out is worked out again.
+    const derived = { ...hop("REL-1", "ENT-1", "ENT-2", GRADED), derivation: { method: "m" } };
+    const path = { hops: [derived], grade: null, lead: false, undetermined };
     return drawn(explore, {
       subject: "ENT-1",
       memory: { to: END, checking: { at: "found REL-1", path } },
@@ -656,7 +663,7 @@ test("what was found can be kept asked, and one that ended can be cleared but no
   const asking = (state: object) =>
     drawn(ask, {
       memory: { words: "sewer" },
-      readings: { found: yes(answer()), kept: yes({ items: [kept(state)], next: null }) },
+      readings: { found: yes({ given: answer(), each: [] }), kept: yes({ items: [kept(state)], next: null }) },
     }).acts;
   assert.deepEqual(asking({ state: "running", next: null }), ["ask_standing", "stop_standing"]);
   assert.deepEqual(asking({ state: "ended", at: AT, by: "last_day" }), ["ask_standing", "clear_standing"]);

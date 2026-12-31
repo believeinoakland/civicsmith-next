@@ -164,40 +164,42 @@ export function choosing(given: {
         does: ({ typed }) => search({ for: name, words: typed(`look-${name}`).trim() }),
       }),
     ),
-    looking?.for !== name || looking.words === ""
+    looking?.for !== name
       ? null
-      : state(asked(given.found), (answer) => {
-          const { shown: all, whole } = foundAmong(answer);
-          return all.length === 0
-            ? layout(
-                "small",
-                said({
-                  key: whole ? "screen.find.look-none" : "screen.find.look-none-so-far",
-                  values: { words: looking.words },
-                }),
-              )
-            : together(
-                layout(
-                  "sheet",
-                  ...all.map(({ shown, says, ...one }, at) =>
-                    row({
-                      key: `${one.id}-${at}`,
-                      words: shown,
-                      beneath: says,
-                      end: press({
-                        key: `${name}-${one.id}-${at}`,
-                        label: "screen.find.choose-it",
-                        means: "screen.find.choose-it-means",
-                        does: () => {
-                          search(null);
-                          choose(one);
-                        },
+      : looking.words === ""
+        ? layout("note", said("screen.find.look-words-needed"))
+        : state(asked(given.found), (answer) => {
+            const { shown: all, whole } = foundAmong(answer);
+            return all.length === 0
+              ? layout(
+                  "small",
+                  said({
+                    key: whole ? "screen.find.look-none" : "screen.find.look-none-so-far",
+                    values: { words: looking.words },
+                  }),
+                )
+              : together(
+                  layout(
+                    "sheet",
+                    ...all.map(({ shown, says, ...one }, at) =>
+                      row({
+                        key: `${one.id}-${at}`,
+                        words: shown,
+                        beneath: says,
+                        end: press({
+                          key: `${name}-${one.id}-${at}`,
+                          label: "screen.find.choose-it",
+                          means: "screen.find.choose-it-means",
+                          does: () => {
+                            search(null);
+                            choose(one);
+                          },
+                        }),
                       }),
-                    }),
+                    ),
                   ),
-                ),
-                whole ? null : layout("small", said("screen.find.look-more")),
-              );
-        }),
+                  whole ? null : layout("small", said("screen.find.look-more")),
+                );
+          }),
   );
 }

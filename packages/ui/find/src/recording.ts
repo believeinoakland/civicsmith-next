@@ -22,10 +22,12 @@ import { type Doing, type FindInView, type Match, tableAt, tableKey } from "./fi
 import { OPS } from "./ops.ts";
 import { asked, cited, isProject, orNull, questionField, roleField, type Told } from "./parts.ts";
 
+/** What is called once a match is recorded, with whether the date that was kept is another than was read there. */
+type Done = (other?: boolean) => void;
 /** An act that records a match: its op, by which it is offered at all, and the form for it. */
 type Recording = {
   readonly op: { readonly name: string };
-  readonly form: (view: FindInView, match: Match, held: Told | undefined, done: () => void) => View;
+  readonly form: (view: FindInView, match: Match, held: Told | undefined, done: Done) => View;
 };
 
 const missing = (what: Phrase): Missing => ({ missing: what });
@@ -107,7 +109,7 @@ const person: Recording = {
                 cites: passageOf(match),
               };
             },
-            then: done,
+            then: () => done(),
           }),
         ),
       ),
@@ -116,6 +118,12 @@ const person: Recording = {
 };
 
 // ---- a date the document states ----
+
+/** Whether a date that was kept is not the one read in its passage: neither that day nor a month or a year it is in. */
+export const isOther = (kept: unknown, read: string | null): boolean => {
+  const value = typeof kept === "string" ? kept : (kept as { readonly value?: unknown } | null)?.value;
+  return read !== null && typeof value === "string" && !read.startsWith(value) && !value.startsWith(read);
+};
 
 const DATED_FACTS = [
   "meeting",
@@ -166,7 +174,8 @@ const dateStated: Recording = {
               facts: [{ passage: passageOf(match), kind, value, method: "typed", grade: held?.grade.letter ?? null }],
             };
           },
-          then: done,
+          // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+          then: ({ written }) => done(read.as === "date" && written.some((fact) => isOther(fact.value, read.date))),
         }),
       ),
     );
@@ -225,7 +234,7 @@ const norm: Recording = {
                   : null,
             };
           },
-          then: done,
+          then: () => done(),
         }),
       ),
     );
@@ -379,7 +388,7 @@ const money: Recording = {
                 inquiry: forWhich(given),
               };
             },
-            then: done,
+            then: () => done(),
           }),
         ),
       ),
@@ -458,7 +467,7 @@ const table: Recording = {
                 focus: within !== null && isProject(within) ? within : null,
               };
             },
-            then: done,
+            then: () => done(),
           }),
         ),
       );
@@ -492,7 +501,7 @@ const cite: Recording = {
             tone: "primary",
             args: (given) =>
               cited({ document, place }, given.chosen(of("in")) ?? forWhich(given), given.chosen(of("role"))),
-            then: done,
+            then: () => done(),
           }),
         ),
       ),

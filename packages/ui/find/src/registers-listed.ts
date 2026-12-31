@@ -268,7 +268,7 @@ function statedBy(name: string, given: Given, memory: RegistersView["memory"], o
   // A file that was looked at in a document has its address, where the register is open, from the member.
   const fileAt = memory.fileAt ?? read("file");
   if (file !== null && (before === null || before.files.length < 2) && access === "open" && fileAt === null)
-    return missing("screen.registers.file-needed");
+    return missing(memory.fileIn === null ? "screen.registers.file-needed" : "screen.registers.file-needed-too");
   if (file === null) {
     if (before === null) return { ...about, read: null };
     // One file is where the member now says it is; of several, each stays where it was said to be.
@@ -425,6 +425,7 @@ function naming(view: RegistersView): View {
             }),
             then: ({ written: found }) => remember({ file: found, fileAt: null }),
           }),
+          layout("small", said("screen.registers.document-read-here")),
         ),
     form(
       fixed
