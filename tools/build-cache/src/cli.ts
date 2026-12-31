@@ -346,9 +346,10 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     const [name = "", task] = word.split("#");
     return task === "test" ? [word, ...(parts.get(name) ?? []).map((part) => `${name}#${part}`)] : [word];
   };
-  // One task for each processor: Turborepo's own ten at once, each running several files, slow a single step of a test
-  // past the 30 seconds the platform allows one storage operation.
-  const atOnce = asked.some((word) => word.startsWith("--concurrency")) ? [] : ["--concurrency=100%"];
+  // One task for each processor in `ci`, whose shares mix heavy suites with light ones, and one for two on a worker's
+  // machine: more at once, each running several files, slow a single step of a test past the 30 seconds the platform
+  // allows one storage operation.
+  const atOnce = asked.some((word) => word.startsWith("--concurrency")) ? [] : [`--concurrency=${inCi ? 100 : 50}%`];
   const args = [...asked.flatMap(withParts), ...atOnce];
   const own = environment(ROOT, process.env);
   const replaced = writeBeneath(ROOT, beneath);

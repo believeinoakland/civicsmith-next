@@ -78,6 +78,8 @@ A failure of a package's tests is remembered only where nothing at all changed: 
 
 On a worker's machine a run that has a suite to run waits until no other does, in whichever worktree of the main checkout, and says once for whom (`src/turn.ts`); then it looks up everything anew. So wait `check`, `part`, `these`, `all`, `walk` and `turbo run test`. Not `once`, which runs two files at most at a time, nor a run that has only type checks to do, nor `ci`. The turn is a lock of the system on `.turbo/turn.db` of the main checkout, which ends with the process that has it, however that ends: there is nothing to clean up. Don't delete the file while suites run. What a runner killed by `SIGKILL` had started may go on for a while beside the next group; it keeps no pass.
 
+Within a group half as many tasks run at once as the machine has processors, two of four: four of the heaviest suites side by side ran past the 30 seconds that the platform allows one storage operation, twice, and passed two at a time. `ci` runs as many as there are processors. `--concurrency` given to `turbo run` goes before either.
+
 ## One test file, or one check program
 
 `pnpm once <file> [arguments]` (`src/single.ts`) says "passed already, nothing it rests on has changed" and runs nothing, or runs the file and keeps the pass, in the same places as every other. A failure is never kept, nor a pass during which something it rests on changed. What it rests on (`src/rests.ts`):
