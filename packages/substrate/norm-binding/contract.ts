@@ -20,14 +20,22 @@
 // Rule: what holds for the parts of a body. A policy or a law that a body issued, and any norm that it adopted, holds
 // for every body that is part of it then (rule: what a body is part of), from the day it holds for that body itself.
 // What a court or an agency decided binds whom it names and nobody by this rule, a standard that a body only issued
-// binds nobody by it, and neither what a law imposes on a body, nor what a body relied on, is carried to its parts.
+// binds nobody by it, not the body itself either (rule: whose own), and neither what a law imposes on a body, nor what a
+// body relied on, is carried to its parts.
+//
+// Rule: whose own. A law, a policy or a commitment binds the body that issued it. A decision, an order or a judgment binds
+// whom it names, and a standard a body that has taken it on: neither binds a body only because that body made it. While
+// nothing else is recorded, that is `not_recorded`, for whoever made it as for anybody else, and never that it doesn't
+// bind. By an adoption of its own a body is bound to a standard that it issued as to any other. The kind is the one that
+// the norm was declared as.
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 //
 // Rule: outside. An office recorded as outside a norm, or outside all, of the kinds recorded, that a body issues, passes
 // and adopts, isn't bound by the rule before on the days recorded, and no more is a body that is part of the office, on
-// every way that leads through it; by another way that norm still holds. What the office issued, adopted or relied on
-// itself, what a law imposes on it, and what another norm that binds it incorporates, bind it as before. Where nothing
-// binds it, or may, the record shows that the norm doesn't: that is a benchmark, of a law too, and whether the office is
-// part of the body needs no telling then. That it is outside all of a body shows that of what the body issued, and of a
+// every way that leads through it; by another way that norm still holds. A law or a policy that the office issued,
+// what it adopted or relied on itself, what a law imposes on it, and what another norm that binds it incorporates, bind
+// it as before. Where nothing binds it, or may, the record shows that the norm doesn't: that is a benchmark, of a law too,
+// and whether the office is part of the body needs no telling then. That it is outside all of a body shows that of what the body issued, and of a
 // standard that it adopted; never of a law or a policy that another issued and the body adopted, which its adoption then
 // doesn't make bind, and of which nothing is recorded else (`not_recorded`, or a benchmark by a member's declaration alone).
 // But whether one is part of that office does: where that isn't known, neither is whether it is outside with it
@@ -72,9 +80,9 @@
 // (`portion_undetermined`): what holds that part, among it the whole; what the numbering doesn't settle; and all else than
 // the very portion where the part is named by what more than one section may have, as "(a)", "paragraph 2" or "B". No more can it
 // where the record says that a part was taken in and not which, or says nothing of how much, which is never read as the
-// whole; nor of any portion where an adoption changes some of the clauses. What a body issued binds it whole, and so does a
-// policy that it relied on. A norm that takes another in is itself asked at the portion that is recorded to do so, or whole
-// where none is: a body that took on one chapter of a law isn't bound by what another chapter takes in.
+// whole; nor of any portion where an adoption changes some of the clauses. A law or a policy that a body issued binds it
+// whole, and so does a policy that it relied on. A norm that takes another in is itself asked at the portion that is
+// recorded to do so, or whole where none is: a body that took on one chapter of a law isn't bound by what another chapter takes in.
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 // canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
@@ -624,8 +632,8 @@ export type Outside = {
 /** An office can't be outside this; the refusal tells why not (`OutsideRefusedFor`). */
 export type OutsideRefused = "outside_refused";
 /** Why an office can't be outside it: `court`, it is a court's or an agency's decision, or such a kind is named, which
- *  holds for no parts; `own_issue`, the office issued the norm itself; or `one_body`, the office and the body are one
- *  (rule: one body). Told in `facts` as `reason`, with this package as its `owner`. */
+ *  holds for no parts; `own_issue`, the office issued the norm itself, one that binds it by that, so no standard; or
+ *  `one_body`, the office and the body are one (rule: one body). Told in `facts` as `reason`, with this package as its `owner`. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export type OutsideRefusedFor = "court" | "own_issue" | "one_body";
 /** What `recordOutside` takes in its fields of type `unknown`: of which, its kinds each once and at least one, or `null`;
@@ -691,7 +699,8 @@ export const declareBenchmark: Op<
   "authored"
 > = declareBenchmarkImpl;
 
-/** What a binding answer rests on: the body's issue of the norm, an adoption, an incorporating norm, an imposition; its
+/** What a binding answer rests on: the body's issue of the norm, a law, a policy or a commitment (rule: whose own), an
+ *  adoption, an incorporating norm, an imposition; its
  *  reliance on it; that it is part of a body, by these lines, which issued the norm or adopted it (`partOf`); that it, or
  *  a body it is part of by these lines, none for its own, is recorded as outside (`outside`), named only where the norm
  *  would else hold by the rule of the parts of a body, or where the answer is a benchmark by it, or can't be told since
@@ -728,7 +737,8 @@ export type BindingBasis =
   | { readonly kindDefault: "undetermined" };
 
 /** Why a binding answer is undetermined: nothing recorded puts the norm in force for the body on the date, whatever its
- *  kind, as where it had ended by then, or an adoption had, or starts later, which `restsOn` still names; a date or an
+ *  kind, as where the body only issued it and it is a standard, an order or a judgment, or where it had ended by
+ *  then, or an adoption had, or starts later, which `restsOn` still names; a date or an
  *  adoption needed to decide is undetermined, as where that one may have ended (`adoption_undetermined`), a day among them on which an office may be outside the norm or not; it can't be told whether the body was then part of one that issued or adopted it
  *  (`part_undetermined`), or of an office that is outside it, which `restsOn` names with the lines; or it can't be told whether the norm was in force on the
  *  date; or whether what was taken in reaches the portion asked about (`portion_undetermined`; rule: how much is taken in). */
@@ -989,12 +999,13 @@ export const daysToAsk: (
 ) => readonly string[] = daysToAskImpl;
 
 /** A body on whose account `binds` may answer, as it was recorded; `binds`, whether by something that may put the norm in
- *  force for it, and not by a benchmark alone. */
-export type BodyBound = { readonly body: EntityId; readonly binds: boolean };
+ *  force for it, and not by a benchmark alone; or `null`, where all that is recorded of it is that it issued a standard,
+ *  which settles neither whether that binds it nor that it doesn't (rule: whose own). */
+export type BodyBound = { readonly body: EntityId; readonly binds: boolean | null };
 
 /** Takes the handle, the call's context and a norm, and answers at once, each once, every body on whose account `binds`
- *  may answer of any: the issuer of the norm and of each that leads to it by incorporations, whom each of these was
- *  adopted by or imposed on, who relied on it, who is recorded as outside it or all of whose norms one is outside of, and
+ *  may answer of any: the issuer of the norm and of each that leads to it by incorporations, but of an order or a judgment,
+ *  whom each of these was adopted by or imposed on, who relied on it, who is recorded as outside it or all of whose norms one is outside of, and
  *  for whom the norm itself was declared a benchmark. What is part of one of them isn't told: that is asked of the body in
  *  question, and of each `bodiesAbove` gives. For a package that keeps an answer:
  *  once one of them is corrected to the body asked about, or a correction of it is taken back, the answer may be another
