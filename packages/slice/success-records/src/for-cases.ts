@@ -169,7 +169,7 @@ function isOfBreach(determining: Determining, breach: NormOf, curedBy: NormOf | 
 function standsIn(
   state: State,
   determining: Determining,
-  can: CarriedInCase,
+  can: Pick<CarriedInCase, "mayGo" | "asCarried" | "listed">,
   { one, breach, curedBy, isUndone }: Naming,
 ): "not" | "unread" | { readonly undoing: ReturnType<typeof undoingIn> } {
   const isOf = isOfBreach(determining, breach, curedBy);
@@ -180,6 +180,13 @@ function standsIn(
   const undoing = undoingIn(undoingHeld(state, one.of.id), can, statement);
   return undoing === null ? "not" : { undoing };
 }
+
+/** What a case could carry were nothing held back from it. */
+const ANY_GOES: Parameters<typeof standsIn>[2] = {
+  mayGo: () => true,
+  asCarried: (read) => read,
+  listed: () => null,
+};
 
 // ---- what its rules bring ----
 
@@ -636,6 +643,16 @@ class Answering {
     const determining = new Determining(this.state, stated, chosen.rules, listed);
     return typeof standsIn(this.state, determining, stated, naming) === "object";
   }
+  /** Whether an act undone is unstated for that alone, that its document is kept from the call: judged as though it might
+   *  go. A case that says nothing of the undoing isn't prepared by who can't be told that there is one. */
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  #isUndoingKept(naming: Naming): boolean {
+    const { state, ctx, project } = this;
+    const held = naming.isUndone ? undoingHeld(state, naming.one.of.id) : null;
+    if (held === null || !isKeptFrom(state, ctx, project, [held.document])) return false;
+    return typeof standsIn(state, this.#determining, ANY_GOES, naming) === "object";
+  }
   /** The day that an outcome is dated by, but for an act undone, which its document dates. */
   #dayOf(one: Carried): string {
     const { effects, whole } = this.state.given;
@@ -720,6 +737,12 @@ class Answering {
       const naming: Naming = { ...named, one, breach: named.breach };
       const is = standsIn(state, this.#determining, stated, naming);
       if (is === "unread") this.unread = true;
+      if (is === "not" && this.#isUndoingKept(naming)) {
+        this.unseen = true;
+        this.#namesOf(one);
+        this.#speaksOf(one);
+        return;
+      }
       // No case states it now, whoever prepares it, so it is named only to who may see it with all that it rests on.
       if (is === "not" && this.#isUncarriedAlone(naming)) {
         if (isSeen() && !this.#isKept(one, outcomeShownBy(state, one.of), showing)) {

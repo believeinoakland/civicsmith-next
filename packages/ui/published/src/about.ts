@@ -518,14 +518,17 @@ function ofRules(facts: Some, one: CaseOutcome): readonly View[] {
 /** What shows an act undone, in its document's own words, with the day it gives, once where one place gives both; and what
  *  that says nothing of. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-export function undoingShown(facts: Some, { shows, dated }: Extract<CaseOutcome, { is: "undone" }>): readonly View[] {
+export function undoingShown(
+  facts: Some,
+  { on, shows, dated }: Extract<CaseOutcome, { is: "undone" }>,
+): readonly View[] {
   const stated = {
     facts: { ...facts, findings: null, chain: null, materials: facts.materials ?? null },
     ...{ gone: new Set<string>(), published: false },
   };
   const isOnePlace = JSON.stringify(shows) === JSON.stringify(dated);
   return [
-    layout("small", said("screen.published.outcome-undone_by"), readAlone(stated, shows)),
+    layout("small", said({ key: "screen.published.outcome-undone_by", values: { on } }), readAlone(stated, shows)),
     ...(isOnePlace ? [] : [layout("small", said("screen.published.outcome-undone_dated"), readAlone(stated, dated))]),
     layout("small", said("screen.published.outcome-undone_is_not")),
   ];
@@ -616,8 +619,8 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
         held.map((one) =>
           together(
             line(
-              // The day on which a member recorded a cure or a harm put right is no day of either.
-              one.is === "success" || one.is === "undone" ? caseWhen(one.on) : null,
+              // Of any other it is the day of a record or of a document, which what is told of its rules says.
+              one.is === "success" ? caseWhen(one.on) : null,
               said(codeWord("case-document", one.is)),
               shown(facts, one),
               credited(one.carriedBy),

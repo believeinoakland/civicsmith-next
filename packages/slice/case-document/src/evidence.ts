@@ -336,7 +336,7 @@ function outcomeTexts(say: Say, document: CaseDocument, one: CaseOutcome): Evide
       ...told,
       ...judged(one.breach),
       ...readOf(one).map(({ words }) => words),
-      say("outcome.undone_by"),
+      say("outcome.undone_by", { on: one.on }),
       say("outcome.undone_is_not"),
     );
   return texts(

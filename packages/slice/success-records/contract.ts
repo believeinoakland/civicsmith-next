@@ -119,7 +119,8 @@
 // its day (`undoingOf` of `slice/breach-effects`), and brings that document. It gives neither, and the owner is told
 // (`unbroken`), where the document may not go or has no capture letter, its words can't be read there or a machine read
 // them and nobody checked them, what travels shows nothing of it, or its day isn't one day, given by these words alone and
-// after the last on which the act may have been by that rule. The breach is stated all the same.
+// after the last on which the act may have been by that rule. The breach is stated all the same. Where the call that prepares the
+// case may not see the document, and nothing else keeps the undoing out, the case waits for an owner who may (`unseen`).
 //
 // Rule: what no paper shows any more. A case states an act, a cause, a cure, a harm addressed or a success only while a
 // document that the record holds shows it, or a question where that is what shows it.

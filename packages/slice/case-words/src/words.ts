@@ -473,13 +473,13 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "outcome.success": "{on}. A change for the better: {says}",
   "outcome.harm_addressed": "Harm that came of it was addressed: {says}",
   "outcome.cure": "The rule was followed later: {says}",
-  "outcome.undone": "{on}. The office undid the act: {says}",
+  "outcome.undone": "The office undid the act: {says}",
   "outcome.recorded": "A member recorded this on {on}.",
   "outcome.carried_by": "Carried into this case by {credit} at {at}",
   "outcome.breach": "The rule that was not followed: {judged}",
   "outcome.cured_by": "The later act: {judged}",
   // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-  "outcome.undone_by": "The office's own document, by the team's word, says:",
+  "outcome.undone_by": "The office's own document of {on}, by the team's word, says:",
   "outcome.undone_dated": "It gives its day here:",
   "outcome.undone_is_not":
     "This is the act undone, not the rule followed, and it says nothing of whether the harm was put right. That the document is the office's own, and is about this act, is the team's word.",

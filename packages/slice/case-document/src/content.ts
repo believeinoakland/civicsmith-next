@@ -1249,7 +1249,7 @@ function outcomeLines(teller: Teller, one: CaseOutcome): readonly (string | Item
         canonicalJson(one.shows as unknown as JsonValue) === canonicalJson(one.dated as unknown as JsonValue);
       return [
         judgedLine(teller, "outcome.breach", one.breach),
-        item(say("outcome.undone_by"), [list([readAlone(rules, one.shows)])]),
+        item(say("outcome.undone_by", { on: one.on }), [list([readAlone(rules, one.shows)])]),
         ...(isOnePlace ? [] : [item(say("outcome.undone_dated"), [list([readAlone(rules, one.dated)])])]),
         say("outcome.undone_is_not"),
       ];

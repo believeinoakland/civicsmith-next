@@ -42,14 +42,14 @@ const stating = (over: object = {}): CaseDocument =>
 
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-test("an act undone is read back whole, and told under its document's day with the words that show both", () => {
+test("an act undone is read back whole, and told by its document of that day with the words that show both", () => {
   const document = stating();
   const page = writeCaseDocument(document);
   assert.deepEqual(readCaseDocument(page), { ok: true, value: document });
   const order = [
-    "2026-08-04. The office undid the act: The Port canceled the lease",
+    "The office undid the act: The Port canceled the lease",
     "The rule that was not followed:",
-    words["outcome.undone_by"],
+    "The office's own document of 2026-08-04, by the team's word, says:",
     "The lease of pier four is canceled",
     words["outcome.undone_dated"],
     "Given on August 4, 2026",
@@ -61,6 +61,8 @@ test("an act undone is read back whole, and told under its document's day with t
     [...order].sort((a, b) => a - b),
   );
   assert.equal(page.includes("The rule was followed later"), false);
+  // The day is the document's, which says nothing of being that on which the act was undone.
+  assert.equal(page.includes("2026-08-04. The office undid"), false);
   assert.equal(page.includes("A member recorded this on"), false);
   // Where one place shows both it is given once.
   assert.equal(writeCaseDocument(stating({ dated: SHOWS })).includes(words["outcome.undone_dated"]), false);

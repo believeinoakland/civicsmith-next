@@ -209,7 +209,7 @@ export const CHECKER = {
   "stated.answer_words_differ":
     "the document {material} doesn't say what determination {determination} (rule {rule}) quotes of it, or says something else that the case leaves out, on the question, of a sum of money or of a record's days",
   "stated.undone.determination_overstated":
-    "an act is said to have been undone on a day that the words shown of the document {material} don't give",
+    "the document {material}, which shows that an act was undone, is said to be of a day that the words shown of it don't give",
   "stated.undone.answer_words_differ":
     "the document {material} doesn't say what is quoted of it to show that an act was undone, or on what day",
   "stated.list_not_ours":

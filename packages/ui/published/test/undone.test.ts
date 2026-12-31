@@ -11,8 +11,8 @@ const read = (page: number, words: string) => ({
 });
 const [SHOWS, DATED] = [read(1, "The contract is canceled."), read(0, "7 April 2026")];
 const keys = (dated: typeof DATED) =>
-  keysIn(together(...undoingShown({ materials: null }, { shows: SHOWS, dated } as never))).filter((key) =>
-    key.startsWith("screen.published.outcome-"),
+  keysIn(together(...undoingShown({ materials: null }, { on: "2026-04-07", shows: SHOWS, dated } as never))).filter(
+    (key) => key.startsWith("screen.published.outcome-"),
   );
 const at = (...names: readonly string[]) => names.map((name) => `screen.published.outcome-${name}`);
 
