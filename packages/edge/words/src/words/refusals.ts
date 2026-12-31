@@ -1237,8 +1237,13 @@ export const REFUSALS = {
   ],
   federation_taken: ["Another account already uses that sign-in.", "Use that account, or have another sign-in set up."],
   key_not_found: ["No key was found where one should be.", "Enter the key again."],
+  key_store_not_installed: [
+    "Your team's Civicsmith was installed without what keeps AI keys.",
+    "An update can add it. Ask whoever installed your team's Civicsmith.",
+  ],
+  key_store_not_set_up: ["Your team can't keep AI keys yet.", "An administrator can set that up under AI providers."],
   key_store_unavailable: [
-    "The place where keys are kept did not answer, or your team's Civicsmith may not use it.",
+    "The place where keys are kept did not answer, or your team's Civicsmith has none.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
   ],
   limit_malformed: [

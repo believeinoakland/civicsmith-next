@@ -11447,6 +11447,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.ai-connected.finish": { en: "Finish connecting" },
   "screen.ai-connected.finish-says": { en: "One more press connects it. Only the member who began can finish it." },
   "screen.ai-connected.go-on": { en: "Go on, and switch it on" },
+  "screen.ai-connected.lasting-before": { en: "The key used before still serves." },
+  "screen.ai-connected.lasting-done": { en: "Your team can keep AI keys now." },
+  "screen.ai-connected.lasting-go-on": { en: "Go on, and connect an AI" },
+  "screen.ai-connected.lasting-not": {
+    en: "No key to your team's Cloudflare account is kept. Make one again under AI providers.",
+  },
   "screen.ai-connected.no-test": {
     en: "There is no test at this address that you can see. You can begin on one of these pages.",
   },
@@ -11674,6 +11680,73 @@ const INSIDE_SCREEN_WORDS = {
   "screen.ai.key-send": { en: "Send the key" },
   "screen.ai.key-told": { en: "Before you give a key, know this:" },
   "screen.ai.key-until": { en: "You can send it until" },
+  "screen.ai.lasting-can": { en: "What this key can do" },
+  "screen.ai.lasting-can-gateways": {
+    en: "It can change every AI gateway in your Cloudflare account, not only Civicsmith's. Cloudflare has no smaller right that lets Civicsmith add an AI that isn't on its list.",
+    protected: true,
+  },
+  "screen.ai.lasting-can-store": {
+    en: "It can add, replace and delete anything in your account's store of secrets. It can't read them.",
+    protected: true,
+  },
+  "screen.ai.lasting-copy": { en: "Copy the key. It begins with “cfat_”, and Cloudflare shows it only once." },
+  "screen.ai.lasting-create": { en: "Leave the expiry at “No expiration”. Press “Review token”, then “Create token”." },
+  "screen.ai.lasting-ended-means": {
+    en: "AI keys that were kept already go on working. No new one can be kept, and none can be taken away, until an administrator makes a new key.",
+  },
+  "screen.ai.lasting-ends": { en: "It ends on" },
+  "screen.ai.lasting-ends-do": { en: "Make a new one before that." },
+  "screen.ai.lasting-first": { en: "First, once for your team: let Civicsmith keep AI keys" },
+  "screen.ai.lasting-key": { en: "The key from Cloudflare" },
+  "screen.ai.lasting-list": { en: "Open your account's keys at Cloudflare" },
+  "screen.ai.lasting-name": { en: "Give the key this name, unless it has it already:" },
+  "screen.ai.lasting-old": { en: "Once the new key is kept, delete the one before it at Cloudflare." },
+  "screen.ai.lasting-one-policy": { en: "Press “Add policy”. Choose “Specified AI Gateways”, then this gateway:" },
+  "screen.ai.lasting-one-right": { en: "Under “Individual AI Gateway” choose “Write”." },
+  "screen.ai.lasting-one-store": {
+    en: "Under “Permission policies”, choose “Start from scratch” and “Entire Account”, unless that is done already. Choose one permission there, and no other: “Secrets Store” with “Edit”.",
+  },
+  "screen.ai.lasting-open": {
+    en: "Open Cloudflare's page for making a key. If you have several accounts, choose the one your team's Civicsmith runs in.",
+  },
+  "screen.ai.lasting-open-page": { en: "Open Cloudflare's page in a new tab" },
+  "screen.ai.lasting-part": { en: "Where your team's AI keys are kept" },
+  "screen.ai.lasting-part-why": {
+    en: "In your team's own Cloudflare account. Civicsmith needs a key to it, which you make once.",
+  },
+  "screen.ai.lasting-paste": { en: "Come back to this page, and paste the key into the box below." },
+  "screen.ai.lasting-remove-says": {
+    en: "If you take it away, Civicsmith forgets it. AI accounts already connected go on working. No new AI key can be kept, and the key of an account you remove stays at Cloudflare.",
+    protected: true,
+  },
+  "screen.ai.lasting-remove-there": {
+    en: "Delete it at Cloudflare too. Civicsmith asked for it to be named “{name}”.",
+  },
+  "screen.ai.lasting-replace": { en: "Replace the key" },
+  "screen.ai.lasting-rights": {
+    en: "Under “Permission policies”, choose “Start from scratch” and “Entire Account”, unless that is done already. Choose these two permissions, and no other: “AI Gateway” with “Edit”, and “Secrets Store” with “Edit”.",
+  },
+  "screen.ai.lasting-risk": {
+    en: "If the part of Civicsmith that keeps keys had a fault, or someone broke into it, they could reach all of those gateways: what their logs hold, and the use of the AI keys kept with them.",
+    protected: true,
+  },
+  "screen.ai.lasting-since": { en: "Since" },
+  "screen.ai.lasting-smaller": { en: "I don't want to allow every gateway" },
+  "screen.ai.lasting-smaller-says": {
+    en: "You can make a smaller key instead, for Civicsmith's own gateway alone. You then add an AI that isn't on Civicsmith's list by hand at Cloudflare. In some accounts, the keys of a few listed providers can't be kept with it either.",
+    protected: true,
+  },
+  "screen.ai.lasting-smaller-send": { en: "Then send it from the same box, below." },
+  "screen.ai.lasting-who": {
+    en: "Only that one part of Civicsmith gets this key. The rest of Civicsmith and its installer never see it.",
+    protected: true,
+  },
+  "screen.ai.lasting-who-may": {
+    en: "Can't create a key there? Cloudflare lets only a Super Administrator, or a member with the role “API Token Provisioning”, do so.",
+  },
+  "screen.ai.lasting-why": {
+    en: "AI keys are kept in your team's own Cloudflare account. To put them there, Civicsmith needs a key to that account. You make it on Cloudflare's own page. It takes a few minutes, and only once.",
+  },
   "screen.ai.leave-out": { en: "Leave out" },
   "screen.ai.left-list": { en: "An account that others opened to you is no longer on this list:" },
   "screen.ai.lent-since": { en: "Lent since" },
@@ -11956,6 +12029,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.connect-ai.is-on": { en: "This account is on." },
   "screen.connect-ai.key-due": { en: "This account is waiting for a key." },
   "screen.connect-ai.key-due-says": { en: "If you have already sent or entered it, say so here." },
+  "screen.connect-ai.lasting-ask": {
+    en: "Your team can't keep an AI key yet. An administrator has to set that up once:",
+  },
+  "screen.connect-ai.lasting-else": { en: "Until then, only a way that takes no AI key can be used here." },
+  "screen.connect-ai.lasting-leaves": { en: "Sending this key leaves this page. Then choose this plan again." },
   "screen.connect-ai.name": { en: "A name for this account" },
   "screen.connect-ai.name-help": { en: "Everyone who uses the account sees this name." },
   "screen.connect-ai.name-needed": { en: "Give the account a name first." },
@@ -12270,6 +12348,14 @@ const INSIDE_SCREEN_WORDS = {
     en: "If the test needs a key and you never sent it, stop the test and begin again. The key can't be asked for a second time.",
   },
   "screen.test-ai.key-told": { en: "If this AI takes a key, know this before you give it:" },
+  "screen.test-ai.lasting-go-on": { en: "Go on without it" },
+  "screen.test-ai.lasting-go-on-means": { en: "Lets you save this AI. You then add it at Cloudflare by hand." },
+  "screen.test-ai.lasting-needed": {
+    en: "To keep a key for this AI, Civicsmith first needs the key described below. Sending that key leaves this page, so do it before you fill in the rest.",
+  },
+  "screen.test-ai.lasting-without": {
+    en: "Civicsmith can't tell Cloudflare of this AI now, and a key made later won't change that. Once the AI is saved, its page shows how to add it there by hand.",
+  },
   "screen.test-ai.leave": { en: "You can leave this page. The test goes on." },
   "screen.test-ai.look": { en: "Show this test" },
   "screen.test-ai.look-means": { en: "Shows what came of this test in place of the newest one." },

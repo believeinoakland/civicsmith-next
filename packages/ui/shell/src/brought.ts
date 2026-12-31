@@ -9,6 +9,7 @@ const NAMES: Readonly<Record<Name, "of" | "came">> = {
   connection: "of",
   place: "of",
   test: "of",
+  lasting: "of",
   signIn: "of",
   receipt: "came",
   given: "came",
