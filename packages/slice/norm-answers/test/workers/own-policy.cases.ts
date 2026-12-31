@@ -10,7 +10,7 @@ import { DUES, value } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { lawsOf, normsOf } from "@civicsmith/world/substrate-policies";
-import { stoodFor } from "../../contract.ts";
+import { normNamed, stoodFor } from "../../contract.ts";
 import { begun, declared, inProject } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
@@ -59,7 +59,7 @@ async function kept(...given: Parameters<typeof world>) {
     assert.ok(there.rests.map(String).includes(by.document));
     return [here[what], there[what]];
   };
-  return { w, act, rule, theirs, repeals, stood, both };
+  return { w, act, policy, rule, theirs, repeals, stood, both };
 }
 
 export const Cases = casesObject({
@@ -70,9 +70,9 @@ export const Cases = casesObject({
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
   "a policy that another project keeps to itself replaces no rule here, nor ends or overrides one, before the act or after it, though its paper is open":
     async (state, env) => {
-      const { w, rule, theirs, repeals, both } = await kept(state, env);
-      const replaced = await rule("Harbour rules 21");
-      const next = await theirs("Harbour rules 21", "2026-01-01");
+      const { w, policy, rule, theirs, repeals, stood, both } = await kept(state, env);
+      const replaced = await rule("P.E.B.L. § 24");
+      const next = await theirs("P.E.B.L. § 24", "2026-01-01");
       assert.deepEqual(both(replaced, "inForce", next), [YES, open("versionsCover")]);
 
       // Its paper was limited too as it was declared, and is opened to the team since.
@@ -100,6 +100,12 @@ export const Cases = casesObject({
       });
       const [here, there] = both(displaced, "inForce", order);
       assert.deepEqual([here, there?.reads], [YES, "not_known"]);
+
+      // To this project both versions cover the day; by the other's policy the later one was over before it began.
+      const older = await rule("P.E.B.L. § 25");
+      const newer = await policy("P.E.B.L. § 25", "2026-01-01", {});
+      await repeals(await theirs("Order 25", "2019-05-01"), newer, "2026-01-01");
+      assert.deepEqual([stood(older).inForce, stood(older, DUES).inForce], [open("versionsCover"), YES]);
     },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -118,5 +124,11 @@ export const Cases = casesObject({
     const [here, there] = [stood(resolution), stood(resolution, DUES)];
     assert.deepEqual([here.inForce, here.binds], [open("not_recorded"), open("not_recorded")]);
     assert.deepEqual([there.inForce, there.binds], [YES, YES]);
+    const named = async (project: string) => {
+      const of = inProject({ ...act, norm: resolution.norm }, project) as Parameters<typeof normNamed>[2];
+      const read = normNamed(answersOf(w), await w.as("ann"), of);
+      return read.ok ? null : read.code;
+    };
+    assert.deepEqual([await named(act.project), await named(DUES)], ["norm_unknown", null]);
   },
 });

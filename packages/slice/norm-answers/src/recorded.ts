@@ -21,6 +21,7 @@ import {
   relationsAt,
   takenBack,
   versionInForce,
+  versionsBeside,
   withdrawnPapers,
 } from "@civicsmith/substrate-norms";
 import {
@@ -62,6 +63,12 @@ export const relatedHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("related", norm), () =>
     relationsAt(state.given.norms, state.given.whole(), norm, "referential"),
   );
+/** The other versions of a norm, and each that it supersedes or that supersedes it, step after step. */
+export const versionsHeld = (state: State, norm: NormId): readonly NormId[] =>
+  onceHeld(state, named("versions", norm), () => {
+    const read = versionsBeside(state.given.norms, state.given.whole(), norm);
+    return read.ok ? read.value : [];
+  });
 export const knownHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("known through", norm), () => knownThroughOf(state.given.norms, state.given.whole(), norm));
 

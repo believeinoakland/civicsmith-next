@@ -23,7 +23,7 @@ import { actHeld, type Days, dayBeside } from "./act.ts";
 import { allCount } from "./counts.ts";
 import { textAt } from "./found.ts";
 import { isKeptFrom, keptOf } from "./kept.ts";
-import { onceHeld, onceIn } from "./once.ts";
+import { onceIn } from "./once.ts";
 import {
   ANY_DAY,
   boundHeld,
@@ -48,6 +48,7 @@ import {
   type Uncounted,
   undoneHeld,
   versionHeld,
+  versionsHeld,
   withdrawnHeld,
 } from "./recorded.ts";
 import { type Pair } from "./spelling.ts";
@@ -523,25 +524,30 @@ function versionOn(state: State, within: CallContext | null, rule: Judged, date:
     ? alone
     : (displacedOn(state, within, rule, date) ?? alone);
 }
-/** The versions of a norm's instrument that count here, itself among them. No read lists them to a call that can't wait, and
- *  the norm's own answer on a day leaves out each that a paper which doesn't count here ended by then. So it is asked on
- *  each day on which one may turn, and the day before the first: on one of these it names each that ever stood, or may have. */
+/** The versions of a norm's instrument that count here, itself among them: each that the record holds, one too that the whole
+ *  record has never in force, since what says that of it may not count here. An entry held by its citation alone gives way to
+ *  the version that was found, where that one counts. */
 // canon:3nfd2b — Norms that share an instrument key are its versions
+// canon:395eea — When the text is found, a norm holding it supersedes the cited or not-found entry
 function versionsHere(state: State, within: CallContext | null, rule: Rule): readonly NormId[] {
   const { norm } = rule;
-  const held = normHeld(state, norm);
-  if (!held.ok || !("key" in held.value.instrument)) return [norm];
-  const named = onceHeld(state, `versions ${norm}`, () => {
-    const turns = forceTurnsHeld(state, { norm, path: null });
-    const [first, ...later] = turns.ok ? turns.value.days : [];
-    const days = first === undefined ? [] : [dayBeside(first, -1), first, ...later];
-    return [...idsIn([norm, days.map((date) => forceHeld(state, { norm, path: null, date }))], "STD")] as NormId[];
-  });
-  const mine = named.filter((one) => one === norm || answerCounts(state, within, rule, one));
-  // An entry held by its citation alone gives way to the version that was found.
-  const { held: its, supersededBy } = held.value;
-  const isReplaced = its.state !== "text" && supersededBy !== null && mine.includes(supersededBy);
-  return isReplaced ? mine.filter((one) => one !== norm) : mine;
+  const keyOf = (one: NormId): string | null => {
+    const read = normHeld(state, one);
+    return read.ok && "key" in read.value.instrument ? read.value.instrument.key : null;
+  };
+  const key = keyOf(norm);
+  if (key === null) return [norm];
+  const others = versionsHeld(state, norm).filter(
+    (one) => keyOf(one) === key && answerCounts(state, within, rule, one),
+  );
+  const mine = [norm, ...others];
+  const isReplaced = (one: NormId): boolean => {
+    const read = normHeld(state, one);
+    if (!read.ok || read.value.held.state === "text") return false;
+    const { supersededBy } = read.value;
+    return supersededBy !== null && mine.includes(supersededBy);
+  };
+  return mine.filter((one) => !isReplaced(one));
 }
 /** What the versions that count here come to together on a day, each by what counts here, as the norm's owner has it of all
  *  that it holds. */

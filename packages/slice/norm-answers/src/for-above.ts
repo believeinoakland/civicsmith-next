@@ -10,6 +10,7 @@ import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actHeld } from "./act.ts";
 import { allCount, isGone, tellsProject } from "./counts.ts";
+import { isKeptFrom } from "./kept.ts";
 import {
   boundOn,
   daysBinding,
@@ -63,12 +64,12 @@ export const noteNorms: typeof C.noteNorms = (handle, tx, of) => {
   for (const one of of) note(state, own, pairFrom(state, one), { by: null, did: false });
 };
 
-/** Whether a norm may be named in a project by the documents its words lie in; one of which only the citation is held
- *  rests on none. */
+/** Whether a norm may be named in a project: it isn't kept from it, and the documents that its words lie in count there; one
+ *  of which only the citation is held rests on none. */
 function normCounts(state: State, { project, norm, portion }: Pair): boolean {
   const { norms, whole } = state.given;
   const held = normOf(norms, whole(), norm);
-  if (!held.ok) return false;
+  if (!held.ok || isKeptFrom(state, project, norm)) return false;
   const at = portion === null ? null : portionOf(norms, whole(), norm, portion);
   const words = at?.ok === true ? at.value.passage : held.value.passages;
   return allCount(state, null, project, documentsIn(words));

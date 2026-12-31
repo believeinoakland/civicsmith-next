@@ -47,8 +47,8 @@ export const Cases = casesObject({
         ...{ by: { norm: order, path: "1" }, target: { norm: displaced, path: "1" }, until: { revision: true } },
         ...{ cites: first(open), reason },
       });
-      const replaced = await rule("Harbour rules 33");
-      const next = await theirs("Harbour rules 33");
+      const replaced = await rule("P.E.B.L. § 33");
+      const next = await theirs("P.E.B.L. § 33");
       const adopted = await rule("Harbour rules 34", { name: "Pier Institute" });
       const resolution = await theirs("Order 34");
       await w.done("ann", recordAdoption, {
@@ -68,7 +68,7 @@ export const Cases = casesObject({
       const made = await composed(w, draft, { as }, "ann", worded(question));
       assert.deepEqual(answersOf(made), ["binds", "binds", "binds", "undetermined"]);
       const at = (leg: number) => ({ to: "leg", finding: findingKey(question), leg });
-      const says = ["Harbour rules 31", "Harbour rules 32, 1", "Harbour rules 33"];
+      const says = ["Harbour rules 31", "Harbour rules 32, 1", "P.E.B.L. § 33"];
       assert.deepEqual(
         disclosed(made),
         says.map((one, leg) => stated(question, at(leg), one)),
