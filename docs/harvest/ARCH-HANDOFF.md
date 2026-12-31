@@ -21,14 +21,14 @@ As of 31 December 2026, 19:35 UTC, by **Arch #37**, for **Arch #38**, on the sam
 
 **The first walk** (items [1322](rulings/1322.md), [1324](rulings/1324.md)): no workflow is walked while a known flaw would affect what it shows; it runs on a fixed commit, workflows side by side. Port B #20's table (`scratch/port-b20/units/b20-flaws/table.md` on `claude/port-b20-scratch`) sorts the flaws by the groups A to H of Port's plan: A, B and C once `ui/assets` is mended, D to G with Port #40's landing, H later. The plan is `scratch/p40/units/units/walk/plan.md` on `claude/p40-scratch`: G, F, D, C first, four at once, then A, E, B; H later. **Bob was shown the order and the flaws by group** on 31 December, 18:52 UTC. Before it begins see that none of those flaws is still open, and tell him that it begins.
 
-**Order of landings:** Port #40's landing and 1301 are on `main`; next is `claude/sm-b20-kept`. No code goes onto `main` but by this order. The case (13 C, 6c, 1300) is built on branches alone and doesn't land before the walk.
+**Order of landings:** Port #40's landing, 1301 and `claude/sm-b20-kept` (item [1336](rulings/1336.md)) are on `main`; next is `claude/sm-b21-places`. No code goes onto `main` but by this order. The case (13 C, 6c, 1300) is built on branches alone and doesn't land before the walk.
 
 **The hold of item [1313](rulings/1313.md)** on `found/ai-gate`, `fleet/agent`, `fleet/ai-tester`, `slice/answer-check`, `slice/run-kinds`, `slice/assistant`, `dist/ai-*` is Arch's own. Released so far: the mend of the run's id, and two rows of `dist/ai-list/facts/plans.json` for `ndaa5cdqj` (Claude Code with a member's own key), whose mend begins in `fleet/provider-programs`. Waiting for its end: nine notices, `n7dwgtf13`, `nbtmhyvq1`.
 
 1. **This account is ready** (Arch #35, 30 December, 17:32 UTC): `bash docs/harvest/setup/check.sh` ends `READY`. Bob's private rules are in the environment's setup script and never go into this repository.
 2. **Look for new answers of Bob's:** `canon questions answered --json`, by `answered_at`. Recorded are all up to 31 December, 18:27 UTC. In that list stay, with nothing to fold, `qr107ezzv`, `qr4qt9eas`, `qdc4d3b34`, `qpaheapwz`, `qzecvm6qd`, `qgbzh60ca`, `qq1jwhbs1`, `q2p7brf62`, `qanphsb1e` and `q4htrq4a3`.
 3. **Item 1302,** the five mends of the AI tests: see "In hand" below.
-4. **Record what merges after 1377** (up to it nothing is owed), several in one pull request. **The next free item is 1336.**
+4. **Record what merges after 1377** (up to it nothing is owed), several in one pull request. **The next free item is 1337.**
 5. **Bob's two private pages** are made anew on this account: "Civicsmith port state", slug `30b62910-e888-4b13-be4e-1df08ef309ba` (how it is counted: [`port-state-notes.md`](port-state-notes.md)), and "Civicsmith AI model map", slug `34e44e0d-7556-4880-91fe-9e2e13ebfa36`. On another account they are made again, from the store's material (the table below).
 
 ## The AI tests
@@ -82,7 +82,7 @@ Who is at work on what, and the order: "To do first".
 **Pull requests 1354 to 1369 and 1371 to 1373 are documents alone;** their items have their pages. 1370 is joint 40: [1295](rulings/1295.md), [1298](rulings/1298.md), [1299](rulings/1299.md). 1374 is the test runner (item [1321](rulings/1321.md)). 1375 is Port B's joint: [1304](rulings/1304.md), [1305](rulings/1305.md) and the last packages of [1261](rulings/1261.md). 1376 and 1377 are documents alone.
 
 **Raised by Port #39:**
-- On `slice/citing`, `expungeFromQuestion` (`nd3fwv4gz`), for eight packages: what a hold kept should go by itself once the hold ends. After the walk, in one opening with 1297, and before any real team's papers are in.
+- On `slice/citing`, `expungeFromQuestion` (`nd3fwv4gz`): what a hold kept of an AI's words goes by itself once the last hold has ended. Built for six packages (item [1336](rulings/1336.md)). The notice stays open for `slice/following`, `slice/filings`, `slice/case-drafts` and `slice/review-copies`, each of which gives a taker (`registerLeftWords` of `kernel/work`); before any real team's papers are in.
 - For the design of the exchange: `nbbywq8as` (`slice/assistant`): an id that an AI names itself can be taken for a telephone number, and the proposal is sent back though nothing is wrong. And, unchecked: `byAi` writes a listed AI's version into a proposal, which is then judged like its words, so digits shaped like a telephone number in a version would fail each time.
 
 **Items given out that have no page yet:**
