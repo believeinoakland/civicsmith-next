@@ -71,6 +71,16 @@ const candidatesOf = (state: State, document: string): readonly Candidate[] =>
     row,
   }));
 
+/** Whether each hidden field that is flagged is one that the document's reading gave the call. A machine is held to
+ *  that, so that it can write no words of its own there; a member isn't, since a file may have a field that no reading
+ *  gives, and what they write stands under their name. */
+const areFieldsRead = (state: State, ctx: CallContext, document: string, removals: readonly C.Removal[]): boolean => {
+  const fields = removals.flatMap(({ place }) => (place.at === "metadata" ? [place.field] : []));
+  if (fields.length === 0) return true;
+  const known = state.hiddenFields?.(ctx, document as Document) ?? [];
+  return fields.every((field) => known.includes(field));
+};
+
 /** A place that stands flagged is not flagged twice, and one that a member dealt with is not brought up again by a
  *  machine. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
@@ -86,6 +96,8 @@ export async function flagRun(
     if (seen === null) return refuse("document_unknown");
     if (seen.heldFrom !== null) return notInUse(seen);
     const isMachine = ctx.class === "assistant";
+    // Asked once the document is known to be seen; and one answer for a name it hasn't, and for fields that weren't read.
+    if (isMachine && !areFieldsRead(state, ctx, document, removals)) return refuse("arguments_malformed");
     if (!areReasons(state, ctx, document, isMachine ? removals.filter(isReasoned) : removals))
       return refuse("words_malformed");
     const held = candidatesOf(state, document);

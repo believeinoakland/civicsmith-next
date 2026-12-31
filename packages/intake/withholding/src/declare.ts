@@ -231,7 +231,9 @@ export const flagForRedaction: typeof C.flagForRedaction = must(
                 ),
               }),
               inFile("page", "A whole page.", { page: whole("The page, counted from 0.") }),
-              inFile("metadata", "One of the file's own hidden fields.", { field: said("The field's name.") }),
+              inFile("metadata", "One of the file's own hidden fields.", {
+                field: said("The field's name, as the text's properties give it."),
+              }),
             ]),
             class: shapes.word("What kind of thing stands there.", REMOVAL_CLASSES),
             reason: said("Why it may need to be covered. It never repeats what stands there."),
