@@ -102,7 +102,7 @@ export const money = vocabulary<Met>()({
   body_year_unstated: "because it isn't said when this body's fiscal year begins",
   year_unstated: "because no year is given",
   years_differ: "because two different years are given",
-  label_outside_year: "because the year's name does not fit its dates",
+  label_outside_year: "because no fiscal year there goes by that name",
   principal: "Principal",
   interest: "Interest",
   nonspendable: "Can't be spent",
