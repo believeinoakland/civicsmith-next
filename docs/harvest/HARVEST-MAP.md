@@ -2177,6 +2177,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1319** [The second version of the exchange is tried once on Luna](rulings/1319.md). 31 December, Bob
 - **1320** [Fresh questions are written for the test of the exchange, and Cloudflare's list of permissions is read once](rulings/1320.md). 31 December, Bob
 - **1321** [Two changes to the test runner come first](rulings/1321.md). 31 December, Bob
+- **1322** [The first walk may begin while some flaws are being mended, but none that would affect what it shows](rulings/1322.md). 31 December, Bob
 
 ### Leaning, not yet firm
 
