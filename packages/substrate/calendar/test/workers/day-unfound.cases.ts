@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { holdEvent, registerDayReader } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { declareProgression, lateStage, overdueRaised, placeInStage } from "../../contract.ts";
-import { datedFact, document, entity, event, fireOnce, value, world, wrote } from "./support.ts";
+import { declareProgression, lateStage, overdueRaised, placeInStage, workOutDeadline } from "../../contract.ts";
+import { act, datedFact, document, entity, event, fireOnce, value, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -46,12 +46,16 @@ export const Cases = casesObject({
         asks: { stage: "minutes", days: 10 },
       };
       const late = lateStage(w.calendar).measure(w.ctx.ann, asked, "2026-12-21T17:30:00Z" as Instant);
-      return { bare: bare.body, late };
+      const asks = { from: meeting, rule: "minutes_due", office: null, on: null };
+      const { due, stands, why } = value(await act(w, workOutDeadline, asks));
+      return { bare: bare.body, late, deadline: { due, stands, why } };
     };
     const may = await told(null);
     const unfound = await told(false);
     assert.deepEqual(may.late, { holds: 1, of: 1, undetermined: 0 }, "it may be the paper's");
     assert.deepEqual(unfound.late, { holds: 0, of: 1, undetermined: 1 });
+    assert.deepEqual(may.deadline, { due: "2026-12-11", stands: "after", why: null });
+    assert.deepEqual(unfound.deadline, { due: null, stands: "undetermined", why: "anchor_undated" });
     await fireOnce(w);
     const { items } = value(overdueRaised(w.calendar, w.ctx.ann, null, 10));
     assert.deepEqual(
