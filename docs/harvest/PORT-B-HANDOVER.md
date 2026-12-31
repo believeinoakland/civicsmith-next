@@ -1,4 +1,4 @@
-# Port B: where it stands (31 December 2026, [FILL hour] UTC)
+# Port B: where it stands (31 December 2026, 22:03 UTC)
 
 For a session that starts with nothing but this repository. Port B #21 (`session_01RAN5emLqXA4pxo2NbwYpqX`) followed Port B #20, beside the main chain ([`HANDOFF.md`](HANDOFF.md)), and stopped at half of its context. Nothing here waits for Bob's word (item [1160](rulings/1160.md)) but what its reading (4) keeps held: asking an AI model, money and accounts, the trial installation, and what CLAUDE.md reserves. Read heads, notices and pull requests again: what is said here is of the hour above.
 
@@ -14,23 +14,26 @@ For a session that starts with nothing but this repository. Port B #21 (`session
 
 **Merging is allowed.** Asked whether Port B may merge its own later pull requests, Bob typed to Port B #17 on 30 December 2026: "Why are you asking to merge? You have standing approval to do development." So its own, each read by somebody else and green on today's `main`, are merged by `bg.sh` without asking him. Should the permission check refuse one, it is left alone and Bob is told in one line.
 
-## First: land what is built
+## What has landed
 
-**Landed on 31 December 2026:** a team's own lasting key (1389), what a hold kept of an AI's words in six packages (1393, item [1336](rulings/1336.md)), and the places in documents, step A of `n8qqnrppr` with `nvm8dm6fc`, `nm3f4yw4a` and `nnyvf4vgz` (1397).
+**Nothing built is left to land.** Landed on 31 December 2026:
 
-1. **`claude/sm-b21-left`,** with `claude/sm-b21-hidden` merged in: the same for `slice/following`, `slice/filings` and `slice/sweeps` (`nezh5pfq5`), and a covered property goes from a copy under every name that the file has it by (`nv39mc0m0`, `found/redaction`). Read to the end. Text: `b21-left/pr-both.md`; `land-left.sh` runs its types and four suites and lands it. `nd3fwv4gz` stays open. **State:** [FILL: pull request, suites, merged or not, notices closed]
-2. **`claude/sm-b21-jobs`:** `found/ai-exchange` and `found/ai-jobs`, new, with the five jobs: a rule beside the record, another account, two editions, for and against, working from a table. Nothing uses them yet. `claude/sm-b21-exchange`, `-rule`, `-editions` and `-table` are all in it. **The last reader** looks at how replies are read, at `a57d5053a0` (`mend`, `check`, `resultOf`), at the limit of some 25 days, at none and several "both", at `wordsApart`, `fewer` and `isAcross`, and at how sentences over 1,500 characters are cut (`runsOf`; `b21-exchange/read-editions-1.md`, 6). Then once: `pnpm check packages/found/ai-exchange packages/found/ai-jobs packages/edge/words`. Text: `b21-jobs/pr.md`. **State:** [FILL: joined and at which head, the last reader's findings, suites, pull request, merged or not]
+- 1389: a team's own lasting Cloudflare key (item [1301](rulings/1301.md)).
+- 1393: what a hold kept of an AI's words goes a day after the last hold has ended, in six packages (item [1336](rulings/1336.md)).
+- 1397: the names of places in documents, step A of `n8qqnrppr`, with `nvm8dm6fc`, `nm3f4yw4a` and `nnyvf4vgz`.
+- 1400: as 1393, for `slice/following` and `slice/filings`; expunging a document no longer destroys an AI's reason that a hold elsewhere must keep (`nezh5pfq5`, in `slice/filings` and `slice/sweeps`); and a covered property goes from a copy under every name that the file has it by (`nv39mc0m0`).
+- 1401: `found/ai-exchange` and `found/ai-jobs`, new, with the five jobs: a rule beside the record, another account, two editions, evidence for and against, working from a table. Nothing uses them yet. Left as it is, and told to the member: a record with more than about 25 days gets no comparison. Its findings: `b21-jobs/read-last.md`.
 
 ## Then, in order
 
 `b21-assistant/paper-read.md` governs 2 to 5; its §7 overrules `b21-exchange/paper-read.md` §6.1, and what neither paper-read names holds as its `paper.md` has it. Item [1338](rulings/1338.md) goes before both.
 
 1. **9c: `n7dwgtf13` and `nbtmhyvq1`** (`slice/assistant`: a gone paper that was limited to several projects). Ready, some 150 lines, nothing of the exchange in it (§8). It changes `app/plane` `src/named.ts`, which is shared: tell Port first. Both notices close; for a gone rule a flaw notice on `seeing` takes their place.
-2. **F: `found/ai-gate` with `fleet/agent`,** one unit, landed as one, after the five jobs. Ready (§7). The gate asks through the exchange only the jobs that it is handed, and is handed `JOBS_OFFERED`. An answer whose form the program put right counts as without fault, and how many were put right stands beside the result (item [1333](rulings/1333.md)). **Two things came after the paper,** by item 1338 (3): the gate scores what is left after `slice/answer-check`, and two editions gets a form of its own. §7 has neither (it leaves `score.ts` as it is), and `slice/answer-check` stands in a tier above the gate: draw how, have it read blind, and agree it with Arch. Neither is needed while nothing is offered; both are before anything is. `n7hc53vkf` and `n0tbg9zbq` (`fleet/agent`) are open: look whether the unit bears on them.
+2. **F: `found/ai-gate` with `fleet/agent`,** one unit, landed as one, after the five jobs. Ready (§7). The gate asks through the exchange only the jobs that it is handed, and is handed `JOBS_OFFERED`. An answer whose form the program put right counts as without fault, and how many were put right stands beside the result (item [1333](rulings/1333.md)). **Two things came after the paper,** by item 1338 (3); §7 has neither. (a) The gate scores what is left after `slice/answer-check`, and Arch #39 settled how: `found/ai-gate` doesn't call it. Its contract takes the check as a function from whoever runs the gate (an answer in; out what is left for a member, with what was withheld), and the caller above both hands over `slice/answer-check`'s own. The result names that a check was given, and a test whose answers hold an AI's own words isn't scored without one. Nothing moves down a tier. (b) Two editions gets a form of its own. Draw both, and have them read blind. `n7hc53vkf` and `n0tbg9zbq` (`fleet/agent`) are open: look whether the unit bears on them.
 3. **9a: the driver of the exchange in `slice/assistant`,** with `slice/run-kinds` and `slice/answer-check`, for two editions; some 800 lines (§2 to §6). **9b: another account;** some 250 lines (§1, §5). They land together. The check isn't loosened: a member gets the documents' own sentences, and the AI's sentence only where the check lets it stand; a reply without it is whole.
 4. **`n8qqnrppr`, step B** (`element`, `name`, `part` and `sheet` of a place are still kept as sent). Free, by Arch, since the design is decided. But it wasn't sound as drawn: the reader's five reasons stand in `b21-places/paper-read.md`, section 3, and on the notice. So a new paper and a blind reader first. With the next landing that touches `found/passages`, the contract of `readExtent` should say that a comment's number, and that of the slide it hangs on, may stand though no field holds them.
 5. **What is then left and ours,** flaws first, asked of Port and Arch before it is begun. `b20-flaws/table.md` has every open flaw outside the case as of 31 December, 18:15 UTC: read each notice's state anew.
-6. **If Port asks: the suites of `n577nt45d`** (`ui/shell`: no file can be added from the page). Port #41 mends it; Port B promised only to run its suites, once it is read and pushed, since none run at the walk's machine.
+6. **As soon as Port asks, before all of the above: the suites of `claude/br-walk-told`** (three things told to members who may not see them), once it is read and pushed: no suite runs at the walk's machine. The walk's notices follow, sorted by whose package they are of. `n577nt45d` is on `main` (1399).
 
 **Waiting, with its reason:**
 - `nhgvqx727` (`slice/determinations`, Port's), `nyb9fd0xk` (`substrate/analysis-proposals`), `nr48trbre` (`slice/citing`): three of the five jobs have no act that takes their result whole (item 1338). Built after the walk's findings are mended.
@@ -45,8 +48,6 @@ For a session that starts with nothing but this repository. Port B #21 (`session
 **After the first internal walk (item 1255):** the rest of like cases and of what a government is held to, by [`like-cases.md`](../engineering/slices/port/owed/like-cases.md) and [`held-to.md`](../engineering/slices/port/owed/held-to.md): duties step 4 (`nk11dd1v5`), the count in a project (its unit 9b: `b13-papers/unit-9b.md`; `nd557aecj`), rules asked of the assistant (`nn913fa1k`), 10a, 10b, 6, 11, 12, 13.
 
 **What the assistant and its panel don't do yet** stands under "Owes" of [`ui-ai-panel.md`](../engineering/slices/port/owed/ui-ai-panel.md). `looksTested` stays `false` until its test (Arch's) and Bob's word on `mhtmea`.
-
-**With the next landing that touches `found/passages`:** its contract, at `readExtent`, says that a comment's number and its slide's may stand though no field holds them (Arch #39). Step B's five reasons stand on `n8qqnrppr` itself.
 
 ## How it is run
 
