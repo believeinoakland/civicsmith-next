@@ -405,6 +405,7 @@ test("a sentence of an item asks only for the values its package gives with that
     ai_gateway_name_needed: ["ai"],
     case_not_published: ["edition"],
     asked_to_sign: ["by"],
+    detail_opened: ["by"],
     case_agreed: ["edition"],
     agreement_asked: ["by", "edition"],
     owner_objects: ["by", "edition"],

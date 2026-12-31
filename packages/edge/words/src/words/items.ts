@@ -268,6 +268,15 @@ export const ITEMS = {
         "A withdrawal from before your team's copy was put back came to light. Until a member says which holds, nothing is shown by this agreement.",
     },
   },
+  detail_opened: {
+    name: "An agreement opened a detail you may read",
+    says: {
+      team_may_be_told:
+        "{by} recorded that a source agreed: your team may now be told a detail about them that only the members named could read. If they didn't agree, or took it back, record that.",
+      public_may_be_told:
+        "{by} recorded that a source agreed: your team, and everybody once a case gives it, may now be told a detail about them that only the members named could read. If they didn't agree, or took it back, record that.",
+    },
+  },
   choose_passphrase: {
     name: "Choose a passphrase for a copy",
     says: {
@@ -1153,7 +1162,7 @@ export const ITEMS = {
       asked: "{by} asks for a check of this by somebody whose field is {expertise}.",
       taken_by_you: "You took this check, which {by} asked for. Say what you found.",
       passed_to_you: "{from} passed this check on to you. {by} asked for it. Say what you found.",
-      from_owner: "{by}, an owner of the project, asked for it.",
+      asked_by: "{by} asked for it.",
     },
   },
   work_asked: {
@@ -1213,7 +1222,7 @@ export const ITEMS = {
     says: {
       untaken:
         "Nobody has taken the check you asked for, by somebody whose field is {expertise}. Members asked: {reached}.",
-      from_owner: "{by}, an owner of the project, asked for it.",
+      asked_by: "{by} asked for it.",
     },
   },
   join_asked: {

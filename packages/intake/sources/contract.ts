@@ -215,7 +215,7 @@ export type SourcesStart = {
 
 /** Takes what sources is given; binds the kind `answer` of `intake/inbox` (`bindAnswers`), whose items it says are seen
  *  by whoever sees their source and, where one is about an entry, the entry; registers with capture the reader of paid
- *  marks (`paidReader`); registers the consumer `sources-tell` and the producer of `WITHDRAWAL_ITEMS`; provides every
+ *  marks (`paidReader`); registers the consumer `sources-tell` and the producers of `WITHDRAWAL_ITEMS`; provides every
  *  op below; and returns the handle, or refuses, naming the package that refused a registration and carrying its code.
  *  Called once by the composition root, at startup, after `startInbox` of `intake/inbox`.
  *
@@ -880,8 +880,11 @@ export const recordAnswer: Op<
  *  source gave a member, by any way but their secret. A member who knows only the day gives its first instant, so that
  *  a withdrawal of the same day is never taken for the earlier. Its evidence is read by `readConsentEvidence`. Whether
  *  it was asked as the case is published is seen to by the package that publishes. Admitted to a session of a member
- *  who holds contribute and may see the source. */
+ *  who holds contribute and may see the source; and, of an entry's detail, only of one named to read it
+ *  (`detail_withheld`), since on their word alone it is shown to those who may not. Its other readers are told
+ *  (`DetailOpenedCode`). */
 // canon:f5684r — A consent covers one entry for one audience
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
 // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
 export const recordConsent: Op<
   {
@@ -897,6 +900,7 @@ export const recordConsent: Op<
   | SourceUnknown
   | EntryUnknown
   | ClaimUnconfirmed
+  | DetailWithheld
   | GivenMalformed
   | EvidenceMissing,
   "authored"
@@ -932,7 +936,8 @@ export type NotInDoubt = "not_in_doubt";
  *  and why, and records that, answering the consent as it then stands (rule: a consent in doubt). It is said once: who
  *  finds that the withdrawal holds after all records one anew, and who finds the opposite a consent. A withdrawal that
  *  `ConsentEntry.doubts` doesn't name is unknown. Admitted to a session of a member who holds contribute and may see
- *  the consent, whether or not they see the withdrawal. */
+ *  the consent, whether or not they see the withdrawal; but that a consent to show an entry's detail holds is said only
+ *  by one named to read it (`detail_withheld`). */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:f5684r — A consent covers one entry for one audience
 export const settleConsent: Op<
@@ -944,7 +949,14 @@ export const settleConsent: Op<
     readonly reason: string;
   },
   ConsentEntry,
-  ArgumentsMalformed | NotASession | CapabilityMissing | SourceUnknown | ConsentUnknown | NotInDoubt | WordsMalformed,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | SourceUnknown
+  | ConsentUnknown
+  | NotInDoubt
+  | DetailWithheld
+  | WordsMalformed,
   "authored"
 > = settleConsentImpl;
 
@@ -1408,9 +1420,17 @@ export const detailsExpungedUnderHold: (
  *  light. */
 export type WithdrawalFoundCode = "earlier_withdrawal_found";
 
-/** The kinds of item this package puts before members, for the composition root to bind to the catalog: one, a To-do
+/** What an item about a stored detail that was opened says, with `by`, who recorded the consent: whom it may be told to
+ *  now. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+export type DetailOpenedCode = "team_may_be_told" | "public_may_be_told";
+
+/** The kinds of item this package puts before members, for the composition root to bind to the catalog. The first, a To-do
  *  for each consent in doubt (rule: a consent in doubt), whoever may see the consent and holds contribute being free to
  *  take it, and seen by nobody else. It names the source by their id and says nothing else of them. It offers
- *  `settleConsent`, and leaves by itself once that was said against each withdrawal. */
+ *  `settleConsent`, and leaves by itself once that was said against each withdrawal. The second, a Status item, tells each
+ *  member named to read a stored detail that another recorded a consent here which shows it, a source's own answer too.
+ *  It names the source by their id, offers `recordWithdrawal`, and leaves by itself once the consent shows nothing. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
-export const WITHDRAWAL_ITEMS: readonly [ItemKind<WithdrawalFoundCode>] = WITHDRAWAL_ITEMSImpl;
+export const WITHDRAWAL_ITEMS: readonly [ItemKind<WithdrawalFoundCode>, ItemKind<DetailOpenedCode>] =
+  WITHDRAWAL_ITEMSImpl;

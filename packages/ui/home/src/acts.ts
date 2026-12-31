@@ -418,6 +418,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   record_received: onAction(),
   record_reevaluation: onQuestion("project"),
   record_text_sent: onAction("start-and-send"),
+  record_withdrawal: onIt("source"),
   reevaluate_determination: onIt("matter"),
   release_hold: onDocument("file"),
   remove_security_tool: at("security"),

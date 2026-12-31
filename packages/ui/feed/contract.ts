@@ -1130,11 +1130,12 @@ export const FEED_ITEMS: {
   readonly authorityUndetermined: ItemKind<"undetermined" | "detail" | "from_receipt">;
   /** A check asked for: to those it reached until one takes it, then to that one, or to whom it was passed on. Its values
    *  are `by`, `expertise` and `note`, which may be `null`; of `passed_to_you` also `from`, who passed it on, and `said`,
-   *  what they wrote with it, which may be `null`; of `from_owner`, `by`. */
-  readonly checkAsked: ItemKind<"asked" | "taken_by_you" | "passed_to_you" | "from_owner">;
+   *  what they wrote with it, which may be `null`; of `asked_by`, `by`. That `by` owns a project is said to nobody, since
+   *  those reached may not see it. */
+  readonly checkAsked: ItemKind<"asked" | "taken_by_you" | "passed_to_you" | "asked_by">;
   /** A check nobody has taken, told to the owner who asked. A Status item. Its values are `expertise` and `reached`; of
-   *  `from_owner`, `by`. */
-  readonly checkUntaken: ItemKind<"untaken" | "from_owner">;
+   *  `asked_by`, `by`. */
+  readonly checkUntaken: ItemKind<"untaken" | "asked_by">;
   /** Work asked for: to whoever has it, to mark done (rule: a request for work). `summary` says what they asked themselves,
    *  or what another did (`by_`). `detail` says why it can't be done any more, else how the assistant's run for it stands,
    *  else who passed it on, else the same as `summary`. Its values are `words`, what was asked in the asker's own words, which

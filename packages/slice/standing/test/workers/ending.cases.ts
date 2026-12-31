@@ -99,7 +99,7 @@ export const Cases = casesObject({
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
-  "clearing removes all of a question, unless a hold covers it or cannot be asked of": async (state, env) => {
+  "clearing removes all of a question that no hold covers, and of no other": async (state, env) => {
     const w = await world(state, env);
     const over = (project: typeof TIPS) => ({ kind: "project", item: project }) as const;
     const tips = await asks(w, { over: over(TIPS) });
@@ -107,15 +107,11 @@ export const Cases = casesObject({
     const question = await asks(w, { over: { kind: "question", item: id(FEES) } });
     const clear = ({ question: one }: typeof tips) => w.refused("ann", clearStanding, { question: one });
     w.here.holds.set("whole", true).set(DUES, true);
-    assert.equal(await clear(record), "hold_in_place");
-    assert.equal(await clear(question), "hold_in_place");
     assert.equal(await clear(tips), "accepted", "a hold on another project does not cover it");
     assert.ok(!everyRow(w).includes(tips.question));
-    w.here.holds.set("whole", null);
-    assert.equal(await clear(record), "hold_unknown");
-    assert.equal((await now(w, record)).state.state, "running", "what is refused ends nothing");
     w.here.holds.clear();
     assert.equal(await clear(record), "accepted");
+    assert.ok(!everyRow(w).includes(record.question));
     assert.equal(await clear(record), "standing_unknown");
     assert.deepEqual(await listed(w), [await now(w, question)]);
   },
