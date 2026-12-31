@@ -192,6 +192,7 @@ import {
   registerAccountTest,
   registerHypothesisTest,
   type SheetEngine,
+  staleAgain,
   startAnalysis,
 } from "../../contract.ts";
 
@@ -789,7 +790,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerBindingResolver(money, bindingResolver(datasets)));
   value(registerKeptReader(money, (ctx) => (document) => keptFrom(ctx)(document)));
   value(registerRosterSource(organisations, "datasets", rosterSource(datasets)));
-  value(registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)));
+  value(registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis), staleAgain(analysis)));
   value(registerCommitmentsReader(bindings, commitmentsReader(obligations)));
   value(registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)));
   await startScheduler(scheduler);

@@ -34,6 +34,7 @@ import { behindOf, WORKBOOK_NAME } from "./documents.ts";
 import { heldAs } from "./held.ts";
 import { calculationRow, inputsHeld, measureSeen, refLost, THRESHOLD_NAME } from "./inputs.ts";
 import { judgedOtherwise } from "./judged.ts";
+import { goneBehind } from "./noted.ts";
 import { must } from "./outcome.ts";
 import { keepWent } from "./removed.ts";
 import { json, text } from "./shapes.ts";
@@ -70,13 +71,17 @@ const goesWith = (went: Went, at: unknown): boolean =>
 const isUnseen = (state: AnalysisState, ctx: CallContext, row: Row): boolean =>
   row.gone !== null || calculationRow(state, ctx, text(row.id)) === null;
 
-/** The calculations made of what went, by the document that stands behind them, and answered to nobody. */
+/** The calculations made of what went, by the document that stands behind them, and answered to nobody. One that had gone
+ *  before a calculation was made is not what this went with. */
 const restingOn = (state: AnalysisState, ctx: CallContext, beneath: Beneath, went: Went): readonly Row[] =>
   state
     .rows(sql`SELECT * FROM ${CALCULATION} ORDER BY seq`)
     .filter(
       (row) =>
-        goesWith(went, row.made_at) && beneath.under(text(row.id)).has(went.document) && isUnseen(state, ctx, row),
+        goesWith(went, row.made_at) &&
+        beneath.under(text(row.id)).has(went.document) &&
+        isUnseen(state, ctx, row) &&
+        !goneBehind(state, text(row.id)).includes(went.document),
     );
 
 /** The notes against lint of a workbook that still say where in it they stand. */
@@ -126,10 +131,12 @@ function noteWent(state: AnalysisState, tx: Transaction, ctx: CallContext, asked
     const documents = [...new Set(asked.filter((went) => goesWith(went, at)).map(({ document }) => document))];
     if (documents.length === 0) return;
     for (const document of documents) if (beneath.under(holder).has(document)) named.add(document);
-    if (!isLost()) return;
+    const before = goneBehind(state, holder);
+    const since = documents.filter((one) => !before.includes(one));
+    if (since.length === 0 || !isLost()) return;
     for (const id of beneath.gone(ctx, beneath.under(holder))) {
       if (isNoted(tx, id)) continue;
-      const readIn = readAmong(state, ctx, id, documents);
+      const readIn = readAmong(state, ctx, id, since);
       keepNames(tx, id, readIn);
       for (const document of readIn) named.add(document);
     }

@@ -1000,7 +1000,8 @@ export function homeMarked(document: string, { typed }: Pick<Given, "typed">) {
   const area = { box: [x0, y0, x1, y1] as const, shows: "home_details" as const, reason: null };
   return { document, areas: [area], lists: null, publicAt: null };
 }
-/** Marking one: a case shows the photo as it is all the same, and a docket covers it there. */
+/** Marking one: a case shows the photo as it is all the same, and a docket covers it there; but not in a response, which
+ *  goes on a docket as it was sent. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 const forDocket = (document: string): View =>
   fold(

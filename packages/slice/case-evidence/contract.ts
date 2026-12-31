@@ -165,6 +165,7 @@ import {
   CASE_PREPARATION_TEXT_MAX as CASE_PREPARATION_TEXT_MAXImpl,
   READY_AT_ONCE as READY_AT_ONCEImpl,
 } from "./src/limits.ts";
+import { evidenceAlike as evidenceAlikeImpl } from "./src/pins.ts";
 import {
   CASE_EVIDENCE_READINGS as CASE_EVIDENCE_READINGSImpl,
   caseEvidenceRebuild as caseEvidenceRebuildImpl,
@@ -1272,6 +1273,13 @@ export const evidenceStill: (
   readonly lapsed: readonly { readonly why: EvidenceLapsed; readonly material: Id<string> | null }[];
   readonly untold: boolean;
 } = evidenceStillImpl;
+
+/** Takes what a case rests on of its evidence, as `materialOf` and `creditOf` gave it, and returns it without when it was
+ *  read, which each reading marks anew, for whoever compares what a case composed at two times rests on: the two are
+ *  equal just while the same acts and the same copies stand behind it and the same is told of each source. It
+ *  serves for nothing but that; `evidenceStill` is asked by the pins themselves. Pure. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const evidenceAlike: (pins: readonly EvidencePins[]) => JsonValue = evidenceAlikeImpl;
 
 /** A position in one of this package's feeds, of one project. Positions only increase. */
 export type EvidencePosition = Branded<number, "EvidencePosition">;

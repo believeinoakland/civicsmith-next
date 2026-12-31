@@ -1113,7 +1113,9 @@ export type OccurrencesUnread = "occurrences_unread";
  *  `null`) and a project as focus (or `null`), and freezes the acts that set it running, as `occurrencesFor` and
  *  `occurrenceAt` of `substrate/obligations` answer them to the caller, as the caller's act. Every dated event is a
  *  row, one too that gives no occurrence for its day (`covered` is `no`), but those told beside (`FrozenOf`) and those
- *  from after the duty was withdrawn, of which it never asked anything: nobody picks the acts, which are those that `slice/policy-use` counts. All the rest is read in the turn that writes. Over
+ *  from after the duty was withdrawn, of which it never asked anything: nobody picks the acts, which are those that `slice/policy-use` counts. All the rest is read in the turn that writes. A
+ *  paper that had gone by then, as that of a provision withdrawn, keeps the table from whoever couldn't see it as it went,
+ *  and from nobody else, as it does one of `freezeUses`; nor does the table go with it. Over
  *  5,000 acts, those told beside among them, are refused. It carries no rung, on the ground of an observation. */
 // canon:af60xm — A table of a duty's occurrences gives their states, and never says whether the duty was followed
 // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
@@ -1396,7 +1398,7 @@ export type SeenThrough = {
 /** Takes the handle and a table's, a set's or a draw's key, or a table's stand-in, and answers what it takes to see that: every part, and of
  *  each any one way. A table has a way for each declaration, a set for each freezing; a draw is what it was drawn from
  *  and, besides, itself with its visits. One not held has a part without a way. A declaration whose document is expunged,
- *  or whose file gave way, is among them, so that `substrate/analysis` can tell who could see what went. Internal: it
+ *  or whose file gave way, is among them, and so is a document that had gone before a table was made, so that `substrate/analysis` can tell who could see what went. Internal: it
  *  applies no sight. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const countedThrough: (

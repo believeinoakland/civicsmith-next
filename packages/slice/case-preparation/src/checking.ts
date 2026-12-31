@@ -12,7 +12,7 @@ import {
 } from "@civicsmith/slice-case-checks";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { type DraftSeen, draftHeld } from "@civicsmith/slice-case-drafts";
-import type { DraftNamed } from "@civicsmith/slice-case-evidence";
+import { type DraftNamed, evidenceAlike } from "@civicsmith/slice-case-evidence";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { draftFor } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
@@ -98,7 +98,8 @@ function standing({ preparedAt: _, case: _case, searched, ties, acknowledgments,
   };
 }
 /** How a case stood when it was checked: everything it was composed of and everything told of it, what is withheld from
- *  the owner included, so that something they may not see refuses a later act and says no more. */
+ *  the owner included, so that something they may not see refuses a later act and says no more. When any of it was read is
+ *  no part of it: the owner prepares some time after they checked. */
 // canon:343836 — A write over a stale base is never silently applied
 function overOf(state: State, { seen, composed, judged, replaces }: Omit<Checked, "over">): C.CheckedOver {
   const { asked, document, evidence, cites, absent, wants, withheld, files, notes, evidencePins } = composed;
@@ -108,7 +109,16 @@ function overOf(state: State, { seen, composed, judged, replaces }: Omit<Checked
     replaces,
     judged,
     made: standing(document ?? (evidence.facts as Partial<CaseDocument>)),
-    rest: { undrawn: evidence.undrawn, cites, absent, wants, withheld, files, notes, evidencePins },
+    rest: {
+      undrawn: evidence.undrawn,
+      cites,
+      absent,
+      wants,
+      withheld,
+      files,
+      notes,
+      rests: evidenceAlike(evidencePins),
+    },
   };
   // On which day a standard was found to bind a body is the day it was asked, which the case says and nobody did.
   const told: unknown = JSON.parse(JSON.stringify(asJson(stood)), (key, value: unknown) =>

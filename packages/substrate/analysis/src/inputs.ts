@@ -39,7 +39,7 @@ import { chosenHeld, saidOfFigure, termsHeld } from "./chosen.ts";
 import { type GivenAs, periodSaid, standingIn, standingOver } from "./figures.ts";
 import { heldAs, heldOf, heldOrNone } from "./held.ts";
 import { isGivenAll, partiesTold } from "./kept.ts";
-import { isTableThen } from "./noted.ts";
+import { goneBehind, isTableThen } from "./noted.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { idText, isObject, json, keysAre, passage, shaKey, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -494,8 +494,9 @@ const madeAt = (row: Row): Instant => text(row.made_at) as Instant;
 export function measureSeen(state: AnalysisState, ctx: CallContext, row: Row): boolean {
   if (row.threshold !== null && !thresholdSeen(state, ctx, json<Threshold>(row.threshold), madeAt(row))) return false;
   if (row.target === null) return true;
-  const { binding } = heldOrNone<EvaluationRead>(state, heldAs.read(text(row.id))) ?? {};
-  return restsSeen(state, ctx, binding, madeAt(row));
+  const id = text(row.id);
+  const { binding } = heldOrNone<EvaluationRead>(state, heldAs.read(id)) ?? {};
+  return restsSeen(state, ctx, binding, madeAt(row), goneBehind(state, id));
 }
 
 /** Whether the call may see what a calculation counted or left out beside the money facts its inputs name, and the

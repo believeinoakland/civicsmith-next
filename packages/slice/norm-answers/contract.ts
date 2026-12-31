@@ -33,7 +33,9 @@
 // Rule: for whom an answer counts. The outcome is worked out in the eyes of the project: a document counts that every
 // member may see (`openToAll` of `slice/project-stances`), or that is limited to some projects of which this is one
 // (`wholeRestriction` of `kernel/record`), or recorded under this one; no other does, one purged among them. A norm, an
-// event's attestation, and what puts a norm in force or makes it bind count by the documents they rest on. Where their
+// event's attestation, and what puts a norm in force or makes it bind count by the documents they rest on; but a policy that
+// other projects keep to themselves (`restrictedTo` of `declareNorm`), and whatever names one, counts for nothing here,
+// though its paper is open to all. Where their
 // owners' answer for the whole record rests on something that doesn't count here, and what the rest says can't be told,
 // it is not known, by the code of a thing of which nothing is recorded. So whether a version of the norm, a law or an order
 // was in force is said for certain only where the papers that count here say it too, and another version that these leave

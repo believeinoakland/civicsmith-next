@@ -1098,6 +1098,7 @@ ol.cs-ladder {
   flex: 1;
 }
 .cs-dock > .body {
+  position: relative;
   overflow: auto;
   padding: var(--s-3);
   display: grid;

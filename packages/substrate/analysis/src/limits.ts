@@ -8,7 +8,7 @@ import type * as Datasets from "@civicsmith/substrate-datasets";
 import { papersOfTable, type TableKey } from "@civicsmith/substrate-datasets";
 import type * as Entities from "@civicsmith/substrate-entities";
 import type * as Money from "@civicsmith/substrate-money";
-import { factOf, type MoneyFactId, standingsPlaced, statesOf } from "@civicsmith/substrate-money";
+import { factOf, type MoneyFactId, standingsPlaced } from "@civicsmith/substrate-money";
 import type * as Bindings from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import type * as Obligations from "@civicsmith/substrate-obligations";
@@ -27,6 +27,7 @@ import { withdrawnBy } from "./otherwise.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { json, textOrNull } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
+import { factsBeside } from "./states.ts";
 import { CALCULATION } from "./tables.ts";
 
 /** The call with the sight of whoever is in these projects and no other. */
@@ -36,31 +37,15 @@ export const within = (ctx: CallContext, projects: readonly string[]): CallConte
     sight: { projects: projects as readonly Id<string>[], skeleton: [], administers: false },
   }) as unknown as CallContext;
 
-/** The money facts by which the figures of a calculation are judged, for one reader or another: those that it names, what
- *  they adjust, every other state of their figures, and each fact that members said to be one with them or another. An act
- *  that some reader sees, the whole record sees, so none is named to anybody that isn't here. */
+/** The money facts by which the figures of a calculation are judged, for one reader or another. An act that some reader
+ *  sees, the whole record sees, so none is named to anybody that isn't here. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function moneyUnder(state: AnalysisState, whole: CallContext, calculation: string): ReadonlySet<MoneyFactId> {
-  const facts = new Set(
+const moneyUnder = (state: AnalysisState, whole: CallContext, calculation: string): ReadonlySet<MoneyFactId> =>
+  factsBeside(
+    state,
+    whole,
     inputsHeld(state, calculation).flatMap(({ ref }) => ("moneyFacts" in ref ? ref.moneyFacts : [])),
   );
-  for (let many = -1; many !== facts.size; ) {
-    many = facts.size;
-    // A set goes on over what is added to it as it is gone through.
-    for (const id of facts) {
-      const fact = factOf(state.money, whole, id);
-      if (fact.ok && fact.value.adjusts !== null) facts.add(fact.value.adjusts);
-    }
-    for (const one of statesOf(state.money, whole, [...facts], "all").held)
-      for (const id of [
-        ...(one?.states ?? []).map(({ fact }) => fact),
-        ...(one?.others ?? []),
-        ...(one?.said ?? []).flatMap((said) => said.facts),
-      ])
-        facts.add(id);
-  }
-  return facts;
-}
 
 /** The prefix of every id kind that a package's contract gives. */
 type KindsOf<Contract> = Contract extends unknown

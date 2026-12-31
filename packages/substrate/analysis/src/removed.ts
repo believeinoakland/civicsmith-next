@@ -13,6 +13,7 @@ import { statesOf } from "@civicsmith/substrate-money";
 import type { Calculation, InputRef } from "../contract.ts";
 import { Beneath, couldSee, keepNames, wentBy } from "./behind.ts";
 import { calculationRow, inputsHeld } from "./inputs.ts";
+import { goneBehind } from "./noted.ts";
 import { text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 import { tableTold } from "./states.ts";
@@ -99,9 +100,10 @@ export function calculationsRemoved(
       const staling = wentBy(state, calculation);
       if (staling !== null) return wentRemoved(state, ctx, { calculation, staling });
       const made = Date.parse(text(row.made_at));
+      const before = goneBehind(state, calculation);
       const went = [...beneath.under(calculation)].flatMap((name): readonly (readonly [Id<string>, Instant])[] => {
         const document = name as Id<string>;
-        if (!gaveWay.has(document)) return [];
+        if (!gaveWay.has(document) || before.includes(document)) return [];
         const gone = wentAt(state.record, document).at(-1);
         const isIts = gone !== undefined && (made <= Date.parse(gone) || expungedAt(state.record, document) !== null);
         return isIts ? [[document, gone]] : [];

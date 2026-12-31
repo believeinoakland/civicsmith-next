@@ -74,7 +74,8 @@ export const CALC_INPUT = table("calc_input", "append-only", ["calculation", "re
  *  id, whose own documents are read as they stand. An empty name says that it was looked for. A document that is deleted
  *  names itself, with whom it was limited to (as JSON), by which what went with it is told to nobody more; and an id that
  *  is answered to nobody any more names the documents that were deleted, or whose file gave way, as it went. The staling
- *  that tells that a calculation went names each file it went with, by the letter's id and when that gave way. */
+ *  that tells that a calculation went names each file it went with, by the letter's id and when that gave way; and what
+ *  had gone before a calculation was made is named apart (`goneBefore`). */
 // canon:tnxf4b — The removal of cited material is never silent
 export const BEHIND = table("behind", "mutable", [], (t) => [
   sql`CREATE TABLE ${t} (holder TEXT NOT NULL, ref TEXT NOT NULL, limited_to TEXT, PRIMARY KEY (holder, ref))`,
