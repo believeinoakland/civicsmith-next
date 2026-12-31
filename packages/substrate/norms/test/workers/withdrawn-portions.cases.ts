@@ -246,4 +246,33 @@ export const Cases = casesObject({
     );
     assert.deepEqual(seen, [["seen"], ["withheld"]]);
   },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "the force that goes with a portion is told, with the reason, to nobody who may not see all that the portion names":
+    async (s) => {
+      const w = await world(s);
+      const [open, hidden] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
+      const ids: string[] = [];
+      const n = await released(w, [whole(open), whole(hidden)], {}, async (r) => {
+        const portion = { norm: r.id, path: "3", passage: whole(open), requires: [whole(hidden)] };
+        ids.push((await wrote(w, holdPortion, portion)).id);
+        const force = { norm: r.id, path: "3", force: "requires", cites: whole(open), detail: null, reason: "Shall." };
+        ids.push((await wrote(w, recordForce, force)).id);
+      });
+      const [fact, force] = ids;
+      const told = async (ctx: CallContext) =>
+        (await readOf(w, n.id, ctx)).forces.map((one) => [one.id, one.withdrawn?.reason]);
+      assert.deepEqual(await told(w.ctx.bo), [[force, undefined]]);
+      await wrote(w, withdrawFact, { fact, reason: REASON });
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], [[[force, REASON]], []]);
+      refusedWith(await act(w, withdrawFact, { fact: force, reason: REASON }, w.ctx.bo), "fact_unknown");
+      const last = normsChangedAfter(w.norms, null, 500).changes.slice(-2);
+      const positions = last.map(({ position }) => position);
+      const seen = [w.ctx.ann, w.ctx.bo].map((ctx) => normChangesSeen(w.norms, ctx, positions));
+      assert.deepEqual(seen, [
+        ["seen", "seen"],
+        ["withheld", "withheld"],
+      ]);
+    },
 });

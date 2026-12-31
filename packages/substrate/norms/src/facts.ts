@@ -34,6 +34,7 @@ import {
   textKnown,
   textStanding,
   withdrawalOf,
+  withdrawnWith,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { detailRefused, textRefused, toldPart } from "./refusals.ts";
@@ -480,8 +481,8 @@ export function* standingFacts(
 
 /** The fact's row and kind, where the core holds it and the call may see every norm it names, each of its passages,
  *  a restriction of its document included, and every event it names; a portion or a force, only where the norm's
- *  text is one the call is told of (`textKnown`), and so a known-through record whose source lies in that text; `null`
- *  otherwise. `sees` tells how a passage and an event are seen:
+ *  text is one the call is told of (`textKnown`), and so a known-through record whose source lies in that text; a force
+ *  withdrawn with its portion, only where that is seen too, as by `forceSeen`; `null` otherwise. `sees` tells how a passage and an event are seen:
  *  as they stand, or as once (`seenOnce`), when what was read in a file that gave way could be. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
@@ -499,6 +500,10 @@ export function factSeen(
   const named = namedBy(index.kind, row);
   if (!named.norms.every((norm) => state.normRow(ctx, norm) !== null)) return null;
   if (!named.passages.every((one) => sees.passage(one, madeAt(row)))) return null;
+  if (index.kind === "force") {
+    const isSeen = (portion: Row) => portionPassages(portion).every((one) => sees.passage(one, madeAt(portion)));
+    if (!withdrawnWith(state, row).every(isSeen)) return null;
+  }
   if (!named.events.every(sees.event)) return null;
   if (index.kind === "portion" || index.kind === "force" || index.kind === "known_through") {
     const norm = state.normRow(ctx, row.norm);

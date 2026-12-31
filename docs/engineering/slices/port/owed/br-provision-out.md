@@ -1,6 +1,6 @@
 # A provision that was entered wrongly can be withdrawn
 
-`substrate/norms`, `substrate/norm-binding`, `substrate/obligations`, `slice/norm-answers`, `slice/following`, `slice/inquiry`, `edge/words`, `ui/matter` and `ui/subjects`, to `nxy87nzpv`.
+`substrate/norms`, `substrate/norm-binding`, `substrate/obligations`, `substrate/analysis`, `slice/norm-answers`, `slice/following`, `slice/inquiry`, `edge/words`, `ui/matter` and `ui/subjects`, to `nxy87nzpv`.
 
 ## For the canon
 
@@ -10,5 +10,6 @@
 ## Must act
 
 - `substrate/norms` `HeldPortion`, `portionsOf`, `portionOf`, `InForceReason`, `withdrawFact`, `holdPortion`, `endOn` -> none: every package that lists portions leaves out those withdrawn in this change; one that asks for a portion is answered as of one not held, and one that asks whether it was in force, that this isn't known.
+- `substrate/norms` `forcesOf` -> none: a force withdrawn with its portion is told to whoever sees that portion; every reader takes what it is given.
 - `substrate/norms` * -> none: comments.
-- `substrate/norm-binding` `NormRead` -> none: `portions` holds those that stand, as before; `ui/subjects` draws the others.
+- `substrate/norm-binding` `NormRead` -> none: `portions` holds those that stand, as before, and `ui/subjects` draws the others; the force that went with one is left out for all but a member's own call.

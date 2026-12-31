@@ -1390,7 +1390,7 @@ export const isMeasure: (norms: Norms, ctx: CallContext, norm: NormId) => Outcom
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly reason: string };
 
-/** Withdraws a fact beside a norm, as the caller's act: with a portion, its force. That one's path stays taken, though
+/** Withdraws a fact beside a norm, as the caller's act: with a portion, its force. That one's path stays taken,
  *  `portionOf` answers none there, and whether it was in force is undetermined, but where the whole norm wasn't. */
 export const withdrawFact: Op<
   { readonly fact: string; readonly reason: string },
@@ -1551,7 +1551,7 @@ export const portionsOf: (
 ) => Outcome<readonly HeldPortion[], NormUnknown> = reads.portionsOf;
 
 /** Answers a norm's provisions' forces whose passage the call may see,
- *  withdrawn ones included, each marked, whatever the call's class: none where the norm's text is kept from the caller
+ *  withdrawn ones too, each marked, one gone with its portion if that is seen, whatever the call's class: none where the norm's text is kept from the caller
  *  (`portionOf`). */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 export const forcesOf: (

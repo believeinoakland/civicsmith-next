@@ -8,6 +8,7 @@ import {
   type NormId,
   type NormUnknown,
   overridesAt,
+  type ProvisionForce,
   portionsOf,
   withNewerCaptures,
 } from "@civicsmith/substrate-norms";
@@ -46,13 +47,23 @@ export async function readNormRun(
     throw new TypeError(`norm-binding: norms refused to tell a norm's overrides today (${overrides.code})`);
   }
   const gone = isMember(ctx) ? portions.value.filter(({ withdrawn }) => withdrawn !== undefined) : [];
+  // The force that went with a portion is told to whom that is.
+  const wentWith = ({ path, withdrawn: its }: ProvisionForce): boolean =>
+    portions.value.some(
+      ({ path: of, withdrawn }) =>
+        of === path &&
+        its !== null &&
+        withdrawn?.at === its.at &&
+        withdrawn.by === its.by &&
+        withdrawn.reason === its.reason,
+    );
   const knownThrough = knownThroughOf(norms, ctx, id);
   if (!knownThrough.ok) return knownThrough;
   return accept({
     norm: norm.value,
     portions: portions.value.filter(({ withdrawn }) => withdrawn === undefined),
     ...(gone.length > 0 && { withdrawnPortions: gone }),
-    forces: forces.value,
+    forces: isMember(ctx) ? forces.value : forces.value.filter((force) => !wentWith(force)),
     overrides: overrides.value.map(({ override }) => override),
     whom: whomOf(state, ctx, id),
     knownThrough: knownThrough.value,

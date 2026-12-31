@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import { holdPortion, withdrawFact } from "@civicsmith/substrate-norms";
 import { recordOverride } from "@civicsmith/substrate-policies";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { DUES } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { stoodFor } from "../../contract.ts";
-import { adopts, BYLAW, begun, certified, declared, laid, laying, type Of, read } from "./support.ts";
+import { adopts, BYLAW, begun, certified, day, declared, laid, laying, type Of, read } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
 const REASON = "That is the passage of the next section.";
@@ -71,5 +72,42 @@ export const Cases = casesObject({
       assert.deepEqual([reads("7"), reads("8")], [open("provisionWithdrawn"), { reads: "yes" }]);
       await w.done("ann", withdrawFact, { fact: by, reason: REASON });
       assert.deepEqual(reads("8"), open("overriddenBy"));
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "one of a rule whose end nothing states isn't said to have stood by an override either; and where its own paper doesn't count, that it was withdrawn isn't told":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of: act } = await begun(w);
+      const { document } = await bring(w, "Order on harbour rules 9: it goes before those rules.");
+      const order = await declared(w, document, "2020-01-01", undefined, "Order on harbour rules 9");
+      await adopts(w, order, act.office);
+      const hold = async (norm: string, path: string, its: string) =>
+        (await w.done("ann", holdPortion, { norm, path, passage: first(its), requires: [] })).id;
+      await hold(order, "1", document);
+      const inForce = (norm: string, portion: string) =>
+        stoodFor(answersOf(w), { ...act, norm, portion } as Parameters<typeof stoodFor>[1], null, null)?.inForce;
+
+      const { document: text } = await bring(w, `Harbour rules 9. ${BYLAW}`);
+      const end = { stated: false };
+      const open = await declared(w, text, "2019-05-01", undefined, "Harbour rules 9", undefined, { end });
+      const seven = await hold(open, "7", text);
+      await w.done("ann", recordOverride, {
+        ...{ by: { norm: order, path: "1" }, target: { norm: open, path: "7" }, until: { revision: true } },
+        ...{ cites: first(document), reason: "It says so." },
+      });
+      assert.deepEqual(inForce(open, "7"), { reads: "yes" });
+      await w.done("ann", withdrawFact, { fact: seven, reason: REASON });
+      assert.deepEqual(inForce(open, "7"), { reads: "not_known", why: "provisionWithdrawn" });
+
+      // The rule's own text is another project's, and what gives its days is everybody's.
+      const { document: theirs } = await bring(w, `Harbour rules 11. ${BYLAW}`, { limitedTo: [DUES] });
+      const bound = (date: string) => ({ stated: true, date: day(date), cites: first(document) });
+      const days = { start: bound("2019-05-01"), end: bound("2027-12-31"), restrictedTo: [DUES] };
+      const hidden = await declared(w, theirs, "2019-05-01", undefined, "Harbour rules 11", undefined, days);
+      const nine = await hold(hidden, "9", theirs);
+      await w.done("ann", withdrawFact, { fact: nine, reason: REASON });
+      assert.deepEqual(inForce(hidden, "9"), { reads: "not_known", why: "not_recorded" });
     },
 });

@@ -1281,7 +1281,8 @@ export const proposals: Op<
 
 /** A norm as `readNorm` answers it: the norm, its portions that stand, beside them and to a member's own call alone those
  *  withdrawn (`withdrawnPortions`, absent for none), of which nothing is to be read as the norm's, its provisions'
- *  forces (withdrawn ones included, each marked), the standing overrides of its portions that the call may see, the first recorded first, whether or not one
+ *  forces (withdrawn ones included, each marked; one that went with its portion to a member's own call alone), the
+ *  standing overrides of its portions that the call may see, the first recorded first, whether or not one
  *  displaces anything today, whom it binds, and the days through which it was recorded as known in force (the latest day first,
  *  withdrawn ones included, each marked; one whose source the caller may not see, or lies in a text kept from them, is
  *  left out). */

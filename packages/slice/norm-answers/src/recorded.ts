@@ -9,6 +9,7 @@ import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { bindingTurnsOn, bindsWithout, bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import {
   endOn,
+  type HeldPortion,
   inForce,
   inForceTurns,
   knownThroughOf,
@@ -45,6 +46,12 @@ export const portionHeld = (state: State, norm: NormId, path: PortionPath) =>
   onceHeld(state, named("portion", [norm, path]), () => portionOf(state.given.norms, state.given.whole(), norm, path));
 export const portionsHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("portions", norm), () => portionsOf(state.given.norms, state.given.whole(), norm));
+/** The portion last withdrawn at a path, while none stands there; else `null`. */
+export function withdrawnHeld(state: State, norm: NormId, path: string): HeldPortion | null {
+  const read = portionsHeld(state, norm);
+  const its = read.ok ? read.value.filter((one) => one.path === path) : [];
+  return its.every(({ withdrawn }) => withdrawn !== undefined) ? (its.at(-1) ?? null) : null;
+}
 export const documentsHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("documents", norm), () => normDocuments(state.given.norms, state.given.whole(), norm));
 export const boundsHeld = (state: State, norm: NormId) =>

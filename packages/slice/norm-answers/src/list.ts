@@ -45,6 +45,7 @@ import {
   type Uncounted,
   undoneHeld,
   versionHeld,
+  withdrawnHeld,
 } from "./recorded.ts";
 import { type Pair } from "./spelling.ts";
 import type { State } from "./state.ts";
@@ -430,13 +431,22 @@ function isOfEnactment(state: State, norm: NormId, by: string): boolean {
 }
 /** What a version, or the portion of it, answers on a day by what bounds it alone and counts here, `null` where that can't
  *  be told; no other version of it is asked, and no override. The one place where a version's own answer is taken from the
- *  whole record: whatever is said here of whether one was in force goes by this. */
+ *  whole record: whatever is said here of whether one was in force goes by this. Of a portion that was withdrawn it isn't
+ *  known, but where the whole wasn't in force; and that it was withdrawn is told only where its own papers count. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function aloneOn(
   state: State,
   within: CallContext | null,
   rule: Omit<Judged, "office">,
   date: string,
 ): InForceAnswer | null {
+  const gone = rule.portion === null ? null : withdrawnHeld(state, rule.norm, rule.portion);
+  if (gone !== null) {
+    const whole = aloneOn(state, within, { project: rule.project, norm: rule.norm, portion: null }, date);
+    if (whole === null || whole.answer === "not_in_force") return whole;
+    const isTold = allCount(state, within, rule.project, documentsIn([gone.passage, gone.requires]));
+    return isTold ? { answer: "undetermined", reason: { provisionWithdrawn: gone.path }, version: null } : null;
+  }
   const uncounted = uncountedOf(state, within, rule.project, [rule.norm]);
   const alone = versionHeld(state, { norm: rule.norm, path: null, date }, uncounted);
   if (!alone.ok) return null;

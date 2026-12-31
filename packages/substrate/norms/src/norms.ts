@@ -335,12 +335,24 @@ export function portionSeen(state: NormsState, ctx: CallContext, norm: Row, port
   return portionPassages(portion).every((one) => state.seesPassage(ctx, one, madeAt(portion)));
 }
 
+/** The portion with which a force was withdrawn, by one act and one reason; none for a force that stands, or was withdrawn by
+ *  itself. */
+export const withdrawnWith = (state: NormsState, force: Row): readonly Row[] =>
+  state.rows(
+    sql`SELECT p.* FROM ${PORTION} p JOIN ${WITHDRAWAL} w ON w.fact = p.id JOIN ${WITHDRAWAL} f ON f.by = w.by AND f.at = w.at AND f.reason = w.reason WHERE f.fact = ${text(force.id)} AND p.norm = ${text(force.norm)} AND p.path = ${text(force.path)}`,
+  );
+
 /** Whether the call may see a force on a provision of the norm: the norm's text is one it is told of, and the passage
- *  the force cites one it may see. */
+ *  the force cites one it may see; and of one withdrawn with its portion that portion too, of all of which the reason may
+ *  speak. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function forceSeen(state: NormsState, ctx: CallContext, norm: Row, force: Row): boolean {
-  return textKnown(state, ctx, norm) && state.seesPassage(ctx, json(force.cites), madeAt(force));
+  return (
+    textKnown(state, ctx, norm) &&
+    state.seesPassage(ctx, json(force.cites), madeAt(force)) &&
+    withdrawnWith(state, force).every((portion) => portionSeen(state, ctx, norm, portion))
+  );
 }
 
 /** Whether the call may see a known-through record of the norm: its source is a passage the call may see, and lies not

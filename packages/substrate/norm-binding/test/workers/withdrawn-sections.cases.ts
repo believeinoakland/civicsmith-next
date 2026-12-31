@@ -1,7 +1,7 @@
 // A section that was entered wrongly and withdrawn: what a law imposes by it isn't known to hold, no norm is taken to say
 // anything by where its passage stood, and `readNorm` gives it to a member alone, apart from those that stand.
 import assert from "node:assert/strict";
-import { holdPortion, withdrawFact } from "@civicsmith/substrate-norms";
+import { holdPortion, recordForce, withdrawFact } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { binds, readNorm, recordImposition } from "../../contract.ts";
 import { act, captured, entity, norm, on, page, value, type World, world, wrote } from "./support.ts";
@@ -50,15 +50,28 @@ export const Cases = casesObject({
 
   // canon:qczjb6 — What members read of a norm
   // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
-  "readNorm lists the sections that stand, and beside them to a member's own call alone those withdrawn, with who did and why":
+  "readNorm lists the sections that stand, and beside them to a member's own call alone those withdrawn, with who did and why, and the force that went with one":
     async (s) => {
       const w = await world(s);
       const by = await law(w);
       const read = async (ctx = w.ctx.ann) => value(await act(w, readNorm, { norm: by.norm }, ctx));
+      const force = {
+        norm: by.norm,
+        path: "5",
+        force: "requires",
+        cites: page(by.doc, 4),
+        detail: null,
+        reason: "Shall.",
+      };
+      const { id: confirmed } = await wrote(w, recordForce, force);
+      assert.deepEqual(
+        (await read(w.ctx.assistant)).forces.map(({ id }) => id),
+        [confirmed],
+      );
       const before = await read();
       assert.deepEqual([before.portions.map(({ path }) => path), "withdrawnPortions" in before], [["5", "6"], false]);
       await wrote(w, withdrawFact, { fact: by.five, reason: REASON });
-      const { portions, withdrawnPortions = [] } = await read();
+      const { portions, withdrawnPortions = [], forces } = await read();
       assert.deepEqual(
         portions.map(({ path }) => path),
         ["6"],
@@ -67,7 +80,12 @@ export const Cases = casesObject({
         withdrawnPortions.map(({ id, path, withdrawn }) => [id, path, withdrawn?.by, withdrawn?.reason]),
         [[by.five, "5", w.ctx.ann.caller, REASON]],
       );
+      assert.deepEqual(
+        forces.map(({ id, withdrawn }) => [id, withdrawn?.reason]),
+        [[confirmed, REASON]],
+      );
       const toAssistant = await read(w.ctx.assistant);
+      assert.deepEqual(toAssistant.forces, []);
       assert.deepEqual(toAssistant.portions, portions);
       assert.ok(!("withdrawnPortions" in toAssistant));
     },

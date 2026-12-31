@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { recordOutside } from "@civicsmith/substrate-norm-binding";
-import { holdPortion, type Norm } from "@civicsmith/substrate-norms";
+import { holdPortion, type Norm, portionsOf, withdrawFact } from "@civicsmith/substrate-norms";
 import { type EvidenceAsk, type ObligationId, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { recordOverride } from "@civicsmith/substrate-policies";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -128,6 +128,22 @@ export const Cases = casesObject({
       refusedWith(await act(w, readCalculation, { calculation: freed.id }, w.ctx.bo), "calculation_unknown");
       assert.deepEqual((await measured(other, { ctx: w.ctx.bo })).target?.reading, DISPLACED);
     },
+
+  // canon:34dfr0 — A threshold is a value, or a held norm cited at its version
+  // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
+  "nothing is measured against a portion once it is withdrawn, and against the whole of its rule as before": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const harbour = await entity(w, "body", "Harbour Board");
+    const measured = await measuring(w);
+    const pledge = await pledged(w, harbour, "Harbour Pledge 15");
+    assert.deepEqual((await measured(pledge, { path: "2" })).target?.reading, NOT_MET);
+    const [portion] = value(portionsOf(w.norms, w.ctx.ann, pledge.id));
+    await wrote(w, withdrawFact, { fact: portion?.id, reason: "That is the passage of the next section." });
+    await assert.rejects(measured(pledge, { path: "2" }), /threshold_refused/);
+    assert.deepEqual((await measured(pledge)).target?.reading, NOT_MET);
+  },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
