@@ -21,6 +21,7 @@ import { anotherAccount as anotherAccountImpl } from "./src/another-account.ts";
 import { forAndAgainst as forAndAgainstImpl } from "./src/for-and-against.ts";
 import { JOBS_OFFERED as JOBS_OFFEREDImpl } from "./src/offered.ts";
 import { ruleBesideRecord as ruleBesideRecordImpl } from "./src/rule-beside-record.ts";
+import { tableRecipe as tableRecipeImpl } from "./src/table-recipe.ts";
 import { twoEditions as twoEditionsImpl } from "./src/two-editions.ts";
 
 // ---- what every job shares ----
@@ -29,7 +30,7 @@ import { twoEditions as twoEditionsImpl } from "./src/two-editions.ts";
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export type JobName =
   // One line for each.
-  "for_and_against" | "rule_beside_record" | "another_account" | "two_editions";
+  "for_and_against" | "rule_beside_record" | "another_account" | "two_editions" | "table_recipe";
 
 /** The jobs that a team is offered through the exchange. Whatever starts a job for a team, or tests an AI for what a team is
  *  offered, goes by this list, and no setting adds to it. A job joins it once the rules that an AI is told are final and
@@ -235,3 +236,67 @@ export const twoEditions: (
   handed: Handed,
   input: { readonly first: Document; readonly second: Document },
 ) => Made<TwoEditions> = twoEditionsImpl;
+
+// ---- working from a table ----
+
+/** A row of a table by the caller's own id, which an AI is never told, with its cells in the order of the headings. */
+export type TableRow = { readonly id: string; readonly cells: readonly string[] };
+/** What a column holds, whatever its heading says: a number or code that names a row's thing; a kind, state or place that many
+ *  rows share; somebody from outside; dollars; how many of something; a day; free words. */
+export type ColumnHolds = "identifier" | "category" | "party" | "money" | "count" | "date" | "note";
+/** What is taken of each group, or of all rows kept: the numbers of a column added up, how many rows there are, the row with the
+ *  earliest or the latest day in a column, or every row as it stands. */
+export type Take = "sum" | "count" | "first" | "last" | "list";
+/** What the program did for a recipe besides `found/calc`'s calculations, so that no recipe of `found/calc` says it. A caller that
+ *  proposes one says what is missing, and proposes none that comes out otherwise than `came`. `rows_unnamed`: no column has a
+ *  cell of its own for each row, by which a recipe could keep the same rows. `first_or_last`: the row of the first or last day.
+ *  `order_by_letters`: an order by a column of words. */
+export type DoneApart = "rows_unnamed" | "first_or_last" | "order_by_letters";
+/** The five parts of a recipe, beside its rows. */
+export type RecipePart = "group" | "take" | "of" | "sort" | "order";
+/** A recipe but for its rows. Columns are told by their place, from 0. `group`, `of`, `sort` and `order` are `null` where there
+ *  is none. `sort`: a column, or what was worked out. */
+export type ProposedRecipe = {
+  readonly group: number | null;
+  readonly take: Take;
+  readonly of: number | null;
+  readonly sort: number | "result" | null;
+  readonly order: "up" | "down" | null;
+};
+/** What came out of a recipe, all of it calculated by the program from the table's cells: a figure as "$1,250.50", one for each
+ *  group with the group's own cell, or rows by the caller's ids. Rows of the same first or last day are all there. All are in
+ *  the table's order where the recipe has none. */
+export type CameOut =
+  | { readonly is: "figure"; readonly figure: string }
+  | { readonly is: "groups"; readonly groups: readonly { readonly cell: string; readonly figure: string }[] }
+  | { readonly is: "rows"; readonly rows: readonly string[] };
+/** A recipe that an AI proposes for a member's question, and what the program made by it. */
+export type TableRecipe = {
+  /** Every column, in the order of the headings. `null` where no usable answer came. */
+  readonly columns: readonly ({ readonly holds: ColumnHolds | null } & Part)[];
+  /** Every row, in the table's order, and whether the recipe keeps it. */
+  readonly rows: readonly ({ readonly row: string; readonly keeps: boolean | null } & Part)[];
+  /** `null` where one of its parts has no usable answer. */
+  readonly recipe: ProposedRecipe | null;
+  readonly parts: { readonly [part in RecipePart]: Part };
+  /** `null` where the recipe has a fault or keeps no row, or where the program can't carry it out, as where a cell to be added
+   *  isn't written as a plain number or an amount in dollars. Such a recipe isn't one to propose. */
+  readonly came: CameOut | null;
+  readonly apart: readonly DoneApart[];
+};
+/** Asks for the recipe by which a program answers a member's question from a table: what each column holds, which rows are kept
+ *  and what is done with them. The program carries it out and shows the AI once what came out, beside the question; it then
+ *  keeps its recipe or changes it. A row with fewer cells than there are headings has empty ones. Without a question, with two
+ *  rows of one id, or with a row of more cells than headings it throws. */
+// canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
+// canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+export const tableRecipe: (
+  handed: Handed,
+  input: {
+    /** What stands above the table. */
+    readonly title: string;
+    readonly headings: readonly string[];
+    readonly rows: readonly TableRow[];
+    readonly question: string;
+  },
+) => Made<TableRecipe> = tableRecipeImpl;
