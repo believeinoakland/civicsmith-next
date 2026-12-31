@@ -37,3 +37,11 @@ Once for finding + rule + office at the legs, and once for each determination (i
 - The project's sight for rules is `ownSightOfRules` (`seen.ts`): the scheduler's call narrowed to the project. `ownSight` is a call of nobody's, to which `substrate/norms` tells no portion, override or known-through record of a text kept in the team. So a standard that is sold read as though a paper were hidden: a true "binds" became "undetermined", and a hidden repeal of a section of one went unsaid.
 - `isByLost` is now `bindsBy` with `stoodByLost` (`bound.ts`). A norm that was in force only by a lost paper is left out and `bindsWithout` is asked again, so another law or adoption by which the rule binds still counts. Of several papers that show the same (captures beside a stated start; a stated end, a repeal, a record) one that may go is enough. New: a later end by a relation whose paper may not go, and a later version past a codifier's date.
 - To the owners: "You can leave the rule out instead" at a determination, since leaving the finding out may not take the sentence away; and "disagrees" for "contradicts the finding", which wasn't so there.
+
+**Changed by the third reader** (58a96cef2)
+- `bindsBy` goes through all that take a norm in (`onWay`), since a norm named again carries no grounds; and asks of a law by the portion that imposes, not of the whole law.
+- `boundTo` is the one place where either sight is asked whether a rule binds. What may go is still worked out here and in `slice/norm-answers`; one place needs `versionInForce` to pass over papers (`npn2recxk`, `nb0k0387x`).
+
+**Changed by the fourth reader** (ec532cf74)
+- `stoodByLost` asks `endOn` too: where an open paper tells of a repeal, an amendment, a move or a stated end at an event of which only a lost paper gives the day, a stated end or a record beside it doesn't show that this hadn't come. As `slice/norm-answers` has it (`endHere`).
+- Not mended here: an override of a law's section that only a lost paper ends, and a later version of it that only a lost paper dates. It needs `BindingTurnsOn` to name them (`npn2recxk`, second report).
