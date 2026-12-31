@@ -13,6 +13,7 @@ import type {
   MoneyFact,
   MoneySet,
   Party,
+  SetAct,
 } from "@civicsmith/substrate-money";
 import type { AmountCheck, Reconciled, SumChosenAsked } from "@civicsmith/substrate-money-sums";
 import {
@@ -21,6 +22,7 @@ import {
   each,
   link,
   look,
+  type OpRef,
   type Reading,
   type ScreenView,
   said,
@@ -84,6 +86,8 @@ export type Memory = {
   readonly turned: Turned;
   readonly turnedSets: Turned;
   readonly turnedBrought: Turned;
+  /** The page turned to of what was set aside of the trail's proposals. */
+  readonly turnedAside: Turned;
 };
 export const BEGUN: Memory = {
   form: "",
@@ -113,6 +117,7 @@ export const BEGUN: Memory = {
   turned: [],
   turnedSets: [],
   turnedBrought: [],
+  turnedAside: [],
 };
 /** What a form leaves behind once it was sent or closed: nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
@@ -156,6 +161,14 @@ export type Called = {
 /** A figure as read, with what is known of the others that its answer names. */
 export type FactAsked = Named<FactRead> & Called;
 export type SetRead = Bundle<MoneySet, Readonly<Record<string, FactAsked>>>;
+/** One proposed, as its op answers it; and what was set aside of those for a trail, each with its figure. */
+export type HeldProposal =
+  (typeof OPS)["openMoneyProposals"] extends OpRef<infer _A, infer T, infer _C, infer _N>
+    ? T extends Page<infer P>
+      ? P
+      : never
+    : never;
+export type AsideRead = Bundle<Page<HeldProposal>, Readonly<Record<string, Known>>>;
 /** The checks of a contract, with what is known of the figures that they name. */
 export type ChecksRead = { readonly given: readonly AmountCheck[] } & Called;
 export type FactLabels = readonly { readonly id: string; readonly label: FactLabel | null }[];
@@ -164,6 +177,8 @@ export type FactsListed = Page<FactListed> & Removed;
 export type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
 export type Reads = {
   readonly set?: SetRead;
+  /** Of a trail, what was proposed for it and set aside. */
+  readonly proposedAside?: AsideRead;
   readonly fact?: FactAsked;
   /** The figures of somebody or something, with those read whole that other sources state too, or may. */
   readonly facts?: Bundle<Named<FactsListed>, Readonly<Record<string, FactAsked>>>;
@@ -206,7 +221,6 @@ export const isFigure = (id: string): boolean => id.startsWith("MNY-");
 /** The stages at which money has moved. At any other it was promised, spent on account or billed, and may still move. */
 // canon:dpybr6 — Read just the figures you need, each with its stage and period
 export const hasMoved = (stage: string | null): boolean => stage === "paid" || stage === "collected";
-export const isProject = (id: string): boolean => id.startsWith("PROJ-");
 const isEntity = (id: string): boolean => id.startsWith("ENT-");
 export const isEvent = (id: string): boolean => id.startsWith("EVT-");
 export const isDocument = (id: string): boolean => id.startsWith("INFO-");
@@ -346,6 +360,10 @@ const toTellApart = (one: AmountCheck): readonly string[] => [
   ),
   ...one.leftOut.map(({ fact }) => fact),
 ];
+
+/** The act on a figure of a trail that governs, `null` where nobody spoke of it. */
+export const latest = (acts: readonly SetAct[], fact: string): SetAct | null =>
+  acts.findLast((one) => one.fact === fact) ?? null;
 
 /** A figure as its source prints it, or in full where it doesn't say how that was. */
 export const amountOf = ({ figure }: Pick<MoneyFact, "figure">): string => figure.asRead ?? figureText(figure);

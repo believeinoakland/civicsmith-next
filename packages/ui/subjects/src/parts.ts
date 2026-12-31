@@ -86,6 +86,8 @@ export const calculationAt = (id: string): string => screenAddress(AT.calculatio
 export const tableAt = (key: string): string => calculationAt(`table-${key}`);
 export const drawAt = (key: string): string => calculationAt(`draw-${key}`);
 export const standardAt = (id: string): string => screenAddress(AT.standard, { subject: id });
+/** Whether an address names a project, whose trails or proposed rules the page then lists. */
+export const isProject = (id: string): boolean => id.startsWith("PROJ-");
 /** What an office may decide, with the acts that used it, by the id it is held under. */
 export const powerAt = (id: string): string => screenAddress(AT.power, { subject: id });
 /** A document's own page. */

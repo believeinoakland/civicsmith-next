@@ -33,6 +33,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { withdrawnSaid } from "./money-aside.ts";
 import { LEVELS } from "./money-checks.ts";
 import {
   amountOf,
@@ -397,13 +398,7 @@ function panel(view: MoneyView, set: string | null, row: Row): View {
       ? note({ key: "screen.money.period-untold", values: { label: fact.period.fiscal.label } })
       : null,
     cameFrom(row),
-    fact.withdrawn === null
-      ? null
-      : together(
-          said({ key: "screen.money.withdrawn-by", values: { member: fact.withdrawn.by } }),
-          gapless,
-          written(fact.withdrawn.reason),
-        ),
+    withdrawnSaid(fact),
     removedSaid(wentOf(row), view.liking.language),
     told(row),
     standingsSaid(row, typeof row.stands === "object" ? row.stands.standings : undefined),
