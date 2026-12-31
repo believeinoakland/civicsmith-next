@@ -13,8 +13,8 @@ Stacked on `claude/br-provision-out`. It merges without a conflict with `claude/
 5. **A calculation taken for a case goes by the mark** (`calculationForCase`). A case asks after it by `standingMark`, which a mark undone and brought back doesn't move. *Tradeoff:* a case may call a calculation stale for up to an hour too long, as before. Flaw notice on `slice/case-checks` `whatMoved` (a second report, under `n018fy9zm`).
 6. **`staleSince` can be asked of one calculation.** `slice/question-reading` asks so, and no longer reads the whole feed for each leg.
 
-7. **A mark names the paper of every payment that members spoke of together with the calculation's own,** and of what says how settled each state of these figures is. An act that names a payment is seen only by who sees that payment, so such a paper can be all that makes the figures read otherwise. *Tradeoff:* one of them may have had no part. If it is limited, whoever can't see it is told of the staleness no more, and anew from the next pass if their figures still read otherwise.
-8. **A calculation asked anew counts as ten derivations of the 200 that one firing makes,** since its figures are read for each reading of it, up to sixteen. *Tradeoff:* a pass over many duties with stale evidence takes more firings.
+7. **A mark names the paper of every payment that members spoke of together with the calculation's own,** and of what says how settled each state of these figures is; and, where a table reads otherwise, each paper that this table, a state of the same among the inputs, or the table that took its place was declared from. An act that names a payment is seen only by who sees that payment, so such a paper can be all that makes the figures read otherwise. So can a later paper that states the very same table again. *Tradeoff:* one of them may have had no part. If it is limited, whoever can't see it is told of the staleness no more, and anew from the next pass if their figures still read otherwise; `markedStale` then tells them the later instant alone.
+8. **A calculation asked anew counts as ten derivations of the 200 that one firing makes,** since its figures are read for each reading of it, up to sixteen. The firing always goes one occurrence further and the next begins after it, so every pass ends and every duty has its turn. *Tradeoff:* a pass over many duties with stale evidence takes more firings; and one occurrence is still gone through whole, however many calculations are its evidence, as before.
 
 ## Where the code shows the paper wrong in part: the papers of events and lines aren't named (F1)
 
@@ -24,7 +24,7 @@ The second reading of the paper asked that a mark made by an act alone name the 
 - A calculation can't be made while two of its payments may be one (`figures_wait`), so it holds no such doubt; a reading by which there is one lacks sight of an event. What it doesn't see it can't name.
 - Naming the others would take a true mark from whoever it was made for.
 
-But what F1 was for did come about by another way, and ruling 7 mends that: two payments of $900 said to be one with a third of $900. The third was neither counted nor left out, so its paper went unnamed. Once that was limited, `markedStale` went on telling the day for good to one who can't see it (new case, `stale-now`). So part 1 of the notice comes about by a payment said to be one with another, and not by an event.
+But what F1 was for did come about by another way, and ruling 7 mends that: two payments of $900 said to be one with a third of $900. The third was neither counted nor left out, so its paper went unnamed. Once that was limited, `markedStale` went on telling the day for good to one who can't see it (new case, `stale-now`). The same came about where the table of one input was declared again from a later paper, which made it the state that counts (new case, `stale-now`). So part 1 of the notice comes about by a payment said to be one with another or by a table stated again, and not by an event.
 
 ## For Arch (canon texts)
 
@@ -41,7 +41,7 @@ But what F1 was for did come about by another way, and ruling 7 mends that: two 
 
 None changed. Searched for what this makes untrue: every use of `staleSince`, `markedStale`, `stalings` and "before the pass" in the tests of substrate/analysis, and the evidence given in those of substrate/obligations. Only the two `support.ts` change, which give the new fourth argument.
 
-New, each passed at its first run: `substrate/analysis/test/stale-now.test.ts` (four cases, one of them the reader's) and `substrate/obligations/test/asked-anew.test.ts` (one). The paper's case of two payments told apart by an event isn't among them, since it can't be brought about (above).
+New, all passing: `substrate/analysis/test/stale-now.test.ts` (five cases, two of them the readers') and `substrate/obligations/test/asked-anew.test.ts` (one). The paper's case of two payments told apart by an event isn't among them, since it can't be brought about (above).
 
 ## What stays as it was
 

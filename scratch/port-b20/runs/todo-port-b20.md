@@ -34,3 +34,10 @@
 - /setup BUILT, READ by me, 2019552a04 (claude/sm-b20-setup): GIVEN TO PORT
 - WHAT A HOLD KEPT: PAPER ready (six packages; takers through kernel/work asked by slice/litigation-holds; asked Port for that package); BLIND READER going -> b20-kept/paper-read.md; then two BUILDERS (A kernel/work, litigation-holds, app/plane, action-dates, guides; B question-keeping citing standing-acts sweeps steps); lands after Port's, beside the walk
 - Port: /setup mend goes in now; slice/litigation-holds is OURS, landing after Port's
+- n3d4cwks4 READER 2: mended d741ad577b (a table's cells declared again: its paper named); 1 avoidable run (made-up data); READER 3 going (is the list of what a mark names complete?) -> b20-stale/read-3.md; then merge br-provision-out in, commit to PORT. COUNT this session: 1 needless
+- JOINT: plans (789 s) + assistant (208 s) PASSED, kept, two at a time; counsel-packets + plan-replies running (suites-20b.log)
+- runner: third change by Arch (half the processors at once on a worker's machine) committed; READER 3 (all after 3e7f9a5016) going -> b20-runner/read-3.md; then PR once joint 40 is on main. TELL BOB of the third change.
+- WHAT A HOLD KEPT READ, ready (paper-read governs; W6 corrected: joint 40 has it). BUILDERS going: A claude/sm-b20-kept (kernel/work first, litigation-holds, app/plane, action-dates, guides, steps), B claude/sm-b20-kept-b (question-keeping, citing, standing-acts, sweeps; takes A's first commit in). Then join, NEW reader(s). Lands after Port's landing, beside the walk.
+- 18:32 ARCH is now #37: session_01RAN5ekGjvgG9rpPPdbzVSX
+- JOINT: ALL FOUR PASSED two at a time, kept (plans 789 s). No suite left here; ci runs the 11 of A not kept. WAITS FOR joint 40 on main only.
+- runner READ TO THE END: 2a6f1425db (b62f3583c9 read by me). READY: once joint 40 is on main: merge main in, open20.sh runner, bg.sh <pr> (no notice ids); then the joint
