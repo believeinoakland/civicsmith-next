@@ -34,6 +34,13 @@ import { type Answer, OPS } from "./ops.ts";
 import { asked, joined, sentences, space } from "./parts.ts";
 
 const PROJECTS = "/app/projects";
+
+/** Whether the member may start a project. What is offered goes by the kind of session alone, and says nothing of what
+ *  its member was given. */
+export const mayStart = ({ me, offers }: Pick<HomeView, "me" | "offers">): boolean =>
+  offers(OPS.createProject) &&
+  (me?.administrator === true || me?.capabilities.some((one) => one === "create_projects") === true);
+
 type Own = Answer<"ownProjects">[number];
 type Come = Answer<"readProject">["stage"];
 
@@ -191,7 +198,7 @@ export function gettingIn(view: HomeView, areClosed: boolean): ViewPart {
           : null,
       couldNotRead(listed),
       areClosed || (listed.is === "read" && listed.value.more) ? toAll() : null,
-      view.offers(OPS.createProject) ? null : mayNotStart(view),
+      mayStart(view) ? null : mayNotStart(view),
     ],
     { means: "screen.home.getting-in-means" },
   );
@@ -227,7 +234,7 @@ export function projects(view: HomeView, all: readonly Own[]): ViewPart {
           ],
           { means: "screen.projects.listed-means" },
         ),
-    view.offers(OPS.createProject) ? null : mayNotStart(view),
+    mayStart(view) ? null : mayNotStart(view),
   ];
 }
 
@@ -237,7 +244,7 @@ const SIGHTS = ["hidden", "discoverable"] as const;
 /** Starting a project: what it is about and who can find it. It opens on its own page once it is started. */
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
 export const starting = (view: HomeView): ViewPart =>
-  !view.offers(OPS.createProject)
+  !mayStart(view)
     ? null
     : fold(
         "start",

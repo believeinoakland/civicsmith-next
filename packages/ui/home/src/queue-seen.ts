@@ -1,7 +1,7 @@
 // What a member's queue reads and remembers.
 
 import type { ItemClass } from "@civicsmith/kernel-notice";
-import { type Address, type Ask, look, refreshed, type ScreenView } from "@civicsmith/ui-shell";
+import { type Address, type Ask, each, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
 import { type ActsMemory, type ActsReads, asksForActs } from "./acting.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { pageAt, type Turned } from "./parts.ts";
@@ -15,6 +15,11 @@ export type Reads = ActsReads & {
   readonly quieted: Answer<"whatIQuieted">;
   readonly answered: Answer<"whatIAnswered">;
   readonly resolved: Answer<"recentlyResolved">;
+  /** What was left for later or set aside for the whole team, with what each duty among them is called. */
+  readonly putOff: {
+    readonly given: Answer<"noticedFindings">;
+    readonly each: readonly Reading<Answer<"namesOfObligations">>[];
+  };
   /** The member's own projects, by which one that something was set aside for is named. */
   readonly projects: Answer<"ownProjects">;
 };
@@ -28,14 +33,30 @@ export type Memory = ActsMemory & {
   /** Whether the page's items are being chosen, several to be acted on together. */
   readonly choosing: boolean;
   readonly answersTurned: Turned;
+  /** The pages turned of what was put off for the whole team. */
+  readonly putOffTurned: Turned;
+  /** The headings whose items the member folded away. */
+  readonly folded: readonly string[];
 };
 export type QueueView = ScreenView<Reads, Memory>;
 
 export function asks(_: Address, memory: Memory): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
-  const { shows, order, only, turned, answersTurned } = memory;
+  const { shows, order, only, turned, answersTurned, putOffTurned } = memory;
   if (shows === "answered")
     return {
       answered: look(OPS.whatIAnswered, { after: pageAt(answersTurned), limit: ANSWERS }),
+      putOff: each(
+        look(OPS.noticedFindings, {
+          project: null,
+          states: ["deferred", "set_aside"],
+          after: pageAt(putOffTurned),
+          limit: ANSWERS,
+        }),
+        ({ items }) => {
+          const ids = items.flatMap(({ check, source }) => (source === "overdue_obligation" ? [check] : []));
+          return ids.length === 0 ? [] : [look(OPS.namesOfObligations, { ids })];
+        },
+      ),
       resolved: refreshed(look(OPS.recentlyResolved, {})),
       projects: look(OPS.ownProjects, {}),
       court: look(OPS.courtNotice, {}),

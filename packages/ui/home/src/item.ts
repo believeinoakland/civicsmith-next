@@ -100,7 +100,12 @@ function named({ subject, instances, homes }: Item, refs: readonly Ref[]): View 
   const more = things.length - Math.min(shown.length, NAMED);
   return joined([
     ...shown.slice(0, NAMED),
-    more === 0 ? null : said({ key: "screen.queue.and-more", values: { count: more } }),
+    more === 0
+      ? null
+      : said({
+          key: shown.length === 0 ? "screen.queue.with-no-name" : "screen.queue.and-more",
+          values: { count: more },
+        }),
   ]);
 }
 
@@ -321,7 +326,7 @@ function subjectOf({ kind, subject, homes, summary, detail }: Item, within: stri
     .map((name) => summary.values[name] ?? detail.values[name])
     .filter((name) => typeof name === "string" && name !== "")
     .map((name) => called(String(name)));
-  return joined(names) ?? titled(subject) ?? said("screen.queue.unnamed");
+  return joined(names) ?? titled(subject) ?? said("screen.queue.with-no-name");
 }
 /** The kinds of thing that have no page: one whose title the sentence holds is named by that alone. */
 const PAGELESS = [

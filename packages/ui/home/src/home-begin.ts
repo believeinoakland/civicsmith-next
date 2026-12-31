@@ -17,9 +17,8 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { starting } from "./home-projects.ts";
+import { mayStart, starting } from "./home-projects.ts";
 import type { Happened, HomeView } from "./home-seen.ts";
-import { OPS } from "./ops.ts";
 import { AT, space } from "./parts.ts";
 
 const address = (parts: readonly string[]): string => `/${parts.join("/")}`;
@@ -122,8 +121,7 @@ const elsewhere = (): View =>
 // canon:p7434p — One door, "What happened?", leads a first message to one of six places, and the member decides
 export function whatHappened(view: HomeView): ViewPart {
   const { me, memory, remember } = view;
-  const mayStart = view.offers(OPS.createProject);
-  if (!mayStart && me?.capabilities.includes("contribute") !== true) return layout("doors", elsewhere());
+  if (!mayStart(view) && me?.capabilities.includes("contribute") !== true) return layout("doors", elsewhere());
   const open = STARTS.find(({ of }) => of === memory.happened);
   return section(
     "screen.home.happened",

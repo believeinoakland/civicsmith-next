@@ -460,7 +460,7 @@ test("a sentence of an item asks only for the values its package gives with that
     milestone_reminder: ["milestone", "day"],
     project_ownerless: ["project"],
     key_pending: ["member"],
-    noticed_finding: ["check", "count", "derivation", "denominator", "false_alarms", "version"],
+    noticed_finding: ["check", "count", "derivation", "denominator", "false_alarms", "version", "act", "who", "day"],
     hypothesis_offered: ["statement", "false_alarms", "how"],
     own_tie_matched: [
       "member",

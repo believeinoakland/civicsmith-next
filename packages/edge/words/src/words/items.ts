@@ -1299,6 +1299,8 @@ export const ITEMS = {
       interest_check: "Noticed about people and organizations by “{check}”: {count}.",
       pattern: "Noticed in how powers are used by “{check}”: {count}.",
       overdue_obligation: "An obligation is past its date. Overdue: {count}.",
+      overdue_named: "Past its date: “{act}”, owed by {who}, due {day}. Was it done?",
+      overdue_named_times: "Past its date {count} times: “{act}”, owed by {who}, last due {day}. Was it done?",
       registered: "Noticed by a check: {count}.",
       by_derivation: "How it was worked out: {derivation}",
       by_counted_derivation: "Counted out of “{denominator}”. How it was worked out: {derivation}",

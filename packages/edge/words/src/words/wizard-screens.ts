@@ -584,7 +584,7 @@ export const WIZARD_SCREEN_WORDS = {
     en: "Open “Where your team works”: choose your place, and the languages your members read.",
   },
   "screen.wizards.set-up-4-why": {
-    en: "Deadlines, holidays and offices come from these places, never from Civicsmith itself. If yours is not listed, choose Other: everything else works, and you enter due dates yourself.",
+    en: "Deadlines, holidays and offices come from these places, never from Civicsmith itself. If yours is not listed, choose “Somewhere else”: everything else works, and you enter due dates yourself.",
   },
   "screen.wizards.set-up-5-what": {
     en: "Open “The officials you deal with”: check the offices and who holds them, then confirm the list. Each is marked with where it came from.",
