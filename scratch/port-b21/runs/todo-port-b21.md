@@ -60,3 +60,6 @@
 - step B's five reasons put on n8qqnrppr. FOR #22: readExtent's contract (found/passages) should say that a comment's number and its slide's may stand though no field holds them, with the next landing that touches that package
 - HANDOVER drafted: /home/user/sm-b21-handover (claude/sm-b21-handover) + runs/PROMPT-PORT-B22.md; [FILL]s left: hour, left PR, jobs PR, prompt step 4 + work A
 - JOBS JOINED 05b400e2e, sound after mends, suites green; LAST READER going -> b21-jobs/read-last.md; then open21.sh jobs + bg.sh <pr> (no ids)
+- JOBS READ TO THE END 312d446bcb (d5490dc07b, 0514db3ba2 read by me): PR 1401. LEFT + HIDDEN: suites green, PR 1400, landing
+- 1400 MERGED (nezh5pfq5, nv39mc0m0 closed)
+- 21:59 Arch: 1400 = item 1341, 1401 = item 1342; the gate takes the check as a function (in the page). Port: n577nt45d on main (1399); claude/br-walk-told needs suites at #22
