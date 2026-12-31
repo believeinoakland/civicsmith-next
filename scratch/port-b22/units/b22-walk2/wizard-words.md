@@ -11,7 +11,7 @@ Read in the code of 31 December 2026 by Port B #22. Nothing is changed yet. What
 - **Now:** "Work it out with the built-in calculation, or bind your own spreadsheet to the captured records."
 - **Proposed:** "Say which table of a document holds the figures, then work it out with the built-in calculation. Or bind your own spreadsheet to the captured records."
 - **Why:** the page can't count anything until it was told of a table. Steps 7 and 8 need no new words: the mended "Show me where" leads to "Draw a random sample" (7).
-- **Step 8 now:** "Members visit and record what they find, with place and date, and a photo where they can take one." **Proposed:** as it is, with "Under “Add”, choose what you saw yourself." after it. **Why:** the page opens on adding a document, and that choice isn't a form that a button opens.
+- **Step 8 now:** "Members visit and record what they find, with place and date, and a photo where they can take one." **Proposed:** as it is, with "Choose “What I saw or heard” there." after it. **Why:** the page opens on adding a document, and that choice isn't a form that a button opens.
 
 ## 3. "Follow a proceeding", step 5
 - **Now:** "Hold each order's requirements as obligations, with their reply dates."

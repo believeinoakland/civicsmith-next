@@ -43,3 +43,4 @@
 - walk2 PAPER ready (piece 1 ~1,050 lines after money + br-walk-words; piece 2 ~730; claims part wants claimsOfPerson of br-walk-people). BLIND READER to start. parts WRITER B going
 - asked Port: claimsOfPerson with claude/br-walk-people. Asked Arch: m2h4y2's exception (recommended yes); the wizards' words of nbmr4bwz5 as one question to Bob (Arch's to raise)
 - 22:58 Arch: (1) yes, issued only for law/policy/commitment; send m2h4y2's sentence with the landing. (2) 'Your ties' step 3: declare_tie or no button, OURS (with walk2 R). A page for Bob's question: five places, words now / proposed / why -> on scratch branch, path to Arch
+- wizard-words.md written (b22-walk2), Arch told; 'Your ties' step 3 to declare_tie goes with walk2 R
